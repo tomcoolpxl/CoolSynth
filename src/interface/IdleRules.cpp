@@ -338,21 +338,17 @@ namespace coolsynth::ui
             {
                 if (! isOn(ids::arpEnabled))
                     return make("arp off", "turn on Arp", "Turn on Arp", { { ids::arpEnabled, 1.0f } });
-                // every playing layer has its Arp switch off: the arp plays none
-                int playing = 0, fed = 0, offLayer = 0;
-                for (int l = 0; l < 2; ++l)
-                    if (! layerEmpty(l))
-                    {
-                        ++playing;
-                        if (isOn(ids::arpLayerOf(l)))
-                            ++fed;
-                        else
-                            offLayer = l;
-                    }
-                if (playing > 0 && fed == 0)
-                    return playing == 1 ? make("Arp off on layer " + letter(offLayer), "turn on Arp on layer " + letter(offLayer),
-                                               "Turn on Arp on layer " + letter(offLayer), { { ids::arpLayerOf(offLayer), 1.0f } })
-                                        : make("Arp off on both layers", "turn on Arp on a layer");
+                // 0.31.0: the layer the arp plays is empty while the other has a sound: the arp plays nothing (not the
+                // layer choice itself, which is the way out)
+                const int layers = choiceOf(ids::arpLayers);
+                if (! is(ids::arpLayers) && layers != ids::arpLayerChoice::both)
+                {
+                    const int chosen = layers == ids::arpLayerChoice::b ? 1 : 0;
+                    if (layerEmpty(chosen) && ! layerEmpty(1 - chosen))
+                        return make("layer " + letter(chosen) + " empty", "set the arp's layers to " + letter(1 - chosen),
+                                    "Arp on layer " + letter(1 - chosen),
+                                    { { ids::arpLayers, static_cast<float>(1 - chosen) / static_cast<float>(ids::arpLayerChoice::count - 1) } });
+                }
                 // Offset and both loops: nothing while Euclid is off (the designer's page)
                 const bool loopSetting = is(ids::arpOffset) || is(ids::arpEuclideanSteps) || is(ids::arpEuclideanPulses)
                                       || is(ids::arpNoteSteps) || is(ids::arpNotePulses);
@@ -367,7 +363,7 @@ namespace coolsynth::ui
                 {
                     bool allKit = true;
                     for (int l = 0; l < 2; ++l)
-                        if (! layerEmpty(l) && isOn(ids::arpLayerOf(l)))
+                        if (! layerEmpty(l) && ids::arpPlaysLayer(choiceOf(ids::arpLayers), l))
                             allKit = allKit && choiceOf(pv::playParameterId(l == 1 ? pv::Part::b : pv::Part::a, "mode")) == 4;
                     if (allKit)
                         return make("Mode Kit", "set Mode to Poly");
@@ -379,6 +375,9 @@ namespace coolsynth::ui
             const auto type = choiceOf("chord.type");
             const int lastChoice = pv::chordTypeNames().size() - 1;
             const auto field = local.fromFirstOccurrenceOf("chord.", false, false);
+            // 0.31.0: the Chord switch alone turns the chord on and off (the knob has no Off): off, its settings do nothing
+            if (field != "on" && ! isOn("chord.on"))
+                return make("Chord off", "turn on Chord", "Turn on Chord", { { "chord.on", 1.0f } });
             // a custom chord's notes: Custom 1's n1 to n5, Custom 2's c2.n1, Custom 3's c3.n1
             const int custom = field.startsWith("c2.") ? 2 : field.startsWith("c3.") ? 3 : (field.length() == 2 && field[0] == 'n') ? 1 : 0;
             const int customType = sv3::chordType::custom1 + custom - 1;
@@ -386,9 +385,7 @@ namespace coolsynth::ui
                 return make("Chord " + choiceName("chord.type"), "set Chord to Custom " + juce::String(custom),
                             "Set Chord to Custom " + juce::String(custom), { { "chord.type", static_cast<float>(customType) / static_cast<float>(lastChoice) } });
             if (field == "learn" && ! sv3::chordType::isCustom(type))
-                return make(type == 0 ? "Chord Off" : "Chord " + choiceName("chord.type"), "choose Custom 1, 2 or 3");
-            if (field == "strum" && type == 0)
-                return make("Chord Off", "choose a Chord");
+                return make("Chord " + choiceName("chord.type"), "choose Custom 1, 2 or 3");
         }
 
         // ---- A layer's play and voice settings (WP26 E1, E2, E14)
@@ -446,12 +443,23 @@ namespace coolsynth::ui
                 if (sources && ! tracking)
                     return make("Key Track off", "turn on Key Track", "Turn on Key Track", turnOn);
             }
-            // Env 2 and Velocity to P1: nothing without a P1 playing; the slot by its name (0.11.0, WP34 bundle 3)
-            // 0.19.0 (D582): EG int on Pitch 2 moves source 2: nothing while it is empty; on Pitch, every source
+            // EG int on Cutoff moves every filter of the layer with a cutoff (0.31.0): nothing without one playing; on
+            // Pitch or both, every source. Velocity to P1: nothing without a P1 playing; the slot by its name (0.11.0,
+            // WP34 bundle 3)
             const int egTarget = choiceOf(prefix + "voice.env2Target");
-            if (local == "voice.env2ToP1" && egTarget == 2 && choiceOf(prefix + "g2.type") == 0)
-                return make(names::nameOf(state, prefix + "g2") + " empty", "add a source");
-            if ((local == "voice.env2ToP1" && egTarget == 0) || local == "voice.velToP1")
+            if (local == "voice.env2ToP1" && egTarget == sv3::env2Target::cutoff)
+            {
+                bool filter = false;
+                for (int p = 1; p <= pv::partProcessorSlots; ++p)
+                {
+                    const auto slot = prefix + "p" + juce::String(p);
+                    const auto type = choiceName(slot + ".type");
+                    filter = filter || ((type == "Ladder" || type == "SVF" || type == "Diode") && isOn(slot + ".on"));
+                }
+                if (! filter)
+                    return make("no filter", "add a Ladder, SVF or Diode");
+            }
+            if (local == "voice.velToP1")
             {
                 const auto p1 = names::nameOf(state, prefix + "p1");
                 if (choiceOf(prefix + "p1.type") == 0)

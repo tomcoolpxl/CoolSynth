@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>CoolSynth, the panel of 0.29.0 (kit)</title>
-<!-- The panel as the app lays it out (0.25.0's layout, kept in step with the app through 0.29.0), drawn with the kit from the designer's newest page (Consolidate, his light board)
+<title>CoolSynth, the panel of 0.31.0 (kit)</title>
+<!-- The panel as the app lays it out (0.25.0's layout, kept in step with the app through 0.31.0), drawn with the kit from the designer's newest page (Consolidate, his light board)
      and the owner's picks of 2026-12-19: the short top bar with the Arp button and its lamp right of redo, the top card
      (the chain in one line with the master effects after a bracket, the scope with its padlock, the lettered faders, six
      sliders), the bar (Layer A and B, Matrix, Copy to B, the sound, Save and Revert, the view switch), the pinned row,
@@ -12,7 +12,7 @@
      The view switch's four buttons are states, each on or off: ?controls=, ?play=, ?editor=, ?keys=; with ?tab=matrix,
      ?layer=B and ?chain=master or ?chain=full (the master effects, the fullest chain) beside ?look=. An old address
      opens its nearest: ?lid=closed the Play view without the editor, ?pinned=hidden the controls off, ?keys=hidden.
-     The Play view as 0.29.0 builds it from the designer's page of 2026-12-20 (ArpBox.cpp, ClosedLid.h): ?arp=on,
+     The Play view as 0.31.0 builds it from the designer's pages of 2026-12-20 and 21 (ArpBox.cpp, ClosedLid.h): ?arp=on,
      ?euclid=on, ?chord=on. Opened straight from disk or from a server. -->
 <script src="facts.js"></script>
 <script src="kit.js"></script>
@@ -74,16 +74,22 @@
      the wheels as the app draws them, the keys from the app's 108 on, at his 24 a white key */
   cs-hint { padding: 8px 16px 12px; height: auto; line-height: normal; }
   cs-keys { margin: -6px 0 12px; }
-  /* the Play view as 0.29.0 draws it (ClosedLid.h): two rows of lanes 10 apart, 204 high in all; first the Arp 905 and the
-     Chord 272, then the Voices 566; a lane 97 high, its card 85, 6 after the 22-wide name tag and 6 from its other edges */
+  /* the Play view as 0.31.0 draws it (ClosedLid.h): two rows of lanes 10 apart, 204 high in all; first the Arp 941 and the
+     Chord 272, then the Voices 518; a lane 97 high, its card 85, 6 after the 22-wide name tag and 6 from its other edges */
   cs-closed { height: auto; flex-wrap: wrap; gap: 0 10px; }
   cs-closed > .brk { flex: none; width: 100%; height: 0; }
   cs-closed > .brk + cs-lane { margin-top: 10px; }
   cs-closed > cs-lane[closed] { height: 97px; padding: 6px 6px 6px 28px; flex: none; }
-  /* the upright switches (ArpBox.cpp paintPill): the pill on the knobs' middle, its name a knob's name line 8 lower, no
-     value line; the dot in the arp's colour only while on (Hold and Euclid: and the arp on), else the switches' off ink */
+  /* the upright switches (ArpBox.cpp paintPill): the pill 8 under the knobs' middle (0.31.0, the designer's point 1), its
+     name a knob's name line 8 lower, no value line; the hair lines 68 long, from the card's 9 to the values' foot (point 2); the dot in the arp's colour only while on (Hold and Euclid: and the arp on), else the switches' off ink */
   cs-closed cs-switch[variant="pill"] { width: 44px; }
   cs-closed cs-switch[variant="pill"] .cs-value { display: none; }
+  cs-closed cs-switch[variant="pill"] .cs-pill-box { top: 8px; }
+  cs-closed cs-sep { --cs-sep-h: 68px; }
+  /* the arp's Layers (0.31.0, D640): A, B and A+B stacked, 34 by 20 each, at the Arp card's 60, in its middle; one lit */
+  cs-closed .layers { position: absolute; z-index: 2; left: 52px; top: 12px; width: 34px; display: flex; flex-direction: column; }
+  cs-closed .layers cs-button { width: 34px; height: 20px; min-width: 0; padding: 0; font-size: 10px; }
+  cs-panel[arp="off"] cs-closed .layers { opacity: var(--cs-idle-opacity, .4); }
   cs-closed cs-switch[variant="pill"] .cs-name { top: calc(var(--cs-knob-name-y, 44px) + 8px); }
   cs-closed cs-switch[variant="pill"][value="Off"] .cs-pill i,
   cs-panel[arp="off"] cs-switch[state="arp"] .cs-pill i, cs-panel[euclid="off"] cs-switch[state="euclid"] .cs-pill i,
@@ -94,9 +100,9 @@
   cs-panel:not([arp="on"][euclid="on"]) cs-closed .cap { color: var(--cs-option-off-ink); }
   /* Learn, the round lamp joined to the Chord knob: its column at 77, 16 in the Chord card */
   cs-closed cs-switch[variant="lamp"] { position: absolute; z-index: 2; left: 77px; top: 16px; }
-  /* the Voices card: A | B 62 wide at 8, centred, then a hair line at 82 from 12 to 12 above the foot */
+  /* the Voices card: A | B 62 wide at 8, centred, then a hair line at 82, from 9 to 77 as the other lanes' (0.31.0) */
   cs-closed cs-switch.ab { position: absolute; z-index: 2; left: 8px; top: 50%; translate: 0 -50%; }
-  cs-closed .abline { position: absolute; z-index: 2; left: 82px; top: 12px; bottom: 12px; width: 1px; background: var(--cs-hair); }
+  cs-closed .abline { position: absolute; z-index: 2; left: 82px; top: 9px; height: 68px; width: 1px; background: var(--cs-hair); }
 
 </style>
 </head>
@@ -204,15 +210,21 @@
       </cs-box>
     </cs-pinned>
 
-    <!-- the Play view as 0.29.0 draws it (ArpBox.cpp, from the designer's page of 2026-12-20): first row, one arp for the
-         sound (Arp and Hold, seven knobs, Euclid, the trigger loop and the note loop) and the chord (Chord, the round Learn
-         joined to the Chord knob, Strum); second row, the Voices of the layer shown with its Arp switch. Everything of the
+    <!-- the Play view as 0.31.0 draws it (ArpBox.cpp, from the designer's pages of 2026-12-20 and 21): first row, one arp
+         for the sound (Arp, its Layers A, B and A+B, Hold, seven knobs, Euclid, the trigger loop and the note loop) and the chord (Chord, the round Learn
+         joined to the Chord knob, Strum); second row, the Voices of the layer shown. Everything of the
          arp but its switch is pale while it is off; Offset and both loops unless Arp and Euclid are on; a lane's tag goes
          grey while it is off -->
     <cs-closed when="play:on">
-      <cs-lane kind="arp" part="lane.arp" idle-when="arp:off" style="width:905px">
-        <cs-card kind="arp" name=" " nodot noclose nochoose picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="871" height="85">
+      <cs-lane kind="arp" part="lane.arp" idle-when="arp:off" style="width:941px">
+        <cs-card kind="arp" name=" " nodot noclose nochoose nofold picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="907" height="85">
           <cs-switch variant="pill" span="0.8889" setting="arpEnabled" name="Arp" state="arp" options="on|off" labels="On|Off" part="arp.on" hint="Arp: on or off"></cs-switch>
+          <cs-sep width="36" style="--cs-sep-h:0"></cs-sep>
+          <span class="layers">
+            <cs-button small part="arp.layers.a" hint="Arp · Layers A: the arp plays layer A">A</cs-button>
+            <cs-button small part="arp.layers.b" hint="Arp · Layers B: the arp plays layer B">B</cs-button>
+            <cs-button small variant="ink" part="arp.layers.ab" hint="Arp · Layers A+B: chosen">A+B</cs-button>
+          </span>
           <cs-switch variant="pill" class="with-arp" span="0.8889" setting="arpLatch" name="Hold" options="On|Off" value="Off" part="arp.latch" idle-when="arp:off" hint="Hold: the arp keeps playing after the keys are let go"></cs-switch>
           <cs-sep width="21" line="10.5"></cs-sep>
           <cs-knob setting="arpRateDivision" name="Div" part="arp.rate" idle-when="arp:off"></cs-knob>
@@ -230,13 +242,13 @@
           <cs-sep width="36" line="10.5"></cs-sep>
           <cs-knob setting="arpNoteSteps" name="Length" part="arp.noteSteps" idle-when="arp:off or euclid:off" idle="Arp and Euclid are not both on"></cs-knob>
           <cs-knob setting="arpNotePulses" name="Triggers" part="arp.notePulses" idle-when="arp:off or euclid:off" idle="Arp and Euclid are not both on"></cs-knob>
-          <span class="cap" style="left:593px">Trigger loop</span>
-          <span class="cap" style="left:737px">Note loop</span>
+          <span class="cap" style="left:629px">Trigger loop</span>
+          <span class="cap" style="left:773px">Note loop</span>
         </cs-card>
       </cs-lane>
       <cs-lane kind="chord" part="lane.chord" idle-when="chord:off" style="width:272px">
-        <cs-card kind="chord" name=" " nodot noclose nochoose picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="238" height="85">
-          <cs-switch variant="pill" span="0.8889" name="Chord" state="chord" options="on|off" labels="On|Off" part="chord.on" hint="Chord: on or off; on brings back the chord last chosen"></cs-switch>
+        <cs-card kind="chord" name=" " nodot noclose nochoose nofold picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="238" height="85">
+          <cs-switch variant="pill" span="0.8889" name="Chord" state="chord" options="on|off" labels="On|Off" part="chord.on" setting="chord.on" hint="Chord: on or off; the Chord knob keeps its chord"></cs-switch>
           <cs-sep width="63" line="10.5"></cs-sep>
           <cs-knob setting="chord.type" name="Chord" value="Custom 1" part="chord.type" idle-when="chord:off"></cs-knob>
           <cs-knob setting="chord.strum" name="Strum" part="chord.strum" idle-when="chord:off"></cs-knob>
@@ -245,11 +257,10 @@
         </cs-card>
       </cs-lane>
       <span class="brk"></span>
-      <cs-lane kind="voices" name="Voices · Layer A" part="lane.voices" style="width:566px">
-        <cs-card kind="voices" name=" " nodot noclose nochoose picture="none" arrows="none" knob-x="120" knob-y="27" pitch="54" width="532" height="85">
+      <cs-lane kind="voices" name="Voices · Layer A" part="lane.voices" style="width:518px">
+        <cs-card kind="voices" name=" " nodot noclose nochoose nofold picture="none" arrows="none" knob-x="120" knob-y="27" pitch="54" width="484" height="85">
           <cs-switch class="ab" variant="pair" options="A|B" value="A" part="closed.voices.layerA" style="width:62px"></cs-switch>
           <span class="abline"></span>
-          <cs-switch variant="pill" span="0.8889" setting="pA.arpLayer" name="Arp" options="On|Off" value="On" part="closed.voices.arp" hint="Arp for layer A: whether the arp plays this layer"></cs-switch>
           <cs-knob setting="pA.play.mode" name="Mode" part="closed.voices.mode"></cs-knob>
           <cs-knob setting="pA.play.voices" name="Voices" part="closed.voices.voices" value="16"></cs-knob>
           <cs-knob setting="pA.voice.glide" name="Glide" part="closed.voices.glide"></cs-knob>
@@ -283,7 +294,7 @@
           <cs-knob setting="pA.env2.attack" value="5" part="card.A.EG.knob.1"></cs-knob>
           <cs-knob setting="pA.env2.decay" value="400" part="card.A.EG.knob.2"></cs-knob>
           <cs-knob setting="pA.voice.env2ToP1" name="EG int" value="0.2" text="+20 %" part="card.A.EG.knob.3"></cs-knob>
-          <cs-switch variant="pill" setting="pA.voice.env2Target" name="Target" options="Cutoff|Pitch|Pitch 2" value="Cutoff" style="translate:5px 0" part="card.A.EG.knob.4"></cs-switch>
+          <cs-switch variant="pill" setting="pA.voice.env2Target" name="Target" options="Cutoff|Pitch|Cutoff + Pitch" labels="Cutoff|Pitch|C + P" value="Cutoff" style="translate:5px 0" part="card.A.EG.knob.4"></cs-switch>
           <cs-knob setting="pA.env2.sustain" value="0.3"></cs-knob>
           <cs-knob setting="pA.env2.release" value="400"></cs-knob>
         </cs-card>

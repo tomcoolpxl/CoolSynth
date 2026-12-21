@@ -63,8 +63,17 @@ namespace
     ChordSettings chordOf(int type, float strumMs = 0.0f)
     {
         ChordSettings s;
+        s.enabled = true; // 0.31.0: the Chord's own switch
         s.type = type;
         s.strumMs = strumMs;
+        return s;
+    }
+
+    /** The Chord switched off (0.31.0; the type's Off before), on Major underneath: the type plays no part. */
+    ChordSettings chordOff()
+    {
+        auto s = chordOf(chordType::major);
+        s.enabled = false;
         return s;
     }
 
@@ -140,7 +149,7 @@ public:
             auto chord = makeChord();
             const std::vector<EngineMidiEvent> in { on(60, 10, 0.7f), event(Type::pitchBend, 0, 0.5f, 20), off(60, 30),
                                                     event(Type::sustainPedal, 0, 1.0f, 30) };
-            const auto played = run(*chord, chordOf(chordType::off), kBlock, in);
+            const auto played = run(*chord, chordOff(), kBlock, in);
             expectEquals(static_cast<int>(played.events.size()), 4);
             for (std::size_t i = 0; i < std::min<std::size_t>(4, played.events.size()); ++i)
             {
@@ -248,7 +257,7 @@ public:
             run(*chord, chordOf(chordType::major), kBlock, { on(60) });
             expect(notesOf(run(*chord, chordOf(chordType::minor9), kBlock, { off(60) }), Type::noteOff) == std::vector<int> { 60, 64, 67 });
             run(*chord, chordOf(chordType::major), kBlock, { on(60) });
-            expect(notesOf(run(*chord, chordOf(chordType::off), kBlock, { off(60) }), Type::noteOff) == std::vector<int> { 60, 64, 67 });
+            expect(notesOf(run(*chord, chordOff(), kBlock, { off(60) }), Type::noteOff) == std::vector<int> { 60, 64, 67 });
         }
 
         beginTest("a_key_struck_again_keeps_the_notes_both_chords_share");
@@ -264,8 +273,8 @@ public:
 
             // With chord memory off a repeated note-on is one note-on, as it always was.
             auto plain = makeChord();
-            run(*plain, chordOf(chordType::off), kBlock, { on(60) });
-            const auto repeated = run(*plain, chordOf(chordType::off), kBlock, { on(60) });
+            run(*plain, chordOff(), kBlock, { on(60) });
+            const auto repeated = run(*plain, chordOff(), kBlock, { on(60) });
             expectEquals(static_cast<int>(repeated.events.size()), 1);
             expect(notesOf(repeated, Type::noteOn) == std::vector<int> { 60 });
         }
@@ -305,6 +314,7 @@ public:
 
             // A custom chord plays on any key; unused and repeated intervals do not count. Each custom slot is its own.
             ChordSettings learned;
+            learned.enabled = true;
             learned.type = chordType::custom3;
             learned.custom[2] = { 16, 4, 7, 0, 7 };
             learned.custom[0] = { 3, 0, 0, 0, 0 };
@@ -429,6 +439,8 @@ public:
             expect(learn != nullptr && type != nullptr);
             if (learn == nullptr || type == nullptr)
                 return;
+            if (auto* on = state.getParameter(id("on"))) // 0.31.0: Learn listens with the Chord switch on
+                on->setValueNotifyingHost(1.0f);
             type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(coolsynth::synth::v3::chordType::custom1)));
             learn->setValueNotifyingHost(1.0f);
 

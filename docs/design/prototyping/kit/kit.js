@@ -76,15 +76,15 @@
     const key = Object.keys(all).find(k => k.replace(/\s*\(.*\)$/, '') === name);
     return key && typeof all[key] === 'number' ? all[key] : dflt;
   }
-  /* The words a knob letters: settings.json's name without its layer and slot ("A G1 Level" is Level, "A Env 1 Attack"
-     Attack), then the panel's short form (modules.json "lettered"; Octave is Oct and Resonance Res, MainKnobs.cpp). */
+  /* The words a knob letters: settings.json's name without its layer and place ("A Source 1 Level" is Level, "A Amp EG
+     Attack" Attack, "Master Effect 2 Size" Size; the slot codes of before 0.30.0 too), then the panel's short form (modules.json "lettered"; Octave is Oct and Resonance Res, MainKnobs.cpp). */
   const LETTERED = { Octave: 'Oct', Resonance: 'Res' };
   function shownName(s, whole = false) {
     if (!s) return '';
     if (s.lettered && !whole) return s.lettered;
     let n = String(s.name || '');
     if (s.id && /^p[AB]\./.test(s.id)) n = n.replace(/^[AB] /, '');
-    n = n.replace(/^(G\d|P\d|I\d|F\d|Env \d|LFO \d|Global LFO \d|GEnv|Mod \d+|FX \d+) /, '');
+    n = n.replace(/^(Source \d|Filter \d|Effect \d|Master Effect \d|Amp EG|EG|Env \d|Voice LFO \d|Layer LFO \d|Layer env|Step Seq|G\d|P\d|I\d|F\d|LFO \d|Global LFO \d|GEnv|Mod \d+|FX \d+) /, '');
     return whole ? n : LETTERED[n] || n;
   }
 

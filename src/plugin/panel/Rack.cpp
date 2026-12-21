@@ -17,6 +17,7 @@
 #include "plugin/panel/FloatShadow.h"
 #include "plugin/panel/LevelBar.h"
 #include "plugin/panel/Menu.h"
+#include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/Sources.h"
 #include "plugin/panel/TopLayout.h"
@@ -68,6 +69,24 @@ namespace coolsynth::panel
         constexpr float rightLaneWidth = 358.0f, lanesGap = 8.0f, rightLaneX = topLayout::right - rightLaneWidth; // 902
         constexpr float leftLaneWidth = rightLaneX - lanesGap - laneLeft, leftCardsRoom = leftLaneWidth - 28.0f - lanePad, rightCardX = rightLaneX + 28.0f;
         constexpr float rowLeft = laneLeft, rowRight = topLayout::right, effectsRight = rowRight - lanePad, gap = 6.0f; // WP40: the cards 6 apart
+
+        /** The effects row's two lanes (0.31.0, D641, the designer's point 3 of 21 December): Fx and Master fx at the
+            Sources' and Amp env's widths (874 and 358) while Master fx holds four effects or fewer; from five on, each
+            half the row (616, 8 apart: Fx 20 to 636, Master fx 644 to 1260), so six folded cards of 68 fit in each. */
+        struct EffectsLanes
+        {
+            float leftWidth, rightX, rightWidth, leftRoom, rightCardX;
+        };
+        constexpr int mostMastersBeforeHalves = 4;
+        constexpr EffectsLanes effectsLanes(bool halves)
+        {
+            if (! halves)
+                return { leftLaneWidth, rightLaneX, rightLaneWidth, leftCardsRoom, rightCardX };
+            constexpr float half = (rowRight - rowLeft - lanesGap) * 0.5f;
+            return { half, rowLeft + half + lanesGap, half, half - 28.0f - lanePad, rowLeft + half + lanesGap + 28.0f };
+        }
+        static_assert(effectsLanes(true).leftWidth == 616.0f && effectsLanes(true).rightX == 644.0f, "the halves the designer drew");
+        static_assert(6.0f * 68.0f + 5.0f * gap <= effectsLanes(true).leftRoom, "six folded cards fit in a half");
         // WP40: the tile between two sources 60 wide, 6 from each card
         constexpr float combineWidth = 60.0f, combineBefore = 6.0f, combineAfter = 6.0f;
         // WP40: a card 97 high; Amp EG and EG 316 wide (4 knobs). A "+" 22 wide; an empty group of effects' wide "+" 176.
@@ -235,9 +254,9 @@ namespace coolsynth::panel
             k.pillOptions.clear();
             if (id.endsWith(".voice.env2Target"))
             {
-                // 0.23.0: the fourth stop printed short on the switch and under it, as WP30's long value words are;
-                // the hint, read_screen and the host keep "Cutoff + Pitch 2"
-                k.shortValues.set("Cutoff + Pitch 2", "Cut+P2"); // as wide as "Pitch 2": the knob's own width
+                // 0.31.0: three stops; the third printed "C + P" on the switch and under it (the designer's words), as
+                // WP30's long value words are; the hint, read_screen and the host keep "Cutoff + Pitch"
+                k.shortValues.set("Cutoff + Pitch", "C + P");
                 k.makeUpright(5.0f);
             }
         }
@@ -1381,7 +1400,7 @@ namespace coolsynth::panel
             }
             const auto e = static_cast<std::size_t>(envelopeIndex);
             auto at = screens::envelopeMark(envelopeNow(), live.envelopeStage[e], live.envelopeLevel[e], live.envelopeProgress[e],
-                                            envelopeX0, envelopeX1, envelopeTop, envelopeFoot);
+                                            envelopeX0, envelopeX1, envelopeTop, envelopeFoot, live.envelopePeak[e]);
             if (at.has_value()) // the drawing's box, stretched to the glass, as the line
                 at = at->transformedBy(juce::AffineTransform::scale(static_cast<float>(getWidth()) / screens::boxWidth,
                                                                     static_cast<float>(getHeight()) / screens::boxHeight));
@@ -2092,7 +2111,6 @@ namespace coolsynth::panel
             dotPart->setInterceptsMouseClicks(false, false); // the side column's spot over it takes the mouse
             dotPart->setAccessible(false);                   // the side column's spot says it (WP12)
             addChildComponent(*dotPart);
-            own->onClick = [this] { rack.toggleLayerArp(view); };
             lamp->onClick = [this] { rack.toggleLamp(view); };
             clear->onClick = [this] { rack.clearSlot(view); };
             // the x (WP39, Q2 A): drawn live, only while the pointer is on the card or it has the focus; its room stays
@@ -2704,7 +2722,8 @@ namespace coolsynth::panel
             kit::drawPlate(g, skin, area, true);
             const auto dotAt = slimDotCentre() + area.getPosition();
             kit::drawPowerDot(g, skin, dotAt, ! shownOff, rack.sectionColour(view.kind));
-            const auto name = view.label.isNotEmpty() ? view.label : view.typeName;
+            // 0.31.0 (the designer's point 5): his short name where it has one ("Rev", "V Cho 2"); opened, the full name
+            const auto name = PlayStrip::designerShort(view.label.isNotEmpty() ? view.label : view.typeName);
             const float nameX = area.getX() + dotHeadX + dotHeadSize + dotHeadGap;
             {
                 juce::Graphics::ScopedSaveState clip(g);
@@ -2756,10 +2775,10 @@ namespace coolsynth::panel
                 kit::drawKnobStill(g, rack.skin(), at.getPosition() + k.centre(), k.look());
             if (k.idle())
                 g.endTransparencyLayer();
-            // the name at full strength: an idle knob's in the dim ink (D483), the sound's arp and chord on a layer's
-            // Notes card too (WP15 E10)
-            const bool dim = k.idle() || (k.parameter() != nullptr && soundWideWords(k.parameter()->getParameterID()).isNotEmpty());
-            kit::wordInk(g, dim ? rack.skin().colours.dim : rack.skin().colours.ink);
+            // the name: an idle knob's as pale as the knob (0.31.0, the designer's point 4; the dim ink before, D483), the
+            // sound's arp and chord on a layer's Notes card in the dim ink (WP15 E10)
+            const bool dim = k.parameter() != nullptr && soundWideWords(k.parameter()->getParameterID()).isNotEmpty();
+            kit::wordInk(g, k.idle() ? Knob::paleInk(rack.skin().colours.ink) : dim ? rack.skin().colours.dim : rack.skin().colours.ink);
             g.setFont(Rack::knobNameFont(letteredOf(k))); // 0.25.0 (D604): Inter 10, a name past the pitch as before
             noteKnobName(k, at);
             kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).translated(k.nameShift, 0.0f).expanded(20.0f, 0.0f), juce::Justification::centred, false);
@@ -2902,6 +2921,8 @@ namespace coolsynth::panel
                     rack.openWhole(view);
                 }
             }
+            else if (e.eventComponent == this && canShrink() && screen->isVisible() && screen->getBounds().toFloat().contains(e.position))
+                rack.stepDown(view); // 0.31.0 (the designer's point 6): a click on an open card's picture folds it, as its Fold
         }
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
@@ -3010,7 +3031,7 @@ namespace coolsynth::panel
                 {
                     if (size == effectsRow::Size::slim)
                         return "button, Open: " + sizeWords() + " (a click opens the card to its normal size)";
-                    return juce::String("button, Fold: ") + sizeWords() + (canShrink() ? juce::String(" (a click folds the card to its head, picture and Open, 68 wide)") : juce::String(" (folded already)"));
+                    return juce::String("button, Fold: ") + sizeWords() + (canShrink() ? juce::String(" (a click folds the card to its head, picture and Open, 68 wide; a click on its picture too, 0.31.0)") : juce::String(" (folded already)"));
                 });
                 map.addAlias(base + ".shrink", base + ".fold");
                 map.addAlias(base + ".open", base + ".fold");
@@ -4020,15 +4041,17 @@ namespace coolsynth::panel
                 views.push_back(card->view);
             const auto fits = rack.effectFits(views);
             rack.noteEffectsLaidOut();
-            changed = changed || fits != shownFits;
+            const auto lanes = effectsLanes(Rack::effectsInHalves(views));
+            changed = changed || fits != shownFits || lanes.rightX != shownRightLaneX;
             shownFits = fits;
+            shownRightLaneX = lanes.rightX;
             float x = cardsX;
             const auto placeGroup = [&](std::size_t from, std::size_t to)
             {
-                // 0.29.0 (item 10): five or six master effects do not fit folded (68) in the master's 324 (54 and 49 each);
-                // their picture and Open narrow with them (layOut). WP38: five or six master effects do not fit very narrow (58) in the master's 314: their very narrow
-                // cards share what is left, so none is drawn outside its lane (46 with five and the "+", 45 with six)
-                const float laneRight = from == 0 ? cardsX + leftCardsRoom : effectsRight;
+                // folded cards share what is left where they do not fit at 68, so none is drawn outside its lane (WP38,
+                // 0.29.0's item 10); since 0.31.0 the row's halves hold six at 68, so this only narrows a card in a lane
+                // crowded by an opened one
+                const float laneRight = from == 0 ? cardsX + lanes.leftRoom : effectsRight;
                 int count = 0, slims = 0;
                 float others = 0.0f;
                 for (std::size_t i = from; i < to; ++i)
@@ -4064,9 +4087,9 @@ namespace coolsynth::panel
                 placeAdd(0, { x, top, inserts > 0 ? plusWidth : wideAddWidth, cardHeight }, inserts > 0 ? juce::String() : juce::String("+ Add an effect"),
                          "add." + l + ".effects");
             // the Master effects lane's strip (WP38): joined at its left edge, the lane's height, its hint's spot
-            masterLabel->setBounds(whole({ rightLaneX, top - lanePad, stripWidth, height }));
+            masterLabel->setBounds(whole({ lanes.rightX, top - lanePad, stripWidth, height }));
             masterLabel->setVisible(true);
-            x = rightCardX;
+            x = lanes.rightCardX;
             const int masters = placeGroup(6, 12);
             if (masters < 6)
                 placeAdd(1, { x, top, masters > 0 ? plusWidth : wideAddWidth, cardHeight }, masters > 0 ? juce::String() : juce::String("+ Add a master effect"), "add.master");
@@ -4207,8 +4230,10 @@ namespace coolsynth::panel
         const float laneTop = rowTop - lanePad;
         const auto hue = which == 0 ? p.source : which == 1 ? p.filter : p.effect;
         const auto tint = which == 0 ? p.laneSources : which == 1 ? p.laneFilters : p.laneEffects;
-        // WP38: the layer's effects in the left lane as the Sources and Filters, the master's in the right column
-        const juce::Rectangle<float> lane { laneLeft, laneTop, leftLaneWidth, rowHeight };
+        // WP38: the layer's effects in the left lane as the Sources and Filters, the master's in the right column; 0.31.0:
+        // the two halves of the row while Master fx holds more than four
+        const auto lanes = effectsLanes(which == 2 && shownRightLaneX != rightLaneX);
+        const juce::Rectangle<float> lane { laneLeft, laneTop, lanes.leftWidth, rowHeight };
         paintLane(g, lane, laneCorner, tint);
         kit::noteDrawn("lane", lane);
         // WP37: the strip joined to the lane's left edge, the lane's full height; grey while nothing in the lane is on
@@ -4227,11 +4252,11 @@ namespace coolsynth::panel
         {
             // WP38 (Q7 B): the Master effects lane under Filter env, at the right column's place, its strip joined as
             // the others (WP37), grey with no master effect on
-            const juce::Rectangle<float> master { rightLaneX, laneTop, rightLaneWidth, rowHeight };
+            const juce::Rectangle<float> master { lanes.rightX, laneTop, lanes.rightWidth, rowHeight };
             paintLane(g, master, laneCorner, tint);
             kit::noteDrawn("lane", master);
             // 0.29.0 (the designer's note of 20 December, item 9): "Master fx"
-            laneLabel(g, skin, "Master fx", { rightLaneX, laneTop, stripWidth, rowHeight }, hue, hue, false, true, ! anyOn(6, 12));
+            laneLabel(g, skin, "Master fx", { lanes.rightX, laneTop, stripWidth, rowHeight }, hue, hue, false, true, ! anyOn(6, 12));
         }
         for (auto& card : cards)
             if (card->isVisible())
@@ -5749,8 +5774,8 @@ namespace coolsynth::panel
         {
             if (target->getIndex() == sv3::env2Target::pitch)
                 return "Pitch";
-            if (target->getIndex() == sv3::env2Target::pitch2)
-                return "Source 2 Pitch";
+            if (target->getIndex() == sv3::env2Target::cutoffPitch)
+                return "Cutoff and Pitch";
         }
         for (const auto& r : const_cast<coolsynth::ui::ModRoutings&>(modRoutings).rows())
             if (r.kind == RoutingRow::Kind::builtIn && r.layer == layer && r.source == static_cast<int>(sv3::ModSource::env2) && r.targetSetting.isNotEmpty())
@@ -6473,7 +6498,7 @@ namespace coolsynth::panel
             }
         // 0.19.0 (D582): the designer's two words for his two new parts
         if (place.setting.id.endsWith(".voice.env2Target"))
-            text << dot << "what the envelope moves: the filter's cutoff, the layer's pitch or source 2's pitch";
+            text << dot << "what the envelope moves: every filter's cutoff, every source's pitch or both";
         else if (place.setting.id.endsWith(".voice.wheelToGlfo1"))
             text << dot << "how far the mod wheel raises Layer LFO 1's depth";
         juce::StringArray by;
@@ -7014,18 +7039,6 @@ namespace coolsynth::panel
         return true;
     }
 
-    void Rack::toggleLayerArp(const CardView& v)
-    {
-        if (v.layerArp < 0)
-            return;
-        if (auto* own = synth.getValueTreeState().getParameter(coolsynth::parameters::ids::arpLayerOf(v.layer)))
-            synth.performUndoableEdit("Arp" + dot + "Layer " + juce::String(v.layer == 1 ? "B" : "A"), [own, on = v.layerArp == 0]
-            {
-                own->beginChangeGesture();
-                own->setValueNotifyingHost(on ? 1.0f : 0.0f);
-                own->endChangeGesture();
-            });
-    }
 
     juce::RangedAudioParameter* Rack::lampOf(const CardView& v) const
     {
@@ -7383,6 +7396,53 @@ namespace coolsynth::panel
         return juce::jmax(1, last);
     }
 
+    bool Rack::effectsInHalves(const std::vector<CardView>& views)
+    {
+        int masters = 0;
+        for (std::size_t i = 6; i < views.size() && i < 12; ++i)
+            masters += views[i].empty ? 0 : 1;
+        return masters > mostMastersBeforeHalves;
+    }
+
+    void Rack::openAlone(const CardView& v)
+    {
+        // 0.31.0 (D641, the designer's point 3): in the row's halves, an effect added or opened by hand where its section
+        // has no room for it whole (its first four knobs, or all it has) opens, and the others of that section fold
+        if (v.empty || v.kind != mainKnobs::Kind::effect)
+            return;
+        std::vector<CardView> views;
+        for (int i = 0; i < 12; ++i)
+            views.push_back(viewOf(2, i));
+        if (! effectsInHalves(views))
+            return;
+        const auto key = v.owner + "." + v.code;
+        std::size_t at = views.size();
+        for (std::size_t i = 0; i < views.size(); ++i)
+            if (! views[i].empty && views[i].owner + "." + views[i].code == key)
+                at = i;
+        if (at == views.size())
+            return;
+        // full: the lane's rule had to fold or narrow a card of the section (one the player did not fold) to fit it
+        const auto fits = effectFits(views);
+        const std::size_t from = at < 6 ? 0 : 6;
+        bool full = false;
+        for (std::size_t i = from; i < from + 6; ++i)
+            if (! views[i].empty && (i == at || ! foldedByPlayer(views[i])))
+                full = full || fits[i].slim || fits[i].knobs < juce::jmin(4, placesOf(views[i]));
+        if (! full)
+            return;
+        for (std::size_t i = from; i < from + 6; ++i)
+            if (i != at && ! views[i].empty)
+            {
+                const auto other = views[i].owner + "." + views[i].code;
+                viewState.cardSizes[other] = 2;
+                viewState.pinnedCards.erase(other);
+            }
+        viewState.cardSizes.erase(key);
+        viewState.pinnedCards.erase(key);
+        viewState.touch(key);
+    }
+
     bool Rack::kept(const CardView& v) const { return viewState.pinnedCards.count(v.owner + "." + v.code) > 0; }
 
     std::vector<effectsRow::Fit> Rack::effectFits(const std::vector<CardView>& views) const
@@ -7392,10 +7452,11 @@ namespace coolsynth::panel
         // 150 with none) 8 after them
         std::vector<effectsRow::Fit> out(views.size());
         const auto& newestFirst = holdsEffects() ? laidOutOrder : viewState.touchedCards;
+        const auto lanes = effectsLanes(effectsInHalves(views)); // 0.31.0: halves from the fifth master effect on
         for (int group = 0; group < 2; ++group)
         {
             const std::size_t from = group == 0 ? 0 : 6, to = std::min(views.size(), group == 0 ? std::size_t { 6 } : std::size_t { 12 });
-            const float room = group == 0 ? leftCardsRoom : effectsRight - rightCardX;
+            const float room = group == 0 ? lanes.leftRoom : effectsRight - lanes.rightCardX;
             int filled = 0;
             for (std::size_t i = from; i < to; ++i)
                 filled += views[i].empty ? 0 : 1;
@@ -7554,6 +7615,7 @@ namespace coolsynth::panel
         ownPress = true; // the player's own click: laid out now
         viewState.pinnedCards.erase(key); // opened whole by hand: no longer kept very narrow
         viewState.touch(key);
+        openAlone(v); // 0.31.0: in the row's halves, the others of a full section fold
         fitEffects(true);
     }
 
@@ -7695,7 +7757,21 @@ namespace coolsynth::panel
             said = "Off is not a type to add";
             return false;
         }
-        return chooseType(viewOf(row, slot), type, said); // one undo step, as the card's type list
+        const bool done = chooseType(viewOf(row, slot), type, said); // one undo step, as the card's type list
+        if (done && row == 2)
+            addedEffect(slot);
+        return done;
+    }
+
+    void Rack::addedEffect(int slot)
+    {
+        // 0.31.0 (D641): a new effect in the row's halves opens where its section is full, the others there fold
+        const auto v = viewOf(2, slot);
+        if (v.empty)
+            return;
+        openAlone(v);
+        ownPress = true; // the player's own: laid out now
+        fitEffects(true);
     }
 
     void Rack::showAddMenu(int row, bool master, juce::Component& near, const juce::String& mapName)
@@ -7752,11 +7828,13 @@ namespace coolsynth::panel
                 spec.columns.push_back(std::move(column));
             }
         }
-        Menu::showFor(near, std::move(spec), [this, v, alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen)
+        Menu::showFor(near, std::move(spec), [this, v, row, slot, alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen)
         {
             if (alive == nullptr || chosen <= 1)
                 return;
             interfaceModel.setSlotType(v.layer, v.section, v.slot, chosen - 1); // one undo step
+            if (row == 2)
+                addedEffect(slot);
             sayTypeChange(v);
             if (actions.changed)
                 actions.changed();

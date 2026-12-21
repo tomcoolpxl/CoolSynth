@@ -111,6 +111,44 @@ namespace coolsynth::parameters::v3
         return setting.substring(0, maximumStringLength);
     }
 
+    juce::String switchHostNameOf(const juce::String& parameterId, const juce::String& name, int maximumStringLength)
+    {
+        const auto place = hostPlaceOf(parameterId);
+        const bool carriesPlace = place.isNotEmpty() && name.startsWith(place + " ");
+        const auto whole = place.isEmpty() || carriesPlace ? name : place + " " + name;
+        if (whole.length() <= maximumStringLength)
+            return whole;
+        const auto setting = carriesPlace ? name.substring(place.length() + 1) : name;
+        juce::StringArray tries;
+        juce::String owner; // the shortest name with its owner, for whole words from the left where nothing fits
+        if (place.isNotEmpty() && place != "A" && place != "B")
+        {
+            // the owner kept: the place without its layer, then in the usual short words (0.31.0)
+            const bool layered = place.startsWith("A ") || place.startsWith("B ");
+            const auto bare = layered ? place.substring(2) : place;
+            const auto brief = bare.replace("Master Effect", "MFX").replace("Source", "Src").replace("Filter", "Flt").replace("Effect", "FX");
+            tries.add(bare + " " + setting);
+            if (layered)
+                tries.add(place.substring(0, 2) + brief + " " + setting);
+            tries.add(brief + " " + setting);
+            owner = brief + " " + setting;
+        }
+        tries.add(setting);
+        for (const auto& t : tries)
+            if (t.length() <= maximumStringLength)
+                return t;
+        // whole words from the left that fit ("Src 2" for "Src 2 Normalize"); a word cut only where not one fits
+        juce::String out;
+        for (const auto& word : juce::StringArray::fromTokens(owner.isNotEmpty() ? owner : setting, " ", ""))
+        {
+            const auto next = out.isEmpty() ? word : out + " " + word;
+            if (next.length() > maximumStringLength)
+                break;
+            out = next;
+        }
+        return out.isNotEmpty() ? out : setting.substring(0, maximumStringLength);
+    }
+
     juce::String settingNameOf(const juce::AudioProcessorParameter& parameter)
     {
         if (const auto* placed = dynamic_cast<const PlacedName*>(&parameter))
@@ -440,7 +478,7 @@ namespace coolsynth::parameters::v3
     std::unique_ptr<juce::AudioParameterBool> makeSlotSwitch(const SlotPath& path)
     {
         // "A Source 1 On", "Master Effect 3 On": the name carries its own place (D391), in the panel's words (0.30.0)
-        return std::make_unique<juce::AudioParameterBool>(makeId(onParameterId(path)), hostPlaceOf(onParameterId(path)) + " On", true);
+        return std::make_unique<SwitchParameter>(makeId(onParameterId(path)), hostPlaceOf(onParameterId(path)) + " On", true);
     }
 
     juce::String normalizeParameterId(const SlotPath& path)
@@ -451,7 +489,7 @@ namespace coolsynth::parameters::v3
     std::unique_ptr<juce::AudioParameterBool> makeSlotNormalize(const SlotPath& path)
     {
         // "A Source 1 Normalize", as "A Source 1 On" (D391); on by default (D235: a player's file levelled)
-        return std::make_unique<juce::AudioParameterBool>(makeId(normalizeParameterId(path)), hostPlaceOf(normalizeParameterId(path)) + " Normalize", true);
+        return std::make_unique<SwitchParameter>(makeId(normalizeParameterId(path)), hostPlaceOf(normalizeParameterId(path)) + " Normalize", true);
     }
 
     juce::String tuneParameterId(const SlotPath& path)

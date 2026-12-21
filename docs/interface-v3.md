@@ -172,14 +172,15 @@ A right click on a sound opens its menu: `Load into layer A`, `Load into layer B
 Play shows two rows of lanes under the bar or the Pinned row, each lane with its name on a strip at its left.
 - The first row: the Arp, then the Chord.
 - The second row: the Voices.
-- The Arp and the Chord are the sound's, one of each; the arp plays both layers unless a layer's Arp switch in Voices is off.
+- The Arp and the Chord are the sound's, one of each; Layers beside the Arp switch says which layers the arp plays.
 
 Arp: one card, from the left:
-- The switches Arp and Hold.
+- The Arp switch, then Layers: A, B and A+B stacked, one lit. A+B by default; on A or B the other layer plays the keys as held, as a pad under an arpeggiated layer.
+- The Hold switch.
 - The knobs Div, Pattern, Oct, Gate, Swing, Chance and Offset.
 - The Euclid switch.
 - The trigger loop's Length and Triggers, then the note loop's Length and Triggers, each pair after its name written upright.
-- With Arp off, Hold, Euclid and the knobs go pale and still turn.
+- With Arp off, Layers, Hold, Euclid and the knobs go pale and still work.
 - Div: 1, 1/2, 1/4, 1/8, 1/16, 1/32, the triplets 1/4T to 1/32T, the dotted 1/4D, 1/8D, 1/16D; 1/16 by default.
 - Swing delays every second step.
 - A value longer than eight letters is printed short under its knob (Played, Rnd walk); the hint line gives it whole.
@@ -197,8 +198,8 @@ Euclid: two loops on the arp's steps.
 - On the arp's own clock the loops start at the first key; with a DAW playing they count from the song's start, so any playback point plays the same.
 
 Chord: the Chord switch, Learn, and the knobs Chord and Strum.
-- Chord: Off, Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7 (Dom 7), Major 9, Minor 9, Minor 11, Custom 1, Custom 2, Custom 3.
-- The switch: Off sets Chord to Off; On brings back the chord set before, or Octave. Turning Chord to or from Off moves the switch with it.
+- Chord: Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7 (Dom 7), Major 9, Minor 9, Minor 11, Custom 1, Custom 2, Custom 3.
+- The switch turns the chord on and off; the knob keeps its chord either way, pale while the switch is off.
 - Strum's value is in whole ms from 100 ms, as `-200 ms`.
 
 Learn: the round button with a lamp, joined by a line to the Chord knob.
@@ -207,9 +208,8 @@ Learn: the round button with a lamp, joined by a line to the Chord knob.
 - Learn is dimmed on a built-in chord and with Chord off.
 - An empty custom slot plays the key alone.
 
-Voices: A | B, the layer's Arp switch, then Mode, Voices, Glide, Bend, Accent, Threshold and Slide in one row.
+Voices: A | B, then Mode, Voices, Glide, Bend, Accent, Threshold and Slide in one row.
 - A | B chooses the layer shown.
-- Arp: on, the sound's arp plays this layer; off, the layer plays the keys as held, as a pad under an arpeggiated layer.
 - A click on Mode also opens its list: Poly, Mono, Legato, Unison. A sound saved in the Kit mode still plays in it and shows Kit.
 - A note at or over the Threshold velocity is accented: louder, more of EG int, a shorter EG decay; accents close together build up.
 - Slide is a fixed glide into a note played over a held one; Glide rules the others.
@@ -249,11 +249,11 @@ A card is one slot.
   - Effects: Distortion, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter, Vintage Chorus, Off.
 
 A card has three sizes, in the Sources, Filters and both effects lanes.
-- Folded: 68 wide, its on/off dot and name, its screen full size and `Open ›` under it, no knobs and no strip. `Open ›`, or a click on the card, gives the normal card. A small dark dot inside its on/off dot says a macro or a modulator moves one of its settings.
-  - Five or six master effects folded do not fit 68 each in their lane: they share it, their screens and `Open ›` narrower.
+- Folded: 68 wide, its on/off dot and its name short where the designer gave one (Rev, Dly, V Cho 2), its screen full size and `Open ›` under it, no knobs and no strip. `Open ›`, or a click on the card, gives the normal card with its whole name. A small dark dot inside its on/off dot says a macro or a modulator moves one of its settings.
+  - With five or six master effects, Fx and Master fx each take half the effects row. An effect opened or added where its half is full opens, and the others of that half fold.
 - Normal: its head, its screen and the knobs its lane has room for.
 - All settings: the › strip on a card that hides settings raises it over the lanes below, all its settings in rows of up to 13, with a soft shadow as the knob's box, the Matrix's box and the menus have. It grows right and moves left to stay in its lane; Amp EG and EG grow left. Its ‹ strip, Escape or a click outside closes it. One card opens at a time.
-- `‹ Fold` under its screen folds a normal card. Amp EG and EG never fold and have no Fold.
+- `‹ Fold` under its screen, or a click on the screen, folds a normal card. Amp EG and EG never fold and have no Fold.
 - Delete or Backspace clears the card in hand, as its ×: one undo step, with the notice and Undo. Not while a macro is armed, a menu or a text box is open.
 The card the controller's knobs follow wears a 2 px dark outline inside its edge, and its knobs their numbers in small rounded squares at their top right, the opened card's too. A click on a card makes it the card in hand, Amp EG and EG included.
 
@@ -261,7 +261,7 @@ The Amp EG card: Env 1, the amp envelope, which always moves the layer's level. 
 - Its screen draws envelope 1 with a dot moving along it while a note plays.
 The EG card: Env 2, the filter envelope. Attack, Decay, EG int and Target show; opened, Sustain, Release, Velocity and the rest of the envelope.
 - EG int is the first filter's Env: how far Env 2 moves that filter. It is the same setting as the filter's Env knob, so the two move together. With no first filter, or with it off, it is idle and says why.
-- Target (0.19.0) is an upright switch of four stops: Cutoff, Pitch (every source of the layer), Pitch 2 (source 2 alone) or Cutoff + Pitch 2 (both at once, 0.23.0; printed `Cut+P2` on the switch and under it, whole in the hint). EG int then moves that, 100 % being 4 octaves; towards pitch on a square curve, as the minilogue xd's, so half way is an octave. A click on a word takes it, elsewhere the next.
+- Target is an upright switch of three stops: Cutoff (every Ladder, SVF and Diode of the layer), Pitch (every source of the layer) or Cutoff + Pitch (both at once; printed `C + P` on the switch and under it, whole in the hint). EG int then moves that, 100 % being 4 octaves; towards pitch on a square curve, as the minilogue xd's, so half way is an octave. A click anywhere on it, its name included, steps to the next.
 - Its screen, as the Amp EG card's, draws Loop as a thin line at the sustain and One shot dashed.
 - Opened, both say under their screen what the envelope moves, as `1 destination`.
 
@@ -340,7 +340,7 @@ Every knob on the panel works the same.
 
 On a card, an opened card and the Pinned row, Octave is lettered Oct and Resonance Res; the hint line, the knob's box, the Matrix, the DAW and the MCP keep the whole word, and read_screen says `Resonance (printed Res)`.
 
-A knob that does nothing at the moment is drawn at 40 %, its name and value in the dim ink, and still turns.
+A knob that does nothing at the moment is drawn at 40 %, its name and value as pale, and still turns.
 - Its hint says why and what wakes it, right after the value, as `Arp · Rate: 1/16 · idle: arp off, turn on Arp`.
 - Where one action wakes it, its menu's first row does that, as `Turn on Arp`, `Set Mode to Poly` or `Unsolo B`.
 
@@ -403,7 +403,7 @@ As a list: the head line Source, Amount, Moves and Scaled by, and the count of t
 - Moves names the target as its card and setting, as `→ VA 2 · Detune`; a target that is no card names its part, as `→ Env 1 · Times` or `→ Amp · Pitch`.
 - Curves: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized.
 - Under each layer, `▸ 6 fixed` unfolds the connections the engine always makes; they cannot be removed. Mod wheel to Layer LFO 1 is listed at 0 % too.
-- The fixed Env 2 line's target is a menu, Cutoff, Pitch, Pitch 2 or Cutoff + Pitch 2: the EG card's Target, one undo step.
+- The fixed Env 2 line's target is a menu, Cutoff, Pitch or Cutoff + Pitch: the EG card's Target, one undo step.
 - A row can move the layer's Accent and Slide (0.23.0), named `→ Voices · Accent` and `→ Voices · Slide`: more accent on the note, a longer slide.
 
 As a grid: the sources in use across the top, the settings they move down the side in the list's groups; a card knob in each modulation's cell, its arc from the top in the source's colour and its amount under it.
@@ -460,7 +460,7 @@ Under the panel, the hint line says what the control under the pointer is, its v
 - A notice stands in its place for a few seconds after something happened, as `Modulation added: Env 2 → A · Ladder · Cutoff: +25 %` or a project from another CoolSynth version that cannot be opened.
 - While a library instrument loads: `Loading <instrument>…`, which the sound list's head line shows too.
 
-The keys, shown by Keys in the view switch: 48 white keys from C1 to A7, played with the mouse, louder the lower on a key the click lands (their hint says so); held keys light.
+The keys, shown by Keys in the view switch: 48 white keys from C0 to A6, an octave further with the octave buttons, played with the mouse, louder the lower on a key the click lands (their hint says so); held keys light.
 - The pitch and mod wheels stand left of the keys and hide with them. Pitch springs back when let go, Mod stays where it is left; both follow a keyboard's bend and mod wheel.
 - In the app, each computer key's letter is printed on the piano key it plays.
 - A line over the keys marks the range of your keyboard, from Preferences' Keyboard size. With a MiniLab 3 the keys move by whole octaves to keep its 25 keys in sight.
@@ -600,7 +600,8 @@ CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the win
 The DAW's own mapping comes first (`docs/design/CONTROLLERS.md`): MIDI Map in Live, Link to controller in FL Studio, Quick Controls in Cubase, learn in Bitwig or REAPER.
 - The DAW's preset field names the factory sound loaded, or `My sounds: <name>` for a saved sound; that last entry of the list loads nothing when picked there. Choosing a sound there is one undo step, as every load.
 - The first parameters are the eight knobs, each named after what it moves, as `1 Warmth` or `1 Cutoff`, then layer A's Glide, Brightness, Space and the master volume.
-- Every other setting is listed with its place first, in the panel's words: `A Filter 2 Cutoff`, `A Amp EG Attack`, `A Voice LFO 1 Rate`, `A Layer env Times`, `Master Effect 1 Size`; an unused one as `A Filter 3 (unused 7)`. Where the DAW has less room than the whole name, the setting alone.
+- Every other setting is listed with its place first, in the panel's words: `A Filter 2 Cutoff`, `A Amp EG Attack`, `A Voice LFO 1 Rate`, `A Layer env Times`, `Master Effect 1 Size`; an unused one as `A Filter 3 (unused 7)`. Where the DAW has less room than the whole name, the setting alone; a switch keeps its owner, as `Arp On` or `Filter 2 On`.
+- The Matrix routes' Source and Target choices use the same words, as `Voice LFO 1`, `Layer LFO 1`, `Filter 2 Cutoff` or `Source 1 Level`.
 - A slot is named by its place, Source, Filter or Effect and its number, so its settings keep their place when its type changes; the setting's own name follows the type. The parameters' IDs and order are those of 0.9.5, so automation keeps its setting.
 - The CLAP gives the DAW pages of 8: Macros first, then every filled card of both layers with the Amp EG, EG and Voices pages, then the master effects. A card's pages are named after the card, as `A · Ladder`, and numbered, as `Ladder 1`, `Ladder 2`; the open card is suggested to the DAW.
 - In a CLAP host, the host's modulators can move every continuous setting without moving the setting itself: the knob and its automation stay, and the sound comes back when the modulation stops. Switches, choices and whole-number settings cannot be modulated.
@@ -628,7 +629,7 @@ In the app, Prefs › MCP server › On lets Claude Code read and work the runni
 - `keys` presses keys on the panel as the computer keyboard does (Tab, F6, Return, Space, the arrows, Delete, Escape...), and says where the focus is after each; `computer_keys` holds the computer keyboard's piano keys in the app.
 - `controller` sends a CC, a note, a program change (in the app) or an endless knob's step as a controller would, and says what it reached and moved; `read_screen`'s CONTROLLER line says which card and page the knobs follow, its CONTROLLER MARKS line which badges show where.
 
-Names follow the panel: `macro.3` (the Pinned knob 3, whatever it holds), `macro.3.name`, `macro.3.handle`, `macro.3.menu`, `macro.3.menu.unpin`, `macro.4.menu.clear`, `card.A.P2.knob.1.menu.pin.3`, `view.controls`, `view.play`, `view.editor` and `view.keys` (the view switch; `pinned`, `macros` and `lid` answer too), `sound.name`, `sound.list` (the sound list), `list.browse`, `sound.save` and `sound.revert` (also `play.save` and `play.revert`), `scope.lock`, `chain.A.G1`, `scope`, `fader.layerA`, `fader.volume`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `tab.copy` (Copy to B or A) and its rows `tab.copy.menu.Whole layer` and `tab.copy.menu.<card>`, `tab.balance`, `glide` (the top card's sliders), `closed.voices.arp` (the layer's Arp switch in Voices), `chord.learn`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.P2.keep`, `card.A.P2.clear`, `card.A.G1.lamp`, `add.A.sources`, `card.A.AMPEG`, `card.A.G2.grow` (the › strip; `.arrow` and `.more` too), `card.A.G2.fold` (`.shrink` and `.open` too: Open on a folded card), `card.A.G2.dot` (a folded card's dot), `macro.4.unpin` (the place's ×, `macro.4.x` too), `mods.eye` (`modrow.fold` too), `rack.A.sources` and `rack.M.effects` (the lanes' name strips), `card.A.G2.combine` (with `.power`, `.mode`, `.amount`), `chain.A.G2.join` (the link: a click goes to its block), `source.env3`, `source.glfo1` (Layer LFO 1's tile), `modrow.matrix` (the settings card's Matrix button), `modrow.amount` (its amount bar) and `modrow.amount.name` (the target's name, a menu with several; its rows `modrow.amount.menu.<target>`), `source.add`, `box.reset`, `matrix.row.3.amount`, `matrix.row.7.target` (the fixed Env 2 line's target, with a choice), `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket: a click says how to add, the choice `double-click` adds), `hint.undo`, `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
+Names follow the panel: `macro.3` (the Pinned knob 3, whatever it holds), `macro.3.name`, `macro.3.handle`, `macro.3.menu`, `macro.3.menu.unpin`, `macro.4.menu.clear`, `card.A.P2.knob.1.menu.pin.3`, `view.controls`, `view.play`, `view.editor` and `view.keys` (the view switch; `pinned`, `macros` and `lid` answer too), `sound.name`, `sound.list` (the sound list), `list.browse`, `sound.save` and `sound.revert` (also `play.save` and `play.revert`), `scope.lock`, `chain.A.G1`, `scope`, `fader.layerA`, `fader.volume`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `tab.copy` (Copy to B or A) and its rows `tab.copy.menu.Whole layer` and `tab.copy.menu.<card>`, `tab.balance`, `glide` (the top card's sliders), `arp.layers.a`, `arp.layers.b` and `arp.layers.ab` (the arp's Layers), `chord.learn`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.P2.keep`, `card.A.P2.clear`, `card.A.G1.lamp`, `add.A.sources`, `card.A.AMPEG`, `card.A.G2.grow` (the › strip; `.arrow` and `.more` too), `card.A.G2.fold` (`.shrink` and `.open` too: Open on a folded card), `card.A.G2.dot` (a folded card's dot), `macro.4.unpin` (the place's ×, `macro.4.x` too), `mods.eye` (`modrow.fold` too), `rack.A.sources` and `rack.M.effects` (the lanes' name strips), `card.A.G2.combine` (with `.power`, `.mode`, `.amount`), `chain.A.G2.join` (the link: a click goes to its block), `source.env3`, `source.glfo1` (Layer LFO 1's tile), `modrow.matrix` (the settings card's Matrix button), `modrow.amount` (its amount bar) and `modrow.amount.name` (the target's name, a menu with several; its rows `modrow.amount.menu.<target>`), `source.add`, `box.reset`, `matrix.row.3.amount`, `matrix.row.7.target` (the fixed Env 2 line's target, with a choice), `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket: a click says how to add, the choice `double-click` adds), `hint.undo`, `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
 - The faders still answer to their names before 0.10.0: `volumeA`, `volumeB`, `volumeFx` and `volume`.
 - Since 0.10.2 `read_screen` gives levels as numbers: a chip's bar (state, level, peak), `scope` (stage, who, note, frequency, synced or free), each fader's meter (level, peak, over or clip), and a Compressor card's input peak and reduction (the arp's pattern screen, with its notes held and step playing, left the panel in 0.29.0); a click on `scope` chooses the output for it.
 Out of its reach: Audio and MIDI settings…, Reset sound…, the server's own switch, and the MiniLab 3 driver's switch, which it reads only.

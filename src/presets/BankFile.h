@@ -26,8 +26,9 @@
     semi, fine, key, combine, amount; every slot takes on=off, its switch, WP10). The master slots run in slot order
     (decision D135).
     env1..env3, voice and play take the part parameters by name. arp takes on or off first, then
-    its settings. macros, arp and chord are the sound's (D380); a.arp, b.arp, a.chord and b.chord are
-    a layer's own and switch its Own arp on. Values are written as the parameter shows them: units for numbers, names for
+    its settings, layers=a, b or a+b among them (0.31.0, D640). macros, arp and chord are the sound's (D380); a layer
+    has no arp or chord of its own (a.arp and b.arp are refused since 0.31.0). chord's type=off switches the chord off,
+    any other type switches it on (0.31.0: the Chord switch its own setting). Values are written as the parameter shows them: units for numbers, names for
     choices, on and off for switches. Anything not written keeps its default, and naming a slot
     type loads that type's defaults. A generator may name the user's own sound, a file inside the
     User folder: g1 = Wavetable file="Pads/Glass.wav" pos=0.3 (quotes keep spaces in a value).

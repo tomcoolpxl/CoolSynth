@@ -66,7 +66,7 @@ namespace
     {
         juce::StringArray out;
         const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
-        const int dst = pv::modDestinationNames().indexOf(destination);
+        const int dst = pv::modDestinationCodes().indexOf(destination); // the code (0.31.0: the choice reads the panel's words)
         for (int i = 1; i <= coolsynth::synth::v3::matrixSlotCount; ++i)
             if (juce::roundToInt(plainOf(synth, pv::matrixParameterId(part, i, "dst"))) == dst)
                 out.add(juce::String(juce::roundToInt(plainOf(synth, pv::matrixParameterId(part, i, "src")))) + " "
@@ -85,7 +85,7 @@ namespace
                 synth.performUndoableEdit("Add modulation", [&]
                 {
                     setPlain(synth, pv::matrixParameterId(part, i, "src"), static_cast<float>(source));
-                    setPlain(synth, pv::matrixParameterId(part, i, "dst"), static_cast<float>(pv::modDestinationNames().indexOf(destination)));
+                    setPlain(synth, pv::matrixParameterId(part, i, "dst"), static_cast<float>(pv::modDestinationCodes().indexOf(destination)));
                     setPlain(synth, pv::matrixParameterId(part, i, "amount"), amount);
                 });
                 return;

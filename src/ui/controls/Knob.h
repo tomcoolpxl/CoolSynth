@@ -338,6 +338,9 @@ namespace coolsynth::controls
         /** How pale: the unused macro knob's opacity (PlayStrip, the drawing's free knob); 0.38 since 0.13.2, the
             designer's idleOpacity (D566). */
         static constexpr float idleOpacity = 0.38f;
+        /** An idle knob's name and value: their ink as pale as the knob (0.31.0, the designer's point 4 of 21 December;
+            the dim ink at full strength before, D483). */
+        [[nodiscard]] static juce::Colour paleInk(juce::Colour ink) { return ink.withMultipliedAlpha(idleOpacity); }
 
         void paint(juce::Graphics&) override;
         void mouseDown(const juce::MouseEvent&) override;

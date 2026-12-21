@@ -7,8 +7,9 @@
     Layout: coolsynth-etched-window.html, state "Lid closed": the hint line (.hintline) 26 high, its words at 16 in
     from the edge (0.25.0, D604: "Hide the keys" at its right went to the bar's view switch); the keys (.keys) 1246 wide and 56 high on their dark
     ground, 12 above the frame's edge. Both sit 0.34 higher than the drawing's (see PlayStrip.cpp).
-    0.25.1 (D618, D619): the designer's keys, 48 white keys C1 to A7 from 108 to 1264, 56 high, 12 above the window's
-    foot (no edge under them); the hint line's words 25 under the effects' foot, the keys 38 under it (his page).
+    0.25.1 (D618, D619): the designer's keys, 48 white keys from 108 to 1264, 56 high, 12 above the window's foot (no
+    edge under them); the hint line's words 25 under the effects' foot, the keys 38 under it (his page). C0 to A6 since
+    0.31.0 (the designer's point 10 of 21 December: one octave lower; C1 to A7 before).
 */
 namespace coolsynth::panel
 {
@@ -27,8 +28,9 @@ namespace coolsynth::panel
         const juce::Rectangle<float> groundArea { 108.0f, 0.0f, 1264.0f - 108.0f, 56.0f };
         constexpr int whiteKeys = 48;
         constexpr float whiteGap = 2.0f, blackWidth = 14.0f, blackLength = 32.5f;
-        // C1 to A7: his 48 white keys from C1 beside the wheels to his right edge (D619)
-        constexpr int firstKey = 24, shownKeySpan = 81;
+        // C0 to A6 (0.31.0, the designer's point 10; C1 to A7 before): his 48 white keys from C0 beside the wheels to his
+        // right edge (D619)
+        constexpr int firstKey = 12, shownKeySpan = 81;
         // the octave's limits: the keys move by whole octaves, so the first key stays a C (C-1 to C2)
         constexpr int lastStart = (127 - shownKeySpan) / 12 * 12;
 
@@ -1019,7 +1021,7 @@ namespace coolsynth::panel
 
     void KeysRow::poll()
     {
-        // C1 to A7 (0.25.1). Without a MiniLab the octave shifts them; with one they move, by whole octaves, only as far
+        // C0 to A6 (0.31.0; C1 to A7 from 0.25.1). Without a MiniLab the octave shifts them; with one they move, by whole octaves, only as far
         // as needed to keep its 25 keys in sight (the old panel's D192); the first key a C, from C-1 to C2
         int start = juce::jlimit(0, lastStart, firstKey + 12 * model.octaveShift());
         if (model.hardwareConnected())

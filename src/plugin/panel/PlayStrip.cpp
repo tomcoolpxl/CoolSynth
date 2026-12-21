@@ -3074,7 +3074,7 @@ namespace coolsynth::panel
         return type;
     }
 
-    juce::String PlayStrip::pinTagShort(const juce::String& tag)
+    juce::String PlayStrip::designerShort(const juce::String& name)
     {
         // the designer's list (his note of 20 December, "Short names for tags"); unchanged: VA, Noise, FM2, FM4, Modal,
         // Grain, Chip, SVF, Comb, Diode, Amp, LoFi, EQ, Pump, Room, Pitch, Macro and Default
@@ -3084,10 +3084,6 @@ namespace coolsynth::panel
             { "Flanger", "Flngr" }, { "Chorus", "Cho" }, { "Vintage Chorus", "V Cho" }, { "Delay", "Dly" }, { "Reverb", "Rev" },
             { "Compressor", "Comp" }, { "Stutter", "Stut" }, { "Source", "Src" }
         };
-        const auto head = tag.upToFirstOccurrenceOf(dot, true, false);
-        if (head == tag)
-            return tag;
-        const auto name = tag.substring(head.length());
         // a slot's number after the type ("Ladder 2", "Source 3")
         auto type = name, number = juce::String();
         if (const int space = name.lastIndexOfChar(' '); space > 0 && name.substring(space + 1).containsOnly("0123456789"))
@@ -3097,8 +3093,16 @@ namespace coolsynth::panel
         }
         for (const auto& [full, brief] : list)
             if (type == full)
-                return head + brief + number;
-        return tag;
+                return brief + number;
+        return name;
+    }
+
+    juce::String PlayStrip::pinTagShort(const juce::String& tag)
+    {
+        const auto head = tag.upToFirstOccurrenceOf(dot, true, false);
+        if (head == tag)
+            return tag;
+        return head + designerShort(tag.substring(head.length()));
     }
 
     juce::Rectangle<float> PlayStrip::placeCrossArea(float placeRight, float placeTop)
@@ -3753,8 +3757,9 @@ namespace coolsynth::panel
         }
         else
             still();
-        if (nameToo)
-            letter(g, Knob::nameFont(), dimName ? p.dim : p.ink, k.name, name.getX(), name.getCentreY(), name.getWidth(), juce::Justification::centred);
+        if (nameToo) // 0.31.0: an idle knob's name pale with it (the designer's point 4)
+            letter(g, Knob::nameFont(), k.hasSetting() && ! free && k.idle() ? Knob::paleInk(p.ink) : dimName ? p.dim : p.ink, k.name, name.getX(),
+                   name.getCentreY(), name.getWidth(), juce::Justification::centred);
     }
 
     void PlayStrip::paintChip(juce::Graphics& g, const Chip& c, bool silent) const
@@ -4239,7 +4244,7 @@ namespace coolsynth::panel
                 paintHandle(g, i);
             const bool dimName = k.hasSetting() && k.idle();
             const float nx = wx + (macro && ! bar ? handleSize + handleToName : 0.0f); // WP40: the open bar's handle is on the value's line
-            letter(g, macroNameFont(), dimName ? p.dim : p.ink, k.lettered.isNotEmpty() ? k.lettered : k.name, nx, y + P.nameTop + P.nameHeight * 0.5f,
+            letter(g, macroNameFont(), dimName ? Knob::paleInk(p.ink) : p.ink, k.lettered.isNotEmpty() ? k.lettered : k.name, nx, y + P.nameTop + P.nameHeight * 0.5f,
                    P.room() - (nx - wx)); // WP37: "Oct", "Res" on a pin under its setting's name
             // its tag at y 40, 15 high, at most 94 wide, words 5 in (WP31 "The tags"): a pin's words in its section's
             // colour on the well, Fresh with an edge in it; a macro's in the well's ink, a neutral edge; a default's

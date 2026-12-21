@@ -2,6 +2,7 @@
 #include "parameters/TextToValue.h"
 
 #include <cmath>
+#include <map>
 
 namespace coolsynth::parameters::v3
 {
@@ -221,10 +222,11 @@ namespace coolsynth::parameters::v3
                 const juce::String n = "Mod " + juce::String(i) + " ";
                 auto slot = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + ".mod" + juce::String(i),
                                                                                  "Mod " + juce::String(i), "|");
-                slot->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("src"), n + "Source", modSourceNames(), 0));
-                slot->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("dst"), n + "Target", modDestinationNames(), 0));
+                // 0.31.0: the choices in the panel's words ("Voice LFO 1", "Filter 2 Cutoff"); saved by place, as before
+                slot->addChild(std::make_unique<RouteChoiceParameter>(id("src"), n + "Source", modSourceNames(), modSourceCodes(), 0));
+                slot->addChild(std::make_unique<RouteChoiceParameter>(id("dst"), n + "Target", modDestinationNames(), modDestinationCodes(), 0));
                 slot->addChild(std::make_unique<Placed<RoutingAmountParameter>>(matrixParameterId(part, i, "amount"), n + "Amount"));
-                slot->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("via"), n + "Scaled by", modSourceNames(), 0));
+                slot->addChild(std::make_unique<RouteChoiceParameter>(id("via"), n + "Scaled by", modSourceNames(), modSourceCodes(), 0));
                 slot->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("curve"), n + "Curve", modCurveNames(), 0));
                 group->addChild(std::move(slot));
             }
@@ -241,10 +243,10 @@ namespace coolsynth::parameters::v3
                 const juce::String n = "FX Route " + juce::String(i) + " ";
                 auto route = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + ".fx" + juce::String(i),
                                                                                   "FX Route " + juce::String(i), "|");
-                route->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("src"), n + "Source", modSourceNames(), 0));
-                route->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("dst"), n + "Target", effectDestinationNames(), 0));
+                route->addChild(std::make_unique<RouteChoiceParameter>(id("src"), n + "Source", modSourceNames(), modSourceCodes(), 0));
+                route->addChild(std::make_unique<RouteChoiceParameter>(id("dst"), n + "Target", effectDestinationNames(), effectDestinationCodes(), 0));
                 route->addChild(std::make_unique<Placed<RoutingAmountParameter>>(effectRouteParameterId(part, i, "amount"), n + "Amount"));
-                route->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("via"), n + "Scaled by", modSourceNames(), 0));
+                route->addChild(std::make_unique<RouteChoiceParameter>(id("via"), n + "Scaled by", modSourceNames(), modSourceCodes(), 0));
                 route->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("curve"), n + "Curve", modCurveNames(), 0));
                 group->addChild(std::move(route));
             }
@@ -301,6 +303,9 @@ namespace coolsynth::parameters::v3
         {
             const auto id = [&](const juce::String& field) { return makeId("chord." + field); };
             auto chord = std::make_unique<juce::AudioProcessorParameterGroup>("chord", "Chord Memory", "|");
+            // 0.31.0 (the designer's point 7): the Chord switch alone turns the chord on and off; the knob runs Octave
+            // to Custom 3, "Off" no longer one of its choices.
+            chord->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(id("on"), "Chord On", false));
             chord->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("type"), "Chord", chordTypeNames(), 0));
             chord->addChild(std::make_unique<Placed<coolsynth::parameters::FloatParameter>>(id("strum"), "Chord Strum", juce::NormalisableRange<float> { -200.0f, 200.0f }, 0.0f,
                                                                                   juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
@@ -395,7 +400,7 @@ namespace coolsynth::parameters::v3
     {
         static const juce::StringArray names = []
         {
-            juce::StringArray n { "Off", "Octave", "Fifth", "Major", "Minor", "Sus2", "Sus4", "Major 7", "Minor 7",
+            juce::StringArray n { "Octave", "Fifth", "Major", "Minor", "Sus2", "Sus4", "Major 7", "Minor 7",
                                   "Dominant 7", "Major 9", "Minor 9", "Minor 11", "Custom 1", "Custom 2", "Custom 3" };
             jassert(n.size() == sv3::chordType::count);
             return n;
@@ -418,7 +423,41 @@ namespace coolsynth::parameters::v3
         return partPrefix(part) + ".fx" + juce::String(oneBasedRoute) + "." + field;
     }
 
-    const juce::StringArray& effectDestinationNames()
+    namespace
+    {
+        /** A code before 0.31.0 in the panel's words: "G1 Param 3" "Source 1 Param 3", "F2 Param 1" "Master Effect 2
+            Param 1", "G2 Level" "Source 2 Level", "LFO 1 Rate" "Voice LFO 1 Rate"; else as it was ("Env Follower"). */
+        juce::String panelWordsOf(const juce::String& code)
+        {
+            static const std::map<juce::String, juce::String> whole {
+                { "Pitch", "Amp Pitch" }, { "VCA", "Amp Level" }, { "Pan", "Amp Pan" },
+                { "LFO 1 Rate", "Voice LFO 1 Rate" }, { "LFO 2 Rate", "Voice LFO 2 Rate" },
+                { "Accent", "Voices Accent" }, { "Slide", "Voices Slide" },
+                { "Release Velocity", "Rel Velocity" }, { "Note Random", "Random" },
+                { "LFO 1", "Voice LFO 1" }, { "LFO 2", "Voice LFO 2" }, { "GLFO 1", "Layer LFO 1" }, { "GLFO 2", "Layer LFO 2" },
+                { "Global Env", "Layer env" }, { "Step", "Step Seq" } };
+            if (const auto found = whole.find(code); found != whole.end())
+                return found->second;
+            if (code.startsWith("Env ") && code.endsWith(" Time"))
+                return code + "s"; // "Env 1 Times", as the Matrix names it
+            if (code.length() >= 3 && juce::String("GPIF").containsChar(code[0]) && juce::CharacterFunctions::isDigit(code[1]) && code[2] == ' ')
+            {
+                const auto kind = code[0] == 'G' ? "Source " : code[0] == 'P' ? "Filter " : code[0] == 'I' ? "Effect " : "Master Effect ";
+                return juce::String(kind) + code.substring(1);
+            }
+            return code;
+        }
+
+        juce::StringArray panelWordsOf(const juce::StringArray& codes)
+        {
+            juce::StringArray n;
+            for (const auto& c : codes)
+                n.add(panelWordsOf(c));
+            return n;
+        }
+    }
+
+    const juce::StringArray& effectDestinationCodes()
     {
         static const juce::StringArray names = []
         {
@@ -436,7 +475,13 @@ namespace coolsynth::parameters::v3
         return names;
     }
 
-    const juce::StringArray& modSourceNames()
+    const juce::StringArray& effectDestinationNames()
+    {
+        static const juce::StringArray names = panelWordsOf(effectDestinationCodes());
+        return names;
+    }
+
+    const juce::StringArray& modSourceCodes()
     {
         static const juce::StringArray names = []
         {
@@ -451,7 +496,20 @@ namespace coolsynth::parameters::v3
         return names;
     }
 
+    const juce::StringArray& modSourceNames()
+    {
+        // 0.31.0: the source strip's names (D405), the host's too: "Voice LFO 1", "Layer LFO 1", "Layer env", "Step Seq"
+        static const juce::StringArray names = panelWordsOf(modSourceCodes());
+        return names;
+    }
+
     const juce::StringArray& modDestinationNames()
+    {
+        static const juce::StringArray names = panelWordsOf(modDestinationCodes());
+        return names;
+    }
+
+    const juce::StringArray& modDestinationCodes()
     {
         static const juce::StringArray names = []
         {
@@ -513,6 +571,7 @@ namespace coolsynth::parameters::v3
     {
         const auto get = [&](const juce::String& field) { return state.getRawParameterValue(soundChordParameterId(field)); };
         ChordPointers p;
+        p.on = get("on");
         p.type = get("type");
         p.strum = get("strum");
         for (int custom = 1; custom <= sv3::chordType::customCount; ++custom)
@@ -524,6 +583,7 @@ namespace coolsynth::parameters::v3
 
     void readChord(const ChordPointers& pointers, coolsynth::synth::v3::ChordSettings& chord) noexcept
     {
+        chord.enabled = load(pointers.on, 0.0f) >= 0.5f;
         chord.type = juce::jlimit(0, sv3::chordType::count - 1, loadInt(pointers.type, 0));
         chord.strumMs = load(pointers.strum, 0.0f);
         for (std::size_t c = 0; c < chord.custom.size(); ++c)
@@ -532,6 +592,61 @@ namespace coolsynth::parameters::v3
         chord.learn = load(pointers.learn, 0.0f) >= 0.5f;
     }
     juce::String chaosParameterId(Part part) { return partPrefix(part) + ".chaos.rate"; }
+
+    RouteChoiceParameter::RouteChoiceParameter(const juce::ParameterID& id, const juce::String& name, const juce::StringArray& choiceNames,
+                                               const juce::StringArray& oldCodes, int defaultIndex)
+        : juce::AudioParameterChoice(id, name, choiceNames, defaultIndex), codes(oldCodes)
+    {
+        jassert(codes.size() == choiceNames.size());
+    }
+
+    juce::String RouteChoiceParameter::getName(int maximumStringLength) const
+    {
+        return hostNameOf(paramID, juce::AudioParameterChoice::getName(1024), maximumStringLength);
+    }
+
+    juce::String RouteChoiceParameter::textOf(int index) const
+    {
+        if (! juce::isPositiveAndBelow(index, choices.size()))
+            return {};
+        const auto& code = codes[index];
+        // "P2 Param 1": the slot's setting by its name now, as the host names it ("A Filter 2 Cutoff") without the layer
+        if (find && code.length() > 9 && juce::String("GPIF").containsChar(code[0]) && code.substring(2, 9) == " Param ")
+        {
+            const auto slot = juce::String::charToString(code[0]).toLowerCase() + code.substring(1, 2);
+            const auto id = (code[0] == 'F' ? slot : paramID.upToFirstOccurrenceOf(".", false, false) + "." + slot)
+                          + ".p" + code.substring(9);
+            if (const auto* p = find(id))
+            {
+                auto text = p->getName(1024);
+                if (text.startsWith("A ") || text.startsWith("B "))
+                    text = text.substring(2);
+                return text;
+            }
+        }
+        return choices[index];
+    }
+
+    juce::String RouteChoiceParameter::getText(float normalisedValue, int maximumStringLength) const
+    {
+        const int index = juce::jlimit(0, choices.size() - 1, juce::roundToInt(convertFrom0to1(normalisedValue)));
+        return textOf(index).substring(0, maximumStringLength);
+    }
+
+    float RouteChoiceParameter::getValueForText(const juce::String& text) const
+    {
+        const auto wanted = text.trim();
+        for (int i = 0; i < choices.size(); ++i)
+            if (textOf(i) == wanted)
+                return convertTo0to1(static_cast<float>(i));
+        // the choice's own words or the code before 0.31.0, in any case and spacing ("filter 2 param 1", "P2 Param 1")
+        const auto key = normaliseOptionName(wanted);
+        for (const auto* list : { &choices, &codes })
+            for (int i = 0; i < list->size(); ++i)
+                if (normaliseOptionName((*list)[i]) == key)
+                    return convertTo0to1(static_cast<float>(i));
+        return convertTo0to1(static_cast<float>(juce::jmax(0, choices.indexOf(text)))); // as JUCE's own, which is private
+    }
 
     juce::String routingAmountText(float amount)
     {
@@ -844,12 +959,14 @@ namespace coolsynth::parameters::v3
     {
         // 0.19.0 (D582): the designer's two engine controls. Last, so no parameter before them moves in the host's list
         // (as D382, D390, D446, WP16); a state without them loads them at Cutoff and 0, today's sound. Target's choices
-        // are saved by their place: new ones only at the end
+        // are saved by their place. 0.31.0 (the designer's point 8): three, Cutoff (every filter), Pitch (every source)
+        // and both; Pitch 2 and Cutoff + Pitch 2 went, an older state converted on load (SynthAudioProcessor). The panel
+        // shows the third as "C + P".
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>("egTargetWheel", "EG Target and Wheel", "|");
         for (const auto part : { Part::a, Part::b })
         {
             group->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(voiceParameterId(part, "env2Target")), "EG Target",
-                                                                          juce::StringArray { "Cutoff", "Pitch", "Pitch 2", "Cutoff + Pitch 2" }, 0));
+                                                                          juce::StringArray { "Cutoff", "Pitch", "Cutoff + Pitch" }, 0));
             group->addChild(floatParameter(voiceParameterId(part, "wheelToGlfo1"), "Layer LFO 1 Wheel", { 0.0f, 1.0f }, 0.0f, percentAttributes()));
         }
         return group;

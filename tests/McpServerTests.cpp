@@ -156,16 +156,18 @@ public:
             const auto parameters = firstText(server.handleMessage(request(11, "tools/call", json(R"({"name":"list_parameters","arguments":{"prefix":"pA.play"}})"))));
             expect(parameters.contains("pA.play.mode | Play Mode | Mono"), parameters);
 
-            // the sound's 8 macros (D380) and each layer's Arp switch, whether the arp plays it (0.29.0; Own arp before)
+            // the sound's 8 macros (D380) and the arp's Layers, whether the arp plays each layer (0.31.0, D640; a switch
+            // per layer before)
             const auto turned = firstText(server.handleMessage(request(14, "tools/call",
-                json(R"({"name":"set_values","arguments":{"values":{"macro7":"30 %","pB.arpLayer":"Off"}}})"))));
-            expect(turned.contains("macro7 = 30 %") && turned.contains("pB.arpLayer = Off"), turned); // WP40: no default on knob 7
+                json(R"({"name":"set_values","arguments":{"values":{"macro7":"30 %","arpLayers":"A"}}})"))));
+            expect(turned.contains("macro7 = 30 %") && turned.contains("arpLayers = A"), turned); // WP40: no default on knob 7
             const auto again = json(firstText(server.handleMessage(request(15, "tools/call", json(R"({"name":"get_sound","arguments":{}})")))));
             expectEquals(again["macros"].size(), 8, "8 macros");
             expectEquals(again["macros"][6]["id"].toString(), juce::String("macro7"));
             expectEquals(again["macros"][6]["value"].toString(), juce::String("30 %"), "a free knob 7 has no default (WP40): its own value");
             expectEquals(again["macros"][0]["name"].toString(), synth->macroNames()[0]);
-            expectEquals(again["layers"][0]["arp"].toString(), juce::String("On"), "layer A's Arp switch, on by default");
+            expectEquals(again["layers"][0]["arp"].toString(), juce::String("On"), "the arp plays layer A");
+            expectEquals(again["arpLayers"].toString(), juce::String("A"), "the arp's Layers");
             expect(! again["layers"][0].hasProperty("ownArp"), "Own arp gone (0.29.0)");
 
             // the pads do nothing in CoolSynth, the MiniLab's too (D406): the panel tool says so and moves nothing
@@ -174,7 +176,7 @@ public:
                 json(R"({"name":"panel","arguments":{"control":"pad","number":2,"action":"press"}})")));
             expect(static_cast<bool>(pad["result"]["isError"]) && firstText(pad).contains("do nothing"), firstText(pad));
             expectEquals(synth->getInterfaceModel().revision(), revision, "the model untouched");
-            expectEquals(again["layers"][1]["arp"].toString(), juce::String("Off"), "layer B's Arp switch off");
+            expectEquals(again["layers"][1]["arp"].toString(), juce::String("Off"), "the arp leaves layer B");
             const auto macros = firstText(server.handleMessage(request(16, "tools/call", json(R"({"name":"list_parameters","arguments":{"prefix":"macro"}})"))));
             expectEquals(juce::StringArray::fromLines(macros).size(), 8, macros);
         }
@@ -542,19 +544,24 @@ public:
                 auto* arpOn = synth->getValueTreeState().getParameter("arpEnabled");
                 arpOn->setValueNotifyingHost(1.0f);
                 auto* chordType = synth->getValueTreeState().getParameter(coolsynth::parameters::v3::soundChordParameterId("type"));
+                auto* chordOnSetting = synth->getValueTreeState().getParameter(coolsynth::parameters::v3::soundChordParameterId("on"));
+                const float chordOnWas = chordOnSetting->getValue();
                 auto* chordLearn = synth->getValueTreeState().getParameter(coolsynth::parameters::v3::soundChordParameterId("learn"));
                 const float chordTypeWas = chordType->getValue();
                 // Learn's lamp in read_screen: dimmed with Chord off or a built-in chord, ready on Custom 1, 2 or 3,
                 // listening while chord.learn is on; the custom chord the Chord knob's value
-                chordType->setValueNotifyingHost(0.0f);
+                // 0.31.0: the Chord off by its own switch (Chord's choices have no Off); Custom 1 under it
+                chordOnSetting->setValueNotifyingHost(0.0f);
+                chordType->setValueNotifyingHost(chordType->convertTo0to1(12.0f));
                 panel->frameNow();
                 expect(lineOf(readScreen(), "  chord.learn: ").contains("switch, Learn: dimmed"), lineOf(readScreen(), "  chord.learn: "));
                 expect(firstText(call(R"({"name":"click","arguments":{"name":"chord.learn"}})")).startsWith("Clicked chord.learn"), "dimmed Learn clicked");
                 expect(chordLearn->getValue() < 0.5f, "a click on dimmed Learn does nothing");
-                chordType->setValueNotifyingHost(chordType->convertTo0to1(3.0f)); // Major
+                chordOnSetting->setValueNotifyingHost(1.0f);
+                chordType->setValueNotifyingHost(chordType->convertTo0to1(2.0f)); // Major
                 panel->frameNow();
                 expect(lineOf(readScreen(), "  chord.learn: ").contains("switch, Learn: dimmed"), "a built-in chord: " + lineOf(readScreen(), "  chord.learn: "));
-                chordType->setValueNotifyingHost(chordType->convertTo0to1(13.0f)); // Custom 1
+                chordType->setValueNotifyingHost(chordType->convertTo0to1(12.0f)); // Custom 1
                 panel->frameNow();
                 expect(lineOf(readScreen(), "  chord.learn: ").contains("switch, Learn: ready"), lineOf(readScreen(), "  chord.learn: "));
                 expect(lineOf(readScreen(), "  chord.type: ").contains("= Custom 1"), "a custom chord the Chord knob's value: " + lineOf(readScreen(), "  chord.type: "));
@@ -576,12 +583,12 @@ public:
                     expect(! firstText(call(R"({"name":"click","arguments":{"name":")" + juce::String(gone) + R"("}})")).startsWith("Clicked"), juce::String(gone) + " not clicked");
                 }
                 // the switches: the top bar's Arp, the Arp lane's Arp, Hold and Euclid, the Chord's switch and Learn, the
-                // Voices lane's Arp of the layer shown
-                for (const char* switchName : { "play.arp", "arp.on", "arp.latch", "arp.rhythm", "chord.learn", "chord.on", "closed.voices.arp" })
+                // arp's Layers A and B (0.31.0, D640; the Voices lane's Arp of a layer before)
+                for (const char* switchName : { "play.arp", "arp.on", "arp.latch", "arp.rhythm", "chord.learn", "chord.on", "arp.layers.a", "arp.layers.b" })
                 {
                     const juce::String nameText(switchName);
                     const auto before = lineOf(readScreen(), "  " + nameText + ": ");
-                    expect(before.contains(nameText == "play.arp" ? ": button, " : ": switch, "), before);
+                    expect(before.contains(nameText == "play.arp" || nameText.startsWith("arp.layers") ? ": button, " : ": switch, "), before);
                     (void) isPicture(nameText);
                     const auto clicked = firstText(call(R"({"name":"click","arguments":{"name":")" + nameText + R"("}})"));
                     expect(clicked.startsWith("Clicked " + nameText), clicked.substring(0, 120));
@@ -591,7 +598,8 @@ public:
                     panel->frameNow();
                     expectEquals(lineOf(readScreen(), "  " + nameText + ": "), before, nameText + " undone");
                 }
-                expect(lineOf(readScreen(), "  closed.voices.arp: ").contains("switch, Arp for layer "), lineOf(readScreen(), "  closed.voices.arp: "));
+                expect(lineOf(readScreen(), "  arp.layers.ab: ").contains("button, Arp layers A+B: lit, the arp plays layers A and B"), lineOf(readScreen(), "  arp.layers.ab: "));
+                expect(! readScreen().contains("  closed.voices.arp: "), "the Voices lane's Arp gone (0.31.0)");
                 // the knobs: Div to Offset, the trigger loop's and the note loop's Length and Triggers, Chord and Strum
                 for (const char* knobName : { "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "arp.chance", "arp.rotation",
                                               "arp.steps", "arp.pulses", "arp.noteSteps", "arp.notePulses", "chord.type", "chord.strum" })
@@ -618,15 +626,16 @@ public:
                 expect(lineOf(readScreen(), "  arp.rotation: ").contains("knob, Offset = "), lineOf(readScreen(), "  arp.rotation: "));
                 for (const char* nameText : { "arpBox", "lane.voices", "lane.arp", "lane.chord", "arp.on", "arp.latch", "arp.rhythm", "arp.rate", "arp.pattern",
                                               "arp.octaves", "arp.gate", "arp.swing", "arp.chance", "arp.rotation", "arp.steps", "arp.pulses", "arp.noteSteps",
-                                              "arp.notePulses", "chord.on", "chord.learn", "chord.type", "chord.strum", "closed.voices.arp" })
+                                              "arp.notePulses", "chord.on", "chord.learn", "chord.type", "chord.strum", "arp.layers.a", "arp.layers.b", "arp.layers.ab" })
                     (void) isPicture(nameText);
                 chordType->setValueNotifyingHost(chordTypeWas);
+                chordOnSetting->setValueNotifyingHost(chordOnWas);
                 panel->frameNow();
                 const auto pictureText = [&](const juce::String& area)
                 { return call(R"({"name":"screenshot","arguments":{"area":")" + area + R"(","zoom":1}})")["result"]["content"][1]["text"].toString(); };
                 const auto sizeOf = [](juce::Rectangle<float> r) { return juce::String(juce::roundToInt(r.getWidth())) + " x " + juce::String(juce::roundToInt(r.getHeight())); };
-                // 0.29.0 (ClosedLid.h): two rows from 20 to 1260, 204 high: the Arp 905 and the Chord 272, the Voices 566
-                // under them
+                // 0.29.0 (ClosedLid.h): two rows from 20 to 1260, 204 high: the Arp and the Chord, the Voices under them
+                // (0.31.0: the Arp 941, the Voices 518)
                 namespace lanes = coolsynth::panel::closedLid;
                 const auto arpBoxSize = sizeOf({ lanes::left, 0.0f, lanes::right - lanes::left, lanes::laneHeight });
                 expect(pictureText("arpBox").contains(arpBoxSize), "the Arp, Chord and Voices lanes " + arpBoxSize + ", " + pictureText("arpBox"));
@@ -652,7 +661,8 @@ public:
                 expect(lineOf(screenNow, "  keys.zones: ").contains("zone lines"), lineOf(screenNow, "  keys.zones: "));
                 expect(! screenNow.contains("  arp.more: "), "arp.more gone");
                 expect(lineOf(screenNow, "PLAY: ").contains("Trigger loop Length ") && lineOf(screenNow, "PLAY: ").contains("Chance "), lineOf(screenNow, "PLAY: "));
-                expect(lineOf(screenNow, "VOICES: ").contains("Arp "), lineOf(screenNow, "VOICES: "));
+                expect(! lineOf(screenNow, "VOICES: ").contains("Arp "), "0.31.0: the Arp pill left the Voices row: " + lineOf(screenNow, "VOICES: "));
+                expect(lineOf(screenNow, "PLAY: ").contains("Layers A+B"), "the arp's Layers in the Arp row: " + lineOf(screenNow, "PLAY: "));
                 arpOn->setValueNotifyingHost(0.0f);
                 panel->frameNow();
                 if (! playWasShown)

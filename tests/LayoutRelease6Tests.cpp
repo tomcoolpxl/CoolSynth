@@ -619,17 +619,19 @@ public:
 
         // 0.12.0 (WP38, Q5 C): Mode, Voices, Glide and Bend left the tab row for the closed lid's Voices lane
         // (closed.voices.*); 0.25.0 (D604): the bar's left plate holds only the tabs and Copy, Balance, Detune and Spread
-        // are the top card's sliders; 0.29.0: Own arp went, each layer's Arp switch is on the Voices lane (closed.voices.arp)
-        beginTest("No Own arp; each layer's Arp switch on the Voices lane; Mode, Voices, Glide and Bend there too");
+        // are the top card's sliders; 0.29.0: Own arp went, each layer's Arp switch is on the Voices lane (closed.voices.arp);
+        // 0.31.0 (D640): that switch went, the arp's Layers A, B and A+B beside the Arp lane's switch
+        beginTest("No Own arp; the arp's Layers in the Arp lane; Mode, Voices, Glide and Bend on the Voices lane");
         for (const auto* name : { "tab.mode", "tab.voices", "tab.glide", "tab.bend", "tab.other", "tab.ownArp" })
             expect(map.find(name) == nullptr, juce::String(name) + " gone from the tab row");
         if (! o.synth->getViewState().playOpen)
             (void) panel.clickForMcp("view.play");
         panel.frameNow();
         expect(o.synth->getViewState().playOpen, "the Play view shown");
-        expect(! area("closed.voices.arp").isEmpty(), "the layer's Arp switch shown");
-        expect(area("lane.voices").contains(area("closed.voices.arp")), "in the Voices lane");
-        expect(area("closed.voices.arp").getRight() <= area("closed.voices.mode").getX(), "before Mode: " + area("closed.voices.arp").toString());
+        expect(! area("arp.layers.ab").isEmpty(), "the arp's Layers shown");
+        expect(area("lane.arp").contains(area("arp.layers.ab")), "in the Arp lane");
+        expect(area("arp.on").getRight() <= area("arp.layers.ab").getX() && area("arp.layers.ab").getRight() <= area("arp.latch").getX(),
+               "between Arp's switch and Hold: " + area("arp.layers.ab").toString());
         const auto spread = area("tab.spread");
         expect(! spread.isEmpty() && spread.getBottom() <= coolsynth::panel::PlayStrip::height, "Spread a slider in the top card: " + spread.toString());
         expect(lineOf(map, "closed.voices.mode").startsWith("knob, Layer A Mode = "), lineOf(map, "closed.voices.mode"));
@@ -644,17 +646,17 @@ public:
         expect(panel.clickForMcp("closed.voices.bend", 1.0).startsWith("Clicked"), "Bend to its most");
         expectWithinAbsoluteError(bend != nullptr ? bend->getValue() : -1.0f, 1.0f, 0.001f, "Bend at its most");
 
-        beginTest("The Voices lane's Arp switch toggles the layer's");
-        auto* own = state.getParameter(coolsynth::parameters::ids::arpLayerOf(0));
-        const float before = own != nullptr ? own->getValue() : -1.0f;
-        expect(panel.clickForMcp("closed.voices.arp").startsWith("Clicked"));
-        expect(own != nullptr && std::abs(own->getValue() - before) > 0.5f, "layer A's Arp switched");
+        beginTest("0.31.0: the Voices lane has no Arp switch; the arp's Layers in the Arp lane set which layers it plays");
+        expect(map.find("closed.voices.arp") == nullptr, "closed.voices.arp gone");
+        auto* layers = state.getParameter(coolsynth::parameters::ids::arpLayers);
+        expect(panel.clickForMcp("arp.layers.a").startsWith("Clicked"));
+        expect(layers != nullptr && juce::roundToInt(layers->convertFrom0to1(layers->getValue())) == 0, "Layers A");
         panel.frameNow();
-        expect(lineOf(map, "closed.voices.arp").contains(before < 0.5f ? "A on" : "A off"), lineOf(map, "closed.voices.arp"));
-
-        beginTest("read_screen's Voices line names the layer's Arp (0.29.0)");
+        expect(lineOf(map, "arp.layers.a").contains("lit, the arp plays layer A"), lineOf(map, "arp.layers.a"));
         const auto screen = panel.describeForMcp(true);
-        expect(screen.contains("VOICES: ") && screen.contains(juce::String("Arp ") + (before < 0.5f ? "on" : "off")), "the Voices line");
+        expect(screen.contains("VOICES: ") && ! screen.fromFirstOccurrenceOf("VOICES: ", false, false).upToFirstOccurrenceOf("\n", false, false).contains("Arp"),
+               "the Voices line names no Arp");
+        expect(panel.clickForMcp("arp.layers.ab").startsWith("Clicked"));
         (void) panel.clickForMcp("view.play");
         panel.frameNow();
     }

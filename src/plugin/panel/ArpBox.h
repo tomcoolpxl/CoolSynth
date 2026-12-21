@@ -17,12 +17,13 @@ namespace coolsynth::ui { class InterfaceModel; }
     The Play view's Arp, Chord and Voices lanes (0.29.0, the designer's note of 20 December items 1, 8, 12 and 13, his
     page docs/design/prototyping/prototypes/2026-12-20-designer-notes; before, 0.25.0's lanes, D604, and the lid
     closed's: 0.10.1, WP30, WP38, WP42). Two rows of lanes, 10 under the bar or the pinned row (ClosedLid.h).
-    The Arp lane, one arp for the sound: the Arp and Hold switches (upright pills), Div, Pattern, Oct, Gate, Swing,
+    The Arp lane, one arp for the sound: the Arp switch (an upright pill), the layers it plays (A, B, A+B: three small
+    buttons beside it, 0.31.0, D640), the Hold switch, Div, Pattern, Oct, Gate, Swing,
     Chance and Offset, the Euclid switch, the trigger loop's Length and Triggers, the note loop's Length and Triggers,
     each loop with its upright caption; everything but the Arp switch pale while the arp is off, Offset and both loops
     pale unless Arp and Euclid are both on. The Chord lane: the Chord switch, the round Learn button joined to the Chord
-    knob by a line, Chord and Strum. The Voices lane, the second row: A | B, the Arp switch of the layer shown (whether
-    the arp plays it), then Mode, Voices, Glide, Bend, Accent, Threshold and Slide in one row. The pattern screen
+    knob by a line, Chord and Strum (the switch alone turns the chord on and off, 0.31.0). The Voices lane, the second
+    row: A | B, then Mode, Voices, Glide, Bend, Accent, Threshold and Slide in one row. The pattern screen
     (ArpScreen) and the chord's keys (ChordKeys) left the panel with 0.29.0; their code stays, unused here. The top
     bar's Arp button (PlayStrip) switches the same arp, through the helpers below.
 */
@@ -95,15 +96,18 @@ namespace coolsynth::panel
         [[nodiscard]] bool lampLit() const noexcept { return shownLampLit; }
         void holdLamp(std::optional<bool> hold);
 
-        /** The parts as drawn, in its own coordinates: a switch's pill (Arp, Hold, Euclid, Chord, the Voices' Arp),
+        /** The arp's layer choice's three buttons, A, B and A+B, top to bottom (0.31.0, D640). */
+        [[nodiscard]] std::array<const CapButton*, 3> layerButtons() const noexcept { return { &arpOnA, &arpOnB, &arpOnBoth }; }
+
+        /** The parts as drawn, in its own coordinates: a switch's pill (Arp, Hold, Euclid, Chord),
             the Learn lamp, the line from it to the Chord knob, a loop's upright caption (0 the trigger loop's, 1 the
             note loop's) and the separators' hair lines. */
         [[nodiscard]] juce::Rectangle<float> learnLamp() const;
         [[nodiscard]] juce::Rectangle<float> learnLine() const;
         [[nodiscard]] juce::Rectangle<float> captionArea(int loop) const;
         [[nodiscard]] std::vector<juce::Rectangle<float>> separators() const;
-        /** An upright switch's pill in its CapButton's room (the MCP's arp.on, arp.latch, arp.rhythm, chord.on,
-            closed.voices.arp), in its own coordinates. */
+        /** An upright switch's pill in its CapButton's room (the MCP's arp.on, arp.latch, arp.rhythm, chord.on), in its
+            own coordinates. */
         [[nodiscard]] juce::Rectangle<float> pillTrack(const CapButton&) const;
 
         static constexpr int arpKnobCount = 11, chordKnobCount = 2, voicesKnobCount = 7;
@@ -114,7 +118,7 @@ namespace coolsynth::panel
         void bindKnobs();
         /** Everything placed: its bounds, the lanes' spots, the knobs, the switches. One pass, no frame between. */
         void placeAll();
-        /** The Voices lane's seven and its Arp switch bound to its layer's settings (WP38). */
+        /** The Voices lane's seven bound to its layer's settings (WP38). */
         void bindVoices();
         /** The board's point at its own (0, 0). */
         [[nodiscard]] juce::Point<float> origin() const;
@@ -130,10 +134,8 @@ namespace coolsynth::panel
         [[nodiscard]] juce::String knobPlace(int index) const;
         [[nodiscard]] juce::RangedAudioParameter* parameter(const juce::String& id) const;
         [[nodiscard]] juce::RangedAudioParameter* chordSetting(const juce::String& field) const;
-        /** The chord type's index in its choices (0 Off, 13 to 15 Custom 1 to 3). */
+        /** The chord type's index in its choices (0 Octave, 12 to 14 Custom 1 to 3; 0.31.0: no Off). */
         [[nodiscard]] int chordTypeNow() const;
-        /** The Chord switch's click: Off, or the type seen last; one undo step. */
-        void switchChord();
         [[nodiscard]] Learn learnNow() const;
         /** The states that change the still image: the arp on, the loops, Learn, the Chord switch. True when one moved. */
         bool readStates();
@@ -143,11 +145,14 @@ namespace coolsynth::panel
         UiMap& map;
         Actions actions;
 
-        // the switches: the Arp's Arp, Hold and Euclid, the Chord's Chord, Learn, the Voices' A | B and its Arp
-        CapButton onSwitch, hold, euclid, chordOn, learn, layerA, layerB, layerArp;
-        /** 0.13.2 (D566): the Chord switch over the chord's type: Off sets it to Off, On brings back the type last seen in
-            this session (Octave, the first after Off, when none was). "chord.on". */
-        int chordTypeSeen = 0;
+        // the switches: the Arp's Arp, its layer choice A, B, A+B (0.31.0), Hold and Euclid, the Chord's Chord, Learn, the
+        // Voices' A | B
+        CapButton onSwitch, arpOnA, arpOnB, arpOnBoth, hold, euclid, chordOn, learn, layerA, layerB;
+        [[nodiscard]] std::array<CapButton*, 3> layerChoice() noexcept { return { &arpOnA, &arpOnB, &arpOnBoth }; }
+        /** The arp's layer choice now: 0 A, 1 B, 2 A+B (`arpLayers`). */
+        [[nodiscard]] int layersNow() const;
+        /** A click on one of the three: the arp plays that choice; one undo step. */
+        void chooseLayers(int choice);
         std::unique_ptr<Spot> arpSpot, chordSpot, voicesSpot, arpLaneSpot, chordLaneSpot, voicesLaneSpot;
         std::unique_ptr<LampDot> lampDot;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, voicesKnobCount> voices;

@@ -71,7 +71,9 @@ namespace coolsynth::presets
         for (const juce::String prefix : { "pA", "pB" })
         {
             const int target = juce::roundToInt(valueOf(prefix + ".voice.env2Target"));
-            if (target != sv3::env2Target::pitch && target != sv3::env2Target::pitch2)
+            // a state this old counts Target as before 0.31.0: 1 Pitch, 2 Pitch 2 (0.31.0's own conversion runs after)
+            constexpr int pitchBefore0310 = 1, pitch2Before0310 = 2;
+            if (target != pitchBefore0310 && target != pitch2Before0310)
                 continue;
             const float old = valueOf(prefix + ".voice.env2ToP1");
             const float now = egIntForCurve(old, asPlayed);

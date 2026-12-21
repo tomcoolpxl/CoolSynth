@@ -92,10 +92,11 @@ namespace coolsynth::panel::mainKnobs
         first filter's Env, egIntId), Target (egTargetId, an upright switch), then Sustain, Release, Velocity, Times,
         Delay, Hold, the curves, Key Time, Loop and One Shot (16). */
     [[nodiscard]] Settings egSettings(int layer);
-    /** EG int's setting, the first filter's Env: how far Env 2 moves P1's first setting (`pX.voice.env2ToP1`), or the
-        pitch, by Target. */
+    /** EG int's setting, the first filter's Env: how far Env 2 moves the cutoff of every filter of the layer
+        (`pX.voice.env2ToP1`), or the pitch, by Target. */
     [[nodiscard]] juce::String egIntId(int layer);
-    /** EG int's Target (D582): what it moves, Cutoff, Pitch or Pitch 2 (`pX.voice.env2Target`). */
+    /** EG int's Target (D582; 0.31.0): what it moves, Cutoff (every filter), Pitch (every source) or both, "C + P"
+        (`pX.voice.env2Target`). */
     [[nodiscard]] juce::String egTargetId(int layer);
     /** WP34 bundle 2 (q8 A, D520): a first filter slot's settings with the layer's Env 2 amount to P1
         (`pX.voice.env2ToP1`, "Env") second, whatever type P1 holds, the other places one on; a place the type leaves

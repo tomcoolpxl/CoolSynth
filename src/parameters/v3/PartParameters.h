@@ -78,16 +78,48 @@ namespace coolsynth::parameters::v3
     [[nodiscard]] const juce::StringArray& lfoFields();
 
     [[nodiscard]] juce::String matrixParameterId(Part part, int oneBasedSlot, const char* field);
-    /** Choice names of the matrix: sources by ModSource, destinations by destination number, curves by ModCurve. */
+    /** Choice names of the matrix: sources by ModSource, destinations by destination number, curves by ModCurve. Since
+        0.31.0 in the panel's words, as the host's names (D638): "Voice LFO 1", "Layer LFO 1", "Layer env", "Step Seq";
+        "Source 1 Level", "Filter 2 Param 3", "Amp Pitch", "Env 1 Times". A saved sound stores the choice's place, not
+        its text. */
     [[nodiscard]] const juce::StringArray& modSourceNames();
     [[nodiscard]] const juce::StringArray& modDestinationNames();
     [[nodiscard]] const juce::StringArray& modCurveNames();
+    /** The texts before 0.31.0, in the same order: "LFO 1", "GLFO 1", "G1 Param 3", "P2 Param 1". A slot's code and
+        what is inside it ("P2 " and "Param 1"), for the slot clipboard; and read as choices still (a bank's or a
+        player's old words). */
+    [[nodiscard]] const juce::StringArray& modSourceCodes();
+    [[nodiscard]] const juce::StringArray& modDestinationCodes();
     /** A matrix row's or an effect route's amount (-1 to 1) as its setting reads it (D378): "-35 %", "15 %", "0.6 %". */
     [[nodiscard]] juce::String routingAmountText(float amount);
 
-    /** The effect routes (D179): "pA.fx1.src" and so on; their destinations, "Off", "I1 Param 1" .. "F6 Param 12". */
+    /** The effect routes (D179): "pA.fx1.src" and so on; their destinations, "Off", "Effect 1 Param 1" .. "Master
+        Effect 6 Param 12" (0.31.0; "I1 Param 1" .. "F6 Param 12", effectDestinationCodes, before). */
     [[nodiscard]] juce::String effectRouteParameterId(Part part, int oneBasedRoute, const char* field);
     [[nodiscard]] const juce::StringArray& effectDestinationNames();
+    [[nodiscard]] const juce::StringArray& effectDestinationCodes();
+
+    /** A route's Source, Target or Scaled by (0.31.0): its choices in the panel's words; a Target's "Param n" read as
+        the slot's setting now ("Filter 2 Cutoff", "Effect 1 (unused 7)", the host's names of D638 without the layer)
+        once the processor gives `find`; the texts before 0.31.0 (`codes`) taken as choices too. */
+    class RouteChoiceParameter final : public juce::AudioParameterChoice, public PlacedName
+    {
+    public:
+        RouteChoiceParameter(const juce::ParameterID& id, const juce::String& name, const juce::StringArray& choices,
+                             const juce::StringArray& codes, int defaultIndex);
+        juce::String getName(int maximumStringLength) const override;
+        juce::String settingName() const override { return juce::AudioParameterChoice::getName(1024); }
+        juce::String getText(float normalisedValue, int maximumStringLength) const override;
+        float getValueForText(const juce::String& text) const override;
+        /** The choice at `index` as the host reads it: "Filter 2 Cutoff" for "Filter 2 Param 1" on a Ladder. */
+        [[nodiscard]] juce::String textOf(int index) const;
+        /** The plugin's parameter by id ("pA.p2.p1"), for the slot's setting's name now; empty: the choice's own text.
+            Set once, before a host or the panel reads it. */
+        std::function<const juce::AudioProcessorParameter*(const juce::String& id)> find;
+
+    private:
+        juce::StringArray codes;
+    };
 
     /** The global envelope's fields, the step modulator's fixed fields, in parameter order. */
     [[nodiscard]] const juce::StringArray& globalEnvelopeFields();
@@ -118,7 +150,7 @@ namespace coolsynth::parameters::v3
     /** Every matrix row's and effect route's Bypass (WP16), "pA.mod1.bypass", "pA.fx1.bypass": layer A's 24 rows and 8
         routes, then layer B's; one group after the Normalize switches, so nothing before them moves. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeRoutingBypassGroup();
-    /** 0.19.0 (D582): each layer's EG Target ("pA.voice.env2Target": Cutoff, Pitch, Pitch 2) and Wheel on Global LFO 1
+    /** 0.19.0 (D582): each layer's EG Target ("pA.voice.env2Target": Cutoff, Pitch, Cutoff + Pitch since 0.31.0) and Wheel on Global LFO 1
         ("pA.voice.wheelToGlfo1", 0 to 1), layer A's then layer B's; one group after the Bypass group, so nothing before
         them moves. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeEgTargetWheelGroup();
@@ -275,6 +307,7 @@ namespace coolsynth::parameters::v3
 
     struct ChordPointers
     {
+        std::atomic<float>* on = nullptr; // 0.31.0: the Chord switch
         std::atomic<float>* type = nullptr;
         std::atomic<float>* strum = nullptr;
         std::array<std::array<std::atomic<float>*, coolsynth::synth::v3::learnedIntervalCount>, coolsynth::synth::v3::chordType::customCount> notes {};
@@ -311,7 +344,7 @@ namespace coolsynth::parameters::v3
         GlobalModulatorPointers global {};
         std::atomic<float>* wheelToLfo1 = nullptr;
         std::atomic<float>* env2ToP1 = nullptr;
-        std::atomic<float>* env2Target = nullptr;   // D582: what env2ToP1 moves, Cutoff, Pitch, Pitch 2
+        std::atomic<float>* env2Target = nullptr;   // D582: what env2ToP1 moves, Cutoff, Pitch, Cutoff + Pitch (0.31.0)
         std::atomic<float>* wheelToGlfo1 = nullptr; // D582: how far the wheel opens Global LFO 1 (the panel's Layer LFO 1)
         std::atomic<float>* accent = nullptr;          // D588: Accent, 0 to 1
         std::atomic<float>* accentThreshold = nullptr; // D588: the velocity from which a note is accented, 1 to 127

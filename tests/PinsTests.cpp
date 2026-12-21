@@ -224,9 +224,9 @@ public:
         if (before == nullptr || pinned == nullptr)
             return;
 
-        expectEquals(pinned->getIntAttribute("formatVersion"), 30, "the state's version (0.29.0)");
-        expectEquals(SynthAudioProcessor::stateFormatVersion(), 30);
-        expectEquals(coolsynth::presets::patchFormatVersion, 29);
+        expectEquals(pinned->getIntAttribute("formatVersion"), 31, "the state's version (0.31.0)");
+        expectEquals(SynthAudioProcessor::stateFormatVersion(), 31);
+        expectEquals(coolsynth::presets::patchFormatVersion, 30);
         juce::StringArray tagsBefore, tagsPinned;
         for (auto* child : before->getChildIterator())
             tagsBefore.add(child->getTagName());

@@ -115,7 +115,7 @@ namespace coolsynth::panel
         bool empty = true;
         mainKnobs::Kind kind = mainKnobs::Kind::source;
         mainKnobs::Settings settings;
-        int layerArp = -1;              // the Notes card's Arp switch (0.29.0, pX.arpLayer): 0 off, 1 on; -1 another card
+        int layerArp = -1;              // the Notes card's Arp switch (0.29.0; gone with 0.31.0's layer choice): always -1
         [[nodiscard]] juce::String where() const;
         /** Its MCP name: "card.A.G1"; the Amp EG card "card.A.AMPEG" (WP34; its code stays "AMP"). */
         [[nodiscard]] juce::String nameBase() const { return "card." + owner + "." + (code == "AMP" ? juce::String("AMPEG") : code); }
@@ -171,6 +171,9 @@ namespace coolsynth::panel
         float rowTop = 0.0f, rowHeight = 122.0f; // the cards' top in the row (the lane's 4 of padding) and the lane's height
         juce::String shownLabel;
         std::vector<effectsRow::Fit> shownFits; // the effects lane's, as laid out
+        float shownRightLaneX = 902.0f;         // the Master fx lane's left as laid out (644 in the row's halves, 0.31.0)
+        /** 0.31.0: the effects row laid out in halves (Fx and Master fx each half the row). */
+        [[nodiscard]] bool inHalves() const noexcept { return shownRightLaneX != 902.0f; }
         // the effects row keeps the pictures of its last three layouts (WP08): 2.5 MB each at 200 %
         static constexpr int layoutsKept = 3;
     };
@@ -445,8 +448,6 @@ namespace coolsynth::panel
         void sayTypeChange(const CardView&);
         /** WP39: folded by the player (the card's size 2), not by its lane's rule. */
         [[nodiscard]] bool foldedByPlayer(const CardView&) const;
-        /** The Notes card's Arp switch (0.29.0): whether the sound's arp plays the layer, one undo step. */
-        void toggleLayerArp(const CardView&);
         /** A card's slot switch, its lamp's (WP10): "pA.g1.on" … "pB.i6.on", "f1.on" … "f6.on"; none for an empty slot,
             the Amp and the Notes cards. */
         [[nodiscard]] juce::RangedAudioParameter* lampOf(const CardView&) const;
@@ -464,6 +465,14 @@ namespace coolsynth::panel
         [[nodiscard]] std::vector<effectsRow::Fit> effectFits(const std::vector<CardView>&) const;
         /** A card's settings: the most knobs it can show (its main four, then the rest). */
         [[nodiscard]] static int placesOf(const CardView&);
+        /** 0.31.0 (D641): the effects row in halves, Fx and Master fx each half the row, while Master fx holds more than
+            four effects (the twelve cards' views in place order, the master's from 6). */
+        [[nodiscard]] static bool effectsInHalves(const std::vector<CardView>&);
+        /** 0.31.0 (D641): an effect just added or opened by hand in the row's halves: where its section has no room for
+            it whole, the others of that section fold (the designer's rule). */
+        void openAlone(const CardView&);
+        /** An effect just added at `slot` (0 to 11) by the "+" or its MCP name: openAlone, then the row laid out. */
+        void addedEffect(int slot);
         /** A mouse press on an effect's card: it is touched. */
         void touchCard(const CardView&);
         /** The arrow of an effect's card: very narrow, by hand. */

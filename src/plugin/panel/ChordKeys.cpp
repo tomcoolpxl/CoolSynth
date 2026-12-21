@@ -25,7 +25,7 @@ namespace coolsynth::panel
         setOpaque(false);
         setInterceptsMouseClicks(false, false);
         setTitle("Chord keys");
-        showChord(sv3::chordType::off, {});
+        showChord(-1, {}); // none lit: the chord off
     }
 
     void ChordKeys::showChord(int type, const std::array<int, 5>& learned)
@@ -35,9 +35,10 @@ namespace coolsynth::panel
         shownType = type;
         shownLearned = learned;
         shownLit.clear();
-        if (type != sv3::chordType::off) // Off lights none (the engine plays the key alone)
+        if (type >= 0) // below 0 the chord is off: none lit (the engine plays the key alone; 0.31.0, no Off type)
         {
             sv3::ChordSettings settings;
+            settings.enabled = true;
             settings.type = type;
             // 0.29.0: a custom chord's notes go to its own slot (Custom 1 to 3); a built-in type has none
             if (sv3::chordType::isCustom(type))

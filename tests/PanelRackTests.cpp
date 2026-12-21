@@ -2358,7 +2358,10 @@ public:
         // 0.14.0 (WP40): the layer's six at one knob are 6 x 155 = 930 in its 818 (848 less five gaps of 6); one folded
         // 833, still too wide; two folded, Flanger (I4) and LoFi (I2), touched longest ago, 736. 0.25.0 (D604): the same
         // in its 810 (840 less the gaps)
-        const std::vector<const char*> twelveSlim { "F6", "F5", "F4", "F3", "F2", "F1", "I4", "I2" };
+        // 0.31.0 (D641, the designer's point 3): six master effects lay the row out in halves, 616 each (cards 48 to 630
+        // and 672 to 1254): each half keeps its newest at two knobs (Reverb F2, Chorus I5; kept or not, one knob with the
+        // four kept) and folds the rest, 155 + 5 x 68 and the gaps in its 582. Was: F1 to F6, I4 and I2 folded
+        const std::vector<const char*> twelveSlim { "F6", "F5", "F4", "F3", "F1", "I1", "I2", "I3", "I4", "I6" };
         // 0.12.0 (WP38): the master's room is 314, 266 less the gap and its "+": two at one knob with the tab are 312, so
         // the one touched longer ago, Delay (F1), is very narrow (218) and Reverb keeps one knob; three are all very
         // narrow (3 x 152 + 16 = 472, 58 + 2 x 152 + 16 = 378, 2 x 58 + 152 + 16 = 284, 3 x 58 + 16 = 190 in the 266),
@@ -2386,6 +2389,16 @@ public:
     {
         return { { "I1", "Drive" }, { "I2", "LoFi" }, { "I3", "Phaser" }, { "I4", "Flanger" }, { "I5", "Chorus" }, { "I6", "Compressor" },
                  { "F1", "Delay" }, { "F2", "Reverb" }, { "F3", "EQ" }, { "F4", "Room" }, { "F5", "Pitch" }, { "F6", "Stutter" } };
+    }
+
+    /** 0.31.0 (D641): the layer's six with four master effects, so the row keeps its two lanes (874 and 358) and the
+        layer's lane folds as twelve did before the halves: Flanger (I4) and LoFi (I2), Drive (I1) the normal card touched
+        longest ago. byHand, touches and frameTimes work on it. */
+    static PageRow tenRow()
+    {
+        auto filled = twelve();
+        filled.resize(10); // F5 and F6 left empty
+        return { "ten", filled, { "F2", "F1", "I5", "F3", "F4", "I3", "I6", "I1", "I2", "I4" }, {}, { "F4", "F3", "F2", "F1", "I4", "I2" } };
     }
 
     /** "A.I2", "M.F1": the view's codes for a slot of layer A's row. */
@@ -2591,8 +2604,15 @@ public:
         // 0.12.0 (WP38, Q7 B): five or six folded master cards do not fit at 58 in the master's 314: they share what is
         // left after the gaps, the "+" (with five) and any normal card, floored (46 with five, 45 with six). 0.29.0
         // (D634): folded is 68, so five or six share it at 54 or 49
+        int masters = 0;
+        for (int i = 6; i < 12; ++i)
+            if (auto* c = map.find(nameOf("F" + juce::String(i - 5))); c != nullptr && shownWithin(c, &board))
+                ++masters;
+        const bool halves = masters > 4; // 0.31.0 (D641): Fx and Master fx each half the row from five master effects on
         const auto masterSlimWidth = [&]
         {
+            if (halves)
+                return 68; // six of 68 fit in a half
             int count = 0, slims = 0, others = 0;
             for (int i = 6; i < 12; ++i)
             {
@@ -2629,7 +2649,8 @@ public:
                 expectEquals(w, 80 + 54 * knobs + 21, what + ": " + code + " " + size + (hides ? ", hiding settings," : ", showing all,") + " wide");
             // 0.14.0 (WP40): each in its own lane, the layer's 44 to 892, the master's 934 to 1258; 0.25.0 (D604): 48 to
             // 888 and 930 to 1254
-            expect(at.getX() >= (i < 6 ? 48 : 930) && at.getRight() <= (i < 6 ? 888 : 1254), what + ": " + code + " in its lane: " + at.toString());
+            // 0.31.0: in halves the layer's 48 to 630 and the master's 672 to 1254
+            expect(at.getX() >= (i < 6 ? 48 : (halves ? 672 : 930)) && at.getRight() <= (i < 6 ? (halves ? 630 : 888) : 1254), what + ": " + code + " in its lane: " + at.toString());
             for (const auto& other : placed)
                 expect(! other.expanded(5, 0).intersects(at), what + ": " + code + " 6 from the next");
             placed.add(at);
@@ -2771,8 +2792,9 @@ public:
         auto& model = synth.getInterfaceModel();
         // all twelve. 0.12.0 (WP38, Q7 B): in the layer's lane Flanger (I4), touched longest ago of its six, folded by the
         // lane, the rest with a knob; the master's six all folded in their own lane, whatever is touched, so the clicks
-        // below are on the layer's cards (were Drive, I1, and Stutter, F6, of eight very narrow in one lane)
-        build(synth, panel, pageRows()[5]);
+        // below are on the layer's cards (were Drive, I1, and Stutter, F6, of eight very narrow in one lane). 0.31.0: ten,
+        // four master effects, so the layer's lane is as wide as before the halves
+        build(synth, panel, tenRow());
         // 0.14.0 (WP40): two folded in the layer's 848 (0.25.0: 840), Flanger and LoFi; Drive (I1) the normal card touched longest ago
         expectEquals(sizeOf(map, "I4"), juce::String("folded by the lane"), "Flanger, touched long ago");
         expectEquals(sizeOf(map, "I2"), juce::String("folded by the lane"), "LoFi too (WP40)");
@@ -2862,8 +2884,8 @@ public:
         auto& board = panel.board();
         // twelve. 0.12.0 (WP38, Q7 B): the master's six all folded in their own lane whatever is touched, so the setting
         // changed from outside is the layer's Flanger (I4), touched longest ago of the layer's six and folded by the lane
-        // (was the master's Stutter, F6, of eight very narrow in one shared lane)
-        build(synth, panel, pageRows()[5]);
+        // (was the master's Stutter, F6, of eight very narrow in one shared lane). 0.31.0: ten, as byHand
+        build(synth, panel, tenRow());
         board.setShowingForTesting(true);
         double now = 200.0;
         const auto frame = [&] { now += 1.0 / 60.0; board.frame(now); };
@@ -2889,8 +2911,8 @@ public:
                 if (c != nullptr)
                     c->setValueNotifyingHost(c->convertTo0to1(static_cast<float>(c->choices.indexOf(choice))));
             };
-            setChoice(pv::effectRouteParameterId(pv::Part::a, 1, "src"), "GLFO 1");
-            setChoice(pv::effectRouteParameterId(pv::Part::a, 1, "dst"), "F1 Param 1");
+            setChoice(pv::effectRouteParameterId(pv::Part::a, 1, "src"), "Layer LFO 1"); // 0.31.0: the panel's words
+            setChoice(pv::effectRouteParameterId(pv::Part::a, 1, "dst"), "Master Effect 1 Param 1");
             state.getParameter(pv::effectRouteParameterId(pv::Part::a, 1, "amount"))->setValueNotifyingHost(1.0f);
             frame();
             const auto before = view.touchedCards;
@@ -3017,7 +3039,7 @@ public:
         auto& board = panel.board();
         auto& rack = board.rack();
         auto& state = synth.getValueTreeState();
-        build(synth, panel, pageRows()[5]); // twelve effects
+        build(synth, panel, tenRow()); // ten effects (0.31.0: twelve lay out in halves; ten keep the layer's lane as it was)
         board.setShowingForTesting(true);
         double now = 300.0;
         std::vector<coolsynth::panel::Section*> parts { &board.editor(), &rack.row(0), &rack.row(1), &rack.row(2) };

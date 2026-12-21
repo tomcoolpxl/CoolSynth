@@ -241,7 +241,9 @@ public:
         expect(learn != nullptr && type != nullptr && macro != nullptr && n1 != nullptr);
         if (learn == nullptr || type == nullptr || macro == nullptr || n1 == nullptr)
             return;
-        // 0.29.0: Learn listens on a custom chord only, and writes into it
+        // 0.29.0: Learn listens on a custom chord only, and writes into it; 0.31.0: with the Chord switched on
+        if (auto* chordOn = parameterOf(*synth, pv::soundChordParameterId("on")))
+            gestured(*chordOn, 1.0f);
         gestured(*type, type->convertTo0to1(static_cast<float>(coolsynth::synth::v3::chordType::custom1)));
         const auto typeBefore = type->getCurrentValueAsText();
         const float n1Before = n1->getValue();

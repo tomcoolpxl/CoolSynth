@@ -480,7 +480,7 @@ public:
         expectEquals(static_cast<int>(chordRow.size()), 2, "Chord and Strum");
         middles({ "arp.on", "arp.latch", "arp.rhythm" }, arpRow, "the Arp card");
         middles({ "chord.on" }, chordRow, "the Chord card");
-        middles({ "closed.voices.arp" }, box.voicesKnobs(), "the Voices card");
+        middles({}, box.voicesKnobs(), "the Voices card"); // 0.31.0: no Arp switch in it
         if (! arpRow.empty() && ! chordRow.empty())
             same(onBoard(*chordRow.front(), chordRow.front()->nameArea()).getCentreY(), onBoard(*arpRow.front(), arpRow.front()->nameArea()).getCentreY(),
                  "the Chord's names on the Arp's name line");

@@ -331,8 +331,8 @@ namespace prototypingFacts
             "pX.voice: glide, drift and the like (group voice); pX.play: mode, voices, unison, bend (group play)",
             "pX.mix: the layer's level, pan, pitch, key and velocity range, effects share (group mix)",
             "pX.mod1-mod24: the modulation matrix's rows; pX.fx1-fx8: the effect routes (both group matrix)",
-            "chord: the sound's chord, Custom 1 to 3's notes chord.n1-n5, chord.c2.n1-n5, chord.c3.n1-n5 (group chord)",
-            "arp*: the sound's arpeggiator; pX.arpLayer: whether it plays layer A, layer B (group arp)",
+            "chord: the sound's chord, chord.on its switch, chord.type its choice, Custom 1 to 3's notes chord.n1-n5, chord.c2.n1-n5, chord.c3.n1-n5 (group chord)",
+            "arp*: the sound's arpeggiator; arpLayers: the layers it plays, A, B or A+B (group arp)",
             "macro1-macro8: the sound's macros (group macro)",
             "part.*: between the layers: mode, velocity split, balance, detune, spread (group mix, layer null)",
             "masterGainDb, brightness, space, volumeA, volumeB, volumeFx, volumeMaster, masterBoost and arpInternalTempoBpm "
@@ -396,8 +396,6 @@ namespace prototypingFacts
                 return "mix";
             if (numbered(head, "mod") || numbered(head, "fx"))
                 return "matrix";
-            if (head == "arpLayer") // 0.29.0: whether the sound's arp plays the layer
-                return "arp";
             return "other";
         }
         if (numbered(head, "f"))

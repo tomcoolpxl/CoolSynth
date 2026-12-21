@@ -299,14 +299,14 @@ private:
         beginTest("G1 End, G2 End and G3 End in the Matrix's destinations after the rest; a routing reaches End");
         const auto& names = coolsynth::parameters::v3::modDestinationNames();
         expect(names.size() >= 5);
-        expectEquals(names.joinIntoString("|", names.size() - 5), juce::String("Accent|Slide|G1 End|G2 End|G3 End"));
+        expectEquals(names.joinIntoString("|", names.size() - 5), juce::String("Voices Accent|Voices Slide|Source 1 End|Source 2 End|Source 3 End")); // 0.31.0: the panel's words
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(juce::jmax(0, se::soundNamed("Basic Sample")));
         const int row = synth->getModRoutings().add(0, static_cast<int>(coolsynth::synth::v3::ModSource::velocity), "pA.g1.end", -0.5f);
         expect(row >= 0, "a free matrix row takes End");
         bool found = false;
         for (int m = 1; m <= 24 && ! found; ++m)
-            found = se::textOf(*synth, "pA.mod" + juce::String(m) + ".dst") == "G1 End";
+            found = se::textOf(*synth, "pA.mod" + juce::String(m) + ".dst") == "Source 1 End"; // 0.31.0: the panel's words
         expect(found, "a row's Destination reads G1 End");
         expect(! synth->getModRoutings().movers("pA.g1.end").empty(), "a routing moves A G1 End");
     }

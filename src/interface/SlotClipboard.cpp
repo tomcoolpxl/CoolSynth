@@ -101,7 +101,8 @@ namespace coolsynth::ui::clip
             bool bypassed = false; // WP16
         };
 
-        const juce::StringArray& destinationNames(bool matrix) { return matrix ? pv::modDestinationNames() : pv::effectDestinationNames(); }
+        // the codes ("P2 Param 3"), which carry the slot's own code first; the choices read in the panel's words since 0.31.0
+        const juce::StringArray& destinationNames(bool matrix) { return matrix ? pv::modDestinationCodes() : pv::effectDestinationCodes(); }
         bool reachedByMatrix(const Spot& s) { return s.kind == Kind::source || s.kind == Kind::filter; }
 
         float plain(SynthAudioProcessor& synth, const juce::String& id)
@@ -447,16 +448,14 @@ namespace coolsynth::ui::clip
         if (filters.contains(typeNameOf(synth, s)))
             return {};
         juce::StringArray went;
-        // EG int on Pitch or Pitch 2 (D582) does not move the filter: it stays
-        auto* target = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(pv::voiceParameterId(partOf(s.layer), "env2Target")));
-        for (const auto& [field, name] : { std::pair<const char*, const char*> { "env2ToP1", "Env 2" }, { "velToP1", "Velocity" } })
-            if (auto* p = synth.getValueTreeState().getParameter(pv::voiceParameterId(partOf(s.layer), field));
-                p != nullptr && ! (juce::String(field) == "env2ToP1" && target != nullptr && target->getIndex() != 0))
-                if (std::abs(p->convertFrom0to1(p->getValue())) > 1.0e-6f)
-                {
-                    setPlain(*p, 0.0f);
-                    went.add(name);
-                }
+        // Velocity's amount reaches slot 1's first setting whatever its type. EG int stays (0.31.0): it moves every filter
+        // of the layer that has a cutoff and passes a slot without one by.
+        if (auto* p = synth.getValueTreeState().getParameter(pv::voiceParameterId(partOf(s.layer), "velToP1")))
+            if (std::abs(p->convertFrom0to1(p->getValue())) > 1.0e-6f)
+            {
+                setPlain(*p, 0.0f);
+                went.add("Velocity");
+            }
         if (went.isEmpty())
             return {};
         return went.joinIntoString(" and ") + (went.size() == 1 ? " no longer moves it" : " no longer move it");

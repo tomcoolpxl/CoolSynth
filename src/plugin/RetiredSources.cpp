@@ -38,7 +38,9 @@ namespace coolsynth::plugin
         constexpr float accentPerTbAccent = 0.3125f;
         constexpr float pitchTargetSemitones = 48.0f;
 
-        constexpr int targetCutoff = 0, targetPitch = 1, targetPitch2 = 2;
+        // EG Target as 0.31.0 counts it (Cutoff, Pitch, Cutoff + Pitch): Pitch 2 went, so a Kick beside another source has
+        // no Target that reaches it alone
+        constexpr int targetCutoff = 0, targetPitch = 1;
 
         juce::String typeId(pv3::Part part, pv3::SlotKind kind, int slot) { return pv3::typeParameterId({ part, kind, slot }); }
         juce::String genericId(pv3::Part part, pv3::SlotKind kind, int slot, int oneBased)
@@ -198,7 +200,7 @@ namespace coolsynth::plugin
                 // The pitch drop needs Env 2 free, and a Target that reaches this source alone.
                 int target = -1;
                 if (env2Free())
-                    target = onlySource(slot) ? targetPitch : slot == 2 ? targetPitch2 : -1;
+                    target = onlySource(slot) ? targetPitch : -1;
                 const bool ampHeld = env(1, "sustain") >= 0.999f;
 
                 const auto& va = sv3::VaGenerator::descriptor();

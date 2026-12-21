@@ -30,6 +30,7 @@ namespace coolsynth::presets
         {
             static const std::map<juce::String, Section> sections {
                 { "arp", { ids::arpEnabled, {
+                    { "layers", ids::arpLayers }, // 0.31.0: a, b or a+b
                     { "tempo", ids::arpInternalTempoBpm }, { "rate", ids::arpRateDivision }, { "pattern", ids::arpPattern },
                     { "octaves", ids::arpOctaveRange }, { "gate", ids::arpGate }, { "swing", ids::arpSwing },
                     { "chance", ids::arpChance }, { "offset", ids::arpOffset }, { "euclid", ids::arpRhythm },
@@ -184,10 +185,13 @@ namespace coolsynth::presets
                 { "slide", "MPE Slide" }, { "releasevel", "Release Velocity" }, { "follower", "Env Follower" }, { "follow", "Env Follower" } };
             const auto key = pv3::normaliseOptionName(token);
             if (const auto found = aliases.find(key); found != aliases.end())
-                return found->second;
-            for (const auto& name : pv3::modSourceNames())
-                if (pv3::normaliseOptionName(name) == key)
-                    return name;
+                return pv3::modSourceNames()[pv3::modSourceCodes().indexOf(found->second)];
+            // the bank's words are the codes before 0.31.0 ("lfo1", "glfo2", "step"); the panel's words read too
+            const auto& names = pv3::modSourceNames();
+            for (const auto* list : { &pv3::modSourceCodes(), &names })
+                for (int i = 0; i < list->size(); ++i)
+                    if (pv3::normaliseOptionName((*list)[i]) == key)
+                        return names[i];
             return {};
         }
 
@@ -715,6 +719,7 @@ namespace coolsynth::presets
                     error("a layer has no chord of its own; 'chord' is the sound's");
                     continue;
                 }
+                const auto firstNew = preset.entries.size();
                 readPairs(0, [&](const juce::String& k) -> juce::String
                 {
                     if (key == "voice")
@@ -726,22 +731,28 @@ namespace coolsynth::presets
                         return pv3::mixFields().contains(k) ? pv3::mixParameterId(part, k) : juce::String();
                     return playKeys().contains(k) ? pv3::playParameterId(part, k.toRawUTF8()) : juce::String();
                 }, noBareWords);
+                // 0.31.0: a chord type turns the Chord switch on; "type=off" (the knob's choice before) turns it off
+                if (key == "chord")
+                    for (auto i = firstNew; i < preset.entries.size(); ++i)
+                        if (preset.entries[i].parameterId == pv3::soundChordParameterId("type"))
+                        {
+                            const bool off = preset.entries[i].text.equalsIgnoreCase("off");
+                            if (off)
+                                preset.entries[i].parameterId = pv3::soundChordParameterId("on");
+                            else
+                                add(pv3::soundChordParameterId("on"), "on");
+                            break;
+                        }
                 continue;
             }
 
             if (const auto section = globalSections().find(key); section != globalSections().end())
             {
-                // "arp" is the sound's (D380), the only arp since 0.29.0; "a.arp" and "b.arp" say whether it plays that
-                // layer: "a.arp = off" leaves layer A's keys as they are played.
+                // "arp" is the sound's (D380), the only arp since 0.29.0; which layers it plays is its "layers=a", "b"
+                // or "a+b" (0.31.0; a layer's "a.arp" and "b.arp" before).
                 if (onPart)
                 {
-                    readPairs(0, [](const juce::String&) { return juce::String(); }, [&](const juce::String& word)
-                    {
-                        if (word != "on" && word != "off")
-                            return false;
-                        add(ids::arpLayerOf(part == pv3::Part::b ? 1 : 0), word);
-                        return true;
-                    });
+                    error("a layer has no arp switch of its own; the sound's arp names its layers: arp = on layers=a");
                     continue;
                 }
                 readPairs(0, [&](const juce::String& k) -> juce::String

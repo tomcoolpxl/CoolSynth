@@ -440,7 +440,7 @@ b.mod = src=lfo1 dst=g1.pos amount=0.2
 b.play = mode=mono priority=low
 chord = type=fifth
 b.mix = level=-3 transpose=-12 fx=0 keyLow=0 keyHigh=59
-b.arp = off
+arp = layers=a
 master = -3
 )", "test.csbank");
             expect(parsed.errors.isEmpty(), parsed.errors.joinIntoString("\n"));
@@ -455,7 +455,7 @@ master = -3
                 expect(entryText(preset, "pB.p1.type") == "SVF");
                 expect(entryText(preset, "pB.env1.attack") == "3");
                 expect(entryText(preset, "pB.lfo1.rate") == "2");
-                expect(entryText(preset, "pB.mod1.src") == "LFO 1");
+                expect(entryText(preset, "pB.mod1.src") == "Voice LFO 1"); // the panel's words (0.31.0; was "LFO 1")
                 // The destination is named by part B's own generator: a wavetable's position.
                 expect(entryText(preset, "pB.mod1.dst") != "<none>");
                 expect(entryText(preset, "pA.mod1.dst") == "<none>");
@@ -463,8 +463,7 @@ master = -3
                 expect(entryText(preset, "chord.type") == "fifth", "the sound's chord (0.29.0: no layer's own)");
                 expect(entryText(preset, "pB.mix.transpose") == "-12");
                 expect(entryText(preset, "pB.mix.fx") == "0");
-                expect(entryText(preset, "pB.arpLayer") == "off", "b.arp: whether the sound's arp plays layer B (0.29.0)");
-                expect(entryText(preset, "pA.arpLayer") == "<none>");
+                expect(entryText(preset, "arpLayers") == "a", "layers=a: the layers the sound's arp plays (0.31.0; b.arp before)");
                 expect(entryText(preset, "arpEnabled") == "<none>", "the sound's arp untouched");
             }
 
@@ -817,8 +816,8 @@ public:
 static EightMacrosProcessorTests eightMacrosProcessorTests;
 
 /*
-    The sound's arp and chord (D380; since 0.29.0 the only ones): both layers play its chord, and its arp where the layer's
-    Arp switch is on (pA.arpLayer, pB.arpLayer); off, the layer plays its keys as held. The engine is handed one arp and
+    The sound's arp and chord (D380; since 0.29.0 the only ones): both layers play its chord, and its arp on the layers
+    its Layers choice names (0.31.0, D640: A, B or A+B); another layer plays its keys as held. The engine is handed one arp and
     one chord per part as before. Heap processors.
 */
 class SoundArpProcessorTests final : public juce::UnitTest
@@ -837,10 +836,11 @@ private:
     void bothLayersPlayIt()
     {
         namespace ids = coolsynth::parameters::ids;
-        beginTest("Both layers play the sound's arp and chord; a layer's Arp switch off leaves its keys as played");
+        beginTest("Both layers play the sound's arp and chord; Layers A leaves layer B's keys as played");
         auto p = std::make_unique<SynthAudioProcessor>();
         setText(*p, ids::arpEnabled, "On");
         setText(*p, ids::arpRateDivision, "1/8T");
+        setText(*p, "chord.on", "On");
         setText(*p, "chord.type", "Minor 7");
         {
             const auto& s = p->engineSettingsForTesting();
@@ -852,11 +852,11 @@ private:
                 expectEquals(part.chord.type, static_cast<int>(coolsynth::synth::v3::chordType::minor7), "and the sound's chord");
             }
         }
-        setText(*p, ids::arpLayerB, "Off");
+        setText(*p, ids::arpLayers, "A");
         {
             const auto& s = p->engineSettingsForTesting();
             expect(s.parts[0].arp.enabled, "layer A still on the arp");
-            expect(! s.parts[1].arp.enabled, "layer B's switch off: no arp on B");
+            expect(! s.parts[1].arp.enabled, "Layers A: no arp on B");
             expectEquals(s.parts[1].chord.type, static_cast<int>(coolsynth::synth::v3::chordType::minor7), "the chord still B's");
         }
         setText(*p, ids::arpEnabled, "Off");
@@ -870,8 +870,7 @@ private:
         auto p = std::make_unique<SynthAudioProcessor>();
         p->setCurrentProgram(presetNamed("Sea Pad"));
         expectEquals(textOf(*p, ids::arpEnabled), juce::String("On"), "the sound's arp");
-        expectEquals(textOf(*p, ids::arpLayerA), juce::String("Off"), "a.arp = off");
-        expectEquals(textOf(*p, ids::arpLayerB), juce::String("On"));
+        expectEquals(textOf(*p, ids::arpLayers), juce::String("B"), "layers=b (0.31.0; a.arp = off before)");
         const auto& s = p->engineSettingsForTesting();
         expect(! s.parts[0].arp.enabled && s.parts[1].arp.enabled, "the engine: B arpeggiates, A plays as held");
         int arps = 0;
@@ -892,7 +891,7 @@ private:
             for (const auto& e : coolsynth::presets::getFactoryPreset(i).entries)
             {
                 on = on || (e.parameterId == juce::String(ids::arpEnabled) && e.text == "on");
-                offOnA = offOnA || (e.parameterId == juce::String(ids::arpLayerA) && e.text == "off");
+                offOnA = offOnA || (e.parameterId == juce::String(ids::arpLayers) && e.text == "b");
             }
             if (on && ! offOnA && ! SynthAudioProcessor::isCombination(i))
                 withArp = i;
@@ -904,14 +903,30 @@ private:
         p->loadSoundIntoLayer(presetNamed("Moog Bass"), 0);
         p->loadSoundIntoLayer(withArp, 1);
         expectEquals(textOf(*p, ids::arpEnabled), juce::String("On"), "its arp, the sound's");
-        expectEquals(textOf(*p, ids::arpLayerB), juce::String("On"), "playing its layer");
-        expectEquals(textOf(*p, ids::arpLayerA), juce::String("Off"), "the kept layer plays its keys as they are");
+        expectEquals(textOf(*p, ids::arpLayers), juce::String("B"), "playing its layer alone; the kept layer plays its keys as they are");
 
         auto q = std::make_unique<SynthAudioProcessor>();
         q->emptyLayer(0);
         q->loadSoundIntoLayer(withArp, 0);
         expectEquals(textOf(*q, ids::arpEnabled), juce::String("On"), "into an empty sound: its arp is the sound's");
-        expectEquals(textOf(*q, ids::arpLayerA), juce::String("On"));
+        expectEquals(textOf(*q, ids::arpLayers), juce::String("A"));
+
+        // 0.31.0: a sound without the arp into layer B; the arp on both layers before: the kept layer A alone; the arp on
+        // layer B alone before: Arp off, the choice kept (the arp never left naming no layer)
+        auto both = std::make_unique<SynthAudioProcessor>();
+        both->loadSoundIntoLayer(presetNamed("Moog Bass"), 0);
+        setText(*both, ids::arpEnabled, "On");
+        setText(*both, ids::arpLayers, "A+B");
+        both->loadSoundIntoLayer(presetNamed("Basic Saw"), 1);
+        expectEquals(textOf(*both, ids::arpEnabled), juce::String("On"), "the kept layer's arp plays on");
+        expectEquals(textOf(*both, ids::arpLayers), juce::String("A"), "A+B: the kept layer A alone");
+        auto onB = std::make_unique<SynthAudioProcessor>();
+        onB->loadSoundIntoLayer(presetNamed("Moog Bass"), 0);
+        setText(*onB, ids::arpEnabled, "On");
+        setText(*onB, ids::arpLayers, "B");
+        onB->loadSoundIntoLayer(presetNamed("Basic Saw"), 1);
+        expectEquals(textOf(*onB, ids::arpEnabled), juce::String("Off"), "the arp on the loaded layer alone: off");
+        expectEquals(textOf(*onB, ids::arpLayers), juce::String("B"), "its choice kept");
     }
 };
 

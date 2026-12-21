@@ -16,20 +16,21 @@
     for the lanes), in the section's own coordinates. The kit lays a card's row from his knob-x less half a pitch: each
     knob takes a pitch of 54, an upright switch 48 (his span 0.8889), a separator its width; each sits in the middle of
     its room, the knobs' middles 27 under the card's top.
-    - The Arp card (871 by 85): Arp 27, Hold 75, a separator 21 (its line at 109.5), Div 147, Pattern 201, Oct 255, Gate
-      309, Swing 363, Chance 417, Offset 471, a separator 21 (508.5), Euclid 543, a separator 36 (577.5) holding the
-      upright "Trigger loop" at 593, its Length 630 and Triggers 684, a separator 36 (721.5) holding "Note loop" at 737,
-      its Length 774 and Triggers 828. The separators' hair lines from the card's y 9 to 65 (the kit's 4 and 56 under
-      the row's top, 5); the captions 11 by 69 from y 8.
+    - The Arp card (907 by 85; his 871 and 0.31.0's layer choice, 36): Arp 27, the layer choice A, B, A+B (three small
+      buttons 34 by 20 stacked from x 60, centred in the card's height), then his row 36 on: Hold 111, a separator 21
+      (its line at 145.5), Div 183, Pattern 237, Oct 291, Gate 345, Swing 399, Chance 453, Offset 507, a separator 21
+      (544.5), Euclid 579, a separator 36 (613.5) holding the upright "Trigger loop" at 629, its Length 666 and Triggers
+      720, a separator 36 (757.5) holding "Note loop" at 773, its Length 810 and Triggers 864. The separators' hair
+      lines from the card's y 9 to 77, the foot of the values (0.31.0, his 68 long; 65 before); the captions 11 by 69
+      from y 8.
     - The Chord card (238 by 85): Chord 27, a separator 63 (61.5) holding Learn (a column 34 wide at x 77, y 16: its 22
       lamp with an 8 dot at 7, 7, "Learn" 14 under the lamp), the line from the lamp to the Chord knob (x 105 to 124 at
       y 27), Chord 141, Strum 195.
-    - The Voices card (532 by 85, his 484 and the Arp switch's 48): A | B 62 wide at x 8, centred, the hair line at x 82
-      from 12 to 12 above the foot, the Arp switch of the layer shown 117, Mode 168, Voices 222, Glide 276, Bend 330,
-      Accent 384, Threshold 438, Slide 492.
-    An upright switch is the app's (Knob::makeUpright's look): the pill 14 by 38 on the knobs' middle, "On" and "Off" 4
-    right of it, the two centred on its room's middle; its name a knob's name line, 8 lower (his translate 8), no value
-    line.
+    - The Voices card (484 by 85, his; 0.29.0's layer Arp switch went with 0.31.0): A | B 62 wide at x 8, centred, the
+      hair line at x 82 as the others, Mode 120, Voices 174, Glide 228, Bend 282, Accent 336, Threshold 390, Slide 444.
+    An upright switch is the app's (Knob::makeUpright's look): the pill 14 by 38, 8 under the knobs' middle since
+    0.31.0 (the designer's point 1, centred in the card's height), "On" and "Off" 4 right of it; its name a knob's name
+    line, 8 lower (his translate 8), where it was; no value line.
 */
 namespace coolsynth::panel
 {
@@ -43,23 +44,32 @@ namespace coolsynth::panel
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
         constexpr float knobSize = 44.0f, knobY = 27.0f;
-        // the Arp card
-        constexpr float arpPillX = 27.0f, holdPillX = 75.0f, euclidPillX = 543.0f;
-        constexpr std::array<float, ArpBox::arpKnobCount> arpKnobX { 147.0f, 201.0f, 255.0f, 309.0f, 363.0f, 417.0f, 471.0f, 630.0f, 684.0f, 774.0f, 828.0f };
-        constexpr std::array<float, 4> arpSeparatorX { 109.5f, 508.5f, 577.5f, 721.5f };
-        constexpr float separatorTop = 9.0f, separatorBottom = 65.0f;
-        constexpr std::array<float, 2> captionX { 593.0f, 737.0f };
+        // the Arp card; 0.31.0 (D640): the layer choice A, B, A+B beside the Arp switch, everything after it 36 on
+        constexpr float layersShift = 36.0f;
+        constexpr float arpPillX = 27.0f, holdPillX = 75.0f + layersShift, euclidPillX = 543.0f + layersShift;
+        // the three stacked, joined as the Voices card's A | B, 34 by 20 each, from 60 (4 past the Arp's Off) and centred in
+        // the card's height
+        constexpr float layersX = 52.0f, layersW = 34.0f, layersRowH = 20.0f; // 0.31.0: 7 after Arp's words (45), 7 before Hold's pill (93)
+        constexpr std::array<float, ArpBox::arpKnobCount> arpKnobX { 147.0f + layersShift, 201.0f + layersShift, 255.0f + layersShift, 309.0f + layersShift,
+                                                                     363.0f + layersShift, 417.0f + layersShift, 471.0f + layersShift, 630.0f + layersShift,
+                                                                     684.0f + layersShift, 774.0f + layersShift, 828.0f + layersShift };
+        constexpr std::array<float, 4> arpSeparatorX { 109.5f + layersShift, 508.5f + layersShift, 577.5f + layersShift, 721.5f + layersShift };
+        // 0.31.0 (the designer's point 2): every card's hair lines from 9 down to the foot of the knobs' values, his 68
+        // long (9 to 77; his page of 21 December, close-up 5) where they were 56 (9 to 65)
+        constexpr float separatorTop = 9.0f, separatorBottom = 77.0f;
+        constexpr std::array<float, 2> captionX { 593.0f + layersShift, 737.0f + layersShift };
         constexpr float captionY = 8.0f, captionW = 11.0f, captionH = 69.0f;
         // the Chord card
         constexpr float chordPillX = 27.0f, chordSeparatorX = 61.5f;
         constexpr std::array<float, ArpBox::chordKnobCount> chordKnobX { 141.0f, 195.0f };
         constexpr float learnX = 77.0f, learnY = 16.0f, learnW = 34.0f, lampSize = 22.0f, lampDotSize = 8.0f, lampDotAt = 7.0f, learnNameGap = 14.0f, learnNameH = 12.0f;
         constexpr float learnLineFrom = 105.0f, learnLineTo = 124.0f;
-        // the Voices card
-        constexpr float pairX = 8.0f, pairW = 62.0f, pairH = 22.0f, voicesLineX = 82.0f, voicesLineInset = 12.0f;
-        constexpr float layerArpPillX = 117.0f, voicesKnobX0 = 168.0f, pitch = 54.0f;
-        // an upright switch: its room 44 wide (his), the pill 14 by 38, its words 4 right of it; its name 8 under a knob's
-        constexpr float pillRoom = 44.0f, pillW = 14.0f, pillH = 38.0f, pillWordsGap = 4.0f, pillNameDrop = 8.0f;
+        // the Voices card (0.31.0: the layer's Arp switch went, the knobs back to the designer's 120)
+        constexpr float pairX = 8.0f, pairW = 62.0f, pairH = 22.0f, voicesLineX = 82.0f;
+        constexpr float voicesKnobX0 = 120.0f, pitch = 54.0f;
+        // an upright switch: its room 44 wide (his), the pill 14 by 38, its words 4 right of it; its name 8 under a knob's.
+        // 0.31.0 (the designer's point 1): the pill and its words 8 lower than 0.29.0's, its name where it was
+        constexpr float pillRoom = 44.0f, pillW = 14.0f, pillH = 38.0f, pillWordsGap = 4.0f, pillNameDrop = 8.0f, pillDrop = 8.0f;
 
         const char* const voicesNames[] { "Mode", "Voices", "Glide", "Bend", "Accent", "Threshold", "Slide" };
         const char* const voicesWhole[] { "Mode", "Voices", "Glide", "Bend", "Accent", "Accent Threshold", "Slide" };
@@ -154,8 +164,12 @@ namespace coolsynth::panel
         {
             const float words = std::ceil(juce::GlyphArrangement::getStringWidth(Knob::pillFont(), "Off"));
             const float across = pillW + pillWordsGap + words;
-            return { room.getCentreX() - across * 0.5f, room.getY() + 22.0f - pillH * 0.5f, pillW, pillH }; // the room from 22 above the knobs' middle
+            return { room.getCentreX() - across * 0.5f, room.getY() + 22.0f - pillH * 0.5f + pillDrop, pillW, pillH }; // the room from 22 above the knobs' middle
         }
+
+        /** The arp's layer choice (0.31.0): 0 A, 1 B, 2 A+B, as the setting's own. */
+        const char* const layerChoiceWords[] { "A", "B", "A+B" };
+        const char* const layerChoiceMcp[] { "arp.layers.a", "arp.layers.b", "arp.layers.ab" };
     }
 
     bool arpIsOn(SynthAudioProcessor& synth) { return isOn(arpParameter(synth, ids::arpEnabled)); }
@@ -223,13 +237,15 @@ namespace coolsynth::panel
     ArpBox::ArpBox(Context c, SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m, UiMap& names, Actions a)
         : Section(std::move(c)), synth(s), model(m), map(names), actions(std::move(a)),
           onSwitch(skin(), repaints(), "Arp", false),
+          arpOnA(skin(), repaints(), "A", false),
+          arpOnB(skin(), repaints(), "B", false),
+          arpOnBoth(skin(), repaints(), "A+B", false),
           hold(skin(), repaints(), "Hold", false),
           euclid(skin(), repaints(), "Euclid", false),
           chordOn(skin(), repaints(), "Chord", false),
           learn(skin(), repaints(), "Learn", false),
           layerA(skin(), repaints(), "A", false),
-          layerB(skin(), repaints(), "B", false),
-          layerArp(skin(), repaints(), "Arp", false)
+          layerB(skin(), repaints(), "B", false)
     {
         // it lies over the editor's section's ground; only its lanes are its own
         makeSeeThrough();
@@ -254,9 +270,9 @@ namespace coolsynth::panel
         hold.onClick = [this, clicked] { flip(synth, arpParameter(synth, ids::arpLatch)); clicked(); };
         euclid.lit = [this] { return isOn(arpParameter(synth, ids::arpRhythm)); };
         euclid.onClick = [this, clicked] { flip(synth, arpParameter(synth, ids::arpRhythm)); clicked(); };
-        // 0.13.2 (D566): the Chord switch, lit while the chord's type is not Off, so it and the Chord knob agree
-        chordOn.lit = [this] { return chordTypeNow() != 0; };
-        chordOn.onClick = [this, clicked] { switchChord(); clicked(); };
+        // 0.31.0 (the designer's point 7): the Chord switch, a setting of its own ("chord.on"); the knob only the type
+        chordOn.lit = [this] { return isOn(chordSetting("on")); };
+        chordOn.onClick = [this, clicked] { flip(synth, chordSetting("on")); clicked(); };
         // Learn (his item 8): lit while it listens; dimmed, a click does nothing (his pointer-events: none)
         learn.lit = [this] { return isOn(chordSetting("learn")); };
         learn.onClick = [this, clicked]
@@ -266,10 +282,7 @@ namespace coolsynth::panel
             flip(synth, chordSetting("learn"));
             clicked();
         };
-        // 0.29.0 (prep-0290-settled.md): the Voices card's Arp, whether the arp plays the layer shown
-        layerArp.lit = [this] { return isOn(parameter(ids::arpLayerOf(voicesShown))); };
-        layerArp.onClick = [this, clicked] { flip(synth, parameter(ids::arpLayerOf(voicesShown))); clicked(); };
-        for (auto* b : { &onSwitch, &hold, &euclid, &chordOn, &learn, &layerArp })
+        for (auto* b : { &onSwitch, &hold, &euclid, &chordOn, &learn })
         {
             b->kind = CapButton::Kind::toggle; // WP12: a switch, checked while lit
             b->refresh();
@@ -278,7 +291,20 @@ namespace coolsynth::panel
         hold.speakAs("Arp hold");
         euclid.speakAs("Arp euclid");
         learn.speakAs("Chord learn");
-        layerArp.speakAs("Arp for this layer");
+        // 0.31.0 (D640): the layers the arp plays, A, B or A+B, three small buttons beside its switch in the form of the
+        // Voices card's A | B (one lit, filled in the tab's ink)
+        for (int i = 0; i < ids::arpLayerChoice::count; ++i)
+        {
+            auto* b = layerChoice()[static_cast<std::size_t>(i)];
+            b->kind = CapButton::Kind::radio;
+            b->fillWhenLit = true;
+            b->small = true;
+            b->lit = [this, i] { return layersNow() == i; };
+            b->onClick = [this, i, clicked] { chooseLayers(i); clicked(); };
+            b->speakAs(juce::String("Arp plays ") + (i == 0 ? "layer A" : i == 1 ? "layer B" : "layers A and B"));
+            b->refresh();
+            addAndMakeVisible(*b);
+        }
         // WP38: the Voices card's A | B, which layer the lane shows; the editor's tab stays as it is
         for (auto* b : { &layerA, &layerB })
         {
@@ -378,7 +404,7 @@ namespace coolsynth::panel
         });
         map.add("lane.arp", *arpLaneSpot, [this]
         {
-            return juce::String("lane, Arp (the sound's arp): Arp and Hold, Div, Pattern, Oct, Gate, Swing, Chance, Offset, Euclid, "
+            return juce::String("lane, Arp (the sound's arp): Arp, the layers it plays (A, B, A+B), Hold, Div, Pattern, Oct, Gate, Swing, Chance, Offset, Euclid, "
                                 "the trigger loop's Length and Triggers, the note loop's Length and Triggers")
                    + (shownOn ? (shownLoops ? juce::String() : juce::String(", Offset and the loops pale: Euclid is off")) : juce::String(", pale: the arp is off"));
         });
@@ -389,7 +415,7 @@ namespace coolsynth::panel
         map.add("lane.voices", *voicesLaneSpot, [this]
         {
             return "lane, Voices" + dot + "Layer " + layerLetter(voicesShown)
-                   + ": A | B chooses the layer, its Arp switch, then Mode, Voices, Glide, Bend, Accent, Threshold and Slide in one row";
+                   + ": A | B chooses the layer, then Mode, Voices, Glide, Bend, Accent, Threshold and Slide in one row";
         });
         for (std::size_t i = 0; i < voices.size(); ++i)
         {
@@ -406,12 +432,16 @@ namespace coolsynth::panel
             {
                 return juce::String("switch, ") + (b == &layerA ? "A" : "B") + (b->isLit() ? ": lit, the lane shows this layer" : ": unlit (a click shows this layer)");
             });
-        map.add("closed.voices.arp", layerArp, [this]
+        for (int i = 0; i < ids::arpLayerChoice::count; ++i)
         {
-            const auto l = layerLetter(voicesShown);
-            return "switch, Arp for layer " + l + " " + (layerArp.isLit() ? "on, its dot lit (the arp plays layer " + l + "; a click: off)"
-                                                                         : "off, its dot grey (layer " + l + " plays its keys as they come; a click: on)");
-        });
+            auto* b = layerChoice()[static_cast<std::size_t>(i)];
+            map.add(layerChoiceMcp[i], *b, [b, i]
+            {
+                const juce::String plays = i == 0 ? "layer A" : i == 1 ? "layer B" : "layers A and B";
+                return "button, Arp layers " + juce::String(layerChoiceWords[i])
+                       + (b->isLit() ? ": lit, the arp plays " + plays : ": unlit (a click: the arp plays " + plays + ")");
+            });
+        }
         const auto switchSays = [](const juce::String& name, const CapButton& b, bool pale)
         {
             return "switch, " + name + " " + (b.isLit() ? juce::String("on (a click switches it off)") : juce::String("off (a click switches it on)"))
@@ -435,8 +465,9 @@ namespace coolsynth::panel
         }
         map.add("chord.on", chordOn, [this]
         {
-            return "switch, Chord " + (chordOn.isLit() ? juce::String("on (a click sets Chord to Off)")
-                                                       : "off (a click brings back " + pv::chordTypeNames()[chordTypeSeen > 0 ? chordTypeSeen : 1] + ")");
+            const auto type = pv::chordTypeNames()[juce::jlimit(0, pv::chordTypeNames().size() - 1, chordTypeNow())];
+            return "switch, Chord " + (chordOn.isLit() ? "on, playing " + type + " (a click switches it off)"
+                                                       : "off (a click switches it on: " + type + ")");
         });
         map.add("chord.learn", learn, [this]
         {
@@ -463,7 +494,7 @@ namespace coolsynth::panel
         map.remove(*arpLaneSpot);
         map.remove(*chordLaneSpot);
         map.remove(*voicesLaneSpot);
-        for (auto* b : { &onSwitch, &hold, &euclid, &chordOn, &learn, &layerA, &layerB, &layerArp })
+        for (auto* b : { &onSwitch, &arpOnA, &arpOnB, &arpOnBoth, &hold, &euclid, &chordOn, &learn, &layerA, &layerB })
             map.remove(*b);
         map.remove(*this);
     }
@@ -517,9 +548,8 @@ namespace coolsynth::panel
         for (const float x : arpSeparatorX)
             line(arpCard(), x);
         line(chordCard(), chordSeparatorX);
-        // the Voices card's, between A | B and the rest: 12 from its top to 12 above its foot
-        const auto vc = voicesCard();
-        lines.push_back({ vc.getX() + voicesLineX, vc.getY() + voicesLineInset, 1.0f, vc.getHeight() - 2.0f * voicesLineInset });
+        // the Voices card's, between A | B and the rest: as the others since 0.31.0 (12 from its top to 12 above its foot before)
+        line(voicesCard(), voicesLineX + 0.5f);
         return lines;
     }
 
@@ -535,8 +565,8 @@ namespace coolsynth::panel
 
     ArpBox::Learn ArpBox::learnNow() const
     {
-        // his page.js: ready while Chord is on and the Chord knob is on Custom 1, 2 or 3 (Chord on is a type not Off)
-        if (! sv3::chordType::isCustom(chordTypeNow()))
+        // his page.js: ready while Chord is on and the Chord knob is on Custom 1, 2 or 3 (0.31.0: the switch its own setting)
+        if (! isOn(chordSetting("on")) || ! sv3::chordType::isCustom(chordTypeNow()))
             return Learn::dimmed;
         return isOn(chordSetting("learn")) ? Learn::listening : Learn::ready;
     }
@@ -578,7 +608,12 @@ namespace coolsynth::panel
             k.ground = Knob::Ground::plate;
         }
         onSwitch.setBounds(whole(pillRoomAt(card, arpPillX)));
-        hold.setBounds(whole(pillRoomAt(card, holdPillX)));
+        const float layersTop = card.getY() + std::floor((card.getHeight() - 3.0f * layersRowH) * 0.5f);
+        for (int i = 0; i < ids::arpLayerChoice::count; ++i)
+            layerChoice()[static_cast<std::size_t>(i)]->setBounds(whole({ card.getX() + layersX, layersTop + layersRowH * static_cast<float>(i), layersW, layersRowH }));
+        // 0.31.0: Hold's room 36 wide on its middle, its pill and words ("Off") and no more, so it starts 1 after the
+        // Layers' buttons (44 would reach under them)
+        hold.setBounds(whole(pillRoomAt(card, holdPillX).withSizeKeepingCentre(36.0f, 70.0f)));
         euclid.setBounds(whole(pillRoomAt(card, euclidPillX)));
         const auto chord = chordCard();
         for (int i = 0; i < chordKnobCount; ++i)
@@ -595,7 +630,6 @@ namespace coolsynth::panel
         const float top = vc.getY() + std::floor((vc.getHeight() - pairH) * 0.5f);
         layerA.setBounds(whole({ vc.getX() + pairX, top, pairW * 0.5f, pairH }));
         layerB.setBounds(whole({ vc.getX() + pairX + pairW * 0.5f, top, pairW * 0.5f, pairH }));
-        layerArp.setBounds(whole(pillRoomAt(vc, layerArpPillX)));
         for (std::size_t i = 0; i < voices.size(); ++i)
         {
             voices[i]->setBounds(boxAt({ vc.getX() + voicesKnobX0 + pitch * static_cast<float>(i), vc.getY() + knobY }));
@@ -620,7 +654,6 @@ namespace coolsynth::panel
         }
         layerA.refresh();
         layerB.refresh();
-        layerArp.refresh();
         voicesSpot->setHelpText(juce::String("Voices") + dot + "Layer " + layerLetter(voicesShown) + dot + "A | B: the layer shown");
         showSwitchWords();
     }
@@ -647,18 +680,20 @@ namespace coolsynth::panel
         return all;
     }
 
-    void ArpBox::switchChord()
+    int ArpBox::layersNow() const
     {
-        // 0.13.2 (D566): panel behaviour over the chord's type, no setting of its own: Off sets it to Off; On brings back
-        // the type last seen in this session, else the first after Off. One undo step, named as the host names the setting
-        auto* p = chordSetting("type");
-        if (p == nullptr)
+        if (const auto* p = parameter(ids::arpLayers))
+            return juce::jlimit(0, ids::arpLayerChoice::count - 1, juce::roundToInt(p->convertFrom0to1(p->getValue())));
+        return ids::arpLayerChoice::both;
+    }
+
+    void ArpBox::chooseLayers(int choice)
+    {
+        // 0.31.0 (D640): the arp's layers, one undo step named as the host names the setting
+        auto* p = parameter(ids::arpLayers);
+        if (p == nullptr || layersNow() == choice)
             return;
-        const int now = chordTypeNow();
-        if (now != 0)
-            chordTypeSeen = now;
-        const int to = now != 0 ? 0 : chordTypeSeen > 0 ? chordTypeSeen : 1;
-        synth.performUndoableEdit(p->getName(64), [p, value = p->convertTo0to1(static_cast<float>(to))]
+        synth.performUndoableEdit(p->getName(64), [p, value = p->convertTo0to1(static_cast<float>(choice))]
         {
             p->beginChangeGesture();
             p->setValueNotifyingHost(value);
@@ -693,7 +728,7 @@ namespace coolsynth::panel
     {
         const bool on = arpIsOn(synth);
         const bool loops = on && isOn(arpParameter(synth, ids::arpRhythm));
-        const bool chord = chordTypeNow() != 0;
+        const bool chord = isOn(chordSetting("on"));
         const auto learnState = learnNow();
         const bool moved = on != shownOn || loops != shownLoops || chord != shownChordOn || learnState != shownLearn;
         shownOn = on;
@@ -715,14 +750,17 @@ namespace coolsynth::panel
         set(onSwitch, "Arp: " + switchTail(shownOn));
         set(hold, "Arp" + dot + "Hold: " + switchTail(isOn(arpParameter(synth, ids::arpLatch))) + idle);
         set(euclid, "Arp" + dot + "Euclid: " + switchTail(isOn(arpParameter(synth, ids::arpRhythm))) + idle);
-        set(*arpSpot, "Arp" + dot + "one arp for the sound; each layer's Arp switch (Voices) says whether it plays that layer");
+        set(*arpSpot, "Arp" + dot + "one arp for the sound; A, B and A+B beside its switch: the layers it plays");
+        const auto layers = layersNow();
+        for (int i = 0; i < ids::arpLayerChoice::count; ++i)
+            set(*layerChoice()[static_cast<std::size_t>(i)],
+                "Arp" + dot + "Layers " + layerChoiceWords[i] + (layers == i ? juce::String(": chosen") : juce::String(": click: the arp plays ") + layerChoiceWords[i]));
         set(chordOn, "Chord: " + switchTail(shownChordOn));
         set(*chordSpot, juce::String("Chord"));
         const auto custom = pv::chordTypeNames()[juce::jlimit(0, pv::chordTypeNames().size() - 1, chordTypeNow())];
         set(learn, shownLearn == Learn::dimmed ? juce::String("Learn works on Custom 1, 2 and 3 only, with Chord on")
                    : shownLearn == Learn::listening ? "Chord" + dot + "Learn: play a chord, it goes into " + custom + dot + "click: cancel"
                                                     : "Chord" + dot + "Learn: off" + dot + "click: listen for a chord into " + custom);
-        set(layerArp, "Arp for layer " + layerLetter(voicesShown) + ": " + switchTail(isOn(parameter(ids::arpLayerOf(voicesShown)))));
     }
 
     void ArpBox::lookAgain()
@@ -769,11 +807,8 @@ namespace coolsynth::panel
         // the arp on or off, Euclid, the Chord switch, Learn (a click, a load, the host, the processor's learned chord):
         // the lanes' tags, the pale parts and the lamp are in the kept image
         again = readStates() || again;
-        for (auto* b : { &onSwitch, &hold, &euclid, &chordOn, &learn, &layerA, &layerB, &layerArp })
+        for (auto* b : { &onSwitch, &arpOnA, &arpOnB, &arpOnBoth, &hold, &euclid, &chordOn, &learn, &layerA, &layerB })
             again = b->refresh() || again;
-        // the type other than Off seen last is what the Chord switch brings back (a turn of the knob to Off keeps it too)
-        if (const int type = chordTypeNow(); type != 0)
-            chordTypeSeen = type;
         // the lamp blinks while it listens: lit 0.4 s, dark 0.4 s (his steps(1, end) over 0.8 s)
         const bool listening = shownLearn == Learn::listening;
         const bool lit = listening && heldLamp.value_or(((juce::Time::getMillisecondCounter() / 400u) & 1u) == 0u);
@@ -800,7 +835,7 @@ namespace coolsynth::panel
         kit::drawKnobStill(g, skin(), at.getPosition() + k.centre(), k.look());
         if (idle)
             g.endTransparencyLayer();
-        kit::wordInk(g, idle ? p.dim : p.ink);
+        kit::wordInk(g, idle ? Knob::paleInk(p.ink) : p.ink); // 0.31.0: the name pale with the knob (the designer's point 4)
         g.setFont(Rack::knobNameFont(k.name));
         kit::shapedText(g, k.name, (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
     }
@@ -843,7 +878,7 @@ namespace coolsynth::panel
         if (pale)
             g.endTransparencyLayer();
         // its name: a knob's name line, 8 lower (the first knob's line, from its middle, stands for every knob's)
-        kit::wordInk(g, pale ? p.dim : p.ink);
+        kit::wordInk(g, pale ? Knob::paleInk(p.ink) : p.ink);
         g.setFont(Rack::knobNameFont(name));
         kit::shapedText(g, name, pillNameArea(b), juce::Justification::centred, false);
     }
@@ -924,6 +959,13 @@ namespace coolsynth::panel
         // the Arp card: Arp, Hold, the seven knobs, Euclid, the two loops with their upright captions
         const bool arpOn = shownOn;
         paintPill(g, onSwitch, "Arp", onSwitch.isLit(), onSwitch.isLit(), false);
+        // the layers it plays (0.31.0): pale with the arp's other settings while it is off
+        if (! arpOn)
+            g.beginTransparencyLayer(Knob::idleOpacity);
+        for (auto* b : layerButtons())
+            b->paintStill(g, b->getBounds().toFloat());
+        if (! arpOn)
+            g.endTransparencyLayer();
         paintPill(g, hold, "Hold", hold.isLit(), hold.isLit() && arpOn, ! arpOn);
         paintPill(g, euclid, "Euclid", euclid.isLit(), euclid.isLit() && arpOn, ! arpOn);
         for (int i = 0; i < arpKnobCount; ++i)
@@ -948,10 +990,9 @@ namespace coolsynth::panel
         for (int i = 0; i < chordKnobCount; ++i)
             paintKnob(g, *pool[static_cast<std::size_t>(arpKnobCount + i)]);
 
-        // the Voices card: A | B, the line, the layer's Arp switch, the seven knobs
+        // the Voices card: A | B, the line, the seven knobs
         layerA.paintStill(g, layerA.getBounds().toFloat());
         layerB.paintStill(g, layerB.getBounds().toFloat());
-        paintPill(g, layerArp, "Arp", layerArp.isLit(), layerArp.isLit(), false);
         for (const auto& k : voices)
             paintKnob(g, *k);
     }
@@ -967,6 +1008,7 @@ namespace coolsynth::panel
         const auto pale = shownOn ? juce::String() : juce::String(" (idle: arp off)");
         juce::StringArray arp;
         arp.add(juce::String("Arp ") + (shownOn ? "on" : "off"));
+        arp.add(juce::String("Layers ") + layerChoiceWords[layersNow()] + pale);
         arp.add(juce::String("Hold ") + (hold.isLit() ? "on" : "off") + pale);
         for (int i = 0; i < 7; ++i)
             arp.add(knobWords(*pool[static_cast<std::size_t>(i)], arpSettings[static_cast<std::size_t>(i)].whole));
@@ -985,9 +1027,8 @@ namespace coolsynth::panel
 
     juce::String ArpBox::voicesSays() const
     {
-        // "Layer A (the tab last in view; A | B: A lit): Arp on, Mode Poly, Voices 16, Glide 0.0 ms, Bend 2, …"
+        // "Layer A (the tab last in view; A | B: A lit): Mode Poly, Voices 16, Glide 0.0 ms, Bend 2, …"
         juce::StringArray all;
-        all.add(juce::String("Arp ") + (layerArp.isLit() ? "on" : "off"));
         for (const auto& k : voices)
             all.add(k->name + " " + k->valueText() + (k->idle() ? " (idle: " + k->idleWords() + ")" : juce::String()));
         return "Layer " + layerLetter(voicesShown) + (voicesShown == seenTabLayer ? " (the layer tab last in view)" : " (chosen with A | B)")

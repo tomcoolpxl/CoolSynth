@@ -2600,6 +2600,8 @@ namespace coolsynth::panel
         if (found < 0 && menu != Menu::curve) // the engine's own names too ("Macro 4" for a macro the sound names)
         {
             found = pv::modSourceNames().indexOf(choice.trim(), true);
+            if (found < 0) // the engine's codes before 0.31.0 ("Note Random", "GLFO 1")
+                found = pv::modSourceCodes().indexOf(choice.trim(), true);
             if (menu == Menu::source && found == 0)
                 found = -1; // no source is not a choice
         }

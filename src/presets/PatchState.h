@@ -25,7 +25,9 @@ namespace coolsynth::presets
     // 29 (0.29.0): one arp for the sound, its Div in a new order, Offset, the note loop, a switch per layer, Custom 1 to 3;
     // an older sound's plain arp settings carried over on load, Ratchet, Accent, New patterns and a layer's own arp and
     // chord not read.
-    inline constexpr int patchFormatVersion = 29;
+    // 30 (0.31.0): the arp's Layers for the two layer switches, Chord On beside a Chord with no Off, the EG Target's three
+    // choices; an older sound converted on load so it plays as it did.
+    inline constexpr int patchFormatVersion = 30;
     inline constexpr int oldestLoadablePatchVersion = 20; // 0.9.0's
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 

@@ -530,7 +530,7 @@ public:
                 }
                 // the sound's arp and chord off (0.29.0: the only ones, both layers play them)
                 r->set(coolsynth::parameters::ids::arpEnabled, 0.0f);
-                r->set("chord.type", 0.0f);
+                r->set("chord.on", 0.0f); // 0.31.0: the Chord's own switch
                 r->play(0.05);
                 r->note(57, true);
                 r->play(0.7);
