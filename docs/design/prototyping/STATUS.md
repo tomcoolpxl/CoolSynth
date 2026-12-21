@@ -218,6 +218,7 @@ This section is newer than the one above and wins where they differ.
 - For the designer to know before he updates to 0.29.0 (the owner, 2026-12-21, D635)
   - His saved sounds are fine: they keep loading and playing.
   - An older DAW project may be in trouble: the DAW's list of CoolSynth's settings changes in 0.29.0, so automation written on CoolSynth in an older project can point at another setting afterwards. It is reconnected by hand on that lane.
+  - The kit is adapted to the app again with 0.29.0: everything of his note that is built goes into `kit/` and its facts too (the lane names, the folded card, the eye button, the crosses and short tags, the colours, the new Arp and Chord, the Play layout), so the next prototype starts from what the app really has. Until 0.29.0 is out the kit still shows 0.28.0. Pull main before starting the next prototype, and read this file first.
 
 ## Built before this file existed (D557, D558)
 
