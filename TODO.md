@@ -28,6 +28,8 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
 - Copy and paste of a module is hard to find: it exists (the slot's right-click menu, Ctrl+C and Ctrl+V, `src/interface/SlotClipboard.h`), the designer did not find it and asks for it "at the top, in a right click", Paste showing when the copied module is of the same kind.
 - An envelope card shows many knobs where mostly four are used: the rest behind a "more" button (the designer: the unneeded-things button).
 - A Tremolo effect: there is none (an LFO on Level does it today).
+- The view buttons (the eye, Controls, Play, Editor, Keys) are unclear, the owner: one cannot see which is pressed or what they do; they are drawn as one joined strip, which reads as a choice of one, while each shows or hides a part and several are on at once. And the window grows and shrinks with no feedback. On the options page `docs/design/mockups/layers-2026-12-21/` as its fifth part; whether a host lets the plugin's window glide is unchecked.
+- Layers: the owner's direction is D643 (B on demand, a lit layer button, no colour per layer, no side by side); the options page above decides the rest.
 - Ranked down by both: MPE (nobody needs it), microtuning (too much work for now), a drawable modulator (later).
 
 From the designer's pull request 4 (2026-12-21, `docs/design/prototyping/STATUS.md`), not built:
