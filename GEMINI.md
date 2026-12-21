@@ -150,6 +150,7 @@ the current state.
   - It describes the synth as a whole. A feature of the latest release gets no more words than an old one; how-tos go to `docs/interface-v3.md`.
   - No per-version facts: no line on which versions' saves load, no "new in". Those belong in `docs/releases/`.
   - The download part matches what the latest release holds, for every system the release workflow builds.
+  - The MiniLab 3 is one controller among many (the owner, 2026-12-21): the README, the install page and release notes do not single it out; it appears only in the list of controller presets and in its own doc pages. It keeps working as it does.
   - Installing is offered in three places, each immediately actionable (the owner, 2026-12-21): the README's Install section, a block to copy per system; `docs/install.md`, the details and how to get Scoop; and every release note's Install section, which leads with Scoop's two lines for Windows and the one-line installers for the Mac and Linux before the setup programs.
   - Its pictures are 2560 wide (2x), Ice first, shot by the snapshot test from a panel that has drawn nothing yet (`panel-wp38-open-2x`, `-open-2x-fresh`, `-closed-on-2x` in `tests/PickedChangesTests.cpp`); never a 1x picture, never a stretched one. Shoot them again when the panel's look changes.
   - Before a release is tagged, read the README once against these points and against the release.
