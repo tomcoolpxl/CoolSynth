@@ -214,7 +214,10 @@ This section is newer than the one above and wins where they differ.
   - Item 5: always the short name where one exists.
   - Item 12: one arp for the sound, with a switch per layer for whether the arp plays that layer. The two switches are not on his page; the lead places them, and the picture goes here when built.
   - Item 12, his question: Ratchet and Accent are removed from the engine too; a sound that used them loads without them, and Dulcimer Rain, Tremolo Garden, Rolling Tines and Ratchet Run are made again.
-  - Items 6 and 7, the lead's call by the app's standing rule: the new divisions go at the end of the host's list and the panel shows them in his order; Offset is a new parameter and Rotation is converted on load.
+  - Items 6 and 7: Div and Chord have his order in the DAW's list too, and Offset is a new setting; a saved sound's Rate and Rotation carry over to the same division and offset.
+- For the designer to know before he updates to 0.29.0 (the owner, 2026-12-21, D635)
+  - His saved sounds are fine: they keep loading and playing.
+  - An older DAW project may be in trouble: the DAW's list of CoolSynth's settings changes in 0.29.0, so automation written on CoolSynth in an older project can point at another setting afterwards. It is reconnected by hand on that lane.
 
 ## Built before this file existed (D557, D558)
 
