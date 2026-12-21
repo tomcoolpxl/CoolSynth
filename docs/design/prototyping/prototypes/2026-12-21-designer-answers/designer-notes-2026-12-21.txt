@@ -1,0 +1,62 @@
+# CoolSynth: the designer's answers and two changes, 21 December 2026
+
+Seen in the CLAP build, 0.29.0. These answer the three points at the end of the pull request 3 entry in STATUS.md, and add two changes. The page beside this note shows them.
+
+## 1. The switches on the Play cards: lower, as on my board
+
+Answer B. The upright switches (Arp, Hold, Euclid, Chord, and the Arp switch on the Voices card) sit 8 px lower than in 0.29.0, centred in the card's height, as on my board and on the page of 20 December. The sentence "level with the knobs' middle" was not mine; it was a wrong description inside that page.
+
+## 2. Divider lines run down to the foot of the values (new)
+
+In every card, the thin divider lines between groups end too high. Their bottom end moves down to the bottom of the numeric values. This goes for all cards that have such lines: Arp, Chord, Voices and the Mods card.
+
+## 3. Six folded master effects: Fx and Master fx each take half the width
+
+Instead of narrowing folded master effects to 49, the Fx section and the Master fx section each take half of the row's width. Six folded cards then fit in each at the normal folded width of 68, with the picture and "Open ›" at full size.
+
+This is a proposal ("maybe"), not a final decision. The Fx section becomes 258 px narrower than today: one open four-knob effect fits beside folded ones, two open ones no longer fit side by side.
+
+What happens when open effects no longer fit in the narrower section: this happens when you add a new fx (or master fx). The new one is then full width, and all the others that were already present in that section get folded.
+
+## 4. Names of greyed-out knobs: pale, with the knob
+
+Answer B. When a knob is greyed out, its name and its value go pale together with the knob, as on the page of 20 December (screenshot 4). In 0.29.0 the names and values stay in dark ink.
+
+## 5. Folded cards use the short names (new)
+
+A folded card shows its short name from my list of 20 December (the one the pinned tags use) whenever it has one: Reverb becomes Rev, Chorus Cho, Phaser Phsr, Stutter Stut, Vintage Chorus V Cho. A name without a short form stays as it is, and an opened card always shows its full name.
+
+## 6. A click on an open card's picture folds the card (new)
+
+Today a click on the picture of a folded card opens it, the same as "Open ›". That is good. The other direction is missing: a click on the picture of an open card must fold it, the same as "‹ Fold".
+
+## 7. Chord: remove "Off" from the Chord knob (new)
+
+The Chord knob has a choice "Off", and the card also has the Chord on/off switch. The knob's "Off" is superfluous and goes: the knob runs from Octave to Custom 3, and the switch alone turns the chord on and off.
+
+## 8. EG Target: three choices, and one click behaviour (new)
+
+The EG's Target gets three choices in place of four, in this order:
+
+- Cutoff: the cutoff of every filter, as far as those are available.
+- Pitch: the pitch of every source in the layer.
+- C + P: both of these at the same time.
+
+"Pitch 2" and "Cut+P2" go.
+
+Clicking is inconsistent today: the names and the pill switch give different results. Instead, a click anywhere in the whole area (the pill switch and the names of the targets) goes to the next choice, in the order above, and from the last back to the first.
+
+## 9. The Amp EG picture's dot does not follow the envelope (a fault, not a design change)
+
+In 0.29.0 the dot on the Amp EG picture does not follow the drawn envelope as it should. Seen on a held note with Attack 213 ms, Decay 970 ms and Sustain 29 % (the picture 7-amp-eg-dot-frames-from-video.png shows frames from my screen recording):
+
+- During the attack the dot climbs only about a fifth of the attack line and never reaches the peak.
+- When the attack ends it jumps straight to the flat sustain part, skipping the peak and the falling curve.
+- During the decay it sinks below the line and hangs there for about the decay time.
+- Then it snaps back onto the line at the corner before the release.
+
+It must follow the line: up to the peak during the attack, down the curve during the decay, on the flat part while the key is held, and down the last slope on release. The EG card's picture was not checked.
+
+## 10. The on-screen keys: one octave lower (new)
+
+The on-screen keyboard (Keys) should show notes one octave lower than it does now: the same number of keys, everything moved down by an octave.

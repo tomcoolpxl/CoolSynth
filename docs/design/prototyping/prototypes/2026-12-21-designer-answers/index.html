@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth prototype: the designer's answers of 21 December 2026</title>
+<!-- A prototype for the owner: the designer's answers to the three questions of pull request 3's entry in STATUS.md
+     (designer-notes-2026-12-21.txt beside this page), drawn with the kit from kit/panel.html as 0.29.0 has it. Light look only.
+     Its changes are the rules under "the prototype's own rules" in the style block, and the effects row:
+     1 the Play cards' upright switches 8 lower, centred in the card (answer B);
+     1b every divider line in a card runs down to the foot of the knobs' values (Arp, Chord, Voices, the Mods card);
+     2 the Fx lane and the Master fx lane each take half of the row; ?fx=six shows six folded cards in each at 68;
+     3 a greyed knob's name and value go pale with the knob (answer B): the kit already draws that, the app does not.
+     5 a folded card shows its short name from the designer's list where it has one, as Reverb: Rev (page.js);
+     7 a click on an open card's picture folds the card, as a click on a folded card's picture opens it (page.js);
+     8 the Chord knob has no Off: the Chord switch alone turns the chord off;
+     9 the EG's Target has three choices, Cutoff, Pitch and C + P, and a click anywhere on it goes to the next;
+     6 card names start at the left, right after the on/off button, as the app draws them (the kit's look sets short names to the right).
+     Inherited from kit/panel.html as it is on main today, not from this prototype: the kit's 7 problems (the VA cards'
+     values= and three Fold buttons without a part) and the long knob names on the source and envelope cards ("Source 1
+     Semitone", "Amp EG Attack"), which overlap. Only the Mods card's knobs are given their short names here (name=),
+     because its divider lines are one of this page's changes. -->
+<script src="../../kit/facts.js"></script>
+<script src="../../kit/kit.js"></script>
+<script src="../../kit/panel-looks.js"></script>
+<script src="look.js"></script>
+<script src="page.js"></script>
+<style>
+  body { margin: 0; background: #050708; }
+  /* his band #0d1114 round the face and under the keys, its bottom corners rounded 12 on the window's #050708 */
+  cs-panel { will-change: transform; background: #0d1114; border-radius: 0 0 12px 12px; }
+  /* the top bar: his short line, 48 high, 16 in, 10 apart; the face 10 in from the window's sides */
+  cs-topbar { height: 48px; padding: 0 16px; gap: 10px; border-radius: 0; }
+
+
+
+  cs-topbar cs-button { padding: 0 12px; }
+  cs-topbar .cs-tempo { width: auto; padding: 0 10px; }
+  cs-topbar .cs-tempo i { font-size: 12px; margin-left: 7.2px; }
+  cs-panel > cs-face { margin: 0 10px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  cs-panel > cs-face > cs-lanes, cs-panel > cs-face > cs-closed { margin-top: 0; }
+  /* the top card: 6 in, 6 apart; the chain's plate with the scope, the faders' plate 252 wide */
+  .topcard { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 8px; }
+  .topcard > cs-row { gap: 6px; align-items: stretch; }
+  .chainplate { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 8px; }
+  .faderplate { width: 252px; flex: none; min-height: 127px; padding: 0 12px; display: flex; align-items: center; border-radius: 8px; }
+  .sliders { justify-content: space-between; align-items: center; min-height: 28px; padding: 0 6px; }
+  /* the bar: three inset plates, springs between them */
+  .bar { gap: 8px; align-items: center; min-height: 28px; }
+  .bar .spring { flex: 1; }
+  .bar cs-tab, .bar cs-button { height: 28px; padding: 0 12px; }
+  .bar .tabs cs-tab + cs-tab { margin-left: 0; }
+  .bar .cs-seg.raised { box-shadow: 0 1px 2px rgba(31,42,49,.3); }
+  .bar .views cs-button:not([chosen]) { background: var(--cs-button); color: var(--cs-button-ink); }
+  /* the cards' side column as the app's: a hair line and 20 for the two arrows */
+  cs-card:not([arrows]):not([size="folded"]) .cs-arrow { width: 20px; }
+  cs-card:not([arrows]):not([size="folded"]) .cs-side-line { display: block !important; right: 20px; }
+  /* his lanes' grid: 8 apart both ways */
+  cs-lanes { gap: 8px; }
+  /* the Matrix tab: his list rows */
+  .mxl cs-row { flex: none; align-items: center; }
+  .mxl .hd { height: 16px; font: 500 10px var(--cs-font-label); color: var(--cs-dim); }
+  .mxl .gh { height: 10px; gap: 6px; font: 600 10px var(--cs-font-label); color: var(--cs-ink); }
+  .mxl .gh b { font: 500 10px var(--cs-font-mono); color: var(--cs-dim); }
+  .mxl .gh i { font-style: normal; color: var(--cs-dim); }
+  .mxl .gh hr { flex: 1; height: 1px; margin: 0 0 0 4px; border: 0; background: var(--cs-hair); }
+  .mxl .mr { height: 30px; gap: 12px; }
+  .mxl .mr > cs-button { width: 150px; flex: none; }
+  .mxl .tr { position: relative; width: 220px; height: 6px; flex: none; border-radius: 3px; background: var(--cs-bar-track); }
+  .mxl .tr i { position: absolute; height: 6px; border-radius: 3px; }
+  .mxl .tg { width: 430px; flex: none; font: 500 12px var(--cs-font-label); }
+  .mxl .vi { flex: 1; }
+  .mxl .cv { font: 500 10px var(--cs-font-label); color: var(--cs-dim); }
+  .mxl .x { width: 16px; text-align: center; color: var(--cs-dim); }
+  .mxl .fd { height: 16px; padding-left: 6px; font: 500 10px var(--cs-font-label); color: var(--cs-dim); }
+  .mxl .ft { height: 28px; gap: 8px; font: 500 11px var(--cs-font-label); color: var(--cs-dim); }
+  /* a macro's tag filled dark with the well's ink */
+  cs-panel cs-pin .cs-tag { color: var(--cs-hue); }
+  /* the cards' + tiles: dashed in the lane's colour, on the lane's own ground */
+  cs-add { --cs-add-edge: var(--cs-tag-hue); --cs-add-fill: transparent; }
+  /* the hint line and the keys: his 8 above the line, 6 under it, the keys 56 high, 16 in at the right, 12 under them;
+     the wheels as the app draws them, the keys from the app's 108 on, at his 24 a white key */
+  cs-hint { padding: 8px 16px 12px; height: auto; line-height: normal; }
+  cs-keys { margin: -6px 0 12px; }
+  /* the Play view as 0.29.0 draws it (ClosedLid.h): two rows of lanes 10 apart, 204 high in all; first the Arp 905 and the
+     Chord 272, then the Voices 566; a lane 97 high, its card 85, 6 after the 22-wide name tag and 6 from its other edges */
+  cs-closed { height: auto; flex-wrap: wrap; gap: 0 10px; }
+  cs-closed > .brk { flex: none; width: 100%; height: 0; }
+  cs-closed > .brk + cs-lane { margin-top: 10px; }
+  cs-closed > cs-lane[closed] { height: 97px; padding: 6px 6px 6px 28px; flex: none; }
+  /* the upright switches (ArpBox.cpp paintPill): the pill on the knobs' middle, its name a knob's name line 8 lower, no
+     value line; the dot in the arp's colour only while on (Hold and Euclid: and the arp on), else the switches' off ink */
+  cs-closed cs-switch[variant="pill"] { width: 44px; }
+  cs-closed cs-switch[variant="pill"] .cs-value { display: none; }
+  cs-closed cs-switch[variant="pill"] .cs-name { top: calc(var(--cs-knob-name-y, 44px) + 8px); }
+  cs-closed cs-switch[variant="pill"][value="Off"] .cs-pill i,
+  cs-panel[arp="off"] cs-switch[state="arp"] .cs-pill i, cs-panel[euclid="off"] cs-switch[state="euclid"] .cs-pill i,
+  cs-panel[chord="off"] cs-switch[state="chord"] .cs-pill i, cs-panel[arp="off"] cs-closed cs-switch.with-arp .cs-pill i { background: var(--cs-option-off-ink); }
+  /* the loops' upright captions, read from the foot up, greyed unless Arp and Euclid are both on */
+  cs-closed .cap { position: absolute; z-index: 2; top: 8px; width: 11px; height: 69px; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center;
+    font: 600 9px/11px var(--cs-font-label); white-space: nowrap; color: var(--cs-ink); }
+  cs-panel:not([arp="on"][euclid="on"]) cs-closed .cap { color: var(--cs-option-off-ink); }
+  /* Learn, the round lamp joined to the Chord knob: its column at 77, 16 in the Chord card */
+  cs-closed cs-switch[variant="lamp"] { position: absolute; z-index: 2; left: 77px; top: 16px; }
+  /* the Voices card: A | B 62 wide at 8, centred, then a hair line at 82 from 12 to 12 above the foot */
+  cs-closed cs-switch.ab { position: absolute; z-index: 2; left: 8px; top: 50%; translate: 0 -50%; }
+  cs-closed .abline { position: absolute; z-index: 2; left: 82px; top: 12px; bottom: 12px; width: 1px; background: var(--cs-hair); }
+
+  /* ---- the prototype's own rules ---- */
+  /* 1: the Play cards' upright switches sit 8 lower, centred in the card's height, as on the designer's board; the name
+     keeps its place under the switch */
+  cs-closed cs-switch[variant="pill"] { translate: 0 8px; }
+  cs-closed cs-switch[variant="pill"] .cs-name { top: var(--cs-knob-name-y, 44px); }
+  /* 1b: a card's divider lines run down to the foot of the knobs' values: 68 long from 18 above the knobs' middle
+     (the kit: 56), in the Arp, Chord, Voices and Mods cards alike; the Voices card's line after A | B ends level with them */
+  cs-card cs-sep { --cs-sep-h: 68px; }
+  cs-closed .abline { top: 9px; bottom: 8px; }
+  /* 6: a card's name starts right after its on/off button, as in the app; the kit's look gives the name a box of 34 and
+     sets it to the right, which pushes short names (VA 1, EQ, LoFi) away from the button */
+  cs-card .cs-title { min-width: 0; text-align: left; }
+  /* 2: Fx and Master fx each take half of the row */
+  cs-lanes.halves > cs-lane { flex: 1 1 0; width: auto; min-width: 0; }
+</style>
+</head>
+<body>
+<cs-panel look="panel-ice" layer="A" tab="layer" arp="off" euclid="off" chord="off" modcard="shown" controls="on" play="off" editor="on" keys="on" chain="plain" fx="two">
+
+  <cs-topbar tempo="110.0" voices="14/16 voices" cpu="CPU 18%" items="logo tempo history arplamp | load panic gear"></cs-topbar>
+
+  <cs-face>
+    <!-- the top card: the chain with the scope, the faders, then the six sliders -->
+    <cs-box class="topcard">
+      <cs-row>
+        <cs-plate class="chainplate">
+          <cs-chain variant="line" width="752" when="chain:plain" a="VA 1 FM VA 2 > Ladder:LP12 > Amp > LoFi" b="VA 1 + VA 2 > Ladder:LP24@0.92 > Amp > LoFi"></cs-chain>
+          <cs-chain variant="line" width="752" when="chain:master" a="VA 1 FM VA 2 > Ladder:LP12 > Amp > LoFi" b="VA 1 + VA 2 > Ladder:LP24@0.92 > Amp > LoFi" master="Reverb > Delay"></cs-chain>
+          <!-- layer B empty, as the app draws it (the designer did not draw it) -->
+          <cs-chain variant="line" width="752" when="chain:emptyb" a="VA 1 FM VA 2 > Ladder:LP24 > Amp > LoFi" b="" master="Reverb"></cs-chain>
+          <!-- the fullest chain the app takes: three sources, three filters, Amp and six effects a row, six master effects -->
+          <cs-chain variant="line" width="752" when="chain:full" a="VA 1 FM VA 2 + Noise > Ladder:LP24 > SVF:BP > Comb > Amp > LoFi > Chorus > Phaser > Flanger > Delay > Reverb"
+                    b="VA 1 + VA 2 > Ladder:LP24 > Amp > LoFi" master="Compressor > EQ > Delay > Reverb > Chorus > Pump"></cs-chain>
+          <cs-scope variant="lock" part="scope" stage="Output"></cs-scope>
+        </cs-plate>
+        <cs-plate class="faderplate">
+          <cs-faders variant="lettered">
+            <cs-fader variant="lettered" letter="A" setting="volumeA" name="Layer A" part="fader.layerA" value="-5.6" text="-5.6 dB" norm="0.85" level="0.52"></cs-fader>
+            <cs-fader variant="lettered" letter="B" setting="volumeB" name="Layer B" part="fader.layerB" value="0" text="0.0 dB" norm="1" level="0.70" idle-when="chain:emptyb" idle="Layer B is empty"></cs-fader>
+            <cs-fader variant="lettered" letter="Fx" setting="volumeFx" name="FX send" part="fader.effects" value="0" text="0.0 dB" norm="1" level="0" when="chain:plain" idle="No master effect is on, so FX send has nothing to feed" hint="FX send: no master effect is on, so it has nothing to feed"></cs-fader>
+            <cs-fader variant="lettered" letter="Fx" setting="volumeFx" name="FX send" part="fader.effects" value="0" text="0.0 dB" norm="1" level="0.58" when="chain:master|full|emptyb"></cs-fader>
+            <cs-fader variant="lettered" letter="Vol" setting="volumeMaster" name="Volume" part="fader.volume" value="0" text="0.0 dB" norm="0.8" level="0.62" boost hue="#19d3a2"></cs-fader>
+          </cs-faders>
+        </cs-plate>
+      </cs-row>
+      <cs-row class="sliders">
+        <cs-slider setting="part.balance" name="Balance" part="tab.balance" value="0" text="A = B" width="36"></cs-slider>
+        <cs-slider setting="part.detune" name="Detune" part="tab.detune" value="12.8" text="12.8 ct" width="46"></cs-slider>
+        <cs-slider setting="part.spread" name="Spread" part="tab.spread" value="0" text="0 %" width="30"></cs-slider>
+        <cs-slider setting="pA.voice.glide" name="Glide" part="glide" value="0" text="0.0 ms" width="40"></cs-slider>
+        <cs-slider setting="brightness" part="brightness" value="0" text="0 %" width="30"></cs-slider>
+        <cs-slider setting="space" part="space" value="1" text="+100 %" width="42"></cs-slider>
+      </cs-row>
+    </cs-box>
+
+    <!-- the bar: the layer tabs, Matrix and Copy to B; the sound with its arrows, Save and Revert; the eye and the view switch -->
+    <cs-row class="bar">
+      <cs-plate variant="inset" class="tabs">
+        <span class="cs-seg raised">
+          <cs-tab part="tab.layerA" sets="tab:layer layer:A">Layer A</cs-tab>
+          <cs-tab part="tab.layerB" sets="tab:layer layer:B">Layer B</cs-tab>
+        </span>
+        <cs-tab part="tab.matrix" sets="tab:matrix editor:on">Matrix</cs-tab>
+        <cs-button part="tab.copy" shows="#copy-menu" style="width:94px">
+          <svg class="cs-icon" width="11" height="12" viewBox="0 0 11 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <rect x="3.5" y="3.75" width="6.75" height="7.5" rx="1.5"></rect><path d="M1 8.25 V2 a1.25 1.25 0 0 1 1.25 -1.25 H7.5"></path></svg>Copy to B</cs-button>
+      </cs-plate>
+      <span class="spring"></span>
+      <cs-plate variant="inset">
+        <span class="cs-seg">
+          <cs-button part="sound.previous" class="cs-arrowkey" hint="The sound before">‹</cs-button>
+          <span class="cs-soundname" part="sound.name" shows="#sound-menu" hint="The sound: a click opens the sound list">Blanket Pad (edited)<i>▾</i></span>
+          <cs-button part="sound.next" class="cs-arrowkey" hint="The sound after">›</cs-button>
+        </span>
+        <span class="cs-seg raised">
+          <cs-button part="play.save" class="cs-plain" hint="Save the sound">Save</cs-button>
+          <cs-button part="play.revert" class="cs-plain" hint="Revert: back to the sound as it was loaded">Revert</cs-button>
+        </span>
+      </cs-plate>
+      <span class="spring"></span>
+      <cs-plate variant="inset" class="views">
+        <svg class="cs-eye" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6 C4 1 14 1 17 6 C14 11 4 11 1 6 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><circle cx="9" cy="6" r="2.4" fill="currentColor"></circle></svg>
+        <span class="cs-seg raised">
+          <cs-button part="view.controls" toggles="controls:on|off" follows="controls:on" hint="Controls: the top card and the pinned row, shown or hidden">Controls</cs-button>
+          <cs-button part="view.play" toggles="play:on|off" follows="play:on" hint="Play: the arp, the chord and the voices, shown or hidden">Play</cs-button>
+          <cs-button part="view.editor" toggles="editor:on|off" follows="editor:on" hint="Editor: the layer's cards or the Matrix, shown or hidden">Editor</cs-button>
+          <cs-button part="view.keys" toggles="keys:on|off" follows="keys:on" hint="Keys: the keys and the wheels, shown or hidden">Keys</cs-button>
+        </span>
+      </cs-plate>
+    </cs-row>
+
+    <cs-menu id="copy-menu" head="Copy into Layer B">
+      <cs-item key="over Layer B">Whole layer</cs-item>
+      <cs-item key="over VA 1">VA 1</cs-item>
+      <cs-item key="over VA 2">VA 2</cs-item>
+      <cs-item key="over Ladder">Ladder</cs-item>
+      <hr>
+      <cs-item dim>A card: only settings and on or off, not routes or pins</cs-item>
+    </cs-menu>
+    <cs-menu id="sound-menu" head="Bedroom · Pad · Stack">
+      <cs-item key="Pad">Blanket Pad</cs-item>
+      <cs-item key="Pad">Glass Pad</cs-item>
+      <cs-item key="Lead">Supersaw</cs-item>
+      <cs-item key="Bass">Reese</cs-item>
+    </cs-menu>
+
+    <!-- the pinned row (Controls): three knobs pinned, a fourth on layer B, four places free -->
+    <cs-pinned variant="row" when="controls:on">
+      <cs-box>
+        <cs-pin n="1" kind="pin" number="cap" setting="pA.p1.p1" name="Cutoff" value="0.62" text="1.69 kHz" tag="A · Ladder" section="filter" closable part="macro.1"></cs-pin>
+        <cs-pin n="2" kind="pin" number="cap" setting="pA.g1.level" name="Level" value="0.65" text="65 %" tag="A · VA 1" section="source" closable part="macro.2"></cs-pin>
+        <cs-pin n="3" kind="pin" number="cap" setting="pA.i1.p4" name="Mix" value="1" text="100 %" tag="A · LoFi" section="effect" closable part="macro.3"></cs-pin>
+        <cs-pin n="4" kind="free" number="cap" part="macro.4"></cs-pin>
+        <cs-pin n="5" kind="pin" number="cap" setting="pB.p1.p1" name="Cutoff" value="0.62" text="1.69 kHz" tag="B · Ladder" section="filter" closable part="macro.5"></cs-pin>
+        <cs-pin n="6" kind="free" number="cap" part="macro.6"></cs-pin>
+        <cs-pin n="7" kind="free" number="cap" part="macro.7"></cs-pin>
+        <cs-pin n="8" kind="free" number="cap" part="macro.8"></cs-pin>
+      </cs-box>
+    </cs-pinned>
+
+    <!-- the Play view as 0.29.0 draws it (ArpBox.cpp, from the designer's page of 2026-12-20): first row, one arp for the
+         sound (Arp and Hold, seven knobs, Euclid, the trigger loop and the note loop) and the chord (Chord, the round Learn
+         joined to the Chord knob, Strum); second row, the Voices of the layer shown with its Arp switch. Everything of the
+         arp but its switch is pale while it is off; Offset and both loops unless Arp and Euclid are on; a lane's tag goes
+         grey while it is off -->
+    <cs-closed when="play:on">
+      <cs-lane kind="arp" part="lane.arp" idle-when="arp:off" style="width:905px">
+        <cs-card kind="arp" name=" " nodot noclose nochoose picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="871" height="85">
+          <cs-switch variant="pill" span="0.8889" setting="arpEnabled" name="Arp" state="arp" options="on|off" labels="On|Off" part="arp.on" hint="Arp: on or off"></cs-switch>
+          <cs-switch variant="pill" class="with-arp" span="0.8889" setting="arpLatch" name="Hold" options="On|Off" value="Off" part="arp.latch" idle-when="arp:off" hint="Hold: the arp keeps playing after the keys are let go"></cs-switch>
+          <cs-sep width="21" line="10.5"></cs-sep>
+          <cs-knob setting="arpRateDivision" name="Div" part="arp.rate" idle-when="arp:off"></cs-knob>
+          <cs-knob setting="arpPattern" name="Pattern" part="arp.pattern" idle-when="arp:off"></cs-knob>
+          <cs-knob setting="arpOctaveRange" name="Oct" part="arp.octaves" idle-when="arp:off"></cs-knob>
+          <cs-knob setting="arpGate" name="Gate" part="arp.gate" idle-when="arp:off"></cs-knob>
+          <cs-knob setting="arpSwing" name="Swing" part="arp.swing" idle-when="arp:off"></cs-knob>
+          <cs-knob setting="arpChance" name="Chance" part="arp.chance" idle-when="arp:off"></cs-knob>
+          <cs-knob setting="arpOffset" name="Offset" part="arp.rotation" idle-when="arp:off or euclid:off" idle="Arp and Euclid are not both on"></cs-knob>
+          <cs-sep width="21" line="10.5"></cs-sep>
+          <cs-switch variant="pill" class="with-arp" span="0.8889" setting="arpRhythm" name="Euclid" state="euclid" options="on|off" labels="On|Off" part="arp.rhythm" idle-when="arp:off" hint="Euclid: off, every step plays; on, the two loops decide"></cs-switch>
+          <cs-sep width="36" line="10.5"></cs-sep>
+          <cs-knob setting="arpEuclideanSteps" name="Length" part="arp.steps" idle-when="arp:off or euclid:off" idle="Arp and Euclid are not both on"></cs-knob>
+          <cs-knob setting="arpEuclideanPulses" name="Triggers" part="arp.pulses" idle-when="arp:off or euclid:off" idle="Arp and Euclid are not both on"></cs-knob>
+          <cs-sep width="36" line="10.5"></cs-sep>
+          <cs-knob setting="arpNoteSteps" name="Length" part="arp.noteSteps" idle-when="arp:off or euclid:off" idle="Arp and Euclid are not both on"></cs-knob>
+          <cs-knob setting="arpNotePulses" name="Triggers" part="arp.notePulses" idle-when="arp:off or euclid:off" idle="Arp and Euclid are not both on"></cs-knob>
+          <span class="cap" style="left:593px">Trigger loop</span>
+          <span class="cap" style="left:737px">Note loop</span>
+        </cs-card>
+      </cs-lane>
+      <cs-lane kind="chord" part="lane.chord" idle-when="chord:off" style="width:272px">
+        <cs-card kind="chord" name=" " nodot noclose nochoose picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="238" height="85">
+          <cs-switch variant="pill" span="0.8889" name="Chord" state="chord" options="on|off" labels="On|Off" part="chord.on" hint="Chord: on or off; on brings back the chord last chosen"></cs-switch>
+          <cs-sep width="63" line="10.5"></cs-sep>
+          <cs-knob new="Chord: the chord type without the choice Off, fifteen choices from Octave to Custom 3; the Chord switch alone turns the chord off. Today chord.type has Off as its first choice and the switch moves the knob to and from it" name="Chord" choices="Octave|Fifth|Major|Minor|Sus2|Sus4|Major 7|Minor 7|Dominant 7|Major 9|Minor 9|Minor 11|Custom 1|Custom 2|Custom 3" default="Octave" value="Custom 1" part="chord.type" idle-when="chord:off"></cs-knob>
+          <cs-knob setting="chord.strum" name="Strum" part="chord.strum" idle-when="chord:off"></cs-knob>
+          <cs-switch variant="lamp" setting="chord.learn" name="Learn" line="19" part="chord.learn" idle-when="chord:off" idle="Learn works on Custom 1, 2 and 3 only, with Chord on"
+                     hint="Learn: the next chord played goes into the custom chord the Chord knob is on; one undo step">Learn</cs-switch>
+        </cs-card>
+      </cs-lane>
+      <span class="brk"></span>
+      <cs-lane kind="voices" name="Voices · Layer A" part="lane.voices" style="width:566px">
+        <cs-card kind="voices" name=" " nodot noclose nochoose picture="none" arrows="none" knob-x="120" knob-y="27" pitch="54" width="532" height="85">
+          <cs-switch class="ab" variant="pair" options="A|B" value="A" part="closed.voices.layerA" style="width:62px"></cs-switch>
+          <span class="abline"></span>
+          <cs-switch variant="pill" span="0.8889" setting="pA.arpLayer" name="Arp" options="On|Off" value="On" part="closed.voices.arp" hint="Arp for layer A: whether the arp plays this layer"></cs-switch>
+          <cs-knob setting="pA.play.mode" name="Mode" part="closed.voices.mode"></cs-knob>
+          <cs-knob setting="pA.play.voices" name="Voices" part="closed.voices.voices" value="16"></cs-knob>
+          <cs-knob setting="pA.voice.glide" name="Glide" part="closed.voices.glide"></cs-knob>
+          <cs-knob setting="pA.play.bendRange" name="Bend" part="closed.voices.bend" value="2"></cs-knob>
+          <cs-knob setting="pA.voice.accent" name="Accent" part="closed.voices.accent" value="0" text="0 %"></cs-knob>
+          <cs-knob setting="pA.voice.accentThreshold" name="Threshold" part="closed.voices.threshold" value="100" text="100" idle="Accent 0 %"></cs-knob>
+          <cs-knob setting="pA.voice.slide" name="Slide" part="closed.voices.slide" value="0" text="0.0 ms"></cs-knob>
+        </cs-card>
+      </cs-lane>
+    </cs-closed>
+
+    <!-- the editor, layer A: Sources and Amp env, Filters and Envelope; two linked sources 371 wide, five knobs each, so the
+         lane's + ends at 890, 2 into the margin, as his page has it -->
+    <cs-lanes when="editor:on tab:layer layer:A">
+      <cs-lane kind="sources" part="rack.A.sources">
+        <cs-card type="VA" slot="A.G1" fold-button knobs="5" width="371" values="Shape=Saw; Semitone=0; Fine=0; Octave=0; Level=0.65"></cs-card>
+        <cs-combine slot="A.G2" on mode="FM" variant="strip"><cs-knob setting="pA.g2.amount" value="0.35" text="35 %"></cs-knob></cs-combine>
+        <cs-card type="VA" slot="A.G2" fold-button knobs="5" width="371" values="Shape=Saw; Semitone=0; Fine=0; Octave=0; Level=0.65"></cs-card>
+
+        <cs-add part="add.A.sources"></cs-add>
+      </cs-lane>
+      <cs-lane kind="ampenv" name="Amp env">
+        <cs-card type="Amp EG" slot="A.AMP" knobs="4" knob-x="94.75" width="316" values="Attack=120; Decay=300; Sustain=0.8; Release=900"></cs-card>
+      </cs-lane>
+      <cs-lane kind="filters" part="rack.A.filters">
+        <cs-card type="Ladder" slot="A.P1" fold-button knobs="4" width="312" values="Cutoff=1690; Res=0; Mode=LP12; Drive=0"></cs-card>
+        <cs-add part="add.A.filters"></cs-add>
+      </cs-lane>
+      <cs-lane kind="filterenv" name="Envelope">
+        <cs-card type="EG" slot="A.EG" knobs="4" knob-x="94.75" width="316">
+          <cs-knob setting="pA.env2.attack" value="5" part="card.A.EG.knob.1"></cs-knob>
+          <cs-knob setting="pA.env2.decay" value="400" part="card.A.EG.knob.2"></cs-knob>
+          <cs-knob setting="pA.voice.env2ToP1" name="EG int" value="0.2" text="+20 %" part="card.A.EG.knob.3"></cs-knob>
+          <cs-switch variant="pill" new="Target: what the EG moves, three choices in place of today's four (pA.voice.env2Target: Cutoff, Pitch, Pitch 2, Cutoff + Pitch 2). Cutoff: the cutoff of every filter of the layer that has one. Pitch: the pitch of every source of the layer. C + P: both at once. A click anywhere on the switch or its words goes to the next choice, in this order" name="Target" data-cycle options="Cutoff|Pitch|C + P" value="Cutoff" style="translate:5px 0" part="card.A.EG.knob.4"></cs-switch>
+          <cs-knob setting="pA.env2.sustain" value="0.3"></cs-knob>
+          <cs-knob setting="pA.env2.release" value="400"></cs-knob>
+        </cs-card>
+      </cs-lane>
+    </cs-lanes>
+
+    <!-- the editor, layer B: its sources (mixed, the plus's block) and its filter -->
+    <cs-lanes when="editor:on tab:layer layer:B">
+      <cs-lane kind="sources">
+        <cs-card type="VA" slot="B.G1" fold-button knobs="5" width="366" values="Shape=Saw; Level=0.5"></cs-card>
+        <cs-combine slot="B.G2" mode="+" variant="strip"></cs-combine>
+        <cs-card type="VA" slot="B.G2" fold-button knobs="5" width="366" values="Shape=Saw; Level=0.75"></cs-card>
+        <cs-add></cs-add>
+      </cs-lane>
+      <cs-lane kind="ampenv" name="Amp env">
+        <cs-card type="Amp EG" slot="B.AMP" knobs="4" knob-x="94.75" width="316" values="Attack=120; Decay=300; Sustain=0.8; Release=900"></cs-card>
+      </cs-lane>
+      <cs-lane kind="filters">
+        <cs-card type="Ladder" slot="B.P1" fold-button knobs="4" width="312" values="Cutoff=1690; Res=0; Mode=LP24; Drive=0"></cs-card>
+        <cs-add words="+"></cs-add>
+      </cs-lane>
+    </cs-lanes>
+
+    <!-- the modulation lane: the eye button and its tiles (the kit draws the eye: ?modcard=hidden leaves the tile row
+         alone), the chosen one's settings card with its Matrix button -->
+    <cs-lanes when="editor:on tab:layer layer:A">
+      <cs-lane kind="modulation" name="Mods" part="modrow">
+        <cs-modchips>
+          <cs-chip kind="mod" shape="lfo" chosen part="source.lfo1">Layer LFO 1</cs-chip>
+          <cs-chip kind="mod" shape="flat" part="source.velocity" hue="#f4f8fa">Velocity</cs-chip>
+          <cs-chip kind="mod" shape="flat" part="source.bend" hue="#f4f8fa">Pitch bend</cs-chip>
+          <cs-chip kind="add" part="source.add">+ Add modulator</cs-chip>
+        </cs-modchips>
+        <cs-card name="Layer LFO 1" kind="modulation" nofold noclose nochoose arrows="none" width="1000" height="96" knob-x="149" knob-y="31.85"
+                 picture="lfo" picture-x="9" picture-y="26" picture-w="104" picture-h="44"
+                 style="--cs-card-dot-x:9px; --cs-card-dot-y:8px; --cs-card-name-x:27px">
+          <cs-button slot="under" small part="modrow.matrix" sets="tab:matrix">Matrix</cs-button>
+          <cs-amount setting="pA.mod1.amount" name="VA 2 Detune" value="0.12" text="+12 %" width="68" part="modrow.amount"></cs-amount>
+          <cs-sep width="30.75" line="6.5"></cs-sep>
+          <cs-knob setting="pA.lfo1.shape" name="Shape" part="modrow.shape"></cs-knob>
+          <cs-knob setting="pA.lfo1.rate" name="Rate" part="modrow.rate" idle="Sync is on"></cs-knob>
+          <cs-sep width="15"></cs-sep>
+          <cs-knob setting="pA.lfo1.delay" name="Delay" part="modrow.delay"></cs-knob>
+          <cs-knob setting="pA.lfo1.fade" name="Fade" part="modrow.fade"></cs-knob>
+          <cs-sep width="15"></cs-sep>
+          <cs-switch variant="pill" setting="pA.lfo1.sync" name="Sync" part="modrow.sync" value="On"></cs-switch>
+          <cs-knob setting="pA.lfo1.division" name="Division" part="modrow.division"></cs-knob>
+          <cs-knob setting="pA.lfo1.phase" name="Phase" part="modrow.phase"></cs-knob>
+          <cs-sep width="15"></cs-sep>
+          <cs-switch variant="pill" setting="pA.lfo1.retrigger" name="Retrigger" part="modrow.retrigger"></cs-switch>
+          <cs-switch variant="pill" setting="pA.lfo1.oneShot" name="One shot" part="modrow.oneShot"></cs-switch>
+          <cs-sep width="15"></cs-sep>
+          <cs-knob setting="pA.voice.wheelToLfo1" name="Wheel" part="modrow.wheelToLfo1"></cs-knob>
+        </cs-card>
+      </cs-lane>
+    </cs-lanes>
+
+    <!-- 2: layer A's effects and the master effects, each lane half of the row. ?fx=two (as the page opens): LoFi and Reverb
+         open, and the master effects of ?chain=. ?fx=six: six folded cards in each lane at the folded width of 68, the effects
+         of the designer's picture of the CLAP plugin of 21 December -->
+    <cs-lanes class="halves" when="editor:on tab:layer layer:A">
+      <cs-lane kind="effects" name="Fx" part="rack.A.effects">
+        <cs-card type="LoFi" name="LoFi" slot="A.I1" fold-button knobs="4" width="312" values="Wow=0.71; Bandwidth=1; Bits=16; Mix=1" when="fx:two"></cs-card>
+        <cs-card type="Reverb" slot="A.I2" fold-button off size="folded" when="fx:two"></cs-card>
+        <cs-add part="add.A.effects" when="fx:two"></cs-add>
+        <cs-card type="LoFi" name="LoFi" slot="A.I1" fold-button size="folded" when="fx:six"></cs-card>
+        <cs-card type="Reverb" slot="A.I2" fold-button size="folded" when="fx:six" off></cs-card>
+        <cs-card type="Chorus" slot="A.I3" fold-button size="folded" when="fx:six"></cs-card>
+        <cs-card type="Vintage Chorus" slot="A.I4" fold-button size="folded" when="fx:six"></cs-card>
+        <cs-card type="Phaser" slot="A.I5" fold-button size="folded" when="fx:six"></cs-card>
+        <cs-card type="EQ" slot="A.I6" fold-button size="folded" when="fx:six"></cs-card>
+      </cs-lane>
+      <cs-lane kind="master" name="Master fx" part="rack.M.effects">
+        <cs-add part="add.master" words="+ Add a master effect" width="272" when="fx:two chain:plain"></cs-add>
+        <cs-card type="Reverb" slot="M.F1" knobs="1" width="155" values="Size=0.63" when="fx:two chain:master|full|emptyb"></cs-card>
+        <cs-card type="Delay" slot="M.F2" knobs="1" width="155" values="Time=375" when="fx:two chain:master|full"></cs-card>
+        <cs-card type="Chorus" slot="M.F1" fold-button size="folded" when="fx:six"></cs-card>
+        <cs-card type="EQ" slot="M.F2" fold-button size="folded" when="fx:six"></cs-card>
+        <cs-card type="Room" slot="M.F3" fold-button size="folded" when="fx:six"></cs-card>
+        <cs-card type="Stutter" slot="M.F4" fold-button size="folded" when="fx:six"></cs-card>
+        <cs-card type="Vintage Chorus" slot="M.F5" fold-button size="folded" when="fx:six"></cs-card>
+        <cs-card type="Pitch" slot="M.F6" fold-button size="folded" when="fx:six"></cs-card>
+    </cs-lanes>
+
+    <!-- the Matrix tab: his list on its card; the app's group heads and folds; Grid and List at its foot -->
+    <cs-lanes when="editor:on tab:matrix">
+      <cs-lane kind="matrix" section="modulation" name="Matrix" part="matrix" style="width:100%; height:351px">
+        <cs-box class="mxl" part="matrix.rows" style="flex:1; height:100%; padding:12px 14px 6px; display:flex; flex-direction:column; gap:6px">
+          <cs-row class="hd"><span style="width:160px">Modulator</span><span style="width:310px">Amount</span><span style="flex:1">Moves</span><span>1 of 24</span></cs-row>
+          <cs-row class="gh"><b>01</b>Layer A <i>1 of 24</i><hr></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" setting="pA.mod1.src" style="color:var(--cs-well-modulation)"
+>Layer LFO 1</cs-button><span class="tr"><i style="left:110px; width:13px; background:var(--cs-well-modulation)"></i></span><cs-readout bare setting="pA.mod1.amount" value="0.12" text="+12 %" width="68"></cs-readout><span class="tg">→ VA 2 · Detune</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="fd">▸ 6 fixed</cs-row>
+          <cs-row class="gh"><b>02</b>Layer B <i>0 of 24</i><hr></cs-row>
+          <cs-row class="fd">▸ 4 fixed</cs-row>
+          <span style="flex:1"></span>
+          <cs-row class="ft"><span style="flex:1">New modulation: drag a modulator onto a knob.</span>
+            <cs-button part="matrix.grid" style="width:52px">Grid</cs-button><cs-button part="matrix.list" variant="ink" style="width:50px">List</cs-button></cs-row>
+        </cs-box>
+      </cs-lane>
+    </cs-lanes>
+  </cs-face>
+
+  <cs-hint part="hintLine" text="Point at a control to see what it does. Click a knob to pin it." right=""></cs-hint>
+  <cs-keys part="keyboard" when="keys:on" keys-x="108" keys-right="1264" whites="48" from="1"></cs-keys>
+
+  <!-- for this page only: how full the chain is, and two or six effects in the Fx and Master fx lanes -->
+  <cs-switch variant="pair" state="chain" options="plain|master|full|emptyb" labels="Two layers|Master effects|Fullest chain|B empty" new="Chain: the designer's, with master effects, the fullest the app takes, or layer B empty, for this page only"
+             style="position:absolute; right:16px; bottom:-27px"></cs-switch>
+  <cs-switch variant="pair" state="fx" options="two|six" labels="Two effects|Six folded" new="Effects: two effects as the page opens, or six folded cards in the Fx and the Master fx lane, for this page only"
+             style="position:absolute; right:372px; bottom:-27px"></cs-switch>
+</cs-panel>
+</body>
+</html>
