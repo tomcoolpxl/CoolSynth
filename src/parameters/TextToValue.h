@@ -6,6 +6,8 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "parameters/HostModulatable.h"
+
 /*
     A typed value read back as the parameter shows it (D228). clap-validator found "1.68 s" read back as 1.68 ms,
     "10 %" as 100 %, and "off" and "A 100%" not at all: JUCE's default reading takes only the number, in the
@@ -142,8 +144,9 @@ namespace coolsynth::parameters
         return juce::jlimit(0.0f, 1.0f, end >= start ? 0.5f * (start + end) : start);
     }
 
-    /** A float parameter whose typed values read back as it shows them (D228). */
-    class FloatParameter : public juce::AudioParameterFloat
+    /** A float parameter whose typed values read back as it shows them (D228), and which a CLAP host may modulate where
+        the processor says so (0.30.0, HostModulatable.h). */
+    class FloatParameter : public juce::AudioParameterFloat, public HostModulatable
     {
     public:
         using juce::AudioParameterFloat::AudioParameterFloat;

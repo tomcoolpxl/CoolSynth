@@ -15,6 +15,7 @@
 #include "midi/ControllerSetup.h"
 #include "midi/DuplicateNoteFilter.h"
 #include "midi/MidiClockFollower.h"
+#include "plugin/ClapHostModulation.h"
 #include "plugin/RemoteControlPages.h"
 #include "plugin/RetiredSources.h"
 #include "plugin/LiveState.h"
@@ -65,6 +66,16 @@ public:
     /** Message thread, CLAP only: rebuilds the pages when the panel's layer or a slot's type changed, and tells the
         host which page the panel shows. */
     void followRemoteControls();
+
+    // ---- CLAP host modulation (0.30.0, ClapHostModulation.h): the host's notes with their ids, its offsets, and each
+    // note's end told back. The wrapper hands these events here instead of turning them into MIDI.
+    bool supportsDirectEvent(uint16_t spaceId, uint16_t type) override;
+    void handleDirectEvent(const clap_event_header_t* event, int sampleOffset) override;
+    bool supportsVoiceInfo() override { return true; }
+    bool voiceInfoGet(clap_voice_info* info) override;
+    bool supportsOutboundEvents() override { return true; }
+    void addOutboundEventsToQueue(const clap_output_events* out, const juce::MidiBuffer& midiBuffer, int sampleOffset) override;
+    [[nodiscard]] coolsynth::plugin::ClapHostModulation& hostModulationForTesting() noexcept { return clapHost; }
     /** Message thread (the plugin's timer): each macro's host name follows its layer's sound, "A Bite" (D248); a
         change is told to the host with the other new names. */
     void followMacroNames();
@@ -784,8 +795,9 @@ private:
     /** Audio thread: the settings for this block, rebuilt from the parameters unless a bulk edit is under way or
         changed them while they were read; then the last whole settings (D157). */
     const coolsynth::synth::v3::EngineSettings& makeEngineSettings() noexcept;
-    /** Reads every parameter into `settings`. Any thread. */
-    void fillEngineSettings(coolsynth::synth::v3::EngineSettings& settings) const noexcept;
+    /** Reads every parameter into `settings`. Any thread. `hostOffsets` (the audio thread's, 0.30.0): with a CLAP
+        host's monophonic offsets added (ClapHostModulation::refresh just ran). */
+    void fillEngineSettings(coolsynth::synth::v3::EngineSettings& settings, bool hostOffsets = false) const noexcept;
     /** Reads in every sampled-instrument style the patch names and hands each to `visit` with its instrument and style
         numbers (null if it did not load). */
     template <typename Visit>
@@ -904,6 +916,23 @@ private:
     int keepMasterRoutes(int from, int to, const std::vector<float>& now, std::vector<float>& target) const;
     int routesLeftOut = 0; // the last layer copy's (0.22.0)
     coolsynth::parameters::v3::MasterEffectPointers masterEffectValues;
+
+    // A CLAP host's modulation (0.30.0): its notes and offsets, and the same pointers as above to the settings with the
+    // host's monophonic offsets added, read instead of those while any offset is set (ClapHostModulation.h).
+    coolsynth::plugin::ClapHostModulation clapHost;
+    struct HostReads
+    {
+        std::array<coolsynth::parameters::v3::PartParameterPointers, coolsynth::synth::v3::partCount> parts;
+        coolsynth::parameters::v3::MasterEffectPointers masterEffects {};
+        coolsynth::synth::ArpParameterPointers arp {};
+        coolsynth::parameters::v3::ChordPointers chord {};
+        coolsynth::synth::GlobalParameterPointers globals {};
+        std::atomic<float>* layerBalance = nullptr;
+        std::atomic<float>* layerDetune = nullptr;
+        std::atomic<float>* layerSpread = nullptr;
+    } hostReads;
+    void bindHostModulation();
+    std::uint32_t hostNoteTaking = 0; // the host note of the key `take` is given, audio thread
 
     // The user's own sounds: one name and one UserLibrary handle per generator slot (part A's three, then B's).
     static constexpr int userSoundSlots = coolsynth::synth::v3::partCount * coolsynth::parameters::v3::partGeneratorSlots;

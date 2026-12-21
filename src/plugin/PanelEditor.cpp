@@ -1177,9 +1177,11 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
             // K16 (0.9.6, as drawn): two dim lines over the DAW's own rows, the name the DAW lists and what its lane
             // follows: a slot's value follows the slot whatever type it holds, every other setting itself
             namespace pv3 = coolsynth::parameters::v3;
+            // the slot's place without its layer: "Filter 2" from "A Filter 2", "Master Effect 1" as it is
             const auto hostPlace = pv3::hostPlaceOf(parameterId);
+            const auto slotPlace = hostPlace.startsWith("A ") || hostPlace.startsWith("B ") ? hostPlace.substring(2) : hostPlace;
             const auto follows = dynamic_cast<const pv3::GenericSlotParameter*>(parameter) != nullptr
-                                     ? "Automation follows " + hostPlace.fromLastOccurrenceOf(" ", false, false) + ", whatever type it holds"
+                                     ? "Automation follows " + slotPlace + ", whatever type it holds"
                                      : juce::String("Automation follows this setting");
             hosts.insert(hosts.begin(), { row(0, "In your DAW: " + parameter->getName(128), {}, false), row(0, follows, {}, false), rule });
             auto host = row(knobRowHost, "Host");

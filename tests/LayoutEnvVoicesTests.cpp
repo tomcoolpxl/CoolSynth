@@ -340,12 +340,12 @@ public:
         env->setValueNotifyingHost(env->getDefaultValue());
         panel.frameNow();
 
-        beginTest("The parameter as it is: -100 to +100 %, default +20 %, the DAW's text and name unchanged");
+        beginTest("The parameter as it is: -100 to +100 %, default +20 %, the DAW's text unchanged, its name the panel's EG Int (0.30.0)");
         expectWithinAbsoluteError(env->convertFrom0to1(0.0f), -1.0f, 1.0e-6f, "-100 %");
         expectWithinAbsoluteError(env->convertFrom0to1(1.0f), 1.0f, 1.0e-6f, "+100 %");
         expectWithinAbsoluteError(env->convertFrom0to1(env->getDefaultValue()), 0.2f, 1.0e-6f, "default +20 %");
         expectEquals(env->getCurrentValueAsText(), juce::String("20 %"), "whole percent as the DAW shows it");
-        expect(env->getName(128).contains("Env 2 to P1"), "the host's name: " + env->getName(128));
+        expect(env->getName(128).contains("EG Int"), "the host's name: " + env->getName(128));
 
         beginTest("Second on P1's card, beside Cutoff (its middle + 54, WP36; the same row, EG's row); drawn from the middle");
         const auto ladder = p1SettingsOf(synth, 0);

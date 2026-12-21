@@ -1128,7 +1128,7 @@ public:
         expect(menu.showing() && menu.openRow() == "Host", "Host's rows open, the menu still open");
         const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x80\xba "));
         expectEquals(textsOf(menu.subRows(), true).joinIntoString(" | "),
-                     "In your DAW: A P2 " + knob->name + " (dim) | Automation follows P2, whatever type it holds (dim) | Show automation | Automation"
+                     "In your DAW: A Filter 2 " + knob->name + " (dim) | Automation follows Filter 2, whatever type it holds (dim) | Show automation | Automation"
                          + arrow + "Read | Automation" + arrow + "Write | Edit modulation (dim)",
                      "the DAW's name and what the lane follows (K16), then the host's rows, flat");
         expect(menu.subPlateArea().getX() >= menu.plateArea().getRight() - 3.0f || menu.subPlateArea().getRight() <= menu.plateArea().getX() + 3.0f,

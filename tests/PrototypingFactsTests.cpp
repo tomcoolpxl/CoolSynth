@@ -513,7 +513,8 @@ namespace prototypingFacts
                 // its name and range follow the slot's type: the place and the slot's knob number, stored 0 to 1
                 s.generic = true;
                 s.kind = "float";
-                s.name = pv::hostNameOf(s.id, "P" + s.id.fromLastOccurrenceOf(".p", false, false), 128);
+                // "A Filter 2 Param 7" (0.30.0: no bare slot code such as "P2" in a name)
+                s.name = pv::hostNameOf(s.id, "Param " + s.id.fromLastOccurrenceOf(".p", false, false), 128);
                 out.push_back(s);
                 continue;
             }
@@ -1463,7 +1464,7 @@ public:
                 auto one = s;
                 if (auto* p = synth->getValueTreeState().getParameter(s.id))
                     one.name = coolsynth::parameters::v3::settingNameOf(*p);
-                // the slot's place out of a name that holds it ("A G1 On": "On")
+                // the slot's place out of a name that holds it ("A Source 1 On": "On")
                 if (const auto place = coolsynth::parameters::v3::hostPlaceOf(s.id) + " "; one.name.startsWith(place))
                     one.name = one.name.substring(place.length());
                 extras.push_back(one);

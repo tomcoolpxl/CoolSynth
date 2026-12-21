@@ -472,6 +472,7 @@ SynthAudioProcessor::SynthAudioProcessor()
         pendingSince[mi].store(0.0);
         informTarget[mi].store(false);
     }
+    bindHostModulation(); // 0.30.0
     parameters.state.addListener(this);
     keyboardState.addListener(this);
 
@@ -1004,6 +1005,7 @@ void SynthAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
     synthEngine.prepare(sampleRate, samplesPerBlock, getTotalNumOutputChannels());
     setLatencySamples(synthEngine.getLatencySamples());
     enginePrepared = true;
+    clapHost.forgetAll(); // a CLAP host starting the plugin again starts its notes afresh (0.30.0)
     duplicateNotes.prepare(sampleRate);
     samplesSoFar = 0;
     clockIn.prepare(sampleRate); // 0.23.0: the clock's pulses are timed on samplesSoFar, which starts again here
@@ -1161,6 +1163,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     if (stopping)
     {
         midiMessages.clear();
+        clapHost.releaseAll(); // a CLAP host's notes too, told ended as their voices fade out (0.30.0)
         synthEngine.stopWithFade();
         phrases.reset(); // Stop ends a preview's phrase too
     }
@@ -1291,6 +1294,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         }
         if (auto event = makeEngineMidiEvent(message, samplePosition))
         {
+            event->hostNote = hostNoteTaking; // a CLAP host's note: its voices take its offsets (0.30.0)
             // Every key, from the host, the MiniLab or the screen, through the chosen velocity curve (D175).
             if (event->type == coolsynth::synth::EngineMidiEventType::noteOn && curve != normalCurve)
                 event->value = shapeVelocity(event->value, curve);
@@ -1340,8 +1344,30 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         });
     }
 
-    for (const auto metadata : midiMessages)
-        take(metadata.getMessage(), metadata.samplePosition, false);
+    // The host's MIDI, and a CLAP host's notes with their ids (0.30.0) in time order with it, MIDI first at a tie
+    {
+        const int blockLength = buffer.getNumSamples();
+        int next = 0;
+        const int count = clapHost.queuedCount();
+        const auto takeHostNote = [&](const coolsynth::plugin::ClapHostModulation::QueuedNote& note)
+        {
+            const int channel = note.channel + 1;
+            hostNoteTaking = note.on ? note.handle : 0u;
+            take(note.on ? juce::MidiMessage::noteOn(channel, note.key, note.velocity)
+                         : juce::MidiMessage::noteOff(channel, note.key, note.velocity),
+                 juce::jlimit(0, std::max(0, blockLength - 1), note.time), false);
+            hostNoteTaking = 0;
+        };
+        for (const auto metadata : midiMessages)
+        {
+            while (next < count && clapHost.queued(next).time < metadata.samplePosition)
+                takeHostNote(clapHost.queued(next++));
+            take(metadata.getMessage(), metadata.samplePosition, false);
+        }
+        while (next < count)
+            takeHostNote(clapHost.queued(next++));
+        clapHost.clearQueue();
+    }
 
     // The MiniLab's own messages and the panel's keys, one block late, each at its distance from the block before (D159).
     {
@@ -1450,6 +1476,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                        transportInfo);
     if (stopping)
         keyboardDisplayCleared.store(true, std::memory_order_release); // the engine's fade ends every sound
+    clapHost.endFinishedNotes(synthEngine); // a CLAP host's notes no voice holds and whose key is up have ended (0.30.0)
     oldestSoundingGeneration.store(synthEngine.oldestSoundingGeneration(), std::memory_order_release);
 
     // A chord learned from the keys becomes parameter values on the message thread.
@@ -3340,6 +3367,87 @@ juce::AudioProcessorEditor* SynthAudioProcessor::createEditor()
     return new PanelEditor(*this);
 }
 
+// ---- CLAP host modulation (0.30.0) ------------------------------------------------------------------------------
+
+void SynthAudioProcessor::bindHostModulation()
+{
+    namespace pv3 = coolsynth::parameters::v3;
+    const auto counts = clapHost.build(*this, parameters);
+    for (std::size_t part = 0; part < hostReads.parts.size(); ++part)
+        hostReads.parts[part] = pv3::bindPartPointers(clapHost, part == 0 ? pv3::Part::a : pv3::Part::b);
+    hostReads.masterEffects = pv3::bindMasterEffectPointers(clapHost);
+    hostReads.arp = coolsynth::synth::bindArpPointers(clapHost);
+    hostReads.chord = pv3::bindChordPointers(clapHost);
+    for (auto& [id, memberPtr] : coolsynth::synth::kGlobalParamPtrBindings)
+        hostReads.globals.*memberPtr = clapHost.getRawParameterValue(id);
+    hostReads.layerBalance = clapHost.getRawParameterValue(pv3::layerBalanceParameterId);
+    hostReads.layerDetune = clapHost.getRawParameterValue(pv3::layerDetuneParameterId);
+    hostReads.layerSpread = clapHost.getRawParameterValue(pv3::layerSpreadParameterId);
+    synthEngine.setHostModulation(&clapHost.table());
+    juce::ignoreUnused(counts);
+}
+
+bool SynthAudioProcessor::supportsDirectEvent(uint16_t spaceId, uint16_t type)
+{
+    // the host's notes with their ids, and its offsets; everything else (MIDI, values, transport) as the wrapper does it
+    return spaceId == CLAP_CORE_EVENT_SPACE_ID
+        && (type == CLAP_EVENT_NOTE_ON || type == CLAP_EVENT_NOTE_OFF || type == CLAP_EVENT_NOTE_CHOKE || type == CLAP_EVENT_PARAM_MOD);
+}
+
+void SynthAudioProcessor::handleDirectEvent(const clap_event_header_t* event, int sampleOffset)
+{
+    if (event == nullptr || event->space_id != CLAP_CORE_EVENT_SPACE_ID)
+        return;
+    const int time = static_cast<int>(event->time) - sampleOffset;
+    switch (event->type)
+    {
+        case CLAP_EVENT_NOTE_ON:
+        {
+            const auto* note = reinterpret_cast<const clap_event_note*>(event);
+            clapHost.noteOn(note->note_id, note->port_index, note->channel, note->key, note->velocity, time);
+            break;
+        }
+        case CLAP_EVENT_NOTE_OFF:
+        case CLAP_EVENT_NOTE_CHOKE: // a choke ends the note as a key let go does: its release, never a cut that clicks
+        {
+            const auto* note = reinterpret_cast<const clap_event_note*>(event);
+            clapHost.noteOff(note->note_id, note->port_index, note->channel, note->key, note->velocity, time);
+            break;
+        }
+        case CLAP_EVENT_PARAM_MOD:
+        {
+            const auto* mod = reinterpret_cast<const clap_event_param_mod*>(event);
+            auto* variant = static_cast<JUCEParameterVariant*>(mod->cookie);
+            if (variant == nullptr)
+                variant = findParameterByParameterId(mod->param_id);
+            if (variant != nullptr && variant->processorParam != nullptr)
+                clapHost.modulate(variant->processorParam->getParameterIndex(), mod->note_id, mod->port_index, mod->channel,
+                                  mod->key, mod->amount);
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+bool SynthAudioProcessor::voiceInfoGet(clap_voice_info* info)
+{
+    if (info == nullptr)
+        return false;
+    // both layers' voices, each note its own (a unison stack is one note's)
+    constexpr auto voices = static_cast<uint32_t>(coolsynth::synth::v3::Part::maxVoices * coolsynth::synth::v3::partCount);
+    info->voice_count = voices;
+    info->voice_capacity = voices;
+    info->flags = CLAP_VOICE_INFO_SUPPORTS_OVERLAPPING_NOTES;
+    return true;
+}
+
+void SynthAudioProcessor::addOutboundEventsToQueue(const clap_output_events* out, const juce::MidiBuffer&, int sampleOffset)
+{
+    // the notes that ended in the block just played, at its start (CLAP_EVENT_NOTE_END); nothing else goes out
+    clapHost.pushEnded(out, static_cast<uint32_t>(std::max(0, sampleOffset)));
+}
+
 // ---- CLAP remote control pages (D216) ---------------------------------------------------------------------------
 
 uint32_t SynthAudioProcessor::remoteControlsPageCount() noexcept
@@ -3586,9 +3694,12 @@ juce::String SynthAudioProcessor::knobName(int knob) const
         if (auto* p = parameters.getParameter(pinTable[static_cast<std::size_t>(knob)].parameterId))
         {
             auto name = coolsynth::parameters::v3::settingNameOf(*p);
-            for (const auto* lead : { "Env 1 ", "Env 2 ", "Env 3 ", "LFO 1 ", "LFO 2 " }) // its slot is in its tag
-                if (name.startsWith(lead))
+            for (const auto* lead : { "Amp EG ", "EG ", "Env 3 ", "Voice LFO 1 ", "Voice LFO 2 " }) // its slot is in its tag
+                if (name.startsWith(lead) && name != "EG Int") // EG Int is the setting's whole name
+                {
                     name = name.substring(static_cast<int>(std::strlen(lead)));
+                    break;
+                }
             return name;
         }
         return {};
@@ -4878,10 +4989,12 @@ juce::String SynthAudioProcessor::stepNameOf(int parameterIndex) const
     {
         return s.length() == 2 && juce::String("gpif").containsChar(s[0]) && juce::CharacterFunctions::isDigit(s[1]) ? s.toUpperCase() : juce::String();
     };
-    // the setting's own name, without the layer and slot its host name carries ("A G1 On" is "On")
-    const auto bare = [&name](const juce::String& layer, const juce::String& code)
+    // the setting's own name, without the layer and slot its host name carries ("A Source 1 On" is "On",
+    // "Master Effect 3 On" is "On", "A Glide" is "Glide")
+    const auto hostPlace = coolsynth::parameters::v3::hostPlaceOf(id);
+    const auto bare = [&name, &hostPlace](const juce::String& layer)
     {
-        for (const auto& lead : { layer + " " + code + " ", code + " ", layer + " " })
+        for (const auto& lead : { hostPlace + " ", layer + " " })
             if (lead.trim().isNotEmpty() && name.startsWith(lead))
                 return name.substring(lead.length());
         return name;
@@ -4891,11 +5004,11 @@ juce::String SynthAudioProcessor::stepNameOf(int parameterIndex) const
         const auto layer = first.getLastCharacters(1);
         // the slot by its name, "B · Ladder · Cutoff" (0.11.0, WP34 bundle 3), the layer's lead kept
         if (const auto code = slotCode(second); code.isNotEmpty())
-            return coolsynth::ui::names::placeOf(parameters, first + "." + second) + dot + bare(layer, code);
-        return layer + dot + bare(layer, {});
+            return coolsynth::ui::names::placeOf(parameters, first + "." + second) + dot + bare(layer);
+        return layer + dot + bare(layer);
     }
     if (const auto code = slotCode(first); code.startsWith("F"))
-        return coolsynth::ui::names::placeOf(parameters, first) + dot + bare({}, code); // "Master · Reverb 2 · Mix"
+        return coolsynth::ui::names::placeOf(parameters, first) + dot + bare({}); // "Master · Reverb 2 · Mix"
     return name;
 }
 
@@ -5302,7 +5415,7 @@ const coolsynth::synth::v3::EngineSettings& SynthAudioProcessor::makeEngineSetti
     if ((before & 1u) != 0u && settingsPrimed)
         return settingsBuffers[static_cast<std::size_t>(liveSettings)];
     auto& next = settingsBuffers[static_cast<std::size_t>(1 - liveSettings)];
-    fillEngineSettings(next);
+    fillEngineSettings(next, clapHost.refresh()); // a CLAP host's offsets, while any is set (0.30.0)
     std::atomic_thread_fence(std::memory_order_acquire);
     if (settingsSequence.load(std::memory_order_relaxed) != before && settingsPrimed)
         return settingsBuffers[static_cast<std::size_t>(liveSettings)];
@@ -5311,13 +5424,21 @@ const coolsynth::synth::v3::EngineSettings& SynthAudioProcessor::makeEngineSetti
     return next;
 }
 
-void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSettings& settings) const noexcept
+void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSettings& settings, bool hostOffsets) const noexcept
 {
-    for (std::size_t part = 0; part < partParameterValues.size(); ++part)
+    // The settings themselves, or while a CLAP host modulates any, the same with its offsets added (0.30.0)
+    const auto& partValues = hostOffsets ? hostReads.parts : partParameterValues;
+    const auto& masterValues = hostOffsets ? hostReads.masterEffects : masterEffectValues;
+    const auto& arpValues = hostOffsets ? hostReads.arp : soundArpValues;
+    const auto& chordValues = hostOffsets ? hostReads.chord : soundChordValues;
+    const auto* balanceValue = hostOffsets ? hostReads.layerBalance : layerBalanceValue;
+    const auto* detuneValue = hostOffsets ? hostReads.layerDetune : layerDetuneValue;
+    const auto* spreadValue = hostOffsets ? hostReads.layerSpread : layerSpreadValue;
+    for (std::size_t part = 0; part < partValues.size(); ++part)
     {
-        coolsynth::parameters::v3::readPartSettings(partParameterValues[part], settings.parts[part]);
-        coolsynth::parameters::v3::readPartMix(partParameterValues[part], settings.mix[part]);
-        coolsynth::parameters::v3::readPartInserts(partParameterValues[part], settings.inserts[part]);
+        coolsynth::parameters::v3::readPartSettings(partValues[part], settings.parts[part]);
+        coolsynth::parameters::v3::readPartMix(partValues[part], settings.mix[part]);
+        coolsynth::parameters::v3::readPartInserts(partValues[part], settings.inserts[part]);
     }
     settings.partMode = static_cast<coolsynth::synth::v3::PartMode>(
         juce::jlimit(0, 2, static_cast<int>(std::lround(partModeValue != nullptr ? partModeValue->load() : 0.0f))));
@@ -5328,18 +5449,18 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
     const int soloed = soloLayerValue.load(std::memory_order_relaxed);
     const bool bothSound = soloed < 0 && ! coolsynth::synth::v3::layerEmpty(settings.parts[0])
                            && ! coolsynth::synth::v3::layerEmpty(settings.parts[1]);
-    if (const float balance = layerBalanceValue->load(); bothSound && balance != 0.0f)
+    if (const float balance = balanceValue->load(); bothSound && balance != 0.0f)
     {
         // toward B, layer A goes quieter along a quarter cosine (and the other way round); at the end it is off
         const float gain = std::cos(std::abs(balance) * juce::MathConstants<float>::halfPi);
         settings.mix[balance > 0.0f ? 0u : 1u].levelDb += juce::Decibels::gainToDecibels(gain, -100.0f);
     }
-    if (const float detune = layerDetuneValue->load(); bothSound && detune != 0.0f)
+    if (const float detune = detuneValue->load(); bothSound && detune != 0.0f)
     {
         settings.mix[0].fineCents -= 0.5f * detune;
         settings.mix[1].fineCents += 0.5f * detune;
     }
-    if (const float spread = layerSpreadValue->load(); bothSound && spread != 0.0f)
+    if (const float spread = spreadValue->load(); bothSound && spread != 0.0f)
     {
         settings.mix[0].pan = juce::jlimit(-1.0f, 1.0f, settings.mix[0].pan - spread);
         settings.mix[1].pan = juce::jlimit(-1.0f, 1.0f, settings.mix[1].pan + spread);
@@ -5347,7 +5468,7 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
     if (const int solo = soloLayerValue.load(std::memory_order_relaxed); solo == 0 || solo == 1)
         settings.mix[static_cast<std::size_t>(1 - solo)].levelDb = -100.0f; // the other layer silent while one is soloed
 
-    const auto& v = parameterValues;
+    const auto& v = hostOffsets ? hostReads.globals : parameterValues;
     auto index = [](const std::atomic<float>* p) { return static_cast<int>(std::lround(p->load())); };
 
     // The sound's 8 macros, the same for both parts (D375, D380), but where a layer holds its own (D390).
@@ -5360,6 +5481,10 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
                                                                                  : std::numeric_limits<float>::quiet_NaN();
             // the macro's own value (WP31): a knob that is a pin or shows a default answers the host with its setting's
             part.macros[k] = ! std::isnan(held) ? held : macroParameters[k] != nullptr ? macroParameters[k]->ownValue() : macroValues[k]->load(std::memory_order_relaxed);
+            // a CLAP host's offset on a macro knob that is no pin (0.30.0; a pin's goes to its setting)
+            if (hostOffsets)
+                if (const float offset = clapHost.macroOffset(static_cast<int>(k)); offset != 0.0f)
+                    part.macros[k] = juce::jlimit(0.0f, 1.0f, part.macros[k] + offset);
         }
     }
 
@@ -5368,8 +5493,8 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
     // and one chord per part as before.
     for (int layer = 0; layer < coolsynth::synth::v3::partCount; ++layer)
     {
-        const auto& a = soundArpValues;
-        coolsynth::parameters::v3::readChord(soundChordValues, settings.parts[static_cast<std::size_t>(layer)].chord);
+        const auto& a = arpValues;
+        coolsynth::parameters::v3::readChord(chordValues, settings.parts[static_cast<std::size_t>(layer)].chord);
         auto& arp = settings.parts[static_cast<std::size_t>(layer)].arp;
         arp.enabled = decodeBool(a.enabled->load()) && decodeBool(arpLayerValues[static_cast<std::size_t>(layer)]->load());
         arp.internalTempoBpm = internalTempo(); // the app's own tempo in the app (0.9.5), the sound's elsewhere
@@ -5388,7 +5513,7 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
         arp.latch = decodeBool(a.latch->load()) || screenHold.load(std::memory_order_relaxed); // the screen's Hold latches a running arp (D184)
     }
 
-    coolsynth::parameters::v3::readMasterEffects(masterEffectValues, settings.master);
+    coolsynth::parameters::v3::readMasterEffects(masterValues, settings.master);
 
     // The user's own sounds the generator slots play, by their UserLibrary handles.
     for (int part = 0; part < coolsynth::synth::v3::partCount; ++part)
@@ -5398,11 +5523,11 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
             const auto handle = static_cast<std::size_t>(part * coolsynth::parameters::v3::partGeneratorSlots + slot);
             generator.userSound = userSoundHandles[handle].load(std::memory_order_relaxed);
             // the file's levelling gain, while the slot's Normalize is on (D446); off, the file at its own level
-            const auto* normalize = partParameterValues[static_cast<std::size_t>(part)].generators[static_cast<std::size_t>(slot)].normalize;
+            const auto* normalize = partValues[static_cast<std::size_t>(part)].generators[static_cast<std::size_t>(slot)].normalize;
             generator.userGainDb = normalize == nullptr || normalize->load(std::memory_order_relaxed) >= 0.5f
                                      ? userSoundGains[handle].load(std::memory_order_relaxed) : 0.0f;
             // Tune Auto (0.26.0): the file from the note found in it; Off, or no note, from its own root as before
-            const auto& own = partParameterValues[static_cast<std::size_t>(part)].generators[static_cast<std::size_t>(slot)];
+            const auto& own = partValues[static_cast<std::size_t>(part)].generators[static_cast<std::size_t>(slot)];
             const bool tuned = own.tune != nullptr && own.tune->load(std::memory_order_relaxed) >= 0.5f;
             generator.userRootNote = tuned ? userSoundNotes[handle].load(std::memory_order_relaxed) : -1.0f;
             // a folder's Files: Kit, 0, as before

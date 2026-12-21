@@ -995,14 +995,14 @@ public:
             model->openSlot(0, 0, 0); // G1, a VA of two pages
             auto screen = model->deviceScreen();
             expectEquals(screen.line1, "A" + dot + "VA 1/2");
-            expectEquals(screen.line2, juce::String("G1 VA"));
+            expectEquals(screen.line2, juce::String("VA"), "the slot by the panel's name, no slot code (0.30.0)");
             expectEquals(screen.position, 0);
             expect(! screen.line1.contains("Sound"), "no section name");
             model->turnControllerKnob(1, 1, false);
             screen = model->deviceScreen();
             expectEquals(screen.line2, model->controllerKnob(1).name + " " + model->controllerKnob(1).value, "a knob turning: its setting and value");
             model->forgetTurnForTesting();
-            expectEquals(model->deviceScreen().line2, juce::String("G1 VA"), "then the slot again");
+            expectEquals(model->deviceScreen().line2, juce::String("VA"), "then the slot again");
             model->stepControllerPage(1, false);
             expectEquals(model->deviceScreen().line1, "A" + dot + "VA 2/2");
             model->browseKnob(1); // the Amp card: 0.11.0 (WP34, D522) Amp EG, its page count after the name

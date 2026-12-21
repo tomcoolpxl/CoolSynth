@@ -208,6 +208,7 @@ namespace coolsynth::parameters::v3
 
     using MasterEffectPointers = std::array<SlotParameterPointers, masterEffectSlots>;
     [[nodiscard]] MasterEffectPointers bindMasterEffectPointers(juce::AudioProcessorValueTreeState& state);
+    [[nodiscard]] MasterEffectPointers bindMasterEffectPointers(const RawValues& state); // 0.30.0: a host's modulated copies
     void readMasterEffects(const MasterEffectPointers& pointers,
                            std::array<coolsynth::synth::v3::InsertSettings, masterEffectSlots>& slots) noexcept;
 
@@ -281,6 +282,7 @@ namespace coolsynth::parameters::v3
     };
     /** The sound's chord memory's pointers (D380; the only chord since 0.29.0). */
     [[nodiscard]] ChordPointers bindChordPointers(juce::AudioProcessorValueTreeState& state);
+    [[nodiscard]] ChordPointers bindChordPointers(const RawValues& state);
     void readChord(const ChordPointers& pointers, coolsynth::synth::v3::ChordSettings& chord) noexcept;
 
     struct MixPointers
@@ -332,6 +334,7 @@ namespace coolsynth::parameters::v3
     };
 
     [[nodiscard]] PartParameterPointers bindPartPointers(juce::AudioProcessorValueTreeState& state, Part part);
+    [[nodiscard]] PartParameterPointers bindPartPointers(const RawValues& state, Part part);
 
     /** Fills everything except settings.arp, which lives outside the part, and the macros, which are the sound's; the
         chord is the part's own (the processor gives a part whose Own arp is off the sound's). */

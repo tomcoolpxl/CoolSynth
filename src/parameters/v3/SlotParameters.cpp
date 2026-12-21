@@ -82,14 +82,20 @@ namespace coolsynth::parameters::v3
         {
             return s.length() >= 2 && juce::String("gpif").containsChar(s[0]) && s.substring(1).containsOnly("0123456789");
         };
-        // a master effect, "f1.p3": "F1"
+        // the panel's words for a slot's place, by its number, never its type (0.30.0): "g2" is "Source 2"
+        const auto words = [](const juce::String& s)
+        {
+            const auto kind = s[0] == 'g' ? "Source " : s[0] == 'p' ? "Filter " : s[0] == 'i' ? "Effect " : "Master Effect ";
+            return juce::String(kind) + s.substring(1);
+        };
+        // a master effect, "f1.p3": "Master Effect 1"
         if (first.length() >= 2 && first[0] == 'f' && isSlot(first) && parameterId.containsChar('.'))
-            return first.toUpperCase();
+            return words(first);
         if (first != "pA" && first != "pB")
             return {};
         const juce::String layer = first == "pA" ? "A" : "B";
         const auto second = parameterId.fromFirstOccurrenceOf(".", false, false).upToFirstOccurrenceOf(".", false, false);
-        return isSlot(second) && second[0] != 'f' ? layer + " " + second.toUpperCase() : layer;
+        return isSlot(second) && second[0] != 'f' ? layer + " " + words(second) : layer;
     }
 
     juce::String hostNameOf(const juce::String& parameterId, const juce::String& setting, int maximumStringLength)
@@ -97,9 +103,12 @@ namespace coolsynth::parameters::v3
         const auto place = hostPlaceOf(parameterId);
         if (place.isEmpty() || setting.startsWith(place + " "))
             return setting.substring(0, maximumStringLength);
-        if (maximumStringLength < 12)
-            return setting.substring(0, maximumStringLength);
-        return (place + " " + setting).substring(0, maximumStringLength);
+        // the whole name where it fits; where a host's line is shorter, the setting alone rather than a name cut in a
+        // word ("A Filter 2 C"): the host shows the place beside it, by its group (0.30.0)
+        const auto whole = place + " " + setting;
+        if (whole.length() <= maximumStringLength)
+            return whole;
+        return setting.substring(0, maximumStringLength);
     }
 
     juce::String settingNameOf(const juce::AudioProcessorParameter& parameter)
@@ -266,6 +275,15 @@ namespace coolsynth::parameters::v3
         return index < currentDescriptor().usedParams;
     }
 
+    bool GenericSlotParameter::takesHostOffset() const noexcept
+    {
+        const auto& descriptor = currentDescriptor();
+        if (index >= descriptor.usedParams)
+            return false;
+        const auto& p = descriptor.params[static_cast<std::size_t>(index)];
+        return p.modulatable && p.unit != coolsynth::synth::v3::Unit::choice && p.options == nullptr;
+    }
+
     bool GenericSlotParameter::tryNormalisedForText(const juce::String& text, float& normalised) const
     {
         if (! isUsedByCurrentType())
@@ -307,24 +325,30 @@ namespace coolsynth::parameters::v3
     juce::String GenericSlotParameter::settingName() const
     {
         if (! isUsedByCurrentType())
-            return juce::AudioParameterFloat::getName(1024); // "P7"
+            return "Unused " + juce::String(index + 1); // "Unused 7", no bare slot code (0.30.0)
         return juce::String(currentDescriptor().params[static_cast<std::size_t>(index)].name);
     }
 
     juce::String GenericSlotParameter::getName(int maximumStringLength) const
     {
-        // K16: "A P2 Cutoff"; an unused one "A P3 (unused 7)", its short name "P7" as before
-        if (! isUsedByCurrentType() && maximumStringLength >= 12)
-            return (hostPlaceOf(paramID) + " (unused " + juce::String(index + 1) + ")").substring(0, maximumStringLength);
+        // K16: "A Filter 2 Cutoff"; an unused one "A Filter 3 (unused 7)", its short name "Unused 7"
+        if (! isUsedByCurrentType())
+            if (const auto whole = hostPlaceOf(paramID) + " (unused " + juce::String(index + 1) + ")"; whole.length() <= maximumStringLength)
+                return whole;
+        // the Ladder's "G3 To Cutoff" in the panel's word (MainKnobs): "A Filter 1 Source 3 To Cutoff"; the type keeps its own
+        auto setting = settingName();
+        if (setting == "G3 To Cutoff")
+            setting = "Source 3 To Cutoff";
         // a type's setting named as one of the slot's own (Noise's "Type", FM2's "Fine") takes the type's name too, so no
-        // two names in a place are alike: "A G1 Noise Type" beside "A G1 Type"
+        // two names in a place are alike: "A Source 1 Noise Type" beside "A Source 1 Type"
         static const juce::StringArray generatorsOwn { "Type", "Level", "Pan", "Octave", "Semitone", "Fine", "Key Track", "Combine",
                                                        "Combine Amount", "On", "Normalize", "Tune", "Files" };
         static const juce::StringArray othersOwn { "Type", "On" };
         const bool generator = paramID.fromFirstOccurrenceOf(".", false, false).startsWithChar('g');
-        if (const auto setting = settingName(); (generator ? generatorsOwn : othersOwn).contains(setting) && maximumStringLength >= 12)
-            return (hostPlaceOf(paramID) + " " + currentDescriptor().name + " " + setting).substring(0, maximumStringLength);
-        return hostNameOf(paramID, settingName(), maximumStringLength);
+        if ((generator ? generatorsOwn : othersOwn).contains(setting))
+            if (const auto whole = hostPlaceOf(paramID) + " " + currentDescriptor().name + " " + setting; whole.length() <= maximumStringLength)
+                return whole;
+        return hostNameOf(paramID, setting, maximumStringLength);
     }
 
     juce::String GenericSlotParameter::getText(float normalisedValue, int maximumStringLength) const
@@ -415,10 +439,8 @@ namespace coolsynth::parameters::v3
 
     std::unique_ptr<juce::AudioParameterBool> makeSlotSwitch(const SlotPath& path)
     {
-        // "A G1 On", "F3 On": as "A Glide", a host's short label still tells them apart (D391).
-        const char* kind = path.kind == SlotKind::generator ? "G" : path.kind == SlotKind::processor ? "P" : path.kind == SlotKind::insert ? "I" : "F";
-        const juce::String layer = path.kind == SlotKind::master ? juce::String() : juce::String(path.part == Part::a ? "A " : "B ");
-        return std::make_unique<juce::AudioParameterBool>(makeId(onParameterId(path)), layer + kind + juce::String(path.index) + " On", true);
+        // "A Source 1 On", "Master Effect 3 On": the name carries its own place (D391), in the panel's words (0.30.0)
+        return std::make_unique<juce::AudioParameterBool>(makeId(onParameterId(path)), hostPlaceOf(onParameterId(path)) + " On", true);
     }
 
     juce::String normalizeParameterId(const SlotPath& path)
@@ -428,9 +450,8 @@ namespace coolsynth::parameters::v3
 
     std::unique_ptr<juce::AudioParameterBool> makeSlotNormalize(const SlotPath& path)
     {
-        // "A G1 Normalize", as "A G1 On" (D391); on by default (D235: a player's file levelled)
-        return std::make_unique<juce::AudioParameterBool>(makeId(normalizeParameterId(path)),
-                                                          juce::String(path.part == Part::a ? "A G" : "B G") + juce::String(path.index) + " Normalize", true);
+        // "A Source 1 Normalize", as "A Source 1 On" (D391); on by default (D235: a player's file levelled)
+        return std::make_unique<juce::AudioParameterBool>(makeId(normalizeParameterId(path)), hostPlaceOf(normalizeParameterId(path)) + " Normalize", true);
     }
 
     juce::String tuneParameterId(const SlotPath& path)
@@ -440,9 +461,8 @@ namespace coolsynth::parameters::v3
 
     std::unique_ptr<juce::AudioParameterChoice> makeSlotTune(const SlotPath& path)
     {
-        // "A G1 Tune", as "A G1 Normalize"; Off by default: a sound saved before plays from the file's own root
-        return std::make_unique<juce::AudioParameterChoice>(makeId(tuneParameterId(path)),
-                                                            juce::String(path.part == Part::a ? "A G" : "B G") + juce::String(path.index) + " Tune",
+        // "A Source 1 Tune", as "A Source 1 Normalize"; Off by default: a sound saved before plays from the file's own root
+        return std::make_unique<juce::AudioParameterChoice>(makeId(tuneParameterId(path)), hostPlaceOf(tuneParameterId(path)) + " Tune",
                                                             juce::StringArray { "Off", "Auto" }, 0);
     }
 
@@ -453,9 +473,8 @@ namespace coolsynth::parameters::v3
 
     std::unique_ptr<juce::AudioParameterChoice> makeSlotFiles(const SlotPath& path)
     {
-        // "A G1 Files"; Kit by default: a folder saved before plays one file a key, as it did
-        return std::make_unique<juce::AudioParameterChoice>(makeId(filesParameterId(path)),
-                                                            juce::String(path.part == Part::a ? "A G" : "B G") + juce::String(path.index) + " Files",
+        // "A Source 1 Files"; Kit by default: a folder saved before plays one file a key, as it did
+        return std::make_unique<juce::AudioParameterChoice>(makeId(filesParameterId(path)), hostPlaceOf(filesParameterId(path)) + " Files",
                                                             juce::StringArray::fromTokens(coolsynth::synth::v3::folderMode::names, "|", ""), 0);
     }
 
@@ -466,7 +485,7 @@ namespace coolsynth::parameters::v3
 
     std::unique_ptr<juce::AudioParameterFloat> makeSlotEnd(const SlotPath& path)
     {
-        // "A G1 End" in a host (its place from the ID, K16), "End" on the card; 100 % by default, as Start's text
+        // "A Source 1 End" in a host (its place from the ID, K16), "End" on the card; 100 % by default, as Start's text
         return std::make_unique<Placed<coolsynth::parameters::FloatParameter>>(
             makeId(endParameterId(path)), "End", juce::NormalisableRange<float>(0.0f, 1.0f), 1.0f,
             juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
@@ -482,6 +501,11 @@ namespace coolsynth::parameters::v3
     }
 
     SlotParameterPointers bindSlotPointers(juce::AudioProcessorValueTreeState& state, const SlotPath& path)
+    {
+        return bindSlotPointers(TreeValues(state), path);
+    }
+
+    SlotParameterPointers bindSlotPointers(const RawValues& state, const SlotPath& path)
     {
         SlotParameterPointers pointers;
         pointers.type = state.getRawParameterValue(typeParameterId(path));

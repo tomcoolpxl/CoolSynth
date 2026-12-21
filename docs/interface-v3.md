@@ -309,7 +309,7 @@ The section labelled `Mods`, 158 high under Filters (56 with its card hidden), h
 - `+ Add modulator` opens a menu of the sources not shown, in four groups: Envelopes, LFOs, Sequencers and random, and Performance. A pick shows its tile and chooses it.
 - A click on a tile chooses it, filled in its colour with an edge; a drag modulates (see Drag to modulate).
 
-Layer LFO 1 and Layer LFO 2 are the layer's own two LFOs, one for the whole layer (the DAW lists them as Global LFO 1 and 2). Voice LFO 1 and Voice LFO 2 run in each voice (the DAW lists them as LFO 1 and 2). Layer env is the layer's own envelope in the same way; the DAW lists it as Global Env.
+Layer LFO 1 and Layer LFO 2 are the layer's own two LFOs, one for the whole layer. Voice LFO 1 and Voice LFO 2 run in each voice. Layer env is the layer's own envelope in the same way. The DAW lists them by the same names.
 
 Under the tiles, one settings card for the chosen tile, 96 high and as wide as what it holds: its name in its colour, its picture 104 by 44 with `Matrix` under it, the amount bar, then its knobs.
 - The amount bar shows one of the source's Matrix connections or effect routes in the layer, its target's name and amount under it. It is the same amount as that row's slider in the Matrix: drag it, Shift for finer, double-click to reset, Ctrl-click to type, one undo step each.
@@ -453,7 +453,7 @@ Prefs › Save sound… opens the Save sound box over the panel.
 ## The hint line and the keys
 
 Under the panel, the hint line says what the control under the pointer is, its value and how to work it, as `A · Ladder · Cutoff: 12.0 kHz · drag · Shift: fine · double-click: reset`.
-- A part is named as its card names it, numbered only where its group holds two of that type, as `A · VA 2` or `Master · Reverb 2`. A Grain effect beside a Grain source is `Grain FX`. The DAW's names and the MiniLab's screen keep the slot codes.
+- A part is named as its card names it, numbered only where its group holds two of that type, as `A · VA 2` or `Master · Reverb 2`. A Grain effect beside a Grain source is `Grain FX`. The DAW's names name a slot by its place, as `A Filter 2 Cutoff`, and the MiniLab's screen as the card does.
 - With nothing under the pointer: `Point at a control to see what it does.` On the app's first start, until the first note, it says where to play.
 - A macro's hint names what it moves, largest first, as `Bell: 0 % · moves A · VA Level 35 %, A · FM2 Ratio 18 %`; with the Editor shown, pointing at a macro outlines those knobs.
 - In the app, the computer keys' switch, their octave, velocity and Hold at the line's right.
@@ -600,8 +600,11 @@ CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the win
 The DAW's own mapping comes first (`docs/design/CONTROLLERS.md`): MIDI Map in Live, Link to controller in FL Studio, Quick Controls in Cubase, learn in Bitwig or REAPER.
 - The DAW's preset field names the factory sound loaded, or `My sounds: <name>` for a saved sound; that last entry of the list loads nothing when picked there. Choosing a sound there is one undo step, as every load.
 - The first parameters are the eight knobs, each named after what it moves, as `1 Warmth` or `1 Cutoff`, then layer A's Glide, Brightness, Space and the master volume.
-- Every other setting is listed with its place first, as `A P2 Cutoff`, `A Env 1 Attack` or `F1 Size`, an unused one as `A P3 (unused 7)`; where the DAW has under 12 characters of room, the setting alone. The names follow a slot's type. The parameters' IDs and order are those of 0.9.5, so automation keeps its setting.
-- The CLAP gives the DAW pages of 8: Macros first, then every filled card of both layers with the Amp EG, EG and Voices pages, then the master effects. A card's pages are named after its place, as `A · P2 Ladder`, and numbered, as `Ladder 1`, `Ladder 2`; the open card is suggested to the DAW.
+- Every other setting is listed with its place first, in the panel's words: `A Filter 2 Cutoff`, `A Amp EG Attack`, `A Voice LFO 1 Rate`, `A Layer env Times`, `Master Effect 1 Size`; an unused one as `A Filter 3 (unused 7)`. Where the DAW has less room than the whole name, the setting alone.
+- A slot is named by its place, Source, Filter or Effect and its number, so its settings keep their place when its type changes; the setting's own name follows the type. The parameters' IDs and order are those of 0.9.5, so automation keeps its setting.
+- The CLAP gives the DAW pages of 8: Macros first, then every filled card of both layers with the Amp EG, EG and Voices pages, then the master effects. A card's pages are named after the card, as `A · Ladder`, and numbered, as `Ladder 1`, `Ladder 2`; the open card is suggested to the DAW.
+- In a CLAP host, the host's modulators can move every continuous setting without moving the setting itself: the knob and its automation stay, and the sound comes back when the modulation stops. Switches, choices and whole-number settings cannot be modulated.
+- A voice's own settings can be modulated per note, as with Bitwig's polyphonic modulators: each source's values, Level, Pan, Fine, mix amount and End, each filter's and shaper's values, the envelopes' Times, the Voice LFOs' Rate and Accent. Every other setting is modulated for the whole sound.
 - Random parts (LFOs, arpeggios, chance) start again with the transport, so an exported bounce sounds as you heard it. A bounce waits up to a minute for an instrument still loading.
 - A project from a CoolSynth version that cannot read it is not loaded and kept untouched: saving the project writes it back as it came, until you load or edit a sound.
 

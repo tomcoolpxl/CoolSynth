@@ -251,8 +251,8 @@ private:
                                                             "pB.follow.input pB.follow.attack pB.follow.release pB.follow.gain"));
         if (auto* before = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[all.size() - after - 9]))
             expectEquals(before->paramID, juce::String("pB.g3.files"), "after 0.26.0's last");
-        expectEquals(qf::hostName(*synth, "pA.follow.input"), juce::String("A Follower Input"));
-        expectEquals(qf::hostName(*synth, "pB.follow.release"), juce::String("B Follower Release"));
+        expectEquals(qf::hostName(*synth, "pA.follow.input"), juce::String("A Env Follower Input"));
+        expectEquals(qf::hostName(*synth, "pB.follow.release"), juce::String("B Env Follower Release"));
         expectEquals(qf::parameterOf(*synth, "pA.follow.input")->getCurrentValueAsText(), juce::String("This layer"));
         expectWithinAbsoluteError(qf::plainOf(*synth, "pA.follow.attack"), 10.0f, 0.01f, "Attack 10 ms");
         expectWithinAbsoluteError(qf::plainOf(*synth, "pA.follow.release"), 200.0f, 0.1f, "Release 200 ms");

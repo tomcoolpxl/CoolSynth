@@ -7,12 +7,18 @@ owner was away are there too, each with every option.
 
 From `docs/design/ux-review-2026-12-21.md` (the expert player's seat); nothing is built until the owner names it for a release.
 - Critical: Layer Mode, the split note, Key and Vel ranges and Velocity Split have no control on the panel, only host lanes.
-- Moderate: no CLAP parameter is declared modulatable, so Bitwig's modulators cannot modulate per voice or as an offset.
-- Moderate: host names differ from the panel's (LFO 1 for Voice LFO 1, Global LFO, Global Env, slot codes P2 and G1).
 - Moderate: the Euclid loops' steps and a learned chord's notes are shown nowhere (the screens left with D636).
 - Moderate: Sample Start, End and loop are knobs over a 52 by 44 picture; no wide waveform with markers.
 - Moderate: on small screens the fitted panel shrinks 10 px text; nothing scrolls.
 - Moderate: learned MIDI controls have no list; only a count and Remove all.
+
+Found while 0.30.0 was made (D638), not built:
+- The Matrix's choice texts still use codes: a route's destination reads `G1 Param 3`, `F2 Param 3`, and a source `LFO 1` (host lanes of the routes' Target choices).
+- A host's short name (under the whole name's length, VST3's 8 characters) is now the setting alone: a switch reads `On`, where 0.29.0 read `A G1 On` (D391's short labels).
+- A pinned knob's host name follows its setting's rename; Bitwig and Live at load are said not to follow renames, so its lane may keep the old name until the project is reopened.
+- The panel model's internal slot labels (`Gen 1`, `Shaper 1`, `Insert 1`, `Master 1`) and the type list's title `TYPE G1` still carry the old words; nothing on screen was found to show them.
+- The MCP server's get_sound reply still names slots by their codes in its JSON keys (kept: tools read them).
+- The engine map picture (`tools/site/build_engine_map.py`) does not show the host's modulation yet.
 
 ## The owner's selection (D596, D597), the open list's head
 

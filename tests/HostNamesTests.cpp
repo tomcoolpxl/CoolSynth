@@ -75,7 +75,7 @@ namespace
     struct SlotPlace
     {
         juce::String prefix; // "pA.p2", "f1"
-        juce::String place;  // "A P2", "F1"
+        juce::String place;  // "A Filter 2", "Master Effect 1" (0.30.0, the panel's words)
     };
 
     std::vector<SlotPlace> everySlot()
@@ -85,15 +85,41 @@ namespace
         {
             const juce::String p = juce::String("p") + layer + ".";
             for (int i = 1; i <= pv3::partGeneratorSlots; ++i)
-                out.push_back({ p + "g" + juce::String(i), juce::String(layer) + " G" + juce::String(i) });
+                out.push_back({ p + "g" + juce::String(i), juce::String(layer) + " Source " + juce::String(i) });
             for (int i = 1; i <= pv3::partProcessorSlots; ++i)
-                out.push_back({ p + "p" + juce::String(i), juce::String(layer) + " P" + juce::String(i) });
+                out.push_back({ p + "p" + juce::String(i), juce::String(layer) + " Filter " + juce::String(i) });
             for (int i = 1; i <= pv3::partInsertSlots; ++i)
-                out.push_back({ p + "i" + juce::String(i), juce::String(layer) + " I" + juce::String(i) });
+                out.push_back({ p + "i" + juce::String(i), juce::String(layer) + " Effect " + juce::String(i) });
         }
         for (int i = 1; i <= pv3::masterEffectSlots; ++i)
-            out.push_back({ "f" + juce::String(i), "F" + juce::String(i) });
+            out.push_back({ "f" + juce::String(i), "Master Effect " + juce::String(i) });
         return out;
+    }
+
+    /** True when the name holds a slot code as a word of its own: "G1" to "G3", "P1" to "P3", "I1" to "I6", "F1" to "F6". */
+    bool holdsSlotCode(const juce::String& name)
+    {
+        for (const auto& word : juce::StringArray::fromTokens(name, " ", ""))
+            if (word.length() == 2 && juce::CharacterFunctions::isDigit(word[1]))
+            {
+                const int n = word.getTrailingIntValue();
+                if (((word[0] == 'G' || word[0] == 'P') && n >= 1 && n <= 3) || ((word[0] == 'I' || word[0] == 'F') && n >= 1 && n <= 6))
+                    return true;
+            }
+        return false;
+    }
+
+    /** True when the name holds one of the module words the panel left behind: "Global LFO", "GEnv", "Env 1 ", "Env 2 ",
+        or " LFO 1" / " LFO 2" not after "Voice" or "Layer". */
+    bool holdsOldModuleWord(const juce::String& name)
+    {
+        if (name.contains("Global LFO") || name.contains("GEnv") || (name + " ").contains("Env 1 ") || (name + " ").contains("Env 2 "))
+            return true;
+        for (const auto* lfo : { " LFO 1", " LFO 2" })
+            for (int at = name.indexOf(lfo); at >= 0; at = name.indexOf(at + 1, lfo))
+                if (! name.substring(0, at).endsWith("Voice") && ! name.substring(0, at).endsWith("Layer"))
+                    return true;
+        return false;
     }
 
     void setType(SynthAudioProcessor& synth, const juce::String& prefix, int type)
@@ -158,38 +184,71 @@ public:
         auto synth = std::make_unique<SynthAudioProcessor>();
         auto& state = synth->getValueTreeState();
 
-        beginTest("Option A's names: \"A P2 Cutoff\", \"F1 Size\", \"A Env 1 Attack\", \"A P3 (unused 7)\"");
+        beginTest("Option A's names in the panel's words (0.30.0): \"A Filter 2 Cutoff\", \"Master Effect 1 Size\", \"A Amp EG Attack\", \"A Filter 3 (unused 7)\"");
         setType(*synth, "pA.p2", typeNamed(*synth, "pA.p2", "Ladder"));
-        expectEquals(hostName(*synth, "pA.p2.p1"), juce::String("A P2 Cutoff"));
-        expectEquals(hostName(*synth, "pA.p2.type"), juce::String("A P2 Type"));
+        expectEquals(hostName(*synth, "pA.p2.p1"), juce::String("A Filter 2 Cutoff"));
+        expectEquals(hostName(*synth, "pA.p2.type"), juce::String("A Filter 2 Type"));
         setType(*synth, "f1", typeNamed(*synth, "f1", "Reverb"));
-        expectEquals(hostName(*synth, "f1.p1").fromFirstOccurrenceOf(" ", false, false), hostName(*synth, "f1.p1", 11), "F1's setting after its place");
-        expect(hostName(*synth, "f1.p1").startsWith("F1 "), hostName(*synth, "f1.p1"));
+        expectEquals(hostName(*synth, "f1.p1").fromFirstOccurrenceOf("Master Effect 1 ", false, false), hostName(*synth, "f1.p1", 11),
+                     "Master Effect 1's setting after its place");
+        expect(hostName(*synth, "f1.p1").startsWith("Master Effect 1 "), hostName(*synth, "f1.p1"));
         bool size = false;
         for (int k = 1; k <= pv3::genericParameterCount; ++k)
-            size = size || hostName(*synth, "f1.p" + juce::String(k)) == "F1 Size";
-        expect(size, "a Reverb in F1 lists \"F1 Size\"");
-        expectEquals(hostName(*synth, "pA.env1.attack"), juce::String("A Env 1 Attack"));
-        expectEquals(hostName(*synth, "pB.env1.attack"), juce::String("B Env 1 Attack"));
-        expectEquals(hostName(*synth, "pA.lfo1.rate"), juce::String("A LFO 1 Rate"));
+            size = size || hostName(*synth, "f1.p" + juce::String(k)) == "Master Effect 1 Size";
+        expect(size, "a Reverb in master effect 1 lists \"Master Effect 1 Size\"");
+        expectEquals(hostName(*synth, "pA.env1.attack"), juce::String("A Amp EG Attack"));
+        expectEquals(hostName(*synth, "pB.env1.attack"), juce::String("B Amp EG Attack"));
+        expectEquals(hostName(*synth, "pA.env2.attack"), juce::String("A EG Attack"));
+        expectEquals(hostName(*synth, "pA.env3.attack"), juce::String("A Env 3 Attack"), "Env 3 keeps its name");
+        expectEquals(hostName(*synth, "pA.env1.attackCurve"), juce::String("A Amp EG Attack Curve"));
+        expectEquals(hostName(*synth, "pA.lfo1.rate"), juce::String("A Voice LFO 1 Rate"));
+        expectEquals(hostName(*synth, "pA.lfo2.fade"), juce::String("A Voice LFO 2 Fade"));
+        expectEquals(hostName(*synth, "pA.glfo1.rate"), juce::String("A Layer LFO 1 Rate"));
+        expectEquals(hostName(*synth, "pA.genv.attack"), juce::String("A Layer env Attack"));
+        expectEquals(hostName(*synth, "pA.step.division"), juce::String("A Step Seq Division"));
+        expectEquals(hostName(*synth, "pA.step.s5"), juce::String("A Step 5"), "a step keeps its name");
         expectEquals(hostName(*synth, "pA.mod1.src"), juce::String("A Mod 1 Source"));
-        expectEquals(hostName(*synth, "pA.env1.times"), juce::String("A Env 1 Times"));
-        expectEquals(hostName(*synth, "pA.genv.times"), juce::String("A GEnv Times"));
+        expectEquals(hostName(*synth, "pA.mod1.dst"), juce::String("A Mod 1 Target"));
+        expectEquals(hostName(*synth, "pA.mod1.via"), juce::String("A Mod 1 Scaled by"));
+        expectEquals(hostName(*synth, "pB.fx1.dst"), juce::String("B FX Route 1 Target"));
+        expectEquals(hostName(*synth, "pB.fx1.via"), juce::String("B FX Route 1 Scaled by"));
+        expectEquals(hostName(*synth, "pA.env1.times"), juce::String("A Amp EG Times"));
+        expectEquals(hostName(*synth, "pA.env2.times"), juce::String("A EG Times"));
+        expectEquals(hostName(*synth, "pA.genv.times"), juce::String("A Layer env Times"));
+        expectEquals(hostName(*synth, "pA.voice.env2ToP1"), juce::String("A EG Int"));
+        expectEquals(hostName(*synth, "pA.voice.velToP1"), juce::String("A Velocity to Cutoff"));
+        expectEquals(hostName(*synth, "pA.voice.wheelToLfo1"), juce::String("A Voice LFO 1 Wheel"));
+        expectEquals(hostName(*synth, "pA.mix.level"), juce::String("A Amp Level"));
+        expectEquals(hostName(*synth, "pA.mix.pan"), juce::String("A Amp Pan"));
+        expectEquals(hostName(*synth, "pA.mix.transpose"), juce::String("A Amp Pitch"));
+        expectEquals(hostName(*synth, "pA.mix.fine"), juce::String("A Layer Fine"), "no panel control: as it was");
+        expectEquals(hostName(*synth, "volumeFx"), juce::String("FX Send"));
+        expectEquals(hostName(*synth, "volumeMaster"), juce::String("Volume"));
+        expectEquals(hostName(*synth, "arpInternalTempoBpm"), juce::String("Tempo"));
         setType(*synth, "pA.p3", 0); // Off: no setting of its own
-        expectEquals(hostName(*synth, "pA.p3.p7"), juce::String("A P3 (unused 7)"));
-        expectEquals(hostName(*synth, "pA.g1.amount"), juce::String("A G1 Combine Amount"));
+        expectEquals(hostName(*synth, "pA.p3.p7"), juce::String("A Filter 3 (unused 7)"));
+        expectEquals(hostName(*synth, "pA.p3.p7", 8), juce::String("Unused 7"), "its short name: no slot code");
+        expectEquals(hostName(*synth, "pA.g1.amount"), juce::String("A Source 1 Combine Amount"));
         setType(*synth, "pA.g2", typeNamed(*synth, "pA.g2", "Noise"));
         juce::StringArray noise;
         for (int k = 1; k <= pv3::genericParameterCount; ++k)
             noise.add(hostName(*synth, "pA.g2.p" + juce::String(k)));
-        expect(noise.contains("A G2 Noise Type"), "Noise's own Type beside the slot's: " + noise.joinIntoString(", "));
-        expectEquals(hostName(*synth, "pA.g2.type"), juce::String("A G2 Type"));
-        expectEquals(hostName(*synth, "pA.g1.level"), juce::String("A G1 Level"));
-        expectEquals(hostName(*synth, "pA.g1.on"), juce::String("A G1 On"), "D391's name as it was");
+        expect(noise.contains("A Source 2 Noise Type"), "Noise's own Type beside the slot's: " + noise.joinIntoString(", "));
+        expectEquals(hostName(*synth, "pA.g2.type"), juce::String("A Source 2 Type"));
+        expectEquals(hostName(*synth, "pA.g1.level"), juce::String("A Source 1 Level"));
+        expectEquals(hostName(*synth, "pA.g1.on"), juce::String("A Source 1 On"), "D391's name, its place in the panel's words");
+        expectEquals(hostName(*synth, "f3.on"), juce::String("Master Effect 3 On"));
         expectEquals(hostName(*synth, "pA.voice.glide"), juce::String("A Glide"), "as it was");
-        // 0.19.0 (D582): the EG card's Target and the Wheel on Layer LFO 1, the DAW keeping "Global LFO"
-        expectEquals(hostName(*synth, "pA.voice.env2Target"), juce::String("A Env 2 Target"));
-        expectEquals(hostName(*synth, "pB.voice.wheelToGlfo1"), juce::String("B Wheel to Global LFO 1"));
+        {
+            // the Ladder's "G3 To Cutoff" in the panel's word; the engine's name stays
+            bool fm = false;
+            for (int k = 1; k <= pv3::genericParameterCount; ++k)
+                fm = fm || hostName(*synth, "pA.p2.p" + juce::String(k)) == "A Filter 2 Source 3 To Cutoff";
+            expect(fm, "a Ladder in filter 2 lists \"A Filter 2 Source 3 To Cutoff\"");
+        }
+        // 0.19.0 (D582): the EG card's Target and the Wheel on Layer LFO 1, in the panel's words since 0.30.0
+        expectEquals(hostName(*synth, "pA.voice.env2Target"), juce::String("A EG Target"));
+        expectEquals(hostName(*synth, "pB.voice.wheelToGlfo1"), juce::String("B Layer LFO 1 Wheel"));
         // 0.20.0 (D588): each layer's Accent, its threshold and Slide
         expectEquals(hostName(*synth, "pA.voice.accent"), juce::String("A Accent"));
         expectEquals(hostName(*synth, "pA.voice.accentThreshold"), juce::String("A Accent Threshold"));
@@ -202,11 +261,11 @@ public:
             const auto& all = synth->getParameters();
             auto* last = dynamic_cast<juce::AudioProcessorParameterWithID*>(all.getLast());
             expect(last != nullptr && last->paramID == "pB.g3.end", "0.28.0's B G3 End last in the host's list, after B Follower Gain");
-            expectEquals(hostName(*synth, "pB.g3.files"), juce::String("B G3 Files"));
-            expectEquals(hostName(*synth, "pA.follow.input"), juce::String("A Follower Input"));
-            expectEquals(hostName(*synth, "pB.follow.gain"), juce::String("B Follower Gain"));
-            expectEquals(hostName(*synth, "pA.g1.end"), juce::String("A G1 End"));
-            expectEquals(hostName(*synth, "pB.g3.end"), juce::String("B G3 End"));
+            expectEquals(hostName(*synth, "pB.g3.files"), juce::String("B Source 3 Files"));
+            expectEquals(hostName(*synth, "pA.follow.input"), juce::String("A Env Follower Input"));
+            expectEquals(hostName(*synth, "pB.follow.gain"), juce::String("B Env Follower Gain"));
+            expectEquals(hostName(*synth, "pA.g1.end"), juce::String("A Source 1 End"));
+            expectEquals(hostName(*synth, "pB.g3.end"), juce::String("B Source 3 End"));
         }
         if (auto* target = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.voice.env2Target")))
             expectEquals(target->choices.joinIntoString("|"), juce::String("Cutoff|Pitch|Pitch 2|Cutoff + Pitch 2"));
@@ -219,17 +278,18 @@ public:
         expect(state.getParameter("pA.chord.type") == nullptr, "no layer's chord");
         const std::pair<const char*, const char*> arpNames[] { { "arpEnabled", "Arp" }, { "arpRateDivision", "Arp Div" },
                                                                { "arpLatch", "Arp Hold" }, { "arpOctaveRange", "Arp Oct" }, { "arpRhythm", "Arp Euclid" },
-                                                               { "arpOffset", "Arp Offset" }, { "arpEuclideanSteps", "Arp Trigger Length" },
-                                                               { "arpEuclideanPulses", "Arp Triggers" }, { "arpNoteSteps", "Arp Note Length" },
-                                                               { "arpNotePulses", "Arp Note Triggers" }, { "pA.arpLayer", "A Arp" }, { "pB.arpLayer", "B Arp" } };
+                                                               { "arpOffset", "Arp Offset" }, { "arpEuclideanSteps", "Arp Trigger Loop Length" },
+                                                               { "arpEuclideanPulses", "Arp Trigger Loop Triggers" }, { "arpNoteSteps", "Arp Note Loop Length" },
+                                                               { "arpNotePulses", "Arp Note Loop Triggers" }, { "pA.arpLayer", "A Arp" }, { "pB.arpLayer", "B Arp" } };
         for (const auto& [id, name] : arpNames)
             expectEquals(hostName(*synth, id), juce::String(name), id);
 
-        beginTest("Under 12 characters of room the setting alone, cut to the room: \"Cutoff\", not \"A P2 Cut\"");
+        beginTest("Under 12 characters of room the setting alone, cut to the room: \"Cutoff\", not \"A Filter\"");
         expectEquals(hostName(*synth, "pA.p2.p1", 8), juce::String("Cutoff"), "VST3's short title, getName(8)");
         expectEquals(hostName(*synth, "pA.p2.p1", 11), juce::String("Cutoff"));
-        expectEquals(hostName(*synth, "pA.p2.p1", 12), juce::String("A P2 Cutoff"));
-        expectEquals(hostName(*synth, "pA.env1.attack", 8), juce::String("Env 1 At"));
+        expectEquals(hostName(*synth, "pA.p2.p1", 12), juce::String("Cutoff"), "never a name cut short (0.30.0)");
+        expectEquals(hostName(*synth, "pA.p2.p1", 17), juce::String("A Filter 2 Cutoff"), "the whole name where it fits");
+        expectEquals(hostName(*synth, "pA.env1.attack", 8), juce::String("Amp EG A"));
 
         beginTest("Every slot's every type: each used setting \"<place> <setting>\", each unused \"<place> (unused n)\"; no two names alike");
         int wrong = 0, alike = 0, longest = 0;
@@ -254,7 +314,9 @@ public:
                     auto* g = dynamic_cast<pv3::GenericSlotParameter*>(state.getParameter(slot.prefix + ".p" + juce::String(k)));
                     if (g == nullptr)
                         continue;
-                    const auto setting = g->nameForType(t);
+                    // the Ladder's "G3 To Cutoff" in the panel's word (0.30.0)
+                    const auto engineSetting = g->nameForType(t);
+                    const auto setting = engineSetting == "G3 To Cutoff" ? juce::String("Source 3 To Cutoff") : engineSetting;
                     // a type's setting named as a slot's own (Noise's Type, FM2's Fine) takes the type's name too
                     const bool slotsOwn = own.contains(setting);
                     const auto wanted = setting.isEmpty() ? slot.place + " (unused " + juce::String(k) + ")"
@@ -303,6 +365,39 @@ public:
 
 static HostNamesTests hostNamesTests;
 
+class HostNamesPanelWordsTests final : public juce::UnitTest
+{
+public:
+    HostNamesPanelWordsTests() : juce::UnitTest("Host names (0.30.0): the panel's words, no slot code, no old module word", "Plugin") {}
+
+    void runTest() override
+    {
+        beginTest("Every parameter's host name: no bare G1-G3, P1-P3, I1-I6, F1-F6; no \"Global LFO\", \"GEnv\", \"Env 1\", \"Env 2\", bare \"LFO 1\"");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        int coded = 0, old = 0;
+        for (auto* p : synth->getParameters())
+        {
+            const auto listed = p->getName(1024);
+            if (holdsSlotCode(listed) && ++coded <= 10)
+                expect(false, "a slot code in \"" + listed + "\"");
+            if (holdsOldModuleWord(listed) && ++old <= 10)
+                expect(false, "an old module word in \"" + listed + "\"");
+        }
+        expectEquals(coded, 0, "names with a slot code");
+        expectEquals(old, 0, "names with an old module word");
+
+        beginTest("The checks themselves catch what they are for");
+        expect(holdsSlotCode("A P2 Cutoff") && holdsSlotCode("F1 Size") && holdsSlotCode("A I6 Mix"));
+        expect(! holdsSlotCode("A Filter 2 Cutoff") && ! holdsSlotCode("A Step 5") && ! holdsSlotCode("A I7 Mix"));
+        expect(holdsOldModuleWord("A Global LFO 1 Rate") && holdsOldModuleWord("A GEnv Attack") && holdsOldModuleWord("A Env 1 Attack")
+               && holdsOldModuleWord("A LFO 2 Rate") && holdsOldModuleWord("B Wheel to LFO 1"));
+        expect(! holdsOldModuleWord("A Voice LFO 1 Rate") && ! holdsOldModuleWord("A Layer LFO 2 Wheel") && ! holdsOldModuleWord("A Env 3 Attack")
+               && ! holdsOldModuleWord("A Env Follower Gain"));
+    }
+};
+
+static HostNamesPanelWordsTests hostNamesPanelWordsTests;
+
 class HostMenuLinesTests final : public juce::UnitTest
 {
 public:
@@ -343,9 +438,9 @@ public:
         for (const auto& r : menu.subRows())
             rows.add(r.text + (r.enabled ? juce::String() : juce::String(" (dim)")));
         expectEquals(rows.joinIntoString(" | "),
-                     juce::String("In your DAW: A P2 Cutoff (dim) | Automation follows P2, whatever type it holds (dim) | Show automation"),
+                     juce::String("In your DAW: A Filter 2 Cutoff (dim) | Automation follows Filter 2, whatever type it holds (dim) | Show automation"),
                      "as drawn: the name, what the lane follows, then the DAW's rows");
-        expect(panel->describeForMcp().contains("In your DAW: A P2 Cutoff"), "read_screen says it");
+        expect(panel->describeForMcp().contains("In your DAW: A Filter 2 Cutoff"), "read_screen says it");
         menu.close();
         panel->hostMenuForTesting = nullptr;
     }
