@@ -1,0 +1,25 @@
+# CoolSynth: the designer's answers and two changes, 21 December 2026
+
+Seen in the CLAP build, 0.29.0. These answer the three points at the end of the pull request 3 entry in STATUS.md, and add two changes. The page beside this note shows them.
+
+## 1. The switches on the Play cards: lower, as on my board
+
+Answer B. The upright switches (Arp, Hold, Euclid, Chord, and the Arp switch on the Voices card) sit 8 px lower than in 0.29.0, centred in the card's height, as on my board and on the page of 20 December. The sentence "level with the knobs' middle" was not mine; it was a wrong description inside that page.
+
+## 2. Divider lines run down to the foot of the values (new)
+
+In every card, the thin divider lines between groups end too high. Their bottom end moves down to the bottom of the numeric values. This goes for all cards that have such lines: Arp, Chord, Voices and the Mods card.
+
+## 3. Six folded master effects: Fx and Master fx each take half the width
+
+Instead of narrowing folded master effects to 49, the Fx section and the Master fx section each take half of the row's width. Six folded cards then fit in each at the normal folded width of 68, with the picture and "Open ›" at full size.
+
+This is a proposal ("maybe"), not a final decision. The Fx section becomes 258 px narrower than today: one open four-knob effect fits beside folded ones, two open ones no longer fit side by side.
+
+## 4. Names of greyed-out knobs: pale, with the knob
+
+Answer B. When a knob is greyed out, its name and its value go pale together with the knob, as on the page of 20 December (screenshot 4). In 0.29.0 the names and values stay in dark ink.
+
+## 5. Folded cards use the short names (new)
+
+A folded card shows its short name from my list of 20 December (the one the pinned tags use) whenever it has one: Reverb becomes Rev, Chorus Cho, Phaser Phsr, Stutter Stut, Vintage Chorus V Cho. A name without a short form stays as it is, and an opened card always shows its full name.
