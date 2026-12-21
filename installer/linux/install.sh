@@ -36,7 +36,9 @@ install_coolsynth() {
     install -m 755 "$here/CoolSynth.clap" "$clap/CoolSynth.clap"
     install -m 644 "$here/coolsynth.png" "$icons/coolsynth.png"
     sed "s|^Exec=.*|Exec=$bin/coolsynth|" "$here/coolsynth.desktop" > "$apps/coolsynth.desktop"
-    command -v update-desktop-database > /dev/null && update-desktop-database "$apps" 2> /dev/null || true
+    if command -v update-desktop-database > /dev/null; then
+        update-desktop-database "$apps" 2> /dev/null || true
+    fi
 
     echo "CoolSynth installed:"
     echo "  the app       $bin/coolsynth (also in your applications menu)"
