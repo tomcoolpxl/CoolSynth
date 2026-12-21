@@ -20,6 +20,16 @@ Found while 0.30.0 was made (D638), not built:
 - The MCP server's get_sound reply still names slots by their codes in its JSON keys (kept: tools read them).
 - The engine map picture (`tools/site/build_engine_map.py`) does not show the host's modulation yet.
 
+After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-21 (nothing decided; the owner names the list):
+- Dynamic sizing of the cards: the panel is often half empty (most sounds have an empty layer B, the Voices row stands beside a lot of empty room). A design question of its own: research how other synths size and fill, then the designer's drawing.
+- A place for Voices: its row in the Play view has much empty room beside it.
+- Which layer is shown must be visible at a glance; today only the small Layer A / Layer B button says it. The owner: "always searching".
+- The Init sound within easy reach; today it is a sound named Init in the Workshop bank.
+- Copy and paste of a module is hard to find: it exists (the slot's right-click menu, Ctrl+C and Ctrl+V, `src/interface/SlotClipboard.h`), the designer did not find it and asks for it "at the top, in a right click", Paste showing when the copied module is of the same kind.
+- An envelope card shows many knobs where mostly four are used: the rest behind a "more" button (the designer: the unneeded-things button).
+- A Tremolo effect: there is none (an LFO on Level does it today).
+- Ranked down by both: MPE (nobody needs it), microtuning (too much work for now), a drawable modulator (later).
+
 From the designer's pull request 4 (2026-12-21, `docs/design/prototyping/STATUS.md`), not built:
 - The kit: `kit/panel.html` reports 7 problems (the VA cards' `values=` name settings the facts no longer have, three Fold buttons have no part); the facts' long setting names ("Source 1 Semitone", "Amp EG Attack") are drawn under the knobs and overlap, where the app draws the short ones; card names sit right in the kit's look, the app starts them after the button.
 - A fault he reports in 0.29.0: the Amp EG picture's dot does not follow the envelope on a held note (Attack 213 ms, Decay 970 ms, Sustain 29 %); the EG card's picture unchecked.
