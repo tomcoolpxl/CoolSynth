@@ -11,6 +11,22 @@ The setup program (`CoolSynth-Setup`, the `.exe`) installs for every user of the
 
 To update, run the newer setup program. To remove it, use Settings > Apps; that removes the recorded instruments too.
 
+### Getting Scoop
+
+[Scoop](https://scoop.sh) is a free installer for Windows that works from PowerShell, without administrator rights. If you don't have it, open PowerShell (Start menu, type PowerShell) and paste these two lines, as [scoop.sh](https://scoop.sh) gives them:
+
+```pwsh
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+```
+
+Then install CoolSynth:
+
+```pwsh
+scoop bucket add tomcoolpxl https://github.com/tomcoolpxl/scoop-bucket
+scoop install coolsynth
+```
+
 Scoop installs for your user only, with no administrator password. It links the VST3 into `%LOCALAPPDATA%\Programs\Common\VST3` and the CLAP into `%LOCALAPPDATA%\Programs\Common\CLAP`, and adds the app to the Start menu. `scoop update coolsynth` updates it and `scoop uninstall coolsynth` removes it. It has no recorded instruments: unpack their zips from the [instrument library](https://huggingface.co/datasets/tomccargo/coolsynth-instruments) into `C:\ProgramData\CoolSynth`.
 
 Keep one of the two. With both, your DAW finds two copies of the plugins: hosts that follow [Steinberg's order](https://steinbergmedia.github.io/vst3_dev_portal/pages/Technical+Documentation/Locations+Format/Plugin+Locations.html) use the VST3 in your user folder (Scoop's) first, others list both.

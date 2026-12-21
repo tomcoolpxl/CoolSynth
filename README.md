@@ -14,7 +14,7 @@ It comes with 219 sounds, an arpeggiator and a chord mode. It works with any MID
 
 Everything is on the [latest release](https://github.com/tomcoolpxl/CoolSynth/releases/latest): the app, the VST3 and the CLAP, on the Mac also the Audio Unit. [Where it all goes, updating and removing it](docs/install.md).
 
-Windows 10 or 11, 64-bit: install it with [Scoop](https://scoop.sh), for your user only.
+Windows 10 or 11, 64-bit: install it with [Scoop](https://scoop.sh), for your user only. New to Scoop? [Getting it takes two lines](docs/install.md#getting-scoop).
 ```pwsh
 scoop bucket add tomcoolpxl https://github.com/tomcoolpxl/scoop-bucket
 scoop install coolsynth
