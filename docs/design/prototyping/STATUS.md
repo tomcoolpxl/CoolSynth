@@ -275,6 +275,12 @@ This section is newer than the one above and wins where they differ.
 - His agent's remarks on the kit, for the lead to repair: `kit/panel.html` reports 7 problems (four VA cards' `values=` use names the 0.29.0 facts no longer have; three Fold buttons have no part); long knob names overlap on the source, envelope and Mods cards; card names sit to the right in the kit's look where the app starts them right after the button.
 - Not answered yet by him: where the arp's A, B, A+B choice sits (D640, the section above), asked after his pull request was made.
 
+## After 0.31.0: one layer or two, and the empty room (research, 2026-12-21)
+
+- From the owner's and the designer's talk of 21 December: most sounds use one layer (199 of the 219 factory sounds), so layer B's row, tab, fader and Balance are mostly dead room; with two layers it is unclear which one the cards belong to; cards keep room they do not fill (Voices, the envelopes' sixteen knobs where four are used).
+- The research, with four ways the panel could go and what each costs: `docs/design/layout-one-or-two-layers-2026-12-21.md`. It is a proposal for the owner and the designer to choose from, not a decision; nothing is built. Its sources are manuals and reviews, no screens seen.
+- Also wished for after 0.31.0, in `TODO.md`: the Init sound within reach, copy and paste of a module where the designer looked for it (it exists in the slot's right-click menu and on Ctrl+C, Ctrl+V), a Tremolo effect.
+
 ## Built before this file existed (D557, D558)
 
 - From the lead and its workers, pushed to `main` without a pull request: the facts (bbe273e), the kit and the template (ece5972), the entry file, the hand-over note and the check (2a69d50), the kit as a release download and the doc lines (e308e01).
