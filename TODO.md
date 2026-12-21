@@ -20,6 +20,11 @@ Found while 0.30.0 was made (D638), not built:
 - The MCP server's get_sound reply still names slots by their codes in its JSON keys (kept: tools read them).
 - The engine map picture (`tools/site/build_engine_map.py`) does not show the host's modulation yet.
 
+From the designer's pull request 4 (2026-12-21, `docs/design/prototyping/STATUS.md`), not built:
+- The kit: `kit/panel.html` reports 7 problems (the VA cards' `values=` name settings the facts no longer have, three Fold buttons have no part); the facts' long setting names ("Source 1 Semitone", "Amp EG Attack") are drawn under the knobs and overlap, where the app draws the short ones; card names sit right in the kit's look, the app starts them after the button.
+- A fault he reports in 0.29.0: the Amp EG picture's dot does not follow the envelope on a held note (Attack 213 ms, Decay 970 ms, Sustain 29 %); the EG card's picture unchecked.
+- His ten points wait for the owner's release list; three need the owner's pick first (effects row in halves, saved sounds with Pitch 2 or Cut+P2, the keys' octave).
+
 Found on 2026-12-21, from the designer's report that the arp stayed silent in Bitwig, not built:
 - The Arp button does nothing when no layer's Arp switch is on. Loading a sound into one layer while keeping the other sets the switches (`src/plugin/SynthAudioProcessor.cpp:2442-2495`), so two such loads of sounds without an arp leave both off; the switch is on the Voices card in the Play view, far from the Arp button (`ArpBox.cpp:163` flips `arpEnabled` only). Picked (D640): the layer switches leave the Voices rows, the Arp row gets one choice A, B or A+B; both-off loads as A+B. Waits for a release list.
 - Engine fault: a note ended and struck again on the same sample (a DAW clip repeating a chord, or a note shared by two chords) is lost by the arp, 7 steps where 16 are due; note-ons are taken before a block's steps and note-offs after (`external/coolsynth-engine/src/synth/v3/Part.cpp:444-481`). Proposed: skip a note-off when the same key is pressed again later in the same block. Cannot happen from a keyboard.

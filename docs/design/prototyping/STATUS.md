@@ -256,6 +256,25 @@ This section is newer than the one above and wins where they differ.
 - For the designer to answer in his next note: where in his Arp row the choice sits and how it looks (three small buttons as the A and B buttons of the Voices row, or his own form).
 - Until then, in 0.30.0: Play view, row "Voices · Layer A", turn Arp on; click B in that row for layer B.
 
+## Pull request 4: the designer's answers of 21 December 2026 (merged 2026-12-21)
+
+- Merged as 95a90844: one folder, `prototypes/2026-12-21-designer-answers/`, with his note of ten points, a page drawn with the kit (light look only), seven pictures. Checked before the merge: nothing outside the folder, two small scripts that reach no network.
+- His answers to the three points of pull request 3:
+  - The Play cards' switches sit 8 lower, centred in the card, as on his board. "Level with the knobs' middle" was his agent's sentence, not his.
+  - Six folded master effects: his proposal ("maybe") is that Fx and Master fx each take half the row, so six folded cards fit in each at 68. Fx gets 258 narrower; two open four-knob effects no longer fit side by side; a newly added effect opens full width and the others in that section fold.
+  - Greyed knobs: the name and the value go pale with the knob.
+- New from him:
+  - Divider lines in the Arp, Chord, Voices and Mods cards run down to the foot of the values.
+  - A folded card shows its short name (Rev, Cho, Phsr, Stut, V Cho); opened, its full name.
+  - A click on an open card's picture folds the card.
+  - The Chord knob loses "Off": fifteen choices, the switch alone turns the chord on and off.
+  - EG Target: three choices, Cutoff (every filter), Pitch (every source), C + P; Pitch 2 and Cut+P2 go; a click anywhere on it goes to the next choice.
+  - The on-screen keys one octave lower.
+- A fault he reports in 0.29.0: the dot on the Amp EG picture does not follow the envelope on a held note (picture 7, frames from his recording). Not looked at in the code yet.
+- Waiting for the owner, as pick lists: the half-and-half effects row; what a saved sound with Pitch 2 or Cut+P2 becomes; the keys' octave against the keys' own octave buttons. The rest is his drawing and is built as drawn when the owner names it for a release.
+- His agent's remarks on the kit, for the lead to repair: `kit/panel.html` reports 7 problems (four VA cards' `values=` use names the 0.29.0 facts no longer have; three Fold buttons have no part); long knob names overlap on the source, envelope and Mods cards; card names sit to the right in the kit's look where the app starts them right after the button.
+- Not answered yet by him: where the arp's A, B, A+B choice sits (D640, the section above), asked after his pull request was made.
+
 ## Built before this file existed (D557, D558)
 
 - From the lead and its workers, pushed to `main` without a pull request: the facts (bbe273e), the kit and the template (ece5972), the entry file, the hand-over note and the check (2a69d50), the kit as a release download and the doc lines (e308e01).
