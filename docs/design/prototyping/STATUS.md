@@ -219,6 +219,18 @@ This section is newer than the one above and wins where they differ.
   - His saved sounds are fine: they keep loading and playing.
   - An older DAW project may be in trouble: the DAW's list of CoolSynth's settings changes in 0.29.0, so automation written on CoolSynth in an older project can point at another setting afterwards. It is reconnected by hand on that lane.
   - The kit is adapted to the app again with 0.29.0: everything of his note that is built goes into `kit/` and its facts too (the lane names, the folded card, the eye button, the crosses and short tags, the colours, the new Arp and Chord, the Play layout), so the next prototype starts from what the app really has. Until 0.29.0 is out the kit still shows 0.28.0. Pull main before starting the next prototype, and read this file first.
+- Built in 0.29.0 (D634 for the panel part, D636 for the arp, the chords and the Play row)
+  - Items 2, 3, 4, 5, 9, 10 and 11, the Mods colour, the step sequencer's lime and the knob rings: see D634.
+  - Item 1: the pattern screen is off the panel; its code and tests are kept.
+  - Item 6: Div with his thirteen divisions in his order, 1/16 by default.
+  - Item 7: Offset, −8 to +8, moving both loops.
+  - Item 8: Custom 1 to 3 on the Chord knob, the round Learn button with its lamp and line, dimmed on a built-in chord and with Chord off; the Chord card's keyboard is off the panel, its code kept.
+  - Item 12: one arp for the sound with Arp, Hold and Euclid, his knobs in his order, the trigger and note loops on one clock; Ratchet, Accent, New patterns and Own arp gone.
+  - Item 13 and the addition of 21 December: Arp and Chord on the first row, Voices as one row under them, the cards 6 after the name tag.
+  - Two departures from his page:
+    - The note loop starts at 8 steps and 4 triggers, as the trigger loop, so Euclid switched on in a new sound plays one rhythm; his page has 7 and 3 as the defaults (and shows 4 and 1).
+    - Each layer's Arp switch is a pill on the Voices card, after A | B, for the layer shown; his page has no place for it. The Voices card is 48 wider for it. The editor's Notes card has the same switch where Own arp was.
+  - The pictures, beside the test program in `build/CoolSynthMidiLearnTests_artefacts/Debug/`, each in Ice and with `-fresh` in Fresh: `panel-0290-play-arp`, `panel-0290-play-euclid-off`, `panel-0290-play-builtin`, `panel-0290-play-learning`, `panel-0290-play-voices-arp-on`, `panel-0290-play-voices-arp-off`, `panel-0290-play-editor`.
 
 ## Built before this file existed (D557, D558)
 

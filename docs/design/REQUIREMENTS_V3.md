@@ -141,6 +141,8 @@ patch needs no matrix entries.
 - Chord memory: one key plays a stored chord (12 chord types plus a learned chord), with strum
   time; feeds the arpeggiator.
 - Arpeggiator: the V2 arpeggiator unchanged.
+- Since 0.29.0 (D633): one chord and one arp for the sound, a per-layer arp switch, Custom 1 to 3 in place of the
+  learned chord, two Euclidean loops with Offset, no ratchet or accent.
 - Play modes: poly, mono, legato, unison with count 2 to 8 and detune (whole-voice unison stays
   for the whole-patch stack sound; generator unison covers supersaws).
 - Glide: time, legato-only, constant-rate option.

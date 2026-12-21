@@ -512,12 +512,12 @@ public:
             expectEquals(model->currentPage().ids[3], juce::String("macro8"));
             expect(model->pageTint() == coolsynth::ui::Tint::home);
             model->clickPage(InterfaceModel::arpPage);
-            // layer A plays the sound's arp (its Own arp off, D380)
-            expectEquals(model->currentPage().ids[0], juce::String(coolsynth::parameters::ids::arpOfLayer(coolsynth::parameters::ids::soundArp,
-                                                                                                         coolsynth::parameters::ids::arpEnabled)));
+            // the sound's arp, the only one (0.29.0): Arp, Div, Pattern, Oct
+            expectEquals(model->currentPage().ids[0], juce::String(coolsynth::parameters::ids::arpEnabled));
+            expectEquals(model->currentPage().ids[1], juce::String(coolsynth::parameters::ids::arpRateDivision));
             expect(model->pageTint() == coolsynth::ui::Tint::perform);
-            synth->getValueTreeState().getParameter("pA.ownArp")->setValueNotifyingHost(1.0f);
-            expectEquals(model->currentPage().ids[0], juce::String(coolsynth::parameters::ids::arpEnabled), "with its Own arp on, its own");
+            synth->getValueTreeState().getParameter(coolsynth::parameters::ids::arpLayerA)->setValueNotifyingHost(0.0f);
+            expectEquals(model->currentPage().ids[0], juce::String(coolsynth::parameters::ids::arpEnabled), "layer A's Arp switch off: the same page");
         }
 
         beginTest("Home on a layer is the part the sections edit (D185; no pad switches it since D406)");
@@ -1283,14 +1283,14 @@ public:
             // "A card unfolded, a knob's box"; the lanes' cards folded by their strips (with the modulator row and the keys
             // folded too; WP39: compact went, the lanes keep their height)
             shoot("layer-a");
-            // D431: Own arp on, its lens lit; off again. 0.11.0 (WP34): the Notes card is gone, Own arp is the tab row's
-            // switch (tab.ownArp); 0.25.0 (D604): in the Play view's Arp lane head, so Play shown for it
+            // D431: Own arp on, its lens lit; off again. 0.29.0: Own arp went; the Voices lane's Arp switch of layer A
+            // (closed.voices.arp), switched off for the picture and on again; the Play view shown for it
             const bool playWasShown = synth->getViewState().playOpen;
             if (! playWasShown)
                 expect(panel->clickForMcp("view.play").startsWith("Clicked"));
-            expect(panel->clickForMcp("tab.ownArp").startsWith("Clicked"));
-            shoot("own-arp-on");
-            expect(panel->clickForMcp("tab.ownArp").startsWith("Clicked"));
+            expect(panel->clickForMcp("closed.voices.arp").startsWith("Clicked"));
+            shoot("layer-arp-off");
+            expect(panel->clickForMcp("closed.voices.arp").startsWith("Clicked"));
             if (! playWasShown)
                 expect(panel->clickForMcp("view.play").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
@@ -1358,7 +1358,7 @@ public:
                 // 0.25.1 (D619): the Editor alone with Keys 908 (279, its lanes 523, 38 to the hint line's foot, the keys
                 // 68, hidden 6); Controls 86 (the pinned row 76) and Play 202 more when shown
                 // 0.29.0 (D634): the Mods lane hidden by its eye is 56 high, the Editor 102 shorter (was 72)
-                expectEquals(panel->designHeight(), 744 + (view.macrosOpen ? 86 : 0) + (view.playOpen ? 202 : 0),
+                expectEquals(panel->designHeight(), 744 + (view.macrosOpen ? 86 : 0) + (view.playOpen ? 214 : 0),
                              "lanes folded, the settings card and keys hidden: 908 less 102 and 62 (WP39: the lanes keep their height)");
                 panel->board().toggleKeys();
                 view.modulatorRowFolded = false;
@@ -1366,7 +1366,7 @@ public:
                 expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
                 panel->board().viewChanged();
-                expectEquals(panel->designHeight(), 908 + (view.macrosOpen ? 86 : 0) + (view.playOpen ? 202 : 0), "open again (0.25.1: 908, Controls 86, Play 202)");
+                expectEquals(panel->designHeight(), 908 + (view.macrosOpen ? 86 : 0) + (view.playOpen ? 214 : 0), "open again (0.25.1: 908, Controls 86; 0.29.0: Play 214)");
             }
             {
                 // D381: the other 26 little screens (31 until the Kick, the TB-303 and the 808s left, D590) at their types' starting settings, three sources, three filters and
@@ -2094,6 +2094,18 @@ public:
         Called once a theme: each picture with its -ice twin. What it sets it sets back. */
     void arpStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
     {
+        // 0.29.0 (the designer's note of 20 December): one arp for the sound, the Arp lane's eleven knobs and three
+        // switches, the Chord's switch and round Learn, the Voices lane's Arp switch. Each setting put back after.
+        //   closed           the arp off: everything but its switch pale
+        //   arp-on           the arp on, Euclid off: Offset, the loops and their captions pale
+        //   arp-euclid       Arp and Euclid on: all in play; Offset -3, the loops 5 of 8 and 3 of 5
+        //   arp-worst        the widest values: Random Walk at 1/16T, Gate, Swing and Chance at their most, 16 of 16
+        //   chord-off        Chord off: Learn dimmed, Strum idle
+        //   chord-major      Major: Learn dimmed (a built-in chord)
+        //   chord-custom     Custom 1: Learn ready
+        //   chord-learn      Custom 1, Learn listening: its lamp lit blue (held lit for the picture)
+        //   split            Split on: the zone lines A and B under the keys, the split at C4
+        //   layer-arp-off    layer A's Arp switch off (the Voices lane)
         namespace ids = coolsynth::parameters::ids;
         namespace pv = coolsynth::parameters::v3;
         auto& state = synth.getValueTreeState();
@@ -2106,10 +2118,12 @@ public:
                 p->endChangeGesture();
             }
         };
-        const auto valueOf = [&state](const juce::String& id) { auto* p = state.getParameter(id); return p != nullptr ? p->getValue() : 0.0f; };
-        const juce::String soundOn(ids::arpOfLayer(ids::soundArp, ids::arpEnabled));
-        const auto learnId = pv::soundChordParameterId("learn");
-        const float soundWas = valueOf(soundOn), ownWas = valueOf(ids::ownArpA), layerOnWas = valueOf(ids::arpEnabled), learnWas = valueOf(learnId);
+        const auto plainOf = [&state](const juce::String& id) { auto* p = state.getParameter(id); return p != nullptr ? p->convertFrom0to1(p->getValue()) : 0.0f; };
+        const auto setPlain = [&setTo, &state](const juce::String& id, float plain)
+        {
+            if (auto* p = state.getParameter(id))
+                setTo(id, p->convertTo0to1(plain));
+        };
         const int layerWas = synth.getInterfaceModel().loadLayer();
         synth.getInterfaceModel().setLoadLayer(0);
         if (synth.getViewState().lidOpen)
@@ -2120,173 +2134,66 @@ public:
             expect(panel.clickForMcp("view.play").startsWith("Clicked"));
         expect(panel.board().arpBox().isVisible(), "the Play view's lanes shown");
         auto& box = panel.board().arpBox();
-        // 0.10.1 (WP30): the lanes are always open; the Editor hidden, the Play view shown, with the arp off and on
-        setTo(soundOn, 0.0f);
+        const auto chordId = [](const char* field) { return pv::soundChordParameterId(field); };
+        const juce::StringArray touched { juce::String(ids::arpEnabled), ids::arpPattern, ids::arpOctaveRange, ids::arpRhythm, ids::arpEuclideanPulses,
+                                          ids::arpEuclideanSteps, ids::arpNotePulses, ids::arpNoteSteps, ids::arpOffset, ids::arpSwing,
+                                          ids::arpRateDivision, ids::arpGate, ids::arpChance, ids::arpLayerA, chordId("type"), chordId("strum"),
+                                          chordId("learn"), pv::partModeParameterId };
+        std::vector<float> was;
+        for (const auto& id : touched)
+            was.push_back(plainOf(id));
+
+        setPlain(ids::arpEnabled, 0.0f);
         shoot("closed");
-        setTo(soundOn, 1.0f);
+        setPlain(ids::arpEnabled, 1.0f);
+        setPlain(ids::arpRhythm, 0.0f);
         shoot("arp-on");
-        {
-            // WP30 bundle 3: the pattern screen's states. Each setting put back after.
-            //   arp-random       Random: the range each step can play
-            //   arp-randomwalk   Random Walk over 3 octaves: the range opening step by step
-            //   arp-pages        Up over 3 octaves under a 5 of 16 Euclid: 144 steps, its second page ("2/9"), the rests
-            //   arp-94           0.10.2's feed shown now: 16 notes held, Up/Down over 3 octaves, 94 steps, step 21 playing
-            //                    on page 2 ("2/6"), ratchet x2 at 50 %, accent every 4, swing 50 %
-            //   arp-worst        the drawing's worst: Random Walk at 1/16T with everything up, the values short
-            auto& screen = box.patternScreen();
-            const auto plainOf = [&state](const juce::String& id) { auto* p = state.getParameter(id); return p != nullptr ? p->convertFrom0to1(p->getValue()) : 0.0f; };
-            const auto setPlain = [&setTo, &state](const juce::String& id, float plain)
-            {
-                if (auto* p = state.getParameter(id))
-                    setTo(id, p->convertTo0to1(plain));
-            };
-            const auto arpId = [](const char* layerAId) { return juce::String(ids::arpOfLayer(ids::soundArp, layerAId)); };
-            const std::array<const char*, 13> touched { ids::arpPattern, ids::arpOctaveRange, ids::arpRhythm, ids::arpEuclideanPulses,
-                                                        ids::arpEuclideanSteps, ids::arpRatchetCount, ids::arpRatchetChance, ids::arpAccentEvery,
-                                                        ids::arpSwing, ids::arpRateDivision, ids::arpGate, ids::arpChance, ids::arpAccentAmount };
-            std::vector<float> was;
-            for (const auto* id : touched)
-                was.push_back(plainOf(arpId(id)));
-            setTo(soundOn, 1.0f);
-            setPlain(arpId(ids::arpPattern), 8.0f);
-            shoot("arp-random");
-            setPlain(arpId(ids::arpPattern), 9.0f);
-            setPlain(arpId(ids::arpOctaveRange), 3.0f);
-            shoot("arp-randomwalk");
-            setPlain(arpId(ids::arpPattern), 0.0f);
-            setPlain(arpId(ids::arpRhythm), 1.0f);
-            setPlain(arpId(ids::arpEuclideanPulses), 5.0f);
-            setPlain(arpId(ids::arpEuclideanSteps), 16.0f);
-            panel.frameNow();
-            screen.turnPage(1);
-            expectEquals(screen.pageMark(), juce::String("2/9"), "the Euclid's second page");
-            shoot("arp-pages");
-            setPlain(arpId(ids::arpRhythm), 0.0f);
-            setPlain(arpId(ids::arpPattern), 2.0f);
-            setPlain(arpId(ids::arpRatchetCount), 1.0f);
-            setPlain(arpId(ids::arpRatchetChance), 0.5f);
-            setPlain(arpId(ids::arpAccentEvery), 3.0f);
-            setPlain(arpId(ids::arpSwing), 0.5f);
-            panel.frameNow();
-            screen.setNotes({ 48, 50, 51, 53, 55, 56, 58, 60, 62, 63, 65, 67, 68, 70, 72, 74 });
-            screen.setPosition(20);
-            expectEquals(screen.pageMark(), juce::String("2/6"), "94 steps, step 21 on page 2");
-            shoot("arp-94");
-            screen.setPosition(-1);
-            screen.setNotes({});
-            {
-                // 0.10.2: the screen following the arp from the live record, made up as the engine fills it (Part's
-                // fillLiveArp): Up over 2 octaves, C E G held, the walk's fifth step just played; then a 5 of 8 Euclid,
-                // its 11th pick on a pulse of the rhythm, the pattern drawn from where the walk met the rhythm
-                namespace sv3 = coolsynth::synth::v3;
-                static double arpNow = 3000.0;
-                setPlain(arpId(ids::arpPattern), 0.0f);
-                setPlain(arpId(ids::arpOctaveRange), 2.0f);
-                setPlain(arpId(ids::arpRatchetCount), 0.0f);
-                setPlain(arpId(ids::arpAccentEvery), 0.0f);
-                setPlain(arpId(ids::arpSwing), 0.0f);
-                panel.frameNow();
-                sv3::LiveFrame f {};
-                f.arps[0].on = 1;
-                f.arps[0].steps = 5;
-                f.arps[0].length = 6;
-                f.arps[0].noteCount = 3;
-                f.arps[0].notes[0] = 60;
-                f.arps[0].notes[1] = 64;
-                f.arps[0].notes[2] = 67;
-                panel.board().showLive(f, arpNow += 1.0);
-                expectEquals(screen.position(), 4, "the fifth step lit");
-                expect(screen.says().contains("notes held") && screen.says().contains("step 5 playing"), screen.says());
-                shoot("arp-following");
-                setPlain(arpId(ids::arpRhythm), 1.0f);
-                setPlain(arpId(ids::arpEuclideanPulses), 5.0f);
-                setPlain(arpId(ids::arpEuclideanSteps), 8.0f);
-                panel.frameNow();
-                const auto rhythm = coolsynth::synth::makeEuclideanCycle(5, 8, 0);
-                int pulse = 3;
-                while (pulse < 7 && ! rhythm[static_cast<std::size_t>(pulse)])
-                    ++pulse;
-                f.arps[0].steps = 11;
-                f.arps[0].euclidStep = pulse;
-                panel.board().showLive(f, arpNow += 1.0);
-                expect(screen.position() >= 0 && screen.position() % 8 == pulse, "lit on the rhythm's slot " + juce::String(pulse) + ": " + screen.says());
-                shoot("arp-following-euclid");
-                panel.board().showLive(sv3::LiveFrame {}, arpNow += 1.0); // the arp's record off: C E G, no step
-                expect(screen.pattern().example && screen.position() < 0, "the example again: " + screen.says());
-                setPlain(arpId(ids::arpRhythm), 0.0f);
-                panel.frameNow();
-            }
-            setPlain(arpId(ids::arpPattern), 9.0f);
-            setPlain(arpId(ids::arpRateDivision), 4.0f); // 1/16T
-            setPlain(arpId(ids::arpGate), 1.0f);
-            setPlain(arpId(ids::arpChance), 1.0f);
-            setPlain(arpId(ids::arpRatchetCount), 3.0f);
-            setPlain(arpId(ids::arpRatchetChance), 1.0f);
-            setPlain(arpId(ids::arpAccentAmount), 1.0f);
-            setPlain(arpId(ids::arpSwing), 0.75f);
-            setPlain(arpId(ids::arpRhythm), 1.0f);
-            setPlain(arpId(ids::arpEuclideanPulses), 16.0f);
-            setPlain(arpId(ids::arpEuclideanSteps), 16.0f);
-            shoot("arp-worst");
-            for (std::size_t i = 0; i < touched.size(); ++i)
-                setPlain(arpId(touched[i]), was[i]);
-            setTo(soundOn, soundWas);
-            panel.frameNow();
-        }
-        {
-            // WP30 bundle 4: the Chord's keys and the zone lines. Each setting put back after.
-            //   chord-off       Off: none lit, Strum idle
-            //   chord-major     Major: C E G lit on 11 white keys, the root's dot
-            //   chord-minor9    Minor 9: two octaves, 14 white keys; Strum -200 ms in whole ms
-            //   chord-learned   Learned C G E5 G5 D6 C7: 22 white keys
-            //   chord-learn     Learn waiting: its cap lit
-            //   split           Split on: the zone lines A and B under the keys, the split at C4
-            const auto chordId = [](const char* field) { return pv::soundChordParameterId(field); };
-            const auto plainOf = [&state](const juce::String& id) { auto* p = state.getParameter(id); return p != nullptr ? p->convertFrom0to1(p->getValue()) : 0.0f; };
-            const auto setPlain = [&setTo, &state](const juce::String& id, float plain)
-            {
-                if (auto* p = state.getParameter(id))
-                    setTo(id, p->convertTo0to1(plain));
-            };
-            const juce::StringArray touched { chordId("type"), chordId("strum"), chordId("n1"), chordId("n2"), chordId("n3"), chordId("n4"),
-                                              chordId("n5"), pv::partModeParameterId };
-            std::vector<float> was;
-            for (const auto& id : touched)
-                was.push_back(plainOf(id));
-            setPlain(chordId("type"), 0.0f);
-            shoot("chord-off");
-            setPlain(chordId("type"), 3.0f);
-            shoot("chord-major");
-            setPlain(chordId("type"), 11.0f);
-            setPlain(chordId("strum"), -200.0f);
-            shoot("chord-minor9");
-            setPlain(chordId("strum"), 35.5f);
-            const std::array<float, 5> learned { 7.0f, 16.0f, 19.0f, 26.0f, 36.0f };
-            for (int i = 0; i < 5; ++i)
-                setPlain(chordId(("n" + juce::String(i + 1)).toRawUTF8()), learned[static_cast<std::size_t>(i)]);
-            setPlain(chordId("type"), 13.0f);
-            shoot("chord-learned");
-            setPlain(chordId("type"), 3.0f);
-            setTo(learnId, 1.0f);
-            shoot("chord-learn");
-            setTo(learnId, learnWas);
-            setPlain(pv::partModeParameterId, 1.0f);
-            shoot("split");
-            for (int i = 0; i < touched.size(); ++i)
-                setPlain(touched[i], was[static_cast<std::size_t>(i)]);
-            panel.frameNow();
-        }
-        setTo(soundOn, soundWas);
-        setTo(ids::ownArpA, 1.0f);
-        setTo(ids::arpEnabled, 1.0f);
-        shoot("arp-own-on");
-        expectEquals(box.arpShown(), 0, "layer A's own arp");
-        setTo(ids::arpEnabled, layerOnWas);
-        setTo(ids::ownArpA, ownWas);
-        setTo(learnId, 1.0f);
-        shoot("arp-learn");
-        setTo(learnId, learnWas);
-        setTo(soundOn, soundWas);
+        expect(box.arpOnShown() && ! box.loopsShown(), "the arp on, Euclid off");
+        setPlain(ids::arpRhythm, 1.0f);
+        setPlain(ids::arpEuclideanPulses, 5.0f);
+        setPlain(ids::arpEuclideanSteps, 8.0f);
+        setPlain(ids::arpNotePulses, 3.0f);
+        setPlain(ids::arpNoteSteps, 5.0f);
+        setPlain(ids::arpOffset, -3.0f);
+        shoot("arp-euclid");
+        expect(box.loopsShown(), "Arp and Euclid on: the loops in play");
+        setPlain(ids::arpPattern, 9.0f);
+        setPlain(ids::arpRateDivision, 8.0f); // 1/16T
+        setPlain(ids::arpGate, 1.0f);
+        setPlain(ids::arpChance, 1.0f);
+        setPlain(ids::arpSwing, 0.75f);
+        setPlain(ids::arpEuclideanPulses, 16.0f);
+        setPlain(ids::arpEuclideanSteps, 16.0f);
+        setPlain(ids::arpNotePulses, 16.0f);
+        setPlain(ids::arpNoteSteps, 16.0f);
+        setPlain(ids::arpOffset, 8.0f);
+        shoot("arp-worst");
+
+        setPlain(chordId("type"), 0.0f);
+        shoot("chord-off");
+        expect(box.learnState() == coolsynth::panel::ArpBox::Learn::dimmed, "Chord off: Learn dimmed");
+        setPlain(chordId("type"), 3.0f);
+        setPlain(chordId("strum"), -200.0f);
+        shoot("chord-major");
+        expect(box.learnState() == coolsynth::panel::ArpBox::Learn::dimmed, "Major: Learn dimmed");
+        setPlain(chordId("type"), 13.0f);
+        setPlain(chordId("strum"), 35.5f);
+        shoot("chord-custom");
+        expect(box.learnState() == coolsynth::panel::ArpBox::Learn::ready, "Custom 1: Learn ready");
+        setPlain(chordId("learn"), 1.0f);
+        panel.frameNow();
+        box.holdLamp(true);
+        shoot("chord-learn");
+        expect(box.learnState() == coolsynth::panel::ArpBox::Learn::listening && box.lampLit(), "Learn listening, its lamp lit");
+        box.holdLamp(std::nullopt);
+        setPlain(chordId("learn"), 0.0f);
+        setPlain(pv::partModeParameterId, 1.0f);
+        shoot("split");
+        setPlain(ids::arpLayerA, 0.0f);
+        shoot("layer-arp-off");
+
+        for (int i = 0; i < touched.size(); ++i)
+            setPlain(touched[i], was[static_cast<std::size_t>(i)]);
         synth.getInterfaceModel().setLoadLayer(layerWas);
         if (! playWasShown)
             expect(panel.clickForMcp("view.play").startsWith("Clicked"));
@@ -3765,9 +3672,9 @@ public:
         (void) panel.clickForMcp("source.env3");
         shoot("mods-13");
         // 0.25.1 (D619): the Editor alone with Keys 908; Controls 86 (the pinned row 76) and Play 202 more when shown
-        expectEquals(panel.designHeight(), 908 + 50 + (synth.getViewState().macrosOpen ? 86 : 0) + (synth.getViewState().playOpen ? 202 : 0)
+        expectEquals(panel.designHeight(), 908 + 50 + (synth.getViewState().macrosOpen ? 86 : 0) + (synth.getViewState().playOpen ? 214 : 0)
                                                - (synth.getViewState().keysFolded ? 62 : 0),
-                     "the second line: 50 taller (0.25.1: 908, Controls 86, Play 202)");
+                     "the second line: 50 taller (0.25.1: 908, Controls 86; 0.29.0: Play 214)");
         // 0.11.0 (WP34): the chosen chip back to the default, the first shown (was source.env1's click)
         synth.getViewState().selectedModulator = {};
         board.viewChanged();
@@ -3976,7 +3883,7 @@ public:
         board.setSkin(1, true); // 0.11.0: Ice, the default look
         const auto soundName = synth->getPatchName();
         // the sound's arp on; the name kept as it loads (the picture shows a sound, not an edit)
-        if (auto* p = synth->getValueTreeState().getParameter(juce::String(ids::arpOfLayer(ids::soundArp, ids::arpEnabled))))
+        if (auto* p = synth->getValueTreeState().getParameter(juce::String(ids::arpEnabled)))
             p->setValueNotifyingHost(1.0f);
         synth->setPatchIdentity(soundName, false);
         board.setShowingForTesting(true);
@@ -4010,7 +3917,7 @@ public:
             const auto hint = board.hintLine().says();
             const auto scope = strip.scopeShown();
             logMessage(state + ": the hint line \"" + hint + "\"; " + strip.says() + "; the scope " + (scope.resting ? "resting" : "moving")
-                       + "; the arp: " + board.arpBox().patternScreen().says());
+                       + "; the arp: " + board.arpBox().says());
             expectEquals(hint, juce::String("Point at a control to see what it does."), state + ": the hint line at rest");
             expect(! synth->isPatchDirty(), state + ": the name not edited");
             expect(! scope.resting, state + ": the scope's trace");
@@ -4031,7 +3938,7 @@ public:
         for (const int note : { 60, 64, 67 })
             midi.addEvent(juce::MidiMessage::noteOn(1, note, 0.8f), 0);
         play(1.4);
-        expect(board.arpBox().patternScreen().position() >= 0, "a step lit: " + board.arpBox().patternScreen().says());
+        expect(board.arpBox().arpOnShown(), "the arp on: " + board.arpBox().says()); // 0.29.0: no pattern screen
         shoot("closed");
 
         // the lid open on layer A, the Pinned strip, P1's first knob pinned on knob 1 (0.25.0: Play hidden again, the

@@ -72,7 +72,8 @@ master = -6
             expect(entryText(preset, "pA.play.priority") == "low");
             expect(entryText(preset, "arpEnabled") == "on", "'arp' is the sound's (D380)");
             expect(entryText(preset, "arpPattern") == "up/down");
-            expect(entryText(preset, "pA.ownArp") == "<missing>", "layer A follows it");
+            expect(entryText(preset, "arpRateDivision") == "1/16");
+            expect(entryText(preset, "pA.arpLayer") == "<missing>", "layer A's switch at its default, on");
             expect(entryText(preset, "f1.type") == "Drive");
             expect(entryText(preset, "f1.p1") == "0.15");      // amount is the drive's first value
             expect(entryText(preset, "f2.type") == "Reverb");
@@ -239,7 +240,7 @@ master = -7.5
             expectEquals(static_cast<int>(rawValue(*processor, "pA.play.mode")), 2);            // Legato
             expectEquals(static_cast<int>(rawValue(*processor, "pA.play.voices")), 6);
             expectEquals(static_cast<int>(rawValue(*processor, "arpEnabled")), 1);                // the sound's arp (D380)
-            expectEquals(static_cast<int>(rawValue(*processor, "arpRateDivision")), 2);           // 1/8T
+            expectEquals(static_cast<int>(rawValue(*processor, "arpRateDivision")), 7);           // 1/8T (0.29.0's Div order)
             expectWithinAbsoluteError(rawValue(*processor, "masterGainDb"), -7.5f, 1.0e-3f);
             expectEquals(static_cast<int>(rawValue(*processor, "pA.g1.type")), 1);              // untouched: back to its default
         }
@@ -470,9 +471,9 @@ public:
             bool arp = false, chord = false;
             for (const auto& e : coolsynth::presets::getFactoryPreset(i).entries)
             {
-                // the sound's arp and chord, which layer A plays, or its own (D380)
-                arp = arp || ((e.parameterId == "arpEnabled" || e.parameterId == "pA.arpEnabled") && e.text == "on");
-                chord = chord || ((e.parameterId == "chord.type" || e.parameterId == "pA.chord.type") && e.text != "off");
+                // the sound's arp and chord, the only ones since 0.29.0
+                arp = arp || (e.parameterId == "arpEnabled" && e.text == "on");
+                chord = chord || (e.parameterId == "chord.type" && e.text != "off");
             }
             if (! arp && ! chord)
                 candidates.push_back(i);

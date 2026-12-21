@@ -391,7 +391,9 @@ b.g1 = VA shape=sine oct=-1 rand=0 level=0.9
 b.p1 = Off
 b.env1 = attack=8 decay=600 sustain=0.3 release=300 velocity=0.4
 b.voice = env2ToP1=0
-b.arp = on rate=1/8 pattern=up octaves=1 gate=0.4
+b.arp = on
+a.arp = off
+arp = on rate=1/8 pattern=up octaves=1 gate=0.4
 b.mix = level=-9
 f1 = Delay time=420 feedback=0.5 mix=0.25
 f2 = Reverb size=0.85 damping=0.6 mix=0.3 predelay=30 lowcut=120

@@ -1761,14 +1761,14 @@ fx = src=macro8 dst=f2.mix amount=0.3
 [Dulcimer Rain]
 room = Atelier
 kind = Strings
-# Hammered metal bars struck by a random arpeggio at 1/16 with ratchets of three, two octaves wide, and a second layer of
+# Hammered metal bars struck by a random arpeggio at 1/32 with chance, two octaves wide, and a second layer of
 # plucked strings ringing the held chord under it: a hammered dulcimer in the rain.
 parts = stack
 g1 = Modal material=metal decay=2.5 hard=0.55 pos=0.15 damp=0.25 release=0.3 level=0.7
 p1 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
 env1 = attack=0.5 decay=10000 sustain=0 release=1500 velocity=0.6
 voice = env2ToP1=0 drift=2
-a.arp = on rate=1/16 pattern=random octaves=2 gate=0.4 chance=0.7 ratchet=x3 ratchetChance=0.25
+a.arp = on
 mod = src=vel dst=g1.hard amount=0.3
 mod = src=random dst=g1.pos amount=0.1
 mod = src=wheel dst=g1.material amount=0.3
@@ -1780,10 +1780,10 @@ b.mod = src=vel dst=g1.pick amount=0.3
 b.mod = src=at dst=g1.level amount=0.3
 b.voice = env2ToP1=0 drift=2
 b.mix = level=4
-arp = off tempo=100
+arp = on rate=1/32 pattern=random octaves=2 gate=0.4 chance=0.55 tempo=100
 f1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.15
 f2 = Reverb size=0.75 damping=0.4 mix=0.28 predelay=20 lowcut=150
-master = 3
+master = 1
 macros = names=Strings,Hammer,Alloy,Ring,Damp,Echo,Bright,Space
 b.mod = src=macro1 dst=g1.level amount=0.4
 mod = src=macro2 dst=g1.hard amount=0.35
@@ -1898,7 +1898,7 @@ fx = src=macro8 dst=i2.mix amount=0.25
 [Tremolo Garden]
 room = Atelier
 kind = Strings
-# A plucked string struck as a chord tremolo by the arpeggiator at 1/32 with chance, a live grain
+# A plucked string struck as a chord tremolo by the arpeggiator in 1/32 triplets with chance, a live grain
 # cloud of it an octave up; a second layer plays the held chord once on glass bars.
 parts = stack
 g1 = String excite=click decay=3 damp=0.35 pick=0.7 pos=0.2 release=0.5 level=0.8
@@ -1907,7 +1907,7 @@ p1 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
 env1 = attack=0.5 decay=16000 sustain=0 release=1500 velocity=0.5
 lfo1 = shape=sine rate=0.2 retrigger=off
 voice = env2ToP1=0 drift=2
-a.arp = on rate=1/32 pattern=chord octaves=1 gate=0.3 chance=0.85 ratchet=x2 ratchetChance=0.15
+a.arp = on
 mod = src=lfo1 dst=g2.pos amount=0.15
 mod = src=vel dst=g1.pick amount=0.3
 mod = src=at dst=g2.level amount=0.5
@@ -1919,9 +1919,9 @@ b.arp = off
 b.mod = src=vel dst=g1.level amount=0.25
 b.voice = env2ToP1=0 drift=2
 b.mix = level=-6
-arp = off tempo=100
+arp = on rate=1/32T pattern=chord octaves=1 gate=0.3 chance=0.65 tempo=100
 f1 = Reverb size=0.75 damping=0.4 mix=0.28 predelay=20 lowcut=150
-master = -3
+master = -2.5
 macros = names=Pick,Cloud,Bars,Damp,Scatter,Body,Shimmer,Space
 mod = src=macro1 dst=g1.pick amount=0.3
 mod = src=macro1 dst=p1.cutoff amount=0.15
@@ -1968,27 +1968,27 @@ fx = src=macro8 dst=i2.mix amount=0.226
 [Mallet Clocks]
 room = Atelier
 kind = Arp & Sequence
-# Two recorded mallet instruments on two clocks: the marimba on 5 of 8 sixteenths, the kalimba on 3 of 7 triplet
-# eighths; a step lane of 7 moves the marimba's brightness, Chaos the kalimba's place in the stereo.
+# Two recorded mallet instruments on one arp with two clocks: notes start on 5 of 8 sixteenths and the melody moves on
+# 3 of 7, so rhythm and melody repeat after 56 steps; the kalimba an octave over the marimba; a step lane of 7 moves the
+# marimba's brightness, Chaos the kalimba's place in the stereo.
 parts = stack
 g1 = Sample sample=marimba loop=off level=0.8
 p1 = SVF mode=lp cutoff=700 res=0.2 key=0.4
 env1 = attack=0.5 decay=3000 sustain=0 release=400 velocity=0
 step = values=0.2,1,0.5,0.8,0,0.6,0.3 length=7 division=1/16 retrigger=off
-a.arp = on rate=1/16 pattern=up octaves=2 gate=0.5 rhythm=euclidean pulses=5 steps=8
 mod = src=step dst=p1.cutoff amount=0.06
 mod = src=vel dst=p1.cutoff amount=0.15
 b.g1 = Sample sample=kalimba loop=off level=0.5
 b.p1 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
 b.env1 = attack=0.5 decay=3000 sustain=0 release=500 velocity=0
-b.arp = on rate=1/8T pattern=down octaves=2 gate=0.6 rhythm=euclidean pulses=3 steps=7
+b.mix = transpose=12
 b.mod = src=chaos dst=pan amount=0.6
 b.mod = src=wheel dst=pitch amount=0.25 curve=quantized
 chaos = rate=0.5
-arp = tempo=110
+arp = on rate=1/16 pattern=up octaves=2 gate=0.5 euclid=on steps=8 pulses=5 noteSteps=7 notePulses=3 tempo=110
 f1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.16
 f2 = Reverb size=0.7 damping=0.4 mix=0.22 predelay=20 lowcut=200
-master = 5.5
+master = 6
 macros = names=Steps,Kalimba,Marimba,Dark,Length,Echo,Space,Width
 mod = src=step dst=p1.cutoff amount=0.35 via=macro1
 b.mod = src=macro2 dst=g1.level amount=0.45
@@ -2142,7 +2142,7 @@ fx = src=macro8 dst=i2.mix amount=0.25
 [Rolling Tines]
 room = Atelier
 kind = Texture & FX
-# Tine bars through a ringing comb, struck in ratchets; the third envelope pushes the material up from tine toward glass
+# Tine bars through a ringing comb, some eighths struck twice; the third envelope pushes the material up from tine toward glass
 # at every stroke, so each note's partials rise as it sounds.
 g1 = Modal material=tine decay=4 hard=0.45 pos=0.2 damp=0.15 release=0.3 level=0.8
 p1 = Comb tune=12 fb=0.6 damp=0.4 key=1 mix=0.35
@@ -2150,7 +2150,7 @@ p2 = SVF mode=lp cutoff=6500 res=0.05 key=0.3
 env1 = attack=0.5 decay=12000 sustain=0 release=3000 velocity=0.5
 env3 = attack=1200 decay=3000 sustain=0.3 release=1000
 voice = env2ToP1=0 drift=2
-arp = on rate=1/8 pattern=upDown octaves=2 gate=0.5 chance=0.75 ratchet=x2 ratchetChance=0.3 tempo=90
+arp = on rate=1/16 pattern=upDown octaves=2 gate=0.5 chance=0.8 euclid=on steps=8 pulses=5 noteSteps=2 notePulses=1 tempo=90
 mod = src=env3 dst=g1.material amount=-0.25
 mod = src=vel dst=g1.hard amount=0.3
 mod = src=vel dst=p1.mix amount=0.15

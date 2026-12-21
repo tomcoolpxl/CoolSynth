@@ -32,10 +32,9 @@ namespace coolsynth::presets
                 { "arp", { ids::arpEnabled, {
                     { "tempo", ids::arpInternalTempoBpm }, { "rate", ids::arpRateDivision }, { "pattern", ids::arpPattern },
                     { "octaves", ids::arpOctaveRange }, { "gate", ids::arpGate }, { "swing", ids::arpSwing },
-                    { "chance", ids::arpChance }, { "ratchet", ids::arpRatchetCount }, { "ratchetChance", ids::arpRatchetChance },
-                    { "accentEvery", ids::arpAccentEvery }, { "accent", ids::arpAccentAmount }, { "rhythm", ids::arpRhythm },
-                    { "pulses", ids::arpEuclideanPulses }, { "steps", ids::arpEuclideanSteps }, { "rotation", ids::arpEuclideanRotation },
-                    { "latch", ids::arpLatch }, { "newPatterns", ids::arpNewPatterns } } } },
+                    { "chance", ids::arpChance }, { "offset", ids::arpOffset }, { "euclid", ids::arpRhythm },
+                    { "steps", ids::arpEuclideanSteps }, { "pulses", ids::arpEuclideanPulses },
+                    { "noteSteps", ids::arpNoteSteps }, { "notePulses", ids::arpNotePulses }, { "hold", ids::arpLatch } } } },
             };
             return sections;
         }
@@ -73,7 +72,9 @@ namespace coolsynth::presets
 
         const juce::StringArray& chordKeys()
         {
-            static const juce::StringArray keys { "type", "strum", "n1", "n2", "n3", "n4", "n5" };
+            // Custom 1's notes n1 to n5, Custom 2's c2n1 to c2n5, Custom 3's c3n1 to c3n5 (0.29.0)
+            static const juce::StringArray keys { "type", "strum", "n1", "n2", "n3", "n4", "n5", "c2n1", "c2n2", "c2n3", "c2n4", "c2n5",
+                                                  "c3n1", "c3n2", "c3n3", "c3n4", "c3n5" };
             return keys;
         }
 
@@ -708,16 +709,19 @@ namespace coolsynth::presets
 
             if (key == "voice" || key == "play" || key == "chord" || key == "mix")
             {
-                // "chord" is the sound's; "a.chord" and "b.chord" a layer's own, which switches its Own arp on (D380).
+                // "chord" is the sound's, the only one since 0.29.0: a layer has none.
                 if (key == "chord" && onPart)
-                    add(ids::ownArpOf(part == pv3::Part::b ? 1 : 0), "on");
+                {
+                    error("a layer has no chord of its own; 'chord' is the sound's");
+                    continue;
+                }
                 readPairs(0, [&](const juce::String& k) -> juce::String
                 {
                     if (key == "voice")
                         return voiceKeys().contains(k) ? pv3::voiceParameterId(part, k.toRawUTF8()) : juce::String();
                     if (key == "chord")
                         return ! chordKeys().contains(k) ? juce::String()
-                                                         : (onPart ? pv3::chordParameterId(part, k) : pv3::soundChordParameterId(k));
+                                                         : pv3::soundChordParameterId(k.startsWith("c") ? k.substring(0, 2) + "." + k.substring(2) : k);
                     if (key == "mix")
                         return pv3::mixFields().contains(k) ? pv3::mixParameterId(part, k) : juce::String();
                     return playKeys().contains(k) ? pv3::playParameterId(part, k.toRawUTF8()) : juce::String();
@@ -727,23 +731,28 @@ namespace coolsynth::presets
 
             if (const auto section = globalSections().find(key); section != globalSections().end())
             {
-                // "arp" is the sound's (D380); "a.arp" and "b.arp" a layer's own (D194), which switches its Own arp on.
-                // The tempo is the sound's.
-                const int layer = ! onPart ? ids::soundArp : (part == pv3::Part::b ? 1 : 0);
+                // "arp" is the sound's (D380), the only arp since 0.29.0; "a.arp" and "b.arp" say whether it plays that
+                // layer: "a.arp = off" leaves layer A's keys as they are played.
                 if (onPart)
-                    add(ids::ownArpOf(layer), "on");
+                {
+                    readPairs(0, [](const juce::String&) { return juce::String(); }, [&](const juce::String& word)
+                    {
+                        if (word != "on" && word != "off")
+                            return false;
+                        add(ids::arpLayerOf(part == pv3::Part::b ? 1 : 0), word);
+                        return true;
+                    });
+                    continue;
+                }
                 readPairs(0, [&](const juce::String& k) -> juce::String
                 {
                     const auto found = section->second.keys.find(k);
-                    if (found == section->second.keys.end())
-                        return {};
-                    return found->second == juce::String(ids::arpInternalTempoBpm) ? found->second
-                                                                                   : juce::String(ids::arpOfLayer(layer, found->second.toRawUTF8()));
+                    return found == section->second.keys.end() ? juce::String() : juce::String(found->second);
                 }, [&](const juce::String& word)
                 {
                     if (section->second.enabledId == nullptr || (word != "on" && word != "off"))
                         return false;
-                    add(ids::arpOfLayer(layer, section->second.enabledId), word);
+                    add(section->second.enabledId, word);
                     return true;
                 });
                 continue;

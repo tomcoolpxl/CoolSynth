@@ -214,15 +214,9 @@ namespace
             return ids;
         }
 
-        bool ownArpOn(SynthAudioProcessor& synth, int layer)
-        {
-            auto* own = synth.getValueTreeState().getParameter(coolsynth::parameters::ids::ownArpOf(layer));
-            return own != nullptr && own->getValue() >= 0.5f;
-        }
-
         /** Every parameter a 0.10.3 page of 8 reached (git show 20c1847: cardsOf and knobPagesOf): each filled layer's
             filled slots as settingsOf stands them, G2's and G3's Combine and Amount, the Amp card's four (ampSettings) and
-            the Notes card's (notesSettings, the layer's Own arp as it is now); the master's filled effects. */
+            the Notes card's (notesSettings, the sound's arp and chord since 0.29.0); the master's filled effects. */
         juce::StringArray reachedIn0103(SynthAudioProcessor& synth)
         {
             auto& model = synth.getInterfaceModel();
@@ -233,7 +227,7 @@ namespace
                 if (! model.layerEmpty(layer))
                 {
                     addIdsOf(ids, mk::ampSettings(layer));
-                    addIdsOf(ids, mk::notesSettings(layer, ownArpOn(synth, layer)));
+                    addIdsOf(ids, mk::notesSettings(layer));
                 }
                 const struct { int section, upTo; mk::Kind kind; } sections[] { { 0, 3, mk::Kind::source }, { 1, 3, mk::Kind::filter }, { 3, 6, mk::Kind::effect } };
                 for (const auto& s : sections)
@@ -642,29 +636,13 @@ public:
             expectEquals(pages[0].ids[2], pv::voiceParameterId(part, "glide"), "knob 3: Glide");
             expectEquals(pages[0].ids[3], pv::playParameterId(part, "bendRange"), "knob 4: Bend");
             juce::StringArray old;
-            addIdsOf(old, mk::notesSettings(layer, ownArpOn(synth, layer)));
+            addIdsOf(old, mk::notesSettings(layer));
             const auto lost = missing(old, idsOfPages(pages));
             expect(lost.isEmpty(), "every setting of 0.10.3's Notes page: missing " + lost.joinIntoString(", "));
             juce::StringArray said;
             for (const auto& page : pages)
                 said.add(page.name + ": " + juce::StringArray(page.labels.data(), static_cast<int>(page.labels.size())).joinIntoString(", "));
-            logMessage("layer " + letterOf(layer) + "'s Voices pages: " + said.joinIntoString(" / ")
-                       + (idsOfPages(pages).contains(coolsynth::parameters::ids::ownArpOf(layer)) ? juce::String(" (Own arp on it)") : juce::String(" (no Own arp)")));
-        }
-
-        beginTest("Own arp on: the page holds the layer's own arp and chord, as the Notes page did");
-        if (auto* own = state.getParameter(coolsynth::parameters::ids::ownArpOf(0)))
-        {
-            own->setValueNotifyingHost(1.0f);
-            juce::StringArray old;
-            addIdsOf(old, mk::notesSettings(0, true));
-            juce::StringArray have;
-            for (const auto& c : model.cardsOf(0))
-                if (model.cardWhere(c) == voicesWhere(0))
-                    have = idsOfPages(model.knobPagesOf(c));
-            const auto lost = missing(old, have);
-            expect(! have.isEmpty() && lost.isEmpty(), "Own arp on: missing " + lost.joinIntoString(", "));
-            own->setValueNotifyingHost(0.0f);
+            logMessage("layer " + letterOf(layer) + "'s Voices pages: " + said.joinIntoString(" / "));
         }
 
         beginTest("The browse knob reaches it: every card of the layer in turn, then the master's effects");
@@ -751,7 +729,7 @@ public:
             expect(open >= 0 && pages[static_cast<std::size_t>(open)].section == voicesWhere(0), "the host is told the Voices page");
         }
 
-        beginTest("Nothing a 0.10.3 page reached is out of reach (Supersaw; three sources and the worst lanes; Own arp on)");
+        beginTest("Nothing a 0.10.3 page reached is out of reach (Supersaw; three sources and the worst lanes)");
         const auto checkReach = [&](const juce::String& sound)
         {
             const auto old = reachedIn0103(synth);
@@ -765,12 +743,6 @@ public:
         checkReach("Supersaw");
         worst(synth);
         checkReach("the worst lanes");
-        if (auto* own = state.getParameter(coolsynth::parameters::ids::ownArpOf(1)))
-        {
-            own->setValueNotifyingHost(1.0f);
-            checkReach("the worst lanes, B's Own arp on");
-            own->setValueNotifyingHost(0.0f);
-        }
     }
 };
 

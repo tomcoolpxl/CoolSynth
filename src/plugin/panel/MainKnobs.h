@@ -83,8 +83,8 @@ namespace coolsynth::panel::mainKnobs
     [[nodiscard]] juce::String panelName(Kind, const juce::String& type, const juce::String& setting, juce::String* lettered = nullptr);
     /** The Amp card's and the Notes card's, for layer 0 or 1. */
     [[nodiscard]] Settings ampSettings(int layer);
-    /** The Notes card: under "more", the arp and chord the layer plays (D380): its own with `ownArp`, else the sound's. */
-    [[nodiscard]] Settings notesSettings(int layer, bool ownArp = false);
+    /** The Notes card: under "more", the sound's arp and chord (0.29.0: a layer has none of its own). */
+    [[nodiscard]] Settings notesSettings(int layer);
     /** The Amp EG card (WP34, q6 A): Env 1's Attack, Decay, Sustain and Release, then Level, Pan, Pitch, Velocity, Times,
         Delay, Hold, the three curves, Key Time, Loop and One Shot (17). */
     [[nodiscard]] Settings ampEgSettings(int layer);

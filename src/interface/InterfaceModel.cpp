@@ -984,10 +984,8 @@ namespace coolsynth::ui
     {
         const auto part = currentPart == 0 ? pv::Part::a : pv::Part::b;
         namespace ids = coolsynth::parameters::ids;
-        // The arp and chord the layer in view plays (D380): its own with its Own arp on, else the sound's.
-        const bool ownArp = [&] { auto* own = parameter(ids::ownArpOf(currentPart)); return own != nullptr && own->getValue() >= 0.5f; }();
-        const int arpLayer = ownArp ? currentPart : ids::soundArp;
-        const auto chordId = [&](const char* field) { return ownArp ? pv::chordParameterId(part, field) : pv::soundChordParameterId(field); };
+        // The sound's arp and chord, the only ones since 0.29.0.
+        const auto chordId = [](const char* field) { return pv::soundChordParameterId(field); };
         {
             switch (livePage)
             {
@@ -1007,12 +1005,10 @@ namespace coolsynth::ui
                     }
                     return page;
                 }
-                case arpPage: return { "Arp", { ids::arpOfLayer(arpLayer, ids::arpEnabled), ids::arpOfLayer(arpLayer, ids::arpRateDivision),
-                                                ids::arpOfLayer(arpLayer, ids::arpPattern), ids::arpOfLayer(arpLayer, ids::arpOctaveRange) },
-                                       { "Arp", "Rate", "Pattern", "Octaves" } };
-                case groovePage: return { "Groove", { ids::arpOfLayer(arpLayer, ids::arpGate), ids::arpOfLayer(arpLayer, ids::arpSwing),
-                                                      ids::arpOfLayer(arpLayer, ids::arpChance), ids::arpOfLayer(arpLayer, ids::arpLatch) },
-                                          { "Gate", "Swing", "Chance", "Latch" } };
+                case arpPage: return { "Arp", { ids::arpEnabled, ids::arpRateDivision, ids::arpPattern, ids::arpOctaveRange },
+                                       { "Arp", "Div", "Pattern", "Oct" } };
+                case groovePage: return { "Groove", { ids::arpGate, ids::arpSwing, ids::arpChance, ids::arpLatch },
+                                          { "Gate", "Swing", "Chance", "Hold" } };
                 case 4: return { "Chord", { chordId("type"), chordId("strum"), chordId("learn"), {} },
                                  { "Chord", "Strum", "Learn", {} } };
                 case 5: return { "Voice", { pv::playParameterId(part, "mode"), pv::playParameterId(part, "voices"),
@@ -2252,7 +2248,7 @@ namespace coolsynth::ui
             return { "Always", Section::amp };
         if (slot.startsWith("voice") || slot.startsWith("play"))
             return { layer + dot + "Voices", Section::amp };
-        if (rest.startsWith("arp") || rest.startsWith("ownArp") || slot.startsWith("step"))
+        if (rest.startsWith("arp") || slot.startsWith("step"))
             return { layer + dot + "Arp", Section::amp };
         if (slot.startsWith("chord"))
             return { layer + dot + "Chord", Section::amp };
@@ -2448,9 +2444,8 @@ namespace coolsynth::ui
         }
         else if (card.voices)
         {
-            // D522: 0.10.3's Notes page whole: Mode, Voices, Glide, Bend, then the arp and chord the layer plays
-            auto* own = parameter(coolsynth::parameters::ids::ownArpOf(card.layer));
-            settings = mk::notesSettings(card.layer, own != nullptr && own->getValue() >= 0.5f);
+            // D522: 0.10.3's Notes page whole: Mode, Voices, Glide, Bend, then the sound's arp and chord
+            settings = mk::notesSettings(card.layer);
             title = "Voices";
         }
         else

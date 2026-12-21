@@ -17,7 +17,7 @@ The kit is new for 0.12.2 and shares nothing with the older mock-up pages under 
 - panel.html, the panel as 0.25.1 lays it out, drawn with the kit from the designer's newest page and the owner's picks of 2026-12-19: the short top bar with the Arp button, the top card, the bar with the view switch, the pinned row, the Play view, the editor (layer A, layer B's sources and filter, the Matrix tab) and the keys with the wheels, in Ice or Fresh. Open it to see the kit at work.
   - The view switch's four buttons are states, each on or off: ?controls=, ?play=, ?editor=, ?keys=. ?layer=B, ?tab=matrix and ?chain=master or ?chain=full (the master effects, the fullest chain the app takes) open it there.
   - An old address opens its nearest: ?lid=closed the Play view without the editor, ?lid=open the editor, ?pinned=hidden the controls off, ?keys=hidden the keys off.
-  - The Play view's lanes follow the app's own pictures of 0.25.0, as the designer did not draw them: the Arp, Chord and Voices lanes, their flat head switches that say Off while the lane is off (?arp=on, ?chord=on), the arp's empty screen with "Arp off".
+  - The Play view follows 0.29.0, built from the designer's page of 2026-12-20: the Arp and Chord lanes on one row, the Voices lane under them; upright switches, the round Learn lamp, the loops' upright captions (?arp=on, ?euclid=on, ?chord=on).
   - Since 0.29.0 the lanes' tags read Fx, Master fx and Mods, the Mods lane starts with its eye button (?modcard=hidden leaves the tile row alone), and the Matrix row's modulator is in the Mods yellow.
 - panel-title.png, the title: the designer's own picture of the word, cut to the word with a small margin.
   - The kit draws the panel only: not the sound browser, Preferences, Save sound, the knob's box or the other boxes and dialogs. Their shapes are in WP41 (`../../interface-packages/WP41-screens-around-the-panel.md`); the kit's `cs-menu` is the menus' shape.
@@ -156,6 +156,7 @@ An element with when= shows only while its states hold:
 - when="layer:A|B" while either holds
 - when="arp:!on" while arp is anything but on
 - when="arp" while arp is set and is not off or false
+- when="arp:off or euclid:off" while either side holds
 
 Any element takes these click attributes:
 
@@ -366,17 +367,19 @@ A modulation amount: a short bar that fills left or right from its middle, the d
 
 ### cs-switch
 
-A switch, in one of three forms.
+A switch, in one of four forms.
 
-- plain: a lamp and its words (On, Latch, Own arp, Learn); on lights it; a click switches it
+- plain: a lamp and its words (On, Hold); on lights it; a click switches it
 - variant="pair": its options side by side, the chosen one lit: options="A|B" value="A", or state="layer" to set and follow a panel state
-- variant="pill": an upright pill of two or three positions with its name and value under it, as a knob's: options="On|Off" or "Cutoff|Pitch|Pitch 2"
+- variant="pill": an upright pill of two or three positions with its name and value under it, as a knob's: options="On|Off" or "Cutoff|Pitch|Pitch 2", or state="arp" to set and follow a panel state
+- variant="lamp": the Play view's round Learn button, a lamp with its name under it; on lights it blue and blinking, idle dims it; line="19" draws the line from the lamp to the knob it serves
 
-A bound switch takes its options from its setting's choices. labels="Light|Dark" letters a pair's options differently from their values.
+A bound switch takes its options from its setting's choices. labels="Light|Dark" letters a pair's or a pill's options differently from their values.
 
-    <cs-switch setting="chord.learn">Learn</cs-switch>
+    <cs-switch variant="lamp" setting="chord.learn" line="19">Learn</cs-switch>
     <cs-switch variant="pair" state="layer" options="A|B"></cs-switch>
     <cs-switch variant="pill" setting="pA.lfo1.sync"></cs-switch>
+    <cs-switch variant="pill" setting="arpEnabled" name="Arp" state="arp" options="on|off" labels="On|Off"></cs-switch>
 
 ### cs-button
 

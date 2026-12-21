@@ -336,7 +336,7 @@ namespace coolsynth::panel::mainKnobs
         return out;
     }
 
-    Settings notesSettings(int layer, bool ownArp)
+    Settings notesSettings(int layer)
     {
         const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
         Settings out;
@@ -345,12 +345,10 @@ namespace coolsynth::panel::mainKnobs
         // 0.20.0 (D588): the layer's Accent, its threshold and Slide first behind the arrow, the Voices card's second row
         out.rest = { { pv::voiceParameterId(part, "accent"), "Accent" }, { pv::voiceParameterId(part, "accentThreshold"), "Threshold" },
                      { pv::voiceParameterId(part, "slide"), "Slide" } };
-        // under "7 more": the arp the layer plays, then its chord: its own with Own arp on, else the sound's (D380)
-        const int arp = ownArp ? layer : ids::soundArp;
-        const auto chord = [&](const char* field) { return ownArp ? pv::chordParameterId(part, field) : pv::soundChordParameterId(field); };
-        out.rest.insert(out.rest.end(), { { ids::arpOfLayer(arp, ids::arpRateDivision), "Rate" }, { ids::arpOfLayer(arp, ids::arpPattern), "Pattern" },
-                     { ids::arpOfLayer(arp, ids::arpOctaveRange), "Octaves" }, { ids::arpOfLayer(arp, ids::arpGate), "Gate" },
-                     { ids::arpOfLayer(arp, ids::arpSwing), "Swing" }, { chord("type"), "Chord" }, { chord("strum"), "Strum" } });
+        // under "7 more": the sound's arp, then its chord (0.29.0: a layer has none of its own)
+        out.rest.insert(out.rest.end(), { { ids::arpRateDivision, "Div" }, { ids::arpPattern, "Pattern" },
+                     { ids::arpOctaveRange, "Oct" }, { ids::arpGate, "Gate" },
+                     { ids::arpSwing, "Swing" }, { pv::soundChordParameterId("type"), "Chord" }, { pv::soundChordParameterId("strum"), "Strum" } });
         return out;
     }
 

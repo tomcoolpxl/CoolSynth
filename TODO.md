@@ -44,7 +44,13 @@ Left open by 0.28.0's End (D630):
 - End's idle rule misses a folder on Keymap whose files name no notes (it plays as Kit, each file to its own end).
 - Nobody has heard End, nor seen its mark on the card's small screen at its own size.
 
-Parked by the owner (2026-12-21), with the designer's note of 20 December: the arp's pattern screen (`ArpScreen`) and the Chord card's small keyboard leave the panel when his Play row is built, but their code stays in the repository. The designer is not asked to draw a place for them. The owner's idea for later: a view for a player who wants to see chords and the arp's pattern, perhaps a beginner's view, switched on in the settings. Nothing to build until he names it.
+Parked by the owner (2026-12-21), with the designer's note of 20 December: the arp's pattern screen (`ArpScreen`) and the Chord card's small keyboard left the panel in 0.29.0; their code and tests stay in the repository, unused. The designer is not asked to draw a place for them. The owner's idea for later: a view for a player who wants to see chords and the arp's pattern, perhaps a beginner's view, switched on in the settings. Later: delete them or bring them back; nothing to build until he names it.
+- `ArpScreen` (through `ArpPattern`) still reads the old Euclid rotation inside; it knows neither Offset nor the note loop. Bring it up to date if it comes back.
+
+Left open by 0.29.0's arp, chords and Play row (D636):
+- The full levelling and click runs ("Sound runs" on GitHub) on the final tree, before the tag.
+- A project saved with 0.28.0 opened in a real DAW: the automation lanes that need reconnecting by hand, as the release note says.
+- The README's `screenshot-lid.png` still shows the old Play with the pattern screen: shoot it again by the README rules.
 
 Left open by 0.27.0 (D626), built but not tagged:
 - On the Mac the app test program fails in three places, none in the release's files: 'Ctrl+Z undid the load' (Playing without a keyboard (0.9.5), letters with Ctrl); the Prototyping facts' settings.json and FACTS.md read differently than the committed ones; '0.18.2: the faster panel, the same pixels', a Matrix list notch redrawn in place, 9583 pixels differ, three checks. The Mac's tests had not run for weeks.
@@ -183,8 +189,8 @@ C4. The FL script linking by itself (D246). Found in FL on 2026-11-21: the first
     recorded clips. Not seen: which one Bitwig sets up by itself on a computer that never had its own.
 C5. The CLAP build with remote control pages: done on 2026-11-19 on JUCE 9; seen in Bitwig on 2026-11-21 (every
     page listed, the open page following the panel). The Arp page's knobs read "Layer A ..." there: the arp's
-    parameters are now named "A Arp Rate" and so on, like "A Glide" (the IDs unchanged; not looked at again in
-    Bitwig, the user's choice).
+    parameters were then named "A Arp Rate" and so on, like "A Glide"; since 0.29.0 the one arp's are "Arp Div" and
+    so on (not looked at again in Bitwig, the user's choice).
     - clap-juce-extensions in `external/`, pinned at 6bde108 (2026-11-06, with its JUCE 9 support); the CLAP is
       `build/CoolSynth_artefacts/<config>/CLAP/CoolSynth.clap`.
     - The pages (`src/plugin/RemoteControlPages`): one per panel page, its four knobs, then Glide, Brightness, Space
@@ -557,9 +563,9 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
     - By hand in the app and in a DAW: a line built under Latch with a key twice; the Pitch and Mod strips dragged
       with the mouse; the search box typed in (Ctrl+F, Enter, Escape) with FL's typing keyboard on; the reverb's
       seconds on the MiniLab's screen.
-    - Found on the way, not asked for: a saved sound of layer B alone still loads whole and empties A; the arp's
+    - Found on the way, not asked for: a saved sound of layer B alone still loads whole and empties A; ~~the arp's
       Ratchet, Ratchet Chance, Accent, Rhythm, Euclidean and New Patterns are on no panel page though the README
-      names them; on layer B the Layers page starts on "Copy B to A" and runs at one press; "Empty layer" cannot be
+      names them~~ (0.29.0: Euclid is on Play; Ratchet, Accent and New Patterns are gone); on layer B the Layers page starts on "Copy B to A" and runs at one press; "Empty layer" cannot be
       undone and the player has no undo; ~~the strips do not follow a hardware wheel~~ (0.9.5: "Wheels (0.9.5)").
 
 43. Faults found by the factory bank's review (`docs/research/factory-bank-faults.md`, D424), none fixed. Its
@@ -1540,7 +1546,6 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
       - A pin's default tag is the slot name where the app shows the card's.
       - Pins of generic pN settings show no value without value=.
       - picture="lfo" on a card of an unknown type draws an empty screen.
-      - kit/panel.html marks the Arp's New patterns switch new= where arpNewPatterns exists.
       - The kit README says to copy the template to prototypes/your-name; the entry file asks for
         prototypes/<yyyy-mm-dd>-<short-name>.
       - The kit is tried in headless Chrome only; that the Mac writes the same facts bytes is not checked.
@@ -1578,9 +1583,9 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
       whether a mod route can do it); Wheel on Layer LFO 1.~~ Built in 0.19.0 (D582) as two new layer settings
       (pX.voice.env2Target, pX.voice.wheelToGlfo1) at the end of the DAW's list.
     - For the designer to draw: ~~the closed lid, the Matrix~~ (drawn, and built in 0.18.0, D571), the dark menus, and a place for the parts his
-      design leaves out (Save, Undo, Redo, the Arp light, Own arp, the other layer's box, the Pinned menu,
-      macros, the master chain, the wheels, each voice's LFO 1, and on the closed lid Ratchet, Chance, New
-      patterns and the Voices switch).
+      design leaves out (Save, Undo, Redo, the Arp light, ~~Own arp~~, the other layer's box, the Pinned menu,
+      macros, the master chain, the wheels, each voice's LFO 1, and on the closed lid ~~Ratchet~~, Chance, ~~New
+      patterns~~ and the Voices switch; struck ones gone in 0.29.0).
     - The owner's decisions before the layout is built, each a pick list: the left-out parts; what the Pinned
       bar holds; how a card is sized; the window's height; ~~the Matrix and the closed lid restyled or rebuilt~~ (restyled in 0.18.0);
       when the engine controls come.
@@ -1618,8 +1623,6 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
     - Found while building 0.13.2, not built: the designer's "engine pill" (pillFill, an inset 0 1px 2px shadow) is
       his upright 2-3 position switch (the Target switch, the LFO's Sync and Retrigger); the app has no such part
       yet. It comes with the modulation tiles of item 67; the chain's chips already wear his chip fill.
-    - Found while building 0.13.2: the Chord head's "Layer A" words for an own arp moved into the lane's label
-      ("Chord · Layer A") to make room for the On switch; look again when the closed lid is restyled.
     - ~~Found while building 0.13.2: Preferences' Theme row shows Fresh chosen in the Ice snapshot; a test that sets
       the look without the setting, not the app. Make the snapshot set both.~~ Done in 0.16.1.
     - ~~Found while building 0.14.0: his × on a Pinned place is not built; the knob's menu unpins as before.~~ Done in 0.16.1.

@@ -41,11 +41,11 @@ CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plu
 - The modulation matrix: 24 rows per layer (source, destination, amount, via, curve) and 8 routes to the effects; 30 sources, Off included.
 - 8 macros for the whole sound.
 - The Pinned row: 8 knobs for the whole sound; each is a macro, one pinned setting, or free.
-- The arpeggiator: one for the sound, or a layer's own (Own arp): rate 1/4 to 1/32, 11 patterns, 1 to 3 octaves, gate, swing, chance, ratchets, accents, a Euclidean rhythm, latch.
+- The arpeggiator: one for the sound, with an Arp switch per layer: Div 1 to 1/32 with triplets and dotted, 11 patterns, Oct 1 to 3, gate, swing, chance, Offset, Hold, and Euclid with a trigger loop and a note loop.
   - The Arp button in the top bar, right of Undo and Redo, switches it on and off; its lamp lights while the arp is on.
-- The chord: one for the sound or a layer's own, 13 chord types besides Off, strum, and up to 5 learned notes.
+- The chord: one for the sound, 12 chord types and Custom 1 to 3 besides Off, strum, and up to 5 learned notes in each custom chord, with Learn.
 - Master: Brightness, Space, the faders Layer A, Layer B, FX send and Volume, and a Master Boost.
-- 1307 settings in all, each with an id, a range, a unit and a default.
+- 1290 settings in all, each with an id, a range, a unit and a default.
 - Two looks: Ice (light, the default) and Fresh (dark).
 
 The panel, from the top:
@@ -65,8 +65,8 @@ The panel, from the top:
 The panel is 1280 pixels wide, and its height follows the views shown:
 
 - 994 with Controls, Editor and Keys, as the app first opens.
-- 1196 with all four, 673 with Controls, Play and Keys, 471 with Controls and Keys, 323 with none.
-- Controls adds 86, Play 202, the Editor 523 and the keys 62.
+- 1208 with all four, 685 with Controls, Play and Keys, 471 with Controls and Keys, 323 with none.
+- Controls adds 86, Play 214, the Editor 523 and the keys 62.
 - The face sits 10 in from the window's sides; the top card, the bar and the pinned row run from 20 to 1260.
 - The keys are the designer's since 0.25.1: 48 white keys 24 wide, from C1 to A7, and kit/panel.html draws the same.
 - The window can be made smaller, down to half this size; the panel is the same, scaled.

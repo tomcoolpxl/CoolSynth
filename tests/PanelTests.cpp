@@ -710,7 +710,7 @@ public:
         view.keysFolded = false;
         panel->board().viewChanged();
         panel->frameNow();
-        expectEquals(panel->board().getHeight(), 587, "Play and Keys"); // 0.25.1: 279 + 202 + 38 + 68
+        expectEquals(panel->board().getHeight(), 599, "Play and Keys"); // 0.29.0: 279 + 214 + 38 + 68
         views(*panel, *synth);
         controls(*panel, *synth, *editor);
         cpuClick(*panel);
@@ -774,7 +774,7 @@ public:
             // 0.10.1: lower boards, three columns as well; 0.25.0 (D604): Keys hidden (522), then Play hidden and Controls
             // shown (418, the lowest that holds the three columns' 365 and the shadow's 11 with a view shown)
             board.toggleKeys();
-            expectEquals(board.getHeight(), 525, "Keys hidden"); // 0.25.1: 279 + 202 + 38 + 6
+            expectEquals(board.getHeight(), 537, "Keys hidden"); // 0.29.0: 279 + 214 + 38 + 6
             checkLayout(panel, "the same, Keys hidden", three);
             shoot(panel, "longest-keys-hidden");
             board.togglePlay();
@@ -785,7 +785,7 @@ public:
             board.toggleMacros();
             board.togglePlay();
             board.toggleKeys();
-            expectEquals(board.getHeight(), 587, "Play and Keys back");
+            expectEquals(board.getHeight(), 599, "Play and Keys back");
             checkLayout(panel, "Play and Keys back", three);
             prefs.hide();
             prefs.words = realWords;
@@ -1041,18 +1041,18 @@ public:
         expectEquals(menu.heads().joinIntoString(" | "), "Macro 1" + dot + macro->name, "the place as its head (D448)");
         expectEquals(menu.spec().mapName, juce::String("macro.1.menu"), "its name for the MCP");
         expect(menu.opener() == macro, "it remembers what opened it (WP12)");
-        expectEquals(board.getHeight(), 673, "Controls, Play and Keys (0.25.1: 279 + 86 + 202 + 38 + 68)");
-        inside(panel, "learn, the window 673");
+        expectEquals(board.getHeight(), 685, "Controls, Play and Keys (0.29.0: 279 + 86 + 214 + 38 + 68)");
+        inside(panel, "learn, the window 685");
         shoot(panel, "learn");
         expect(menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! menu.showing(), "Escape closes it");
         board.toggleKeys();
-        expectEquals(board.getHeight(), 611, "Keys hidden (0.25.1: Controls and Play, 279 + 86 + 202 + 38 + 6)");
+        expectEquals(board.getHeight(), 623, "Keys hidden (0.29.0: Controls and Play, 279 + 86 + 214 + 38 + 6)");
         glide->onMenu();
         // WP31: a setting's knob adds Pin to knob › after Enter value…
         expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows.replace("Enter value" + ellipsis, "Enter value" + ellipsis + " | Pin to knob"),
                      "every other knob the same menu, without Rename");
         expectEquals(menu.heads().joinIntoString(""), juce::String("Glide A")); // both layers play: GLIDE names its layer (WP27)
-        inside(panel, "learn, the window 611");
+        inside(panel, "learn, the window 623");
         menu.mouseDown(mouseAt(menu, { 2.0f, 2.0f }, juce::ModifierKeys::leftButtonModifier));
         expect(! menu.showing(), "a click outside closes it");
         board.toggleKeys();
@@ -1616,7 +1616,7 @@ public:
         view.keysFolded = false;
         board.viewChanged();
         panel->frameNow();
-        expectEquals(board.getHeight(), 587, "Play and Keys"); // 0.25.1: 279 + 202 + 38 + 68
+        expectEquals(board.getHeight(), 599, "Play and Keys"); // 0.29.0: 279 + 214 + 38 + 68
         panel->showControllerSetup();
         expect(card.showing() && ! card.stepping());
         expect(board.map().find("controller.close") != nullptr, "its close button named");

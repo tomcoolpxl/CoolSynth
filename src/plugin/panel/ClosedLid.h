@@ -5,21 +5,28 @@
 #include "plugin/panel/TopLayout.h"
 
 /*
-    The Play view's lanes (0.25.0, D604, the designer's page "Consolidate master stuff"; before, the lid closed's lanes of
-    WP30, WP38 and WP42). 10 under the bar, or under the pinned row while Controls shows it, 192 high and 10 apart across
-    the panel's width: the Arp from 20 (it takes the room the Sounds lane and the buttons' column left), the Chord 190, the
-    Voices lane 244 ending on 1260 (the designer's content, TopLayout.h). A lane: radius 10, its strip 22 wide joined at its left, its card 24 in and 6 from its
-    other edges (180 high). In the board's pixels; `pinned`: the pinned row shows.
+    The Play view's lanes (0.29.0, the designer's note of 20 December items 12 and 13, his page
+    docs/design/prototyping/prototypes/2026-12-20-designer-notes; before, 0.25.0's three lanes side by side, D604, and
+    the lid closed's lanes of WP30, WP38 and WP42). 10 under the bar, or under the pinned row while Controls shows it, in
+    two rows of lanes from the left line: the Arp 905 wide, then 10 after it the Chord 272; under them, 10 lower, the
+    Voices lane 566 (his 518 and the per-layer Arp pill's 48). A lane: radius 10, its name tag 22 wide joined at its
+    left, its card 28 in (the tag and 6, his padding-left 28) and 6 from its other edges, 85 high, so a lane is 97 high.
+    In the board's pixels.
 */
 namespace coolsynth::panel::closedLid
 {
-    inline constexpr float laneHeight = static_cast<float>(topLayout::playLanesHeight), left = topLayout::left, right = topLayout::right;
+    inline constexpr float left = topLayout::left, right = topLayout::right;
+    /** Between lanes side by side and between the two rows: the sections' 10 (his row gap is 4; the app keeps one gap). */
     inline constexpr float gap = static_cast<float>(topLayout::sectionGap);
-    inline constexpr float pad = 6.0f, labelWidth = 22.0f, labelGap = 2.0f, cardInset = labelWidth + labelGap; // 24
-    inline constexpr float cardHeight = laneHeight - 2.0f * pad;                                                // 180
+    inline constexpr float pad = 6.0f, labelWidth = 22.0f, labelGap = 6.0f, cardInset = labelWidth + labelGap; // 28
+    inline constexpr float cardHeight = 85.0f;                        // his cards, one knob row
+    inline constexpr float rowHeight = cardHeight + 2.0f * pad;       // 97
+    /** Both rows and the gap between them: 204 (topLayout::playLanesHeight). */
+    inline constexpr float laneHeight = static_cast<float>(topLayout::playLanesHeight);
+    static_assert(2.0f * rowHeight + gap == laneHeight, "the Play view's height is its two rows of lanes");
     inline constexpr float corner = 10.0f;
-    /** The Chord 190 and the Voices lane 244 (WP42); the Arp the rest, 786. */
-    inline constexpr float chordWidth = 190.0f, voicesWidth = 244.0f;
+    /** His lanes' widths: the Arp 905 (card 871), the Chord 272 (card 238); the Voices 518 and the Arp pill's 48. */
+    inline constexpr float arpWidth = 905.0f, chordWidth = 272.0f, voicesWidth = 566.0f;
     /** The pinned row's room over the lanes while it shows: its 10 and 76. */
     inline constexpr float pinnedRoom = static_cast<float>(topLayout::sectionGap + topLayout::pinnedLaneHeight);
 
@@ -30,24 +37,21 @@ namespace coolsynth::panel::closedLid
     }
     inline constexpr float lanesTop = lanesTopOf(true);
 
-    /** The Voices lane, ending on the right line: 1016 to 1260. */
-    [[nodiscard]] inline juce::Rectangle<float> voicesLane(float top) { return { right - voicesWidth, top, voicesWidth, laneHeight }; }
+    /** The Arp lane, the first row's first: 20 to 925. */
+    [[nodiscard]] inline juce::Rectangle<float> arpLane(float top) { return { left, top, arpWidth, rowHeight }; }
 
-    /** The Chord lane, 10 before the Voices lane: 816 to 1006. */
-    [[nodiscard]] inline juce::Rectangle<float> chordLane(float top)
-    {
-        return { voicesLane(top).getX() - gap - chordWidth, top, chordWidth, laneHeight };
-    }
+    /** The Chord lane, 10 after the Arp's: 935 to 1207. */
+    [[nodiscard]] inline juce::Rectangle<float> chordLane(float top) { return { arpLane(top).getRight() + gap, top, chordWidth, rowHeight }; }
 
-    /** The Arp lane, from the left line to 10 before the Chord's: 20 to 806. */
-    [[nodiscard]] inline juce::Rectangle<float> arpLane(float top) { return { left, top, chordLane(top).getX() - gap - left, laneHeight }; }
+    /** The Voices lane, the second row, 10 under the first: 20 to 586. */
+    [[nodiscard]] inline juce::Rectangle<float> voicesLane(float top) { return { left, top + rowHeight + gap, voicesWidth, rowHeight }; }
 
-    /** A lane's card: 24 in from its left, 6 from the other edges. */
+    /** A lane's card: 28 in from its left, 6 from the other edges. */
     [[nodiscard]] inline juce::Rectangle<float> cardOf(juce::Rectangle<float> lane)
     {
         return { lane.getX() + cardInset, lane.getY() + pad, lane.getWidth() - cardInset - pad, lane.getHeight() - 2.0f * pad };
     }
 
-    /** A lane's strip: 22 wide, joined at its left, the lane's whole height. */
+    /** A lane's name tag: 22 wide, joined at its left, the lane's whole height. */
     [[nodiscard]] inline juce::Rectangle<float> labelOf(juce::Rectangle<float> lane) { return lane.withWidth(labelWidth); }
 }

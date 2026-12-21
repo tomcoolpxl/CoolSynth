@@ -1,5 +1,6 @@
 #include <cmath>
 #include <limits>
+#include <memory>
 
 #include <juce_core/juce_core.h>
 
@@ -712,14 +713,12 @@ public:
         parameters.gateLength = 0.5f;
         parameters.swingAmount = 0.0f;
         parameters.chance = 1.0f;
-        parameters.ratchetCount = coolsynth::parameters::ArpRatchetChoice::off;
-        parameters.ratchetChance = 0.0f;
-        parameters.accentEvery = coolsynth::parameters::ArpAccentEveryChoice::off;
-        parameters.accentAmount = 0.0f;
         parameters.rhythm = coolsynth::parameters::ArpRhythmChoice::straight;
         parameters.euclideanPulses = 4;
         parameters.euclideanSteps = 8;
-        parameters.euclideanRotation = 0;
+        parameters.notePulses = 4;
+        parameters.noteSteps = 8;
+        parameters.offset = 0;
         parameters.latch = false;
         return parameters;
     }
@@ -794,6 +793,54 @@ public:
         }
 
         return outCount;
+    }
+
+    /** 0.29.0: a chord step at 1/32 with Euclid on (trigger loop 5 of 8, note loop 3 of 7): two steps a block, each
+        triggered step's whole chord at one offset, every gate ended in its block, nothing left ringing. A member of its
+        own and the arp on the heap: runTest's frame is large in MSVC Debug. */
+    void twoLoopChordStepsAt32nd()
+    {
+        beginTest("chord_steps_at_1_32_with_both_loops_start_whole_and_end_their_gates");
+        constexpr int blockSamples = 6000; // two 1/32 steps at 120 BPM
+        auto arp = std::make_unique<coolsynth::synth::Arpeggiator>();
+        arp->prepare(48000.0);
+
+        auto parameters = makeBasicArpParameters();
+        parameters.rate = coolsynth::parameters::ArpRateChoice::thirtySecond;
+        parameters.pattern = coolsynth::parameters::ArpPatternChoice::chord;
+        parameters.rhythm = coolsynth::parameters::ArpRhythmChoice::euclidean;
+        parameters.euclideanPulses = 5;
+        parameters.euclideanSteps = 8;
+        parameters.notePulses = 3;
+        parameters.noteSteps = 7;
+        arp->setParameters(parameters);
+        arp->onNoteOn(60, 0.6f);
+        arp->onNoteOn(64, 0.5f);
+        arp->onNoteOn(67, 0.4f);
+
+        // 5 of 8: x . x x . x x . (the standard sequence above); 16 steps hold it twice
+        const std::array<bool, 8> triggers { true, false, true, true, false, true, true, false };
+        auto events = std::make_unique<std::array<coolsynth::synth::EngineMidiEvent, coolsynth::synth::maxArpEventsPerBlock>>();
+        auto noteOns = std::make_unique<std::array<coolsynth::synth::EngineMidiEvent, coolsynth::synth::maxArpEventsPerBlock>>();
+        auto noteOffs = std::make_unique<std::array<coolsynth::synth::EngineMidiEvent, coolsynth::synth::maxArpEventsPerBlock>>();
+        int ons = 0, offs = 0, wrongOffsets = 0;
+        for (int block = 0; block < 8; ++block)
+        {
+            const int eventCount = renderArpBlock(*arp, blockSamples, *events);
+            const int onCount = collectEventsOfType(*events, eventCount, coolsynth::synth::EngineMidiEventType::noteOn, *noteOns);
+            const int offCount = collectEventsOfType(*events, eventCount, coolsynth::synth::EngineMidiEventType::noteOff, *noteOffs);
+            const int expected = (triggers[static_cast<size_t>((2 * block) % 8)] ? 3 : 0) + (triggers[static_cast<size_t>((2 * block + 1) % 8)] ? 3 : 0);
+            expectEquals(onCount, expected, "block " + juce::String(block) + ": three notes a triggered step");
+            for (int i = 0; i + 2 < onCount; i += 3)
+                if ((*noteOns)[static_cast<size_t>(i)].sampleOffset != (*noteOns)[static_cast<size_t>(i + 2)].sampleOffset)
+                    ++wrongOffsets;
+            ons += onCount;
+            offs += offCount;
+        }
+        expectEquals(ons, 30, "10 triggered steps of 16, three notes each");
+        expectEquals(offs, ons, "every gate ended");
+        expectEquals(wrongOffsets, 0, "a step's chord at one offset");
+        expectEquals(arp->getRingingNoteCountForTesting(), 0, "nothing left ringing");
     }
 
     void runTest() override
@@ -1419,20 +1466,22 @@ public:
 
         beginTest("euclidean_known_patterns_match_standard_sequences");
         {
+            // 0.29.0: Offset shifts the loops, positive later; -1 is the old Rotation 1
             struct EuclideanCase
             {
                 int pulses;
                 int steps;
-                int rotation;
+                int offset;
                 std::array<bool, 16> expected;
                 int expectedLength;
             };
 
-            const std::array<EuclideanCase, 4> cases {{
+            const std::array<EuclideanCase, 5> cases {{
                 { 3, 8, 0, { true, false, false, true, false, false, true, false }, 8 },
                 { 5, 8, 0, { true, false, true, true, false, true, true, false }, 8 },
                 { 7, 12, 0, { true, false, true, false, true, true, false, true, false, true, true, false }, 12 },
-                { 3, 8, 1, { false, false, true, false, false, true, false, true }, 8 },
+                { 3, 8, -1, { false, false, true, false, false, true, false, true }, 8 },
+                { 3, 8, 1, { false, true, false, false, true, false, false, true }, 8 },
             }};
 
             constexpr int stepLength = 6000;
@@ -1446,7 +1495,9 @@ public:
                 parameters.rhythm = coolsynth::parameters::ArpRhythmChoice::euclidean;
                 parameters.euclideanPulses = testCase.pulses;
                 parameters.euclideanSteps = testCase.steps;
-                parameters.euclideanRotation = testCase.rotation;
+                parameters.notePulses = testCase.pulses; // the note loop as the trigger loop
+                parameters.noteSteps = testCase.steps;
+                parameters.offset = testCase.offset;
                 arp.setParameters(parameters);
                 arp.onNoteOn(60, 1.0f);
 
@@ -1473,6 +1524,8 @@ public:
             parameters.rhythm = coolsynth::parameters::ArpRhythmChoice::euclidean;
             parameters.euclideanPulses = 3;
             parameters.euclideanSteps = 8;
+            parameters.notePulses = 3; // 0.29.0: the note loop as the trigger loop moves the walk at each trigger only
+            parameters.noteSteps = 8;
             arp.setParameters(parameters);
             arp.onNoteOn(60, 1.0f);
             arp.onNoteOn(64, 1.0f);
@@ -1497,7 +1550,8 @@ public:
             }
         }
 
-        beginTest("host_synced_euclidean_cycle_resets_at_bar_start");
+        // 0.29.0: the loops count from the song's start while a host plays (before, from each bar)
+        beginTest("host_synced_euclidean_loops_count_from_the_songs_start");
         {
             constexpr int stepLength = 6000;
 
@@ -1526,187 +1580,24 @@ public:
             int eventCount = renderArpBlock(arp, stepLength, events);
             expect(blockContainsNoteOn(events, eventCount));
 
-            transport.hostPpqAtBlockStart = 3.5;
+            transport.hostPpqAtBlockStart = 3.5; // step 14, a whole loop of 7 twice
             arp.setTransportInfo(transport);
             eventCount = renderArpBlock(arp, stepLength, events);
-            expect(blockContainsNoteOn(events, eventCount));
+            expect(blockContainsNoteOn(events, eventCount), "step 14");
 
-            transport.hostPpqAtBlockStart = 4.0;
+            transport.hostPpqAtBlockStart = 4.0; // step 16: the bar's start, not the loop's
             arp.setTransportInfo(transport);
             eventCount = renderArpBlock(arp, stepLength, events);
-            expect(blockContainsNoteOn(events, eventCount));
+            expect(! blockContainsNoteOn(events, eventCount), "step 16 rests");
+
+            transport.hostPpqAtBlockStart = 5.25; // step 21
+            arp.setTransportInfo(transport);
+            eventCount = renderArpBlock(arp, stepLength, events);
+            expect(blockContainsNoteOn(events, eventCount), "step 21");
         }
 
-        beginTest("ratchet_emits_exact_sub_step_offsets_and_note_counts");
-        {
-            constexpr int blockSamples = 6000;
-
-            coolsynth::synth::Arpeggiator arp;
-            arp.prepare(48000.0);
-
-            auto parameters = makeBasicArpParameters();
-            parameters.ratchetCount = coolsynth::parameters::ArpRatchetChoice::x3;
-            parameters.ratchetChance = 1.0f;
-            arp.setParameters(parameters);
-            arp.onNoteOn(60, 0.5f);
-
-            std::array<coolsynth::synth::EngineMidiEvent,
-                       coolsynth::synth::maxArpEventsPerBlock> events {};
-            std::array<coolsynth::synth::EngineMidiEvent,
-                       coolsynth::synth::maxArpEventsPerBlock> noteOns {};
-            std::array<coolsynth::synth::EngineMidiEvent,
-                       coolsynth::synth::maxArpEventsPerBlock> noteOffs {};
-            const int eventCount = renderArpBlock(arp, blockSamples, events);
-            const int noteOnCount = collectEventsOfType(events,
-                                                        eventCount,
-                                                        coolsynth::synth::EngineMidiEventType::noteOn,
-                                                        noteOns);
-            const int noteOffCount = collectEventsOfType(events,
-                                                         eventCount,
-                                                         coolsynth::synth::EngineMidiEventType::noteOff,
-                                                         noteOffs);
-
-            expectEquals(noteOnCount, 3);
-            expectEquals(noteOffCount, 3);
-
-            if (noteOnCount == 3)
-            {
-                expectEquals(noteOns[0].sampleOffset, 0);
-                expectEquals(noteOns[1].sampleOffset, 1000);
-                expectEquals(noteOns[2].sampleOffset, 2000);
-            }
-
-            if (noteOffCount == 3)
-            {
-                expectEquals(noteOffs[0].sampleOffset, 1000);
-                expectEquals(noteOffs[1].sampleOffset, 2000);
-                expectEquals(noteOffs[2].sampleOffset, 3000);
-            }
-        }
-
-        beginTest("accent_boosts_velocity_on_emitted_step_grid_not_raw_steps");
-        {
-            constexpr int blockSamples = 6000;
-            constexpr uint64_t seed = 0x0ddc0ffeULL;
-
-            coolsynth::synth::Arpeggiator arp;
-            arp.prepare(48000.0);
-            arp.setSeedForTesting(seed);
-
-            auto parameters = makeBasicArpParameters();
-            parameters.chance = 0.5f;
-            parameters.accentEvery = coolsynth::parameters::ArpAccentEveryChoice::every2;
-            parameters.accentAmount = 0.5f;
-            arp.setParameters(parameters);
-            arp.onNoteOn(60, 0.4f);
-
-            juce::Random referenceRng(static_cast<int64_t>(seed));
-            int emittedStepIndex = 0;
-
-            for (int step = 0; step < 12; ++step)
-            {
-                const bool emits = referenceRng.nextFloat() < 0.5f;
-
-                std::array<coolsynth::synth::EngineMidiEvent,
-                           coolsynth::synth::maxArpEventsPerBlock> events {};
-                std::array<coolsynth::synth::EngineMidiEvent,
-                           coolsynth::synth::maxArpEventsPerBlock> noteOns {};
-                const int eventCount = renderArpBlock(arp, blockSamples, events);
-                const int noteOnCount = collectEventsOfType(events,
-                                                            eventCount,
-                                                            coolsynth::synth::EngineMidiEventType::noteOn,
-                                                            noteOns);
-
-                expectEquals(noteOnCount, emits ? 1 : 0);
-                if (! emits)
-                    continue;
-
-                const float expectedVelocity = (emittedStepIndex % 2) == 0 ? 0.6f : 0.4f;
-                expectWithinAbsoluteError(noteOns[0].value, expectedVelocity, 0.0001f);
-                ++emittedStepIndex;
-            }
-        }
-
-        beginTest("chord_ratchet_and_accent_apply_uniformly_across_the_whole_step");
-        {
-            constexpr int blockSamples = 6000;
-
-            coolsynth::synth::Arpeggiator arp;
-            arp.prepare(48000.0);
-
-            auto parameters = makeBasicArpParameters();
-            parameters.pattern = coolsynth::parameters::ArpPatternChoice::chord;
-            parameters.ratchetCount = coolsynth::parameters::ArpRatchetChoice::x2;
-            parameters.ratchetChance = 1.0f;
-            parameters.accentEvery = coolsynth::parameters::ArpAccentEveryChoice::every2;
-            parameters.accentAmount = 0.25f;
-            arp.setParameters(parameters);
-            arp.onNoteOn(60, 0.6f);
-            arp.onNoteOn(64, 0.5f);
-            arp.onNoteOn(67, 0.4f);
-
-            std::array<coolsynth::synth::EngineMidiEvent,
-                       coolsynth::synth::maxArpEventsPerBlock> events {};
-            std::array<coolsynth::synth::EngineMidiEvent,
-                       coolsynth::synth::maxArpEventsPerBlock> noteOns {};
-            int eventCount = renderArpBlock(arp, blockSamples, events);
-            int noteOnCount = collectEventsOfType(events,
-                                                  eventCount,
-                                                  coolsynth::synth::EngineMidiEventType::noteOn,
-                                                  noteOns);
-
-            expectEquals(noteOnCount, 6);
-            if (noteOnCount == 6)
-            {
-                expectEquals(noteOns[0].sampleOffset, 0);
-                expectEquals(noteOns[1].sampleOffset, 0);
-                expectEquals(noteOns[2].sampleOffset, 0);
-                expectEquals(noteOns[3].sampleOffset, 1500);
-                expectEquals(noteOns[4].sampleOffset, 1500);
-                expectEquals(noteOns[5].sampleOffset, 1500);
-                expectWithinAbsoluteError(noteOns[0].value, 0.75f, 0.0001f);
-                expectWithinAbsoluteError(noteOns[1].value, 0.625f, 0.0001f);
-                expectWithinAbsoluteError(noteOns[2].value, 0.5f, 0.0001f);
-            }
-
-            eventCount = renderArpBlock(arp, blockSamples, events);
-            noteOnCount = collectEventsOfType(events,
-                                              eventCount,
-                                              coolsynth::synth::EngineMidiEventType::noteOn,
-                                              noteOns);
-
-            expectEquals(noteOnCount, 6);
-            if (noteOnCount == 6)
-            {
-                expectWithinAbsoluteError(noteOns[0].value, 0.6f, 0.0001f);
-                expectWithinAbsoluteError(noteOns[1].value, 0.5f, 0.0001f);
-                expectWithinAbsoluteError(noteOns[2].value, 0.4f, 0.0001f);
-            }
-        }
-
-        beginTest("ratcheted_chord_step_is_dropped_atomically_when_it_would_overflow_event_capacity");
-        {
-            constexpr int blockSamples = 6000;
-
-            coolsynth::synth::Arpeggiator arp;
-            arp.prepare(48000.0);
-
-            auto parameters = makeBasicArpParameters();
-            parameters.pattern = coolsynth::parameters::ArpPatternChoice::chord;
-            parameters.ratchetCount = coolsynth::parameters::ArpRatchetChoice::x4;
-            parameters.ratchetChance = 1.0f;
-            arp.setParameters(parameters);
-
-            for (int note = 0; note < coolsynth::synth::maxArpHeldNotes; ++note)
-                arp.onNoteOn(48 + note, 0.7f);
-
-            std::array<coolsynth::synth::EngineMidiEvent,
-                       coolsynth::synth::maxArpEventsPerBlock> events {};
-            const int eventCount = renderArpBlock(arp, blockSamples, events);
-
-            expectEquals(eventCount, 0);
-            expectEquals(arp.getRingingNoteCountForTesting(), 0);
-        }
+        // 0.29.0: Ratchet and Accent left the arp, and their four tests with them; the two loops at 1/32 in their place
+        twoLoopChordStepsAt32nd();
 
         beginTest("octave_range_two_alternates_base_and_plus_twelve");
         {

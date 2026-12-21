@@ -166,17 +166,19 @@ namespace coolsynth::panel::arppattern
         }
     }
 
-    Settings fromParameters(juce::AudioProcessorValueTreeState& state, int arp)
+    Settings fromParameters(juce::AudioProcessorValueTreeState& state)
     {
-        // As SynthAudioProcessor hands them to the engine: the raw values, choices rounded to their index.
-        const auto value = [&state, arp](const char* layerAId, float fallback)
+        // As SynthAudioProcessor hands them to the engine: the raw values, choices rounded to their index. 0.29.0: one
+        // arp for the sound; no ratchet and no accent any more, so their own settings stay at their off values here
+        // (Ratchet 1, Accent Every 0), and the drawing code keeps them for its own tests
+        const auto value = [&state](const char* id, float fallback)
         {
-            const auto* raw = state.getRawParameterValue(ids::arpOfLayer(arp, layerAId));
+            const auto* raw = state.getRawParameterValue(id);
             return raw != nullptr ? raw->load() : fallback;
         };
-        const auto index = [&value](const char* layerAId, int fallback)
+        const auto index = [&value](const char* id, int fallback)
         {
-            return static_cast<int>(std::lround(value(layerAId, static_cast<float>(fallback))));
+            return static_cast<int>(std::lround(value(id, static_cast<float>(fallback))));
         };
 
         Settings s;
@@ -185,16 +187,17 @@ namespace coolsynth::panel::arppattern
         s.gate = value(ids::arpGate, 0.5f);
         s.swing = value(ids::arpSwing, 0.0f);
         s.chance = value(ids::arpChance, 1.0f);
-        const int ratchet = index(ids::arpRatchetCount, 0); // Off, x2, x3, x4
-        s.ratchet = ratchet >= 1 && ratchet <= 3 ? ratchet + 1 : 1;
-        s.ratchetChance = value(ids::arpRatchetChance, 0.0f);
-        const int accent = index(ids::arpAccentEvery, 0);   // Off, /2, /3, /4
-        s.accentEvery = accent >= 1 && accent <= 3 ? accent + 1 : 0;
-        s.accentAmount = value(ids::arpAccentAmount, 0.0f);
+        s.ratchet = 1;
+        s.ratchetChance = 0.0f;
+        s.accentEvery = 0;
+        s.accentAmount = 0.0f;
         s.euclidean = index(ids::arpRhythm, 0) == static_cast<int>(coolsynth::parameters::ArpRhythmChoice::euclidean);
         s.pulses = index(ids::arpEuclideanPulses, 4);
         s.steps = index(ids::arpEuclideanSteps, 8);
-        s.rotation = index(ids::arpEuclideanRotation, 0);
+        // Offset (-8 to +8) is the old Rotation turned round: Rotation = -Offset, modulo the trigger loop's Length
+        // (prep-0290-settled.md); the note loop is not drawn
+        const int length = juce::jlimit(1, coolsynth::synth::maxEuclideanSteps, s.steps);
+        s.rotation = ((-index(ids::arpOffset, 0)) % length + length) % length;
         // The processor also latches while the screen's Hold is on (D184); that is not a parameter and not read here.
         s.latch = value(ids::arpLatch, 0.0f) >= 0.5f;
         return clamped(s);

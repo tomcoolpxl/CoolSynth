@@ -557,7 +557,7 @@ public:
             coolsynth::ui::ViewState view;
             expectEquals(view.designHeight(), 994, "at first: Controls, Editor and Keys on layer A (D604)");
             view.playOpen = true;
-            expectEquals(view.designHeight(), 1196, "all four views shown");
+            expectEquals(view.designHeight(), 1208, "all four views shown (0.29.0: Play 214)");
             view.playOpen = false;
             // the Matrix is as tall as the layer tab last in view (D377); the drawing's 1028 and 974 are its example's
             view.showTab(2);
@@ -573,14 +573,15 @@ public:
             view.modulatorRowFolded = view.keysFolded = true;
             for (const auto& card : { "A.G1", "A.P1", "A.P2", "M.F1", "M.F2" })
                 view.cardSizes[card] = 2;
-            expectEquals(view.designHeight(), 860, "cards folded, the settings card folded and Keys off: 994 less 72 and 62; the lanes keep their 109 (0.25.1)");
+            // 0.29.0 (D634): the settings card hidden by the Mods eye takes 102 off (72 before)
+            expectEquals(view.designHeight(), 830, "cards folded, the settings card hidden and Keys off: 994 less 102 and 62; the lanes keep their 109 (0.25.1)");
             view.showTab(2);
-            expectEquals(view.designHeight(), 860, "the Matrix after layer A: layer A's height");
+            expectEquals(view.designHeight(), 830, "the Matrix after layer A: layer A's height");
             // layer B's lanes the same height (WP39: no layer is lower for its cards' sizes), and the Matrix after it
             view.showTab(1);
-            expectEquals(view.designHeight(), 860, "layer B: the same height");
+            expectEquals(view.designHeight(), 830, "layer B: the same height");
             view.showTab(2);
-            expectEquals(view.designHeight(), 860, "the Matrix after layer B");
+            expectEquals(view.designHeight(), 830, "the Matrix after layer B");
             expectEquals(view.lastLayerTab, 1);
             view.lidOpen = false;
             expectEquals(view.designHeight(), 409, "Editor off, Controls on, Keys off (D604)");
@@ -590,7 +591,7 @@ public:
             view.keysFolded = true;
             expectEquals(view.designHeight(), 323, "no view shown (D604)");
             view.playOpen = true;
-            expectEquals(view.designHeight(), 525, "Play alone (D604)");
+            expectEquals(view.designHeight(), 537, "Play alone (D604; 0.29.0: 12 more)");
         }
     }
 };

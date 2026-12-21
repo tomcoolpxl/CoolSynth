@@ -336,26 +336,28 @@ namespace
         for (const char* target : { "mix.velLow", "mix.velHigh" })
             add({ juce::String(target) + " with B empty", [](const Rig&) {}, layerA + target, 0.0f, 1.0f, layerB });
 
-        // E19 and E20: arps and chords
-        const auto arpOn = [](const Rig& r) { r.t("arpEnabled", "On"); };
+        // E19 and E20: the arp and the chord (0.29.0: one arp for the sound, a switch per layer; Ratchet and Accent gone)
+        const auto arpOn = [](const Rig& r) { r.t(ids::arpEnabled, "On"); };
         const auto arpPhrase = held(1.2);
-        add({ "A's own arp Rate with Own arp off", [](const Rig& r) { r.t(ids::arpEnabled, "On"); }, ids::arpRateDivision, 0.0f, 1.0f,
-              [](const Rig& r) { r.t(ids::ownArpA, "On"); }, arpPhrase });
-        add({ "The sound's arp Rate with A on its own arp", [](const Rig& r) { r.t("arpEnabled", "On"); r.t(ids::ownArpA, "On"); }, "arpRateDivision", 0.0f, 1.0f,
-              [](const Rig& r) { r.t(ids::ownArpA, "Off"); }, arpPhrase });
-        add({ "Ratchet Chance with Ratchet Off", both(arpOn, [](const Rig& r) { r.n("arpRatchetCount", 0.0f); }), "arpRatchetChance", 0.0f, 1.0f,
-              [](const Rig& r) { r.n("arpRatchetCount", 1.0f); }, arpPhrase });
-        add({ "Accent Amount with Accent Every Off", both(arpOn, [](const Rig& r) { r.n("arpAccentEvery", 0.0f); }), "arpAccentAmount", 0.0f, 1.0f,
-              [](const Rig& r) { r.n("arpAccentEvery", 1.0f / 3.0f); }, arpPhrase });
-        const auto fullRhythm = [](const Rig& r) { r.t("arpRhythm", "Euclidean"); r.plain("arpEuclideanPulses", 8.0f); r.plain("arpEuclideanSteps", 8.0f); };
-        const auto fewerPulses = [](const Rig& r) { r.t("arpRhythm", "Euclidean"); r.plain("arpEuclideanPulses", 3.0f); };
-        add({ "Rotation with Pulses filling the Steps", both(arpOn, fullRhythm), "arpEuclideanRotation", 0.0f, 1.0f, fewerPulses, arpPhrase });
-        add({ "Rhythm with Pulses filling the Steps", both(arpOn, fullRhythm), "arpRhythm", 0.0f, 1.0f,
-              [](const Rig& r) { r.plain("arpEuclideanPulses", 3.0f); }, arpPhrase });
-        add({ "Arp Gate under Kit", both(arpOn, kit), "arpGate", 0.1f, 1.0f, both(mode("Poly"), [](const Rig& r) { r.t(layerA + "g1.type", "VA"); }),
+        add({ "Arp Div with the arp off on layer A", both(arpOn, [](const Rig& r) { r.t(ids::arpLayerA, "Off"); }), ids::arpRateDivision, 0.0f, 1.0f,
+              [](const Rig& r) { r.t(ids::arpLayerA, "On"); }, arpPhrase });
+        const auto fullLoops = [](const Rig& r)
+        {
+            r.t(ids::arpRhythm, "On");
+            r.plain(ids::arpEuclideanSteps, 8.0f);
+            r.plain(ids::arpEuclideanPulses, 8.0f);
+            r.plain(ids::arpNoteSteps, 8.0f);
+            r.plain(ids::arpNotePulses, 8.0f);
+        };
+        // Offset 0 and +3 (-8 and +8 are a whole loop of 8 apart, the same rhythm)
+        add({ "Offset with both loops full", both(arpOn, fullLoops), ids::arpOffset, 0.5f, 11.0f / 16.0f,
+              [](const Rig& r) { r.plain(ids::arpEuclideanPulses, 3.0f); }, arpPhrase });
+        add({ "Arp Gate under Kit", both(arpOn, kit), ids::arpGate, 0.1f, 1.0f, both(mode("Poly"), [](const Rig& r) { r.t(layerA + "g1.type", "VA"); }),
               { { on(0.0, 36), on(0.0, 43) }, 1.2 } });
-        add({ "Learned Note with Chord Major", [](const Rig& r) { r.t("chord.type", "Major"); }, "chord.n1", 0.0f, 1.0f,
-              [](const Rig& r) { r.t("chord.type", "Learned"); } });
+        add({ "Custom 1 Note with Chord Major", [](const Rig& r) { r.t("chord.type", "Major"); }, "chord.n1", 0.0f, 1.0f,
+              [](const Rig& r) { r.t("chord.type", "Custom 1"); } });
+        add({ "Custom 2 Note with Chord Custom 1", [](const Rig& r) { r.t("chord.type", "Custom 1"); }, "chord.c2.n1", 0.0f, 1.0f,
+              [](const Rig& r) { r.t("chord.type", "Custom 2"); } });
         add({ "Strum with Chord Off", [](const Rig&) {}, "chord.strum", 0.0f, 1.0f, [](const Rig& r) { r.t("chord.type", "Major"); } });
 
         // E21: envelopes at Sustain 100 % (velocity not shaping it)
@@ -420,8 +422,9 @@ namespace
               [](const Rig& r) { r.t("f1.type", "Reverb"); } });
 
         // Two of before (D404), held the same way
-        add({ "Arp Rate with the arp off", [](const Rig&) {}, "arpRateDivision", 0.0f, 1.0f, arpOn, arpPhrase });
-        add({ "Pulses with Rhythm Straight", arpOn, "arpEuclideanPulses", 0.0f, 0.4f, [](const Rig& r) { r.t("arpRhythm", "Euclidean"); }, arpPhrase });
+        add({ "Arp Div with the arp off", [](const Rig&) {}, ids::arpRateDivision, 0.0f, 1.0f, arpOn, arpPhrase });
+        add({ "Triggers with Euclid off", arpOn, ids::arpEuclideanPulses, 0.0f, 0.4f, [](const Rig& r) { r.t(ids::arpRhythm, "On"); }, arpPhrase });
+        add({ "Note Triggers with Euclid off", arpOn, ids::arpNotePulses, 0.0f, 0.4f, [](const Rig& r) { r.t(ids::arpRhythm, "On"); }, arpPhrase });
         return all;
     }
 }
@@ -528,7 +531,7 @@ public:
         if (rate == nullptr)
             return;
         const auto hint = rate->hint();
-        expect(hint.startsWith("Arp" + dot + "Rate: ") && hint.contains(dot + "idle: arp off, turn on Arp" + dot + "drag" + dot + "Shift: fine"), hint);
+        expect(hint.startsWith("Arp" + dot + "Div: ") && hint.contains(dot + "idle: arp off, turn on Arp" + dot + "drag" + dot + "Shift: fine"), hint);
         expect(rate->getDescription().contains("idle: arp off, turn on Arp"), "the screen reader: " + rate->getDescription());
         const auto screen = panel->describeForMcp(true);
         expect(screen.contains("idle: arp off, turn on Arp"), "read_screen says the step");

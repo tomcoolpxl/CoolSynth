@@ -1017,7 +1017,7 @@ namespace coolsynth::panel
             {
                 play->rest(secondsNow); // no record (the host stopped calling): the meter falls, the glass goes flat
                 cards->restLive(secondsNow); // a compressor's dot falls (0.10.2)
-                arps->restLive();            // the pattern screen as set, on C E G, no step (0.10.2)
+                // 0.29.0: the Play view has no pattern screen any more, so nothing of it rests
             }
         }
         // 5. The fades of controls that asked for one: none in this package.
@@ -1027,7 +1027,7 @@ namespace coolsynth::panel
     {
         cards->showLive(frame, secondsNow);
         play->showLive(frame, secondsNow);
-        arps->showLive(frame); // the pattern screen follows the arp (0.10.2, D504)
+        // 0.29.0 (the designer's note item 1): the pattern screen left the Play view, and with it its live feed
     }
 
     void Board::catchUp()

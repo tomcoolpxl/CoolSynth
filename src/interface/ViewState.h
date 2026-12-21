@@ -78,7 +78,8 @@ namespace coolsynth::ui
         // 0.25.1 (D619, the designer's page): the bar 47 (9 under the strip's foot, 10 under the card), the editor 523 (the
         // modulation lane 10 under Filters), the hint line 12 under the last section, the keys 68 (56 and his 12 under
         // them, no frame's edge) or, hidden, 6 of band under the line (his hint band 34 from the face's foot).
-        inline constexpr double stripTop = 232.0, bar = 47.0, sectionGap = 10.0, controls = 76.0, play = 192.0;
+        // 0.29.0 (the designer's note of 20 December, items 12 and 13): Play in two rows of lanes 97 high, 10 apart: 204
+        inline constexpr double stripTop = 232.0, bar = 47.0, sectionGap = 10.0, controls = 76.0, play = 204.0;
         inline constexpr double editorLanes = underTabs + lane + sourcesToFilters + lane + filtersToModulation + modulationLane
                                               + modulationToEffects + lane;
         inline constexpr double hintLine = 26.0, keys = 68.0, keysHidden = 6.0;
@@ -184,7 +185,7 @@ namespace coolsynth::ui
             if (macrosOpen)
                 height += h::sectionGap + h::controls;   // 86
             if (playOpen)
-                height += h::sectionGap + h::play;       // 202
+                height += h::sectionGap + h::play;       // 214 (0.29.0; 202 before)
             if (lidOpen)
             {
                 // the Matrix is as tall as the layer tab last in view, so a change of tab never resizes the window (D377)
@@ -197,7 +198,8 @@ namespace coolsynth::ui
             height += h::effectsToHint + h::hintLine;    // 12 and 26
             height += keysFolded ? h::keysHidden : h::keys;
             // 0.25.1: all four shown 1196; Controls, Editor and Keys (the start) 994, the designer's page; Controls and
-            // Keys 471; Play alone 525; none 323 (0.25.0: 1198, 996, 474, 522, 320)
+            // Keys 471; Play alone 525; none 323 (0.25.0: 1198, 996, 474, 522, 320). 0.29.0: with Play shown 12 more
+            // (all four 1208, Play alone 537)
             return height;
         }
     };

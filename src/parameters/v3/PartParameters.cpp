@@ -293,20 +293,22 @@ namespace coolsynth::parameters::v3
             return group;
         }
 
-        /** A chord memory's parameters, "<prefix>.chord.type" and so on: a layer's ("pA") or the sound's (no prefix, D380). */
-        std::unique_ptr<juce::AudioProcessorParameterGroup> makeChordGroup(const juce::String& prefix)
+        /** The sound's chord memory, "chord.type" and so on (D380; since 0.29.0 the only one, with Custom 1 to 3). */
+        std::unique_ptr<juce::AudioProcessorParameterGroup> makeChordGroup()
         {
-            const auto id = [&](const juce::String& field) { return makeId((prefix.isEmpty() ? juce::String() : prefix + ".") + "chord." + field); };
-            auto chord = std::make_unique<juce::AudioProcessorParameterGroup>(prefix.isEmpty() ? "chord" : prefix + ".chord", "Chord Memory", "|");
+            const auto id = [&](const juce::String& field) { return makeId("chord." + field); };
+            auto chord = std::make_unique<juce::AudioProcessorParameterGroup>("chord", "Chord Memory", "|");
             chord->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("type"), "Chord", chordTypeNames(), 0));
             chord->addChild(std::make_unique<Placed<coolsynth::parameters::FloatParameter>>(id("strum"), "Chord Strum", juce::NormalisableRange<float> { -200.0f, 200.0f }, 0.0f,
                                                                                   juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
                                                                                   {
                                                                                       return juce::String(v, 1) + " ms";
                                                                                   })));
-            for (int i = 1; i <= sv3::learnedIntervalCount; ++i)
-                chord->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(id("n" + juce::String(i)), "Learned Note " + juce::String(i), 0,
-                                                                          sv3::maxLearnedInterval, 0));
+            for (int custom = 1; custom <= sv3::chordType::customCount; ++custom)
+                for (int i = 1; i <= sv3::learnedIntervalCount; ++i)
+                    chord->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(id(customChordNoteField(custom, i)),
+                                                                              "Custom " + juce::String(custom) + " Note " + juce::String(i), 0,
+                                                                              sv3::maxLearnedInterval, 0));
             chord->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(id("learn"), "Chord Learn", false));
             return chord;
         }
@@ -343,7 +345,10 @@ namespace coolsynth::parameters::v3
 
     juce::String voiceParameterId(Part part, const char* field) { return partPrefix(part) + ".voice." + field; }
     juce::String playParameterId(Part part, const char* field) { return partPrefix(part) + ".play." + field; }
-    juce::String chordParameterId(Part part, const juce::String& field) { return partPrefix(part) + ".chord." + field; }
+    juce::String customChordNoteField(int custom, int oneBasedNote)
+    {
+        return (custom <= 1 ? juce::String() : "c" + juce::String(custom) + ".") + "n" + juce::String(oneBasedNote);
+    }
 
     juce::String mixParameterId(Part part, const juce::String& field) { return partPrefix(part) + ".mix." + field; }
 
@@ -388,7 +393,7 @@ namespace coolsynth::parameters::v3
         static const juce::StringArray names = []
         {
             juce::StringArray n { "Off", "Octave", "Fifth", "Major", "Minor", "Sus2", "Sus4", "Major 7", "Minor 7",
-                                  "Dominant 7", "Major 9", "Minor 9", "Minor 11", "Learned" };
+                                  "Dominant 7", "Major 9", "Minor 9", "Minor 11", "Custom 1", "Custom 2", "Custom 3" };
             jassert(n.size() == sv3::chordType::count);
             return n;
         }();
@@ -497,19 +502,17 @@ namespace coolsynth::parameters::v3
     juce::String stepParameterId(Part part, const juce::String& field) { return partPrefix(part) + ".step." + field; }
     juce::String macroParameterId(int oneBasedMacro) { return "macro" + juce::String(oneBasedMacro); }
     juce::String soundChordParameterId(const juce::String& field) { return "chord." + field; }
-    std::unique_ptr<juce::AudioProcessorParameterGroup> makeSoundChordGroup() { return makeChordGroup({}); }
+    std::unique_ptr<juce::AudioProcessorParameterGroup> makeSoundChordGroup() { return makeChordGroup(); }
 
-    ChordPointers bindChordPointers(juce::AudioProcessorValueTreeState& state, const juce::String& prefix)
+    ChordPointers bindChordPointers(juce::AudioProcessorValueTreeState& state)
     {
-        const auto get = [&](const juce::String& field)
-        {
-            return state.getRawParameterValue((prefix.isEmpty() ? juce::String() : prefix + ".") + "chord." + field);
-        };
+        const auto get = [&](const juce::String& field) { return state.getRawParameterValue(soundChordParameterId(field)); };
         ChordPointers p;
         p.type = get("type");
         p.strum = get("strum");
-        for (int i = 0; i < sv3::learnedIntervalCount; ++i)
-            p.notes[static_cast<std::size_t>(i)] = get("n" + juce::String(i + 1));
+        for (int custom = 1; custom <= sv3::chordType::customCount; ++custom)
+            for (int i = 0; i < sv3::learnedIntervalCount; ++i)
+                p.notes[static_cast<std::size_t>(custom - 1)][static_cast<std::size_t>(i)] = get(customChordNoteField(custom, i + 1));
         p.learn = get("learn");
         return p;
     }
@@ -518,8 +521,9 @@ namespace coolsynth::parameters::v3
     {
         chord.type = juce::jlimit(0, sv3::chordType::count - 1, loadInt(pointers.type, 0));
         chord.strumMs = load(pointers.strum, 0.0f);
-        for (std::size_t i = 0; i < chord.learned.size(); ++i)
-            chord.learned[i] = juce::jlimit(0, sv3::maxLearnedInterval, loadInt(pointers.notes[i], 0));
+        for (std::size_t c = 0; c < chord.custom.size(); ++c)
+            for (std::size_t i = 0; i < chord.custom[c].size(); ++i)
+                chord.custom[c][i] = juce::jlimit(0, sv3::maxLearnedInterval, loadInt(pointers.notes[c][i], 0));
         chord.learn = load(pointers.learn, 0.0f) >= 0.5f;
     }
     juce::String chaosParameterId(Part part) { return partPrefix(part) + ".chaos.rate"; }
@@ -688,8 +692,6 @@ namespace coolsynth::parameters::v3
         play->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(playParameterId(part, "bendRange")), "Bend Range", 0, 24, 2));
         play->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(playParameterId(part, "glideLegato")), "Glide Legato Only", false));
         group->addChild(std::move(play));
-
-        group->addChild(makeChordGroup(partPrefix(part)));
 
         // Split by default at middle C: part A below it, part B from it upwards. Layer ignores the key range.
         const bool lower = part == Part::a;
@@ -1004,8 +1006,6 @@ namespace coolsynth::parameters::v3
         p.voiceSpread = state.getRawParameterValue(playParameterId(part, "voiceSpread"));
         p.bendRange = state.getRawParameterValue(playParameterId(part, "bendRange"));
         p.glideLegato = state.getRawParameterValue(playParameterId(part, "glideLegato"));
-        p.chord = bindChordPointers(state, partPrefix(part));
-        p.ownArp = state.getRawParameterValue(part == Part::b ? "pB.ownArp" : "pA.ownArp");
         p.mix.level = state.getRawParameterValue(mixParameterId(part, "level"));
         p.mix.pan = state.getRawParameterValue(mixParameterId(part, "pan"));
         p.mix.transpose = state.getRawParameterValue(mixParameterId(part, "transpose"));
@@ -1164,8 +1164,6 @@ namespace coolsynth::parameters::v3
         settings.voiceSpread = load(pointers.voiceSpread, 0.0f);
         settings.bendRangeSemitones = load(pointers.bendRange, 2.0f);
         settings.glideLegatoOnly = load(pointers.glideLegato, 0.0f) >= 0.5f;
-
-        readChord(pointers.chord, settings.chord);
     }
 
     void readPartMix(const PartParameterPointers& pointers, coolsynth::synth::v3::PartMix& mix) noexcept

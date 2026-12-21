@@ -13085,4 +13085,38 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D636. 0.29.0 as built: the arp, the chords and the Play row (2026-12-21)
 
-- Filled in when the build is done.
+- The second builder's part of 0.29.0, on top of the panel part (D634), from the designer's note of 20 December (D633) under D635's rule; `build/research/prep-0290-settled.md` and `prep-0290-arp.md` hold the design.
+- Built:
+  - One arp for the sound: Arp, Hold and Euclid; Div (13 divisions in the designer's order, default 1/16), Pattern, Oct, Gate, Swing, Chance, Offset (-8 to +8), the trigger loop's and the note loop's Length and Triggers.
+  - The two loops on one clock: a trigger starts a note, a move steps the melody; a note keeps its pitch through its gate; Euclid off plays and moves on every step.
+  - A switch per layer, "Arp" (`pA.arpLayer`, `pB.arpLayer`), on the Voices card after A/B.
+  - Custom 1 to 3 as the Chord's last choices, a round Learn button with a lamp, one Undo step a learn.
+  - Gone for real: Ratchet, Ratchet chance, Accent every, Accent amount, New patterns, both layers' Own arp with their arps, both layers' chords. The host's list went from 1333 settings to 1290.
+  - Play: Arp and Chord on the first row, Voices as one row below; the pattern screen and the chord keys off the panel, their code kept.
+  - Saved sounds: state 30, patch 29; Rate, Rotation, Rhythm, Latch and Learned carry over; the removed settings are not read.
+  - Factory: Dulcimer Rain, Tremolo Garden, Rolling Tines, Mallet Clocks redone; Ratchet Run is Double Run; Sea Pad's arp plays layer B only.
+- Small decisions, each with the other option:
+  - Offset's text uses a real minus and "+2"; typing either minus works. Other: a hyphen.
+  - Euclid stays a two-choice setting named Off and On (`arpRhythm`), so its place and automation read the same. Other: a new on/off switch.
+  - A Arp and B Arp sit at the end of the arp group in the host's list. Other: in each layer's group.
+  - On the arp's own clock the loops start at the first key; with a DAW playing they count from the song's start. Other: from the first key always (drifts against the bar).
+  - Swing delays every odd clock step, played or not. Other: every second played note.
+  - Within a step: the note is read, Chance is drawn, the note plays, then the melody moves; Random and Random Walk draw at the next trigger after a move. Other: draw at the move.
+  - Rotation r becomes Offset -r for r up to 8, else Steps - r; the note loop is set to the trigger loop, so an old Euclid sound plays as it did on its own clock. Other: Offset 0.
+  - Old Rate indices map to the same division in the new order; Learned is Custom 1 at the same place.
+  - Loading a sound into one layer brings its arp settings only when its arp plays that layer, and then switches the other layer's arp off; its chord comes when it has one. Other: leave the arp as it was.
+  - When both layers learn a chord in the same pass, the first layer's is kept. Other: the last.
+  - Learn turned on over a built-in chord is turned off again by the processor (off the audio thread), with Learn dimmed on the panel. Other: leave it on, doing nothing.
+  - The editor's Notes card's switch place, hidden since WP34, is the layer's Arp switch now. Other: delete it.
+  - Double Run keeps program 137: its key in the 0.9.0 list is renamed in place. Other: a new key at the end, which would move every later program by one.
+  - The levelling tool measures with one held note only when the arp plays layer A, so Sea Pad keeps its chord and its master of 2.5 dB. Other: any sound with Arp on.
+  - Idle rules: Offset and both loops idle while Euclid is off; Offset idle while both loops fill every step; the layer's Arp switch is never idle.
+  - Play's two rows are 10 apart, the app's gap, so Play is 204 high (the window 12 taller). Other: the designer's 4.
+  - The Voices lane is 566 wide to hold the Arp pill (the designer's 518). Other: 518 with the knobs closer.
+  - A click on a dimmed Learn does nothing. Other: say why in the hint line.
+  - The live pages for controllers read Arp, Div, Pattern, Oct and Gate, Swing, Chance, Hold.
+  - The kit draws the Learn lamp as a new switch variant and its Chord knob starts on Custom 1 so Learn can be tried.
+- Checks: the engine's 393 tests green; the app's whole program once alone (405 of 407 groups, 2127 tests; left out only the GitHub sound runs, "Click detector: the bank-wide guard" and "Determinism" over the bank): one failure, the timing ratio "the warm first paint well under the cold one" (32.4 against 52.9 ms, the limit 0.6), green three times alone. Each changed sound levelled with `--only`, its click detector and Determinism green; the full levelling and click runs are GitHub's "Sound runs" before the tag.
+- Open:
+  - The Play pills sit level with the knobs' middle, as his page's note says; his screenshot draws them 8 lower. Ask the designer which is meant.
+  - An idle knob's name is the app's dim ink (D483); his screenshot 4 draws idle names paler. The app-wide idle look, not changed here.

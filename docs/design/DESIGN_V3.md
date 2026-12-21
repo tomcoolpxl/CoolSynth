@@ -427,6 +427,10 @@ the audio thread and written to the parameters on the message thread. The part m
 steps, the chord's notes and the played keys in time order; the global envelope follows the
 played keys (decisions D65 to D68).
 
+Since 0.29.0 (D633) the sound has one chord and one arp, handed to both parts, with a switch per part for whether
+the arp plays it; the learned chord became Custom 1 of three custom chords, and the arp runs two Euclidean loops
+(trigger and note) with Offset, without ratchets or accents. As built: `docs/architecture.md`, "The note layer".
+
 ## 7. Parts
 
 A part is one complete patch: three generator slots, three processor slots, local and global

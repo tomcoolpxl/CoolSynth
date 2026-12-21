@@ -12,6 +12,8 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/BankFile.h"
 #include "presets/FactoryPresets.h"
+#include "synth/ArpChoices.h"
+#include "synth/v3/ChordMemory.h"
 #include "synth/v3/EngineV3.h"
 
 namespace
@@ -436,9 +438,9 @@ b.env1 = attack=3 release=200
 b.lfo1 = shape=sine rate=2
 b.mod = src=lfo1 dst=g1.pos amount=0.2
 b.play = mode=mono priority=low
-b.chord = type=fifth
+chord = type=fifth
 b.mix = level=-3 transpose=-12 fx=0 keyLow=0 keyHigh=59
-b.arp = off rate=1/8
+b.arp = off
 master = -3
 )", "test.csbank");
             expect(parsed.errors.isEmpty(), parsed.errors.joinIntoString("\n"));
@@ -458,19 +460,19 @@ master = -3
                 expect(entryText(preset, "pB.mod1.dst") != "<none>");
                 expect(entryText(preset, "pA.mod1.dst") == "<none>");
                 expect(entryText(preset, "pB.play.mode") == "mono");
-                expect(entryText(preset, "pB.chord.type") == "fifth");
+                expect(entryText(preset, "chord.type") == "fifth", "the sound's chord (0.29.0: no layer's own)");
                 expect(entryText(preset, "pB.mix.transpose") == "-12");
                 expect(entryText(preset, "pB.mix.fx") == "0");
-                expect(entryText(preset, "pB.arpEnabled") == "off", "b.arp is layer B's own arp (D194)");
-                expect(entryText(preset, "pB.arpRateDivision") == "1/8");
-                expect(entryText(preset, "pB.ownArp") == "on", "b.arp and b.chord switch layer B's Own arp on (D380)");
-                expect(entryText(preset, "pA.arpEnabled") == "<none>");
+                expect(entryText(preset, "pB.arpLayer") == "off", "b.arp: whether the sound's arp plays layer B (0.29.0)");
+                expect(entryText(preset, "pA.arpLayer") == "<none>");
                 expect(entryText(preset, "arpEnabled") == "<none>", "the sound's arp untouched");
-                expect(entryText(preset, "pA.ownArp") == "<none>");
             }
 
             const auto wrong = coolsynth::presets::parseBankFile("[X]\nb.master = -3\nb.f1 = Reverb\nparts = both\nb.mix = wide=1\n", "bad.csbank");
             expectEquals(wrong.errors.size(), 4);
+            // 0.29.0: a layer has no chord and no arp settings of its own
+            const auto layerOwn = coolsynth::presets::parseBankFile("[Y]\nb.chord = type=fifth\nb.arp = off rate=1/8\n", "bad.csbank");
+            expectEquals(layerOwn.errors.size(), 2, layerOwn.errors.joinIntoString("\n"));
         }
     }
 };
@@ -815,8 +817,9 @@ public:
 static EightMacrosProcessorTests eightMacrosProcessorTests;
 
 /*
-    The sound's own arp and chord (D380): a layer with Own arp off plays them, with it on its own. The engine is handed
-    one arp and one chord per part as before. Heap processors.
+    The sound's arp and chord (D380; since 0.29.0 the only ones): both layers play its chord, and its arp where the layer's
+    Arp switch is on (pA.arpLayer, pB.arpLayer); off, the layer plays its keys as held. The engine is handed one arp and
+    one chord per part as before. Heap processors.
 */
 class SoundArpProcessorTests final : public juce::UnitTest
 {
@@ -825,74 +828,90 @@ public:
 
     void runTest() override
     {
+        bothLayersPlayIt();
+        seaPad();
+        loadedBesideAKeptLayer();
+    }
+
+private:
+    void bothLayersPlayIt()
+    {
         namespace ids = coolsynth::parameters::ids;
-        const auto soundArp = [](const char* layerAId) { return juce::String(ids::arpOfLayer(ids::soundArp, layerAId)); };
-
-        beginTest("A layer plays the sound's arp and chord, or with Own arp on its own");
+        beginTest("Both layers play the sound's arp and chord; a layer's Arp switch off leaves its keys as played");
+        auto p = std::make_unique<SynthAudioProcessor>();
+        setText(*p, ids::arpEnabled, "On");
+        setText(*p, ids::arpRateDivision, "1/8T");
+        setText(*p, "chord.type", "Minor 7");
         {
-            auto p = std::make_unique<SynthAudioProcessor>();
-            setText(*p, soundArp(ids::arpEnabled), "On");
-            setText(*p, soundArp(ids::arpRateDivision), "1/8T");
-            setText(*p, "chord.type", "Minor 7");
-            setText(*p, ids::arpEnabled, "Off"); // layer A's own
-            setText(*p, "pA.chord.type", "Fifth");
-            setText(*p, "pB.arpEnabled", "On");
-            setText(*p, "pB.arpRateDivision", "1/4");
-            for (const bool ownB : { false, true })
-            {
-                setText(*p, "pB.ownArp", ownB ? "On" : "Off");
-                const auto& s = p->engineSettingsForTesting();
-                expect(s.parts[0].arp.enabled, "layer A, Own arp off: the sound's arp");
-                expect(s.parts[0].arp.rate == coolsynth::parameters::ArpRateChoice::eighthTriplet);
-                expectEquals(s.parts[0].chord.type, static_cast<int>(coolsynth::synth::v3::chordType::minor7), "and the sound's chord");
-                expect(s.parts[1].arp.enabled);
-                expect(s.parts[1].arp.rate == (ownB ? coolsynth::parameters::ArpRateChoice::quarter : coolsynth::parameters::ArpRateChoice::eighthTriplet),
-                       ownB ? "layer B, Own arp on: its own" : "layer B follows the sound's too");
-                expectEquals(s.parts[1].chord.type, ownB ? 0 : static_cast<int>(coolsynth::synth::v3::chordType::minor7));
-            }
-            setText(*p, "pA.ownArp", "On");
             const auto& s = p->engineSettingsForTesting();
-            expect(! s.parts[0].arp.enabled, "layer A's own arp, off");
-            expectEquals(s.parts[0].chord.type, static_cast<int>(coolsynth::synth::v3::chordType::fifth), "and its own chord");
+            for (int layer = 0; layer < 2; ++layer)
+            {
+                const auto& part = s.parts[static_cast<std::size_t>(layer)];
+                expect(part.arp.enabled, "layer " + juce::String(layer) + ": the sound's arp");
+                expect(part.arp.rate == coolsynth::parameters::ArpRateChoice::eighthTriplet);
+                expectEquals(part.chord.type, static_cast<int>(coolsynth::synth::v3::chordType::minor7), "and the sound's chord");
+            }
         }
-
-        beginTest("Sea Pad's layer B has its own arp; a sound with an arp gives it to the sound");
+        setText(*p, ids::arpLayerB, "Off");
         {
-            auto p = std::make_unique<SynthAudioProcessor>();
-            p->setCurrentProgram(presetNamed("Sea Pad"));
-            expectEquals(textOf(*p, "pB.ownArp"), juce::String("On"), "b.arp is layer B's own");
-            expectEquals(textOf(*p, "pB.arpEnabled"), juce::String("On"));
-            expectEquals(textOf(*p, "pA.ownArp"), juce::String("Off"));
-            expectEquals(textOf(*p, soundArp(ids::arpEnabled)), juce::String("Off"), "the sound's arp off: layer A plays none, as before");
-            int arps = 0;
-            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-                for (const auto& e : coolsynth::presets::getFactoryPreset(i).entries)
-                    arps += e.parameterId == soundArp(ids::arpEnabled) && e.text == "on" ? 1 : 0;
-            expectEquals(arps, 12, "the twelve sounds with an arp have the sound's (three of them the Atelier's)");
+            const auto& s = p->engineSettingsForTesting();
+            expect(s.parts[0].arp.enabled, "layer A still on the arp");
+            expect(! s.parts[1].arp.enabled, "layer B's switch off: no arp on B");
+            expectEquals(s.parts[1].chord.type, static_cast<int>(coolsynth::synth::v3::chordType::minor7), "the chord still B's");
         }
+        setText(*p, ids::arpEnabled, "Off");
+        expect(! p->engineSettingsForTesting().parts[0].arp.enabled, "the arp off: off on A too");
+    }
 
-        beginTest("A one-layer sound loaded beside a kept layer brings its arp and chord as the layer's own");
+    void seaPad()
+    {
+        namespace ids = coolsynth::parameters::ids;
+        beginTest("Sea Pad: the sound's arp plays layer B only; sixteen factory sounds have the arp on");
+        auto p = std::make_unique<SynthAudioProcessor>();
+        p->setCurrentProgram(presetNamed("Sea Pad"));
+        expectEquals(textOf(*p, ids::arpEnabled), juce::String("On"), "the sound's arp");
+        expectEquals(textOf(*p, ids::arpLayerA), juce::String("Off"), "a.arp = off");
+        expectEquals(textOf(*p, ids::arpLayerB), juce::String("On"));
+        const auto& s = p->engineSettingsForTesting();
+        expect(! s.parts[0].arp.enabled && s.parts[1].arp.enabled, "the engine: B arpeggiates, A plays as held");
+        int arps = 0;
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            for (const auto& e : coolsynth::presets::getFactoryPreset(i).entries)
+                arps += e.parameterId == juce::String(ids::arpEnabled) && e.text == "on" ? 1 : 0;
+        expectEquals(arps, 16, "the sixteen bank entries with \"arp = on\" (six of them the Atelier's)");
+    }
+
+    void loadedBesideAKeptLayer()
+    {
+        namespace ids = coolsynth::parameters::ids;
+        beginTest("A one-layer sound with the arp, loaded beside a kept layer, brings the arp for its layer only");
+        int withArp = -1;
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && withArp < 0; ++i)
         {
-            // a loaded sound's arp becomes its layer's own, as built (D380, D390)
-            int withArp = -1;
-            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && withArp < 0; ++i)
-                for (const auto& e : coolsynth::presets::getFactoryPreset(i).entries)
-                    if (e.parameterId == soundArp(ids::arpEnabled) && e.text == "on" && ! SynthAudioProcessor::isCombination(i))
-                        withArp = i;
-            expect(withArp >= 0);
-            auto p = std::make_unique<SynthAudioProcessor>();
-            p->loadSoundIntoLayer(presetNamed("Moog Bass"), 0);
-            p->loadSoundIntoLayer(withArp, 1);
-            expectEquals(textOf(*p, "pB.ownArp"), juce::String("On"), "its switch on");
-            expectEquals(textOf(*p, "pB.arpEnabled"), juce::String("On"), "its arp, as the layer's own");
-            expectEquals(textOf(*p, soundArp(ids::arpEnabled)), juce::String("Off"), "the sound's left as it was: layer A plays as it did");
-
-            auto q = std::make_unique<SynthAudioProcessor>();
-            q->emptyLayer(0);
-            q->loadSoundIntoLayer(withArp, 0);
-            expectEquals(textOf(*q, "pA.ownArp"), juce::String("Off"), "into an empty sound");
-            expectEquals(textOf(*q, soundArp(ids::arpEnabled)), juce::String("On"), "its arp is the sound's");
+            bool on = false, offOnA = false;
+            for (const auto& e : coolsynth::presets::getFactoryPreset(i).entries)
+            {
+                on = on || (e.parameterId == juce::String(ids::arpEnabled) && e.text == "on");
+                offOnA = offOnA || (e.parameterId == juce::String(ids::arpLayerA) && e.text == "off");
+            }
+            if (on && ! offOnA && ! SynthAudioProcessor::isCombination(i))
+                withArp = i;
         }
+        expect(withArp >= 0);
+        if (withArp < 0)
+            return;
+        auto p = std::make_unique<SynthAudioProcessor>();
+        p->loadSoundIntoLayer(presetNamed("Moog Bass"), 0);
+        p->loadSoundIntoLayer(withArp, 1);
+        expectEquals(textOf(*p, ids::arpEnabled), juce::String("On"), "its arp, the sound's");
+        expectEquals(textOf(*p, ids::arpLayerB), juce::String("On"), "playing its layer");
+        expectEquals(textOf(*p, ids::arpLayerA), juce::String("Off"), "the kept layer plays its keys as they are");
+
+        auto q = std::make_unique<SynthAudioProcessor>();
+        q->emptyLayer(0);
+        q->loadSoundIntoLayer(withArp, 0);
+        expectEquals(textOf(*q, ids::arpEnabled), juce::String("On"), "into an empty sound: its arp is the sound's");
+        expectEquals(textOf(*q, ids::arpLayerA), juce::String("On"));
     }
 };
 

@@ -129,43 +129,29 @@ namespace
             defaultValue);
     }
 
-    /** A layer's arpeggiator (0 A, 1 B; D194), or the sound's (ids::soundArp, D380): the same settings for each, named
-        for the layer; a layer's has its Own arp switch too. */
-    std::unique_ptr<juce::AudioProcessorParameterGroup> makeArpGroup(int layer)
+    /** The sound's arpeggiator (0.29.0: one for the sound, D380 before it; the layers' own arps of D194 are gone), in the
+        panel's order and words, then each layer's switch for whether the arp plays it. */
+    std::unique_ptr<juce::AudioProcessorParameterGroup> makeArpGroup()
     {
         using namespace coolsynth::parameters;
         using namespace coolsynth::parameters::ids;
-        const auto L = [layer](const char* layerAId) { return juce::String(arpOfLayer(layer, layerAId)); };
-        const auto makeV2ParameterId = [](const juce::String& id) { return juce::ParameterID { id, parameterVersionHint }; };
-        // "A Arp Rate", as "A Glide": a host's short label still tells the knobs apart (Bitwig showed "Layer A ...").
-        // The sound's are "Arp Rate": the sound's own, as its macros, carry no letter (D380, D391).
-        const bool sound = layer == soundArp;
-        const juce::String layerName = sound ? "" : (layer == 0 ? "A " : "B ");
-        const auto makeBoolParameter = [](const juce::String& id, int hint, const juce::String& name, bool on)
+        const auto intParameter = [](const char* id, const juce::String& name, int low, int high, int value)
         {
-            return std::make_unique<juce::AudioParameterBool>(juce::ParameterID { id, hint }, name, on);
-        };
-        const auto makePercentParameter = [](const juce::String& id, int hint, const juce::String& name, float value)
-        {
-            return std::make_unique<coolsynth::parameters::FloatParameter>(juce::ParameterID { id, hint }, name,
-                                                               juce::NormalisableRange<float>(0.0f, 1.0f), value, percentAttributes());
+            return std::make_unique<juce::AudioParameterInt>(makeV2ParameterId(id), name, low, high, value);
         };
 
-        auto group = std::make_unique<juce::AudioProcessorParameterGroup>(sound ? "arp" : (layer == 0 ? "pA.arp" : "pB.arp"),
-                                                                          sound ? juce::String("Arpeggiator")
-                                                                                : "Layer " + layerName + "Arpeggiator", " / ");
-        // The switch's words, "Own arp" (WP11, D401): "A Own Arp" in a host.
-        if (! sound)
-            group->addChild(makeBoolParameter(ownArpOf(layer), parameterVersionHint, layerName + "Own Arp", false));
-        group->addChild(makeBoolParameter(L(arpEnabled), parameterVersionHint, layerName + "Arp", false));
+        auto group = std::make_unique<juce::AudioProcessorParameterGroup>("arp", "Arpeggiator", " / ");
+        group->addChild(makeBoolParameter(arpEnabled, parameterVersionHint, "Arp", false));
+        group->addChild(makeBoolParameter(arpLatch, parameterVersionHint, "Arp Hold", false));
+        // Div: thirteen divisions in the designer's order (0.29.0, his note item 6)
         group->addChild(std::make_unique<juce::AudioParameterChoice>(
-            makeV2ParameterId(L(arpRateDivision)),
-            layerName + "Arp Rate",
-            juce::StringArray { "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32" },
+            makeV2ParameterId(arpRateDivision),
+            "Arp Div",
+            juce::StringArray { "1", "1/2", "1/4", "1/8", "1/16", "1/32", "1/4T", "1/8T", "1/16T", "1/32T", "1/4D", "1/8D", "1/16D" },
             static_cast<int>(ArpRateChoice::sixteenth)));
         group->addChild(std::make_unique<juce::AudioParameterChoice>(
-            makeV2ParameterId(L(arpPattern)),
-            layerName + "Arp Pattern",
+            makeV2ParameterId(arpPattern),
+            "Arp Pattern",
             juce::StringArray {
                 "Up",
                 "Down",
@@ -181,61 +167,50 @@ namespace
             },
             static_cast<int>(ArpPatternChoice::up)));
         group->addChild(std::make_unique<juce::AudioParameterInt>(
-            makeV2ParameterId(L(arpOctaveRange)),
-            layerName + "Arp Octaves",
+            makeV2ParameterId(arpOctaveRange),
+            "Arp Oct",
             1,
             3,
             1,
             juce::AudioParameterIntAttributes().withStringFromValueFunction([](int value, int) { return formatOctaveRange(value - 1); })));
-        group->addChild(makePercentParameter(L(arpGate), parameterVersionHint, layerName + "Arp Gate", 0.5f));
+        group->addChild(makePercentParameter(arpGate, parameterVersionHint, "Arp Gate", 0.5f));
         group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
-            juce::ParameterID { L(arpSwing), parameterVersionHintV4 },
-            layerName + "Arp Swing",
+            juce::ParameterID { arpSwing, parameterVersionHintV4 },
+            "Arp Swing",
             juce::NormalisableRange<float>(0.0f, 0.75f),
             0.0f,
             percentAttributes()));
-        group->addChild(makePercentParameter(L(arpChance), parameterVersionHintV4, layerName + "Arp Chance", 1.0f));
+        group->addChild(makePercentParameter(arpChance, parameterVersionHintV4, "Arp Chance", 1.0f));
+        // Offset: whole steps, 8 earlier to 8 later, both loops (his note item 7), shown "−3", "0", "+2" with a real minus
+        group->addChild(std::make_unique<juce::AudioParameterInt>(
+            makeV2ParameterId(arpOffset), "Arp Offset", -8, 8, 0,
+            juce::AudioParameterIntAttributes()
+                .withStringFromValueFunction([](int value, int)
+                {
+                    return value > 0 ? "+" + juce::String(value) : value < 0 ? juce::String(juce::CharPointer_UTF8("\xe2\x88\x92")) + juce::String(-value) : juce::String("0");
+                })
+                .withValueFromStringFunction([](const juce::String& text)
+                {
+                    const auto plain = text.trim().replace(juce::String(juce::CharPointer_UTF8("\xe2\x88\x92")), "-");
+                    return plain.getIntValue();
+                })));
         group->addChild(std::make_unique<juce::AudioParameterChoice>(
-            juce::ParameterID { L(arpRatchetCount), parameterVersionHintV5 },
-            layerName + "Arp Ratchet",
-            juce::StringArray { "Off", "x2", "x3", "x4" },
-            static_cast<int>(ArpRatchetChoice::off)));
-        group->addChild(makePercentParameter(L(arpRatchetChance), parameterVersionHintV5, layerName + "Arp Ratchet Chance", 0.0f));
-        group->addChild(std::make_unique<juce::AudioParameterChoice>(
-            juce::ParameterID { L(arpAccentEvery), parameterVersionHintV5 },
-            layerName + "Arp Accent Every",
-            juce::StringArray { "Off", "/2", "/3", "/4" },
-            static_cast<int>(ArpAccentEveryChoice::off)));
-        group->addChild(makePercentParameter(L(arpAccentAmount), parameterVersionHintV5, layerName + "Arp Accent Amount", 0.0f));
-        group->addChild(std::make_unique<juce::AudioParameterChoice>(
-            juce::ParameterID { L(arpRhythm), parameterVersionHintV6 },
-            layerName + "Arp Rhythm",
-            juce::StringArray { "Straight", "Euclidean" },
+            juce::ParameterID { arpRhythm, parameterVersionHintV6 },
+            "Arp Euclid",
+            juce::StringArray { "Off", "On" },
             static_cast<int>(ArpRhythmChoice::straight)));
-        group->addChild(std::make_unique<juce::AudioParameterInt>(
-            juce::ParameterID { L(arpEuclideanPulses), parameterVersionHintV6 },
-            layerName + "Arp Euclidean Pulses",
-            1,
-            16,
-            4));
-        group->addChild(std::make_unique<juce::AudioParameterInt>(
-            juce::ParameterID { L(arpEuclideanSteps), parameterVersionHintV6 },
-            layerName + "Arp Euclidean Steps",
-            1,
-            16,
-            8));
-        group->addChild(std::make_unique<juce::AudioParameterInt>(
-            juce::ParameterID { L(arpEuclideanRotation), parameterVersionHintV6 },
-            layerName + "Arp Euclidean Rotation",
-            0,
-            15,
-            0));
-        group->addChild(makeBoolParameter(L(arpLatch), parameterVersionHint, layerName + "Arp Latch", false));
-        group->addChild(makeBoolParameter(L(arpNewPatterns), parameterVersionHintV7, layerName + "Arp New Patterns", false));
+        group->addChild(intParameter(arpEuclideanSteps, "Arp Trigger Length", 1, 16, 8));
+        group->addChild(intParameter(arpEuclideanPulses, "Arp Triggers", 1, 16, 4));
+        // the note loop: 8 and 4 as the trigger loop, so Euclid switched on in a fresh sound plays one rhythm
+        group->addChild(intParameter(arpNoteSteps, "Arp Note Length", 1, 16, 8));
+        group->addChild(intParameter(arpNotePulses, "Arp Note Triggers", 1, 16, 4));
+        // whether the arp plays layer A, layer B: on by default
+        group->addChild(makeBoolParameter(arpLayerA, parameterVersionHint, "A Arp", true));
+        group->addChild(makeBoolParameter(arpLayerB, parameterVersionHint, "B Arp", true));
         return group;
     }
 
-    /** The tempo while no host plays, one for the sound (D194: the arps became per layer, the tempo stayed one). */
+    /** The tempo while no host plays, one for the sound. */
     std::unique_ptr<juce::AudioProcessorParameterGroup> makeTempoGroup()
     {
         using namespace coolsynth::parameters::ids;
@@ -327,15 +302,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout coolsynth::parameters::creat
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
     layout.add(makeControlsGroup(), // first: the eight macros a DAW maps a controller's knobs to (D216, D380)
                coolsynth::parameters::v3::makePartsGroup(),
-               makeArpGroup(coolsynth::parameters::ids::soundArp), // the sound's arp and chord (D380)
+               makeArpGroup(), // the sound's arp and chord (D380; the only ones since 0.29.0)
                coolsynth::parameters::v3::makeSoundChordGroup(),
                coolsynth::parameters::v3::makePartGroup(coolsynth::parameters::v3::Part::a, false),
-               makeArpGroup(0),
                makeTempoGroup(),
                coolsynth::parameters::v3::makeMasterEffectsGroup(),
                makeOutputGroup(),
                coolsynth::parameters::v3::makePartGroup(coolsynth::parameters::v3::Part::b),
-               makeArpGroup(1),
                // Last, so no parameter before them moves in the host's list (D382).
                coolsynth::parameters::v3::makeEnvelopeTimesGroup(coolsynth::parameters::v3::Part::a),
                coolsynth::parameters::v3::makeEnvelopeTimesGroup(coolsynth::parameters::v3::Part::b),

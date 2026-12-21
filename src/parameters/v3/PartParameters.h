@@ -59,8 +59,8 @@ namespace coolsynth::parameters::v3
     [[nodiscard]] juce::String envelopeParameterId(Part part, int oneBasedEnvelope, const char* field);
     [[nodiscard]] juce::String voiceParameterId(Part part, const char* field);
     [[nodiscard]] juce::String playParameterId(Part part, const char* field);
-    /** type, strum, n1 .. n5, learn. */
-    [[nodiscard]] juce::String chordParameterId(Part part, const juce::String& field);
+    /** Custom 1 to 3's note field of the sound's chord (0.29.0): "n1" .. "n5" for Custom 1, "c2.n1" for Custom 2's first. */
+    [[nodiscard]] juce::String customChordNoteField(int custom, int oneBasedNote);
     [[nodiscard]] const juce::StringArray& chordTypeNames();
     [[nodiscard]] juce::String mixParameterId(Part part, const juce::String& field);
     [[nodiscard]] const juce::StringArray& mixFields();
@@ -97,7 +97,8 @@ namespace coolsynth::parameters::v3
     /** The sound's macro 1 to 8 (D375): "macro1" .. "macro8". */
     [[nodiscard]] juce::String macroParameterId(int oneBasedMacro);
     [[nodiscard]] juce::String chaosParameterId(Part part);
-    /** The sound's chord (D380): "chord.type", "chord.strum", "chord.n1" .. "chord.n5", "chord.learn". */
+    /** The sound's chord (D380): "chord.type", "chord.strum", Custom 1's "chord.n1" .. "chord.n5", Custom 2's "chord.c2.n1" on,
+        Custom 3's "chord.c3.n1" on, "chord.learn". */
     [[nodiscard]] juce::String soundChordParameterId(const juce::String& field);
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeSoundChordGroup();
 
@@ -275,11 +276,11 @@ namespace coolsynth::parameters::v3
     {
         std::atomic<float>* type = nullptr;
         std::atomic<float>* strum = nullptr;
-        std::array<std::atomic<float>*, coolsynth::synth::v3::learnedIntervalCount> notes {};
+        std::array<std::array<std::atomic<float>*, coolsynth::synth::v3::learnedIntervalCount>, coolsynth::synth::v3::chordType::customCount> notes {};
         std::atomic<float>* learn = nullptr;
     };
-    /** A chord memory's pointers: a layer's ("pA") or, with an empty prefix, the sound's (D380). */
-    [[nodiscard]] ChordPointers bindChordPointers(juce::AudioProcessorValueTreeState& state, const juce::String& prefix);
+    /** The sound's chord memory's pointers (D380; the only chord since 0.29.0). */
+    [[nodiscard]] ChordPointers bindChordPointers(juce::AudioProcessorValueTreeState& state);
     void readChord(const ChordPointers& pointers, coolsynth::synth::v3::ChordSettings& chord) noexcept;
 
     struct MixPointers
@@ -327,8 +328,6 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* voiceSpread = nullptr;
         std::atomic<float>* bendRange = nullptr;
         std::atomic<float>* glideLegato = nullptr;
-        ChordPointers chord {};
-        std::atomic<float>* ownArp = nullptr; // D380: off, the part plays the sound's arp and chord
         MixPointers mix {};
     };
 

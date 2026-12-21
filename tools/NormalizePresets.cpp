@@ -281,20 +281,21 @@ namespace
         return keys;
     }
 
-    /** The arp layer A plays: the sound's (D380), or its own. */
+    /** Whether the sound's arp plays layer A: Arp on and layer A's Arp switch not off (0.29.0; one arp for the sound). */
     bool lookupArpEnabled(const coolsynth::presets::FactoryPreset& preset)
     {
         namespace ids = coolsynth::parameters::ids;
-        for (const char* id : { ids::arpOfLayer(ids::soundArp, ids::arpEnabled), ids::arpEnabled })
-            if (const auto* entry = findEntry(preset, id); entry != nullptr && entry->text.trim().equalsIgnoreCase("on"))
-                return true;
-        return false;
+        const auto* on = findEntry(preset, ids::arpEnabled);
+        if (on == nullptr || ! on->text.trim().equalsIgnoreCase("on"))
+            return false;
+        const auto* layerA = findEntry(preset, ids::arpLayerA);
+        return layerA == nullptr || ! layerA->text.trim().equalsIgnoreCase("off");
     }
 
-    /** True if one key already plays a chord (chord memory on): the sound's (D380), or layer A's own. */
+    /** True if one key already plays a chord (chord memory on): the sound's, the only one since 0.29.0. */
     bool lookupChordMemory(const coolsynth::presets::FactoryPreset& preset)
     {
-        for (const char* id : { "chord.type", "pA.chord.type" })
+        for (const char* id : { "chord.type" })
             if (const auto* entry = findEntry(preset, id); entry != nullptr && ! entry->text.trim().equalsIgnoreCase("off"))
                 return true;
         return false;

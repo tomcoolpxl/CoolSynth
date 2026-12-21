@@ -117,7 +117,7 @@ namespace coolsynth::mcp
                                     { "playMode", valueOf(synth, p + ".play.mode") },
                                     { "voices", valueOf(synth, p + ".play.voices") },
                                     { "level", valueOf(synth, p + ".mix.level") },
-                                    { "ownArp", valueOf(synth, p + ".ownArp") }, // D380: Off, it plays the sound's arp and chord
+                                    { "arp", valueOf(synth, p + ".arpLayer") }, // 0.29.0: On, the sound's arp plays this layer
                                     { "slots", slots } }));
             }
             // The sound's 8 macros (D375, D380), each with its id, the sound's name for it (empty: none) and its value.
@@ -206,8 +206,8 @@ namespace coolsynth::mcp
         tools.push_back({ "get_sound",
                           "The sound playing now: its name, its 8 knobs (id 'macro1' to 'macro8'; kind pin, macro, free or "
                           "default; a pin's or default's target id, where (as its tag reads) and slot type; a macro's settings count; "
-                          "the knob's name, the sound's name for the macro, the value, idle with its reason), whether the sound's own arp is on, both layers (play mode, voices, level, Own arp: Off "
-                          "plays the sound's arp and chord, On the layer's own) with every slot (G1-G3 "
+                          "the knob's name, the sound's name for the macro, the value, idle with its reason), whether the sound's arp is on, both layers (play mode, voices, level, arp: On "
+                          "while the sound's one arp plays that layer, its switch pX.arpLayer) with every slot (G1-G3 "
                           "generators, P1-P3 processors, I1-I6 effects) and the master effects F1-F6; each slot's type and its "
                           "values by name, as the screen shows them, with each value's id for set_values. A Sample slot also "
                           "names its file. 'locked' lists the settings locked through sound changes.",
@@ -216,8 +216,8 @@ namespace coolsynth::mcp
 
         tools.push_back({ "list_parameters",
                           "Every parameter whose id starts with a prefix (e.g. 'pA.play', 'pA.g1', 'f2', 'macro' for the sound's "
-                          "8 macros, 'arp' and 'chord.' for the sound's own arp and chord, 'pA.arp' and 'pA.chord' for a layer's "
-                          "own, 'pA.ownArp' for its Own arp switch): id, name and value as the screen shows them, then the name a DAW "
+                          "8 macros, 'arp' and 'chord.' for the sound's arp and chord (one each since 0.29.0), 'pA.arpLayer' for "
+                          "whether the arp plays layer A): id, name and value as the screen shows them, then the name a DAW "
                           "lists for it ('in a DAW: A P2 Cutoff', the place first).",
                           objectSchema({ { "prefix", typeSchema("string", "The start of the ids, e.g. 'pA.mix'; empty lists all.") } }),
                           [&synth](const juce::var& args)
@@ -235,7 +235,7 @@ namespace coolsynth::mcp
                           "Sets parameters by id to values written as the screen shows them ('Mono', '21 %', '-6.0 dB', 'On'), "
                           "each as one undoable change. Returns each value as it then is.",
                           objectSchema({ { "values", typeSchema("object", "id to value, e.g. {\"pA.play.mode\": \"Mono\", \"pA.g1.p2\": \"0 %\", "
-                                                                          "\"macro5\": \"40 %\", \"pB.ownArp\": \"On\"}") } },
+                                                                          "\"macro5\": \"40 %\", \"pB.arpLayer\": \"On\"}") } },
                                        { "values" }),
                           [&synth](const juce::var& args)
                           {
@@ -752,9 +752,9 @@ namespace coolsynth::mcp
                           "meter.out on Volume's fader, the scope (a click shows the main output) and its padlock scope.lock, sound.previous, sound.name, sound.next, "
                           "sound.save and sound.revert (play.save, play.revert; their words grey while nothing is edited), prefs (the gear), undo, redo, play.tap (the app), tempo, play.panic, "
                           "play.arp (top.arp), the Play view's Arp, Voices and Chord "
-                          "lanes arpBox (lane.arp, lane.voices, lane.chord) with arp.on, arp.latch, arp.newPatterns, tab.ownArp in the Arp's head, all fourteen arp.* knobs in view while Play shows (D604; pale with the arp off), the knobs arp.rate, arp.pattern, arp.octaves, "
-                          "arp.gate, arp.swing, arp.chance, arp.ratchet, arp.ratchetChance, arp.accentEvery, arp.accent, arp.rhythm, "
-                          "arp.pulses, arp.steps, arp.rotation, the pattern screen arp.screen (its page, the steps, the notes held and the step playing as the arp plays; a click turns the page), chord.type, chord.strum, chord.learn and the Chord's On switch chord.on (0.13.2: Off sets Chord to Off, On brings back the chord it had), the Voices lane's closed.voices.mode, closed.voices.voices, closed.voices.glide, closed.voices.bend and its A | B switch closed.voices.layerA, closed.voices.layerB, the chord's keys chord.keys (the notes lit), the zone lines under the keys keys.zones (the split note), the chain's chips "
+                          "lanes arpBox (lane.arp and lane.chord in the first row, lane.voices under them; 0.29.0) with the sound's one arp: its switches arp.on (Arp), arp.latch (Hold) and arp.rhythm (Euclid), its knobs arp.rate (Div), arp.pattern, arp.octaves (Oct), "
+                          "arp.gate, arp.swing, arp.chance, arp.rotation (Offset, -8 to +8 steps), the trigger loop's arp.steps (Length) and arp.pulses (Triggers), the note loop's arp.noteSteps (Length) and arp.notePulses (Triggers), ""all in view while Play shows (pale with the arp off; Offset and the loops also while Euclid is off), "
+                          "chord.type (Custom 1 to 3 its last three), chord.strum, the round Learn button chord.learn (read_screen says its lamp: dimmed on a built-in chord or with Chord off, ready, or listening) and the Chord switch chord.on (0.13.2: Off sets Chord to Off, On brings back the chord it had), the Voices lane's A | B switch closed.voices.layerA, closed.voices.layerB, the Arp switch of the layer shown closed.voices.arp (whether the arp plays it), closed.voices.mode, closed.voices.voices, closed.voices.glide, closed.voices.bend, closed.voices.accent, closed.voices.threshold and closed.voices.slide, the zone lines under the keys keys.zones (the split note), the chain's chips "
                           "chain.A.G1, chain.A.amp, chain.B.P1, chain.master.F1 and so on, the sound list's popup sound.list (sound.name opens and closes it) with list.browse (Browse, the full browser), search, list.byRoom, "
                           "list.byKind, list.scroll (the scroll mark, read only: the rows in view and the count), list.row.1 and on (row.1 too), a sound row's menu list.row.N.menu (while open its rows by their words, "
                           "list.row.N.menu.Load into layer A and so on), "
@@ -843,14 +843,14 @@ namespace coolsynth::mcp
                           "(loads the whole sound, as the top bar's sound.previous and sound.next do; opens a room), a chip of the chain ('chain.A.P1' shows its stage on the scope and shows the Editor view on its card, the card in hand), "
                           "a button (the sound before or after, Prefs, By room, By kind, 'sound.name' opens or closes the sound list's popup and its 'list.browse' the browser, "
                           "'view.controls', 'view.play', 'view.editor' and 'view.keys' show or hide their part of the page ('lid' is view.editor's old name, 'pinned' and 'macros' view.controls'), "
-                          "'scope.lock' locks the scope's trace as it stands and a click on 'scope' shows the main output, 'play.arp' and 'arp.on' switch the arp the Arp lane edits, "
-                          "'arp.latch', 'arp.newPatterns', 'chord.learn' and 'chord.on' switch theirs; each "
+                          "'scope.lock' locks the scope's trace as it stands and a click on 'scope' shows the main output, 'play.arp' and 'arp.on' switch the sound's arp, "
+                          "'arp.latch', 'arp.rhythm', 'closed.voices.arp', 'chord.learn' (only while ready or listening) and 'chord.on' switch theirs; each "
                           "one undo step), a tab ('tab.layerA', 'tab.layerB', 'tab.matrix'), or sets a knob to a "
                           "value as one drag (one undo step; the lane's arp.rate and the other arp.* knobs, chord.type, chord.strum too). On the Matrix: 'matrix.list' and 'matrix.grid' switch; 'matrix.row.N' "
                           "selects a routing and 'matrix.cell.<source>.<target>' its lens (an empty socket's adds nothing and says how to add, as a single click; with the choice 'double-click' it adds the routing at +25 %, one undo step); 'matrix.row.N.amount' (or a lens's name) takes a value as a knob "
                           "does (0.5 is none); 'matrix.row.N.remove' removes it; 'matrix.row.N.source', '.via' and '.curve' take a choice by name; "
                           "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. On a layer's tab: 'card.A.G1' opens that slot for the MiniLab, its '.knob.N' takes a value, '.type' a type by its choice, '.grow' (the arrow strip at its side; '.arrow' and '.more' its old names) unfolds a folded card or opens all settings, '.fold' (Fold under the picture; '.shrink' its old name) folds a card that folds, and the opened card's '.shrink' (its strip) closes all settings (a dimmed one is refused; '.compact' and '.bar.N' went with compact cards in 0.12.0; read_screen gives each card's size: folded, folded by the lane, normal or all settings), '.keep' keeps an effect's card at its size (Keep this size in the head's menu), '.clear' empties the slot (one undo step; drawn while the pointer is on the card), 'add.A.sources' and the other \"+\" tiles open the type menu at the \"+\" or take a type by its choice (the group's first empty slot, one undo step), '.lamp' switches the slot on or off (one undo step; an off slot's knobs read 'idle: slot off'), '.grow.dot' is read only (a hidden setting modulated), '.knob.N.name' and '.knob.N.mod' (the rest dot) open its box (box.row.N.amount, .remove, box.matrix, box.reset, box.close); 'rack.A.sources', '.filters', '.effects' and 'rack.M.effects' fold every card of their lane, or unfold them all when all are folded. "
-                          "The top card's sliders 'tab.balance', 'tab.detune', 'tab.spread', 'glide', 'brightness' and 'space' take a value as a knob does ('tab.ownArp' in the Arp lane's head is a switch; the Voices lane's closed.voices.mode, .voices, .glide and .bend take theirs), and their '.menu' (as every knob's '.menu') opens the knob menu: Reset, Enter value, MIDI learn, Lock through sound changes; on a card's knob also 'Modulate with' (its rows '...menu.Modulate with.<source>', as a tile dropped on the knob) and 'Remove modulation' (plain with one modulation; with several its rows '...menu.Remove modulation.<source>' and '...menu.Remove modulation.All'; dim with none). "
+                          "The top card's sliders 'tab.balance', 'tab.detune', 'tab.spread', 'glide', 'brightness' and 'space' take a value as a knob does (the Voices lane's closed.voices.mode, .voices, .glide, .bend, .accent, .threshold and .slide take theirs), and their '.menu' (as every knob's '.menu') opens the knob menu: Reset, Enter value, MIDI learn, Lock through sound changes; on a card's knob also 'Modulate with' (its rows '...menu.Modulate with.<source>', as a tile dropped on the knob) and 'Remove modulation' (plain with one modulation; with several its rows '...menu.Remove modulation.<source>' and '...menu.Remove modulation.All'; dim with none). "
                           "A macro's 'macro.N', 'macro.N.name' or 'macro.N.handle' clicked with no value or choice selects it: what it moves outlined in its colour, the way to what does not show ringed, until a click elsewhere or 'escape' (read_screen's \"selected macro:\" line). "
                           "A macro's 'macro.N.handle' clicked arms it (again ends it; the Editor view shows): the answer names the knobs ringed; while armed a ringed or outlined knob or bar clicked with a value 0 to 1 sets how much the macro moves it (0.5 is none, 0 is -100 %, 1 is +100 %; one undo step; a routing made where there is none; at 0.5 it is removed), with the choice 'remove' removes it; a setting that cannot take it says why; a click elsewhere, 'escape', the Matrix tab or a load ends it; the layer tabs, the view switch, the side tabs and strips, the chain's chips and the handles work as ever. "
                           "A knob, a macro, a slider of the top card, a fader or an Arp lane knob clicked with a choice (no value) takes it as typed text, as Enter value then Return: 'A 20' on Balance, '1.2 kHz' on a Cutoff; a text that says no value is refused, the answer and the hint line say '<name>: \"abc\" is not a value', and the box stays open until the keys tool's Escape from that name. "

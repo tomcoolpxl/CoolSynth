@@ -386,11 +386,11 @@ private:
 
     BROWSER_TEST_APART void measured(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("The browser (D417): 16 in from the window at its height; 12 sound rows at 587 (0.25.1, Play and Keys; was 13 at 592); the Room column's 16 rows scroll");
+        beginTest("The browser (D417): 16 in from the window at its height; 13 sound rows at 599 (0.29.0, Play and Keys; 12 at 587 before, 13 at 592); the Room column's 16 rows scroll");
         auto& board = panel.board();
         auto& map = board.map();
         auto& browser = board.browser();
-        expectEquals(board.getHeight(), 587, "Play and Keys shown (D604: 279 + 202 + 38 + 68)");
+        expectEquals(board.getHeight(), 599, "Play and Keys shown (0.29.0: 279 + 214 + 38 + 68)");
         // 0.25.0 (D604): the sound's name opens the sound list's popup; its Browse button the browser
         expect(panel.clickForMcp("sound.name").startsWith("Clicked sound.name"), "a click on the sound's name opens the popup");
         panel.frameNow();
@@ -399,7 +399,7 @@ private:
         panel.frameNow();
         expect(browser.showing() && browser.tab() == Tab::sounds && ! board.soundListOpen(), "open on Sounds, the popup closed");
         const auto plate = browser.plateArea();
-        logMessage("the browser at 587: the plate " + plate.toString());
+        logMessage("the browser at 599: the plate " + plate.toString());
         expectEquals(plate.getX(), 17.0f, "16 in from the window's 1 px frame");
         expectEquals(plate.getY(), 17.0f);
         expectEquals(plate.getRight(), static_cast<float>(board.getWidth()) - 17.0f);
@@ -432,13 +432,13 @@ private:
                        + juce::String(browser.rowsInView()) + " whole; Room's 16 rows are 448 in " + juce::String(room->getHeight())
                        + ", Kind's 11 are 308 in " + juce::String(kind->getHeight()) + ", Made with's 10 are 280 in " + juce::String(made->getHeight()));
         };
-        measure(587);
+        measure(599);
         // 0.25.0: the browser's own measures unchanged, so 2 less than at 592 (558 less 194 was 364)
-        expectEquals(browser.rowsInView(), 12, "12 whole sound rows at 587 (336 in 359)");
-        expectEquals(table->getHeight(), 359, "the rows' room: 553 less the head, the body's padding, the labels, the hint line and the foot");
-        expectEquals(room->getHeight(), 359, "Room's list as tall as the rows' room: 448 does not fit, it scrolls");
-        expectEquals(kind->getHeight(), 308, "Kind's 11 rows whole (308 in 359)");
-        expectEquals(made->getHeight(), 280, "Made with's 10 rows whole at 587 (280 in 359)");
+        expectEquals(browser.rowsInView(), 13, "13 whole sound rows at 599 (364 in 371)");
+        expectEquals(table->getHeight(), 371, "the rows' room: 565 less the head, the body's padding, the labels, the hint line and the foot");
+        expectEquals(room->getHeight(), 371, "Room's list as tall as the rows' room: 448 does not fit, it scrolls");
+        expectEquals(kind->getHeight(), 308, "Kind's 11 rows whole (308 in 371)");
+        expectEquals(made->getHeight(), 280, "Made with's 10 rows whole at 599 (280 in 371)");
 
         beginTest("The Room column scrolls by the wheel, a notch a row, to its last room whole; Kind does not at 590");
         auto* allRooms = map.find("browser.room.All rooms");
@@ -468,19 +468,19 @@ private:
         expectEquals(browser.firstShown(), 0, "kept inside the list");
         expectEquals(synth.getPatchName(), loaded, "the wheel loads nothing");
 
-        beginTest("At 525, Keys hidden (Play alone): the browser the window's height, 10 sound rows; Room and Kind scroll, Made with fits");
+        beginTest("At 537, Keys hidden (Play alone): the browser the window's height, 11 sound rows; Room scrolls, Kind and Made with fit");
         // 0.25.0 (D604): the keys' fold became the view switch's Keys
         expect(panel.clickForMcp("view.keys").startsWith("Clicked view.keys"));
         panel.frameNow();
-        expectEquals(board.getHeight(), 525, "Play alone (D604: 279 + 202 + 38 + 6)");
-        logMessage("the browser at 525: the plate " + browser.plateArea().toString());
-        expectEquals(browser.plateArea().getHeight(), 491.0f, "525 less 17 at each end");
-        measure(525);
-        expectEquals(browser.rowsInView(), 10, "10 whole sound rows at 525 (280 in 297)");
-        expectEquals(table->getHeight(), 297);
-        expectEquals(room->getHeight(), 297, "Room in the rows' room");
-        expectEquals(kind->getHeight(), 297, "Kind's 11 rows do not fit at 525: it scrolls");
-        expectEquals(made->getHeight(), 280, "Made with's 10 rows fit at 525 too (280 in 297)");
+        expectEquals(board.getHeight(), 537, "Play alone (0.29.0: 279 + 214 + 38 + 6)");
+        logMessage("the browser at 537: the plate " + browser.plateArea().toString());
+        expectEquals(browser.plateArea().getHeight(), 503.0f, "537 less 17 at each end");
+        measure(537);
+        expectEquals(browser.rowsInView(), 11, "11 whole sound rows at 537 (308 in 309)");
+        expectEquals(table->getHeight(), 309);
+        expectEquals(room->getHeight(), 309, "Room in the rows' room");
+        expectEquals(kind->getHeight(), 308, "Kind's 11 rows fit at 537 (308 in 309)");
+        expectEquals(made->getHeight(), 280, "Made with's 10 rows fit at 537 too (280 in 309)");
         auto* filterRow = map.find("browser.madeWith.Filter");
         expect(filterRow != nullptr && filterRow->isVisible() && filterRow->getBottom() <= made->getHeight(), "Made with's last row, Filter, whole");
         auto* anything = map.find("browser.madeWith.Anything");
@@ -488,8 +488,8 @@ private:
         expect(anything != nullptr && anything->isVisible() && anything->getY() == 0, "Made with holds all its rows: the wheel moves nothing");
         expect(panel.clickForMcp("view.keys").startsWith("Clicked view.keys"));
         panel.frameNow();
-        expectEquals(board.getHeight(), 587, "Keys shown again");
-        expectEquals(browser.rowsInView(), 12);
+        expectEquals(board.getHeight(), 599, "Keys shown again");
+        expectEquals(browser.rowsInView(), 13);
         browser.hide();
     }
 

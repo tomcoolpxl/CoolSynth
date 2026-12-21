@@ -527,10 +527,9 @@ public:
                 {
                     r->set((juce::String(part) + ".play.mode").toRawUTF8(), 0.0f); // Poly
                     r->set((juce::String(part) + ".play.voices").toRawUTF8(), static_cast<float>(voices));
-                    r->set((juce::String(part) + ".chord.type").toRawUTF8(), 0.0f);
                 }
-                // the sound's arp and chord off, which layer A plays (D380); a layer B with its own keeps its arp, as before
-                r->set(coolsynth::parameters::ids::arpOfLayer(coolsynth::parameters::ids::soundArp, coolsynth::parameters::ids::arpEnabled), 0.0f);
+                // the sound's arp and chord off (0.29.0: the only ones, both layers play them)
+                r->set(coolsynth::parameters::ids::arpEnabled, 0.0f);
                 r->set("chord.type", 0.0f);
                 r->play(0.05);
                 r->note(57, true);

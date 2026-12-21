@@ -331,6 +331,7 @@ if(BUILD_TESTING)
             tests/Release0230Tests.cpp
             tests/Release0250Tests.cpp
             tests/Release0290Tests.cpp
+            tests/Release0290ArpTests.cpp
             tests/TempoClockSaveTests.cpp
             tests/GraphicsDeviceLoss.cpp
             ${COOLSYNTH_SHARED_SOURCES})

@@ -237,10 +237,14 @@ public:
         auto* learn = parameterOf(*synth, pv::soundChordParameterId("learn"));
         auto* type = parameterOf(*synth, pv::soundChordParameterId("type"));
         auto* macro = parameterOf(*synth, pv::macroParameterId(2));
-        expect(learn != nullptr && type != nullptr && macro != nullptr);
-        if (learn == nullptr || type == nullptr || macro == nullptr)
+        auto* n1 = parameterOf(*synth, pv::soundChordParameterId("n1"));
+        expect(learn != nullptr && type != nullptr && macro != nullptr && n1 != nullptr);
+        if (learn == nullptr || type == nullptr || macro == nullptr || n1 == nullptr)
             return;
+        // 0.29.0: Learn listens on a custom chord only, and writes into it
+        gestured(*type, type->convertTo0to1(static_cast<float>(coolsynth::synth::v3::chordType::custom1)));
         const auto typeBefore = type->getCurrentValueAsText();
+        const float n1Before = n1->getValue();
         gestured(*learn, 1.0f);
         const float macroBefore = macro->getValue();
         gestured(*macro, macroBefore > 0.5f ? 0.1f : 0.9f);
@@ -254,11 +258,12 @@ public:
         play(on);
         play(off);
         play({});
-        expect(type->getCurrentValueAsText() != typeBefore && learn->getValue() < 0.5f, "the chord learned: " + type->getCurrentValueAsText());
+        expect(std::abs(n1->getValue() - n1Before) > 1.0e-6f && learn->getValue() < 0.5f, "the chord learned: " + n1->getCurrentValueAsText());
+        expectEquals(type->getCurrentValueAsText(), typeBefore, "still Custom 1");
         logMessage("the learned chord's step: " + synth->getUndoLabel());
         expect(synth->undo(), "an undo step");
         expectWithinAbsoluteError(macro->getValue(), macroTurned, 1.0e-5f, "E9: Ctrl+Z after the chord takes the chord back, not the knob");
-        expect(learn->getValue() > 0.5f && type->getCurrentValueAsText() == typeBefore, "Learn on again, the chord as before");
+        expect(learn->getValue() > 0.5f && std::abs(n1->getValue() - n1Before) < 1.0e-6f, "Learn on again, the chord as before");
         expect(synth->undo(), "another");
         expectWithinAbsoluteError(macro->getValue(), macroBefore, 1.0e-5f, "then the knob");
         synth->releaseResources();

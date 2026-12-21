@@ -39,8 +39,13 @@ namespace coolsynth::panel
         {
             sv3::ChordSettings settings;
             settings.type = type;
-            for (std::size_t i = 0; i < learned.size() && i < settings.learned.size(); ++i)
-                settings.learned[i] = learned[i];
+            // 0.29.0: a custom chord's notes go to its own slot (Custom 1 to 3); a built-in type has none
+            if (sv3::chordType::isCustom(type))
+            {
+                auto& notes = settings.custom[static_cast<std::size_t>(type - sv3::chordType::custom1)];
+                for (std::size_t i = 0; i < learned.size() && i < notes.size(); ++i)
+                    notes[i] = learned[i];
+            }
             const auto shape = sv3::chordShape(settings);
             for (int i = 0; i < shape.count; ++i)
                 shownLit.push_back(shape.semitones[static_cast<std::size_t>(i)]);

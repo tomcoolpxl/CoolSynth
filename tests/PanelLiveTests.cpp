@@ -3506,21 +3506,21 @@ public:
             buffer.clear();
             synth->processBlock(buffer, midi);
         }
-        // 0.25.0 (D604): the Editor view hidden; the arp's box lies in the Play view, shown for its screen to follow
+        // 0.25.0 (D604): the Editor view hidden; the Play view shown with the sound's arp on. 0.29.0: no pattern screen
+        // any more; the Learn lamp is the lanes' only part that moves by itself
         expect(panel->clickForMcp("view.editor").startsWith("Clicked"));
         expect(! synth->getViewState().lidOpen, "the Editor hidden");
         if (! synth->getViewState().playOpen)
             expect(panel->clickForMcp("view.play").startsWith("Clicked"));
         expect(synth->getViewState().playOpen, "the Play view shown, the arp's box in it");
         namespace ids = coolsynth::parameters::ids;
-        if (auto* p = state.getParameter(ids::arpOfLayer(ids::soundArp, ids::arpEnabled)))
+        if (auto* p = state.getParameter(ids::arpEnabled))
             p->setValueNotifyingHost(1.0f);
-        if (auto* p = state.getParameter(ids::arpOfLayer(ids::soundArp, ids::arpOctaveRange)))
+        if (auto* p = state.getParameter(ids::arpOctaveRange))
             p->setValueNotifyingHost(p->convertTo0to1(2.0f));
         panel->frameNow();
-        const auto closed = report("lid closed: the chord through the sound's arp, the bars, the scope, the meters, the pattern screen following", run(90));
-        auto& screen = board.arpBox().patternScreen();
-        expect(! screen.pattern().example && screen.position() >= 0, "the pattern screen following: " + screen.says());
+        const auto closed = report("lid closed: the chord through the sound's arp, the bars, the scope, the meters", run(90));
+        expect(board.arpBox().arpOnShown(), "the Arp lane shows the arp on");
         expect(closed.second < 7.5, "lid closed, everything live, painting: " + juce::String(closed.second, 2));
         board.setShowingForTesting(false);
         synth->releaseResources();
