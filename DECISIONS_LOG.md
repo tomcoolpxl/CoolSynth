@@ -13361,3 +13361,12 @@ The owner on `docs/design/mockups/arp-enhanced-2-2026-12-22/` (not committed): "
 - At its right the grid, 16 steps, from the top: the notes in orange, a display of what the chosen order plays (D655); small step on/off marks in the arp's blue; velocity per step in green; length per step in violet; the playing step lit through all lanes. Velocity, length and on/off are drawn with the mouse. Gate scales the drawn lengths; Chance stays.
 - A ⌄ at the card's bottom edge opens it and ⌃ closes it; Fold and › work from it too. The Arp button stays in the title bar; the card's switch mirrors it.
 - New in the engine: velocity, length and on/off per step, and Steps. Open: how Euclid and the drawn step marks combine; a close-up for setting one bar exactly; pitch offset per step.
+
+## D659: 0.32.0 built (2026-12-22)
+
+Built from D646, D647, D649 and D650 in one commit, eee05781: the navigation row under the top bar (Layer A, Layer B or "+ Layer B", Matrix, Play | Editor as a pair, Controls, Keys, the sound's name with Save and Revert), layer B on demand with copy and delete in the layer's right-click menu, tiles from 34 to 140 px in three steps, the picked row on a pale blue plate, card states laid out once on a load and then changed only by clicks, full views over the dimmed rows, the Matrix in two columns, Init heading the sound list, the Chord's wide state with its keys, Voices following the picked layer, the arp's Plays switch. No format change, no new host parameters; the window keeps its heights.
+
+- The builder's own calls, none the owner's: a row's first card never folds on a load while one knob fits; where a card cannot widen its › opens the full view; the Chord lane sits after Voices on the second row; the Matrix uses two columns only for a busy sound with routes in both layers; a full one-layer chain's master effects stand in columns of two.
+- Tests: the whole app test program twice locally, the second run after the last change with no failed check; about 50 old test files rewritten to the new panel. Both runs ended with the debug runtime's leak dump of 17 small blocks at exit, not yet compared with 0.31.0.
+- Not checked: the real window and a DAW (the slide when a view opens, Escape and clicks), which need the owner's eyes and hands.
+- Found on the way and parked in TODO.md, among them: the two-column Matrix has no Scaled by column; a card that already shows everything cannot reach its full view; head switches that do not fit the head line are left out.
