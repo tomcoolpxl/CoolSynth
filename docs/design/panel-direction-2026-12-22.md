@@ -7,7 +7,9 @@ The drawing is docs/design/mockups/direction-2026-12-21/index.html; all numbers 
 ## Settled
 
 The navigation (D643, D644)
-- One row under the top bar holds Layer A, Layer B, Matrix, Controls, Play, Editor, Keys, each a button with a light.
+- One row under the top bar holds Layer A, Layer B, Matrix, Play, Editor, Controls, Keys, each a button with a light.
+- Play and Editor are one joined pair and exactly one is on: the rows show the Play view or the Editor view, never both (the owner's pick of 22 December, D647). A saved state with both on opens in Editor.
+- Controls (the row of pinned knobs) and Keys (the keyboard) stand apart from the pair, two on/off buttons.
 - With no layer B the second button reads "+ Layer B" and has no light.
 - The sound's name with ‹ and ›, Save and Revert sit at the row's right end.
 - The sound list opened from the name has Init at the very top, under its own small heading, above the banks; the designer asked for Init within easy reach.
@@ -32,7 +34,7 @@ The strip's tiles
 - On this page: the fullest chain is 34 wide (smallest), an ordinary two-layer sound 99 (middle), the one-layer sound 82 (largest).
 
 The picked layer on the strip
-- A mid-grey plate behind the picked row, #6e7a83, between the plate (#dce5ea) and the track tone (#2b3740); not a section colour.
+- A pale blue plate behind the picked row, from the look's own accent (Ice's blue; Fresh takes its own accent), clearly lighter than the track tone; the owner found the grey plate of the drawing faded, like the dimmed row. One tint for "picked", not a colour per layer.
 - The row's letter becomes a lit button with the light; the other row's tiles at half strength.
 - The same for A and B; with one layer there is nothing to pick and no plate.
 
@@ -71,7 +73,6 @@ The fullest sound, as loaded: no row runs over
 
 - The fullest Sources row misses two open sources and a folded one by 2 px, so as loaded only VA 1 stays open; the 2 px could come from a 6 gap in a full row, or from the + moving into the row's name strip.
 - The full views' style: A, the card with its screen as the Arp had it before 0.29.0, or B, the grid; and which the others follow.
-- The picked layer: if the plate, the lit letter and the dimmed row are still too weak, one accent colour for "picked" is the next step.
 - The largest tile (140), the step break points (64; full height and 76) and the order in which untouched cards step down (from the right): guesses.
 - How far the › widens a card: four more of its own knobs, or as many as the row holds.
 - The window's height with one layer: kept, since the scope (94) and the faders (127) need two rows.
