@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.34.0.
+Version 0.35.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -52,11 +52,11 @@ Units:
 
 ## Counts
 
-- 1881 settings.
+- 1971 settings.
   - arp: 64
   - chaos: 2
   - chord: 19
-  - effect: 168
+  - effect: 228
   - envelope: 84
   - filter: 84
   - follower: 8
@@ -65,7 +65,7 @@ Units:
   - lfo: 308
   - macro: 8
   - master: 8
-  - masterEffect: 84
+  - masterEffect: 114
   - matrix: 384
   - mix: 24
   - play: 18
@@ -76,10 +76,10 @@ Units:
 - filter slots (p1, p2, p3): 9 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 17 types, Off included.
 - masterEffect slots (f1, f2, f3, f4, f5, f6): 17 types, Off included.
-- Parts: 337 names in all.
-  - play: 141
-  - layerA: 268
-  - matrix: 146
+- Parts: 339 names in all.
+  - play: 143
+  - layerA: 269
+  - matrix: 147
 - Panel: 1280 wide, 723 high in the play state, 987 as it first opens.
 
 ## Module types and their knobs
@@ -176,8 +176,9 @@ A sub-line gives the card's knobs at normal size, in the card's order.
   - Size reads 1.6 s to 43 s
 - Compressor (index 8): Amount, Mix
   - card: Amount, Mix
-- EQ (index 9): Low, Tilt, High
-  - card: Low, Tilt, High
+- EQ (index 9): Band 1 Freq, Band 1 Gain, Band 1 Width, Band 2 Freq, Band 2 Gain, Band 2 Width, Band 3 Freq, Band 3 Gain, Band 3 Width, Band 4 Freq, Band 4 Gain, Band 4 Width, Band 1 Type, Band 2 Type, Band 3 Type, Band 4 Type, Output
+  - card: Band 1 Gain, Band 2 Gain, Band 3 Gain, Band 4 Gain
+  - behind the arrow: Band 1 Freq, Band 1 Width, Band 2 Freq, Band 2 Width, Band 3 Freq, Band 3 Width, Band 4 Freq, Band 4 Width, Band 1 Type, Band 2 Type, Band 3 Type, Band 4 Type, Output
 - Pump (index 10): Depth, Division, Release
   - card: Depth, Division, Release
 - Grain (index 11): Size, Density, Position, Spray, Pitch, Spread, Freeze, Mix
@@ -285,7 +286,7 @@ have the same fields as the first.
 - arpLayers: Arp Layers, choice of 3: A, B, A+B; default A+B
 - arpLatch: Arp Hold, off or on, default off
 - arpRateDivision: Arp Div, choice of 13: 1, 1/2, 1/4, 1/8, 1/16, 1/32, 1/4T, 1/8T, 1/16T, 1/32T, 1/4D, 1/8D and 1 more; default 1/16
-- arpPattern: Arp Pattern, choice of 11: Up, Down, Up/Down, As Played, Converge, Diverge, Inside, Outside, Random, Random Walk, Chord; default Up
+- arpPattern: Arp Pattern, choice of 19: Up, Down, Up/Down, As Played, Converge, Diverge, Inside, Outside, Random, Random Walk, Chord, Down/Up and 7 more; default Up
 - arpOctaveRange: Arp Oct, 1 to 3, default 1
 - arpGate: Arp Gate, 0 to 1 %, default 0.5
 - arpSwing: Arp Swing, 0 to 0.75 %, default 0
@@ -828,14 +829,14 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 
 ### play
 
-- arp: arp.chance, arp.edge, arp.gate, arp.latch, arp.layers.a, arp.layers.ab, arp.layers.b, arp.more, arp.notePulses, arp.noteSteps, arp.octaves, arp.on, arp.pattern, arp.pulses, arp.rate, arp.rhythm, arp.rotation, arp.steps, arp.swing
+- arp: arp.chance, arp.edge, arp.gate, arp.latch, arp.layers.a, arp.layers.ab, arp.layers.b, arp.more, arp.notePulses, arp.noteSteps, arp.octaves, arp.on, arp.pattern, arp.pattern.list, arp.pulses, arp.rate, arp.rhythm, arp.rotation, arp.steps, arp.swing
 - arpBox: arpBox
 - brightness: brightness
 - chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2
 - chord: chord.learn, chord.more, chord.on, chord.strum, chord.type
 - editor: editor
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
-- hint: hint
+- hint: hint, hint.popups
 - hintLine: hintLine
 - keyboard: keyboard
 - keys: keys.mod, keys.pitch
@@ -868,7 +869,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2
 - editor: editor
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
-- hint: hint
+- hint: hint, hint.popups
 - hintLine: hintLine
 - keyboard: keyboard
 - keys: keys.mod, keys.pitch
@@ -903,7 +904,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2
 - editor: editor
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
-- hint: hint
+- hint: hint, hint.popups
 - hintLine: hintLine
 - keyboard: keyboard
 - keys: keys.mod, keys.pitch

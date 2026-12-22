@@ -1,5 +1,5 @@
 {
-  "version": "0.34.0",
+  "version": "0.35.0",
   "unitNotes": [
     "%: stored 0 to 1 and shown times 100 (0.25 is 25 %)",
     "Hz: shown as kHz from 1000; ms: shown as s from 1000",
@@ -757,11 +757,133 @@
           "shownName": "EQ",
           "index": 9,
           "knobs": [
-            { "slot": "p1", "id": "low", "name": "Low", "min": -12, "max": 12, "default": 0, "unit": "dB", "skew": "linear" },
-            { "slot": "p2", "id": "tilt", "name": "Tilt", "min": -6, "max": 6, "default": 0, "unit": "dB", "skew": "linear" },
-            { "slot": "p3", "id": "high", "name": "High", "min": -12, "max": 12, "default": 0, "unit": "dB", "skew": "linear" }
+            {
+              "slot": "p1",
+              "id": "freq1",
+              "name": "Band 1 Freq",
+              "lettered": "Freq 1",
+              "min": 20,
+              "max": 20000,
+              "default": 100,
+              "unit": "Hz",
+              "skew": "logarithmic"
+            },
+            { "slot": "p2", "id": "gain1", "name": "Band 1 Gain", "lettered": "Gain 1", "min": -18, "max": 18, "default": 0, "unit": "dB", "skew": "linear" },
+            {
+              "slot": "p3",
+              "id": "q1",
+              "name": "Band 1 Width",
+              "lettered": "Width",
+              "min": 0.1,
+              "max": 18,
+              "default": 0.707107,
+              "unit": "",
+              "skew": "logarithmic"
+            },
+            {
+              "slot": "p4",
+              "id": "freq2",
+              "name": "Band 2 Freq",
+              "lettered": "Freq 2",
+              "min": 20,
+              "max": 20000,
+              "default": 1200,
+              "unit": "Hz",
+              "skew": "logarithmic"
+            },
+            { "slot": "p5", "id": "gain2", "name": "Band 2 Gain", "lettered": "Gain 2", "min": -18, "max": 18, "default": 0, "unit": "dB", "skew": "linear" },
+            { "slot": "p6", "id": "q2", "name": "Band 2 Width", "lettered": "Width", "min": 0.1, "max": 18, "default": 1.4, "unit": "", "skew": "logarithmic" },
+            {
+              "slot": "p7",
+              "id": "freq3",
+              "name": "Band 3 Freq",
+              "lettered": "Freq 3",
+              "min": 20,
+              "max": 20000,
+              "default": 2400,
+              "unit": "Hz",
+              "skew": "logarithmic"
+            },
+            { "slot": "p8", "id": "gain3", "name": "Band 3 Gain", "lettered": "Gain 3", "min": -18, "max": 18, "default": 0, "unit": "dB", "skew": "linear" },
+            { "slot": "p9", "id": "q3", "name": "Band 3 Width", "lettered": "Width", "min": 0.1, "max": 18, "default": 2, "unit": "", "skew": "logarithmic" },
+            {
+              "slot": "p10",
+              "id": "freq4",
+              "name": "Band 4 Freq",
+              "lettered": "Freq 4",
+              "min": 20,
+              "max": 20000,
+              "default": 8000,
+              "unit": "Hz",
+              "skew": "logarithmic"
+            },
+            { "slot": "p11", "id": "gain4", "name": "Band 4 Gain", "lettered": "Gain 4", "min": -18, "max": 18, "default": 0, "unit": "dB", "skew": "linear" },
+            {
+              "slot": "p12",
+              "id": "q4",
+              "name": "Band 4 Width",
+              "lettered": "Width",
+              "min": 0.1,
+              "max": 18,
+              "default": 0.707107,
+              "unit": "",
+              "skew": "logarithmic"
+            },
+            {
+              "slot": "p13",
+              "id": "type1",
+              "name": "Band 1 Type",
+              "lettered": "Type",
+              "min": 0,
+              "max": 5,
+              "default": 1,
+              "unit": "",
+              "skew": "linear",
+              "choices": [ "Low cut", "Low shelf", "Bell", "Notch", "High shelf", "High cut" ]
+            },
+            {
+              "slot": "p14",
+              "id": "type2",
+              "name": "Band 2 Type",
+              "lettered": "Type",
+              "min": 0,
+              "max": 5,
+              "default": 2,
+              "unit": "",
+              "skew": "linear",
+              "choices": [ "Low cut", "Low shelf", "Bell", "Notch", "High shelf", "High cut" ]
+            },
+            {
+              "slot": "p15",
+              "id": "type3",
+              "name": "Band 3 Type",
+              "lettered": "Type",
+              "min": 0,
+              "max": 5,
+              "default": 2,
+              "unit": "",
+              "skew": "linear",
+              "choices": [ "Low cut", "Low shelf", "Bell", "Notch", "High shelf", "High cut" ]
+            },
+            {
+              "slot": "p16",
+              "id": "type4",
+              "name": "Band 4 Type",
+              "lettered": "Type",
+              "min": 0,
+              "max": 5,
+              "default": 4,
+              "unit": "",
+              "skew": "linear",
+              "choices": [ "Low cut", "Low shelf", "Bell", "Notch", "High shelf", "High cut" ]
+            },
+            { "slot": "p17", "id": "output", "name": "Output", "lettered": "Level", "min": -18, "max": 18, "default": 0, "unit": "dB", "skew": "linear" }
           ],
-          "cardKnobs": [ "Low", "Tilt", "High" ]
+          "cardKnobs": [ "Band 1 Gain", "Band 2 Gain", "Band 3 Gain", "Band 4 Gain" ],
+          "restKnobs": [
+            "Band 1 Freq", "Band 1 Width", "Band 2 Freq", "Band 2 Width", "Band 3 Freq", "Band 3 Width", "Band 4 Freq", "Band 4 Width", "Band 1 Type",
+            "Band 2 Type", "Band 3 Type", "Band 4 Type", "Output"
+          ]
         },
         {
           "type": "Pump",
@@ -1087,11 +1209,133 @@
           "shownName": "EQ",
           "index": 9,
           "knobs": [
-            { "slot": "p1", "id": "low", "name": "Low", "min": -12, "max": 12, "default": 0, "unit": "dB", "skew": "linear" },
-            { "slot": "p2", "id": "tilt", "name": "Tilt", "min": -6, "max": 6, "default": 0, "unit": "dB", "skew": "linear" },
-            { "slot": "p3", "id": "high", "name": "High", "min": -12, "max": 12, "default": 0, "unit": "dB", "skew": "linear" }
+            {
+              "slot": "p1",
+              "id": "freq1",
+              "name": "Band 1 Freq",
+              "lettered": "Freq 1",
+              "min": 20,
+              "max": 20000,
+              "default": 100,
+              "unit": "Hz",
+              "skew": "logarithmic"
+            },
+            { "slot": "p2", "id": "gain1", "name": "Band 1 Gain", "lettered": "Gain 1", "min": -18, "max": 18, "default": 0, "unit": "dB", "skew": "linear" },
+            {
+              "slot": "p3",
+              "id": "q1",
+              "name": "Band 1 Width",
+              "lettered": "Width",
+              "min": 0.1,
+              "max": 18,
+              "default": 0.707107,
+              "unit": "",
+              "skew": "logarithmic"
+            },
+            {
+              "slot": "p4",
+              "id": "freq2",
+              "name": "Band 2 Freq",
+              "lettered": "Freq 2",
+              "min": 20,
+              "max": 20000,
+              "default": 1200,
+              "unit": "Hz",
+              "skew": "logarithmic"
+            },
+            { "slot": "p5", "id": "gain2", "name": "Band 2 Gain", "lettered": "Gain 2", "min": -18, "max": 18, "default": 0, "unit": "dB", "skew": "linear" },
+            { "slot": "p6", "id": "q2", "name": "Band 2 Width", "lettered": "Width", "min": 0.1, "max": 18, "default": 1.4, "unit": "", "skew": "logarithmic" },
+            {
+              "slot": "p7",
+              "id": "freq3",
+              "name": "Band 3 Freq",
+              "lettered": "Freq 3",
+              "min": 20,
+              "max": 20000,
+              "default": 2400,
+              "unit": "Hz",
+              "skew": "logarithmic"
+            },
+            { "slot": "p8", "id": "gain3", "name": "Band 3 Gain", "lettered": "Gain 3", "min": -18, "max": 18, "default": 0, "unit": "dB", "skew": "linear" },
+            { "slot": "p9", "id": "q3", "name": "Band 3 Width", "lettered": "Width", "min": 0.1, "max": 18, "default": 2, "unit": "", "skew": "logarithmic" },
+            {
+              "slot": "p10",
+              "id": "freq4",
+              "name": "Band 4 Freq",
+              "lettered": "Freq 4",
+              "min": 20,
+              "max": 20000,
+              "default": 8000,
+              "unit": "Hz",
+              "skew": "logarithmic"
+            },
+            { "slot": "p11", "id": "gain4", "name": "Band 4 Gain", "lettered": "Gain 4", "min": -18, "max": 18, "default": 0, "unit": "dB", "skew": "linear" },
+            {
+              "slot": "p12",
+              "id": "q4",
+              "name": "Band 4 Width",
+              "lettered": "Width",
+              "min": 0.1,
+              "max": 18,
+              "default": 0.707107,
+              "unit": "",
+              "skew": "logarithmic"
+            },
+            {
+              "slot": "p13",
+              "id": "type1",
+              "name": "Band 1 Type",
+              "lettered": "Type",
+              "min": 0,
+              "max": 5,
+              "default": 1,
+              "unit": "",
+              "skew": "linear",
+              "choices": [ "Low cut", "Low shelf", "Bell", "Notch", "High shelf", "High cut" ]
+            },
+            {
+              "slot": "p14",
+              "id": "type2",
+              "name": "Band 2 Type",
+              "lettered": "Type",
+              "min": 0,
+              "max": 5,
+              "default": 2,
+              "unit": "",
+              "skew": "linear",
+              "choices": [ "Low cut", "Low shelf", "Bell", "Notch", "High shelf", "High cut" ]
+            },
+            {
+              "slot": "p15",
+              "id": "type3",
+              "name": "Band 3 Type",
+              "lettered": "Type",
+              "min": 0,
+              "max": 5,
+              "default": 2,
+              "unit": "",
+              "skew": "linear",
+              "choices": [ "Low cut", "Low shelf", "Bell", "Notch", "High shelf", "High cut" ]
+            },
+            {
+              "slot": "p16",
+              "id": "type4",
+              "name": "Band 4 Type",
+              "lettered": "Type",
+              "min": 0,
+              "max": 5,
+              "default": 4,
+              "unit": "",
+              "skew": "linear",
+              "choices": [ "Low cut", "Low shelf", "Bell", "Notch", "High shelf", "High cut" ]
+            },
+            { "slot": "p17", "id": "output", "name": "Output", "lettered": "Level", "min": -18, "max": 18, "default": 0, "unit": "dB", "skew": "linear" }
           ],
-          "cardKnobs": [ "Low", "Tilt", "High" ]
+          "cardKnobs": [ "Band 1 Gain", "Band 2 Gain", "Band 3 Gain", "Band 4 Gain" ],
+          "restKnobs": [
+            "Band 1 Freq", "Band 1 Width", "Band 2 Freq", "Band 2 Width", "Band 3 Freq", "Band 3 Width", "Band 4 Freq", "Band 4 Width", "Band 1 Type",
+            "Band 2 Type", "Band 3 Type", "Band 4 Type", "Output"
+          ]
         },
         {
           "type": "Pump",
