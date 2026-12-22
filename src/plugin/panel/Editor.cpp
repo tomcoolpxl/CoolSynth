@@ -14,9 +14,9 @@
     Layout (0.33.0, D652, D653; the drawing docs/design/mockups/title-bar-2026-12-22, its .tbnav): the buttons stand in
     the top bar (the Play strip hosts them, hostIn), after the logo: each group in a recess 38 high (topLayout::barTop, 5
     to 43), the first from 201 (topLayout::navLeft), 12 apart; in each the buttons 5 in, 28 high, in Inter SemiBold 12.
-    A joined pair's half (Layer A | Layer B, Play | Editor): its words and 12 each side, no lamp; Layer B's half as wide
-    as "+ Layer B" in either state. A button with a lamp (Matrix, Controls, Keys): 9 in, the lamp 7 across, 6, its
-    words, 11.
+    A joined group's segment (Layer A | Layer B, Play | Synth | Matrix since 0.35.1): its words and 12 each side, no
+    lamp; Layer B's half as wide as "+ Layer B" in either state. A button with a lamp (Controls, Keys): 9 in, the lamp 7
+    across, 6, its words, 11.
 */
 namespace coolsynth::panel
 {
@@ -28,7 +28,7 @@ namespace coolsynth::panel
         constexpr float rowHeight = tl::buttonHeight, pairGap = 1.0f, apartGap = 8.0f;
         constexpr float lampLeft = 9.0f, lampRoom = 7.0f, lampGap = 6.0f, wordsRight = 11.0f, plainPad = 12.0f;
         juce::Font navWords() { return type::capBig(); }
-        const char* const buttonWords[] { "Layer A", "Layer B", "Matrix", "Play", "Editor", "Controls", "Keys" };
+        const char* const buttonWords[] { "Layer A", "Layer B", "Matrix", "Play", "Synth", "Controls", "Keys" }; // the Editor view reads Synth (0.35.1)
         const char* const buttonNames[] { "tab.layerA", "tab.layerB", "tab.matrix", "view.play", "view.editor", "view.controls", "view.keys" };
         const juce::String addWords("+ Layer B");
         // Solo and Muted (D406): a small tag 7 after the words, 12 high on its middle, its words 4 in each side
@@ -41,9 +41,9 @@ namespace coolsynth::panel
             std::vector<Editor::Button> buttons;
             bool joined;
         };
-        const std::array<Group, 4> groups { { { { Editor::layerA, Editor::layerB }, true },
-                                              { { Editor::matrix }, true },
-                                              { { Editor::play, Editor::editor }, true },
+        // 0.35.1 (the owner): the Matrix the third of the view switch, Play | Synth | Matrix; its own recess gone
+        const std::array<Group, 3> groups { { { { Editor::layerA, Editor::layerB }, true },
+                                              { { Editor::play, Editor::editor, Editor::matrix }, true },
                                               { { Editor::controls, Editor::keys }, false } } };
     }
 
@@ -57,7 +57,7 @@ namespace coolsynth::panel
             setTitle(buttonWords[b]);
             setMouseClickGrabsKeyboardFocus(false); // see Board::mouseDown
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
-            setWantsKeyboardFocus(b > matrix);
+            setWantsKeyboardFocus(b >= matrix);
         }
 
         bool first = true, last = true; // its rounded ends
@@ -68,19 +68,26 @@ namespace coolsynth::panel
             auto& v = owner.views;
             switch (which)
             {
-                case layerA: if (owner.showTab) owner.showTab(0); break;
+                case layerA: owner.pickLayer(0); break;
                 case layerB:
                     if (owner.hasLayerB())
-                    {
-                        if (owner.showTab)
-                            owner.showTab(1);
-                    }
+                        owner.pickLayer(1);
                     else if (v.addLayerB)
                         v.addLayerB();
                     break;
-                case matrix:   if (owner.showTab) owner.showTab(2); break;
+                // 0.35.1 (the owner): Play | Editor | Matrix, one switch; a lit segment does nothing. Editor shows the
+                // cards of the layer the Matrix was opened from; Matrix opens the Editor view on the Matrix
+                case matrix:   if (! owner.lampOn(matrix) && owner.showTab) owner.showTab(2); break;
                 case play:     if (v.showPair) v.showPair(false); break;
-                case editor:   if (v.showPair) v.showPair(true); break;
+                case editor:
+                    if (owner.view.tab == 2)
+                    {
+                        if (owner.showTab)
+                            owner.showTab(owner.view.lastLayerTab == 1 ? 1 : 0);
+                    }
+                    else if (v.showPair)
+                        v.showPair(true);
+                    break;
                 case controls: if (v.toggleControls) v.toggleControls(); break;
                 case keys:     if (v.toggleKeys) v.toggleKeys(); break;
                 case buttonCount: break;
@@ -97,7 +104,7 @@ namespace coolsynth::panel
             const auto shape = kit::bar::part(area, first, last);
             const auto words = owner.wordsOf(which);
             kit::noteDrawn("cap", area, words);
-            const bool pair = which <= layerB || which == play || which == editor;
+            const bool pair = which <= layerB || which == play || which == editor || which == matrix;
             const bool on = owner.lampOn(which);
             auto fill = kit::bar::colour::navButton(), ink = p.topInk;
             if (pair && on && which <= layerB)
@@ -157,7 +164,7 @@ namespace coolsynth::panel
                 click();
         }
 
-        /** The layers and the Matrix as a radio group (WP12): the arrows show the one before or after, round. */
+        /** The layers as a radio group (WP12): the arrows show the other one (the Matrix joined the view switch, 0.35.1). */
         bool keyPressed(const juce::KeyPress& key) override
         {
             if (focus::isPressKey(key))
@@ -165,24 +172,21 @@ namespace coolsynth::panel
                 click();
                 return true;
             }
-            if (which > matrix || key.getModifiers().isAnyModifierKeyDown())
+            if (which > layerB || key.getModifiers().isAnyModifierKeyDown())
                 return false;
             const int code = key.getKeyCode();
             int to = -1;
-            if (code == juce::KeyPress::leftKey || code == juce::KeyPress::upKey)
-                to = (which + 2) % 3;
-            else if (code == juce::KeyPress::rightKey || code == juce::KeyPress::downKey)
-                to = (which + 1) % 3;
+            if (code == juce::KeyPress::leftKey || code == juce::KeyPress::upKey || code == juce::KeyPress::rightKey || code == juce::KeyPress::downKey)
+                to = 1 - which;
             else if (code == juce::KeyPress::homeKey)
                 to = 0;
             else if (code == juce::KeyPress::endKey)
-                to = 2;
+                to = 1;
             if (to < 0)
                 return false;
             if (to == 1 && ! owner.hasLayerB())
-                to = code == juce::KeyPress::leftKey || code == juce::KeyPress::upKey ? 0 : 2;
-            if (owner.showTab)
-                owner.showTab(to);
+                to = 0;
+            owner.pickLayer(to);
             focus::moveTo(*owner.buttons[static_cast<std::size_t>(to)], focus::How::keys);
             return true;
         }
@@ -221,8 +225,8 @@ namespace coolsynth::panel
                 juce::String said = "button, " + words + " in the title bar";
                 if (which <= layerB)
                     said << (lampOn(which) ? ", picked: filled pale blue" : ", not picked") << " (a right click opens its menu, " << buttonNames[which] << ".menu)";
-                else if (which == play || which == editor)
-                    said << (lampOn(which) ? ", chosen: filled light" : ", not chosen") << " (Play and Editor are a pair: exactly one is on)";
+                else if (which == play || which == editor || which == matrix)
+                    said << (lampOn(which) ? ", chosen: filled light" : ", not chosen") << " (Play, Synth and Matrix are one switch: exactly one is on)";
                 else
                     said << (lampOn(which) ? ", its lamp lit (on)" : ", its lamp dark (off)");
                 return said;
@@ -231,6 +235,7 @@ namespace coolsynth::panel
         }
         // 0.25.0's names lead to the view buttons still (the tests and MCP users click "lid")
         map.addAlias("lid", "view.editor");
+        map.addAlias("view.synth", "view.editor"); // the button's word since 0.35.1
         map.addAlias("pinned", "view.controls");
         map.addAlias("macros", "view.controls");
         map.addAlias("layer.add", "tab.layerB");
@@ -256,17 +261,27 @@ namespace coolsynth::panel
         return buttonWords[b];
     }
 
-    bool Editor::hasLamp(Button b) const { return b == matrix || b == controls || b == keys; }
+    bool Editor::hasLamp(Button b) const { return b == controls || b == keys; }
+
+    void Editor::pickLayer(int layer)
+    {
+        // the Matrix stays shown and lists the picked layer's routings; elsewhere the layer's cards show
+        if (view.lidOpen && view.tab == 2 && views.pickLayer)
+            views.pickLayer(layer);
+        else if (showTab)
+            showTab(layer);
+    }
 
     bool Editor::lampOn(Button b) const
     {
         switch (b)
         {
-            case layerA:   return view.tab == 0;
-            case layerB:   return shownB && view.tab == 1;
-            case matrix:   return view.tab == 2;
+            // the picked layer: on the Matrix the one whose routings it lists
+            case layerA:   return (view.tab == 2 ? view.lastLayerTab : view.tab) != 1;
+            case layerB:   return shownB && (view.tab == 2 ? view.lastLayerTab : view.tab) == 1;
+            case matrix:   return view.lidOpen && view.tab == 2;
             case play:     return view.playOpen;
-            case editor:   return view.lidOpen;
+            case editor:   return view.lidOpen && view.tab != 2;
             case controls: return view.macrosShown();
             case keys:     return ! view.keysFolded;
             case buttonCount: break;
@@ -447,12 +462,10 @@ namespace coolsynth::panel
     juce::String Editor::says() const
     {
         juce::StringArray parts;
-        for (int i = 0; i < buttonCount; ++i)
-        {
-            const auto b = static_cast<Button>(i);
-            parts.add(wordsOf(b) + (lampOn(b) ? (hasLamp(b) ? " (lit)" : b <= layerB ? " (picked)" : " (chosen)") : juce::String()));
-        }
-        return juce::String(buttonWords[juce::jlimit(0, 2, view.tab)]) + (view.lidOpen ? juce::String() : juce::String(" (the Editor view hidden)"))
+        for (const auto& group : groups) // left to right as drawn
+            for (const auto b : group.buttons)
+                parts.add(wordsOf(b) + (lampOn(b) ? (hasLamp(b) ? " (lit)" : b <= layerB ? " (picked)" : " (chosen)") : juce::String()));
+        return juce::String(buttonWords[juce::jlimit(0, 2, view.tab)]) + (view.lidOpen ? juce::String() : juce::String(" (the Synth view hidden)"))
                + "; the title bar: " + parts.joinIntoString(", ");
     }
 
@@ -482,7 +495,7 @@ namespace coolsynth::panel
             {
                 litShown[static_cast<std::size_t>(i)] = on;
                 repaints().ask(*buttons[static_cast<std::size_t>(i)]);
-                if (i <= matrix)
+                if (i <= layerB)
                     buttons[static_cast<std::size_t>(i)]->setWantsKeyboardFocus(on); // the tabs are one stop of the keys, the shown one (WP12)
             }
         }

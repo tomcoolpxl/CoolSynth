@@ -1203,6 +1203,15 @@ public:
                 // the six sliders (0.25.0), FREE at full strength and "→ GLIDE"; the Editor shown, the card numbered and F1 to F4 kept
                 model.setHardwareConnected(true);
                 shoot("minilab-closed");
+                // 0.35.1: the faders' marks beside their meters, with one layer's strip too
+                for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+                {
+                    synth->setCurrentProgram(i);
+                    if (model.layerEmpty(1))
+                        break;
+                }
+                shoot("minilab-closed-one-layer");
+                drawnSound();
                 expect(pairClick(*panel).startsWith("Clicked"));
                 {
                 const auto words = panel->clickForMcp("tab.layerA");

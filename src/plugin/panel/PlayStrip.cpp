@@ -2408,8 +2408,9 @@ namespace coolsynth::panel
             const float travelX = formTwo && s.placement.has_value() ? s.placement->track.getX() - 6.0f : 0.0f;
             return { static_cast<float>(s.getX()) + travelX, static_cast<float>(s.getY()) };
         }
-        // 0.34.0: the plate 114 high, the mark (11) ends on the low row's top, over the value line's foot (below its digits)
-        return { faderColumnX(knob - firstFader) + 2.0f, std::min(faderTop + faderBoxH + 3.0f + faderValueH, topLayout::lowRowTop - 11.0f) };
+        // 0.35.1 (the owner): inside the plate, 2 right of the meter window at its top, clear of the value, the low row
+        // and the next fader's box; several marks stacked down (paintStripMarks)
+        return { meterWindowOf(knob - firstFader).getRight() + 2.0f, faderTop };
     }
 
     juce::String PlayStrip::controllerMarksSay() const
@@ -4627,9 +4628,10 @@ namespace coolsynth::panel
             kit::bar::navRecess(g, skin(), recess);
         for (std::size_t i = 0; i < navButtons.size(); ++i)
         {
-            // a joined pair's inner corners square: the layers (0, 1) and Play | Editor (3, 4)
-            const bool firstOfPair = i == 0 || i == 3, secondOfPair = i == 1 || i == 4;
-            kit::bar::navShadow(g, navButtons[i], ! secondOfPair, ! firstOfPair);
+            // a joined group's inner corners square: the layers (0, 1) and Play | Synth | Matrix (3, 4, 2; 0.35.1),
+            // the buttons listed in Editor::Button's order
+            const bool squareLeft = i == 1 || i == 4 || i == 2, squareRight = i == 0 || i == 3 || i == 4;
+            kit::bar::navShadow(g, navButtons[i], ! squareLeft, ! squareRight);
         }
         if (tapShown)
             tap.paintStill(g, tapArea(rowStartNow));
@@ -4787,12 +4789,17 @@ namespace coolsynth::panel
             }
         }
 
-        // K11 (D467 B): the controller's marks beside the sliders and under the faders that hold its controls
+        // K11 (D467 B): the controller's marks beside the sliders, and beside the faders' meters (0.35.1: stacked, 13 apart)
+        const int firstFader = 8 + static_cast<int>(sliders.size());
         for (int i = 8; i < static_cast<int>(marksShown.size()); ++i)
             if (const auto& marks = marksShown[static_cast<std::size_t>(i)]; ! marks.isEmpty())
             {
                 const auto o = marksOrigin(i);
-                paintControllerBadges(g, skin(), o.x, o.y, marks);
+                if (i < firstFader)
+                    paintControllerBadges(g, skin(), o.x, o.y, marks);
+                else
+                    for (int m = 0; m < marks.size(); ++m)
+                        (void) paintControllerBadge(g, skin(), o.x, o.y + 13.0f * static_cast<float>(m), marks[m]);
             }
     }
 

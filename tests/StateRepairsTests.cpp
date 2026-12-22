@@ -267,8 +267,8 @@ public:
         std::vector<State> states {
             // the window
             // 0.25.0 (D604): the lid is the Editor view (view.editor), the keys' fold the view switch's Keys (view.keys)
-            { "Editor shown", [&rig] { rig.lid(false); return rig.click("view.editor"); }, "Editor shown on", nothing },
-            { "The tab LAYER B", click("tab.layerB"), "Editor shown on Layer B", [&rig] { (void) rig.click("tab.layerA"); } },
+            { "Synth shown", [&rig] { rig.lid(false); return rig.click("view.editor"); }, "Synth shown on", nothing },
+            { "The tab LAYER B", click("tab.layerB"), "Synth shown on Layer B", [&rig] { (void) rig.click("tab.layerA"); } },
             { "The tab MATRIX", click("tab.matrix"), "MATRIX: ", [&rig] { (void) rig.click("tab.layerA"); } },
             { "The Matrix as a grid", clicks({ "tab.matrix", "matrix.grid" }), "as a grid", [&rig] { (void) rig.click("matrix.list"); (void) rig.click("tab.layerA"); } },
             { "Keys hidden", click("view.keys"), "Keys hidden", [&rig] { (void) rig.click("view.keys"); } },

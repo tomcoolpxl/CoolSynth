@@ -45,7 +45,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
 - Play your MIDI keyboard, the on-screen keyboard, or in the app your computer keyboard: A S D F G H J K L are the white keys from C4.
 - Click the sound's name to pick a sound from the list, or step through the sounds with ‹ and ›.
 - Switch the Arp on in the top bar. Click Play to see the Arp and Chord; set Chord to Custom 1, click Learn and play a chord.
-- Turn the eight Pinned knobs, or edit the whole sound in the Editor.
+- Turn the eight Pinned knobs, or edit the whole sound in the Synth view.
 
 ## Features
 
@@ -92,10 +92,10 @@ The release also has the app and the plugins as zip files for Windows and the Ma
 
 ## Interface
 
-The top bar holds the navigation: Layer A and Layer B, Matrix, Play and Editor, Controls and Keys. A click on the logo shows the version. The sound's name with Init, Save and Revert sits under the scope and the faders.
+The top bar holds the navigation: Layer A and Layer B, Play, Synth and Matrix, Controls and Keys. A click on the logo shows the version. The sound's name with Init, Save and Revert sits under the scope and the faders.
 - Layer B: + Layer B adds a second layer; a layer's right-click menu copies it to the other layer or deletes it.
-- Play or Editor, one at a time. Play: the arpeggiator and the chord mode. Editor: the whole sound, one layer at a time, as rows of cards in four sizes, each with a full view of all its settings, with the modulators and the Matrix.
-- With two layers, a Layer lane in Play and the Editor holds the picked layer's volume, pan, tuning, key and velocity ranges and voice settings, and how the two layers play together. With one layer they are small knobs under the top card.
+- Play, Synth or Matrix, one at a time. Play: the arpeggiator and the chord mode. Synth: the whole sound, one layer at a time, as rows of cards in four sizes, each with a full view of all its settings, with the modulators. Matrix: every modulation routing of the picked layer.
+- With two layers, a Layer lane in Play and Synth holds the picked layer's volume, pan, tuning, key and velocity ranges and voice settings, and how the two layers play together. With one layer they are small knobs under the top card.
 - Controls: the eight Pinned knobs, saved with the sound. Each is a macro, or any setting you pin to it.
 - Keys: the on-screen keyboard with the pitch and mod wheels.
 

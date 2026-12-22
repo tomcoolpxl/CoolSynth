@@ -34,6 +34,7 @@ namespace coolsynth::panel
             std::function<void()> toggleControls, toggleKeys;
             std::function<void()> addLayerB;           // "+ Layer B": an empty layer B made, Layer B picked
             std::function<void(int layer)> deleteLayer;
+            std::function<void(int layer)> pickLayer;  // a layer picked while the Matrix shows: it stays, listing that layer
         };
 
         Editor(Context, coolsynth::ui::ViewState&, coolsynth::ui::InterfaceModel&, juce::AudioProcessorValueTreeState&, UiMap&,
@@ -61,6 +62,8 @@ namespace coolsynth::panel
         /** On: the layer picked or the Matrix shown, the view chosen or shown. Layer B while it is "+ Layer B" is not. */
         [[nodiscard]] bool lampOn(Button) const;
         [[nodiscard]] bool hasLamp(Button) const;
+        /** Layer A or B clicked: the layer's cards, or with the Matrix shown the Matrix on that layer (0.35.1). */
+        void pickLayer(int layer);
         /** The recesses as drawn, left to right: the layers, the Matrix, the pair, Controls and Keys (the bar's coordinates). */
         [[nodiscard]] const std::vector<juce::Rectangle<float>>& plates() const noexcept { return plateList; }
         /** The row's left plates as one area (from the first plate's left to the last one's right). */
