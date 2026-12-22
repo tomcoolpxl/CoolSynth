@@ -13381,3 +13381,12 @@ Built for 0.33.0 (engine 5c72620, 05e2f3b; app 61754e19, 6772747a), not tagged: 
 - Tests: the whole app run had 260 failed checks in 37 old groups that expected the 0.32.0 panel; all rewritten and re-run without failures; the whole program not run a second time locally, the GitHub sound runs cover it.
 - Still open of 0.33.0's list (D651): editing on the picture, which waits for its drawing and the owner's look, and the designer's corrections, of which none have arrived.
 - Not checked: how the Tremolo sounds (the sound runs); the real window; a seam of one row at 175 % where the Matrix meets the modulation lane (parked).
+
+## D661: editing on the picture, from its drawing (2026-12-22)
+
+The owner on `docs/design/mockups/edit-on-picture-2026-12-22/` (not committed): "pictures look good!". His pick for the envelope card's small picture (52 by 44, handles only 8 px apart): "A click opens the big screen (Recommended)", over a wider picture, a larger picture with a taller row, and keeping it small and editable.
+
+- Envelopes: the card's picture shows the curve and a click opens the big screen; there three points carry Attack, Decay with Sustain, and Release, and a handle in the middle of each curve bends it.
+- Filter: one handle on the curve, sideways Cutoff, up and down Resonance, on the card's picture and on the big screen.
+- The drawable LFO: Serum's gestures (D648) on the big screen with grid, typed grid size, starting shapes; on the card's picture while its handles are 8 px or more apart, else the picture shows the shape and a click opens the big screen.
+- Taken by the lead from the drawing's open list, as drawn: handles show while the pointer is on a picture and always on a big screen; fine adjustment on Ctrl, since Shift draws steps; the envelope's three Curve knobs leave the big screen (the bend handles do their work, the parameters stay); the LFO's Shape choice gets "Drawn"; Smooth is a new LFO setting; no new small buttons on cards.
