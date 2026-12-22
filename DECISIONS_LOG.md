@@ -13448,3 +13448,19 @@ For 0.34.0, the owner by pick list and message on 23 December:
 - With one layer the lane stays short, Output and Voices: the lead's fill-in, the question closed unanswered.
 - Found while drawing: with one layer and eight or more tiles on the strip, a tall tile under 76 px wide shows no picture, only its name and bar (`tileStep` in `PlayStrip.h`). To fix in 0.34.0 as `low-row-2026-12-23/` proposes: the picture on top, the name, the value where it fits.
 - The pages `layer-lane-height-2026-12-23/` (its one-layer tiles drawn wrong) and `sound-buttons-2026-12-23/` are marked not to build from. The owner: a drawing that does not match the build is dangerous, a builder may recreate it. A builder's brief says a drawing decides only its own part.
+
+## D667: the low row's final arrangement and the sample's big screen, for 0.34.0 (2026-12-23)
+
+The owner, on `docs/design/mockups/low-row-2-2026-12-23/` (not committed), by messages and then "go"; this replaces the arrangement in D666:
+
+- The row, 28 px, from the right: Init, Save and Revert as one dark block on the faders' plate's right edge, in the form of the arrows glued to the name ("make the buttons like this", with a crop of them): the dark face, rounded outer corners, thin light lines between the segments, no recess; Save's lamp cyan-white while edited, Save and Revert dim with nothing to save.
+- Left of it the sound's dark unit: previous, the name with its drop-down mark, next; the left arrow on the wave display's left edge.
+- Brightness and Space in the room left under the chains.
+- Measured in the drawing: the unit 268 px with a name box of 210, the block 170, the sliders 369 px each with a travel of 250.
+
+The owner on `sample-screen-2026-12-23/` by pick list: "Build it as drawn (Recommended)", over a crop that cuts the recording, remarks first, postponing.
+
+- The Sample card's picture opens the big screen on a click; nothing is edited on the small picture.
+- The waveform across the width, stereo in one lane, a time ruler; Start and End as flags on top, the loop's flags below with the loop tinted and a handle for its crossfade; the play line; an overview strip with the view as a box; Snap to zero in the head line, on by default.
+- A drag across the waveform selects a piece; a bar offers "Set start and end", "Set loop" and "Zoom to selection". The recording is never changed.
+- Slices show as lines with their keys. The knobs stay under the waveform in groups.
