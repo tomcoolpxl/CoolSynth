@@ -43,7 +43,7 @@ Kept while the plugin stays loaded, not saved: List or Grid in the Matrix.
 - The tempo in BPM. In the app, Tap before it: two taps set it, then the last four; the tempo drags as a knob (Shift fine, the wheel, a double-click for 120.0, Enter or Ctrl-click to type), 40 to 240, kept on this computer and through every sound. In a DAW the DAW's tempo, and no Tap.
 - Undo and Redo, two curved arrows joined: as Ctrl+Z and Ctrl+Y. Dim with nothing to undo or redo; on hover each names its step.
 - Arp, with a lamp lit pink while the arp is on: a click switches the sound's arp.
-- Since 0.33.0 the navigation's buttons sit here too, after CoolSynth, in four sunken groups: Layer A and Layer B, Matrix, Play and Editor, Controls and Keys (see The navigation row).
+- Since 0.33.0 the navigation's buttons sit here too, after CoolSynth, in three sunken groups: Layer A and Layer B, Play, Synth and Matrix, Controls and Keys (see The navigation row).
 
 At its right:
 - The voices playing and the CPU reading on one line, as `3/32 voices · CPU 7%`. The reading turns amber from 60 % and red from 90 %; a click on it opens Preferences.
@@ -103,9 +103,9 @@ Under the plates, the low row (0.34.0). From the right:
 
 ## The navigation row
 
-Since 0.33.0 in the top bar, after CoolSynth: four groups of buttons on sunken plates, each with its light: Layer A and Layer B, Matrix, Play and Editor, Controls and Keys. The picked layer's button is pale blue, the view shown light.
-- Layer A, Layer B and Matrix: what the Editor shows. A click on one with Play on shows the Editor on it.
-- Play and Editor are one joined pair, exactly one on: the rows show the Play view or the Editor view. A click on the unlit one switches; the lit one stays.
+In the top bar, after CoolSynth: three groups of buttons on sunken plates: Layer A and Layer B, Play, Synth and Matrix, Controls and Keys. The picked layer's button is pale blue, the view shown light.
+- Layer A and Layer B: the layer the Synth view shows. On the Matrix they pick whose routings it lists; with Play on they show the Synth view on that layer.
+- Play, Synth and Matrix are one joined switch, exactly one on: the Play view, the Synth view (the Editor, a layer's cards), or the Matrix. A click on an unlit one switches; the lit one stays. Synth from the Matrix goes back to the layer it was opened from.
 - Controls (the Pinned row) and Keys are on/off buttons of their own.
 - The hint line says what changed, as `Play shown`; the window's height follows (see The window); the views are kept on this computer.
 - With no layer B the second button reads `+ Layer B`, without a light; a click adds an empty layer B and picks it.
@@ -478,7 +478,7 @@ Hovering a tile, a macro's name or the settings card shows that source's span on
 The Matrix tab lists every modulation of the sound, in the Matrix lane: its name on a blue strip at the left, a card holding the list or the grid, down to the modulation section.
 - Under it, since 0.22.0, the modulation section of the layer opened last, at the editor's foot as the effects lane on a layer tab: its tiles and settings card. The Matrix takes the height that is left and scrolls; a tile dragged onto a Pinned knob makes a connection there.
 - With a line selected, Delete removes it. read_screen's MODULATION line names the section's layer and tiles.
-- At the card's foot `New modulation: drag a source onto a knob.` at the left, Grid and List at the right, the grid first and shown at first.
+- At the card's foot `New modulation: drag a source onto a knob.` at the left, the Grid | List switch at the right, the grid first and shown at first.
 
 With a busy sound (more routes than the list shows at once, on both layers) the list stands in two columns, Layer A and its effects at the left, Layer B and its effects at the right, the master effects under the shorter one; each half row has its own Scaled by column (0.35.0), a dash where nothing scales the route, a click to choose.
 

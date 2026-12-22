@@ -10,6 +10,7 @@
 #include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "ui/kit/BarDraw.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/FloatShadow.h"
 #include "plugin/panel/MainKnobs.h"
@@ -1242,6 +1243,7 @@ namespace coolsynth::panel
         listArea = std::make_unique<RoutingsBox>(juce::AccessibilityRole::list);
         gridArea = std::make_unique<RoutingsBox>(juce::AccessibilityRole::group);
         listButton.kind = gridButton.kind = CapButton::Kind::radio; // the View radio group (WP12)
+        gridButton.joinRight = listButton.joinLeft = true; // 0.35.1: one switch, Grid | List
         listButton.fillWhenLit = gridButton.fillWhenLit = true; // WP42: WP41's buttons, the chosen one filled in ink, no lens
         for (auto* area : { listArea.get(), gridArea.get() })
         {
@@ -2007,7 +2009,8 @@ namespace coolsynth::panel
         // WP42: Grid and List at the foot line's right end, WP41's buttons 28 high sized from Inter, 8 apart, Grid first
         const float footTop = static_cast<float>(getHeight()) - boxFoot - footInset - footControl;
         listCap = { rightEdge - screen::buttonWidth("List"), footTop, screen::buttonWidth("List"), footControl };
-        gridCap = { listCap.getX() - screen::tabGap - screen::buttonWidth("Grid"), footTop, screen::buttonWidth("Grid"), footControl };
+        // 0.35.1 (the owner): one joined switch, Grid | List, 1 apart as the title bar's segments
+        gridCap = { listCap.getX() - 1.0f - screen::buttonWidth("Grid"), footTop, screen::buttonWidth("Grid"), footControl };
         listButton.setBounds(listCap.getSmallestIntegerContainer());
         gridButton.setBounds(gridCap.getSmallestIntegerContainer());
         listArea->setBounds(0, listTop, getWidth(), std::max(0, getHeight() - listTop - listBottomGap));
@@ -3031,6 +3034,7 @@ namespace coolsynth::panel
         kit::drawPlate(g, skin(), card, false, false, std::nullopt, 8.0f); // his cards' 8
         kit::noteDrawn("card", card, "Matrix");
         // the foot line: his note at the left, Grid and List at the right
+        kit::bar::groupShadow(g, skin(), gridCap.getUnion(listCap));
         gridButton.paintStill(g, gridCap);
         listButton.paintStill(g, listCap);
         letter(g, type::silk(), p.dim, juce::String("New modulation: drag a modulator onto a knob."), contentX, listCap.getCentreY()); // 0.25.0 (D604): his words

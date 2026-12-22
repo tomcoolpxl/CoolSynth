@@ -563,7 +563,7 @@ namespace coolsynth::panel
         stripActions.toggleMacros = [this] { toggleMacros(); };
         stripActions.togglePlay = [this] { togglePlay(); };
         stripActions.toggleKeys = [this] { toggleKeys(); };
-        stripActions.pickLayer = [this](int layer)
+        const auto pickLayer = [this](int layer)
         {
             // 0.32.0 (D647): a click on a strip row picks its layer; the view stays (the Matrix too, its layer follows)
             auto& view = synth.getViewState();
@@ -582,6 +582,7 @@ namespace coolsynth::panel
             layOut();
             catchUp();
         };
+        stripActions.pickLayer = pickLayer;
         stripActions.learnSettingMenu = [this](const juce::String&, const juce::String& head, juce::Component& near)
         {
             if (host.knobMenu)
@@ -665,6 +666,7 @@ namespace coolsynth::panel
         navigation.toggleKeys = [this] { toggleKeys(); };
         navigation.addLayerB = [this] { addLayerB(); };
         navigation.deleteLayer = [this](int layer) { deleteLayer(layer); };
+        navigation.pickLayer = pickLayer; // 0.35.1: Layer A and B pick the Matrix's layer while it shows
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, synth.getValueTreeState(), names, [this](int tab) { showTab(tab); },
                                            std::move(navigation), changed);
         lidFace->notice = [this](const juce::String& text) { setNotice(text, 5000); };
@@ -2068,7 +2070,7 @@ namespace coolsynth::panel
         view.lidOpen = editor;
         view.playOpen = ! editor;
         lidFace->poll();
-        viewsMoved(editor ? "Editor shown" : "Play shown");
+        viewsMoved(editor ? "Synth shown" : "Play shown");
     }
 
     void Board::addLayerB()
@@ -2130,7 +2132,7 @@ namespace coolsynth::panel
             view.lidOpen = true;
             view.playOpen = false; // 0.32.0 (D647): the pair
             lidFace->poll();
-            viewsMoved("Editor shown");
+            viewsMoved("Synth shown");
             return;
         }
         layOut();

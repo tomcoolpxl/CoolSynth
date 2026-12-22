@@ -106,7 +106,7 @@ namespace
 
     void openLidOnLayerA(PanelEditor& panel)
     {
-        if (! panel.describeForMcp(false).contains("Editor shown")) // 0.25.0 (D604): the lid is the Editor view
+        if (! panel.describeForMcp(false).contains("Synth shown")) // 0.25.0 (D604): the lid is the Editor view
             (void) panel.clickForMcp("lid");
         (void) panel.clickForMcp("tab.layerA");
         panel.frameNow();

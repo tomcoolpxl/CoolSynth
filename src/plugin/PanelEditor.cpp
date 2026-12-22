@@ -1605,7 +1605,7 @@ juce::String PanelEditor::describeForMcp(bool withNames)
                         + (view.tab == 2 ? (view.matrixAsGrid ? " as a grid" : " as a list") : juce::String());
     const auto views = "views: Controls " + juce::String(view.macrosOpen ? "shown" : "hidden") + ", Play " + (view.playOpen ? "shown" : "hidden")
                        // "the lid open" stays in the words while the Editor shows: scripts and HostNamesTests read it
-                       + ", Editor " + (view.lidOpen ? "shown on " + tabNow + " (the lid open)" : "hidden (the bar's tab " + tabNow + ")") + ", Keys "
+                       + ", Synth " + (view.lidOpen ? "shown on " + tabNow + " (the lid open)" : "hidden (the bar's tab " + tabNow + ")") + ", Keys "
                        + (view.keysFolded ? "hidden" : "shown") + " (view.controls, view.play, view.editor, view.keys)";
     out.add("CoolSynth's panel: " + juce::String(designWidth) + " x " + juce::String(designHeight()) + " design pixels, " + views + ", "
             + (synth.panelTheme() == 1 ? "ice" : "fresh") + (synth.panelValueMarks() ? "" : ", no value marks on knobs") + ".");

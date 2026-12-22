@@ -604,12 +604,12 @@ public:
         // 0.25.0 (D604): the first line names the four views; the Editor (the lid) shown at first
         // 0.32.0 (D647): Play and the Editor a pair, exactly one on: Play hides the Editor, a click on "lid" (the lit
         // Editor) brings it back; the button's light in its words
-        expect(firstLine().contains("Editor shown on Layer A"), firstLine());
+        expect(firstLine().contains("Synth shown on Layer A"), firstLine());
         expect(click(R"({"name":"view.play"})").startsWith("Clicked view.play"));
-        expect(firstLine().contains("Play shown") && firstLine().contains("Editor hidden"), firstLine());
+        expect(firstLine().contains("Play shown") && firstLine().contains("Synth hidden"), firstLine());
         expect(readScreen().contains("view.editor: button, Editor in the title bar, not chosen"), "the Editor's state in its value"); // 0.33.0
         expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
-        expect(firstLine().contains("Editor shown on Layer A"), firstLine());
+        expect(firstLine().contains("Synth shown on Layer A"), firstLine());
         expect(readScreen().contains("view.editor: button, Editor in the title bar, chosen: filled light"), "the Editor's state in its value");
         expect(readScreen().contains("  search: text field, empty (not shown now)"), "a name whose part is hidden says so: the sound list's popup closed");
         {
@@ -622,14 +622,14 @@ public:
         expect(click(R"({"name":"tab.matrix"})").startsWith("Clicked tab.matrix"));
         auto screen = readScreen();
         // WP16: the grid first; its holder, its buttons and the knob's box by name; the list a click away
-        expect(screen.upToFirstOccurrenceOf("\n", false, false).contains("Editor shown on the Matrix as a grid"), screen.upToFirstOccurrenceOf("\n", false, false));
+        expect(screen.upToFirstOccurrenceOf("\n", false, false).contains("Synth shown on the Matrix as a grid"), screen.upToFirstOccurrenceOf("\n", false, false));
         for (const char* said : { "matrix.cells: grid, ", "matrix.grid: button, lit", "matrix.list: button, unlit", "matrix.box: section, the knob's box, closed",
                                   "matrix.cell.Thickness.A.P2.Ladder.Cutoff: socket, empty" })
             expect(screen.contains("  " + juce::String(said)), juce::String("read_screen lacks ") + said);
         expect(screen.contains("the grid: ") && screen.contains("sockets"), "the grid as text");
         expect(click(R"({"name":"matrix.list"})").startsWith("Clicked matrix.list"));
         screen = readScreen();
-        expect(screen.upToFirstOccurrenceOf("\n", false, false).contains("Editor shown on the Matrix as a list"), screen.upToFirstOccurrenceOf("\n", false, false));
+        expect(screen.upToFirstOccurrenceOf("\n", false, false).contains("Synth shown on the Matrix as a list"), screen.upToFirstOccurrenceOf("\n", false, false));
         expect(screen.contains("MATRIX: "), "the routings as text");
         // 0.11.0 (WP34 bundle 3): the target by its name, "A · Ladder · Cutoff"
         expect(screen.contains(juce::String(juce::CharPointer_UTF8("Warmth \xe2\x86\x92 A \xc2\xb7 Ladder \xc2\xb7 Cutoff   -35 %"))), "Warmth's row: the setting's own text");
@@ -739,7 +739,7 @@ public:
         expect(static_cast<bool>(call(R"({"name":"screenshot","arguments":{"area":"soundList"}})")["result"]["isError"]), "the sound list's popup is not in view while closed");
 
         expect(click(R"({"name":"view.play"})").startsWith("Clicked view.play")); // 0.32.0: Play hides the Editor (D647)
-        expect(firstLine().contains("Editor hidden"), firstLine());
+        expect(firstLine().contains("Synth hidden"), firstLine());
         editor.reset();
     }
 };

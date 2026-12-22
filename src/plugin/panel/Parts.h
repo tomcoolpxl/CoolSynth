@@ -327,6 +327,8 @@ namespace coolsynth::panel
         bool fillWhenLit = false;
         /** 0.13.2 (D566): on a card or a box, the designer's small button's fill (kit::drawCap's `small`). */
         bool small = false;
+        /** 0.35.1: a segment of a joined switch, square on the side joined to its neighbour (Grid | List). */
+        bool joinLeft = false, joinRight = false;
         /** A switch cap's width for `words` (WP30's capW(label, true)): the words, 34 more. */
         [[nodiscard]] static float switchWidth(const juce::String& words) { return std::ceil(widthOf(measureCap(), words) + 34.0f); }
         /** A plain cap's width for `words` (WP30's capW(label)): the words, 24 more. */
@@ -389,6 +391,26 @@ namespace coolsynth::panel
             const bool fill = filled || ((switchDot || fillWhenLit) && shownLit);
             if (onTop)
                 kit::drawTopCap(g, skin, area);
+            else if (joinLeft || joinRight)
+            {
+                // 0.35.1: a segment of a joined switch (the title bar's form): its outer corners round only, its
+                // group's shadow drawn by its section under it; lit, filled in ink
+                const auto& p = skin.colours;
+                kit::noteDrawn("cap", area);
+                const auto shape = [&](juce::Rectangle<float> r, float corner)
+                {
+                    juce::Path path;
+                    path.addRoundedRectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight(), corner, corner, ! joinLeft, ! joinRight, ! joinLeft, ! joinRight);
+                    return path;
+                };
+                g.setColour(fill ? p.tabOn : p.capTop);
+                g.fillPath(shape(area, 6.0f));
+                if (! fill && ! p.buttonEdge.isTransparent())
+                {
+                    g.setColour(p.buttonEdge);
+                    g.strokePath(shape(area.reduced(0.5f), 5.5f), juce::PathStrokeType(1.0f));
+                }
+            }
             else
                 kit::drawCap(g, skin, area, fill, small);
             const auto ink = onTop ? skin.colours.topInk : fill ? skin.colours.tabOnInk : skin.colours.capInk;

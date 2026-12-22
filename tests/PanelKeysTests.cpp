@@ -1025,7 +1025,7 @@ private:
         // 0.25.0 (D604): the lid is the view switch's Editor, said "Editor shown" and "Editor hidden". 0.32.0 (D647): Play
         // and the Editor a pair, exactly one on: the switch says the one shown, "Editor shown" or "Play shown"
         board.toggleLid();
-        expectEquals(last(), juce::String("Editor shown"));
+        expectEquals(last(), juce::String("Synth shown"));
         board.toggleLid();
         expectEquals(last(), juce::String("Play shown"));
         rig.focusOn("sound.next");
@@ -1733,7 +1733,7 @@ private:
         // the lid is the view switch's Editor, said "Editor shown" and "Editor hidden"
         rig.focusOn("lid");
         (void) rig.press("Return");
-        expected.add("Editor shown");
+        expected.add("Synth shown");
         if (rig.synth->getViewState().tab != 0)
             board.showTab(0);
         rig.panel->frameNow();
