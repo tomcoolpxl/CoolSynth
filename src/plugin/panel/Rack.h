@@ -91,6 +91,14 @@ namespace coolsynth::panel
             left after the even share goes to the card showing the fewest knobs that still hides settings, a knob at a
             time (the most hidden, then the first in place order, among equals), until one does not fit. */
         [[nodiscard]] std::vector<Fit> fit(const std::vector<Cell>& cells, const std::vector<int>& order, float space, bool pastEven = false);
+        /** 0.32.0 (D647): what fit does since. A row none of whose cards has a size (a sound just loaded): loadLayout,
+            every card at four knobs, the last folding from the right while that does not fit, then from the left a knob
+            more each in turn while there is room. Else hold: each card keeps its size (one new to the row at four
+            knobs) and while the row is over the others step down in `order` (touched longest ago first; the last in it,
+            the card touched last, only when nothing else can): a wide card to four knobs first, then one at four folds.
+            pastEven is no longer read. */
+        [[nodiscard]] std::vector<Fit> loadLayout(const std::vector<Cell>& cells, float space);
+        [[nodiscard]] std::vector<Fit> hold(const std::vector<Cell>& cells, const std::vector<int>& order, float space);
         /** "3 knobs", "very narrow". */
         [[nodiscard]] juce::String word(const Fit&);
     }
@@ -253,6 +261,30 @@ namespace coolsynth::panel
         std::vector<juce::StringArray> marksShown; // each knob's marks as painted: its number, a learned control (K11)
         std::vector<bool> pinsShown;               // each knob pinned as painted: its marks beside the square (WP33)
         std::unique_ptr<juce::Component> shadow;   // its soft shadow on the board, behind it (0.11.0 repair, FloatShadow.h)
+        // 0.32.0 (D647): the full view. Its head line after the name: every switch (a button with its light) and every
+        // stepped choice (a button with its value and ▾, its list on a click) of the card; × at the right closes it; a
+        // hair line under. Below only knobs, the picture large at the left. The rows behind it dimmed (`dimmer`, which
+        // closes it on a click); nothing moves.
+        struct HeadItem
+        {
+            std::unique_ptr<CapButton> button;
+            juce::String id, name;
+            bool choice = false;
+        };
+        std::vector<HeadItem> headItems;
+        std::unique_ptr<juce::Component> dimmer;
+        juce::Rectangle<float> pictureArea;
+        juce::String headShown; // the head's values as placed
+        void placeHead(float from, float right);
+        void showChoice(HeadItem&);
+    public:
+        /** 0.32.0: its head's switches and choices as read_screen says them ("Loop: on", "Shape: Saw"). */
+        [[nodiscard]] juce::StringArray headWords() const;
+        /** 0.32.0: the full view's picture and the dimmed rows (empty while closed), in the board's pixels. */
+        [[nodiscard]] juce::Rectangle<float> pictureOnBoard() const { return pictureArea + getPosition().toFloat(); }
+        [[nodiscard]] juce::Rectangle<int> dimmedArea() const;
+        /** 0.32.0: the full view's measures: its head line 34 high, the picture 120 by 88 at 12, 42, the knobs from 148. */
+        static constexpr float headLine = 34.0f, pictureX = 12.0f, pictureY = 42.0f, pictureW = 120.0f, pictureH = 88.0f, knobsShift = 66.0f, knobsDown = 27.0f; // the first knobs ring level with the picture's top, under the head line
     };
 
     /** A knob's box (state "A card unfolded, a knob's box"): the setting's name and slot, its value, a row per routing
@@ -355,6 +387,8 @@ namespace coolsynth::panel
 
         /** In the board's order: the three rows, the source strip, the modulator row, the unfolded card, the knob's box. */
         [[nodiscard]] std::vector<Section*> sections() const;
+        /** 0.32.0 (D647): the rows' place on the board (the lanes shown), what a full view dims. */
+        [[nodiscard]] juce::Rectangle<int> rowsArea() const;
         /** Lays the rows out under the editor's tab row (`editorTop` in the board), shown or hidden. 0.22.0 (D591):
             `modulationOnly`, the Matrix tab: the rows hidden, the modulation lane (the tiles and the settings card of the
             layer last opened) shown at the editor's foot, 13 over the hint line, as the layer tab's effects lane ends. */
@@ -388,6 +422,8 @@ namespace coolsynth::panel
         static void paintLaneLabel(juce::Graphics&, const kit::Skin&, const juce::String& text, juce::Rectangle<float> box, juce::Colour tab, juce::Colour words,
                                    bool joined = false, bool idle = false); // WP37: `joined`, the strip at its lane's left edge, left corners the lane's 8; `idle` grey (0.18.4)
         static void paintDashedTile(juce::Graphics&, juce::Rectangle<float> area, juce::Colour colour, std::optional<juce::Colour> fill = {}); // fill: 0.25.0 (D604)
+        /** A card's side column, its hair line and its › (or ‹ when `smaller`), for the Play view's cards (0.32.0). */
+        static void paintSideColumnOf(juce::Graphics&, const kit::Skin&, juce::Rectangle<float> column, bool smaller);
         [[nodiscard]] static juce::Font tileFont();
         /** The live pass (WP08): the newest record; the marks, the live dots and the little screens move. `secondsNow`
             the board's clock, for what falls with time (the compressor's dot, 0.10.2). */
@@ -479,6 +515,18 @@ namespace coolsynth::panel
         void stepDown(const CardView&);
         /** A click on a very narrow card: whole again, and touched. */
         void openWhole(const CardView&);
+        /** 0.32.0 (D647): the step-down order of a row's cells (touched longest ago first: the cards never touched from
+            the right, then the touched ones oldest first; a card with no size yet, new to the row, last). */
+        [[nodiscard]] std::vector<int> stepDownOrder(const std::vector<effectsRow::Cell>&, const juce::StringArray& newestFirst) const;
+        /** 0.32.0 (D647): a row's sizes as laid out, kept: only the player's clicks change them after. */
+        void storeFits(const std::vector<effectsRow::Cell>&, const std::vector<effectsRow::Fit>&);
+        /** The cards touched, newest first (the view state's). */
+        [[nodiscard]] const juce::StringArray& touchedOrder() const noexcept;
+        /** 0.32.0 (D647): the › of a card that still hides settings: wide, four more of its own knobs in the row (the
+            others stepping down); when the row cannot give it one more knob, its full view. */
+        void widen(RackRow::Card&);
+        /** A card's size in the view state: 2 folded, 100 + n at n knobs; none before its row was laid out. */
+        [[nodiscard]] std::optional<effectsRow::Fit> heldFit(const juce::String& card) const;
         /** Keep this size (WP29, the pin's heir in the head's menu): the card keeps the size it has, or is let go. */
         void toggleKeep(const CardView&, effectsRow::Fit shown);
         /** The frame: a setting of an effect's slot changed from outside (a controller, the host's automation) touches
@@ -590,12 +638,18 @@ namespace coolsynth::panel
         /** A source slot's Normalize, or a Sample or Grain card's Sample, with the player's file: the gain it was levelled
             by, "gain +3.3 dB", "gain +3.3 dB when on" with Normalize off, "gain: measuring"; empty for anything else. */
         [[nodiscard]] juce::String gainWords(const Place&) const;
+        /** 0.32.0 (D647): a full view's head switch or choice: why it is idle and its gain words (Normalize's), each after
+            " · "; empty when neither. */
+        [[nodiscard]] juce::String headStateWords(const Place&) const;
         /** 0.26.0: Tune's words (the note found in the player's file) and Files' (how the folder plays); gainWords gives
             them for those two settings. */
         [[nodiscard]] juce::String ownFileWords(const Place&) const;
         [[nodiscard]] juce::Colour sourceColour(int source) const;
         [[nodiscard]] juce::Colour tagColour(const juce::String& code) const;
         [[nodiscard]] juce::RangedAudioParameter* parameter(const juce::String& id) const;
+        /** 0.32.0: a setting set to `normalised` as one undo step named as the host names it (a full view's switch or
+            choice). */
+        void setOneValue(juce::RangedAudioParameter*, float normalised);
         /** The stops of a setting with choices, else 0. */
         [[nodiscard]] int stopsOf(const juce::RangedAudioParameter&) const;
 

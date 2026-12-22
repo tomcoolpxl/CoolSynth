@@ -26,11 +26,14 @@ namespace coolsynth::panel::topLayout
     inline constexpr float left = faceMargin + facePadding, right = 1280.0f - faceMargin - facePadding; // 20 and 1260
     inline constexpr float topBarHeight = 48.0f;
 
+    // 0.32.0 (D647, the drawing direction-2026-12-21): the navigation row 10 under the top bar, its plates 38 high (58
+    // to 96); the top card 10 under it, 48 lower than before (106 to 279), so what follows keeps its place
+    inline constexpr float navShift = 48.0f;
     // the top card and what it holds
-    inline constexpr float cardTop = 58.0f, cardBottom = 231.0f, cardPad = 6.0f;
-    inline constexpr float platesTop = cardTop + cardPad, platesBottom = 191.0f;            // 64 to 191
+    inline constexpr float cardTop = 58.0f + navShift, cardBottom = 231.0f + navShift, cardPad = 6.0f;   // 106 to 279
+    inline constexpr float platesTop = cardTop + cardPad, platesBottom = 191.0f + navShift;              // 112 to 239
     inline constexpr float fadersWidth = 252.0f, platesGap = 6.0f;
-    inline constexpr float slidersTop = platesBottom + 6.0f, slidersHeight = 28.0f;         // 197 to 225
+    inline constexpr float slidersTop = platesBottom + 6.0f, slidersHeight = 28.0f;                      // 245 to 273
     [[nodiscard]] inline juce::Rectangle<float> card() { return { left, cardTop, right - left, cardBottom - cardTop }; }
     [[nodiscard]] inline juce::Rectangle<float> fadersPlate()
     {
@@ -45,33 +48,30 @@ namespace coolsynth::panel::topLayout
     {
         return { left + cardPad, slidersTop, right - left - 2.0f * cardPad, slidersHeight };
     }
-    /** The Play strip's section: the top bar and the top card, one pixel of ground under the card. */
-    inline constexpr int stripHeight = 232;
+    /** The Play strip's section: the top bar, the navigation row's room and the top card, to the card's foot (0.32.0;
+        232 before, one pixel of ground under the card at 231). */
+    inline constexpr int stripHeight = 279;
 
     // the bar
     // 0.25.1: his flex's 10 under the card (231), so 9 under the strip's foot (232; 0.25.0 had 10 there, 11 from the card)
-    inline constexpr float barGap = 9.0f, barPlateHeight = 38.0f, barPad = 5.0f, buttonHeight = 28.0f;
-    inline constexpr float barTop = static_cast<float>(stripHeight) + barGap;                 // 241
-    inline constexpr float buttonTop = barTop + barPad;                                       // 246
-    /** The bar's section, from the strip's foot: its 9 of ground and the plates' 38. */
-    inline constexpr int barHeight = 47;
-    /** The plates' widths (his page: the left 5 + 64 + 64 joined + 8 + 60 + 8 + 94 + 5; the middle 5 + 28 + 270 + 28 +
-        8 + 128 + 5; the right 5 + 18 + 8 + four segments + 5). D604: the left measured in the app's Inter SemiBold 11,
-        each tab its words and 12 each side rounded up: 5 + Layer A 65 + 1 + Layer B 64 + 8 + Matrix 58 + 8 + Copy 94 + 5
-        = 308 (the joined pair touches with a 1 px seam; a Solo or Muted tag widens it to 397 at most, Editor::plateArea()).
-        The middle, measured likewise (D604): 5 + ‹ 28 + 1 + name 270 + 1 + › 28 + 8 + Save 51 + 1 + Revert 59 + 5 = 457.
-        The right: 5 + the eye's 5 margin + 18 + 8 + Controls 70 + 1 + Play 47 + 1 + Editor 56 + 1 + Keys 51 + 5 = 268. */
-    inline constexpr float leftPlateWidth = 308.0f, middlePlateWidth = 457.0f, rightPlateWidth = 268.0f;
-    [[nodiscard]] inline juce::Rectangle<float> leftPlate() { return { left, barTop, leftPlateWidth, barPlateHeight }; }
-    [[nodiscard]] inline juce::Rectangle<float> rightPlate()
-    {
-        return { right - rightPlateWidth, barTop, rightPlateWidth, barPlateHeight };
-    }
-    [[nodiscard]] inline juce::Rectangle<float> middlePlate()
-    {
-        const float middle = std::round((leftPlate().getRight() + rightPlate().getX()) * 0.5f);
-        return { middle - std::round(middlePlateWidth * 0.5f), barTop, middlePlateWidth, barPlateHeight };
-    }
+    // 0.32.0: the navigation row, 10 under the top bar (the bar under the strip before, 9 under its foot)
+    inline constexpr float barGap = 10.0f, barPlateHeight = 38.0f, barPad = 5.0f, buttonHeight = 28.0f;
+    inline constexpr float barTop = topBarHeight + barGap;                                    // 58
+    inline constexpr float buttonTop = barTop + barPad;                                       // 63
+    /** The navigation row's section in the board: from the top bar's foot, its 10 of ground and the plates' 38 (48 to
+        96); it lies over the strip's room for it. */
+    inline constexpr int navTop = static_cast<int>(topBarHeight), navHeight = static_cast<int>(barGap + barPlateHeight);
+    /** What the board adds after the strip for the bar: nothing since 0.32.0 (47 before, the bar under the card); the
+        navigation row lies inside the strip's height. */
+    inline constexpr int barHeight = 0;
+    /** The sound's plate, measured in the app's Inter SemiBold 11 (D604): 5 + ‹ 28 + 1 + name 270 + 1 + › 28 + 8 + Save
+        51 + 1 + Revert 59 + 5 = 457. */
+    /** 0.32.0 (D647, the navigation row): the view and layer buttons on plates of their own from the left (Editor.h,
+        their widths from their words); the sound's plate, the middle plate before, at the row's right end. */
+    inline constexpr float middlePlateWidth = 457.0f, navGroupGap = 12.0f;
+    [[nodiscard]] inline juce::Rectangle<float> middlePlate() { return { right - middlePlateWidth, barTop, middlePlateWidth, barPlateHeight }; }
+    /** The sound's plate (the middle plate's name since 0.32.0). */
+    [[nodiscard]] inline juce::Rectangle<float> soundPlate() { return middlePlate(); }
 
     // what follows, each 10 under what is above it
     inline constexpr int sectionGap = 10;

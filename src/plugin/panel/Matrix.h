@@ -314,6 +314,20 @@ namespace coolsynth::panel
         std::vector<int> lineY;                   // each listed row's top in the list's content
         std::array<int, groupTotal> groupY {};
         std::array<int, 2> foldY { -1, -1 };      // each layer's fold line's top, or -1 with none
+        // 0.32.0 (D647): with a busy sound the routes in two columns, Layer A at the left, Layer B at the right; each
+        // listed row's, group's and fold's column (0 or 1)
+        bool twoColumns = false;
+        std::vector<int> lineColumn;
+        std::array<int, groupTotal> groupColumn {};
+        std::array<int, 2> foldColumn {};
+    public:
+        /** True while the list stands in two columns (0.32.0). */
+        [[nodiscard]] bool inTwoColumns() const noexcept { return twoColumns; }
+        /** A listed row's column, 0 or 1 (0.32.0). */
+        [[nodiscard]] int columnOfRow(int place) const { return place >= 0 && place < static_cast<int>(lineColumn.size()) ? lineColumn[static_cast<std::size_t>(place)] : 0; }
+    private:
+        [[nodiscard]] int columnX(int column) const noexcept;
+        [[nodiscard]] int columnWidth() const noexcept;
         std::array<std::unique_ptr<Fold>, 2> folds;
         int contentHeight = 0;
         int scroll = 0, gridScrollX = 0, gridScrollY = 0;
@@ -379,6 +393,10 @@ namespace coolsynth::panel
         Matrix& owner;
         const int index;
         float value = 0.0f, dragStart = 0.0f, downX = 0.0f, wheelSum = 0.0f;
+    public:
+        /** Its track's width: 220, or 110 in a half-width row (0.32.0); the value after it, 12 on. */
+        float track = groundWidth;
+    private:
         juce::Colour colour;
         bool dragging = false, painted = false;
         juce::RangedAudioParameter* held = nullptr; // the amount whose gesture the drag opened, closed at its end (WP15)

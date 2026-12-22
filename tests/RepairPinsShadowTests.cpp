@@ -37,6 +37,7 @@
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
+#include "ui/kit/BarDraw.h"
 #include "ui/kit/Draw.h"
 #include "ui/kit/Skin.h"
 
@@ -387,7 +388,19 @@ namespace repairPins
         return plates.empty() ? juce::Rectangle<float>() : plates.front().area;
     }
 
-    // ---- Pick mode against the menus (item 3) -----------------------------------------------------------------------
+    /** 0.32.0 (D647): the board without the full view as its rows look under it, dimmed (Rack's DimCover: the panel's face
+        over them at .55, inside `dim`); the full view's shadow lies over the dimmed rows, so it is read against these. */
+    juce::Image dimmedUnder(const juce::Image& before, juce::Rectangle<int> dim, juce::Colour face)
+    {
+        auto out = before.createCopy();
+        const auto area = dim.getIntersection(out.getBounds());
+        for (int y = area.getY(); y < area.getBottom(); ++y)
+            for (int x = area.getX(); x < area.getRight(); ++x)
+                out.setPixelAt(x, y, before.getPixelAt(x, y).interpolatedWith(face, 0.55f));
+        return out;
+    }
+
+    // ---- Pick mode against the menus (item 3)-----------------------------------------------------------------------
 
     struct OnScreen
     {
@@ -486,8 +499,9 @@ namespace repairPins
         t.expect(model.knobKind(4) == Kind::free, "knob 4's place cleared");
 
         // the Editor view hidden ("lid", D604), as the player sees the panel; the "+" starts pick mode, which shows it
+        // 0.32.0 (D647): Play and Editor a pair, exactly one on: Play hides the Editor (a click on the lit Editor keeps it)
         if (view.lidOpen)
-            (void) panel.clickForMcp("lid");
+            (void) panel.clickForMcp("view.play");
         showPinned(panel, synth);
         t.expect(shownOn(map.find(knob + ".pick"), &board), "knob 4's \"+\" shows");
         t.expect(panel.clickForMcp(knob + ".pick").startsWith("Clicked"), "macro.4.pick clicked");
@@ -567,8 +581,8 @@ namespace repairPins
         if (! hasChip)
             t.logMessage(card + " has no chip in the chain (" + chip + "): with the Editor view hidden the way has nothing to ring");
 
-        // the Editor view hidden: knob 4's ring, the chip
-        (void) panel.clickForMcp("lid");
+        // the Editor view hidden (0.32.0: by Play, its pair): knob 4's ring, the chip
+        (void) panel.clickForMcp("view.play");
         showPinned(panel, synth);
         t.expect(! view.lidOpen, "the Editor view hidden");
         t.logMessage(panel.hoverForMcp(knob).upToFirstOccurrenceOf("\n", false, false));
@@ -655,14 +669,17 @@ private:
             board.setSkin(look, true);
             const juce::String which = look == 1 ? "Ice" : "Fresh";
             // opened and closed once first: what the click leaves chosen stays in the picture without the box
-            (void) panel.clickForMcp("card.A.G1.grow");
+            // 0.32.0 (D647): VA 1's › widens it; the card's full view is the raised box now, opened by the › of a card
+            // the row cannot widen (Amp EG); the rows under it dim, and its shadow is read against the dimmed rows
+            (void) panel.clickForMcp("card.A.AMPEG.grow");
             board.rack().closeAll();
             const auto before = snapshot(panel);
-            expect(panel.clickForMcp("card.A.G1.grow").startsWith("Clicked"), "VA 1's bigger arrow");
+            expect(panel.clickForMcp("card.A.AMPEG.grow").startsWith("Clicked"), "Amp EG's ›: its full view");
             const auto after = snapshot(panel);
             const auto plate = plateOf(board, &board.rack().unfolded());
             expect(! plate.isEmpty(), which + ": the opened card's plate");
-            expectSoft(*this, fallOffUnder(before, after, plate, look == 1), look == 1, which + ", the opened card");
+            const auto dimmed = dimmedUnder(before, board.rack().unfolded().dimmedArea(), board.skin().colours.panel);
+            expectSoft(*this, fallOffUnder(dimmed, after, plate, look == 1), look == 1, which + ", the opened card");
             board.rack().closeAll();
             panel.frameNow();
         }
@@ -1086,7 +1103,7 @@ private:
         panel.board().setSkin(look, true);
         typical(synth);
         freeKnob(synth, 3);
-        (void) panel.clickForMcp("lid"); // q1 A step 1: the lid closed, now the Editor view hidden (D604)
+        (void) panel.clickForMcp("view.play"); // q1 A step 1: the lid closed, now the Editor view hidden (D604; 0.32.0: by Play, its pair)
         showPinned(panel, synth);
         (void) panel.hoverForMcp("macro.3.pick");
         savePicture(*this, panel, "plus-pointed", look);
@@ -1190,8 +1207,9 @@ private:
             return;
         const float top = row.getY(), bottom = row.getBottom(), middle = row.getCentreY();
         const auto inRow = [&](const juce::Rectangle<float>& a) { return a.getCentreY() > top && a.getCentreY() < bottom; };
-        // the boxes (caps): the three tabs and Copy to B; ‹, the sound's name and ›, Save and Revert; Controls, Play,
-        // Editor and Keys. 0.25.0 (D604): no wells left on the row (Balance, Detune and Spread are the top card's sliders)
+        // the boxes (caps): 0.32.0 (D647), the navigation row: Layer A, Layer B, Matrix, Play, Editor, Controls and Keys,
+        // then at its right end ‹, the sound's name and ›, Save and Revert (Copy to B went into the layer menu). 0.25.0
+        // (D604): no wells left on the row (Balance, Detune and Spread are the top card's sliders)
         std::vector<Drawn> boxes, wells, texts;
         for (const auto& p : parts)
         {
@@ -1207,9 +1225,9 @@ private:
         const auto byX = [](const Drawn& a, const Drawn& b) { return a.area.getX() < b.area.getX(); };
         std::sort(boxes.begin(), boxes.end(), byX);
         std::sort(wells.begin(), wells.end(), byX);
-        // 0.17.0: Copy to B (0.16.0) counted, which this check had missed since then
-        expectEquals(static_cast<int>(boxes.size()), 13, // 0.25.0: check on the first run
-                     when + ": three tabs, Copy to B; previous, the name, next, Save, Revert; Controls, Play, Editor, Keys");
+        // 0.17.0: Copy to B (0.16.0) counted, which this check had missed since then; 0.32.0: Copy to B gone, 12
+        expectEquals(static_cast<int>(boxes.size()), 12,
+                     when + ": Layer A, Layer B, Matrix, Play, Editor, Controls, Keys; previous, the name, next, Save, Revert");
         expectEquals(static_cast<int>(wells.size()), 0, when + ": no well on the bar (D604: Balance, Detune and Spread left it)");
         juce::StringArray lines;
         for (const auto& b : boxes)
@@ -1251,8 +1269,9 @@ private:
         }
         for (const auto& t : texts)
             expect(std::abs(t.area.getCentreY() - middle) <= 0.5f, when + ": \"" + t.text + "\" on the row's middle " + juce::String(middle) + ": " + t.area.toString());
-        // in order, none over the next, the view switch's Keys ending 5 inside the right plate, whose edge is the panel's
-        // right line, 1260 (D604: his face's content, 10 in and 10 of padding), nothing past it
+        // in order, none over the next, the last (0.32.0: the sound plate's Revert; the view switch's Keys before) ending 5
+        // inside its plate, whose edge is the panel's right line, 1260 (D604: his face's content, 10 in and 10 of padding),
+        // nothing past it
         std::vector<Drawn> all = boxes;
         all.insert(all.end(), wells.begin(), wells.end());
         std::sort(all.begin(), all.end(), byX);
@@ -1262,7 +1281,7 @@ private:
         namespace tl = coolsynth::panel::topLayout;
         if (! boxes.empty())
             expect(std::abs(boxes.back().area.getRight() - (tl::right - tl::barPad)) < 0.01f,
-                   when + ": Keys ends at " + juce::String(tl::right - tl::barPad) + ": " + boxes.back().area.toString());
+                   when + ": Revert ends at " + juce::String(tl::right - tl::barPad) + ": " + boxes.back().area.toString());
         for (const auto& t : texts)
         {
             expect(t.area.getRight() <= 1260.0f, when + ": \"" + t.text + "\" inside 1260");
@@ -1292,6 +1311,7 @@ private:
 
         // 0.29.0 (the designer's note of 20 December): Latch, New patterns and Own arp went; the Arp lane's Arp, Hold and
         // Euclid, the Chord's switch and the Voices lane's Arp are upright pills, each drawn inside its room, on one line
+        // (0.32.0: the Chord's on the second row's)
         beginTest(which + ": the upright switches in the Play view, each pill in its room, the Arp lane's three on one line");
         if (! synth.getViewState().playOpen)
             expect(panel.clickForMcp("view.play").startsWith("Clicked"), which + ": the Play view shown");
@@ -1314,10 +1334,24 @@ private:
                     drawn = drawn || (p.kind == "switch" && p.area.getCentre().getDistanceFrom(pill.getCentre()) < 1.0f);
                 expect(drawn, which + ": " + name + "'s pill drawn where it takes the clicks");
             }
+            // 0.32.0 (D647): the first row the Arp alone, its Arp, Hold and Euclid with the Plays switch's pill on one line;
+            // the Chord in the second row, its pill on the same line a row (97 and the 10 between) lower
+            const auto plays = box.playsTrack() + box.getPosition().toFloat();
             if (pills.size() == 4)
-                for (std::size_t i = 1; i < 4; ++i)
+            {
+                for (std::size_t i = 1; i < 3; ++i)
                     expect(std::abs(pills[i].getY() - pills[0].getY()) < 0.01f && std::abs(pills[i].getBottom() - pills[0].getBottom()) < 0.01f,
                            which + ": the first row's pills on one top and bottom line");
+                expect(std::abs(plays.getY() - pills[0].getY()) < 0.01f && std::abs(plays.getBottom() - pills[0].getBottom()) < 0.01f,
+                       which + ": the Plays switch's pill on the first row's line: " + plays.toString());
+                const float rowStep = box.voicesLane().getY() - box.arpLane().getY();
+                expect(std::abs(pills[3].getY() - (pills[0].getY() + rowStep)) < 0.01f && std::abs(pills[3].getHeight() - pills[0].getHeight()) < 0.01f,
+                       which + ": the Chord's pill on the second row's line: " + pills[3].toString());
+            }
+            bool playsDrawn = false;
+            for (const auto& p : parts)
+                playsDrawn = playsDrawn || (p.kind == "switch" && p.area.getCentre().getDistanceFrom(plays.getCentre()) < 1.0f);
+            expect(playsDrawn, which + ": the Plays switch drawn where its stops take the clicks");
         }
         (void) panel.clickForMcp("tab.layerA");
         panel.frameNow();
@@ -2036,7 +2070,8 @@ private:
             logMessage(where + ": handle " + h.toString() + ", dial " + dial.toString() + "; over it: " + (seen.isEmpty() ? juce::String("nothing") : seen.joinIntoString(", ")));
             expect(! h.intersects(dial), where + ": the handle clear of the dial");
             expect(seen.isEmpty(), where + ": nothing lettered under the handle");
-            (void) panel.clickForMcp("lid");
+            // 0.32.0 (D647): Play and Editor a pair: Play hides the Editor, "lid" (view.editor) shows it
+            (void) panel.clickForMcp(synth.getViewState().lidOpen ? "view.play" : "lid");
             panel.frameNow();
         }
         if (! synth.getViewState().lidOpen)
@@ -2062,7 +2097,7 @@ private:
         expect(synth.undo());
         panel.frameNow();
         (void) panel.clickForMcp("escape");
-        (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("view.play"); // 0.32.0 (D647): the Editor hidden by Play, its pair
         panel.frameNow();
         expect(! synth.getViewState().lidOpen, "the Editor view hidden");
         const auto closed = panel.dragForMcp("macro." + juce::String(knob) + ".handle", "card.A.P1.knob.1");
@@ -2113,7 +2148,7 @@ private:
         panel.frameNow();
         shoot(panel, "own-arp", look);
         if (! playWasOpen)
-            (void) panel.clickForMcp("view.play");
+            (void) panel.clickForMcp("lid"); // 0.32.0 (D647): the Editor again, Play its pair off
         if (! synth.getViewState().macrosShown())
             (void) panel.clickForMcp("pinned");
         panel.frameNow();
@@ -2142,7 +2177,7 @@ private:
         board.setNotice(coolsynth::panel::undoNotice::of("Cleared A" + dot + "Ladder: 2 modulations removed; LFO 1, LFO 2, Env 2, Env 3, Warmth, Thickness and Velocity no longer move it, and more words to run past the end of the line, past the keys' switch and the octave, past Velocity and Hold, until the line has no room left"), 4000);
         shoot(panel, "undo-button-long", look);
         board.setNotice({}, 1);
-        (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("view.play"); // 0.32.0: the Editor hidden by Play, its pair
         panel.frameNow();
         shoot(panel, "macro-handles-closed", look);
         (void) panel.clickForMcp("lid");
@@ -2319,7 +2354,7 @@ private:
         const auto element = coolsynth::panel::AccessTree::elementOf(*handle);
         expect(element.role == juce::AccessibilityRole::button, "a button to the screen reader: " + coolsynth::panel::AccessTree::line(element));
         expectEquals(handle->getTitle(), "Arm " + name);
-        (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("view.play"); // 0.32.0 (D647): the Editor hidden by Play, its pair
         panel.frameNow();
         expect(! synth.getViewState().lidOpen, "the Editor view hidden");
         if (! synth.getViewState().macrosShown())
@@ -2806,7 +2841,7 @@ private:
         shoot(panel, "arm-armed", look);
         (void) panel.clickForMcp("escape");
         (void) panel.clickForMcp("escape");
-        (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("view.play"); // 0.32.0 (D647): the Editor hidden by Play, its pair
         if (! synth.getViewState().macrosShown())
             (void) panel.clickForMcp("pinned");
         panel.frameNow();
@@ -3084,6 +3119,7 @@ private:
         o->synth = std::make_unique<SynthAudioProcessor>();
         o->synth->setCurrentProgram(juce::jmax(0, repairPins::soundNamed("Supersaw")));
         o->synth->getViewState().lidOpen = false;
+        o->synth->getViewState().playOpen = true; // 0.32.0 (D647): the Editor hidden is the Play view
         o->editor.reset(o->synth->createEditorAndMakeActive());
         o->panel = dynamic_cast<PanelEditor*>(o->editor.get());
         if (o->panel != nullptr)
@@ -3129,8 +3165,8 @@ private:
     {
         // the test begun before the first expect: the group may run alone (0.18.4)
         const juce::String which = juce::String(look == 1 ? "Ice" : "Fresh") + " at " + juce::String(scale * 100.0f, 1) + " %";
-        // 0.25.0 (D604): the lid is the Editor view; its button the view switch's Editor, filled in the chosen tab's colour
-        // while shown (its words "Editor" either way)
+        // 0.25.0 (D604): the lid is the Editor view; its button the view switch's Editor (its words "Editor" either way).
+        // 0.32.0 (D647): a button of the navigation row with its light, lit while shown; Play, its pair, dark
         beginTest(which + ": the Editor view shown, its first frame whole (no magenta) and the view switch's Editor drawn on before any frame");
         auto o = openClosed(look);
         expect(o->panel != nullptr);
@@ -3143,18 +3179,20 @@ private:
         const int heightBefore = panel.getHeight();
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         expect(panel.getHeight() > heightBefore, "the window grew");
-        // before any frame: the bar's Editor switch already drawn on (no frameNow: the picture as the window would paint it)
-        if (auto* editorSwitch = board.map().find("view.editor"))
-        {
-            const auto area = board.getLocalArea(editorSwitch, editorSwitch->getLocalBounds());
-            const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            // 3 in from its left edge on its middle: the fill (the segment's corners are square, its words 12 in or more)
-            const auto pixel = image.getPixelAt(area.getX() + 3, area.getCentreY());
-            const int off = repairPins::distance(pixel, board.skin().colours.tabOn);
-            expect(off <= 8, "the view switch's Editor drawn on at once: " + pixel.toDisplayString(false) + ", " + juce::String(off) + " off its on fill");
-        }
-        else
-            expect(false, "view.editor in the map");
+        // before any frame: the row's Editor button already drawn on (no frameNow: the picture as the window would paint it):
+        // 0.32.0, its light lit (the lamp 7 across on its 14 from the button's left, on its middle; Editor.cpp), Play's dark
+        const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+        for (const auto& [name, on] : { std::pair { "view.editor", true }, std::pair { "view.play", false } })
+            if (auto* button = board.map().find(name))
+            {
+                const auto area = board.getLocalArea(button, button->getLocalBounds());
+                const auto pixel = image.getPixelAt(area.getX() + 14, area.getCentreY());
+                const int off = repairPins::distance(pixel, coolsynth::kit::bar::colour::lamp(on));
+                expect(off <= 8, juce::String(name) + "'s light drawn " + (on ? "lit" : "dark") + " at once: " + pixel.toDisplayString(false) + ", "
+                                     + juce::String(off) + " off its lamp");
+            }
+            else
+                expect(false, juce::String(name) + " in the map");
         (void) paintAt(panel, scale, magenta);
         expectEquals(magenta, 0, "nothing unpainted");
     }

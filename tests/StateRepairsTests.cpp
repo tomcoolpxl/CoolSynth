@@ -61,8 +61,10 @@ namespace
         bool click(const juce::String& name) { return panel->clickForMcp(name).startsWith("Clicked"); }
         void lid(bool open)
         {
+            // 0.32.0 (D647): Play and Editor are a pair, exactly one on: the Editor hidden by Play, shown by its own button
+            // (a click on the lit one keeps it)
             if (synth->getViewState().lidOpen != open)
-                (void) click("lid");
+                (void) click(open ? "view.editor" : "view.play");
             panel->frameNow();
         }
         ~Rig()
@@ -100,7 +102,8 @@ public:
         expect(rig.click("tab.layerA"));
         rig.panel->frameNow();
         expectEquals(glide->name, juce::String("Glide"), "B empty: one layer plays");
-        expect(rig.click("tab.layerA.menu") && rig.click("tab.layerA.menu.Copy to layer B"), "A copied to B");
+        // 0.32.0 (D647): the layer menu's first row, "Copy to Layer B"
+        expect(rig.click("tab.layerA.menu") && rig.click("tab.layerA.menu.Copy to Layer B"), "A copied to B");
         rig.panel->frameNow();
         expectEquals(glide->name, juce::String("Glide A"), "both play: its layer");
         expect(glide->hint().startsWith("A" + dot + "Glide: "), glide->hint());

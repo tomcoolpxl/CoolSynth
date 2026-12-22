@@ -106,15 +106,8 @@ namespace coolsynth::panel
         // 5 further in, 18 by 12; 8 after it Controls, Play, Editor, Keys joined, 1 apart, each its words (45.4, 22.8,
         // 31.4, 26.8) and 12 each side. topLayout's middlePlateWidth and rightPlateWidth are these sums.
         constexpr float platePad = 5.0f, groupGap = 8.0f, arrowWidth = 28.0f, nameWidth = 270.0f, saveWidth = 51.0f, revertWidth = 59.0f;
-        // 0.25.1: the eye 6 in (his plate at 992.86 with 5 of padding and the eye's 5 of margin: 1002.86, on the pixel
-        // 1003), so the view switch starts 10 after it as his (the eye's 2 of margin and his gap of 8)
-        constexpr float eyeInset = 6.0f, eyeWidth = 18.0f, eyeHeight = 12.0f;
-        // 0.25.1: his buttons' places, joined from the plate's right inside its 5, each edge on the whole pixel nearest
-        // his (the kit's measure of his page: Controls 1030.86, 69.17 wide; Play 1101.03, 46.59; Editor 1148.63, 55.25;
-        // Keys 1204.88, 50.13): 1031, 1101, 1149 and 1205; 0.25.0 rounded each word up (70, 47, 56, 51) and so began
-        // 3 left of his
-        constexpr std::array<float, 4> viewWidths { 69.0f, 47.0f, 55.0f, 50.0f };
-        const std::array<const char*, 4> viewWords { "Controls", "Play", "Editor", "Keys" };
+        // 0.32.0 (D647): the eye and the view switch left this plate for the navigation row (Editor.h); the sound's plate
+        // stands at the row's right end
         // the name in its button: Mono 12 from 10 in, his ▾ (18, a triangle 7.2 wide) 10 from the right, 8 after the name
         constexpr float nameInset = 10.0f, nameArrowEm = 18.0f, nameArrowGap = 8.0f;
         juce::Rectangle<float> previousArea()
@@ -125,18 +118,6 @@ namespace coolsynth::panel
         juce::Rectangle<float> nextArea() { return previousArea().withX(nameArea().getRight() + joinGap); }
         juce::Rectangle<float> saveArea() { return nextArea().withX(nextArea().getRight() + groupGap).withWidth(saveWidth); }
         juce::Rectangle<float> revertArea() { return saveArea().withX(saveArea().getRight() + joinGap).withWidth(revertWidth); }
-        juce::Rectangle<float> eyeArea()
-        {
-            const auto plate = topLayout::rightPlate();
-            return { plate.getX() + platePad + eyeInset, plate.getCentreY() - eyeHeight * 0.5f, eyeWidth, eyeHeight };
-        }
-        juce::Rectangle<float> viewArea(int i)
-        {
-            float x = topLayout::rightPlate().getRight() - platePad;
-            for (int j = 3; j >= juce::jlimit(0, 3, i); --j)
-                x -= viewWidths[static_cast<std::size_t>(j)] + (j < 3 ? joinGap : 0.0f);
-            return { x, topLayout::buttonTop, viewWidths[static_cast<std::size_t>(juce::jlimit(0, 3, i))], topLayout::buttonHeight };
-        }
         // The top card (0.25.0, D604: the designer's "Consolidate master stuff", topLayout). The chain plate (22 to 1000,
         // 64 to 191) has his padding of 10 and 12: the chain from 34, the scope 180 wide ending 12 in (808 to 988), 14
         // after the chain. The rows A and B 42 high, 10 apart, centred in the plate (80 and 132); the scope's box as high
@@ -150,9 +131,13 @@ namespace coolsynth::panel
         const float chainX = chainPlate.getX() + 12.0f; // the chain's left; it ends 14 before the scope
         const float chainEnd = scopeX - 14.0f;          // his rows' column ends there (his gap of 14 before the scope)
         const float letterX = chainX;
-        constexpr float letterW = 12.0f, linkGap = 4.0f, linkMark = 12.0f, emptyBoxW = 300.0f;
+        // 0.32.0 (D647, the drawing's M.letter 26): the row's letter a button 20 wide, 6 before the first tile
+        constexpr float letterW = 20.0f, linkGap = 4.0f, linkMark = 12.0f, emptyBoxW = 300.0f;
         constexpr float bracketGap = 3.0f, bracketW = 9.0f;
-        const float chipsX = letterX + letterW + 4.0f; // the first chip, after the row's letter (54)
+        // 0.32.0: at the floor the links narrow from 20 to 10; a link with a mode flag stays 16; one layer's master
+        // effects follow its row after an upright mark 12 wide
+        constexpr float narrowLink = 10.0f, flagLink = 16.0f, masterMarkW = 12.0f;
+        const float chipsX = letterX + letterW + 6.0f; // the first chip, after the row's letter (64)
         constexpr float leastChip = 32.0f;             // a narrowed chip's least width: three letters inside its edge and padding
         constexpr float narrowChip = 70.0f;            // a chip this wide or narrower pads 3, not 8, and centres its name
         const juce::Rectangle<float> scopeBox { scopeX, scopeBoxY, scopeW, scopeBoxH };
@@ -322,6 +307,12 @@ namespace coolsynth::panel
         constexpr float chipEdge = 2.0f, chipPadTop = 7.0f, chipLineH = 12.0f, chipBarHeight = 4.0f, tickWidth = 2.0f;
         constexpr float chipNameMiddle = chipEdge + chipPadTop + chipLineH * 0.5f;
         constexpr float chipBarTop = rowH - chipEdge - chipPadTop - chipBarHeight;
+        /** A tile's bar from its own top: at its foot whatever its height (0.32.0: a one-layer tile is 94 high). */
+        float chipBarTopOf(float tileHeight) { return tileHeight - chipEdge - chipPadTop - chipBarHeight; }
+        // 0.32.0 (D647, the drawing's tile): from the middle step on, the lamp 6 across at 6, 9 and the name from 16; the
+        // largest step's picture 26 high from 24, the value's name at 54 (Inter 9) and the value at 65 (Mono 10)
+        constexpr float tileLampX = 6.0f, tileLampY = 9.0f, tileLampSize = 6.0f, tileNameX = 16.0f;
+        constexpr float tilePictureTop = 24.0f, tilePictureH = 26.0f, tileValueNameY = 54.0f, tileValueY = 65.0f;
         /** A chip's padding a side: his 8, or 3 once the chips narrow under 70 (his tight(): more than seven a row). */
         float chipPadOf(float chipWidth) { return chipWidth > narrowChip ? 8.0f : 3.0f; }
 
@@ -638,8 +629,14 @@ namespace coolsynth::panel
             const juce::String owner = chip.row == 0 ? "A" : chip.row == 1 ? "B" : "Master";
             auto words = "chip, " + (b.code.isEmpty() ? owner + dot + "Amp" : b.place.isNotEmpty() ? b.place : owner + dot + b.code + " " + b.name); // names (0.11.0, WP34 bundle 3)
             words << ", lettered " << chip.shown; // 0.25.0: one line, "Ladder · LP12", narrowed "Ldr"
-            if (strip.laid.crowded)
-                words << " (the chips narrowed to " << juce::String(juce::roundToInt(chip.area.getWidth())) << ")";
+            // 0.32.0 (D647): the tile's size and step, and at the largest its main value
+            static const char* const steps[] { "smallest (short name, bar)", "middle (lamp, name, bar)", "largest (lamp, name, picture, main value, bar)" };
+            words << ", tile " << juce::String(juce::roundToInt(chip.area.getWidth())) << " by " << juce::String(juce::roundToInt(chip.area.getHeight()))
+                  << ", " << steps[juce::jlimit(0, 2, chip.step)];
+            if (chip.step == 2 && b.value.isNotEmpty())
+                words << ", " << b.valueName << " " << b.value;
+            if (strip.rowDimmed(chip.row))
+                words << ", at half strength (layer " << (strip.pickedShown == 0 ? "A" : "B") << " picked)";
             if (b.missing.isNotEmpty()) // K15; 0.25.0 (D604): the designer's red dot at the chip's top right, no word
                 words << ", a red dot at its top right, " << b.missing << " (file missing)";
             if (chip.row == strip.picture.muted)
@@ -1119,14 +1116,23 @@ namespace coolsynth::panel
         }
     };
 
-    /** A layer's letter on the chain: its words on the hint line (WP11), nothing drawn (the letter is in the image). */
-    class PlayStrip::LetterSpot final : public juce::Component
+    /** A layer's letter on the chain: its words on the hint line (WP11), nothing drawn (the letter is in the image).
+        0.32.0 (D647): a click on it picks the layer (onClick). */
+    class PlayStrip::LetterSpot final : public juce::Component, public Clickable
     {
     public:
         LetterSpot()
         {
             setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
             setAccessible(false); // its words are the hint line's (WP12)
+        }
+        std::function<void()> onClick;
+        void click() override { if (onClick) onClick(); }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
         }
     };
 
@@ -1156,9 +1162,6 @@ namespace coolsynth::panel
             strip.next.setBounds(whole(nextArea() - o));
             strip.saveCap.setBounds(whole(saveArea() - o));
             strip.revert.setBounds(whole(revertArea() - o));
-            for (int i = 0; i < 4; ++i)
-                if (auto& v = strip.views[static_cast<std::size_t>(i)]; v != nullptr)
-                    v->setBounds(whole(viewArea(i) - o));
             remake();
         }
 
@@ -1196,8 +1199,9 @@ namespace coolsynth::panel
     {
         // 0.25.0 (D604): 2 of ground left of the middle plate, to the frame's 1260; from the strip's foot, its 10 of ground
         // and the plates' 38
+        // 0.32.0: the navigation row's section, from the top bar's foot
         const int left = juce::roundToInt(topLayout::middlePlate().getX()) - 2;
-        return { left, topLayout::stripHeight, juce::roundToInt(topLayout::right) - left, topLayout::barHeight };
+        return { left, topLayout::navTop, juce::roundToInt(topLayout::right) - left, topLayout::navHeight };
     }
 
     PlayStrip::PlayStrip(Context c, SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m, UiMap& names, Actions a)
@@ -1319,36 +1323,7 @@ namespace coolsynth::panel
         previous.speakAs("Previous sound");
         next.speakAs("Next sound");
         arp.kind = CapButton::Kind::toggle;
-        // 0.25.0 (D604): the view switch in the bar's right plate, each a toggle of what the page shows: Controls the
-        // pinned row (the Macros strip), Play the play lanes, Editor the lid, Keys the keyboard (on while it is not folded)
-        const std::array<std::function<bool()>, 4> viewOn {
-            [this] { return synth.getViewState().macrosShown(); },
-            [this] { return synth.getViewState().playOpen; },
-            [this] { return synth.getViewState().lidOpen; },
-            [this] { return ! synth.getViewState().keysFolded; }
-        };
-        const std::array<std::function<void()>, 4> viewToggle {
-            [this] { if (actions.toggleMacros) actions.toggleMacros(); },
-            [this] { if (actions.togglePlay) actions.togglePlay(); },
-            [this] { if (actions.toggleLid) actions.toggleLid(); },
-            [this] { if (actions.toggleKeys) actions.toggleKeys(); }
-        };
-        for (std::size_t i = 0; i < views.size(); ++i)
-        {
-            auto& v = views[i];
-            v = std::make_unique<CapButton>(skin(), repaints(), juce::String(viewWords[i]), false);
-            v->kind = CapButton::Kind::toggle;
-            v->centred = true;
-            v->lit = viewOn[i];
-            v->onClick = [this, i, toggle = viewToggle[i]]
-            {
-                trace(juce::String("the view switch's ") + viewWords[i] + " clicked");
-                toggle();
-                followViews();
-            };
-            lidRowSection->addAndMakeVisible(*v);
-        }
-
+        // 0.32.0 (D647): the view switch went to the navigation row (Editor.h)
         for (auto* b : { &prefs, &panic, &arp })
             addAndMakeVisible(*b);
         for (auto* b : { &previous, &next })
@@ -1398,7 +1373,6 @@ namespace coolsynth::panel
             lidRowSection->addAndMakeVisible(*b);
         }
         followEdited();
-        followViews();
         lidRowSection->place();
         // Undo and Redo (WP15, TODO 53): a click takes the step back or does it again and names it on the hint line, as
         // Ctrl+Z and Ctrl+Y do; dim with none
@@ -1598,17 +1572,6 @@ namespace coolsynth::panel
                    + (editedShown ? juce::String(", words dark") : juce::String(", words grey: nothing to save, a click does nothing"));
         });
         map.addAlias("sound.save", "play.save");
-        // 0.25.0 (D604): the view switch, each on (dark) or off (light); a click shows or hides its part of the page
-        static const char* const viewIds[] { "view.controls", "view.play", "view.editor", "view.keys" };
-        for (std::size_t i = 0; i < views.size(); ++i)
-        {
-            auto& v = *views[i];
-            map.add(viewIds[i], v, [&v, i]
-            {
-                const auto part = juce::String(viewWords[i]).toLowerCase();
-                return juce::String("button, ") + viewWords[i] + (v.isLit() ? ", on (a click hides " + part + ")" : ", off (a click shows " + part + ")");
-            });
-        }
         map.add("tempo", tempo, [this] { return (tempo.settableNow() ? "value, " : "display, ") + tempo.textNow() + " BPM"; });
         map.add("play.tap", tap, [this]
         {
@@ -1712,11 +1675,6 @@ namespace coolsynth::panel
             });
             map.addAlias(faderOldIds[j], faderIds[j]);
         }
-        // 0.25.0 (D604): the lid's button and the Pinned button left with the lid row's tab row; the view switch's Editor
-        // and Controls do what they did, so their old names lead there (the tests and MCP users click "lid")
-        map.addAlias("lid", "view.editor");
-        map.addAlias("pinned", "view.controls");
-        map.addAlias("macros", "view.controls");
 
         name.titleOf = [](const juce::String& shown) // WP12, before the first poll: "Sound: Supersaw", "Sound: Supersaw, edited"
         { return "Sound: " + (shown.endsWith(" (edited)") ? shown.dropLastCharacters(9) + ", edited" : shown); };
@@ -1757,10 +1715,18 @@ namespace coolsynth::panel
         for (std::size_t r = 0; r < letters.size(); ++r)
         {
             letters[r] = std::make_unique<LetterSpot>();
+            letters[r]->onClick = [this, r] { if (actions.pickLayer) actions.pickLayer(static_cast<int>(r)); };
             addAndMakeVisible(*letters[r]);
             // picture.A, picture.B (U6, D443): the layer's sound and whether it is muted or solo; the chips are chain.*
             auto& spot = *letters[r];
-            map.add(r == 0 ? "picture.A" : "picture.B", spot, [&spot] { return "display, " + spot.getHelpText(); });
+            // 0.32.0 (D647): the letter is the row's button: a click picks the layer (lit while picked)
+            map.add(r == 0 ? "picture.A" : "picture.B", spot, [this, &spot, r]
+            {
+                const auto& view = synth.getViewState();
+                const int picked = view.tab < 2 ? view.tab : view.lastLayerTab;
+                return "button, " + spot.getHelpText() + (picked == static_cast<int>(r) ? juce::String(" (lit: the layer picked)") : juce::String(" (a click picks this layer)"));
+            });
+            map.addAlias(r == 0 ? "strip.layerA" : "strip.layerB", r == 0 ? "picture.A" : "picture.B");
         }
         // the slots' switches (WP10, D390): a slot switched off is left out of the chain (D417)
         const auto addSwitch = [this](pv::SlotPath path) { switches.push_back(synth.getValueTreeState().getRawParameterValue(pv::onParameterId(path))); };
@@ -1808,9 +1774,6 @@ namespace coolsynth::panel
         for (auto& l : letters)
             if (l != nullptr)
                 map.remove(*l);
-        for (auto& v : views)
-            if (v != nullptr)
-                map.remove(*v);
         for (auto& k : macros)
             if (k != nullptr)
                 map.remove(*k);
@@ -1926,14 +1889,15 @@ namespace coolsynth::panel
     {
         // 0.25.0 (D604): inside the 2 px edge and the padding (8, or 3 on narrowed chips), at the chip's foot
         const float inset = chipEdge + chipPadOf(area.getWidth());
-        return { area.getX() + inset, area.getY() + chipBarTop, area.getWidth() - 2.0f * inset, chipBarHeight };
+        return { area.getX() + inset, area.getY() + chipBarTopOf(area.getHeight()), area.getWidth() - 2.0f * inset, chipBarHeight };
     }
 
     juce::Rectangle<int> PlayStrip::barStripOf(juce::Rectangle<float> area, bool)
     {
         // the track's width and a pixel more each side (the tick stands a pixel past a full bar's end and its ends)
         const float inset = chipEdge + chipPadOf(area.getWidth());
-        return juce::Rectangle<float>(inset - 2.0f, chipBarTop - 2.0f, area.getWidth() - 2.0f * inset + 4.0f, chipBarHeight + 4.0f).getSmallestIntegerContainer();
+        return juce::Rectangle<float>(inset - 2.0f, chipBarTopOf(area.getHeight()) - 2.0f, area.getWidth() - 2.0f * inset + 4.0f, chipBarHeight + 4.0f)
+            .getSmallestIntegerContainer();
     }
 
     bool PlayStrip::bendsWhatItIsGiven(const juce::String& type)
@@ -2112,29 +2076,6 @@ namespace coolsynth::panel
     juce::String PlayStrip::meterSays() const
     {
         return "meter, Out (on Volume's fader): " + faderMeterSays(3).fromFirstOccurrenceOf("meter ", false, false);
-    }
-
-    void PlayStrip::followViews()
-    {
-        // 0.25.0 (D604): the designer's tips, "Hide controls" on, "Show play" off
-        bool moved = false;
-        for (std::size_t i = 0; i < views.size(); ++i)
-        {
-            if (views[i] == nullptr)
-                return;
-            auto& v = *views[i];
-            const bool on = v.lit && v.lit();
-            if (const auto words = (on ? "Hide " : "Show ") + juce::String(viewWords[i]).toLowerCase() + dot + "click"; words != v.getHelpText())
-                v.setHelpText(words);
-            v.refresh();
-            if (on != viewsShown[i])
-            {
-                viewsShown[i] = on;
-                moved = true;
-            }
-        }
-        if (moved && lidRowSection != nullptr)
-            lidRowSection->remake();
     }
 
     void PlayStrip::followEdited()
@@ -2766,10 +2707,42 @@ namespace coolsynth::panel
         namespace names = coolsynth::ui::names;
         const auto placeOfSlot = [this](const auto& slot)
         { return names::placeOf(synth.getValueTreeState(), slot.typeId.upToLastOccurrenceOf(".", false, false)); };
+        // 0.32.0 (D647): the main value of a tile at its largest, read only while the tiles can be that large: with one
+        // layer, the only full-height row (the picture compares it, so a turned knob draws the strip again then only)
+        const bool valuesShown = model.layerEmpty(1);
+        const auto valueOf = [this](Block& b, const juce::String& id, const char* name)
+        {
+            if (auto* parameter = synth.getValueTreeState().getParameter(id))
+            {
+                b.valueName = name;
+                b.value = parameter->getCurrentValueAsText();
+            }
+        };
+        const auto mainValue = [&](Block& b, const auto& slot, int section)
+        {
+            if (! valuesShown)
+                return;
+            const auto prefix = slot.typeId.upToLastOccurrenceOf(".", false, false);
+            if (section == 0)
+            {
+                valueOf(b, prefix + ".level", "Level");
+                return;
+            }
+            const auto kind = section == 1 ? mainKnobs::Kind::filter : mainKnobs::Kind::effect;
+            const auto settings = mainKnobs::settingsOf(synth.getValueTreeState(), kind, prefix, slot.typeName);
+            const juce::String wanted = section == 1 ? "Cutoff" : "Mix";
+            for (const auto& s : settings.main)
+                if (s.name == wanted)
+                    return valueOf(b, s.id, section == 1 ? "Cutoff" : "Mix");
+            for (const auto& s : settings.rest)
+                if (s.name == wanted)
+                    return valueOf(b, s.id, section == 1 ? "Cutoff" : "Mix");
+        };
         const auto named = [&](Block& b, const auto& slot, int section)
         {
             b.word = names::shownType(section, slot.typeName);
             b.place = placeOfSlot(slot);
+            mainValue(b, slot, section);
         };
         for (int layer = 0; layer < 2; ++layer)
         {
@@ -2804,6 +2777,8 @@ namespace coolsynth::panel
                 }
             }
             row.push_back({ {}, "Amp", 3, sv3::liveTraceAmp });
+            if (valuesShown)
+                valueOf(row.back(), pv::mixParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "level"), "Level");
             const auto inserts = model.slotsOf(3, layer);
             for (std::size_t i = 0; i < inserts.size() && i < static_cast<std::size_t>(pv::partInsertSlots); ++i) // I1 to I6
             {
@@ -2836,6 +2811,7 @@ namespace coolsynth::panel
         // a layer soloed while the other plays (U6): the other's row is dimmed, so the closed lid shows why it is silent
         if (const int solo = synth.soloLayer(); solo >= 0 && ! model.layerEmpty(0) && ! model.layerEmpty(1))
             now.muted = 1 - solo;
+        now.opening = synth.openingShows() && model.layerEmpty(1);
         return now;
     }
 
@@ -2902,61 +2878,114 @@ namespace coolsynth::panel
 
         Chain out;
         out.empty = { drawn.layers[0].empty(), drawn.layers[1].empty() };
+        // 0.32.0 (D647): one layer (layer B empty): its row the plate's full height (both rows' 94), the master effects
+        // after it in the same row, after an upright mark; two layers: the rows A and B, the master effects in columns
+        // of two after the bracket
+        out.single = out.empty[1];
+        // (while the opening's words show in layer B's place, the one row stays 42 high above them)
+        const float fullH = drawn.opening ? rowH : rowB + rowH - rowA;
         const std::array<float, 2> rowsY { rowA, rowB };
-        const std::size_t longest = std::max(drawn.layers[0].size(), drawn.layers[1].size());
-        const int columns = static_cast<int>((std::min<std::size_t>(drawn.effects.size(), 6) + 1) / 2);
-        const bool anyEmpty = out.empty[0] || out.empty[1];
-        const float n = static_cast<float>(longest), m = static_cast<float>(columns);
-
-        // the widths for links of `gap` a side: the rows' end, then the tail to the scope
-        const auto rowsEndFor = [&](float chip, float link)
+        const std::array<float, 2> rowsH { out.single ? fullH : rowH, rowH };
+        const int masters = static_cast<int>(std::min<std::size_t>(drawn.effects.size(), 6));
+        // with one layer the master effects stand in its row while every tile keeps 34; else in columns of two
+        bool mastersInRow = out.single;
+        int columns = mastersInRow ? 0 : (masters + 1) / 2;
+        const auto bridgesIn = [](const std::vector<Block>& line)
         {
-            const float chips = longest > 0 ? chipsX + n * chip + (n - 1.0f) * link : chipsX;
-            return std::max(chips, anyEmpty ? chipsX + emptyBoxW : chipsX);
+            int n = 0;
+            for (std::size_t i = 1; i < line.size(); ++i)
+                n += line[i].colour == 0 && line[i - 1].colour == 0 && line[i].join.isNotEmpty() ? 1 : 0;
+            return n;
         };
-        const auto endFor = [&](float chip, float link)
+        // a row's tiles and its fixed room for links of `link`: its links (a flag's at least 16), and with one layer the
+        // mark and the master effects' links; with two the bracket and the columns' links
+        const auto shareFor = [&](float limit, float link)
         {
-            const float rows = rowsEndFor(chip, link);
-            return columns == 0 ? rows : rows + bracketGap + bracketW + link + m * chip + (m - 1.0f) * link + link;
+            float share = tileLargest;
+            for (int r = 0; r < 2; ++r)
+            {
+                const auto& line = drawn.layers[static_cast<std::size_t>(r)];
+                if (line.empty())
+                    continue;
+                float tiles = static_cast<float>(line.size());
+                float fixed = static_cast<float>(line.size() - 1) * link + static_cast<float>(bridgesIn(line)) * std::max(0.0f, flagLink - link);
+                if (mastersInRow && masters > 0)
+                {
+                    tiles += static_cast<float>(masters);
+                    fixed += link + masterMarkW + link + static_cast<float>(masters - 1) * link + link;
+                }
+                else if (columns > 0)
+                {
+                    tiles += static_cast<float>(columns);
+                    fixed += bracketGap + bracketW + link + static_cast<float>(columns - 1) * link + link;
+                }
+                share = std::min(share, std::floor((limit - chipsX - fixed) / tiles));
+            }
+            if (drawn.layers[0].empty() && drawn.layers[1].empty() && masters > 0)
+                share = std::min(share, std::floor((limit - chipsX - static_cast<float>(masters) * link) / static_cast<float>(masters)));
+            return share;
         };
-        // one rule for every count (D604, the designer's flex): the even share of his rows' column, at most his width
-        // (five a row with links of 20 filling it), the box of an empty layer counted
-        const float fullWidth = std::floor((chainEnd - chipsX - 4.0f * (2.0f * linkGap + linkMark)) / 5.0f);
-        jassert (juce::approximatelyEqual(fullWidth, chipFullWidth)); // the header's sum, from the same plate
-        const auto widestFor = [&](float limit, float link)
+        // the tiles share the room evenly up to 140; at the floor's need (a share under 70, the old narrow padding) the
+        // links narrow from 20 to 10; never under 34: at the engine's limit the chain takes the 14 before the scope
+        float link = 2.0f * linkGap + linkMark, chip = shareFor(chainEnd, link);
+        if (chip <= narrowChip)
         {
-            const float fixed = (longest > 0 ? (n - 1.0f) * link : 0.0f) + (columns == 0 ? 0.0f : bracketGap + bracketW + link + (m - 1.0f) * link + link);
-            float chip = std::min(fullWidth, std::floor((limit - chipsX - fixed) / std::max(1.0f, n + m)));
-            while (chip > 1.0f && endFor(chip, link) > limit)
-                chip -= 1.0f;
-            return chip;
-        };
-        float link = 2.0f * linkGap + linkMark, chip = widestFor(chainEnd, link);
-        // a share at the narrow padding (his page's drop past seven chips): the links tighten from 4 to 1 a side
-        // while the chips stay that narrow
-        for (float gap = linkGap - 1.0f; gap >= 1.0f && chip <= narrowChip; gap -= 1.0f)
-        {
-            link = 2.0f * gap + linkMark;
-            chip = widestFor(chainEnd, link);
+            link = narrowLink;
+            chip = shareFor(chainEnd, link);
         }
-        // the engine's limit (13 a row, three master columns): under 32 even then, the chain takes the 14 before the
-        // scope, as built before, so a name keeps three letters
-        if (chip < leastChip)
-            chip = widestFor(scopeX, link);
+        if (mastersInRow && masters > 0 && chip < tileFloor)
+        {
+            // one layer too full for its master effects in its row: in columns of two after the bracket, as with two
+            mastersInRow = false;
+            columns = (masters + 1) / 2;
+            link = 2.0f * linkGap + linkMark;
+            chip = shareFor(chainEnd, link);
+            if (chip <= narrowChip)
+            {
+                link = narrowLink;
+                chip = shareFor(chainEnd, link);
+            }
+        }
+        if (chip < tileFloor)
+            chip = std::max(shareFor(scopeX, link), std::min(tileFloor, chip));
+        chip = juce::jlimit(1.0f, tileLargest, chip);
         out.chipWidth = chip;
         out.link = link;
-        // narrowed: under his full width
-        out.crowded = chip < fullWidth;
+        out.crowded = chip <= narrowChip;
+        const std::size_t longest = std::max(drawn.layers[0].size(), drawn.layers[1].size());
+        const auto rowsEndFor = [&](float c, float l)
+        {
+            float end = chipsX;
+            for (const auto& line : drawn.layers)
+                if (! line.empty())
+                    end = std::max(end, chipsX + static_cast<float>(line.size()) * c + static_cast<float>(line.size() - 1) * l
+                                            + static_cast<float>(bridgesIn(line)) * std::max(0.0f, flagLink - l));
+            return longest > 0 ? end : chipsX;
+        };
 
         // a chip's one line: its name and mode ("Ladder · LP12") where they fit, else its name, else its short name
         // (the approved list), else its first three letters; one type reads alike on the chain (D524)
-        const float inner = chip - 2.0f * chipEdge - 2.0f * chipPadOf(chip);
+        // 0.32.0 (D647): from the middle step on, the lamp's room (6 in, 6 across, 4 after) before the name
+        const float inner = chip >= tileMiddle ? chip - tileNameX - chipEdge - chipPadOf(chip) : chip - 2.0f * chipEdge - 2.0f * chipPadOf(chip);
         // 0.25.0 (D604, the designer's chain): a source's chip its numbered name alone ("VA 1", no shape); narrowed, its
         // short name with the number, else its first three letters. A short name too wide at the engine's limit ("Comp"
         // in a 32 chip) is cut to three letters ("Com"), never fewer
         const auto labelOf = [&](const Block& b)
         {
             const auto fits = [&](const juce::String& s) { return widthOf(chipFont(), s) <= inner; };
+            if (chip < tileMiddle)
+            {
+                // 0.32.0 (D647): the smallest step's short name from the designer's list, centred
+                const auto brief = designerShort(b.colour == 0 && b.numbered.isNotEmpty() ? b.numbered : nameOf(b));
+                if (fits(brief))
+                    return brief;
+                // never under three letters: "V Cho" too wide reads "VCho", else "VCh"
+                const auto bare = brief.upToFirstOccurrenceOf(" ", false, false);
+                if (bare.length() >= 3)
+                    return fits(bare) ? bare : bare.substring(0, 3);
+                const auto joined = brief.removeCharacters(" ");
+                return fits(joined) ? joined : joined.substring(0, 3);
+            }
             if (b.colour == 0 && b.numbered.isNotEmpty())
             {
                 // one type reads alike on the chain (D524): a form is taken only when every source of the type fits it
@@ -3000,13 +3029,14 @@ namespace coolsynth::panel
             // 0.25.0 (D604): a source's chip shows no shape, so it says none
             c.detail = b.missing.isNotEmpty() ? missingWords : b.colour == 0 && b.numbered.isNotEmpty() ? juce::String() : b.mode;
             c.card = cardOf(row, b);
+            c.step = tileStep(area);
             out.chips.push_back(c);
         };
 
         for (int r = 0; r < 2; ++r)
         {
             const auto& line = drawn.layers[static_cast<std::size_t>(r)];
-            const float y = rowsY[static_cast<std::size_t>(r)];
+            const float y = rowsY[static_cast<std::size_t>(r)], h = rowsH[static_cast<std::size_t>(r)];
             float x = chipsX;
             for (std::size_t i = 0; i < line.size(); ++i)
             {
@@ -3017,17 +3047,43 @@ namespace coolsynth::panel
                     // (chain.A.G2.join). Before the rest, from the last source on, a chevron
                     const bool source = line[i].colour == 0 && line[i - 1].colour == 0;
                     const bool bridge = source && line[i].join.isNotEmpty();
-                    out.joins.push_back({ { x, y, link, rowH }, bridge ? bridgeWordOf(line[i].join) : source ? juce::String("+") : juce::String(),
+                    const float room = bridge ? std::max(link, flagLink) : link;
+                    out.joins.push_back({ { x, y, room, h }, bridge ? bridgeWordOf(line[i].join) : source ? juce::String("+") : juce::String(),
                                           bridge ? 0 : source ? 2 : 1, false, source ? cardOf(r, line[i]) : juce::String() });
-                    x += link;
+                    x += room;
                 }
-                place(line[i], r, { x, y, chip, rowH });
+                place(line[i], r, { x, y, chip, h });
                 x += chip;
             }
             out.ends[static_cast<std::size_t>(r)] = line.empty() ? -1.0f : x;
+            if (! line.empty())
+                out.rows[static_cast<std::size_t>(r)] = { letterX, y, x - letterX, h };
         }
         out.right = rowsEndFor(chip, link);
-        if (columns > 0)
+        if (mastersInRow && masters > 0)
+        {
+            // one layer (0.32.0): a link, the upright mark, a link, then the master effects in the same row, a link
+            // between each and into the scope
+            const float y = rowA, h = fullH;
+            float x = out.right;
+            if (! drawn.layers[0].empty())
+            {
+                out.joins.push_back({ { x, y, link, h }, {}, 1, false });
+                x += link;
+                out.masterMark = x + masterMarkW * 0.5f;
+                x += masterMarkW;
+            }
+            for (int i = 0; i < masters; ++i)
+            {
+                out.joins.push_back({ { x, y, link, h }, {}, 1, false });
+                x += link;
+                place(drawn.effects[static_cast<std::size_t>(i)], 2, { x, y, chip, h });
+                x += chip;
+            }
+            out.joins.push_back({ { x, y, std::max(link, scopeX - x), h }, {}, 1, false });
+            out.right = std::max(scopeX, x + link);
+        }
+        else if (columns > 0)
         {
             // the bracket's upright line in the middle of its 9; its stub out to the link
             const float b0 = out.right + bracketGap;
@@ -3127,6 +3183,13 @@ namespace coolsynth::panel
         return placeRight - crossInset - (crossSize + advance) * 0.5f;
     }
 
+    void PlayStrip::followPicked()
+    {
+        for (std::size_t i = 0; i < chipViews.size() && i < laid.chips.size(); ++i)
+            if (const float alpha = rowDimmed(laid.chips[i].row) ? 0.5f : 1.0f; ! juce::approximatelyEqual(chipViews[i]->getAlpha(), alpha))
+                chipViews[i]->setAlpha(alpha);
+    }
+
     void PlayStrip::showPicture(Picture now)
     {
         picture = std::move(now);
@@ -3170,6 +3233,7 @@ namespace coolsynth::panel
             map.add(mapName, v, [&v] { return v.says(); });
         }
         showJoins();
+        followPicked();
         // the hints once every chip is placed (a level's words name what follows it); the silent chips as their bars
         // stand, kept across the new picture where a chip kept its stage
         std::uint64_t silent = 0;
@@ -3183,8 +3247,12 @@ namespace coolsynth::panel
         }
         for (std::size_t r = 0; r < letters.size(); ++r)
         {
+            // 0.32.0 (D647): the row's letter a button 20 by the row's height; a click picks the layer. With one layer
+            // nothing to pick: layer B's has no row
             const float y = r == 0 ? rowA : rowB;
-            letters[r]->setBounds(whole({ letterX - 2.0f, y + rowH * 0.5f - 8.0f, letterW + 4.0f, 16.0f }));
+            const float h = laid.single && r == 0 && ! picture.opening ? rowB + rowH - rowA : rowH;
+            letters[r]->setBounds(whole({ letterX, y, letterW, h }));
+            letters[r]->setVisible(! (laid.single && r == 1));
         }
         placeOpening();
         showLetterHints();
@@ -3691,7 +3759,13 @@ namespace coolsynth::panel
             placeVoices();
         voices.refresh();
         const auto& view = synth.getViewState();
-        followViews(); // 0.25.0: the view switch, on or off in the bar's kept image
+        // 0.32.0 (D647): the picked layer (the Matrix's tab keeps the layer last picked) has its row's plate and lit letter
+        if (const int picked = view.tab < 2 ? view.tab : juce::jlimit(0, 1, view.lastLayerTab); picked != pickedShown)
+        {
+            pickedShown = picked;
+            followPicked();
+            remake();
+        }
         if (view.tab != tabShown) // the chain's letter of the layer in view in ink; the scope's default head and ask follow
         {
             tabShown = view.tab;
@@ -3785,9 +3859,39 @@ namespace coolsynth::panel
         kit::noteDrawn("bar", track, c.card);
         g.setColour(p.barTrack);
         g.fillRoundedRectangle(track, 2.0f);
-        const float pad = chipEdge + chipPadOf(a.getWidth()), room = a.getWidth() - 2.0f * pad;
-        letter(g, fittedTo(chipFont(), c.shown, room), ink, c.shown, a.getX() + pad, a.getY() + chipNameMiddle, room,
-               a.getWidth() <= narrowChip ? juce::Justification::centred : juce::Justification::centredLeft); // a narrow chip's name centred (the kit's)
+        const float pad = chipEdge + chipPadOf(a.getWidth());
+        if (c.step == 0)
+        {
+            // 0.32.0 (D647): the smallest step, the short name centred
+            const float room = a.getWidth() - 2.0f * pad;
+            letter(g, fittedTo(chipFont(), c.shown, room), ink, c.shown, a.getX() + pad, a.getY() + chipNameMiddle, room, juce::Justification::centred);
+        }
+        else
+        {
+            // the middle and largest steps: the on/off lamp (every tile on the strip sounds: lit), then the name
+            const juce::Rectangle<float> lamp { a.getX() + tileLampX, a.getY() + tileLampY, tileLampSize, tileLampSize };
+            g.setColour(kit::bar::colour::lamp(true));
+            g.fillEllipse(lamp);
+            kit::noteDrawn("lamp", lamp, c.card);
+            const float room = a.getWidth() - tileNameX - pad;
+            letter(g, fittedTo(chipFont(), c.shown, room), ink, c.shown, a.getX() + tileNameX, a.getY() + chipNameMiddle, room, juce::Justification::centredLeft);
+        }
+        if (c.step == 2)
+        {
+            // the largest step: the small picture 26 high, the main value's name and the value
+            const auto pictureArea = juce::Rectangle<float>(a.getX() + pad, a.getY() + tilePictureTop, a.getWidth() - 2.0f * pad, tilePictureH);
+            drawTilePicture(g, c.block, pictureArea, silent ? p.wellDim : (c.block.colour == 3 ? p.wellInk : hue));
+            kit::noteDrawn("picture", pictureArea, c.card);
+            if (c.block.value.isNotEmpty())
+            {
+                const float room = a.getWidth() - 2.0f * pad;
+                letter(g, fittedTo(kit::cssFont(kit::Face::label, 9.0f), c.block.valueName, room), p.wellDim, c.block.valueName, a.getX() + pad,
+                       a.getY() + tileValueNameY + 5.5f, room);
+                letter(g, fittedTo(kit::cssFont(kit::Face::mono, 10.0f), c.block.value, room), p.wellInk, c.block.value, a.getX() + pad,
+                       a.getY() + tileValueY + 6.0f, room);
+                kit::noteDrawn("value", { a.getX() + pad, a.getY() + tileValueNameY, room, 23.0f }, c.block.value);
+            }
+        }
         if (c.block.missing.isNotEmpty())
         {
             const juce::Rectangle<float> spot { a.getRight() - 7.0f, a.getY() + 3.0f, 4.0f, 4.0f };
@@ -3795,6 +3899,130 @@ namespace coolsynth::panel
             g.fillEllipse(spot);
             kit::noteDrawn("mark", spot, "missing");
         }
+    }
+
+    void PlayStrip::drawTilePicture(juce::Graphics& g, const Block& b, juce::Rectangle<float> area, juce::Colour ink)
+    {
+        // the drawing's picture kinds by type (page.js PIC): a source's wave (Noise its noise), a filter's low-pass (the
+        // Comb its teeth), the Amp's envelope, an effect's own sign; drawn 1.5 wide in the tile's hue
+        const auto name = b.name;
+        const float x0 = area.getX(), w = area.getWidth(), top = area.getY() + 2.0f, h = area.getHeight() - 4.0f, mid = top + h * 0.5f;
+        juce::Path path;
+        const auto wave = [&](float cycles, float phase, float amp)
+        {
+            for (int i = 0; i <= 48; ++i)
+            {
+                const float t = static_cast<float>(i) / 48.0f;
+                const float y = mid - amp * h * 0.5f * std::sin(juce::MathConstants<float>::twoPi * (cycles * t + phase));
+                i == 0 ? path.startNewSubPath(x0 + t * w, y) : path.lineTo(x0 + t * w, y);
+            }
+        };
+        if (b.colour == 3)
+        {
+            // the envelope: attack, decay to the sustain, held, release
+            path.startNewSubPath(x0, top + h);
+            path.lineTo(x0 + w * 0.15f, top);
+            path.lineTo(x0 + w * 0.35f, top + h * 0.4f);
+            path.lineTo(x0 + w * 0.7f, top + h * 0.4f);
+            path.lineTo(x0 + w, top + h);
+        }
+        else if (b.colour == 0)
+        {
+            if (name.startsWith("Noise"))
+            {
+                juce::Random random(7);
+                for (int i = 0; i <= 32; ++i)
+                {
+                    const float y = mid + (random.nextFloat() - 0.5f) * h;
+                    i == 0 ? path.startNewSubPath(x0, y) : path.lineTo(x0 + w * static_cast<float>(i) / 32.0f, y);
+                }
+            }
+            else
+                wave(2.0f, 0.0f, 1.0f);
+        }
+        else if (b.colour == 1)
+        {
+            if (name.startsWith("Comb"))
+            {
+                for (int i = 0; i < 6; ++i)
+                {
+                    const float x = x0 + w * (static_cast<float>(i) + 0.5f) / 6.0f;
+                    path.startNewSubPath(x, top + h);
+                    path.lineTo(x, top + h * 0.2f);
+                }
+            }
+            else
+            {
+                // a low-pass: flat, a small bump at the corner, down to the floor
+                path.startNewSubPath(x0, mid);
+                path.lineTo(x0 + w * 0.5f, mid);
+                path.quadraticTo(x0 + w * 0.62f, top, x0 + w * 0.7f, mid);
+                path.quadraticTo(x0 + w * 0.8f, top + h, x0 + w, top + h);
+            }
+        }
+        else if (name.contains("Delay") || name.contains("Echo"))
+        {
+            for (int i = 0; i < 5; ++i)
+            {
+                const float x = x0 + w * (static_cast<float>(i) + 0.5f) / 5.0f, lift = h * (1.0f - 0.18f * static_cast<float>(i));
+                path.startNewSubPath(x, top + h);
+                path.lineTo(x, top + h - lift);
+            }
+        }
+        else if (name.contains("Reverb"))
+        {
+            path.startNewSubPath(x0, top + h);
+            path.lineTo(x0 + w * 0.08f, top);
+            path.quadraticTo(x0 + w * 0.3f, top + h * 0.9f, x0 + w, top + h);
+        }
+        else if (name.contains("Chorus") || name.contains("Phaser") || name.contains("Flanger") || name.contains("Ensemble"))
+        {
+            wave(1.5f, 0.0f, 0.8f);
+            wave(1.5f, 0.12f, 0.8f);
+        }
+        else if (name.contains("Compressor") || name.contains("Limiter") || name.contains("Pump"))
+        {
+            path.startNewSubPath(x0, top + h);
+            path.lineTo(x0 + w * 0.55f, top + h * 0.35f);
+            path.lineTo(x0 + w, top + h * 0.2f);
+        }
+        else if (name.contains("EQ"))
+        {
+            path.startNewSubPath(x0, mid);
+            path.lineTo(x0 + w * 0.3f, mid);
+            path.quadraticTo(x0 + w * 0.5f, top - h * 0.4f, x0 + w * 0.7f, mid);
+            path.lineTo(x0 + w, mid);
+        }
+        else if (name.contains("Crush") || name.contains("LoFi") || name.contains("Lo-Fi"))
+        {
+            for (int i = 0; i <= 8; ++i)
+            {
+                const float t = static_cast<float>(i) / 8.0f;
+                const float y = mid - h * 0.45f * std::sin(juce::MathConstants<float>::twoPi * t);
+                if (i == 0)
+                    path.startNewSubPath(x0, y);
+                else
+                {
+                    path.lineTo(x0 + t * w, path.getCurrentPosition().y); // a step: held, then the new level
+                    path.lineTo(x0 + t * w, y);
+                }
+            }
+        }
+        else
+        {
+            // a shaper's bend: a wave clipped flat at its tops
+            for (int i = 0; i <= 48; ++i)
+            {
+                const float t = static_cast<float>(i) / 48.0f;
+                const float s = juce::jlimit(-0.6f, 0.6f, std::sin(juce::MathConstants<float>::twoPi * 2.0f * t));
+                const float y = mid - s / 0.6f * h * 0.5f;
+                i == 0 ? path.startNewSubPath(x0 + t * w, y) : path.lineTo(x0 + t * w, y);
+            }
+        }
+        juce::Graphics::ScopedSaveState s(g);
+        g.reduceClipRegion(area.toNearestIntEdges());
+        g.setColour(ink);
+        g.strokePath(path, juce::PathStrokeType(1.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
     void PlayStrip::paintJoin(juce::Graphics& g, const Join& j) const
@@ -3829,14 +4057,41 @@ namespace coolsynth::panel
     void PlayStrip::paintChain(juce::Graphics& g) const
     {
         const auto& p = skin().colours;
-        const int tab = synth.getViewState().tab;
-        // the layer letters, the one in view in ink (0.25.0: two rows only, the master's in the columns after the bracket)
+        // 0.32.0 (D647): two layers: the picked row on a pale plate from the look's accent, its letter a lit button (20
+        // by the row, 5 round, the chosen tab's ground with the lamp's dot over the letter), the other row's letter and
+        // tiles at half strength; one layer: its letter plain, no plate (nothing to pick)
+        const int picked = pickedShown < 0 ? 0 : pickedShown;
         for (int r = 0; r < 2; ++r)
         {
+            const auto row = laid.rows[static_cast<std::size_t>(r)];
             const float y = r == 0 ? rowA : rowB;
-            letter(g, rowLetterFont(), tab == r ? p.ink : p.dim, r == 0 ? "A" : "B", letterX, y + rowH * 0.5f, letterW, juce::Justification::centred);
+            const float h = row.isEmpty() ? rowH : row.getHeight();
+            if (laid.single && r == 1)
+                continue;
+            const juce::Rectangle<float> button { letterX, y, letterW, h };
+            if (! laid.single && r == picked && ! row.isEmpty())
+            {
+                const auto plate = juce::Rectangle<float>(row.getX() - 4.0f, y - 4.0f, row.getWidth() + 8.0f, h + 8.0f);
+                g.setColour(p.picked);
+                g.fillRoundedRectangle(plate, 8.0f);
+                kit::noteDrawn("plate", plate, "picked");
+                g.setColour(p.tabOn);
+                g.fillRoundedRectangle(button, 5.0f);
+                kit::noteDrawn("button", button, r == 0 ? "A lit" : "B lit");
+                const auto letterFont = rowLetterFont();
+                letter(g, letterFont, p.tabOnInk, r == 0 ? "A" : "B", letterX, y + h * 0.5f + 4.0f, letterW, juce::Justification::centred);
+                const juce::Rectangle<float> dot { letterX + letterW * 0.5f - 3.0f, y + h * 0.5f - 10.0f, 6.0f, 6.0f };
+                g.setColour(kit::bar::colour::lamp(true));
+                g.fillEllipse(dot);
+                kit::noteDrawn("lamp", dot, "picked");
+                continue;
+            }
+            const auto ink = rowDimmed(r) ? p.dim.withMultipliedAlpha(0.5f) : laid.single ? p.ink : p.dim;
+            letter(g, rowLetterFont(), ink, r == 0 ? "A" : "B", letterX, y + h * 0.5f, letterW, juce::Justification::centred);
+            kit::noteDrawn("button", button, r == 0 ? "A" : "B");
         }
-        // an empty layer: the dashed box with its words; layer B's holds the opening's words while they show (0.9.5)
+        // an empty layer: the dashed box with its words (layer A only: layer B has no row while it is empty); layer B's
+        // place holds the opening's words while they show (0.9.5)
         const float room = scopeX - 14.0f - chipsX;
         for (int r = 0; r < 2; ++r)
         {
@@ -3844,6 +4099,8 @@ namespace coolsynth::panel
                 continue;
             const float y = r == 0 ? rowA : rowB;
             const float h = rowH;
+            if (r == 1 && ! openingLineShown)
+                continue;
             if (r == 1 && openingLineShown)
             {
                 // its amber lead, then 6 after it the rest in ink, in the chip's lettering, the small words if too long
@@ -3867,8 +4124,35 @@ namespace coolsynth::panel
             letter(g, chipFont(), p.ink, "+ Add a source to start Layer " + juce::String(r == 0 ? "A" : "B"), box.getX(), box.getY() + (h - 2.0f) * 0.5f,
                    box.getWidth() - 2.0f, juce::Justification::centred);
         }
+        // 0.32.0 (D647): what stands in a row at half strength is drawn at half strength (its joins and its tiles)
+        const auto rowOfArea = [this](juce::Rectangle<float> a)
+        {
+            if (laid.single)
+                return 0;
+            if (juce::approximatelyEqual(a.getY(), rowA) && a.getHeight() <= rowH + 0.5f)
+                return 0;
+            if (juce::approximatelyEqual(a.getY(), rowB) && a.getHeight() <= rowH + 0.5f)
+                return 1;
+            return 2;
+        };
         for (const auto& j : laid.joins)
+        {
+            const bool dimmed = j.kind != 4 && rowDimmed(rowOfArea(j.area));
+            if (dimmed)
+                g.beginTransparencyLayer(0.5f);
             paintJoin(g, j);
+            if (dimmed)
+                g.endTransparencyLayer();
+        }
+        // one layer (0.32.0): the upright mark before the master effects, as high as the bracket's upright would stand
+        if (laid.masterMark >= 0.0f)
+        {
+            const auto rowArea = laid.rows[0];
+            const float top = rowArea.getY() + 6.0f, bottom = rowArea.getBottom() - 6.0f;
+            g.setColour(kit::topCard::coloursOf(p).chevron);
+            g.drawLine(laid.masterMark, top, laid.masterMark, bottom, 1.5f);
+            kit::noteDrawn("mark", { laid.masterMark - 0.75f, top, 1.5f, bottom - top }, "upright");
+        }
         // the bracket (0.25.0, picks-2026-12-19/master.html): an arm from each row's last chip at its middle to the
         // upright line, the line between them, and from its middle (the columns' middle) out to the link
         if (laid.bracketX >= 0.0f)
@@ -3894,7 +4178,14 @@ namespace coolsynth::panel
             kit::noteDrawn("mark", bracket.getBounds().expanded(0.75f), "bracket");
         }
         for (std::size_t i = 0; i < laid.chips.size(); ++i)
+        {
+            const bool dimmed = rowDimmed(laid.chips[i].row);
+            if (dimmed)
+                g.beginTransparencyLayer(0.5f);
             paintChip(g, laid.chips[i], i < 64 && (silentShown >> i & 1u) != 0u);
+            if (dimmed)
+                g.endTransparencyLayer();
+        }
         // a muted layer (U6): its row under the plate's own colour at 60 %, "Muted" under its letter, dim
         if (picture.muted == 0 || picture.muted == 1)
         {
@@ -3951,7 +4242,6 @@ namespace coolsynth::panel
         const auto& p = skin().colours;
         const auto o = row.getPosition().toFloat();
         kit::bar::sunkenPlate(g, skin(), topLayout::middlePlate() - o);
-        kit::bar::sunkenPlate(g, skin(), topLayout::rightPlate() - o);
 
         // ‹, the name, ›: his .hb, joined 1 apart; the name's words are its Readout's
         const auto arrows = [&](const CapButton& b, juce::Rectangle<float> area, bool first)
@@ -3979,18 +4269,6 @@ namespace coolsynth::panel
         kit::bar::groupShadow(g, skin(), (saveArea() - o).getUnion(revertArea() - o));
         light(saveCap, saveArea() - o, true, false, p.button, wordsInk);
         light(revert, revertArea() - o, false, true, p.button, wordsInk);
-
-        // the eye, then Controls, Play, Editor, Keys
-        kit::bar::eyeIcon(g, p.ink, eyeArea() - o);
-        kit::bar::groupShadow(g, skin(), (viewArea(0) - o).getUnion(viewArea(3) - o));
-        for (int i = 0; i < 4; ++i)
-        {
-            const auto& v = views[static_cast<std::size_t>(i)];
-            if (v == nullptr)
-                continue;
-            const bool on = viewsShown[static_cast<std::size_t>(i)];
-            light(*v, viewArea(i) - o, i == 0, i == 3, on ? p.tabOn : p.button, on ? p.tabOnInk : p.buttonInk);
-        }
     }
 
     void PlayStrip::paintStill(juce::Graphics& g)

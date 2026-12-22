@@ -7,7 +7,11 @@
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/ArpPattern.h"
+#include "plugin/panel/ArpScreen.h"
+#include "plugin/panel/ChordKeys.h"
 #include "plugin/panel/ClosedLid.h"
+#include "plugin/panel/Menu.h"
 #include "plugin/panel/Rack.h"
 #include "synth/v3/ChordMemory.h"
 
@@ -45,11 +49,13 @@ namespace coolsynth::panel
 
         constexpr float knobSize = 44.0f, knobY = 27.0f;
         // the Arp card; 0.31.0 (D640): the layer choice A, B, A+B beside the Arp switch, everything after it 36 on
-        constexpr float layersShift = 36.0f;
+        // 0.32.0 (the owner's pick A of 22 December): the layer choice the EG card's Target switch, its words A, B and
+        // A+B, "Plays" on the switches' name line, 10 after the Arp's room and 10 before Hold's: 38 more than 0.31.0's 36
+        constexpr float layersShift = 74.0f, playsPillX = 88.0f;
         constexpr float arpPillX = 27.0f, holdPillX = 75.0f + layersShift, euclidPillX = 543.0f + layersShift;
         // the three stacked, joined as the Voices card's A | B, 34 by 20 each, from 60 (4 past the Arp's Off) and centred in
         // the card's height
-        constexpr float layersX = 52.0f, layersW = 34.0f, layersRowH = 20.0f; // 0.31.0: 7 after Arp's words (45), 7 before Hold's pill (93)
+        constexpr float playsLineHeight = 13.0f; // the Target switch's word lines, 13 high over the pill's 38 // 0.31.0: 7 after Arp's words (45), 7 before Hold's pill (93)
         constexpr std::array<float, ArpBox::arpKnobCount> arpKnobX { 147.0f + layersShift, 201.0f + layersShift, 255.0f + layersShift, 309.0f + layersShift,
                                                                      363.0f + layersShift, 417.0f + layersShift, 471.0f + layersShift, 630.0f + layersShift,
                                                                      684.0f + layersShift, 774.0f + layersShift, 828.0f + layersShift };
@@ -65,8 +71,11 @@ namespace coolsynth::panel
         constexpr float learnX = 77.0f, learnY = 16.0f, learnW = 34.0f, lampSize = 22.0f, lampDotSize = 8.0f, lampDotAt = 7.0f, learnNameGap = 14.0f, learnNameH = 12.0f;
         constexpr float learnLineFrom = 105.0f, learnLineTo = 124.0f;
         // the Voices card (0.31.0: the layer's Arp switch went, the knobs back to the designer's 120)
-        constexpr float pairX = 8.0f, pairW = 62.0f, pairH = 22.0f, voicesLineX = 82.0f;
-        constexpr float voicesKnobX0 = 120.0f, pitch = 54.0f;
+        // 0.32.0: its A | B went (it shows the layer picked in the navigation row): the first knob 34 in, as the Arp's
+        // first pill is 27 and a knob's ring 4 more each side
+        constexpr float voicesKnobX0 = 34.0f, pitch = 54.0f;
+        // 0.32.0: a card's side column, the rack's 21, at the Arp's and the Chord's right; the wide Chord's keys
+        constexpr float sideColumn = 21.0f, keysInset = 8.0f;
         // an upright switch: its room 44 wide (his), the pill 14 by 38, its words 4 right of it; its name 8 under a knob's.
         // 0.31.0 (the designer's point 1): the pill and its words 8 lower than 0.29.0's, its name where it was
         constexpr float pillRoom = 44.0f, pillW = 14.0f, pillH = 38.0f, pillWordsGap = 4.0f, pillNameDrop = 8.0f, pillDrop = 8.0f;
@@ -234,6 +243,428 @@ namespace coolsynth::panel
         bool listening = false, lit = false;
     };
 
+    /** 0.32.0: a side column's spot, its › or ‹ (the arrow in the kept image): a click calls `onClick`. */
+    class SideClick final : public juce::Component, public Clickable
+    {
+    public:
+        SideClick()
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setWantsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        }
+        std::function<void()> onClick;
+        void click() override
+        {
+            if (onClick)
+                onClick();
+        }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()) && onClick)
+                onClick();
+        }
+        /** A button to a screen reader, named by its title ("Arp full view"), pressed as a click. */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+    };
+
+    /** 0.32.0 (D647): the Arp's or the Chord's full view, over both rows of lanes, which dim. Its head line: the light
+        and the name, every switch and stepped choice (the Arp: On, Hold, Euclid, Plays A / B / A+B, Div, Pattern, Oct;
+        the Chord: On, Learn, Chord), × at the right, a hair line under; below, the screen kept since 0.29.0 large at the
+        left (the Arp's pattern, the Chord's keys) and the knobs in their groups. ×, Escape or a click on the dimmed rows
+        closes it. */
+    class ArpBox::FullView final : public juce::Component, public Clickable
+    {
+    public:
+        explicit FullView(ArpBox& b) : box(b), screen(b.skin()), keys(b.skin()), close(b.skin(), b.repaints(), juce::String(juce::CharPointer_UTF8("\xc3\x97")), false)
+        {
+            setWantsKeyboardFocus(false);
+            setMouseClickGrabsKeyboardFocus(false);
+            screen.useRepaints(b.repaints());
+            addChildComponent(screen);
+            addChildComponent(keys);
+            close.small = true;
+            close.speakAs("Close");
+            close.onClick = [this] { box.closeFull(); };
+            addAndMakeVisible(close);
+        }
+
+        ~FullView() override { forget(); }
+
+        void forget()
+        {
+            for (auto& item : head)
+                box.map.remove(*item.button);
+            for (auto& k : knobs)
+                box.map.remove(*k);
+            box.map.remove(close);
+            box.map.remove(screen);
+            box.map.remove(keys);
+            box.map.remove(*this);
+        }
+
+        struct HeadItem
+        {
+            std::unique_ptr<CapButton> button;
+            juce::String id, name;
+            int kind = 0; // 0 a switch, 1 a choice (its list), 2 one of Plays A, B, A+B
+            int choice = 0;
+        };
+
+        void show(Full what)
+        {
+            forget();
+            head.clear();
+            knobs.clear();
+            groups.clear();
+            kind = what;
+            if (what == Full::none)
+            {
+                setVisible(false);
+                return;
+            }
+            setBounds(box.getLocalBounds());
+            const bool arp = what == Full::arp;
+            const auto base = juce::String(arp ? "arp" : "chord") + ".full";
+            const auto addSwitch = [&](const juce::String& id, const juce::String& name)
+            {
+                HeadItem item { std::make_unique<CapButton>(box.skin(), box.repaints(), name, false), id, name, 0, 0 };
+                item.button->switchDot = true;
+                item.button->small = true;
+                item.button->kind = CapButton::Kind::toggle;
+                item.button->lit = [this, id] { return isOn(box.parameter(id)); };
+                item.button->onClick = [this, id] { flip(box.synth, box.parameter(id)); box.poll(); };
+                head.push_back(std::move(item));
+            };
+            const auto addChoice = [&](const juce::String& id, const juce::String& name)
+            {
+                HeadItem item { std::make_unique<CapButton>(box.skin(), box.repaints(), name, false), id, name, 1, 0 };
+                item.button->small = true;
+                head.push_back(std::move(item));
+            };
+            if (arp)
+            {
+                addSwitch(ids::arpEnabled, "On");
+                addSwitch(ids::arpLatch, "Hold");
+                addSwitch(ids::arpRhythm, "Euclid");
+                for (int i = 0; i < 3; ++i)
+                {
+                    const juce::String words = i == 0 ? "A" : i == 1 ? "B" : "A+B";
+                    HeadItem item { std::make_unique<CapButton>(box.skin(), box.repaints(), words, false), ids::arpLayers, "Plays " + words, 2, i };
+                    item.button->small = true;
+                    item.button->fillWhenLit = true;
+                    item.button->kind = CapButton::Kind::radio;
+                    item.button->lit = [this, i] { return box.layersNow() == i; };
+                    item.button->onClick = [this, i] { box.chooseLayers(i); box.poll(); };
+                    head.push_back(std::move(item));
+                }
+                addChoice(ids::arpRateDivision, "Div");
+                addChoice(ids::arpPattern, "Pattern");
+                addChoice(ids::arpOctaveRange, "Oct");
+            }
+            else
+            {
+                addSwitch(pv::soundChordParameterId("on"), "On");
+                addSwitch(pv::soundChordParameterId("learn"), "Learn");
+                addChoice(pv::soundChordParameterId("type"), "Chord");
+            }
+            for (auto& item : head)
+            {
+                if (item.kind == 1)
+                    item.button->onClick = [this, &item] { showChoice(item); };
+                addAndMakeVisible(*item.button);
+            }
+            // the knobs below, in their groups
+            const auto addKnob = [&](const juce::String& id, const juce::String& name, const juce::String& whole)
+            {
+                auto k = std::make_unique<Knob>(box.skin(), box.model, box.repaints(), knobSize, false);
+                k->showsIdle = true;
+                k->name = name;
+                auto* p = box.parameter(id);
+                k->steps = p != nullptr ? stopsOf(*p) : 0;
+                k->bandFrom = p != nullptr ? bandFromOf(*p) : 0.0f;
+                k->band = box.skin().colours.arp;
+                k->bind(p);
+                k->setTitle(whole);
+                k->ground = Knob::Ground::floating;
+                addAndMakeVisible(*k);
+                knobs.push_back(std::move(k));
+            };
+            if (arp)
+            {
+                groups = { { "Pattern", 4 }, { "Trigger loop", 2 }, { "Note loop", 2 } };
+                for (int i = 3; i < arpKnobCount; ++i)
+                    addKnob(arpSettings[static_cast<std::size_t>(i)].id, arpSettings[static_cast<std::size_t>(i)].name, arpSettings[static_cast<std::size_t>(i)].whole);
+            }
+            else
+            {
+                groups = { { "Chord", 1 } };
+                addKnob(pv::soundChordParameterId("strum"), "Strum", "Strum");
+            }
+            screen.setVisible(arp);
+            keys.setVisible(! arp);
+            layOut();
+            // its names: arp.full, arp.full.close, arp.full.screen, arp.full.head.<name>, arp.full.knob.N
+            box.map.add(base, *this, [this, arp]
+            {
+                return juce::String(arp ? "full view, Arp" : "full view, Chord") + ", " + juce::String(juce::roundToInt(card.getWidth())) + " by "
+                       + juce::String(juce::roundToInt(card.getHeight())) + ", its head: " + headWords().joinIntoString(", ") + ", "
+                       + juce::String(static_cast<int>(knobs.size())) + (knobs.size() == 1 ? " knob" : " knobs")
+                       + ", the rows dimmed (x, Escape or a click on the dimmed rows closes it)";
+            });
+            box.map.add(base + ".close", close, [] { return juce::String("button, x: closes the full view"); });
+            if (arp)
+                box.map.add(base + ".screen", screen, [this] { return "screen, " + screen.says(); });
+            else
+                box.map.add(base + ".keys", keys, [this] { return "screen, " + keys.says(); });
+            for (auto& item : head)
+            {
+                auto* b = item.button.get();
+                const auto name = item.name.removeCharacters(" +");
+                box.map.add(base + ".head." + (item.kind == 2 ? "plays" + juce::String(item.choice == 0 ? "A" : item.choice == 1 ? "B" : "AB") : name), *b,
+                            [this, b, kindOf = item.kind, id = item.id, words = item.name]
+                {
+                    auto* p = box.parameter(id);
+                    if (kindOf == 0)
+                        return "switch, " + words + ": " + (isOn(p) ? "on" : "off") + " (a click switches it)";
+                    if (kindOf == 2)
+                        return "button, " + words + (b->isLit() ? ": lit" : ": unlit") + " (a click chooses it)";
+                    return "button, " + words + ": " + (p != nullptr ? p->getCurrentValueAsText() : juce::String()) + " (a click opens its list)";
+                });
+            }
+            for (std::size_t i = 0; i < knobs.size(); ++i)
+            {
+                auto* k = knobs[i].get();
+                box.map.add(base + ".knob." + juce::String(static_cast<int>(i) + 1), *k, [k] { return "knob, " + k->getTitle() + " = " + k->valueText(); });
+            }
+            poll();
+            setVisible(true);
+            toFront(false);
+        }
+
+        void layOut()
+        {
+            const auto all = getLocalBounds().toFloat();
+            const bool arp = kind == Full::arp;
+            const float w = arp ? all.getWidth() - 16.0f : 520.0f;
+            const float x = arp ? all.getX() + 8.0f : juce::jmin(box.chordLane().getX(), all.getRight() - 8.0f - w);
+            card = { x, all.getY() + 6.0f, w, all.getHeight() - 12.0f };
+            screenArea = { card.getX() + 12.0f, card.getY() + headLine + 8.0f, arp ? 380.0f : 240.0f, card.getHeight() - headLine - 20.0f };
+            screen.setBounds(screenArea.getSmallestIntegerContainer());
+            keys.setBounds(screenArea.getSmallestIntegerContainer());
+            close.setBounds(juce::Rectangle<float>(card.getRight() - 30.0f, card.getY() + headLine * 0.5f - 11.0f, 22.0f, 22.0f).getSmallestIntegerContainer());
+            placeHead();
+            // the groups: each its name over its knobs, 64 apart, 24 between groups
+            float gx = screenArea.getRight() + 28.0f;
+            std::size_t k = 0;
+            groupAreas.clear();
+            for (const auto& [name, count] : groups)
+            {
+                const float gw = 64.0f * static_cast<float>(count);
+                groupAreas.push_back({ gx, screenArea.getY(), gw - 10.0f, 14.0f });
+                for (int i = 0; i < count && k < knobs.size(); ++i, ++k)
+                {
+                    const juce::Point<float> centre { gx + 32.0f + 64.0f * static_cast<float>(i) - 5.0f, screenArea.getY() + 56.0f };
+                    knobs[k]->setBounds(Knob::boxOf(centre - juce::Point<float>(knobSize, knobSize) * 0.5f, knobSize).getSmallestIntegerContainer());
+                }
+                gx += gw + 24.0f;
+            }
+        }
+
+        void placeHead()
+        {
+            const float nameRoom = widthOf(kit::cssFont(kit::Face::labelBold, 12.0f, 0.0f), kind == Full::arp ? "Arp" : "Chord");
+            float x = card.getX() + 30.0f + nameRoom + 16.0f;
+            const float right = card.getRight() - 36.0f;
+            for (auto& item : head)
+            {
+                auto* p = box.parameter(item.id);
+                juce::String words = item.kind == 1 && p != nullptr ? item.name + " " + p->getCurrentValueAsText() + juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe")) : item.kind == 2 ? item.button->text() : item.name;
+                if (item.kind == 2 && item.choice == 0)
+                {
+                    playsLabelX = x;
+                    x += widthOf(kit::cssFont(kit::Face::label, 11.0f), "Plays") + 6.0f;
+                }
+                item.button->setText(words);
+                const float bw = item.kind == 0 ? CapButton::switchWidth(words) : item.kind == 2 ? 30.0f + (item.choice == 2 ? 8.0f : 0.0f) : CapButton::plainWidth(words);
+                const bool fits = x + bw <= right;
+                item.button->setVisible(fits);
+                item.button->setBounds(juce::Rectangle<float>(x, card.getY() + headLine * 0.5f - 11.0f, bw, 22.0f).getSmallestIntegerContainer());
+                x += bw + (item.kind == 2 && item.choice < 2 ? 0.0f : 6.0f);
+            }
+        }
+
+        void showChoice(HeadItem& item)
+        {
+            auto* p = box.parameter(item.id);
+            if (p == nullptr)
+                return;
+            juce::StringArray names;
+            int first = 0, ticked = -1;
+            if (auto* c = dynamic_cast<juce::AudioParameterChoice*>(p))
+            {
+                names = c->choices;
+                ticked = c->getIndex();
+            }
+            else if (auto* n = dynamic_cast<juce::AudioParameterInt*>(p))
+            {
+                first = n->getRange().getStart();
+                for (int v = first; v <= n->getRange().getEnd(); ++v)
+                    names.add(juce::String(v));
+                ticked = n->get() - first;
+            }
+            Menu::Spec spec;
+            spec.choice = true;
+            spec.mapName = juce::String(kind == Full::arp ? "arp" : "chord") + ".full.head." + item.name.removeCharacters(" ") + ".menu";
+            Menu::Column column;
+            for (int i = 0; i < names.size(); ++i)
+            {
+                Menu::Item row;
+                row.text = names[i];
+                row.id = i + 1;
+                row.ticked = i == ticked;
+                column.items.push_back(row);
+            }
+            spec.columns.push_back(column);
+            Menu::showFor(*item.button, spec, [this, p, first](int id)
+            {
+                if (id <= 0)
+                    return;
+                const float plain = dynamic_cast<juce::AudioParameterChoice*>(p) != nullptr ? static_cast<float>(id - 1) : static_cast<float>(first + id - 1);
+                box.synth.performUndoableEdit(p->getName(64), [p, value = p->convertTo0to1(plain)]
+                {
+                    p->beginChangeGesture();
+                    p->setValueNotifyingHost(value);
+                    p->endChangeGesture();
+                });
+                poll();
+            });
+        }
+
+        juce::StringArray headWords() const
+        {
+            juce::StringArray out;
+            for (const auto& item : head)
+            {
+                if (! item.button->isVisible())
+                    continue;
+                auto* p = box.parameter(item.id);
+                if (item.kind == 0)
+                    out.add(item.name + ": " + (isOn(p) ? "on" : "off"));
+                else if (item.kind == 2)
+                {
+                    if (item.button->isLit())
+                        out.add("Plays: " + item.button->text());
+                }
+                else
+                    out.add(item.name + ": " + (p != nullptr ? p->getCurrentValueAsText() : juce::String()));
+            }
+            return out;
+        }
+
+        /** The frame: the switches lit, the choices' values, the screen's pattern or the keys' chord, the knobs. */
+        void poll()
+        {
+            if (kind == Full::none)
+                return;
+            bool moved = false;
+            juce::String now;
+            for (auto& item : head)
+            {
+                moved = item.button->refresh() || moved;
+                if (auto* p = box.parameter(item.id))
+                    now << p->getCurrentValueAsText() << "|";
+            }
+            if (now != valuesShown)
+            {
+                valuesShown = now;
+                placeHead();
+                moved = true;
+            }
+            if (kind == Full::arp)
+                screen.showSettings(arppattern::fromParameters(box.synth.getValueTreeState()), arpIsOn(box.synth));
+            else
+                keys.showChord(box.chordTypeNow(), box.learnedNow());
+            for (auto& k : knobs)
+                moved = (k->refresh() && k->takeIdleChange()) || moved;
+            if (moved)
+                repaint();
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto& skin = box.skin();
+            const auto& p = skin.colours;
+            g.setColour(p.panel.withAlpha(0.55f));
+            g.fillRect(getLocalBounds());
+            kit::noteDrawn("dim", getLocalBounds().toFloat(), "full view");
+            kit::drawSoftShadow(g, skin, card, 6.0f);
+            g.setColour(p.floatGround);
+            g.fillRoundedRectangle(card, 6.0f);
+            kit::noteDrawn("plate", card, kind == Full::arp ? "Arp full view" : "Chord full view");
+            // the light and the name
+            const bool on = kind == Full::arp ? arpIsOn(box.synth) : isOn(box.chordSetting("on"));
+            const juce::Point<float> lamp { card.getX() + 15.0f, card.getY() + headLine * 0.5f };
+            kit::drawPowerDot(g, skin, lamp, on, p.arp);
+            const auto nameFont = kit::cssFont(kit::Face::labelBold, 12.0f, 0.0f);
+            letter(g, nameFont, p.ink, kind == Full::arp ? "Arp" : "Chord", card.getX() + 30.0f, card.getY() + headLine * 0.5f);
+            for (const auto& item : head)
+                if (item.button->isVisible())
+                {
+                    item.button->paintStill(g, item.button->getBounds().toFloat());
+                    kit::noteDrawn("button", item.button->getBounds().toFloat(), item.name);
+                }
+            if (kind == Full::arp && playsLabelX > 0.0f)
+                letter(g, kit::cssFont(kit::Face::label, 11.0f), p.dim, "Plays", playsLabelX, card.getY() + headLine * 0.5f);
+            close.paintStill(g, close.getBounds().toFloat());
+            g.setColour(p.hair);
+            g.fillRect(card.getX() + 9.0f, card.getY() + headLine - 1.0f, card.getWidth() - 18.0f, 1.0f);
+            kit::noteDrawn("rule", { card.getX() + 9.0f, card.getY() + headLine - 1.0f, card.getWidth() - 18.0f, 1.0f }, "head line");
+            kit::drawScreen(g, skin, screenArea);
+            std::size_t gi = 0;
+            for (const auto& [name, count] : groups)
+            {
+                if (gi < groupAreas.size())
+                {
+                    const auto a = groupAreas[gi];
+                    letter(g, kit::cssFont(kit::Face::labelBold, 10.0f, 0.0f), p.dim, name, a.getX(), a.getCentreY(), a.getWidth());
+                    kit::noteDrawn("group", a, name);
+                }
+                ++gi;
+            }
+            for (const auto& k : knobs)
+                box.paintKnob(g, *k);
+            kit::drawRaisedEdge(g, skin, card, 6.0f);
+        }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (e.eventComponent == this && ! card.contains(e.position))
+                box.closeFull();
+        }
+
+        /** The MCP's click on arp.full or chord.full: as a click on the dimmed rows, it closes. */
+        void click() override { box.closeFull(); }
+
+        ArpBox& box;
+        Full kind = Full::none;
+        juce::Rectangle<float> card, screenArea;
+        std::vector<HeadItem> head;
+        std::vector<std::unique_ptr<Knob>> knobs;
+        std::vector<std::pair<juce::String, int>> groups;
+        std::vector<juce::Rectangle<float>> groupAreas;
+        ArpScreen screen;
+        ChordKeys keys;
+        CapButton close;
+        juce::String valuesShown;
+        float playsLabelX = -1.0f;
+        static constexpr float headLine = 34.0f;
+    };
+
     ArpBox::ArpBox(Context c, SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m, UiMap& names, Actions a)
         : Section(std::move(c)), synth(s), model(m), map(names), actions(std::move(a)),
           onSwitch(skin(), repaints(), "Arp", false),
@@ -243,9 +674,7 @@ namespace coolsynth::panel
           hold(skin(), repaints(), "Hold", false),
           euclid(skin(), repaints(), "Euclid", false),
           chordOn(skin(), repaints(), "Chord", false),
-          learn(skin(), repaints(), "Learn", false),
-          layerA(skin(), repaints(), "A", false),
-          layerB(skin(), repaints(), "B", false)
+          learn(skin(), repaints(), "Learn", false)
     {
         // it lies over the editor's section's ground; only its lanes are its own
         makeSeeThrough();
@@ -302,28 +731,6 @@ namespace coolsynth::panel
             b->lit = [this, i] { return layersNow() == i; };
             b->onClick = [this, i, clicked] { chooseLayers(i); clicked(); };
             b->speakAs(juce::String("Arp plays ") + (i == 0 ? "layer A" : i == 1 ? "layer B" : "layers A and B"));
-            b->refresh();
-            addAndMakeVisible(*b);
-        }
-        // WP38: the Voices card's A | B, which layer the lane shows; the editor's tab stays as it is
-        for (auto* b : { &layerA, &layerB })
-        {
-            const int layer = b == &layerA ? 0 : 1;
-            b->kind = CapButton::Kind::radio;
-            b->fillWhenLit = true; // the chosen one filled in the tab's ink, as By room and By kind
-            b->small = true;       // 0.13.2: on a card, the designer's small button
-            b->lit = [this, layer] { return voicesShown == layer; };
-            b->onClick = [this, layer, clicked]
-            {
-                if (voicesShown == layer)
-                    return;
-                voicesShown = layer;
-                bindVoices();
-                remake();
-                clicked();
-            };
-            b->setHelpText(juce::String("Voices") + dot + "show Layer " + layerLetter(layer) + "'s settings" + dot + "click");
-            b->speakAs(juce::String("Voices of layer ") + layerLetter(layer));
             b->refresh();
             addAndMakeVisible(*b);
         }
@@ -392,6 +799,33 @@ namespace coolsynth::panel
         }
 
         bindKnobs();
+        // 0.32.0 (D647): the Arp's ›, the Chord's › (normal: wide; wide: the full view) and ‹ (wide: normal), the wide
+        // Chord's keys, the full view over the rows
+        {
+            auto more = std::make_unique<SideClick>();
+            more->onClick = [this] { openFull(Full::arp); };
+            more->setTitle("Arp full view");
+            more->setHelpText(juce::String("Arp") + dot + "click: its full view (the pattern screen and every setting)");
+            arpMore = std::move(more);
+            auto chordWider = std::make_unique<SideClick>();
+            chordWider->onClick = [this] { if (chordWide) openFull(Full::chord); else setChordWide(true); };
+            chordWider->setTitle("Chord wider");
+            chordWider->setHelpText(juce::String("Chord") + dot + "click: wider, with its keys and Learn");
+            chordMore = std::move(chordWider);
+            auto chordNarrower = std::make_unique<SideClick>();
+            chordNarrower->onClick = [this] { setChordWide(false); };
+            chordNarrower->setTitle("Chord smaller");
+            chordNarrower->setHelpText(juce::String("Chord") + dot + "click: smaller (its keys go)");
+            chordLess = std::move(chordNarrower);
+            for (auto* spot : { arpMore.get(), chordMore.get(), chordLess.get() })
+                addAndMakeVisible(*spot);
+            auto keysNow = std::make_unique<ChordKeys>(skin());
+            keysNow->setInterceptsMouseClicks(false, false);
+            addChildComponent(*keysNow);
+            wideKeys = std::move(keysNow);
+            full = std::make_unique<FullView>(*this);
+            addChildComponent(*full);
+        }
         seenTabLayer = juce::jlimit(0, 1, model.loadLayer());
         voicesShown = seenTabLayer;
         bindVoices();
@@ -415,7 +849,7 @@ namespace coolsynth::panel
         map.add("lane.voices", *voicesLaneSpot, [this]
         {
             return "lane, Voices" + dot + "Layer " + layerLetter(voicesShown)
-                   + ": A | B chooses the layer, then Mode, Voices, Glide, Bend, Accent, Threshold and Slide in one row";
+                   + ": the layer picked in the navigation row; Mode, Voices, Glide, Bend, Accent, Threshold and Slide in one row";
         });
         for (std::size_t i = 0; i < voices.size(); ++i)
         {
@@ -427,11 +861,21 @@ namespace coolsynth::panel
                        + (k.idle() ? " (idle: " + k.idleWords() + ")" : juce::String());
             });
         }
-        for (auto* b : { &layerA, &layerB })
-            map.add(b == &layerA ? "closed.voices.layerA" : "closed.voices.layerB", *b, [this, b]
-            {
-                return juce::String("switch, ") + (b == &layerA ? "A" : "B") + (b->isLit() ? ": lit, the lane shows this layer" : ": unlit (a click shows this layer)");
-            });
+        map.add("arp.more", *arpMore, [] { return juce::String("button, the Arp's side column (its arrow): opens its full view"); });
+        map.add("chord.more", *chordMore, [this]
+        {
+            return chordWide ? juce::String("button, the wide Chord's side column, its lower arrow: opens its full view")
+                             : juce::String("button, the Chord's side column (its arrow): wide, its keys beside its settings");
+        });
+        map.add("chord.less", *chordLess, [this]
+        {
+            return chordWide ? juce::String("button, the wide Chord's side column, its upper arrow: smaller, its keys go")
+                             : juce::String("button, hidden (the Chord is normal)");
+        });
+        map.add("chord.keys", *wideKeys, [this]
+        {
+            return chordWide ? "screen, the Chord's keys: " + wideKeysSays() : juce::String("screen, hidden (the Chord is normal; its arrow makes it wide)");
+        });
         for (int i = 0; i < ids::arpLayerChoice::count; ++i)
         {
             auto* b = layerChoice()[static_cast<std::size_t>(i)];
@@ -494,8 +938,11 @@ namespace coolsynth::panel
         map.remove(*arpLaneSpot);
         map.remove(*chordLaneSpot);
         map.remove(*voicesLaneSpot);
-        for (auto* b : { &onSwitch, &arpOnA, &arpOnB, &arpOnBoth, &hold, &euclid, &chordOn, &learn, &layerA, &layerB })
+        for (auto* b : { &onSwitch, &arpOnA, &arpOnB, &arpOnBoth, &hold, &euclid, &chordOn, &learn })
             map.remove(*b);
+        for (auto* spot : { arpMore.get(), chordMore.get(), chordLess.get(), wideKeys.get() })
+            map.remove(*spot);
+        full.reset();
         map.remove(*this);
     }
 
@@ -515,7 +962,7 @@ namespace coolsynth::panel
     juce::Point<float> ArpBox::origin() const { return boundsOnBoard().getPosition().toFloat(); }
     juce::Rectangle<float> ArpBox::arpLane() const { return closedLid::arpLane(lanesTop) - origin(); }
     juce::Rectangle<float> ArpBox::voicesLane() const { return closedLid::voicesLane(lanesTop) - origin(); }
-    juce::Rectangle<float> ArpBox::chordLane() const { return closedLid::chordLane(lanesTop) - origin(); }
+    juce::Rectangle<float> ArpBox::chordLane() const { return closedLid::chordLane(lanesTop, chordWide) - origin(); }
     juce::Rectangle<float> ArpBox::arpCard() const { return closedLid::cardOf(arpLane()); }
     juce::Rectangle<float> ArpBox::voicesCard() const { return closedLid::cardOf(voicesLane()); }
     juce::Rectangle<float> ArpBox::chordCard() const { return closedLid::cardOf(chordLane()); }
@@ -548,8 +995,6 @@ namespace coolsynth::panel
         for (const float x : arpSeparatorX)
             line(arpCard(), x);
         line(chordCard(), chordSeparatorX);
-        // the Voices card's, between A | B and the rest: as the others since 0.31.0 (12 from its top to 12 above its foot before)
-        line(voicesCard(), voicesLineX + 0.5f);
         return lines;
     }
 
@@ -608,12 +1053,20 @@ namespace coolsynth::panel
             k.ground = Knob::Ground::plate;
         }
         onSwitch.setBounds(whole(pillRoomAt(card, arpPillX)));
-        const float layersTop = card.getY() + std::floor((card.getHeight() - 3.0f * layersRowH) * 0.5f);
-        for (int i = 0; i < ids::arpLayerChoice::count; ++i)
-            layerChoice()[static_cast<std::size_t>(i)]->setBounds(whole({ card.getX() + layersX, layersTop + layersRowH * static_cast<float>(i), layersW, layersRowH }));
-        // 0.31.0: Hold's room 36 wide on its middle, its pill and words ("Off") and no more, so it starts 1 after the
-        // Layers' buttons (44 would reach under them)
-        hold.setBounds(whole(pillRoomAt(card, holdPillX).withSizeKeepingCentre(36.0f, 70.0f)));
+        // 0.32.0: the Plays switch; its three stops' clicks each a band across the pill and its word (a click on a
+        // stop's word or beside it on the pill takes that stop)
+        {
+            const auto t = playsTrack();
+            const float step = (t.getHeight() - playsLineHeight) / 2.0f;
+            for (int i = 0; i < ids::arpLayerChoice::count; ++i)
+            {
+                const float top = i == 0 ? t.getY() - 4.0f : t.getY() + step * static_cast<float>(i) + playsLineHeight * 0.5f - step * 0.5f;
+                const float bottom = i == 2 ? t.getBottom() + 4.0f : t.getY() + step * static_cast<float>(i + 1) + playsLineHeight * 0.5f - step * 0.5f;
+                layerChoice()[static_cast<std::size_t>(i)]->setBounds(whole({ t.getX() - 4.0f, top, playsWordsRight() - t.getX() + 8.0f, bottom - top }));
+            }
+        }
+        // 0.32.0: Hold's room its whole 44 again (0.31.0's stacked buttons took 8 of it)
+        hold.setBounds(whole(pillRoomAt(card, holdPillX)));
         euclid.setBounds(whole(pillRoomAt(card, euclidPillX)));
         const auto chord = chordCard();
         for (int i = 0; i < chordKnobCount; ++i)
@@ -627,9 +1080,22 @@ namespace coolsynth::panel
         learn.setBounds(whole({ chord.getX() + learnX, chord.getY() + learnY, learnW, lampSize + learnNameGap + learnNameH }));
         lampDot->setBounds(whole(learnLamp().expanded(6.0f)));
         const auto vc = voicesCard();
-        const float top = vc.getY() + std::floor((vc.getHeight() - pairH) * 0.5f);
-        layerA.setBounds(whole({ vc.getX() + pairX, top, pairW * 0.5f, pairH }));
-        layerB.setBounds(whole({ vc.getX() + pairX + pairW * 0.5f, top, pairW * 0.5f, pairH }));
+        // 0.32.0: the side columns, the wide Chord's keys, the full view over everything
+        const auto arpColumn = arpCard().withTrimmedLeft(arpCard().getWidth() - sideColumn);
+        arpMore->setBounds(whole(arpColumn));
+        const auto chordColumn = chord.withTrimmedLeft(chord.getWidth() - sideColumn);
+        if (chordWide)
+        {
+            chordLess->setBounds(whole(chordColumn.withHeight(chordColumn.getHeight() * 0.5f)));
+            chordMore->setBounds(whole(chordColumn.withTrimmedTop(chordColumn.getHeight() * 0.5f)));
+        }
+        else
+            chordMore->setBounds(whole(chordColumn));
+        chordLess->setVisible(chordWide);
+        wideKeys->setVisible(chordWide);
+        wideKeys->setBounds(whole(wideKeysArea()));
+        if (full != nullptr && fullNow != Full::none)
+            full->show(fullNow);
         for (std::size_t i = 0; i < voices.size(); ++i)
         {
             voices[i]->setBounds(boxAt({ vc.getX() + voicesKnobX0 + pitch * static_cast<float>(i), vc.getY() + knobY }));
@@ -652,9 +1118,7 @@ namespace coolsynth::panel
             k.setTitle("Layer " + layerLetter(voicesShown) + " " + voicesWhole[i]);
             k.setHelpText(k.hint());
         }
-        layerA.refresh();
-        layerB.refresh();
-        voicesSpot->setHelpText(juce::String("Voices") + dot + "Layer " + layerLetter(voicesShown) + dot + "A | B: the layer shown");
+        voicesSpot->setHelpText(juce::String("Voices") + dot + "Layer " + layerLetter(voicesShown) + dot + "the layer picked in the navigation row");
         showSwitchWords();
     }
 
@@ -669,6 +1133,8 @@ namespace coolsynth::panel
     bool ArpBox::hitTest(int x, int y)
     {
         const juce::Point<float> at { static_cast<float>(x), static_cast<float>(y) };
+        if (fullNow != Full::none)
+            return true; // the full view and the dimmed rows round it
         return arpLane().contains(at) || voicesLane().contains(at) || chordLane().contains(at);
     }
 
@@ -788,11 +1254,15 @@ namespace coolsynth::panel
         }
         if (idleMoved)
             remake(); // an idle knob's still part is pale (D404)
+        if (chordWide)
+            showWideKeys();
+        if (full != nullptr)
+            full->poll();
     }
 
     void ArpBox::poll()
     {
-        // WP38: another layer tab in view: the Voices lane shows that layer (A | B chooses one without the tab)
+        // WP38: another layer in view; 0.32.0 (D647): the layer picked in the navigation row, the Voices lane shows it
         bool again = false;
         if (const int tab = juce::jlimit(0, 1, model.loadLayer()); tab != seenTabLayer)
         {
@@ -807,7 +1277,7 @@ namespace coolsynth::panel
         // the arp on or off, Euclid, the Chord switch, Learn (a click, a load, the host, the processor's learned chord):
         // the lanes' tags, the pale parts and the lamp are in the kept image
         again = readStates() || again;
-        for (auto* b : { &onSwitch, &arpOnA, &arpOnB, &arpOnBoth, &hold, &euclid, &chordOn, &learn, &layerA, &layerB })
+        for (auto* b : { &onSwitch, &arpOnA, &arpOnB, &arpOnBoth, &hold, &euclid, &chordOn, &learn })
             again = b->refresh() || again;
         // the lamp blinks while it listens: lit 0.4 s, dark 0.4 s (his steps(1, end) over 0.8 s)
         const bool listening = shownLearn == Learn::listening;
@@ -881,6 +1351,61 @@ namespace coolsynth::panel
         kit::wordInk(g, pale ? Knob::paleInk(p.ink) : p.ink);
         g.setFont(Rack::knobNameFont(name));
         kit::shapedText(g, name, pillNameArea(b), juce::Justification::centred, false);
+    }
+
+    juce::Rectangle<float> ArpBox::playsTrack() const
+    {
+        // the EG card's Target as Knob::makeUpright places it: the pill and its widest word ("A+B") centred on its room's
+        // middle, on the line of the Arp's and Hold's pills
+        const auto card = arpCard();
+        const juce::Rectangle<float> room { card.getX() + playsPillX - pillRoom * 0.5f, card.getY() + knobY - 22.0f, pillRoom, 70.0f };
+        const float words = std::ceil(juce::GlyphArrangement::getStringWidth(Knob::pillFont(), "A+B"));
+        const float across = pillW + pillWordsGap + words;
+        const auto arpPill = pillTrackIn(room);
+        return { room.getCentreX() - across * 0.5f, arpPill.getY(), pillW, pillH };
+    }
+
+    float ArpBox::playsWordsRight() const
+    {
+        const auto t = playsTrack();
+        return t.getRight() + pillWordsGap + std::ceil(juce::GlyphArrangement::getStringWidth(Knob::pillFont(), "A+B"));
+    }
+
+    void ArpBox::paintPlays(juce::Graphics& g) const
+    {
+        // Knob::paintPill's three stops (the EG card's Target): the dot 2 in, (38 - 14) / 2 a stop, in the arp's colour
+        // while the arp is on; the words 13 high over the pill's height, the one in use in the ink, the others the off ink
+        const auto& p = skin().colours;
+        const auto t = playsTrack();
+        const int at = layersNow();
+        kit::noteDrawn("switch", t, juce::String("Plays ") + layerChoiceWords[at]);
+        g.setColour(p.well);
+        g.fillRoundedRectangle(t, t.getWidth() * 0.5f);
+        {
+            juce::Graphics::ScopedSaveState s(g);
+            juce::Path inside;
+            inside.addRoundedRectangle(t, t.getWidth() * 0.5f);
+            g.reduceClipRegion(inside);
+            juce::Path ring;
+            ring.addRoundedRectangle(t.expanded(4.0f), t.getWidth() * 0.5f + 4.0f);
+            ring.addRoundedRectangle(t.translated(0.0f, 1.0f), t.getWidth() * 0.5f);
+            ring.setUsingNonZeroWinding(false);
+            kit::drawPathShadow(g, juce::Colours::black.withAlpha(0.5f), 2, ring);
+        }
+        const float travel = (t.getHeight() - 14.0f) / 2.0f;
+        const auto dot = juce::Rectangle<float>(t.getX() + 2.0f, t.getY() + 2.0f + travel * static_cast<float>(at), 10.0f, 10.0f);
+        kit::noteDrawn("dot", dot, layerChoiceWords[at]);
+        g.setColour(shownOn ? p.arp : p.optionOffInk);
+        g.fillEllipse(dot);
+        g.setFont(Knob::pillFont());
+        const float step = (t.getHeight() - playsLineHeight) / 2.0f;
+        for (int j = 0; j < 3; ++j)
+        {
+            const juce::Rectangle<float> line { t.getRight() + pillWordsGap, t.getY() + step * static_cast<float>(j), playsWordsRight() - t.getRight() - pillWordsGap, playsLineHeight };
+            kit::wordInk(g, j == at ? p.ink : p.optionOffInk);
+            kit::shapedText(g, layerChoiceWords[j], line, juce::Justification::centredLeft, false);
+            kit::noteDrawn("words", line, layerChoiceWords[j]);
+        }
     }
 
     juce::Rectangle<float> ArpBox::pillNameArea(const CapButton& b) const
@@ -962,10 +1487,19 @@ namespace coolsynth::panel
         // the layers it plays (0.31.0): pale with the arp's other settings while it is off
         if (! arpOn)
             g.beginTransparencyLayer(Knob::idleOpacity);
-        for (auto* b : layerButtons())
-            b->paintStill(g, b->getBounds().toFloat());
+        paintPlays(g);
         if (! arpOn)
             g.endTransparencyLayer();
+        {
+            // "Plays" on the switches' name line, as "Arp" and "Hold"
+            const auto line = pillNameArea(onSwitch);
+            const auto t = playsTrack();
+            kit::wordInk(g, arpOn ? p.ink : Knob::paleInk(p.ink));
+            g.setFont(Rack::knobNameFont("Plays"));
+            const float middle = (t.getX() + playsWordsRight()) * 0.5f;
+            kit::shapedText(g, "Plays", line.withX(middle - line.getWidth() * 0.5f), juce::Justification::centred, false);
+            kit::noteDrawn("name", line.withX(middle - line.getWidth() * 0.5f), "Plays");
+        }
         paintPill(g, hold, "Hold", hold.isLit(), hold.isLit() && arpOn, ! arpOn);
         paintPill(g, euclid, "Euclid", euclid.isLit(), euclid.isLit() && arpOn, ! arpOn);
         for (int i = 0; i < arpKnobCount; ++i)
@@ -990,11 +1524,22 @@ namespace coolsynth::panel
         for (int i = 0; i < chordKnobCount; ++i)
             paintKnob(g, *pool[static_cast<std::size_t>(arpKnobCount + i)]);
 
-        // the Voices card: A | B, the line, the seven knobs
-        layerA.paintStill(g, layerA.getBounds().toFloat());
-        layerB.paintStill(g, layerB.getBounds().toFloat());
+        // the Voices card: the seven knobs (0.32.0: its A | B went)
         for (const auto& k : voices)
             paintKnob(g, *k);
+
+        // 0.32.0 (D647): the side columns: the Arp's ›; the Chord's › while normal, ‹ over › while wide, its keys
+        // on a screen beside its settings
+        Rack::paintSideColumnOf(g, skin(), arpMore->getBounds().toFloat(), false);
+        if (chordWide)
+        {
+            Rack::paintSideColumnOf(g, skin(), chordLess->getBounds().toFloat(), true);
+            Rack::paintSideColumnOf(g, skin(), chordMore->getBounds().toFloat(), false);
+            kit::drawScreen(g, skin(), wideKeysArea().expanded(2.0f));
+            kit::noteDrawn("screen", wideKeysArea(), "the Chord's keys");
+        }
+        else
+            Rack::paintSideColumnOf(g, skin(), chordMore->getBounds().toFloat(), false);
     }
 
     juce::String ArpBox::says() const
@@ -1031,7 +1576,77 @@ namespace coolsynth::panel
         juce::StringArray all;
         for (const auto& k : voices)
             all.add(k->name + " " + k->valueText() + (k->idle() ? " (idle: " + k->idleWords() + ")" : juce::String()));
-        return "Layer " + layerLetter(voicesShown) + (voicesShown == seenTabLayer ? " (the layer tab last in view)" : " (chosen with A | B)")
-               + ": " + all.joinIntoString(", ");
+        return "Layer " + layerLetter(voicesShown) + " (picked in the navigation row): " + all.joinIntoString(", ");
+    }
+}
+
+namespace coolsynth::panel
+{
+    std::array<int, 5> ArpBox::learnedNow() const
+    {
+        std::array<int, 5> learned {};
+        const int type = chordTypeNow();
+        if (! sv3::chordType::isCustom(type))
+            return learned;
+        const int custom = type - sv3::chordType::custom1 + 1;
+        for (int i = 0; i < 5; ++i)
+            if (auto* p = parameter(pv::soundChordParameterId(pv::customChordNoteField(custom, i + 1))))
+                learned[static_cast<std::size_t>(i)] = juce::roundToInt(p->convertFrom0to1(p->getValue()));
+        return learned;
+    }
+
+    juce::Rectangle<float> ArpBox::wideKeysArea() const
+    {
+        if (! chordWide)
+            return {};
+        const auto card = chordCard();
+        return { card.getRight() - sideColumn - closedLid::chordKeysRoom + keysInset, card.getY() + 12.0f, closedLid::chordKeysRoom - 2.0f * keysInset, card.getHeight() - 24.0f };
+    }
+
+    juce::String ArpBox::wideKeysSays() const { return static_cast<const ChordKeys&>(*wideKeys).says(); }
+
+    void ArpBox::showWideKeys() { static_cast<ChordKeys&>(*wideKeys).showChord(chordTypeNow(), learnedNow()); }
+
+    void ArpBox::setChordWide(bool wide)
+    {
+        if (chordWide == wide)
+            return;
+        chordWide = wide;
+        if (wide)
+            showWideKeys();
+        if (chordMore != nullptr)
+            chordMore->setTitle(wide ? "Chord full view" : "Chord wider");
+        if (chordMore != nullptr)
+            chordMore->setHelpText(juce::String("Chord") + dot + (wide ? "click: its full view (every setting and its keys)" : "click: wider, with its keys and Learn"));
+        placeAll();
+    }
+
+    void ArpBox::openFull(Full what)
+    {
+        fullNow = what;
+        full->show(what);
+        remake();
+    }
+
+    void ArpBox::closeFull()
+    {
+        if (fullNow == Full::none)
+            return;
+        fullNow = Full::none;
+        full->show(Full::none);
+        remake();
+    }
+
+    juce::Rectangle<float> ArpBox::fullCard() const { return fullNow != Full::none ? full->card : juce::Rectangle<float>(); }
+    juce::Rectangle<float> ArpBox::fullScreenArea() const { return fullNow != Full::none ? full->screenArea : juce::Rectangle<float>(); }
+    juce::StringArray ArpBox::fullHeadWords() const { return fullNow != Full::none ? full->headWords() : juce::StringArray(); }
+
+    std::vector<Knob*> ArpBox::fullKnobs() const
+    {
+        std::vector<Knob*> all;
+        if (fullNow != Full::none)
+            for (const auto& k : full->knobs)
+                all.push_back(k.get());
+        return all;
     }
 }

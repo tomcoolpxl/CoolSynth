@@ -1013,14 +1013,16 @@ private:
         return image;
     }
 
-    /** A panel built afresh as runTest builds it (preset 1, the lid open, Layer A), for the pixels to compare with. */
+    /** A panel built afresh as runTest builds it (preset 1, the lid open, Layer A), for the pixels to compare with.
+        0.32.0 (D647): a click on "+ Layer B" adds an Init layer B, so a panel that clicked tab.layerB on a sound with
+        no layer B has one: `withLayerB` adds it to the fresh panel the same way ("layer.add"), one undo step each. */
     struct Fresh
     {
         std::unique_ptr<SynthAudioProcessor> synth;
         std::unique_ptr<juce::AudioProcessorEditor> editor;
         PanelEditor* panel = nullptr;
     };
-    static std::unique_ptr<Fresh> fresh(const char* tab)
+    static std::unique_ptr<Fresh> fresh(const char* tab, bool withLayerB = false)
     {
         auto f = std::make_unique<Fresh>();
         f->synth = std::make_unique<SynthAudioProcessor>();
@@ -1032,6 +1034,13 @@ private:
             f->panel->board().setShowingForTesting(true);
             if (! f->synth->getViewState().lidOpen)
                 (void) f->panel->clickForMcp("lid");
+            if (withLayerB && f->synth->getInterfaceModel().layerEmpty(1))
+            {
+                (void) f->panel->clickForMcp("layer.add");
+                f->panel->frameNow();
+                (void) f->panel->clickForMcp("tab.layerA"); // the add picks B; the panel compared comes from Layer A
+                f->panel->frameNow();
+            }
             (void) f->panel->clickForMcp(tab);
             f->panel->frameNow();
         }
@@ -1065,14 +1074,15 @@ private:
             lp->frameNow();
             (void) cardPicture(board);
         }
-        const auto compareFresh = [this, &board, lp](const char* tab, const juce::String& what)
+        const auto compareFresh = [this, &board, lp, ls](const char* tab, const juce::String& what)
         {
             // from Layer A, as the fresh panel comes to the tab (the Matrix shows the layer it was opened from)
             (void) lp->clickForMcp("tab.layerA");
             lp->frameNow();
             (void) lp->clickForMcp(tab);
             lp->frameNow();
-            const auto f = fresh(tab);
+            // 0.32.0: the warm-up's tab.layerB added an Init layer B where the sound had none; the fresh panel the same
+            const auto f = fresh(tab, ! ls->getInterfaceModel().layerEmpty(1));
             expect(f->panel != nullptr, "a fresh panel");
             if (f->panel == nullptr)
                 return;

@@ -2,6 +2,7 @@
 
 #include <array>
 #include <memory>
+#include <vector>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -12,22 +13,31 @@
 namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
 
 /*
-    The Editor view's section (D375, WP05; 0.25.0, D604: the designer's page "Consolidate master stuff"). From the strip's
-    foot to the hint line: its top 48 are the bar, whose left plate it draws in every view (the middle and right plates are
-    the Play strip's lidRow(), laid over it): Layer A and Layer B as one joined pair, Matrix, and Copy to B (or A) on a
-    sunken plate. A right click on a layer's tab opens its menu of layer actions (D404); Solo or Muted is a small tag on a
-    layer's tab (D406). Under the bar the pinned row and the Play lanes lie over it when shown, and with the Editor view
-    shown the rack's rows (Rack.h, WP06) or the Matrix section (Matrix.h), laid over it by the board.
-    0.25.0: Balance, Detune and Spread left the row (the top card's sliders), Own arp went to the Play view's Arp lane,
-    the other layer's box went (its two tabs are side by side).
+    The Editor view's section (D375, WP05; 0.25.0, D604). From the strip's foot to the hint line: its top 48 are the bar.
+    0.32.0 (D647, docs/design/panel-direction-2026-12-22.md): the bar is the navigation row. From the left, each group on a
+    sunken plate of its own, 12 apart: Layer A and Layer B joined ("+ Layer B" without a light while the sound has no
+    layer B), Matrix, Play and Editor joined as a pair with exactly one on, then Controls and Keys, two on/off buttons 8
+    apart. Each button carries a small light, the Arp button's lamp, lit while it is on. The sound's name group with Save
+    and Revert stands at the row's right end (the Play strip's lidRow(), laid over it). A right click on a layer's button
+    opens its menu: Copy to the other layer (the whole layer or one card), Delete layer, and the layer actions of D404.
+    Solo or Muted is a small tag on a layer's button (D406). The painted eye and the Copy to B button went (0.32.0).
 */
 namespace coolsynth::panel
 {
     class Editor final : public Section
     {
     public:
+        /** What the view buttons ask of the board. */
+        struct Views
+        {
+            std::function<void(bool editor)> showPair; // Play (false) or Editor (true): the pair, exactly one on
+            std::function<void()> toggleControls, toggleKeys;
+            std::function<void()> addLayerB;           // "+ Layer B": an empty layer B made, Layer B picked
+            std::function<void(int layer)> deleteLayer;
+        };
+
         Editor(Context, coolsynth::ui::ViewState&, coolsynth::ui::InterfaceModel&, juce::AudioProcessorValueTreeState&, UiMap&,
-               std::function<void(int tab)> showTab,
+               std::function<void(int tab)> showTab, Views,
                std::function<void()> changed);
         ~Editor() override;
 
@@ -35,46 +45,55 @@ namespace coolsynth::panel
         void lookAgain() override;
         void poll() override;
 
-        /** The bar (D604, topLayout::barHeight): its 9 of ground (0.25.1; 10 before) and the plates' 38. The first section
-            under it starts 10 lower. */
-        static constexpr int tabRowHeight = topLayout::barHeight;
+        /** The navigation row (0.32.0, topLayout::navHeight): its 10 of ground and the plates' 38, from the top bar's foot. */
+        static constexpr int tabRowHeight = topLayout::navHeight;
+
+        /** 0.32.0: the strip's top card, in its coordinates: the section lies under it there (left out of its paint, as
+            `covered`) and takes no click. */
+        juce::Rectangle<int> stripShows;
+        bool hitTest(int x, int y) override { return ! stripShows.contains(x, y); }
 
         /** "Layer A", "Layer B" or "Matrix", the tab shown. */
         [[nodiscard]] juce::String says() const;
 
-        /** The left plate as drawn now, in the section's coordinates: 308 wide, wider while a tab carries Solo or Muted. */
-        [[nodiscard]] juce::Rectangle<float> plateArea() const noexcept { return plate; }
+        /** The navigation row's buttons, left to right. */
+        enum Button { layerA, layerB, matrix, play, editor, controls, keys, buttonCount };
+        /** A button's place in the section's coordinates. */
+        [[nodiscard]] juce::Rectangle<float> buttonArea(Button) const;
+        /** Its words as drawn: "+ Layer B" while the sound has no layer B. */
+        [[nodiscard]] juce::String wordsOf(Button) const;
+        /** Its light lit: the layer or the Matrix shown, the view on. Layer B while it is "+ Layer B" has none. */
+        [[nodiscard]] bool lampOn(Button) const;
+        [[nodiscard]] bool hasLamp(Button) const;
+        /** The plates as drawn, left to right: the layers, the Matrix, the pair, Controls and Keys. */
+        [[nodiscard]] const std::vector<juce::Rectangle<float>>& plates() const noexcept { return plateList; }
+        /** The row's left plates as one area (from the first plate's left to the last one's right). */
+        [[nodiscard]] juce::Rectangle<float> plateArea() const;
 
-        /** A layer's menu (D404), as a right click on its tab opens it, in the panel's menu look: copy to the other
-            layer, swap, double, the other layer an octave down or up, Solo, Clear; Copy layer, Paste into layer A or B
-            through the clipboard (WP11, D448). */
+        /** A layer's menu (D404), as a right click on its button opens it: Copy to the other layer, Delete layer, then
+            swap, double, the other layer an octave down or up, Solo; Copy layer, Paste into layer A or B through the
+            clipboard (WP11, D448); a second column copies one card of the layer into the other's same place. */
         void showLayerMenu(int layer);
         /** Its items' ids, handed back by the menu. */
-        enum LayerItem { copyToOther = 1, swap, doubleLayer, octaveDown, octaveUp, solo, clear, copyLayer, pasteIntoA, pasteIntoB };
-        /** Copy to B or Copy to A (0.16.0, the designer's tab row, after the tabs): its menu, head "Copy into Layer B": the
-            whole layer, then each card of the layer in view, each into the same place on the other layer ("over VA" or
-            "as a new card"); one undo step each, the notice offering Undo where something was replaced. */
-        void showCopyMenu();
-        enum CopyItem { copyWholeLayer = 1, copyNote = 2, copyFirstCard = 10 };
-        /** "Copy to B" on Layer A (and on the Matrix with Layer A last shown), "Copy to A" on Layer B. */
-        [[nodiscard]] juce::String copyWords() const;
+        enum LayerItem { copyToOther = 1, swap, doubleLayer, octaveDown, octaveUp, solo, deleteIt, copyLayer, pasteIntoA, pasteIntoB,
+                         copyNote = 20, copyFirstCard = 30 };
         /** A notice on the hint line: what Copy layer and Paste did (WP11). */
         std::function<void(const juce::String&)> notice;
 
-        class Tab;
-        /** "Solo", "Muted" or nothing: the small tag a layer's tab carries now (D406). */
+        class NavButton;
+        /** "Solo", "Muted" or nothing: the small tag a layer's button carries now (D406). */
         [[nodiscard]] juce::String tagOf(int layer) const;
-        /** The Solo tag's ground and word: on an unchosen tab the lettering's ink with the panel's colour on it; on the
-            chosen tab dark with a light word (D414). */
-        [[nodiscard]] static juce::Colour soloGround(const kit::Palette& p, bool chosen) noexcept { return chosen ? p.hotInk : p.ink; }
-        [[nodiscard]] static juce::Colour soloWord(const kit::Palette& p, bool chosen) noexcept { return chosen ? p.tabOn : p.panel; } // on the chosen tab: the tab's own fill (WP29)
+        [[nodiscard]] static juce::Colour soloGround(const kit::Palette& p, bool) noexcept { return p.ink; }
+        [[nodiscard]] static juce::Colour soloWord(const kit::Palette& p, bool) noexcept { return p.panel; }
+
+        /** The sound has a layer B (InterfaceModel::layerEmpty(1) is false). */
+        [[nodiscard]] bool hasLayerB() const;
 
     private:
-        /** D577: the still picture shows what this names (the Copy words, the chosen tab, the plate's width); a change of
-            it shows the picture kept for it, made the first time. */
         [[nodiscard]] juce::String stillLook() const;
         void showLook();
-        /** The bar's left plate on whole pixels (D604): the plate 5 in, the pair touching 1 apart, 8 between groups. */
+        /** The row's plates and buttons on whole pixels: each plate 5 round its buttons, a joined pair 1 apart, Controls and
+            Keys 8 apart, the plates 12 apart. */
         void layOutRow();
 
         coolsynth::ui::ViewState& view;
@@ -82,12 +101,12 @@ namespace coolsynth::panel
         juce::AudioProcessorValueTreeState& state;
         UiMap& map;
         std::function<void(int)> showTab;
+        Views views;
         std::function<void()> changed;
-        std::array<std::unique_ptr<Tab>, 3> tabs;
-        std::unique_ptr<CapButton> copy;                       // 0.16.0: Copy to B or A, 8 after the Matrix tab
-        juce::Rectangle<float> copyArea, plate;
-        juce::String shownCopy;
+        std::array<std::unique_ptr<NavButton>, buttonCount> buttons;
+        std::vector<juce::Rectangle<float>> plateList;
+        std::array<bool, buttonCount> litShown {};
         int shownSolo = -2;
-        int shownTab = -1;
+        bool shownB = false;
     };
 }

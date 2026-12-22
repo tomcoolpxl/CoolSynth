@@ -6,6 +6,8 @@
 // screenshot (panel-0250-measures.txt); and the pictures "PanelSnapshot (0.25.0): ..." (panel-0250-*.png beside the
 // test program, Ice first, then -fresh). Processors and editors on the heap, each check in a member function of its
 // own (MSVC Debug frames).
+// 0.32.0 (D647): Play and Editor are one pair, exactly one on, so the view switch's combinations are 8 (Controls, the
+// pair, Keys), not 16; the Voices card's A | B and Copy to B went; an empty layer B is "+ Layer B" in the navigation row.
 
 #include <algorithm>
 #include <array>
@@ -183,15 +185,18 @@ namespace r250
         PanelEditor* panel = nullptr;
     };
 
-    /** The four views as asked, each by its button where it differs (view.controls, view.play, view.editor, view.keys). */
+    /** The views as asked, each by its button where it differs (view.controls, view.play, view.editor, view.keys).
+        0.32.0 (D647): Play and Editor are one pair, exactly one on: `play` picks Play, else the Editor (`editor` is
+        then on; a caller asks for one of the two). */
     void setViews(Opened& o, bool controls, bool play, bool editor, bool keys)
     {
+        juce::ignoreUnused(editor);
         auto& view = o.synth->getViewState();
         if (view.macrosOpen != controls)
             (void) o.panel->clickForMcp("view.controls");
-        if (view.playOpen != play)
+        if (play && ! view.playOpen)
             (void) o.panel->clickForMcp("view.play");
-        if (view.lidOpen != editor)
+        else if (! play && ! view.lidOpen)
             (void) o.panel->clickForMcp("view.editor");
         if (view.keysFolded == keys)
             (void) o.panel->clickForMcp("view.keys");
@@ -227,8 +232,9 @@ namespace r250
         view.touchedCards.clear();
         view.modulatorRowFolded = false;
         view.macrosOpen = controls;
-        view.playOpen = play;
-        view.lidOpen = editor;
+        view.playOpen = play; // 0.32.0 (D647): the pair, exactly one on
+        view.lidOpen = ! play;
+        juce::ignoreUnused(editor);
         view.keysFolded = ! keys;
         view.showTab(0);
         if (main)
@@ -241,7 +247,7 @@ namespace r250
             o->panel->board().setSkin(look, true);
             running(*o->synth);
             setViews(*o, controls, play, editor, keys);
-            if (editor)
+            if (! play) // a layer's button shows the Editor, so only in the Editor view
                 (void) o->panel->clickForMcp("tab.layerA");
             o->panel->board().pointAtForTesting(nullptr);
             o->panel->frameNow();
@@ -349,11 +355,21 @@ namespace r250
     }
 
     // the Play view's parts: everything the closed lid held (D604); 0.29.0: the designer's note of 20 December's Arp,
-    // Chord and Voices (no pattern screen, no chord keys, no Own arp)
+    // Chord and Voices (no pattern screen, no chord keys, no Own arp); 0.32.0 (D647): the Voices card's A | B went (it
+    // shows the layer picked in the navigation row)
     const char* const playParts[] { "lane.arp", "arp.on", "arp.latch", "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "arp.chance",
                                     "lane.chord", "chord.on", "chord.learn", "chord.type", "chord.strum",
                                     "arp.layers.a", "arp.layers.b", "arp.layers.ab", "lane.voices", "closed.voices.mode", "closed.voices.voices", "closed.voices.glide", "closed.voices.bend",
-                                    "closed.voices.accent", "closed.voices.threshold", "closed.voices.slide", "closed.voices.layerA", "closed.voices.layerB" };
+                                    "closed.voices.accent", "closed.voices.threshold", "closed.voices.slide" };
+
+    /** A name's words in the map (its valueText), or empty. */
+    juce::String wordsIn(coolsynth::panel::UiMap& map, const juce::String& name)
+    {
+        for (const auto& e : map.all())
+            if (e.name == name)
+                return e.valueText ? e.valueText() : juce::String();
+        return {};
+    }
     // Euclid, Offset and the two loops: in the map and in view, pale unless Euclid is on
     const char* const playMore[] { "arp.rhythm", "arp.rotation", "arp.steps", "arp.pulses", "arp.noteSteps", "arp.notePulses" };
 } // namespace r250
@@ -419,7 +435,8 @@ private:
             }();
             logMessage(juce::String(name) + ": " + line);
             const bool on = juce::String(name) != "view.play";
-            expect(line.contains(on ? ", on (" : ", off ("), juce::String(name) + (on ? " on" : " off") + ": " + line);
+            // 0.32.0 (D647): each button has its light, said as "its light lit (on)" or "its light dark (off)"
+            expect(line.contains(on ? "its light lit (on)" : "its light dark (off)"), juce::String(name) + (on ? " on" : " off") + ": " + line);
         }
     }
 
@@ -432,7 +449,8 @@ private:
         auto& view = o->synth->getViewState();
         const auto state = [&view] { return std::array<bool, 4> { view.macrosOpen, view.playOpen, view.lidOpen, ! view.keysFolded }; };
         const std::array<const char*, 4> names { "view.controls", "view.play", "view.editor", "view.keys" };
-        for (std::size_t i = 0; i < names.size(); ++i)
+        // Controls and Keys: each an on/off button of its own
+        for (const std::size_t i : { std::size_t { 0 }, std::size_t { 3 } })
         {
             beginTest(juce::String(names[i]) + " toggles its own section only, and back");
             const auto before = state();
@@ -447,6 +465,27 @@ private:
             o->panel->frameNow();
             expect(state() == before, juce::String(names[i]) + " back");
         }
+        // 0.32.0 (D647): Play and Editor are one pair, exactly one on: a click on view.play turns the Editor off, a click
+        // on view.editor turns it back; a click on the lit one keeps it; Controls and Keys untouched
+        beginTest("view.play turns the Editor off, view.editor back; a click on the lit one keeps it");
+        const auto before = state();
+        expect(before[2] && ! before[1], "the Editor view at first");
+        expect(o->panel->clickForMcp("view.editor").startsWith("Clicked"), "view.editor (lit) clicked");
+        o->panel->frameNow();
+        expect(state() == before, "a click on the lit Editor keeps it");
+        expect(o->panel->clickForMcp("view.play").startsWith("Clicked"), "view.play clicked");
+        o->panel->frameNow();
+        const auto play = state();
+        expect(play[1] && ! play[2], "Play on, the Editor off");
+        expect(play[0] == before[0] && play[3] == before[3], "Controls and Keys untouched by the pair");
+        expectEquals(o->panel->board().getHeight(), view.designHeight(), "the board follows the height");
+        expect(o->panel->clickForMcp("view.play").startsWith("Clicked"), "view.play (lit) clicked");
+        o->panel->frameNow();
+        expect(state() == play, "a click on the lit Play keeps it");
+        expect(o->panel->clickForMcp("view.editor").startsWith("Clicked"), "view.editor clicked");
+        o->panel->frameNow();
+        expect(state() == before, "view.editor back: the Editor on, Play off");
+        expectEquals(o->panel->board().getHeight(), view.designHeight(), "the board follows the height");
     }
 
     R250_TEST_APART void everyCombination()
@@ -458,9 +497,10 @@ private:
         auto& board = o->panel->board();
         auto& view = o->synth->getViewState();
         logMessage("the modulation lane's lines: " + juce::String(view.modulatorLines) + (view.modulatorRowFolded ? ", the settings card folded" : ""));
-        for (int mask = 0; mask < 16; ++mask)
+        // 0.32.0 (D647): Play and Editor a pair, exactly one on: the 8 combinations of Controls, the pair and Keys
+        for (int mask = 0; mask < 8; ++mask)
         {
-            const bool c = (mask & 1) != 0, p = (mask & 2) != 0, e = (mask & 4) != 0, k = (mask & 8) != 0;
+            const bool c = (mask & 1) != 0, p = (mask & 2) != 0, e = ! p, k = (mask & 4) != 0;
             const auto words = juce::String("Controls ") + (c ? "on" : "off") + ", Play " + (p ? "on" : "off") + ", Editor " + (e ? "on" : "off") + ", Keys " + (k ? "on" : "off");
             beginTest(words + ": the height the stack's sum, the sections shown as asked");
             r250::setViews(*o, c, p, e, k);
@@ -492,20 +532,25 @@ private:
                 lastBottom = r.getBottom();
             }
         }
-        beginTest("The heights named in ViewState: all 1208, the start 994, Controls and Keys 471, Play alone 537, none 323 (0.29.0: Play 12 higher)");
-        expectEquals(r250::stackHeight(true, true, true, true, view), 1208 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 102 : 0)); // 0.29.0: the eye hides 102
-        expectEquals(r250::stackHeight(true, false, true, true, view), 994 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 102 : 0));
-        expectEquals(r250::stackHeight(true, false, false, true, view), 471);
+        // 0.32.0 (D647): with Play and Editor a pair, 1208 (all four) and the heights with neither (471, 385, 409, 323) went
+        beginTest("The heights: the Editor view with Controls and Keys 994, the Play view with them 685, Play alone 537; Controls 86, Keys 62");
+        const int editorMore = (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 102 : 0); // 0.29.0: the eye hides 102
+        expectEquals(r250::stackHeight(true, false, true, true, view), 994 + editorMore);
+        expectEquals(r250::stackHeight(true, true, false, true, view), 685);
         expectEquals(r250::stackHeight(false, true, false, false, view), 537);
-        expectEquals(r250::stackHeight(false, false, false, false, view), 323);
+        expectEquals(r250::stackHeight(false, false, true, false, view), 846 + editorMore);
+        expectEquals(r250::stackHeight(true, true, false, true, view) - r250::stackHeight(false, true, false, true, view), 86, "Controls off: 86 less");
+        expectEquals(r250::stackHeight(true, true, false, true, view) - r250::stackHeight(true, true, false, false, view), 62, "Keys off: 62 less");
     }
 
     R250_TEST_APART void keptPerComputer()
     {
         const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-0250-views.settings");
-        for (int mask = 0; mask < 16; ++mask)
+        // 0.32.0 (D647): Play and Editor a pair, exactly one on: the 8 states there are; a state with both or neither
+        // reads back as the Editor (below)
+        for (int mask = 0; mask < 8; ++mask)
         {
-            const bool c = (mask & 1) != 0, p = (mask & 2) != 0, e = (mask & 4) != 0, k = (mask & 8) != 0;
+            const bool c = (mask & 1) != 0, p = (mask & 2) != 0, e = ! p, k = (mask & 4) != 0;
             beginTest("Kept per computer and read back: Controls " + juce::String(c ? "on" : "off") + ", Play " + (p ? "on" : "off") + ", Editor "
                       + (e ? "on" : "off") + ", Keys " + (k ? "on" : "off"));
             file.deleteFile();
@@ -530,6 +575,22 @@ private:
                 back.keysFolded = k;
                 coolsynth::ui::restoreViewState(back, options);
                 expect(back.macrosOpen == c && back.playOpen == p && back.lidOpen == e && back.keysFolded == ! k, "read back as kept");
+            }
+            file.deleteFile();
+        }
+        beginTest("Kept with Play and Editor both on or both off (before 0.32.0): read back as the Editor");
+        for (const bool both : { true, false })
+        {
+            file.deleteFile();
+            {
+                juce::PropertiesFile options(file, juce::PropertiesFile::Options());
+                options.setValue("view.playShown", both);
+                options.setValue("view.editorShown", both);
+                coolsynth::ui::ViewState back;
+                back.playOpen = true;
+                back.lidOpen = false;
+                coolsynth::ui::restoreViewState(back, options);
+                expect(back.lidOpen && ! back.playOpen, juce::String(both ? "both" : "neither") + " kept: the Editor");
             }
             file.deleteFile();
         }
@@ -600,8 +661,9 @@ private:
             logMessage(juce::String(name) + (r250::shownOn(c, &board) ? ": shown" : ": hidden"));
         }
         beginTest("Play hidden: its parts hidden with it, still in the map");
-        (void) o->panel->clickForMcp("view.play");
+        (void) o->panel->clickForMcp("view.editor"); // 0.32.0 (D647): the pair's other one hides Play
         o->panel->frameNow();
+        expect(! o->synth->getViewState().playOpen, "Play hidden by view.editor");
         for (const auto* name : r250::playParts)
         {
             auto* c = map.find(name);
@@ -609,7 +671,8 @@ private:
         }
         beginTest("The parts that went with the lid and the old bar are not in the map");
         for (const auto* name : { "keys.fold", "tab.other", "chain.out", "lane.sounds", "closed.arp.grow", "closed.arp.more", "closed.arp.shrink", "sound.room",
-                                  "tab.ownArp" }) // Own arp: 0.29.0
+                                  "tab.ownArp", // Own arp: 0.29.0
+                                  "closed.voices.layerA", "closed.voices.layerB", "tab.copy" }) // 0.32.0 (D647)
         {
             expect(map.find(name) == nullptr, juce::String(name) + " gone");
             expect(o->panel->clickForMcp(name).startsWith("Nothing called"), juce::String(name) + ": nothing to click");
@@ -851,7 +914,9 @@ public:
     {
         beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
-        auto o = r250::open(1, true, true, true, true, false); // the sound as it loads: nothing edited
+        // the sound as it loads: nothing edited; the Play view (0.32.0, D647: Play and Editor a pair), so the Play lanes'
+        // parts show
+        auto o = r250::open(1, true, true, false, true, false);
         expect(o->panel != nullptr);
         if (o->panel == nullptr)
             return;
@@ -962,14 +1027,26 @@ private:
             panel.frameNow();
             return said;
         };
-        // the views: each twice, back as it was
-        for (const auto* name : { "view.controls", "view.play", "view.editor", "view.keys" })
+        // the views: Controls and Keys each twice, back as it was
+        for (const auto* name : { "view.controls", "view.keys" })
         {
             const int before = board.getHeight();
             expect(reach(name).startsWith("Clicked"), name);
             expect(board.getHeight() != before, juce::String(name) + ": the height moved");
             (void) reach(name);
             expectEquals(board.getHeight(), before, juce::String(name) + ": back");
+        }
+        // 0.32.0 (D647): Play and Editor a pair: the lit one keeps it, the other swaps them, the lit one back
+        {
+            const bool playLit = o.synth->getViewState().playOpen;
+            const juce::String lit = playLit ? "view.play" : "view.editor", other = playLit ? "view.editor" : "view.play";
+            const int before = board.getHeight();
+            expect(reach(lit).startsWith("Clicked"), lit);
+            expectEquals(board.getHeight(), before, lit + ": lit, kept");
+            expect(reach(other).startsWith("Clicked"), other);
+            expect(board.getHeight() != before, other + ": the height moved");
+            (void) reach(lit);
+            expectEquals(board.getHeight(), before, lit + ": back");
         }
         // Save and Revert, grey and idle while nothing is edited (before anything below edits the sound)
         (void) reach("sound.save");
@@ -1019,10 +1096,10 @@ private:
 
     R250_TEST_APART void gone(r250::Opened& o)
     {
-        beginTest("The parts that went are absent: keys.fold, tab.other, chain.out, lane.sounds, closed.arp.grow");
+        beginTest("The parts that went are absent: keys.fold, tab.other, chain.out, lane.sounds, closed.arp.grow; 0.32.0: the Voices' A | B, Copy to B");
         auto& map = o.panel->board().map();
         const auto screen = o.panel->describeForMcp();
-        for (const auto* name : { "keys.fold", "tab.other", "chain.out", "lane.sounds", "closed.arp.grow" })
+        for (const auto* name : { "keys.fold", "tab.other", "chain.out", "lane.sounds", "closed.arp.grow", "closed.voices.layerA", "closed.voices.layerB", "tab.copy" })
         {
             expect(map.find(name) == nullptr, juce::String(name) + " not in the map");
             expect(! screen.contains("  " + juce::String(name) + ": "), juce::String(name) + " not in read_screen");
@@ -1114,16 +1191,13 @@ public:
         }
 
         // the bar's three plates and their buttons
-        lines.add("bar.leftPlate " + r250::box(top::leftPlate()));
         lines.add("bar.middlePlate " + r250::box(top::middlePlate()));
-        lines.add("bar.rightPlate " + r250::box(top::rightPlate()));
         for (int i = 0; i < 3; ++i)
             drawn("bar.plate.drawn." + juce::String(i + 1), "plate", "sunken", i);
-        for (const auto* b : { "tab.layerA", "tab.layerB", "tab.matrix", "tab.copy" })
+        for (const auto* b : { "tab.layerA", "tab.layerB", "tab.matrix" })
             named(juce::String("bar.") + b, b);
         for (const auto* b : { "sound.previous", "sound.name", "sound.next", "play.save", "play.revert" })
             named(juce::String("bar.") + b, b);
-        drawn("bar.eye", "mark", "eye");
         for (const auto* b : { "view.controls", "view.play", "view.editor", "view.keys" })
             named(juce::String("bar.") + b, b);
 
@@ -1145,7 +1219,7 @@ public:
         logMessage(juce::String(lines.size() - 1) + " boxes written to " + file.getFullPathName());
 
         beginTest("The bar's buttons inside their plates; the plates apart");
-        expect(! top::leftPlate().intersects(top::middlePlate()) && ! top::middlePlate().intersects(top::rightPlate()), "the three plates apart");
+        // 0.32.0 (D647): the navigation row's plates left of the sound's plate
         const auto inside = [&](const juce::String& name, juce::Rectangle<float> plate)
         {
             if (auto area = r250::areaOf(board, name))
@@ -1153,12 +1227,11 @@ public:
             else
                 expect(false, name + " shown");
         };
-        for (const auto* b : { "tab.layerA", "tab.layerB", "tab.matrix", "tab.copy" })
-            inside(b, top::leftPlate());
+        const juce::Rectangle<float> navigation { top::left, top::barTop, top::middlePlate().getX() - top::left, top::barPlateHeight };
+        for (const auto* b : { "tab.layerA", "tab.layerB", "tab.matrix", "view.controls", "view.play", "view.editor", "view.keys" })
+            inside(b, navigation);
         for (const auto* b : { "sound.previous", "sound.name", "sound.next", "play.save", "play.revert" })
             inside(b, top::middlePlate());
-        for (const auto* b : { "view.controls", "view.play", "view.editor", "view.keys" })
-            inside(b, top::rightPlate());
     }
 };
 
@@ -1202,11 +1275,13 @@ private:
 
     void views(int look)
     {
-        beginTest("panel-0250-main, -play-on, -editor-off, -all-off" + lookWords(look));
+        // 0.32.0 (D647): Play and Editor a pair, exactly one on: -play-on is the Play view; -editor-off and -all-off (the
+        // Editor and Play both hidden) went, the least of each view shot instead
+        beginTest("panel-0250-main, -play-on, -editor-alone, -play-alone" + lookWords(look));
         shootViews(look, "main", true, false, true, true);
-        shootViews(look, "play-on", true, true, true, true);
-        shootViews(look, "editor-off", true, false, false, true);
-        shootViews(look, "all-off", false, false, false, false);
+        shootViews(look, "play-on", true, true, false, true);
+        shootViews(look, "editor-alone", false, false, true, false);
+        shootViews(look, "play-alone", false, true, false, false);
     }
 
     R250_TEST_APART void tabs(int look)
@@ -1227,11 +1302,15 @@ private:
             o->panel->frameNow();
             auto& board = o->panel->board();
             expect(board.playStrip().chainShown().empty[1], "layer B empty on the chain");
+            // 0.32.0 (D647): Layer B on demand: the strip draws no row and no offer for an empty B; the navigation row's
+            // second button reads "+ Layer B", no light
             bool offered = false;
             for (const auto& part : r250::drawnOnBoard(board))
                 offered = offered || part.text == "+ Add a source to start Layer B";
-            // 0.25.0: check on the first run (the chain's words as the kit lists them)
-            expect(offered, "row B offers \"+ Add a source to start Layer B\"");
+            expect(! offered, "no \"+ Add a source to start Layer B\" on the strip");
+            expect(! r250::areaOf(board, "picture.B").has_value(), "no row B on the strip");
+            const auto words = r250::wordsIn(board.map(), "tab.layerB");
+            expect(words.contains("+ Layer B"), "tab.layerB: " + words);
             r250::savePicture(*this, r250::whole(*o->panel), "empty-b", look);
         }
         {
@@ -1251,14 +1330,16 @@ private:
         // Browse… lie inside the board; their long lists (the popup's rows, the browser's rooms, kinds and rows) scroll
         // inside them, and the window never grows for them. Each row in view pictured by its name, a row scrolled out
         // brought into view by its click
-        beginTest("panel-0250-sound-list-small: the popup and the browser inside the 471 high board" + lookWords(look));
+        // 0.32.0 (D647): the 471 high board (Play and Editor both hidden) went with the pair; the least board now is the
+        // Play view alone, 537 high, and the sound's name is in the navigation row (58 to 96)
+        beginTest("panel-0250-sound-list-small: the popup and the browser inside the 537 high board" + lookWords(look));
         using coolsynth::panel::SoundList;
-        auto o = r250::open(look, true, false, false, true);
+        auto o = r250::open(look, false, true, false, false);
         if (o->panel == nullptr)
             return expect(false, "the panel");
         auto& board = o->panel->board();
         const int boardHeight = board.getHeight();
-        expectEquals(boardHeight, 471, "Controls and Keys: 471 high (the pinned row 76; 0.25.1)");
+        expectEquals(boardHeight, 537, "the Play view alone: 537 high");
         expectEquals(boardHeight, o->synth->getViewState().designHeight(), "the board as high as its views");
         expect(o->panel->clickForMcp("sound.name").startsWith("Clicked"), "sound.name");
         o->panel->frameNow();
@@ -1276,10 +1357,9 @@ private:
         expect(plate.getY() >= top::middlePlate().getBottom(), "its plate under the bar's middle plate: the sound's name not covered, " + r250::box(plate));
         expect(well.getBottom() <= plate.getBottom() - SoundList::footHeight, "the rows' well over the foot, " + r250::box(well));
         expectEquals(shown, SoundList::rowsOn(boardHeight), "the rows the board has room for");
-        // 471 (474 before 0.25.1, the same rows): 186 under the name (470 less 284), three rows take 196 (112 + 28 x 3): two under the name, once
-        // SoundList::fewestRowsUnder is 2 (with 3 the popup goes over the bar and covers the name)
-        expectEquals(shown, 2, "two rows under the name in the 471 high board");
-        expect(shown >= 1 && shown <= SoundList::visibleRows, "one to five rows");
+        // 0.32.0: the name at the top, so the popup has the board's height under it (two rows on 0.25.1's 471 high board,
+        // the name then under the card)
+        expect(shown >= SoundList::fewestRowsUnder && shown <= SoundList::visibleRows, "two to five rows under the name: " + juce::String(shown));
         // every row in view pictured by its name and inside the board; the rest read as scrolled
         int pictured = 0;
         for (const auto& e : board.map().all())
@@ -1327,13 +1407,14 @@ private:
                 }
             }
         expect(outside.isEmpty(), "browser parts past the board's foot: " + outside.joinIntoString(", "));
-        expect(roomsShown > 0 && roomsShown < rooms.size(), "the Room column scrolls: " + juce::String(roomsShown) + " of " + juce::String(rooms.size()) + " rows in view");
+        // 0.32.0: on the 537 high board the Room column may hold every room; where it does not, it scrolls (below)
+        expect(roomsShown > 0 && roomsShown <= rooms.size(), "the Room column: " + juce::String(roomsShown) + " of " + juce::String(rooms.size()) + " rows in view");
         logMessage("the browser" + lookWords(look) + ": plate " + r250::box(browserPlate) + " in the board " + juce::String(boardHeight) + " high; Room "
                    + juce::String(roomsShown) + " of " + juce::String(rooms.size()) + " rows in view, from " + juce::String(roomTop, 0) + " to "
                    + juce::String(roomBottom, 0) + " of its full " + juce::String(28 * rooms.size()) + "; " + juce::String(browser.rowsInView())
                    + " table rows in view of " + juce::String(browser.listSize()));
         // the last room, scrolled out, clicked by its name: chosen, brought into its column's view, pictured
-        if (! rooms.isEmpty())
+        if (! rooms.isEmpty() && roomsShown < rooms.size())
         {
             const auto last = rooms[rooms.size() - 1];
             expect(! r250::areaOf(board, last).has_value(), last + " scrolled out of view at the opening");

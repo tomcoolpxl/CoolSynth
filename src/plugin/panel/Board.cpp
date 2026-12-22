@@ -562,6 +562,25 @@ namespace coolsynth::panel
         stripActions.toggleMacros = [this] { toggleMacros(); };
         stripActions.togglePlay = [this] { togglePlay(); };
         stripActions.toggleKeys = [this] { toggleKeys(); };
+        stripActions.pickLayer = [this](int layer)
+        {
+            // 0.32.0 (D647): a click on a strip row picks its layer; the view stays (the Matrix too, its layer follows)
+            auto& view = synth.getViewState();
+            if (model.layerEmpty(layer))
+                return;
+            if (view.lidOpen && view.tab != 2)
+            {
+                showTab(layer);
+                return;
+            }
+            view.lastLayerTab = layer;
+            if (view.tab != 2)
+                view.tab = layer;
+            model.followTab(layer);
+            lidFace->poll();
+            layOut();
+            catchUp();
+        };
         stripActions.learnSettingMenu = [this](const juce::String&, const juce::String& head, juce::Component& near)
         {
             if (host.knobMenu)
@@ -614,13 +633,27 @@ namespace coolsynth::panel
         // D604: the popup's head line, its Browse… and its Escape
         list->roomLine = [this] { return roomLine(); };
         list->onBrowse = [this] { openFullBrowser(); };
+        list->onInit = [this]
+        {
+            synth.loadInit(); // 0.32.0 (D647): the Init sound, one undo step; the list stays open as a row's load leaves it
+            setNotice("Init loaded", 4000);
+            catchUp();
+        };
         list->onClose = [this] { (void) closeSoundList(); };
         names.add("sound.list", *list, [this]
         {
             return juce::String("popup, the sound list, ") + (soundListOpen() ? "open under the sound's name (Escape, a click outside or the name's click closes it)"
                                                                                : "closed (a click on sound.name opens it)");
         });
-        lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, synth.getValueTreeState(), names, [this](int tab) { showTab(tab); }, changed);
+        // 0.32.0 (D647): the navigation row's view and layer buttons
+        Editor::Views navigation;
+        navigation.showPair = [this](bool editor) { showPair(editor); };
+        navigation.toggleControls = [this] { toggleMacros(); };
+        navigation.toggleKeys = [this] { toggleKeys(); };
+        navigation.addLayerB = [this] { addLayerB(); };
+        navigation.deleteLayer = [this](int layer) { deleteLayer(layer); };
+        lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, synth.getValueTreeState(), names, [this](int tab) { showTab(tab); },
+                                           std::move(navigation), changed);
         lidFace->notice = [this](const juce::String& text) { setNotice(text, 5000); };
         routings = std::make_unique<Matrix>(context, synth, names, changed);
         routings->onNotice = [this](const juce::String& text) { setNotice(text, 5000); };
@@ -885,7 +918,9 @@ namespace coolsynth::panel
         int y = 0;
         play->setBounds(0, y, designWidth, topLayout::stripHeight);
         y += topLayout::stripHeight;
-        const int groundTop = y; // the editor's section from here to the hint line
+        // 0.32.0 (D647): the editor's section from the top bar's foot to the hint line, the navigation row its top 48; the
+        // strip's top card shows through it (Editor::stripShows)
+        const int groundTop = topLayout::navTop;
         auto& lidRow = play->lidRow();
         auto& macroStrip = play->macroStrip();
         const bool macrosShown = view.macrosShown();
@@ -916,6 +951,8 @@ namespace coolsynth::panel
         routings->setBounds(0, editorTop, designWidth, std::max(0, matrixBottom - editorTop));
         routings->setFootRule(! (open && view.tab == 2)); // the lanes apart by their gap alone, no rule between them
         lidFace->covered.clear();
+        lidFace->stripShows = { 0, topLayout::navHeight, designWidth, topLayout::stripHeight - groundTop - topLayout::navHeight };
+        lidFace->covered.add(lidFace->stripShows);
         lidFace->covered.add(lidRow.getBounds().translated(0, -groundTop));
         if (macrosShown)
             lidFace->covered.add(macroStrip.getBounds().translated(0, -groundTop));
@@ -1043,6 +1080,19 @@ namespace coolsynth::panel
             seenStructure = e;
             seenControllerSetup = setupRevision;
             seenPins = synth.pinChanges();
+            // 0.32.0 (D647): no layer B, no B cards: layer B's tab goes back to A (the Matrix keeps its tab)
+            if (auto& view = synth.getViewState(); model.layerEmpty(1) && (view.tab == 1 || view.lastLayerTab == 1))
+            {
+                if (view.tab == 1)
+                {
+                    view.tab = 0;
+                    model.followTab(0);
+                }
+                view.lastLayerTab = 0;
+                if (lidFace != nullptr)
+                    lidFace->poll();
+                layOut();
+            }
             // the slots each layer has filled: a compact row's height can follow (WP06)
             cards->noteFilled();
             if (designHeight() != getHeight())
@@ -1901,11 +1951,28 @@ namespace coolsynth::panel
         synth.rememberViewState();
         trace(said + ", design height " + juce::String(designHeight()));
         saying->say(said);
+        // 0.32.0 (D647): the window takes its new size in one step (the host's heightChanged, one setSize) and what
+        // stays in view slides inside it from where it stood to its new place, 140 ms; only on the screen (a test's
+        // board, never on the desktop, is laid out at once)
+        std::vector<std::pair<juce::Component::SafePointer<juce::Component>, juce::Rectangle<int>>> before;
+        const bool onScreen = getTopLevelComponent() != nullptr && getTopLevelComponent()->isOnDesktop();
+        if (onScreen)
+            for (auto* child : getChildren())
+                if (child->isVisible())
+                    before.emplace_back(child, child->getBounds());
         layOut();
         catchUp();
         lidClickedAt = juce::Time::getMillisecondCounterHiRes();
         if (host.heightChanged)
             host.heightChanged();
+        auto& animator = juce::Desktop::getInstance().getAnimator();
+        for (auto& [child, was] : before)
+            if (child != nullptr && child->isVisible())
+                if (const auto now = child->getBounds(); now != was && now.getWidth() == was.getWidth() && now.getHeight() == was.getHeight())
+                {
+                    child->setBounds(was);
+                    animator.animateComponent(child.getComponent(), now, 1.0f, 140, false, 0.4, 0.4);
+                }
     }
 
     void Board::toggleKeys()
@@ -1918,10 +1985,45 @@ namespace coolsynth::panel
 
     void Board::togglePlay()
     {
-        cards->closeAll();
+        // 0.32.0 (D647): Play and Editor are a pair, exactly one on
         auto& view = synth.getViewState();
-        view.playOpen = ! view.playOpen;
-        viewsMoved(view.playOpen ? "Play shown" : "Play hidden");
+        showPair(view.playOpen); // Play on: the Editor; Play off: Play
+    }
+
+    void Board::showPair(bool editor)
+    {
+        auto& view = synth.getViewState();
+        if (view.lidOpen == editor && view.playOpen == ! editor)
+            return;
+        cards->closeAll();
+        view.lidOpen = editor;
+        view.playOpen = ! editor;
+        lidFace->poll();
+        viewsMoved(editor ? "Editor shown" : "Play shown");
+    }
+
+    void Board::addLayerB()
+    {
+        // "+ Layer B" (0.32.0, D647): the Init layer into layer B, one undo step, and Layer B picked
+        synth.addLayer(1);
+        setNotice("Layer B added: Init", 5000);
+        catchUp();
+        showTab(1);
+    }
+
+    void Board::deleteLayer(int layer)
+    {
+        auto& view = synth.getViewState();
+        synth.deleteLayer(layer);
+        setNotice(undoNotice::of(juce::String("Layer ") + (layer == 1 ? "B" : "A") + " deleted"), 5000);
+        // the picked layer follows: layer A after either; the Matrix stays shown
+        if (view.tab == 1)
+            view.showTab(0);
+        view.lastLayerTab = 0;
+        model.followTab(0);
+        lidFace->poll();
+        layOut();
+        catchUp();
     }
 
     void Board::viewChanged()
@@ -1933,10 +2035,8 @@ namespace coolsynth::panel
 
     void Board::toggleLid()
     {
-        cards->closeAll();
-        auto& view = synth.getViewState();
-        view.lidOpen = ! view.lidOpen; // it opens on the tab it had last; the first time layer A
-        viewsMoved(view.lidOpen ? "Editor shown" : "Editor hidden");
+        // 0.32.0 (D647): the pair's other one; the Editor opens on the tab it had last, the first time layer A
+        showPair(! synth.getViewState().lidOpen);
     }
 
     void Board::toggleMacros()
@@ -1959,6 +2059,7 @@ namespace coolsynth::panel
         if (! view.lidOpen)
         {
             view.lidOpen = true;
+            view.playOpen = false; // 0.32.0 (D647): the pair
             lidFace->poll();
             viewsMoved("Editor shown");
             return;

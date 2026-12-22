@@ -408,7 +408,11 @@ private:
         expect(panel.clickForMcp("card.A.G2.open").startsWith("Clicked"));
         panel.frameNow();
         const auto opened = r290::areaOf(board, "card.A.G2");
-        expectEquals(opened.getWidth(), before.getWidth(), "back to its normal width");
+        // 0.32.0 (D647): Open gives the card at four knobs (the load may have given it more: then it is narrower)
+        const auto& sizes = o->synth->getViewState().cardSizes;
+        expect(sizes.count("A.G2") > 0 && sizes.at("A.G2") == 104, "open at four knobs");
+        expect(opened.getWidth() > folded.getWidth() && opened.getWidth() <= before.getWidth(),
+               "wider than folded, no wider than as loaded: " + r290::said(opened) + ", as loaded " + r290::said(before));
         expect(r290::readOf(panel, "card.A.G2").contains("VA 2 (normal"), r290::readOf(panel, "card.A.G2"));
     }
 

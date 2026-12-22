@@ -836,7 +836,7 @@ namespace prototypingFacts
     X(laneEnvelopeHue) X(laneIdle) X(laneIdleInk) X(lfoOnPlate) X(envelopeOnPlate) X(labelFill) X(levelFill) X(shadowInk)  \
     X(dotRing) X(optionOffInk) X(fadersLine) X(smallFill) X(combineFill) X(combineOffFill) X(offArc) X(envelopeArc)     \
     X(plateLine) X(page) X(plusFill) X(plusDash) X(plusInk) X(pinnedPlace) X(pinnedEmptyFill) X(pinnedEmptyDots)          \
-    X(badgeInk) X(seqHue) X(volumeFill) X(nameWell) X(scopeTrace) X(arp) X(seqOnPlate) X(ringSeq)
+    X(badgeInk) X(seqHue) X(volumeFill) X(nameWell) X(scopeTrace) X(arp) X(seqOnPlate) X(ringSeq) X(picked)
 
 #define COOLSYNTH_FACT_FLOATS(X) X(brush) X(plateLit) X(plateNear) X(plateFar) X(floatNear) X(floatFar) X(glassLine) X(chosenFill) \
     X(buttonNear) X(tagShadow) X(patternOpacity)
@@ -1005,9 +1005,8 @@ namespace prototypingFacts
         put("topLayout::barPlateHeight", top::barPlateHeight);
         put("topLayout::barPad", top::barPad);
         put("topLayout::buttonHeight", top::buttonHeight);
-        put("topLayout::leftPlateWidth", top::leftPlateWidth);
         put("topLayout::middlePlateWidth", top::middlePlateWidth);
-        put("topLayout::rightPlateWidth", top::rightPlateWidth);
+        put("topLayout::navGroupGap", top::navGroupGap);
         put("topLayout::pinnedLaneHeight", top::pinnedLaneHeight);
         put("topLayout::playLanesHeight", top::playLanesHeight);
         // the sound list's popup (D604)

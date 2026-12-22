@@ -285,12 +285,9 @@ public:
                 same(p.area.getWidth(), top::middlePlateWidth, "the bar's middle plate's width");
             }
             if (std::abs(p.area.getRight() - top::right) < 1.0f)
-            {
-                rightSeen = true;
-                same(p.area.getWidth(), top::rightPlateWidth, "the bar's right plate's width");
-            }
+                rightSeen = true; // 0.32.0 (D647): the sound's plate at the row's right end
         }
-        expect(middleSeen && rightSeen, "the bar's middle and right plates");
+        expect(middleSeen && rightSeen, "the sound's plate at the row's right end");
         const auto inBarRow = [](const Part& p) { return p.area.getY() > top::barTop && p.area.getBottom() < top::barTop + top::barPlateHeight; };
         const auto rowCaps = ofKind(parts, { "cap" }, inBarRow);
         for (const auto& p : rowCaps)
@@ -320,15 +317,10 @@ public:
                 same(top::middlePlate().getRight() - middleCaps[4].area.getRight(), top::barPad, "Revert 5 in from the middle plate's end");
             }
         }
-        const auto views = ofKind(rowCaps, { "cap" }, [](const Part& p) { return p.area.getX() >= top::rightPlate().getX(); });
-        expectEquals(static_cast<int>(views.size()), 4, "Controls, Play, Editor and Keys on the right plate");
-        if (views.size() == 4)
-        {
-            gaps(views, 1.0f, "the view switch joined");
-            same(top::right - views.back().area.getRight(), top::barPad, "Keys 5 in from the right plate's end");
-            for (const auto& e : ofKind(parts, { "mark" }, [](const Part& p) { return p.text == "eye"; }))
-                same(views.front().area.getX() - e.area.getRight(), 10.0f, "the view switch 10 after the eye"); // 0.25.1: his eye's margin 2 and gap 8
-        }
+        // 0.32.0 (D647): the views left of the sound's plate, Play and Editor one joined pair; no eye
+        const auto views = ofKind(rowCaps, { "cap" }, [](const Part& p) { return p.area.getRight() <= top::middlePlate().getX(); });
+        expect(views.size() >= 7, "Layer A, Layer B, Matrix, Play, Editor, Controls and Keys left of the sound: " + juce::String(static_cast<int>(views.size())));
+        expect(ofKind(parts, { "mark" }, [](const Part& p) { return p.text == "eye"; }).empty(), "no eye");
         for (const auto& t : ofKind(parts, { "text" }, [&rowCaps](const Part& p)
                                     {
                                         for (const auto& c : rowCaps)
@@ -352,7 +344,16 @@ public:
         same(plate.getWidth(), top::middlePlateWidth, "the popup as wide as the middle plate");
         const auto listParts = partsOf(board, &list);
         wholePixels(listParts, "the sound list's popup");
-        const float headTop = plate.getY() + list.platePad + list.roomLineHeight + 6.0f;
+        // 0.32.0 (D647): Init's block (its heading, its row and a hair line, 60) at the very top, over the room line
+        if (auto* init = board.map().find("list.init"))
+        {
+            const auto initArea = board.getLocalArea(init->getParentComponent(), init->getBounds()).toFloat();
+            expect(initArea.getBottom() <= plate.getY() + list.platePad + list.initBlock, "Init over the room line: " + initArea.toString());
+            same(initArea.getX(), plate.getX() + list.platePad, "Init 8 in from the plate");
+        }
+        else
+            expect(false, "Init at the top of the popup (list.init)");
+        const float headTop = plate.getY() + list.platePad + list.initBlock + list.roomLineHeight + 6.0f;
         const auto head = ofKind(listParts, { "cap", "well" }, [headTop](const Part& p) { return std::abs(p.area.getY() - headTop) < 3.0f; });
         expectEquals(static_cast<int>(head.size()), 3, "the search, By room, By kind (no Into since WP14)");
         for (const auto& p : head)
@@ -390,8 +391,8 @@ public:
     }
 
     /** The Play view's lanes (0.29.0, the designer's note of 20 December; before, 0.25.0's three side by side, D604): two
-        rows 10 under the pinned row, 204 high: the Arp 905 wide from the left line and the Chord 272 10 after it, under
-        them 10 lower the Voices 566; each 97 high, its card 28 in and 6 from the other edges, 85 high; the upright
+        rows 10 under the pinned row, 204 high: the Arp 1000 wide from the left line; under it, 10 lower, the Voices 432
+        and the Chord 293 10 after it (0.32.0, D647; the Chord 10 after the Arp on the first row before); each 97 high, its card 28 in and 6 from the other edges, 85 high; the upright
         switches' pills and the knobs of a card on one middle; the top bar's Arp cap on the bar's middle. */
     ALIGN_TEST_APART void arpBoxLines(PanelEditor& panel)
     {
@@ -422,7 +423,9 @@ public:
             expect(found, juce::String(laneName[i]) + " at " + laneOf[i].toString());
         }
         same(laneOf[0].getX(), lid::left, "the Arp lane on the left line");
-        same(laneOf[1].getX() - laneOf[0].getRight(), lid::gap, "the Chord lane 10 after the Arp's");
+        // 0.32.0 (D647): the Chord on the second row, 10 after the Voices
+        same(laneOf[1].getX() - laneOf[2].getRight(), lid::gap, "the Chord lane 10 after the Voices'");
+        same(laneOf[1].getY(), laneOf[2].getY(), "the Chord lane on the Voices' row");
         same(laneOf[2].getY() - laneOf[0].getBottom(), lid::gap, "the Voices lane 10 under the Arp's");
         same(laneOf[2].getX(), lid::left, "the Voices lane on the left line");
         same(laneOf[2].getBottom() - lanesTop, lid::laneHeight, "the two rows 204 high");
@@ -481,16 +484,26 @@ public:
         middles({ "arp.on", "arp.latch", "arp.rhythm" }, arpRow, "the Arp card");
         middles({ "chord.on" }, chordRow, "the Chord card");
         middles({}, box.voicesKnobs(), "the Voices card"); // 0.31.0: no Arp switch in it
+        // 0.32.0 (D647): the Chord on the second row: its names on the Voices' name line, and a row lower than the Arp's
+        const auto voicesRow = box.voicesKnobs();
+        if (! voicesRow.empty() && ! chordRow.empty())
+            same(onBoard(*chordRow.front(), chordRow.front()->nameArea()).getCentreY(), onBoard(*voicesRow.front(), voicesRow.front()->nameArea()).getCentreY(),
+                 "the Chord's names on the Voices' name line");
         if (! arpRow.empty() && ! chordRow.empty())
-            same(onBoard(*chordRow.front(), chordRow.front()->nameArea()).getCentreY(), onBoard(*arpRow.front(), arpRow.front()->nameArea()).getCentreY(),
-                 "the Chord's names on the Arp's name line");
-        // the three pills of the Arp card and the Chord's on one top and foot
+            same(onBoard(*chordRow.front(), chordRow.front()->nameArea()).getCentreY() - onBoard(*arpRow.front(), arpRow.front()->nameArea()).getCentreY(),
+                 lid::rowHeight + lid::gap, "the Chord's names a row under the Arp's");
+        // the three pills of the Arp card on one top and foot; the Chord's at the same place in its lane, a row lower
         const auto arpPill = pillOf("arp.on");
-        for (const auto* name : { "arp.latch", "arp.rhythm", "chord.on" })
+        for (const auto* name : { "arp.latch", "arp.rhythm" })
         {
             const auto pill = pillOf(name);
             same(pill.getY(), arpPill.getY(), juce::String(name) + "'s pill on Arp's top");
             same(pill.getBottom(), arpPill.getBottom(), juce::String(name) + "'s pill on Arp's foot");
+        }
+        {
+            const auto pill = pillOf("chord.on");
+            same(pill.getY() - laneOf[1].getY(), arpPill.getY() - laneOf[0].getY(), "chord.on's pill on Arp's top, a row lower");
+            same(pill.getBottom() - laneOf[1].getY(), arpPill.getBottom() - laneOf[0].getY(), "chord.on's pill on Arp's foot, a row lower");
         }
         if (! arpWasOn)
             expect(panel.clickForMcp("arp.on").startsWith("Clicked"), "the arp off again");
@@ -545,7 +558,7 @@ public:
         from its layout and its printed parts, each offset in the log: every chip of a row on one top and one height, its
         name on the row's baseline, 10 in; the links and the master's chevrons on a row's middle or on both rows' middle;
         the letters on their row's middle; the chain's end at the scope, the scope 12 inside its plate; an empty layer
-        B's dashed box on B's row. */
+        B: one row the plate's full height (0.32.0, D647; its dashed box on B's row before). */
     ALIGN_TEST_APART void chainLines(PanelEditor& panel, SynthAudioProcessor& synth)
     {
         using PlayStrip = coolsynth::panel::PlayStrip;
@@ -564,10 +577,15 @@ public:
         const auto plateOfChain = coolsynth::panel::topLayout::chainPlate();
         const float hisColumn = (plateOfChain.getRight() - 12.0f - 180.0f - 14.0f) - (plateOfChain.getX() + 12.0f);
         const float fullChip = std::floor((hisColumn - 4.0f * 4.0f) / 5.0f - 16.0f);
-        const float sharedChip = std::min(fullChip, std::floor((hisColumn - 16.0f - 3.0f * 20.0f - (3.0f + 9.0f) - 2.0f * 20.0f) / 5.0f));
         same(PlayStrip::chipFullWidth, fullChip, "the full width, five a row filling the designer's column");
-        // crowded means narrowed below the full width; the share stays over 70, so the names keep 8 of padding (10 in)
-        expect(laid.crowded == (sharedChip < fullChip) && sharedChip > 70.0f, "the typical sound's chips at the rows' even share, " + juce::String(sharedChip, 0));
+        // 0.32.0 (D647): every tile one width, the room shared evenly up to 140: the tiles start 6 after the row's letter
+        // (a button 20 wide), so the column is 26 shorter than the letter's 12 and 4 left; row A's four tiles and the one
+        // master column share it after three links of 20, the bracket (3 + 9) and a link each side of the column
+        const float tilesColumn = hisColumn - 20.0f - 6.0f;
+        const float sharedChip = std::min(PlayStrip::tileLargest, std::floor((tilesColumn - 3.0f * 20.0f - (3.0f + 9.0f) - 2.0f * 20.0f) / 5.0f));
+        same(laid.chipWidth, sharedChip, "the chain's one tile width");
+        // over 70: not crowded, the links stay 20, the middle step (the lamp, the name 16 in, the bar)
+        expect(! laid.crowded && sharedChip > 70.0f && sharedChip >= PlayStrip::tileFloor, "the typical sound's chips at the rows' even share, " + juce::String(sharedChip, 0));
         const auto at = strip.getPosition().toFloat();
         juce::StringArray offsets;
         const auto note = [&offsets](const juce::String& what, float offset) { offsets.add(what + " " + juce::String(offset, 2)); };
@@ -600,13 +618,15 @@ public:
                            c.card + " on A's row, B's or both rows' middle: " + c.area.toString());
                 same(c.area.getHeight(), 42.0f, "row " + juce::String(row) + ": " + c.card + "'s height");
                 same(c.area.getWidth(), sharedChip, c.card + " at the rows' even share");
+                expectEquals(c.step, 1, c.card + ": the middle step (42 high, " + juce::String(c.area.getWidth(), 0) + " wide)");
                 const auto chipArea = c.area + at;
                 if (const auto n = printed(c.shown, chipArea))
                 {
                     if (! names.has_value())
                         names = n->area.getBottom() - chipArea.getY();
                     same(n->area.getBottom() - chipArea.getY(), *names, "row " + juce::String(row) + ": " + c.shown + " on the row's baseline");
-                    same(n->area.getX() - chipArea.getX(), 10.0f, c.card + "'s name 10 in");
+                    // 0.32.0 (D647): from the middle step on, the lamp's room (6 in, 6 across, 4 after) before the name
+                    same(n->area.getX() - chipArea.getX(), 16.0f, c.card + "'s name 16 in, after the lamp");
                 }
                 else
                     expect(false, c.card + "'s name printed: " + c.shown);
@@ -624,17 +644,28 @@ public:
                 onRow = onRow || std::abs(middle - (top + 21.0f)) < 0.01f;
             expect(onRow, "the join " + j.text + " at " + j.area.toString() + " on a row's middle");
         }
-        // the letters on their row's middle (in 12 from the chain's left, 34)
+        // the letters on their row's middle (in 12 from the chain's left, 34); 0.32.0 (D647): each a button 20 wide by its
+        // row, the picked row's (layer A's here) lit, its letter 4 under the middle with the lamp's dot over it
         for (int r = 0; r < 2; ++r)
         {
             const auto letter = printed(r == 0 ? "A" : "B", juce::Rectangle<float>(chainPlate.getX(), rowTops[static_cast<std::size_t>(r)], 28.0f, 42.0f) + at);
             expect(letter.has_value(), juce::String(r == 0 ? "A" : "B") + " printed");
+            const float below = r == 0 ? 4.0f : 0.0f;
             if (letter.has_value())
             {
-                same(letter->area.getCentreY() - at.y, rowTops[static_cast<std::size_t>(r)] + 21.0f, juce::String(r == 0 ? "A" : "B") + " on its row's middle");
+                same(letter->area.getCentreY() - at.y, rowTops[static_cast<std::size_t>(r)] + 21.0f + below,
+                     juce::String(r == 0 ? "A, lit, 4 under" : "B on") + " its row's middle");
                 note(juce::String(r == 0 ? "A" : "B") + "'s middle less its row's", letter->area.getCentreY() - at.y - rowTops[static_cast<std::size_t>(r)] - 21.0f);
             }
+            const auto button = ofKind(parts, { "button" }, [&](const Part& p) { return p.text.startsWith(r == 0 ? "A" : "B") && p.area.getWidth() < 21.0f; });
+            expectEquals(static_cast<int>(button.size()), 1, juce::String(r == 0 ? "A" : "B") + "'s letter button");
+            if (button.size() == 1)
+            {
+                same(button[0].area.getWidth(), 20.0f, juce::String(r == 0 ? "A" : "B") + "'s button 20 wide");
+                same(button[0].area.getY() - at.y, rowTops[static_cast<std::size_t>(r)], juce::String(r == 0 ? "A" : "B") + "'s button on its row");
+            }
         }
+        expect(! ofKind(parts, { "lamp" }, [](const Part& p) { return p.text == "picked"; }).empty(), "the picked row's letter lit");
         // the chain's end at the scope (D604: the last chevron reaches the scope's edge); the scope 180 by 94 on A's row,
         // 12 inside the chain plate's right end (804 since the frame of 20 to 1260)
         const auto scopeBox = PlayStrip::scopeBoxArea();
@@ -651,19 +682,25 @@ public:
             note("the scope's room after the chain's end", scope[0].area.getX() - laid.right - at.x);
         }
 
-        // an empty layer B: its dashed box on B's row from the chips' start (50), its letter on the row's middle
+        // an empty layer B (0.32.0, D647: no row, no dashed box): one layer, its row the plate's full height from A's top
+        // to B's foot (94), A's letter on that row's middle, no B
         synth.getInterfaceModel().clearLayer(1);
         panel.frameNow();
         parts = partsOf(board, &strip);
-        const auto box = ofKind(parts, { "box" }, [](const Part& p) { return p.text == "empty"; });
-        expectEquals(static_cast<int>(box.size()), 1, "an empty layer B: its dashed box");
-        if (box.size() == 1)
-        {
-            same(box[0].area.getY() - at.y, rowB, "the box on B's row");
-            same(box[0].area.getX() - at.x, chainPlate.getX() + 12.0f + 12.0f + 4.0f, "the box from the chips' start, 50");
-            if (const auto letterB = printed("B", juce::Rectangle<float>(chainPlate.getX(), rowB, 28.0f, 42.0f) + at))
-                same(letterB->area.getCentreY(), box[0].area.getCentreY(), "B on its box's middle");
-        }
+        expect(ofKind(parts, { "box" }, [](const Part& p) { return p.text == "empty"; }).empty(), "an empty layer B: no dashed box");
+        const auto& one = strip.chainShown();
+        expect(one.single, "one layer: the chain in one row");
+        for (const auto& c : one.chips)
+            if (c.row == 0)
+            {
+                same(c.area.getY(), rowA, c.card + " from A's top");
+                same(c.area.getBottom(), rowB + 42.0f, c.card + " to B's foot, the plate's full height");
+            }
+        expect(! printed("B", juce::Rectangle<float>(chainPlate.getX(), rowB, 28.0f, 42.0f) + at).has_value(), "no B letter");
+        if (const auto letterA = printed("A", juce::Rectangle<float>(chainPlate.getX(), rowA, 28.0f, rowB + 42.0f - rowA) + at))
+            same(letterA->area.getCentreY() - at.y, 0.5f * (rowA + rowB + 42.0f), "A on its full row's middle");
+        else
+            expect(false, "A printed");
         logMessage("the chain's offsets: " + offsets.joinIntoString("; "));
         synth.setCurrentProgram(presetIndex("Supersaw"));
         panel.frameNow();
@@ -1022,42 +1059,33 @@ public:
         {
             namespace top = coolsynth::panel::topLayout;
             const auto parts = partsOf(board);
-            // 0.25.0 (D604, the designer's bar): the left plate from 20, sunken, 242 to 280; Layer A and Layer B joined 1
-            // apart from 5 in, the Matrix tab 8 after, Copy to B 8 after the Matrix tab, all 28 high at 247. Own arp went
-            // to the Arp lane's head; Macros and the lid's button are the view switch's Controls and Editor (closedLid);
-            // the other layer's box went
-            const auto copyArea = [&board]
-            {
-                auto* copy = board.map().find("tab.copy");
-                return copy != nullptr ? board.getLocalArea(copy, copy->getLocalBounds()).toFloat() : juce::Rectangle<float>();
-            }();
+            // 0.32.0 (D647): the navigation row under the top bar, its plates 58 to 96 from 20, 12 apart, its buttons 5 in,
+            // 28 high at 63: Layer A and Layer B joined 1 apart; the Matrix on its own plate; Play and Editor joined; Controls
+            // and Keys 8 apart on theirs. Copy to B went (its rows are in the layer button's menu); no other layer's box
+            expect(board.map().find("tab.copy") == nullptr, "no Copy to B (0.32.0: in the layer menu)");
             const auto inRow = [](const Part& p)
             {
                 return p.area.getY() > top::barTop && p.area.getBottom() < top::barTop + top::barPlateHeight && p.area.getRight() < top::middlePlate().getX();
             };
-            const auto isCopy = [&copyArea](const Part& p) { return ! copyArea.isEmpty() && copyArea.contains(p.area.getCentre()); };
-            const auto tabs = ofKind(parts, { "cap" }, [&](const Part& p) { return inRow(p) && ! isCopy(p); });
-            const auto copyCap = ofKind(parts, { "cap" }, [&](const Part& p) { return inRow(p) && isCopy(p); });
-            expectEquals(static_cast<int>(copyCap.size()), 1, "Copy to B's cap on the bar's left plate");
-            if (copyCap.size() == 1 && ! tabs.empty())
-            {
-                same(copyCap.front().area.getX(), tabs.back().area.getRight() + 8.0f, "Copy to B 8 after the Matrix tab");
-                same(copyCap.front().area.getY(), tabs.front().area.getY(), "Copy to B on the tabs' top");
-                same(copyCap.front().area.getBottom(), tabs.front().area.getBottom(), "and their bottom");
-                same(board.editor().plateArea().getRight() + static_cast<float>(board.getLocalPoint(&board.editor(), juce::Point<int>()).x) - copyCap.front().area.getRight(),
-                     top::barPad, "Copy to B 5 in from the left plate's end");
-            }
-            expectEquals(static_cast<int>(tabs.size()), 3, "the three tabs");
+            const auto tabs = ofKind(parts, { "cap" }, inRow);
+            expectEquals(static_cast<int>(tabs.size()), 7, "Layer A, Layer B, Matrix, Play, Editor, Controls and Keys");
             for (const auto& t : tabs)
             {
-                same(t.area.getY(), top::buttonTop, "a tab at 247");
-                same(t.area.getHeight(), top::buttonHeight, "a tab 28 high");
+                same(t.area.getY(), top::buttonTop, "a button at 63");
+                same(t.area.getHeight(), top::buttonHeight, "a button 28 high");
             }
-            if (tabs.size() == 3)
+            if (tabs.size() == 7)
             {
-                same(tabs[0].area.getX(), top::left + top::barPad, "Layer A 5 in from the left plate");
+                const float plateToPlate = top::barPad + top::navGroupGap + top::barPad; // 5, 12 and 5
+                same(tabs[0].area.getX(), top::left + top::barPad, "Layer A 5 in from the first plate");
                 same(tabs[1].area.getX() - tabs[0].area.getRight(), 1.0f, "Layer A and Layer B joined, 1 apart");
-                same(tabs[2].area.getX() - tabs[1].area.getRight(), 8.0f, "the Matrix tab 8 after Layer B");
+                same(tabs[2].area.getX() - tabs[1].area.getRight(), plateToPlate, "the Matrix on the next plate, 22 after Layer B");
+                same(tabs[3].area.getX() - tabs[2].area.getRight(), plateToPlate, "Play on the next plate, 22 after the Matrix");
+                same(tabs[4].area.getX() - tabs[3].area.getRight(), 1.0f, "Play and Editor joined, 1 apart");
+                same(tabs[5].area.getX() - tabs[4].area.getRight(), plateToPlate, "Controls on the next plate, 22 after Editor");
+                same(tabs[6].area.getX() - tabs[5].area.getRight(), 8.0f, "Keys 8 after Controls");
+                same(board.editor().plateArea().getRight() + static_cast<float>(board.getLocalPoint(&board.editor(), juce::Point<int>()).x) - tabs[6].area.getRight(),
+                     top::barPad, "Keys 5 in from the last plate's end");
             }
             for (const auto& t : ofKind(parts, { "text" }, [&tabs](const Part& p) { return ! tabs.empty() && p.area.getCentreY() > tabs.front().area.getY() && p.area.getCentreY() < tabs.front().area.getBottom()
                                                                                          && p.area.getRight() < top::middlePlate().getX(); }))
@@ -1066,9 +1094,8 @@ public:
             expectEquals(static_cast<int>(plate.size()), 1, "the bar's left plate");
             if (plate.size() == 1)
             {
-                same(plate[0].area.getWidth(), top::leftPlateWidth, "the left plate 308 wide"); // 0.25.0: check on the first run
-                same(plate[0].area.getY(), top::barTop, "the left plate at 242");
-                same(plate[0].area.getBottom(), top::barTop + top::barPlateHeight, "the left plate to 280");
+                same(plate[0].area.getY(), top::barTop, "the first plate at 58");
+                same(plate[0].area.getBottom(), top::barTop + top::barPlateHeight, "the first plate to 96");
             }
             expect(ofKind(parts, { "box" }, [](const Part& p) { return p.area.getY() > top::barTop && p.area.getBottom() < top::barTop + top::barPlateHeight; }).empty(),
                    "no other layer's box on the bar (D604)");
@@ -1098,8 +1125,14 @@ public:
         if (g2Type != nullptr)
             synth.getInterfaceModel().setSlotType(0, 0, 1, juce::jmax(0, g2Type->choices.indexOf("VA")));
         panel.frameNow();
-        expect(panel.clickForMcp("card.A.G1.grow").startsWith("Clicked"));
-        panel.frameNow();
+        // 0.32.0 (D647): the › widens a card by four knobs while the row has room; once it cannot, it opens the card's
+        // full view (Rack::widen): clicked until the full view shows
+        for (int i = 0; i < 6 && board.rack().unfolded().source() == nullptr; ++i)
+        {
+            expect(panel.clickForMcp("card.A.G1.grow").startsWith("Clicked"));
+            panel.frameNow();
+        }
+        expect(board.rack().unfolded().source() != nullptr, "VA 1's full view open");
         {
             auto& unfolded = board.rack().unfolded();
             std::vector<float> columns;
@@ -1114,6 +1147,10 @@ public:
             const auto parts = partsOf(board, &unfolded);
             wholePixels(parts, "the opened card");
         }
+        // 0.32.0: the full view dims the rows under it; × closes it before a knob of the rows is clicked
+        if (board.rack().unfolded().source() != nullptr)
+            expect(panel.clickForMcp("card.A.G1.opened.close").startsWith("Clicked"), "the full view closed by its x");
+        panel.frameNow();
         expect(panel.clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"));
         panel.frameNow();
         {
@@ -1193,11 +1230,17 @@ public:
                 same(t.area.getHeight(), 28.0f, "Grid and List 28 high");
             if (! tools.empty())
                 same(tools.back().area.getRight(), 1240.0f, "List on the content's right line");
+            // 0.32.0 (D647): a busy sound's list in two columns (Matrix::inTwoColumns), a half row each, 16 apart: the rows
+            // 56 to 1246 (1190) less the 16, halved, 587; the second column's rows from 56 + 587 + 16 = 659
+            const bool two = board.matrix().inTwoColumns();
+            logMessage(juce::String("the Matrix's list in ") + (two ? "two columns" : "one column"));
+            const float rowsLeft = 56.0f, rowsWidth = 1240.0f - 62.0f + 12.0f, secondLeft = rowsLeft + std::floor((rowsWidth - 16.0f) / 2.0f) + 16.0f;
+            const auto onAColumn = [&](float x, float in) { return std::abs(x - (rowsLeft + in)) < 1.0f || (two && std::abs(x - (secondLeft + in)) < 1.0f); };
             for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text.length() == 2 && p.text[0] == '0' && juce::CharacterFunctions::isDigit(p.text[1]); }))
-                same(t.area.getX(), 62.0f, "a group's number " + t.text + " on the rows' 6");
+                expect(onAColumn(t.area.getX(), 6.0f), "a group's number " + t.text + " on a column's rows' 6: " + juce::String(t.area.getX(), 2));
             for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text == "Layer A" || p.text == "Layer B"; }))
                 if (t.area.getY() > coolsynth::panel::topLayout::barTop + coolsynth::panel::topLayout::barPlateHeight) // 0.25.0 (D604): under the bar's tabs
-                    same(t.area.getX(), 82.0f, "a group's name on the rows' 26");
+                    expect(onAColumn(t.area.getX(), 26.0f), "a group's name on a column's rows' 26: " + juce::String(t.area.getX(), 2));
         }
         expect(panel.clickForMcp("matrix.grid").startsWith("Clicked"));
         panel.frameNow();

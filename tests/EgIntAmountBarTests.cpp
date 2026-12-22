@@ -353,8 +353,12 @@ private:
             }
             (void) panel.clickForMcp(base + ".grow");
             panel.frameNow();
-            auto* release = egint181::knobAt(panel, base + ".opened.knob.6");
-            expect(release != nullptr && release->name == "Release", "unfolded: Release sixth");
+            // 0.32.0 (D647): the › on EG (its row cannot widen it) opens its full view; its switches and stepped choices
+            // stand in the head line, so Target is there and the knobs below are Attack, Decay, EG int, Sustain, Release
+            expect(panel.board().rack().unfolded().source() != nullptr, "EG's full view open");
+            expect(egint181::areaOf(panel.board(), base + ".opened.head.Target").getWidth() > 0, "full view: Target in the head line");
+            auto* release = egint181::knobAt(panel, base + ".opened.knob.5");
+            expect(release != nullptr && release->name == "Release", "full view: Release fifth, after Sustain (Target in the head)");
             panel.board().rack().closeAll();
             panel.frameNow();
         }

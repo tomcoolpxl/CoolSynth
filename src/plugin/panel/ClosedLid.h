@@ -25,8 +25,13 @@ namespace coolsynth::panel::closedLid
     inline constexpr float laneHeight = static_cast<float>(topLayout::playLanesHeight);
     static_assert(2.0f * rowHeight + gap == laneHeight, "the Play view's height is its two rows of lanes");
     inline constexpr float corner = 10.0f;
-    /** His lanes' widths: the Arp 905 and the layer choice's 36 (card 907), the Chord 272 (card 238); the Voices 518. */
-    inline constexpr float arpWidth = 941.0f, chordWidth = 272.0f, voicesWidth = 518.0f;
+    /** His lanes' widths: the Arp 905 and the layer choice's 36 (card 907), the Chord 272 (card 238); the Voices 518.
+        0.32.0 (D647): the Arp's layer choice the three-stop Plays switch, 38 wider; each card that hides settings has
+        the rack's side column, 21, with its ›: the Arp 1000, the Chord
+        293; the Voices card lost its A | B (it shows the layer picked in the navigation row): 432, its knobs from 34.
+        The Chord stands in the second row after the Voices, where its wide state (its keys beside its settings, 184
+        more) has room; the first row's 53 after the Arp had none. */
+    inline constexpr float arpWidth = 1000.0f, chordWidth = 293.0f, voicesWidth = 432.0f, chordKeysRoom = 184.0f;
     /** The pinned row's room over the lanes while it shows: its 10 and 76. */
     inline constexpr float pinnedRoom = static_cast<float>(topLayout::sectionGap + topLayout::pinnedLaneHeight);
 
@@ -40,11 +45,14 @@ namespace coolsynth::panel::closedLid
     /** The Arp lane, the first row's first: 20 to 925. */
     [[nodiscard]] inline juce::Rectangle<float> arpLane(float top) { return { left, top, arpWidth, rowHeight }; }
 
-    /** The Chord lane, 10 after the Arp's: 935 to 1207. */
-    [[nodiscard]] inline juce::Rectangle<float> chordLane(float top) { return { arpLane(top).getRight() + gap, top, chordWidth, rowHeight }; }
-
-    /** The Voices lane, the second row, 10 under the first: 20 to 586. */
+    /** The Voices lane, the second row, 10 under the first: 20 to 452. */
     [[nodiscard]] inline juce::Rectangle<float> voicesLane(float top) { return { left, top + rowHeight + gap, voicesWidth, rowHeight }; }
+
+    /** The Chord lane (0.32.0): the second row, 10 after the Voices': 462 to 755, wide to 939. */
+    [[nodiscard]] inline juce::Rectangle<float> chordLane(float top, bool wide = false)
+    {
+        return { voicesLane(top).getRight() + gap, top + rowHeight + gap, chordWidth + (wide ? chordKeysRoom : 0.0f), rowHeight };
+    }
 
     /** A lane's card: 28 in from its left, 6 from the other edges. */
     [[nodiscard]] inline juce::Rectangle<float> cardOf(juce::Rectangle<float> lane)

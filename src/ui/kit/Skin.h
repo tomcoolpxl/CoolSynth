@@ -46,6 +46,7 @@ namespace coolsynth::kit
         juce::Colour capTop, capBottom, capEdge, capInk, capLit, capDrop;   // a button: its two ends, edge, lettering, top line, shadow
         juce::Colour wellEdge, wellInk, wellName, wellUnit, wellHint;       // a display: its edge, numbers, the sound's name, a unit, an empty field
         juce::Colour lensOn, lensHalo;                                      // a lit lens and its ring (an unlit one is lampOff)
+        juce::Colour picked;                                                // 0.32.0: the picked layer's plate on the strip (each look its own accent)
         juce::Colour selection, dash;                                       // a chosen row, a dashed or faint edge
         juce::Colour keysGround, whiteKeyTop, whiteKeyBottom, blackKey;     // the keys
         juce::Colour glassGround, glassScreen, glassInk, glassAmber, glassTagInk;  // the live picture, the same in both themes

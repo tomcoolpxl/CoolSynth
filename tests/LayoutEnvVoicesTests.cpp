@@ -337,7 +337,11 @@ public:
         if (env == nullptr)
             return;
         typical(synth);
+        // 0.32.0 (D647): the rows laid out as a load lays them out (no card with a size yet; Supersaw's would hold)
+        synth.getViewState().cardSizes.clear();
+        synth.getViewState().touchedCards.clear();
         env->setValueNotifyingHost(env->getDefaultValue());
+        panel.frameNow();
         panel.frameNow();
 
         beginTest("The parameter as it is: -100 to +100 %, default +20 %, the DAW's text unchanged, its name the panel's EG Int (0.30.0)");
@@ -416,22 +420,35 @@ public:
         expect(lineOf(map, "card.A.P1.grow").contains("dimmed"), "the bigger arrow dimmed: it hides nothing: " + lineOf(map, "card.A.P1.grow"));
         expect(lineOf(map, "card.A.P1").contains(juce::String(places) + " knobs"), lineOf(map, "card.A.P1"));
 
-        beginTest("The worst case: P1 shows Cutoff, Env, Resonance; Mode behind the bigger arrow; the count and the opened card with Env");
+        // 0.32.0 (D647): as the worst sound loads, its Filters row laid out once: the three at four knobs do not fit, the
+        // Comb folds (from the right), then from the left a knob more each while there is room, so P1 shows four or more
+        // and hides the rest; its › widens it by four of its own knobs in the row, the others stepping down (the card
+        // touched longest ago first), with no card raised over the rows
+        beginTest("The worst case: P1 shows Cutoff, Env, Resonance, Mode; the rest behind the ›; the › widens it with Env in place");
         worst(synth);
+        synth.getViewState().cardSizes.clear();
+        synth.getViewState().touchedCards.clear();
         env->setValueNotifyingHost(env->getDefaultValue());
         panel.frameNow();
-        expect(lineOf(map, "card.A.P1").contains("3 knobs"), lineOf(map, "card.A.P1"));
+        panel.frameNow();
+        const int shown = (area("card.A.P1").getWidth() - 80 - 21) / 54;
+        expect(shown >= 4 && shown < places, "P1 at four knobs or more, hiding some: " + lineOf(map, "card.A.P1"));
+        expect(lineOf(map, "card.A.P1").contains(juce::String(shown) + " knobs"), lineOf(map, "card.A.P1"));
         expectEquals(parameterOf(board, "card.A.P1.knob.1"), ladder.main[0].id, "Cutoff");
         expectEquals(parameterOf(board, "card.A.P1.knob.2"), envA, "Env");
         expectEquals(parameterOf(board, "card.A.P1.knob.3"), ladder.main[1].id, "Resonance");
-        expect(area("card.A.P1.knob.4").isEmpty(), "Mode behind the bigger arrow");
-        expect(lineOf(map, "card.A.P1.grow").startsWith("button, the bigger arrow: normal, " + juce::String(places - 3) + " hidden"), lineOf(map, "card.A.P1.grow"));
-        expect(panel.clickForMcp("card.A.P1.grow").startsWith("Clicked"), "P1's bigger arrow");
+        expectEquals(parameterOf(board, "card.A.P1.knob.4"), ladder.main[2].id, "Mode: the first four never move");
+        expect(area("card.A.P1.knob." + juce::String(shown + 1)).isEmpty(), "the rest behind the ›");
+        expect(lineOf(map, "card.A.P1.grow").startsWith("button, the bigger arrow: normal, " + juce::String(places - shown) + " hidden"), lineOf(map, "card.A.P1.grow"));
+        expect(panel.clickForMcp("card.A.P1.grow").startsWith("Clicked"), "P1's ›");
         panel.frameNow();
-        expectEquals(parameterOf(board, "card.A.P1.opened.knob.2"), envA, "the opened card: Env second");
-        expectEquals(parameterOf(board, "card.A.P1.opened.knob.3"), ladder.main[1].id, "then Resonance");
-        expectEquals(area("card.A.P1.opened").getWidth(), 80 + 54 * places + 21, "every place and Env in one row, its side column (WP40)");
-        expect(lineOf(map, "card.A.P1.opened").contains(juce::String(places) + " across, 1 row"), lineOf(map, "card.A.P1.opened"));
+        const int wide = juce::jmin(places, shown + 4);
+        expect(rack.unfolded().source() == nullptr, "wide in its row: no full view");
+        expectEquals(area("card.A.P1").getWidth(), 80 + 54 * wide + 21, "four more of its own knobs (or all it has), its side column (WP40)");
+        expect(lineOf(map, "card.A.P1").contains(juce::String(wide) + " knobs"), lineOf(map, "card.A.P1"));
+        expectEquals(parameterOf(board, "card.A.P1.knob.2"), envA, "wide: Env still second");
+        expectEquals(parameterOf(board, "card.A.P1.knob.3"), ladder.main[1].id, "then Resonance");
+        expect(area("card.A.P1").getRight() <= 888, "inside the lane's card room: " + area("card.A.P1").toString());
         rack.closeAll();
         panel.frameNow();
 

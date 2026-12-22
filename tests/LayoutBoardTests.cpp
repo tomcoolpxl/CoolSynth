@@ -140,7 +140,9 @@ private:
         // 996 (the pinned row 76); Controls hidden 86 less; the Editor hidden too 388; the old closed lid's picture (Play
         // shown) 590
         // 0.25.1 (D619): the bar 47, the Editor 523, the hint line 12 under the last section, the keys 68
-        beginTest("Controls, Editor and Keys 994; Controls hidden 908; the Editor hidden too 385; Play shown 599 (0.29.0; 587 before)");
+        // 0.32.0 (D647): Play and Editor are one pair, exactly one on; "the Editor hidden too" (385) is gone: Play in its
+        // place, 599 with Controls hidden; a click on the lit Editor keeps it
+        beginTest("Controls, Editor and Keys 994; Controls hidden 908; Play in the Editor's place 599 (0.32.0: the Editor alone hidden no more)");
         auto o = board40::open(1, true);
         if (o->panel == nullptr)
             return;
@@ -151,10 +153,15 @@ private:
         expectEquals(board.designHeight(), 908, "Controls hidden");
         (void) o->panel->clickForMcp("view.editor");
         o->panel->frameNow();
-        expectEquals(board.designHeight(), 385, "the Editor hidden too");
+        expect(o->synth->getViewState().lidOpen && ! o->synth->getViewState().playOpen, "a click on the lit Editor keeps it");
+        expectEquals(board.designHeight(), 908, "Controls hidden, the Editor kept");
         (void) o->panel->clickForMcp("view.play");
         o->panel->frameNow();
-        expectEquals(board.designHeight(), 599, "Play shown (0.29.0: the lanes two rows, 204)");
+        expect(o->synth->getViewState().playOpen && ! o->synth->getViewState().lidOpen, "Play on turns the Editor off");
+        expectEquals(board.designHeight(), 599, "Play shown, Controls hidden (0.29.0: the lanes two rows, 204)");
+        (void) o->panel->clickForMcp("view.controls");
+        o->panel->frameNow();
+        expectEquals(board.designHeight(), 685, "Play shown with Controls and Keys");
     }
 
     void tabRow()
@@ -163,33 +170,38 @@ private:
         // The left plate from 20 (his content, 20 to 1260): Layer A and B joined 1 apart, Matrix 8 after, Copy to B 8 after
         // that, 94 wide. The right plate ending on 1260: the eye, then Controls, Play, Editor, Keys joined, Keys 5 in from
         // its right. Balance is the top card's first slider now, 6 into the sliders' row
-        beginTest("the bar's buttons at 247, 28 high; the tabs from 25; the view switch ending on 1255; Balance in the sliders' row");
+        // 0.32.0 (D647, Editor.cpp): the navigation row under the top bar, its plates 58 to 96, the buttons 5 in (63), 28
+        // high, each plate 12 after the one before: Layer A and B joined 1 apart, the Matrix, Play and Editor joined 1
+        // apart, Controls and Keys 8 apart. Each button as wide as its light and words (their sums, no literal widths
+        // here); the sound's plate at the row's right end. Copy to B and the eye are gone
+        beginTest("the navigation row's buttons at 63, 28 high; the plates 12 apart from 20; the sound's plate at the end; Balance in the sliders' row");
         auto o = board40::open(1, true);
         if (o->panel == nullptr)
             return;
         auto& board = o->panel->board();
         namespace tl = coolsynth::panel::topLayout;
         const int buttonTop = static_cast<int>(tl::buttonTop), buttonHeight = static_cast<int>(tl::buttonHeight);
+        const int plateStep = static_cast<int>(2.0f * tl::barPad + tl::navGroupGap); // 5 + 12 + 5 from a plate's last button to the next plate's first
         const auto a = board40::areaOf(board, "tab.layerA"), b = board40::areaOf(board, "tab.layerB"), m = board40::areaOf(board, "tab.matrix");
-        expect(a.getX() == 20 + 5 && a.getY() == buttonTop && a.getHeight() == buttonHeight, "Layer A at 25, 247: " + board40::said(a));
+        expect(a.getX() == 20 + 5 && a.getY() == buttonTop && a.getHeight() == buttonHeight, "Layer A at 25, 63: " + board40::said(a));
         expect(b.getX() == a.getRight() + 1 && b.getY() == buttonTop, "Layer B joined 1 after A: " + board40::said(b));
-        expect(m.getX() == b.getRight() + 8 && m.getY() == buttonTop, "Matrix 8 after: " + board40::said(m));
-        expect(std::abs(a.getWidth() - 65) <= 1 && std::abs(b.getWidth() - 64) <= 1 && std::abs(m.getWidth() - 58) <= 1,
-               "Layer A 65, Layer B 64, Matrix 58 (TopLayout's sums): " + board40::said(a) + ", " + board40::said(b) + ", " + board40::said(m));
-        const juce::StringArray views { "view.controls", "view.play", "view.editor", "view.keys" };
-        // 0.25.1: the designer's places on whole pixels, 1031, 1101, 1149, 1205 (0.25.0: each word rounded up, 70, 47, 56, 51)
-        const std::array<int, 4> widths { 69, 47, 55, 50 };
-        juce::Rectangle<int> before;
-        for (int i = 0; i < 4; ++i)
-        {
-            const auto v = board40::areaOf(board, views[i]);
-            expect(v.getY() == buttonTop && v.getHeight() == buttonHeight && v.getWidth() == widths[static_cast<std::size_t>(i)],
-                   views[i] + " at 246, 28 high, " + juce::String(widths[static_cast<std::size_t>(i)]) + " wide: " + board40::said(v));
-            if (i > 0)
-                expect(v.getX() == before.getRight() + 1, views[i] + " joined 1 after the one before: " + board40::said(v));
-            before = v;
-        }
-        expectEquals(before.getRight(), 1260 - 5, "Keys 5 in from the right plate's end");
+        expect(m.getX() == b.getRight() + plateStep && m.getY() == buttonTop, "Matrix on its own plate, 12 after: " + board40::said(m));
+        const auto play = board40::areaOf(board, "view.play"), editor = board40::areaOf(board, "view.editor");
+        const auto controls = board40::areaOf(board, "view.controls"), keys = board40::areaOf(board, "view.keys");
+        const std::array<std::pair<const char*, juce::Rectangle<int>>, 4> views { { { "view.play", play }, { "view.editor", editor },
+                                                                                    { "view.controls", controls }, { "view.keys", keys } } };
+        for (const auto& [name, v] : views)
+            expect(v.getY() == buttonTop && v.getHeight() == buttonHeight && v.getWidth() > buttonHeight, juce::String(name) + " at 63, 28 high: " + board40::said(v));
+        expect(play.getX() == m.getRight() + plateStep, "Play on the pair's plate, 12 after the Matrix's: " + board40::said(play));
+        expect(editor.getX() == play.getRight() + 1, "Editor joined 1 after Play: " + board40::said(editor));
+        expect(controls.getX() == editor.getRight() + plateStep, "Controls on its plate, 12 after the pair's: " + board40::said(controls));
+        expect(keys.getX() == controls.getRight() + 8, "Keys 8 after Controls: " + board40::said(keys));
+        const auto plates = board.editor().plates();
+        expect(! plates.empty() && board40::near(plates.back().getRight(), static_cast<float>(keys.getRight()) + 5.0f, 0.5f), "Keys 5 in from its plate's end");
+        expect(board.map().find("tab.copy") == nullptr && board.map().find("bar.eye") == nullptr, "Copy to B and the eye gone (0.32.0)");
+        const auto previous = board40::areaOf(board, "sound.previous");
+        expect(previous.getX() == juce::roundToInt(tl::soundPlate().getX() + tl::barPad) && previous.getY() == buttonTop && previous.getX() > keys.getRight(),
+               "the sound's plate at the row's right end, ending on 1260: " + board40::said(previous));
         expect(board40::areaOf(board, "pinned") == board40::areaOf(board, "view.controls"), "\"pinned\" names Controls");
         expect(board40::areaOf(board, "lid") == board40::areaOf(board, "view.editor"), "\"lid\" names Editor");
         const auto balance = board40::areaOf(board, "tab.balance");
@@ -316,16 +328,20 @@ private:
         if (o->panel == nullptr)
             return;
         auto& panel = *o->panel;
-        auto* button = dynamic_cast<coolsynth::panel::CapButton*>(panel.board().map().find("view.controls"));
-        expect(button != nullptr && button->text() == "Controls" && button->isLit(), "the row shown: Controls on");
-        expect(button != nullptr && button->getHelpText().startsWith("Hide controls"), "its hint: " + (button != nullptr ? button->getHelpText() : juce::String()));
+        // 0.32.0 (D647): a button of the navigation row with its light (Editor.cpp), lit while the row shows; its hint
+        // "Controls · click" either way (the light says the state)
+        using Nav = coolsynth::panel::Editor;
+        auto& nav = panel.board().editor();
+        auto* button = panel.board().map().find("view.controls");
+        expect(button != nullptr && nav.wordsOf(Nav::controls) == "Controls" && nav.lampOn(Nav::controls), "the row shown: Controls on");
+        expect(button != nullptr && button->getHelpText().startsWith("Controls"), "its hint: " + (button != nullptr ? button->getHelpText() : juce::String()));
         const int before = panel.board().designHeight();
         (void) panel.clickForMcp("view.controls");
         panel.frameNow();
         expect(! o->synth->getViewState().macrosOpen, "hidden");
         expect(before - panel.board().designHeight() == 86, "86 shorter (its 10 and his 76): " + juce::String(before - panel.board().designHeight()));
-        expect(button != nullptr && ! button->isLit(), "hidden: Controls off");
-        expect(button != nullptr && button->getHelpText().startsWith("Show controls"), "its hint: " + (button != nullptr ? button->getHelpText() : juce::String()));
+        expect(! nav.lampOn(Nav::controls), "hidden: Controls off");
+        expect(button != nullptr && button->getHelpText().startsWith("Controls"), "its hint: " + (button != nullptr ? button->getHelpText() : juce::String()));
         (void) panel.clickForMcp("view.controls");
         panel.frameNow();
         expect(o->synth->getViewState().macrosOpen && panel.board().designHeight() == before, "shown again");
@@ -520,37 +536,36 @@ public:
 private:
     void button()
     {
-        // 0.25.0 (D604): the bar's left plate, Copy to B its last button, 94 wide, the plate 5 after it (Balance left the
-        // row for the top card's sliders)
-        beginTest("the button 8 after the Matrix tab, 94 by 28 at 247, the plate's end 5 after it; its words follow the layer in view");
+        // 0.25.0 (D604): the bar's left plate, Copy to B its last button. 0.32.0 (D647): the button is gone; its menu's
+        // rows are in the layer button's right-click menu (tab.layerA.menu): "Copy to Layer B" first in its column (the
+        // whole layer), and a second column "Copy one card to Layer B" with a row per card
+        beginTest("Copy to the other layer in the layer button's menu: the whole layer first, a column of one card each; on Layer B, to A");
         auto o = board40::open(1, true);
         if (o->panel == nullptr)
             return;
         auto& panel = *o->panel;
         auto& board = panel.board();
-        const auto m = board40::areaOf(board, "tab.matrix"), copy = board40::areaOf(board, "tab.copy");
-        expect(copy.getX() == m.getRight() + 8 && copy.getY() == static_cast<int>(coolsynth::panel::topLayout::buttonTop) && copy.getWidth() == 94
-                   && copy.getHeight() == 28, "Copy to B: " + board40::said(copy));
+        expect(board.map().find("tab.copy") == nullptr, "no Copy to B button (0.32.0)");
+        expect(panel.clickForMcp("tab.layerA.menu").startsWith("Clicked") && board.menu().showing(), "Layer A's menu by name");
+        expect(board.menu().spec().head == "Layer A" && board.menu().spec().mapName == "tab.layerA.menu", "its head: " + board.menu().spec().head);
         {
-            const auto plate = board.editor().plateArea() + board.editor().getPosition().toFloat();
-            expectWithinAbsoluteError(plate.getRight(), static_cast<float>(copy.getRight()) + 5.0f, 0.5f, "the plate ends 5 after Copy to B");
-            expectWithinAbsoluteError(plate.getWidth(), coolsynth::panel::topLayout::leftPlateWidth, 1.0f, "the plate 308 wide (TopLayout)"); // 0.25.0: check on the first run
+            const auto rows = board.menu().rows();
+            expect(! rows.empty() && rows.front().text == "Copy to Layer B", "the whole layer, the first row: " + (rows.empty() ? juce::String() : rows.front().text));
+            const auto& columns = board.menu().spec().columns;
+            expect(columns.size() == 2 && columns[1].head == "Copy one card to Layer B", "the cards' column: " + (columns.size() > 1 ? columns[1].head : juce::String()));
+            const auto* first = board40::rowOf(rows, coolsynth::ui::names::nameOf(o->synth->getValueTreeState(), "pA.g1"));
+            expect(first != nullptr && first->column == 1, "layer A's first source in the cards' column");
         }
-        auto* spot = board.map().find("tab.copy");
-        expect(spot != nullptr && spot->getWantsKeyboardFocus(), "the keys reach it");
-        expect(spot != nullptr && spot->getTitle() == "Copy to B", "a screen reader hears Copy to B");
-        expect(spot != nullptr && spot->getHelpText().startsWith("Copy to B"), "its hint");
-        expect(panel.clickForMcp("tab.copy").startsWith("Clicked") && board.menu().showing(), "a click opens its menu");
-        expect(board.menu().spec().head == "Copy into Layer B" && board.menu().spec().mapName == "tab.copy.menu", "its head: " + board.menu().spec().head);
-        const auto rows = board.menu().rows();
-        expect(board40::rowOf(rows, "Whole layer") != nullptr, "the whole layer");
-        expect(board40::rowOf(rows, coolsynth::ui::names::nameOf(o->synth->getValueTreeState(), "pA.g1")) != nullptr, "layer A's first source");
         board.menu().close();
         (void) panel.clickForMcp("tab.layerB");
         panel.frameNow();
-        expect(spot != nullptr && spot->getTitle() == "Copy to A", "on Layer B: Copy to A");
-        (void) panel.clickForMcp("tab.copy");
-        expect(board.menu().spec().head == "Copy into Layer A", "into Layer A: " + board.menu().spec().head);
+        expect(panel.clickForMcp("tab.layerB.menu").startsWith("Clicked") && board.menu().showing(), "Layer B's menu by name");
+        {
+            const auto rows = board.menu().rows();
+            expect(! rows.empty() && rows.front().text == "Copy to Layer A", "on Layer B: Copy to Layer A");
+            const auto& columns = board.menu().spec().columns;
+            expect(columns.size() == 2 && columns[1].head == "Copy one card to Layer A", "into Layer A: " + (columns.size() > 1 ? columns[1].head : juce::String()));
+        }
         board.menu().close();
     }
 
@@ -566,11 +581,11 @@ private:
         board40::setType(synth, "pB.g1", 0); // the other place empty
         panel.frameNow();
         const auto name = coolsynth::ui::names::nameOf(state, "pA.g1");
-        (void) panel.clickForMcp("tab.copy");
+        (void) panel.clickForMcp("tab.layerA.menu"); // 0.32.0: the layer button's menu, its cards' column (Copy to B before)
         const auto rows = panel.board().menu().rows();
         const auto* row = board40::rowOf(rows, name);
         expect(row != nullptr && row->right == "as a new card", "into an empty place: as a new card");
-        const auto answer = panel.clickForMcp("tab.copy.menu." + name);
+        const auto answer = panel.clickForMcp("tab.layerA.menu." + name);
         expect(answer.startsWith("Clicked"), answer);
         panel.frameNow();
         expect(board40::typeIndex(synth, "pB.g1") == board40::typeIndex(synth, "pA.g1"), "B's place takes A's type");
@@ -599,12 +614,12 @@ private:
         board40::setType(synth, "pB.g1", other);
         panel.frameNow();
         const auto name = coolsynth::ui::names::nameOf(synth.getValueTreeState(), "pA.g1");
-        (void) panel.clickForMcp("tab.copy");
+        (void) panel.clickForMcp("tab.layerA.menu"); // 0.32.0: the layer button's menu (Copy to B before)
         const auto rows = panel.board().menu().rows();
         const auto* row = board40::rowOf(rows, name);
         const auto there = coolsynth::ui::names::nameOf(synth.getValueTreeState(), "pB.g1");
         expect(row != nullptr && row->right == "over " + there, "over what is there: " + (row != nullptr ? row->right : juce::String("no row")));
-        (void) panel.clickForMcp("tab.copy.menu." + name);
+        (void) panel.clickForMcp("tab.layerA.menu." + name);
         panel.frameNow();
         expect(board40::typeIndex(synth, "pB.g1") == typeA->getIndex(), "replaced");
         expect(panel.board().hintLine().noticeOffersUndo(), "the notice offers Undo: " + panel.board().hintLine().says());
@@ -623,8 +638,9 @@ private:
         board40::setType(synth, "pB.p1", 0);
         panel.frameNow();
         const int before = board40::typeIndex(synth, "pB.g1");
-        (void) panel.clickForMcp("tab.copy");
-        (void) panel.clickForMcp("tab.copy.menu.Whole layer");
+        // 0.32.0: the layer button's menu's first row (Copy to B's "Whole layer" before)
+        (void) panel.clickForMcp("tab.layerA.menu");
+        (void) panel.clickForMcp("tab.layerA.menu.Copy to Layer B");
         panel.frameNow();
         for (const auto* slot : { "g1", "g2", "p1", "i1" })
             expect(board40::typeIndex(synth, juce::String("pB.") + slot) == board40::typeIndex(synth, juce::String("pA.") + slot), juce::String("B's ") + slot + " as A's");
@@ -965,9 +981,10 @@ private:
             }
             // its place on the strip (0.25.0, D604): the fader's box 91 high centred with its value line in the faders
             // plate (64 to 191: from 74), the travel 6 into the box and 12 shorter: from 80, 79 long; no name drawn (the
-            // designer's lettered caps)
+            // designer's lettered caps). 0.32.0 (D647): the top card 48 lower (the plate from 112), the travel from 128
             const auto trackOnStrip = k->placement->track.translated(static_cast<float>(k->getX()), static_cast<float>(k->getY()));
-            expect(trackOnStrip.getY() == 80.0f && trackOnStrip.getHeight() == 79.0f, juce::String(name) + ": the travel " + trackOnStrip.toString());
+            const float travelTop = coolsynth::panel::topLayout::fadersPlate().getY() + 16.0f;
+            expect(trackOnStrip.getY() == travelTop && trackOnStrip.getHeight() == 79.0f, juce::String(name) + ": the travel " + trackOnStrip.toString());
             expect(k->placement->name.isEmpty(), juce::String(name) + ": no name drawn");
         }
         // Volume at its very top (the boost at +12 dB) and at 0 dB
@@ -1018,7 +1035,10 @@ private:
                 logMessage(juce::String(card) + ": not in this sound, left out");
                 continue;
             }
-            (void) panel.clickForMcp(juce::String(card) + ".shrink"); // a narrow card first
+            // a narrow card first. 0.32.0 (D647): ".shrink" is Fold, which opens a card folded already (a master effect
+            // the load laid out folded), so it is clicked only on a card not folded (68 wide)
+            if (board40::areaOf(board, card).getWidth() != 68)
+                (void) panel.clickForMcp(juce::String(card) + ".shrink");
             panel.frameNow();
             const auto editorBefore = panel.getBounds();
             const auto transformBefore = board.getTransform();

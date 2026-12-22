@@ -399,6 +399,16 @@ public:
     void emptyLayer(int layer);
     /** The panel's Clear layer: emptyLayer as one undo step (WP14 F4). */
     void clearLayer(int layer);
+    /** 0.32.0 (D647): "+ Layer B", the Init sound's layer (every setting at its default, one VA) into `layer`, one undo
+        step "Load Init" as a sound loaded into a layer. */
+    void addLayer(int layer);
+    /** 0.32.0 (D647): a layer's menu's Delete layer, one undo step. Layer B emptied; layer A deleted while layer B plays:
+        layer B becomes layer A (as Swap does) and layer B is emptied, so a single layer is always A. Nothing while the
+        layer is the only one. */
+    void deleteLayer(int layer);
+    /** 0.32.0 (D647): the sound list's Init: every setting at its default (layer A one VA, layer B empty), named "Init",
+        locks let go, one undo step. No bank holds it, so no host program number moves (K17). */
+    void loadInit();
     /** A factory sound loaded whole from the panel (WP14): one undo step, as a host's program change on the message
         thread (setCurrentProgram). */
     void loadSound(int program);
@@ -448,6 +458,8 @@ public:
         copied onto being held by its own routes to a master effect; 0 when all fitted. */
     [[nodiscard]] int lastCopyRoutesLeftOut() const noexcept { return routesLeftOut; }
     void swapLayers();
+    /** swapLayers' body, inside an undo step that is already open (deleteLayer's). */
+    void swapLayersNow();
     /** What a layer plays as a pasted layer names it (WP11, SlotClipboard.h): its factory sound or saved sound, if this
         computer has it, and its name. Inside performUndoableEdit, as copyLayer's own. */
     void setLayerSound(int layer, int program, const juce::File& mySound, const juce::String& name);

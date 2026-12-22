@@ -47,10 +47,14 @@ The cards
   - full view: opened large over the rows, which dim; × closes it.
 - The first four knobs of a card never move. VA's are Shape, Octave, Semitone, Level.
 - When a sound loads, each row is laid out once: every card at four knobs; if four do not fit, the last cards fold, from the right; then from the left each card takes one more knob in turn while there is room.
+  - Built 0.32.0: the row's first card never folds while one knob fits; it shows fewer knobs instead (a master lane of Delay and Reverb would otherwise load all folded).
 - After that only the player's clicks change a card. When one opens or widens and the row has no room, the others step down:
   - the card touched longest ago first;
   - a wide card goes back to four knobs first, then a card at four knobs folds.
 - The › is only on a card that still hides settings; the + after a row's last card is a small plain button on the card's middle.
+- The Chord card's wide state shows the chord's keys (the chord on C, its notes lit, the root marked) beside its controls with Learn, so the chord is seen in the row; the Chord stands in the second row after the Voices to have that room (the owner, 22 December).
+- The Voices card in the Play view has no A / B buttons of its own: it shows the layer picked in the navigation row, like every other card, and its row name says whose settings they are, "Voices · Layer A" or "Voices · Layer B".
+- The Arp card's layer choice is the EG card's three-stop Target switch with the words A, B, A+B and "Plays" under it on the line of "Arp" and "Hold", in one row with them (the owner's pick of 22 December); the three stacked buttons go.
 
 The full views
 - A head line: the card's light and name at the left, then all its switches and stepped choices, × at the right, a hair line under it.

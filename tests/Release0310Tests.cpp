@@ -351,6 +351,8 @@ private:
             panel.frameNow();
             folded = "card.M.F6";
         }
+        // 0.32.0 (D647): Fx's half as it was before the click (the load may have folded its cards; nothing there moves)
+        const auto fxBefore = r310::areaOf(board, "card.A.I1");
         expect(panel.clickForMcp(folded + ".open").startsWith("Clicked"), folded + " opened");
         panel.frameNow();
         expect(r310::areaOf(board, folded).getWidth() > 68, folded + " open: " + r310::said(r310::areaOf(board, folded)));
@@ -359,7 +361,7 @@ private:
             if (const auto name = "card.M.F" + juce::String(i); name != folded)
                 others += r310::areaOf(board, name).getWidth() == 68 ? 1 : 0;
         expectEquals(others, 5, "the other five of the half folded");
-        expect(r310::areaOf(board, "card.A.I1").getWidth() > 68, "Fx's half untouched");
+        expect(r310::areaOf(board, "card.A.I1") == fxBefore, "Fx's half untouched: " + r310::said(r310::areaOf(board, "card.A.I1")) + ", before " + r310::said(fxBefore));
     }
 
     R310_TEST_APART void shortNames()
@@ -418,7 +420,11 @@ private:
         expect(r310::readOf(panel, "card.A.G1.fold").contains("button, Open: folded"), "read_screen says it: " + r310::readOf(panel, "card.A.G1.fold"));
         expect(panel.clickForMcp("card.A.G1.fold").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(r310::areaOf(board, "card.A.G1").getWidth(), before.getWidth(), "Open: as it was");
+        // 0.32.0 (D647): Open gives the card at four knobs, the load's wider card not restored
+        const auto& sizes = o->synth->getViewState().cardSizes;
+        expect(sizes.count("A.G1") > 0 && sizes.at("A.G1") == 104, "Open: at four knobs");
+        const auto reopened = r310::areaOf(board, "card.A.G1");
+        expect(reopened.getWidth() > 68 && reopened.getWidth() <= before.getWidth(), "Open: open again, no wider than as loaded: " + r310::said(reopened));
     }
 
     R310_TEST_APART void keys()

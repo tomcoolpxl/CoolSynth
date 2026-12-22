@@ -223,8 +223,10 @@ private:
         rig.focusOn("lid");
         expect(! rig.press("a") && ! rig.press("Up") && ! view.lidOpen, "a letter and an arrow do nothing on a button");
         expect(rig.press("Return") && view.lidOpen, "Return presses it");
-        rig.focusOn("lid");
-        expect(rig.press("Space") && ! view.lidOpen, "Space presses it");
+        // 0.32.0 (D647): Play and the Editor a pair, exactly one on, a press on the lit one keeps it: Space on Play
+        // shows the Play view again
+        rig.focusOn("view.play");
+        expect(rig.press("Space") && view.playOpen && ! view.lidOpen, "Space presses it");
         // the keys' fold (0.25.0, D604: the view switch's Keys, keys.fold gone)
         rig.focusOn("view.keys");
         const bool folded = view.keysFolded;
@@ -263,7 +265,8 @@ private:
         rig.focusOn("card.A.P1.shrink");
         expect(rig.press("Return") && cardWords() != before && cardWords().contains("(folded"), "a card's Fold folds it: " + cardWords());
         rig.focusOn("card.A.P1.open");
-        expect(rig.press("Space") && cardWords() == before, "and its Open opens it: " + cardWords());
+        // 0.32.0 (D647): Open opens it at four knobs (the load may have laid it out wider), so open, not as before
+        expect(rig.press("Space") && ! cardWords().contains("(folded"), "and its Open opens it: " + cardWords());
         if (auto* nameText = dynamic_cast<coolsynth::panel::Clickable*>(rig.named("card.A.P1.knob.1.name")))
             nameText->click();
         rig.panel->frameNow();
@@ -1141,18 +1144,19 @@ private:
         const int count = announcer.count();
         board.setNotice("Test notice", 2000);
         expectEquals(announcer.count(), count, "the same words again at once: said once");
-        // 0.25.0 (D604): the lid is the view switch's Editor, said "Editor shown" and "Editor hidden"
+        // 0.25.0 (D604): the lid is the view switch's Editor, said "Editor shown" and "Editor hidden". 0.32.0 (D647): Play
+        // and the Editor a pair, exactly one on: the switch says the one shown, "Editor shown" or "Play shown"
         board.toggleLid();
         expectEquals(last(), juce::String("Editor shown"));
         board.toggleLid();
-        expectEquals(last(), juce::String("Editor hidden"));
+        expectEquals(last(), juce::String("Play shown"));
         rig.focusOn("sound.next");
         (void) rig.press("Return");
         // the next sound's name; with layer B holding a sound, the layer it went into with it (TODO 56)
         const auto& b = rig.synth->layerSound(1).name;
         expectEquals(last(), b.isEmpty() ? rig.synth->getPatchName() : "Layer A: " + rig.synth->layerSound(0).name, "the next sound's name, loaded by the keys");
         const auto screen = rig.panel->describeForMcp(false);
-        expect(screen.contains("SAID (the last") && screen.contains("Editor hidden"), "read_screen's SAID block: " + screen.fromFirstOccurrenceOf("SAID", true, false).substring(0, 200));
+        expect(screen.contains("SAID (the last") && screen.contains("Play shown"), "read_screen's SAID block: " + screen.fromFirstOccurrenceOf("SAID", true, false).substring(0, 200));
         (void) rig.press("Ctrl+Z");
     }
 
@@ -1664,10 +1668,18 @@ private:
         rig.openLid(0);
         // WP39: the effects row no longer folds to a line (Rack::toggleEffects went; its lane strip folds its cards);
         // covered by SideColumnTests (WP39: a lane's name strip folds and unfolds its cards; compact read as folded)
-        focus::noteKeys();
-        expect(rig.panel->clickForMcp("card.A.P2.grow").startsWith("Clicked"), "card.A.P2.grow (the bigger arrow: all settings)");
-        rig.panel->frameNow();
-        expect(lastSaid(rig).endsWith(juce::String(juce::CharPointer_UTF8("A \xc2\xb7 Ladder more settings open"))), lastSaid(rig)); // by its name (0.11.0, WP34 bundle 3)
+        // 0.32.0 (D647): the › widens a card by four knobs while the row can; once it cannot, it opens the card's full
+        // view, which is what is said. A card widened to every setting it has (the Ladder, P2, in the Filters' row) shows
+        // its › dimmed and opens nothing, so VA 1 (G1): its 14 settings never fit the Sources' row
+        const juce::String opened(" more settings open");
+        const juce::String where(juce::CharPointer_UTF8("A \xc2\xb7 VA"));
+        for (int i = 0; i < 6 && ! lastSaid(rig).endsWith(opened); ++i)
+        {
+            focus::noteKeys();
+            expect(rig.panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"), "card.A.G1.grow (the ›: wider, then the full view)");
+            rig.panel->frameNow();
+        }
+        expect(lastSaid(rig).contains(where) && lastSaid(rig).endsWith(opened), lastSaid(rig)); // by its name (0.11.0, WP34 bundle 3)
         rig.closeLid();
         // the view restored by a sound or a project: not the player's, not said
         const int count = board.announcer().count();
@@ -1903,9 +1915,10 @@ private:
         expected.add("Paste: the clipboard holds no CoolSynth copy");
         const bool refusedImportant = ! announcer.lines().empty() && announcer.lines().back().important
                                       && announcer.lines().back().text.startsWith("Paste: ");
-        rig.focusOn("lid");
+        // 0.32.0 (D647): Play and the Editor a pair, exactly one on: Play's button hides the Editor, said "Play shown"
+        rig.focusOn("view.play");
         (void) rig.press("Return");
-        expected.add("Editor hidden");
+        expected.add("Play shown");
         (void) rig.press("Ctrl+Z");
         expected.add("Undo: *");
 

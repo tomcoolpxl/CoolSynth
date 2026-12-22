@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.31.0.
+Version 0.32.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -76,10 +76,10 @@ Units:
 - filter slots (p1, p2, p3): 9 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 16 types, Off included.
 - masterEffect slots (f1, f2, f3, f4, f5, f6): 16 types, Off included.
-- Parts: 289 names in all.
-  - play: 110
-  - layerA: 223
-  - matrix: 138
+- Parts: 290 names in all.
+  - play: 109
+  - layerA: 224
+  - matrix: 137
 - Panel: 1280 wide, 685 high in the play state, 994 as it first opens.
 
 ## Module types and their knobs
@@ -506,12 +506,12 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 
 ### play
 
-- arp: arp.chance, arp.gate, arp.latch, arp.layers.a, arp.layers.ab, arp.layers.b, arp.notePulses, arp.noteSteps, arp.octaves, arp.on, arp.pattern, arp.pulses, arp.rate, arp.rhythm, arp.rotation, arp.steps, arp.swing
+- arp: arp.chance, arp.gate, arp.latch, arp.layers.a, arp.layers.ab, arp.layers.b, arp.more, arp.notePulses, arp.noteSteps, arp.octaves, arp.on, arp.pattern, arp.pulses, arp.rate, arp.rhythm, arp.rotation, arp.steps, arp.swing
 - arpBox: arpBox
 - brightness: brightness
 - chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2
-- chord: chord.learn, chord.on, chord.strum, chord.type
-- closed: closed.voices.accent, closed.voices.bend, closed.voices.glide, closed.voices.layerA, closed.voices.layerB, closed.voices.mode, closed.voices.slide, closed.voices.threshold, closed.voices.voices
+- chord: chord.learn, chord.more, chord.on, chord.strum, chord.type
+- closed: closed.voices.accent, closed.voices.bend, closed.voices.glide, closed.voices.mode, closed.voices.slide, closed.voices.threshold, closed.voices.voices
 - editor: editor
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
 - glide: glide
@@ -532,7 +532,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - scope: scope, scope.lock
 - sound: sound.name, sound.next, sound.previous
 - space: space
-- tab: tab.balance, tab.copy, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.spread
+- tab: tab.balance, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.spread
 - tempo: tempo
 - undo: undo
 - view: view.controls, view.editor, view.keys, view.play
@@ -542,7 +542,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 
 - add: add.A.effects, add.A.filters, add.A.sources, add.master
 - brightness: brightness
-- card: card.A.AMPEG, card.A.AMPEG.grow, card.A.AMPEG.knob.1, card.A.AMPEG.knob.1.name, card.A.AMPEG.knob.2, card.A.AMPEG.knob.2.name, card.A.AMPEG.knob.3, card.A.AMPEG.knob.3.name, card.A.AMPEG.knob.4, card.A.AMPEG.knob.4.name, card.A.EG, card.A.EG.grow, card.A.EG.knob.1, card.A.EG.knob.1.name, card.A.EG.knob.2, card.A.EG.knob.2.name, card.A.EG.knob.3, card.A.EG.knob.3.name, card.A.EG.knob.4, card.A.EG.knob.4.name, card.A.G1, card.A.G1.clear, card.A.G1.drag, card.A.G1.fold, card.A.G1.grow, card.A.G1.knob.1, card.A.G1.knob.1.name, card.A.G1.knob.2, card.A.G1.knob.2.name, card.A.G1.knob.3, card.A.G1.knob.3.name, card.A.G1.knob.4, card.A.G1.knob.4.name, card.A.G1.knob.5, card.A.G1.knob.5.name, card.A.G1.knob.6, card.A.G1.knob.6.name, card.A.G1.knob.7, card.A.G1.knob.7.name, card.A.G1.knob.8, card.A.G1.knob.8.mod, card.A.G1.knob.8.name, card.A.G1.knob.9, card.A.G1.knob.9.name, card.A.G1.knob.10, card.A.G1.knob.10.name, card.A.G1.knob.11, card.A.G1.knob.11.name, card.A.G1.knob.12, card.A.G1.knob.12.name, card.A.G1.knob.13, card.A.G1.knob.13.name, card.A.G1.lamp, card.A.G1.type, card.A.P1, card.A.P1.clear, card.A.P1.drag, card.A.P1.fold, card.A.P1.grow, card.A.P1.knob.1, card.A.P1.knob.1.name, card.A.P1.knob.2, card.A.P1.knob.2.name, card.A.P1.knob.3, card.A.P1.knob.3.name, card.A.P1.knob.4, card.A.P1.knob.4.name, card.A.P1.knob.5, card.A.P1.knob.5.name, card.A.P1.lamp, card.A.P1.type, card.A.P2, card.A.P2.clear, card.A.P2.drag, card.A.P2.fold, card.A.P2.grow, card.A.P2.knob.1, card.A.P2.knob.1.mod, card.A.P2.knob.1.name, card.A.P2.knob.2, card.A.P2.knob.2.name, card.A.P2.knob.3, card.A.P2.knob.3.name, card.A.P2.knob.4, card.A.P2.knob.4.name, card.A.P2.knob.5, card.A.P2.knob.5.name, card.A.P2.lamp, card.A.P2.type, card.M.F1, card.M.F1.clear, card.M.F1.drag, card.M.F1.fold, card.M.F1.grow, card.M.F1.keep, card.M.F1.knob.1, card.M.F1.knob.1.name, card.M.F1.knob.2, card.M.F1.knob.2.mod, card.M.F1.knob.2.name, card.M.F1.lamp, card.M.F1.type, card.M.F2, card.M.F2.drag, card.M.F2.fold, card.M.F2.grow.dot, card.M.F2.keep, card.M.F2.lamp
+- card: card.A.AMPEG, card.A.AMPEG.grow, card.A.AMPEG.knob.1, card.A.AMPEG.knob.1.name, card.A.AMPEG.knob.2, card.A.AMPEG.knob.2.name, card.A.AMPEG.knob.3, card.A.AMPEG.knob.3.name, card.A.AMPEG.knob.4, card.A.AMPEG.knob.4.name, card.A.EG, card.A.EG.grow, card.A.EG.knob.1, card.A.EG.knob.1.name, card.A.EG.knob.2, card.A.EG.knob.2.name, card.A.EG.knob.3, card.A.EG.knob.3.name, card.A.EG.knob.4, card.A.EG.knob.4.name, card.A.G1, card.A.G1.clear, card.A.G1.drag, card.A.G1.fold, card.A.G1.grow, card.A.G1.knob.1, card.A.G1.knob.1.name, card.A.G1.knob.2, card.A.G1.knob.2.name, card.A.G1.knob.3, card.A.G1.knob.3.name, card.A.G1.knob.4, card.A.G1.knob.4.name, card.A.G1.knob.5, card.A.G1.knob.5.name, card.A.G1.knob.6, card.A.G1.knob.6.name, card.A.G1.knob.7, card.A.G1.knob.7.name, card.A.G1.knob.8, card.A.G1.knob.8.mod, card.A.G1.knob.8.name, card.A.G1.knob.9, card.A.G1.knob.9.name, card.A.G1.knob.10, card.A.G1.knob.10.name, card.A.G1.knob.11, card.A.G1.knob.11.name, card.A.G1.knob.12, card.A.G1.knob.12.name, card.A.G1.knob.13, card.A.G1.knob.13.name, card.A.G1.lamp, card.A.G1.type, card.A.P1, card.A.P1.clear, card.A.P1.drag, card.A.P1.fold, card.A.P1.grow, card.A.P1.knob.1, card.A.P1.knob.1.name, card.A.P1.knob.2, card.A.P1.knob.2.name, card.A.P1.knob.3, card.A.P1.knob.3.name, card.A.P1.knob.4, card.A.P1.knob.4.name, card.A.P1.knob.5, card.A.P1.knob.5.name, card.A.P1.knob.6, card.A.P1.knob.6.name, card.A.P1.lamp, card.A.P1.type, card.A.P2, card.A.P2.clear, card.A.P2.drag, card.A.P2.fold, card.A.P2.grow, card.A.P2.knob.1, card.A.P2.knob.1.mod, card.A.P2.knob.1.name, card.A.P2.knob.2, card.A.P2.knob.2.name, card.A.P2.knob.3, card.A.P2.knob.3.name, card.A.P2.knob.4, card.A.P2.knob.4.name, card.A.P2.knob.5, card.A.P2.knob.5.name, card.A.P2.lamp, card.A.P2.type, card.M.F1, card.M.F1.clear, card.M.F1.drag, card.M.F1.fold, card.M.F1.grow, card.M.F1.keep, card.M.F1.knob.1, card.M.F1.knob.1.name, card.M.F1.knob.2, card.M.F1.knob.2.mod, card.M.F1.knob.2.name, card.M.F1.lamp, card.M.F1.type, card.M.F2, card.M.F2.drag, card.M.F2.fold, card.M.F2.grow.dot, card.M.F2.keep, card.M.F2.lamp
 - chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2
 - editor: editor
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
@@ -567,7 +567,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - sound: sound.name, sound.next, sound.previous
 - source: source.add, source.bend, source.lfo1, source.velocity
 - space: space
-- tab: tab.balance, tab.copy, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.spread
+- tab: tab.balance, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.spread
 - tempo: tempo
 - undo: undo
 - view: view.controls, view.editor, view.keys, view.play
@@ -600,7 +600,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - sound: sound.name, sound.next, sound.previous
 - source: source.add, source.bend, source.lfo1, source.velocity
 - space: space
-- tab: tab.balance, tab.copy, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.spread
+- tab: tab.balance, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.spread
 - tempo: tempo
 - undo: undo
 - view: view.controls, view.editor, view.keys, view.play

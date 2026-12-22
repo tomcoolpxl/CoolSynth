@@ -4,6 +4,8 @@
 // 0.25.0 (D604, TopLayout.h): the top card (the chain's rows at 80 and 132, the master in columns after a bracket, the
 // scope 180 by 94 at 804, 80), the faders plate's four lettered faders with their meter windows, the six sliders under
 // them, the bar's view switch (Controls, Play, Editor, Keys) in place of the lid's and the Pinned buttons.
+// 0.32.0 (D647): the navigation row under the top bar (the layer buttons, Matrix, the Play and Editor pair, Controls,
+// Keys, the sound's plate at its right end); the top card 48 lower (the rows at 128 and 180, the scope at 804, 128).
 // Read through the map and the MCP's calls, as an agent reads the panel. Groups "Top strip (0.10.0): ...". The
 // processors and editors live on the heap (MSVC Debug frames).
 
@@ -46,8 +48,9 @@ namespace
         PanelEditor* panel = nullptr;
     };
 
-    /** The editor on Supersaw, the Editor view hidden (was the lid closed), Controls and Keys shown, Play hidden; no
-        panel: null. */
+    /** The editor on Supersaw, the Editor view hidden (was the lid closed), Controls and Keys shown; no panel: null.
+        0.32.0 (D647): Play and Editor are one pair, exactly one on, so the Editor hidden is the Play view (Play's click;
+        a click on the lit Editor, "lid", keeps it). */
     Open openOnSupersaw()
     {
         Open o;
@@ -58,9 +61,7 @@ namespace
         if (o.panel != nullptr)
         {
             const auto& view = o.synth->getViewState();
-            if (view.lidOpen)
-                (void) o.panel->clickForMcp("lid"); // 0.25.0: view.editor's second name
-            if (view.playOpen)
+            if (! view.playOpen || view.lidOpen)
                 (void) o.panel->clickForMcp("view.play");
             if (! view.macrosOpen)
                 (void) o.panel->clickForMcp("view.controls");
@@ -153,10 +154,13 @@ public:
         // 0.25.0 (D604, PlayStrip::layOutChain): the rows A and B 42 high at 80 and 132, centred in the chain plate (64 to
         // 191); one master effect a column alone, centred on both rows (106); three a row and one master column fit at the
         // designer's full width (five a row filling his rows' column: its 752 less 4 x 4, by 5, less 16; 131)
+        // 0.32.0 (D647): the top card 48 lower under the navigation row, the rows at 128 and 180, the lone master effect
+        // at 154; every tile one width, shared evenly up to the largest, 140 (PlayStrip::tileLargest): three a row and a
+        // master column take it
         beginTest("The typical sound: a chip per stage on rows A and B at 80 and 132, the master's at 106, the designer's full width, no glass (0.25.0)");
         const auto chainPlate = coolsynth::panel::topLayout::chainPlate();
-        const float hisColumn = (chainPlate.getRight() - 12.0f - 180.0f - 14.0f) - (chainPlate.getX() + 12.0f);
-        const int fullChip = static_cast<int>(std::floor((hisColumn - 4.0f * 4.0f) / 5.0f - 16.0f));
+        const int rowA = static_cast<int>(std::floor(chainPlate.getCentreY() - 42.0f - 5.0f)), rowB = rowA + 52; // 128 and 180
+        const int fullChip = static_cast<int>(coolsynth::panel::PlayStrip::tileLargest);
         auto o = openOnSupersaw();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)
@@ -176,7 +180,7 @@ public:
             if (chip == nullptr)
                 continue;
             const auto at = board.getLocalArea(chip, chip->getLocalBounds());
-            const int row = juce::String(name).startsWith("chain.A") ? 80 : juce::String(name).startsWith("chain.B") ? 132 : 106;
+            const int row = juce::String(name).startsWith("chain.A") ? rowA : juce::String(name).startsWith("chain.B") ? rowB : rowA + 26;
             expectEquals(at.getY(), row, juce::String(name) + " on its row");
             expectEquals(at.getHeight(), 42, juce::String(name) + ": 42 high");
             expectEquals(at.getWidth(), fullChip, juce::String(name) + ": the designer's full width");
@@ -228,20 +232,22 @@ public:
         expect(! peaks.empty() && peaks.front() > 0.5f, "the scope draws A's P1 from the record");
         board.showLive(sv3::LiveFrame {}, 20.04);
         expect(! board.playStrip().tracePeaks().empty() && board.playStrip().tracePeaks().front() < 0.01f, "silence: flat");
-        (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("view.play"); // 0.32.0 (D647): the pair's other one hides the Editor
         panel.frameNow();
 
         // 0.25.0 (D604): no third line; every chip narrows alike, the rows stay at 80 and 132, the master's six in three
-        // columns of two after the bracket (F1 on row A's line, F2 under it on row B's), all before the scope at 804
+        // columns of two after the bracket (F1 on row A's line, F2 under it on row B's), all before the scope at 804.
+        // 0.32.0 (D647): the rows at 128 and 180; the fullest chain at the floor, 34 (PlayStrip::tileFloor), the links 10;
+        // the smallest step's short name from the designer's list (designerShort), else its first three letters
         beginTest("The narrowed chain: every chip one width, the rows at 80 and 132 and 42 high, the master in columns of two, short names (0.25.0)");
         crowded(synth);
         panel.frameNow();
         expect(board.playStrip().pictureSays().contains("narrowed: chips "), board.playStrip().pictureSays());
         const auto& laid = board.playStrip().chainShown();
-        expect(laid.crowded && laid.chipWidth < coolsynth::panel::PlayStrip::chipFullWidth, "narrower than in full: " + juce::String(laid.chipWidth));
-        expect(laid.chipWidth >= 32.0f, "never under 32 (three letters): " + juce::String(laid.chipWidth));
+        expect(laid.crowded && laid.chipWidth < coolsynth::panel::PlayStrip::tileMiddle, "narrowed to the smallest step: " + juce::String(laid.chipWidth));
+        expect(laid.chipWidth >= coolsynth::panel::PlayStrip::tileFloor, "never under 34: " + juce::String(laid.chipWidth));
         const int scopeLeft = juce::roundToInt(coolsynth::panel::PlayStrip::scopeBoxArea().getX());
-        for (const auto& [name, row] : { std::pair<const char*, int> { "chain.A.G1", 80 }, { "chain.B.G1", 132 }, { "chain.master.F1", 80 }, { "chain.master.F2", 132 } })
+        for (const auto& [name, row] : { std::pair<const char*, int> { "chain.A.G1", rowA }, { "chain.B.G1", rowB }, { "chain.master.F1", rowA }, { "chain.master.F2", rowB } })
             if (auto* chip = map.find(name))
             {
                 const auto at = board.getLocalArea(chip, chip->getLocalBounds());
@@ -255,7 +261,13 @@ public:
         if (auto* f1 = map.find("chain.master.F1"); f1 != nullptr && map.find("chain.A.I6") != nullptr)
             expect(board.getLocalArea(f1, f1->getLocalBounds()).getX() > board.getLocalArea(map.find("chain.A.I6"), map.find("chain.A.I6")->getLocalBounds()).getRight(),
                    "the master after the rows");
-        expect(lineOf(map, "chain.A.G1").contains("WT"), "Wavetable's short name: " + lineOf(map, "chain.A.G1"));
+        {
+            const auto shortWave = coolsynth::panel::PlayStrip::designerShort("Wavetable"); // "Wave"
+            const auto line = lineOf(map, "chain.A.G1");
+            // with its number where it fits ("Wave 1"), else bare, else three letters
+            expect(line.contains("lettered " + shortWave + ",") || line.contains("lettered " + shortWave + " 1,") || line.contains("lettered " + shortWave.substring(0, 3) + ","),
+                   "Wavetable's short name: " + line);
+        }
         logMessage("the crowded chain: " + board.playStrip().pictureSays());
 
         beginTest("A muted layer's row says so; an empty layer B shows its dashed box, no chips");
@@ -269,6 +281,8 @@ public:
         panel.frameNow();
         expect(map.find("chain.B.G1") == nullptr, "no chip in B");
         expect(board.playStrip().pictureSays().contains("B: empty"), board.playStrip().pictureSays());
+        // 0.32.0 (D647, Layer B on demand): no dashed box and no row for an empty B; the one layer's row alone
+        expect(board.playStrip().chainShown().single && board.playStrip().chainShown().rows[1].isEmpty(), "one layer: one row, none for B");
 
         while (synth.undo())
             ;
@@ -299,6 +313,7 @@ public:
         auto& board = panel.board();
         auto& map = board.map();
 
+        const float shift = coolsynth::panel::topLayout::navShift; // 0.32.0 (D647): what the top card moved down, 48
         const char* const faders[] { "fader.layerA", "fader.layerB", "fader.effects", "fader.volume" };
         const char* const oldNames[] { "volumeA", "volumeB", "volumeFx", "volume" };
         for (int i = 0; i < 4; ++i)
@@ -310,14 +325,15 @@ public:
                 continue;
             const auto c = board.getLocalPoint(fader, fader->centre());
             expectWithinAbsoluteError(c.x, 1030.0f + 60.0f * static_cast<float>(i), 0.51f, juce::String(faders[i]) + "'s groove, the designer's columns 60 apart");
-            expectWithinAbsoluteError(c.y, 119.5f, 0.51f, juce::String(faders[i]) + "'s groove's middle, its box 74 to 165");
+            // 0.32.0 (D647): the top card 48 lower (topLayout::navShift), under the navigation row
+            expectWithinAbsoluteError(c.y, 119.5f + shift, 0.51f, juce::String(faders[i]) + "'s groove's middle, its box 74 to 165 (122 to 213 since 0.32.0)");
             const auto valueBox = board.getLocalArea(fader, fader->numberArea());
-            expectWithinAbsoluteError(valueBox.getY(), 168.0f, 0.51f, juce::String(faders[i]) + "'s value line, 3 under its box");
+            expectWithinAbsoluteError(valueBox.getY(), 168.0f + shift, 0.51f, juce::String(faders[i]) + "'s value line, 3 under its box");
             expect(fader->nameArea().isEmpty(), juce::String(faders[i]) + ": no name drawn (its cap lettered " + fader->lettered + ")");
         }
         for (const auto* name : { "tab.balance", "tab.detune", "tab.spread", "glide", "brightness", "space" })
             if (auto* k = dynamic_cast<Knob*>(map.find(name)))
-                expectWithinAbsoluteError(board.getLocalPoint(k, k->centre()).y, 211.0f, 0.51f, juce::String(name) + " on the sliders' line, the row's middle");
+                expectWithinAbsoluteError(board.getLocalPoint(k, k->centre()).y, 211.0f + shift, 0.51f, juce::String(name) + " on the sliders' line, the row's middle");
             else
                 expect(false, juce::String(name) + " a slider");
 
@@ -422,7 +438,7 @@ public:
         const auto vc = board.getLocalPoint(volume, volume->centre());
         const auto meterAt = board.getLocalArea(meter, meter->getLocalBounds());
         expectWithinAbsoluteError(static_cast<float>(meterAt.getX()), vc.x + 18.0f, 1.0f, "the meter's first column 18 after Volume's groove");
-        expectEquals(meterAt.getY(), 76, "2 inside the window's top at 74");
+        expectEquals(meterAt.getY(), 76 + static_cast<int>(coolsynth::panel::topLayout::navShift), "2 inside the window's top at 74 (122 since 0.32.0)");
         expectEquals(meterAt.getHeight(), 87, "the window's 91 less 2 each end");
         sv3::LiveFrame f {};
         f.outputPeakLeft = f.outputPeakRight = 1.1f;
@@ -460,7 +476,7 @@ public:
         // 246 (the bar 10 under the card), the eye 5 + 6 in, 18, then 10; Controls 69, Play 47, Editor 55, Keys 50 on the
         // designer's places (1031, 1101, 1149, 1205). "lid" is
         // view.editor's second name, "pinned" and "macros" view.controls'
-        beginTest("Editor hidden (was the lid closed): the view switch in the bar, the pinned row under it; the height 471");
+        beginTest("Editor hidden (was the lid closed): the view switch in the bar, the pinned row under it; the height 685 (0.32.0, the Play view; 471 before)");
         auto o = openOnSupersaw();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)
@@ -475,17 +491,34 @@ public:
             return c == nullptr ? juce::Rectangle<int>() : board.getLocalArea(c, c->getLocalBounds());
         };
 
+        // 0.32.0 (D647): the navigation row under the top bar, its buttons 28 high from 63 (topLayout::buttonTop), each
+        // its own width from its words: Layer A and B, Matrix, the Play and Editor pair (joined, 1 apart), Controls and
+        // Keys (8 apart), each group on its plate (5 of padding), the plates 12 apart; the sound's plate at the row's
+        // right end. The eye went. Play and Editor are one pair, exactly one on: the Editor hidden is the Play view, 685
+        // high with Controls and Keys (the strip 279 with the row inside it, the pinned row 86, the Play lanes 214, the
+        // hint line and the keys); a button's line reads "its light lit (on)" or "its light dark (off)"
+        namespace tl = coolsynth::panel::topLayout;
         logMessage("Editor hidden: " + juce::String(panel.designHeight()) + " high");
-        expectEquals(panel.designHeight(), 471, "Controls and Keys: 232 + the bar 47 + the pinned row 86 + 12 + the hint line 26 + the keys 68 (0.25.1)");
+        expectEquals(panel.designHeight(), 685, "the Play view with Controls and Keys (0.32.0; 471 before, with the Editor and Play both hidden)");
         const auto editorView = areaOf("view.editor");
-        expectEquals(editorView.getX(), 1149, "Editor after the eye, Controls and Play");
-        expectEquals(editorView.getY(), 246, "the bar's buttons from 246");
+        const auto playView = areaOf("view.play");
+        expectEquals(editorView.getY(), static_cast<int>(tl::buttonTop), "the row's buttons from 63");
         expectEquals(editorView.getHeight(), 28, "28 high");
-        expectEquals(areaOf("view.keys").getRight(), 1255, "Keys ends 5 inside the plate's 1260");
+        expectEquals(playView.getY(), editorView.getY(), "Play on Editor's line");
+        expectEquals(editorView.getX(), playView.getRight() + 1, "Editor joined to Play, 1 after it");
+        const int groupStep = static_cast<int>(2.0f * tl::barPad + tl::navGroupGap); // a plate's padding, the gap, the next plate's padding
+        expectEquals(areaOf("view.controls").getX(), editorView.getRight() + groupStep, "Controls on its own plate after the pair's");
+        expectEquals(areaOf("view.keys").getX(), areaOf("view.controls").getRight() + 8, "Keys 8 after Controls");
+        expect(areaOf("view.keys").getRight() + static_cast<int>(tl::barPad) <= juce::roundToInt(tl::soundPlate().getX()),
+               "Keys' plate ends before the sound's plate: " + areaOf("view.keys").toString());
+        expect(map.find("view.eye") == nullptr, "the eye went (0.32.0)");
         expect(areaOf("lid") == editorView, "lid names view.editor");
         expect(areaOf("macros") == areaOf("view.controls") && areaOf("pinned") == areaOf("view.controls"), "macros and pinned name view.controls");
-        expectEquals(areaOf("view.controls").getX(), 1031, "Controls 10 after the eye");
-        expect(lineOf(map, "view.editor").contains("off (a click shows editor)"), lineOf(map, "view.editor"));
+        expect(lineOf(map, "view.editor").contains("its light dark (off)") && lineOf(map, "view.editor").contains("exactly one is on"), lineOf(map, "view.editor"));
+        expect(lineOf(map, "view.play").contains("its light lit (on)"), lineOf(map, "view.play"));
+        expect(panel.clickForMcp("view.play").startsWith("Clicked"), "a click on the lit Play");
+        panel.frameNow();
+        expect(synth.getViewState().playOpen && ! synth.getViewState().lidOpen, "keeps it: one of the pair is always on");
         expect(map.find("macro.1") != nullptr && shownOn(map.find("macro.1"), &board), "the pinned row shows with Editor hidden");
         if (auto* m1 = dynamic_cast<Knob*>(map.find("macro.1")))
         {
@@ -502,23 +535,27 @@ public:
         panel.frameNow();
         logMessage("Editor shown: " + juce::String(panel.designHeight()) + " high");
         expectEquals(panel.designHeight(), 994, "Controls, Editor and Keys, nothing folded: 994 (0.25.1)");
-        expectEquals(areaOf("tab.layerA").getY(), 246, "the tabs in the bar, from 246");
-        expectEquals(areaOf("tab.layerA").getX(), 25, "5 inside the left plate at 20");
-        expect(areaOf("view.editor") == editorView, "the view switch where it was");
-        expect(lineOf(map, "view.editor").contains("on (a click hides editor)"), lineOf(map, "view.editor"));
-        expect(areaOf("tab.copy").getRight() <= areaOf("sound.previous").getX() - 10, "the left plate's last button ends 10 before the middle plate's first");
+        // 0.32.0 (D647): the layer buttons first in the navigation row; Copy to B went (into the layer button's menu)
+        expectEquals(areaOf("tab.layerA").getY(), static_cast<int>(tl::buttonTop), "the layer buttons in the row, from 63");
+        expectEquals(areaOf("tab.layerA").getX(), 25, "5 inside the first plate at 20");
+        expectEquals(areaOf("tab.layerB").getX(), areaOf("tab.layerA").getRight() + 1, "Layer B joined to Layer A");
+        expect(areaOf("view.editor") == editorView, "the view buttons where they were");
+        expect(lineOf(map, "view.editor").contains("its light lit (on)"), lineOf(map, "view.editor"));
+        expect(lineOf(map, "view.play").contains("its light dark (off)"), lineOf(map, "view.play"));
+        expect(map.find("tab.copy") == nullptr, "Copy to B went from the row (0.32.0)");
+        expect(areaOf("view.keys").getRight() < areaOf("sound.previous").getX(), "the view buttons end before the sound's plate's first button");
         expect(shownOn(map.find("macro.1"), &board), "the pinned row shown (by default)");
         const int rowTop = board.rack().row(0).getY();
         logMessage("the sources row's component at " + juce::String(rowTop));
 
         beginTest("Controls off hides the pinned row, the lanes 86 up; again shows it (0.25.0; was Hide pinned)");
-        expect(lineOf(map, "view.controls").contains("on (a click hides controls)"), lineOf(map, "view.controls"));
+        expect(lineOf(map, "view.controls").contains("its light lit (on)"), lineOf(map, "view.controls")); // 0.32.0: a button with its light
         expect(panel.clickForMcp("macros").startsWith("Clicked")); // its old name
         panel.frameNow();
         expect(! shownOn(map.find("macro.1"), &board), "macro.1 hidden");
         expectEquals(panel.designHeight(), 994 - 86, "86 lower");
         expectEquals(board.rack().row(0).getY(), rowTop - 86, "the lanes 86 up");
-        expect(lineOf(map, "view.controls").contains("off (a click shows controls)"), lineOf(map, "view.controls"));
+        expect(lineOf(map, "view.controls").contains("its light dark (off)"), lineOf(map, "view.controls"));
         expect(panel.clickForMcp("view.controls").startsWith("Clicked"));
         panel.frameNow();
         expect(panel.designHeight() == 994 && shownOn(map.find("macro.1"), &board), "shown again");

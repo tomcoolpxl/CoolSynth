@@ -84,9 +84,61 @@ namespace oneRing
             put(synth, 0, 3, i, inserts[i]);
     }
 
+    /** 0.32.0 (D647): the rack's rows laid out as a sound loads them (Rack's loadLayout): the held sizes and the order
+        of touching cleared, as a load clears them. Slot types set after a load keep the old sound's sizes otherwise. */
+    void asLoaded(SynthAudioProcessor& synth, PanelEditor& panel)
+    {
+        synth.getViewState().cardSizes.clear();
+        synth.getViewState().touchedCards.clear();
+        // the rows placed again now (a frame alone keeps a row as placed while nothing in it changed), so each lays its
+        // cards out afresh, with no size held
+        for (int row = 0; row < 3; ++row)
+            panel.board().rack().row(row).lookAgain();
+        panel.frameNow();
+        panel.frameNow();
+    }
+
+    /** The words the map gives `part`, empty when it has none. */
+    juce::String lineOf(const coolsynth::panel::UiMap& map, const juce::String& part)
+    {
+        for (const auto& e : map.all())
+            if (e.name == part)
+                return e.valueText ? e.valueText() : juce::String();
+        return {};
+    }
+
+    /** 0.32.0 (D647): `card`'s full view, reached as a player does: a folded card opened first, then its › (.grow)
+        clicked until the row cannot widen it and it opens the full view ("card.X.Y.opened"). True when it shows. */
+    bool openFull(PanelEditor& panel, const juce::String& card)
+    {
+        auto& board = panel.board();
+        const auto shown = [&]
+        {
+            auto* c = board.map().find(card + ".opened");
+            for (auto* at = c; at != nullptr && at != &board; at = at->getParentComponent())
+                if (! at->isVisible())
+                    return false;
+            return c != nullptr && ! c->getBounds().isEmpty();
+        };
+        if (lineOf(board.map(), card).contains("(folded"))
+        {
+            (void) panel.clickForMcp(card + ".open");
+            panel.frameNow();
+        }
+        for (int i = 0; i < 8 && ! shown(); ++i)
+        {
+            if (lineOf(board.map(), card + ".grow").contains("dimmed"))
+                break;
+            (void) panel.clickForMcp(card + ".grow");
+            panel.frameNow();
+        }
+        return shown();
+    }
+
     /** Supersaw with the typical layer A, the lid open on layer A's tab, the Pinned strip shown; no panel: null.
         0.25.0 (D604): "lid" is an alias of view.editor and "pinned" of view.controls; both shown at first, clicked only
-        when hidden. */
+        when hidden. 0.32.0 (D647): the rows then laid out as if the typical layer had loaded (asLoaded): the two VAs
+        at five knobs each (2 x 371 and the combine block fill the Sources' 748), not Supersaw's held sizes. */
     std::unique_ptr<Opened> open(int look = 1)
     {
         auto o = std::make_unique<Opened>();
@@ -104,6 +156,7 @@ namespace oneRing
             if (! o->synth->getViewState().macrosShown())
                 (void) o->panel->clickForMcp("pinned");
             o->panel->frameNow();
+            asLoaded(*o->synth, *o->panel);
         }
         return o;
     }
@@ -706,10 +759,11 @@ public:
         model.setHardwareConnected(true); // a controller: the card in hand's numbers
         expect(panel.clickForMcp("card.A.G1").startsWith("Clicked"), "VA 1 the card in hand");
         panel.frameNow();
-        const auto opened = panel.clickForMcp("card.A.G1.grow");
-        panel.frameNow();
+        // 0.32.0 (D647): the › widens VA 1 while the row can; once it cannot, the card's full view opens (was the raised
+        // "all settings" card at the first click)
+        const bool full = openFull(panel, "card.A.G1");
         auto& unfolded = board.rack().unfolded();
-        expect(unfolded.isVisible(), "the card opened: " + opened.upToFirstOccurrenceOf("\n", false, false));
+        expect(full && unfolded.isVisible(), "the card's full view opened: " + lineOf(board.map(), "card.A.G1.opened"));
         // what the opened card itself draws, in its own pixels
         std::vector<juce::Point<float>> centres;
         for (auto* k : unfolded.knobs())
@@ -1000,7 +1054,8 @@ private:
         const int source = macroSourceOf(macro);
         auto& routings = board.rack().routings();
         // 0.12.0 (WP38): the two VAs at the even share show Shape, Semitone, Fine, Octave and Level now: Pulse Width (p2)
-        // and Unison (p3) hide behind their side tabs, so the macro moves the two Levels, in view
+        // and Unison (p3) hide behind their side tabs, so the macro moves the two Levels, in view. 0.32.0 (D647): the
+        // same five each as the row is laid out on a load (open's asLoaded)
         (void) routings.add(0, source, "pA.g2.level", 0.4f);
         (void) routings.add(0, source, "pA.g1.level", -0.3f);
         panel.frameNow();
@@ -1575,8 +1630,8 @@ private:
         if (detune != nullptr)
             (void) detune->setLive(std::nullopt);
         // the pinned cells on the opened card, where VA 1's pinned Spread (id 5) and Mix (id 6, LFO 1 on it) are
-        (void) panel.clickForMcp("card.A.G1.grow");
-        panel.frameNow();
+        // 0.32.0 (D647): its full view, reached by the › once the row cannot widen VA 1 further
+        expect(openFull(panel, "card.A.G1"), "VA 1's full view");
         Knob* pinnedOnly = nullptr;
         Knob* pinnedMoved = nullptr;
         for (auto* k : board.rack().unfolded().knobs())
@@ -1596,6 +1651,8 @@ private:
         cutOut("pinned, modulated", pinnedMoved);
         (void) panel.clickForMcp("escape");
         panel.frameNow();
+        // 0.32.0 (D647): widening VA 1 folded VA 2; the rows as loaded again for the cells and pictures after
+        asLoaded(*o->synth, panel);
         cell("locked", "card.A.G2.knob.1");
         (void) panel.clickForMcp("card.A.G2.lamp");
         (void) panel.clickForMcp("card.A.G1");
@@ -1700,10 +1757,11 @@ private:
         logMessage("before the opened picture: pick mode " + juce::String(board.pickingKnob()) + ", the hint line \"" + board.hintLine().says() + "\"");
         expectEquals(board.pickingKnob(), 0, "pick mode over");
         expect(! board.hintLine().says().contains("click a setting to pin it"), "pick mode's words gone");
-        (void) panel.clickForMcp("card.A.G1.grow");
+        expect(openFull(panel, "card.A.G1"), "VA 1's full view for the picture"); // 0.32.0 (D647)
         savePicture(*this, snapshot(panel), "opened", look);
         (void) panel.clickForMcp("escape");
         panel.frameNow();
+        asLoaded(*o->synth, panel);
         if (auto* strip = &board.playStrip().macroStrip())
         {
             const auto area = board.getLocalArea(strip->getParentComponent(), strip->getBounds());
@@ -1735,90 +1793,45 @@ private:
     using Cell = coolsynth::panel::effectsRow::Cell;
     using Fit = coolsynth::panel::effectsRow::Fit;
 
-    /** The lane rule as it stood before (Rack.cpp's effectsRow::fit, word for word) with `pitch` a knob. `column`: 0.12.0
-        (WP39, D545), every card not folded keeps its side column's 14, whether it hides settings or not (the rule as it
-        is now); without it the side tab only on a card that hides settings (WP34 to 0.12.0's WP38). */
-    static std::vector<Fit> fitAt(const std::vector<Cell>& cells, const std::vector<int>& order, float space, bool pastEven, float pitch, bool column)
+    /** 0.32.0 (D647): the rule a row is laid out with as a sound loads (Rack.cpp's effectsRow::loadLayout, word for word)
+        with `pitch` a knob: every card at four knobs (or all it has), the side column's 21 on every card not folded;
+        folding from the right while over; then from the left one knob more each in turn while it fits and the card
+        still hides settings. Before 0.32.0 the copy was the even-share rule (effectsRow::fit up to 0.31.0), gone. */
+    static std::vector<Fit> fitAt(const std::vector<Cell>& cells, float space, float pitch)
     {
-        constexpr float base = 84.0f, gap = 8.0f, slimWidth = 58.0f, tabWidth = 14.0f;
-        const int count = static_cast<int>(cells.size());
+        namespace row = coolsynth::panel::effectsRow;
         std::vector<Fit> fits(cells.size());
-        const float share = (space - gap * static_cast<float>(count - 1)) / static_cast<float>(count);
-        const int evenTab = static_cast<int>(std::floor((share - base - tabWidth) / pitch));
-        const int evenWhole = static_cast<int>(std::floor((share - base) / pitch));
         const auto placesAt = [&cells](std::size_t i) { return juce::jmax(1, cells[i].places); };
-        const auto evenOf = [&](std::size_t i)
-        {
-            return ! column && placesAt(i) <= evenWhole ? placesAt(i) : juce::jlimit(1, placesAt(i), evenTab);
-        };
         const auto total = [&]
         {
             float w = 0.0f;
             for (std::size_t i = 0; i < fits.size(); ++i)
             {
-                fits[i].tab = ! fits[i].slim && (column || fits[i].knobs < placesAt(i));
-                w += (i > 0 ? gap : 0.0f) + (fits[i].slim ? slimWidth : base + pitch * static_cast<float>(fits[i].knobs) + (fits[i].tab ? tabWidth : 0.0f));
+                fits[i].tab = ! fits[i].slim;
+                w += (i > 0 ? row::gap : 0.0f) + (fits[i].slim ? row::slimWidth : row::base + pitch * static_cast<float>(fits[i].knobs) + row::tabWidth);
             }
             return w;
         };
         for (std::size_t i = 0; i < cells.size(); ++i)
-            fits[i].knobs = evenOf(i);
-        while (total() > space)
+            fits[i].knobs = juce::jmin(4, placesAt(i));
+        for (std::size_t i = cells.size(); i-- > 1 && total() > space;)
+            fits[i].slim = true;
+        while (! cells.empty() && total() > space && fits[0].knobs > 1)
+            --fits[0].knobs;
+        if (! cells.empty() && total() > space)
+            fits[0].slim = true;
+        for (bool grew = true; grew;)
         {
-            std::optional<std::size_t> biggest;
-            for (const int o : order)
-            {
-                const auto i = static_cast<std::size_t>(o);
-                if (! fits[i].slim && fits[i].knobs > 1 && (! biggest.has_value() || fits[i].knobs > fits[*biggest].knobs))
-                    biggest = i;
-            }
-            if (biggest.has_value())
-            {
-                --fits[*biggest].knobs;
-                continue;
-            }
-            std::optional<std::size_t> first;
-            for (const int o : order)
-                if (! first.has_value() && ! fits[static_cast<std::size_t>(o)].slim)
-                    first = static_cast<std::size_t>(o);
-            if (! first.has_value())
-                break;
-            fits[*first].slim = true;
-        }
-        for (int guard = 0; guard < 200; ++guard)
-        {
-            std::optional<std::size_t> smallest;
-            for (std::size_t i = 0; i < cells.size(); ++i)
-                if (! fits[i].slim && fits[i].knobs < evenOf(i) && (! smallest.has_value() || fits[i].knobs < fits[*smallest].knobs))
-                    smallest = i;
-            if (! smallest.has_value())
-                break;
-            ++fits[*smallest].knobs;
-            if (total() > space)
-            {
-                --fits[*smallest].knobs;
-                break;
-            }
-        }
-        for (int guard = 0; pastEven && guard < 400; ++guard)
-        {
-            std::optional<std::size_t> fewest;
+            grew = false;
             for (std::size_t i = 0; i < cells.size(); ++i)
             {
-                const int hidden = placesAt(i) - fits[i].knobs;
-                if (fits[i].slim || hidden <= 0)
+                if (fits[i].slim || fits[i].knobs >= placesAt(i))
                     continue;
-                if (! fewest.has_value() || fits[i].knobs < fits[*fewest].knobs
-                    || (fits[i].knobs == fits[*fewest].knobs && hidden > placesAt(*fewest) - fits[*fewest].knobs))
-                    fewest = i;
-            }
-            if (! fewest.has_value())
-                break;
-            ++fits[*fewest].knobs;
-            if (total() > space)
-            {
-                --fits[*fewest].knobs;
-                break;
+                ++fits[i].knobs;
+                if (total() > space)
+                    --fits[i].knobs;
+                else
+                    grew = true;
             }
         }
         (void) total();
@@ -1868,28 +1881,31 @@ private:
                         c.places = placesOf(mainKnobs::settingsOf(state, kind, slots[static_cast<std::size_t>(i)].typeId.upToLastOccurrenceOf(".", false, false), type));
                         cells.push_back(c);
                     }
-                    // the spaces Rack.cpp gives each lane: the left lane's 870 (878 before WP36) less its "+" and the combine blocks
-                    // (44 + 5 + 3 - 8 each, sources only); the effects 1220 less the label, the "+" and the masters' wide "+"
+                    // the spaces Rack.cpp gives each lane (0.25.0's lanes, 0.32.0): the left lane's cards' room 840 (874 less
+                    // its strip's 28 and the pad's 6) less its "+" while the lane is not full (22 and the gap of 6; the
+                    // Sources' "+" may run 2 into the margin) and, Sources only, a combine block between two sources (60
+                    // and 6 each side, less the gap: 66); the layer's effects the same 840 less their "+" (6 + 22), no
+                    // master effect so no halves
                     float space = 0.0f;
-                    const bool pastEven = section == 3;
                     if (section == 3)
-                        space = (1260.0f - 40.0f) - (16.0f + 4.0f + 8.0f) - (40.0f + 8.0f) - 150.0f;
+                        space = 840.0f - 28.0f;
                     else
-                        space = 870.0f - (n < 3 ? 48.0f : 0.0f) - (section == 0 ? 44.0f * static_cast<float>(n - 1) : 0.0f);
-                    for (int i = pastEven ? n : 0; --i >= 0;)
+                        space = 840.0f - (n < 3 ? (section == 0 ? 26.0f : 28.0f) : 0.0f) - (section == 0 ? 66.0f * static_cast<float>(n - 1) : 0.0f);
+                    for (int i = 0; i < n; ++i)
                         order.push_back(i);
-                    if (! pastEven)
-                        for (int i = 0; i < n; ++i)
-                            order.push_back(i);
-                    const auto now = effectsRow::fit(cells, order, space, pastEven);
-                    const auto before = fitAt(cells, order, section == 3 ? space : space + 8.0f, pastEven, 52.0f, false); // 0.11.0: 52 a knob in the 8 wider lane
-                    const auto check = fitAt(cells, order, space, pastEven, 54.0f, true); // WP39: the side column on every card not folded
+                    // a row none of whose cards has a size yet: fit lays it out as a load does (loadLayout); `order` unread
+                    const auto now = effectsRow::fit(cells, order, space, section == 3);
+                    const auto before = fitAt(cells, space, 52.0f); // the same rule at 0.11.0's 52 a knob
+                    const auto check = fitAt(cells, space, 54.0f);  // WP36: 54 a knob, the copy of the rule in use
+                    expect(now == effectsRow::loadLayout(cells, space), "fit on a fresh row is the load layout");
+                    expect(effectsRow::widthOf(now) <= space, "the row within its room: " + juce::String(effectsRow::widthOf(now)) + " of " + juce::String(space));
                     for (std::size_t i = 0; i < cells.size(); ++i)
                     {
                         expectEquals(check[i].knobs, now[i].knobs, "the copied rule at 54 agrees with the lane's");
-                        if (now[i].knobs < before[i].knobs || (now[i].slim && ! before[i].slim))
+                        expect(check[i].slim == now[i].slim, "the copied rule at 54 folds the lane's");
+                        if ((! now[i].slim && ! before[i].slim && now[i].knobs < before[i].knobs) || (now[i].slim && ! before[i].slim))
                             fewer.add(juce::String(section == 0 ? "source " : section == 1 ? "filter " : "effect ") + type + " x" + juce::String(n) + " card "
-                                      + juce::String(i + 1) + ": " + juce::String(before[i].knobs) + " -> " + effectsRow::word(now[i]) + " of "
+                                      + juce::String(i + 1) + ": " + effectsRow::word(before[i]) + " -> " + effectsRow::word(now[i]) + " of "
                                       + juce::String(cells[i].places));
                     }
                 }

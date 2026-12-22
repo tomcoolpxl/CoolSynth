@@ -514,7 +514,7 @@ public:
             everyNameHasWords(*panel, "the Matrix as a grid");
             (void) click("matrix.list");
             (void) click("tab.layerA");
-            (void) click("lid");
+            (void) click("view.play"); // 0.32.0 (D647): Play hides the Editor (a click on the lit Editor keeps it)
         }
     }
 
@@ -538,11 +538,12 @@ public:
             }
             if (auto* load = board.map().find("load"))
                 expect(load->getHelpText().startsWith("CPU load: ") && load->getHelpText().endsWith(" %" + dot + "click: Preferences"), load->getHelpText());
-            // 0.25.0 (D604): the keys' fold became the view switch's Keys, the designer's tip
+            // 0.25.0 (D604): the keys' fold became the view switch's Keys, the designer's tip. 0.32.0 (D647): the
+            // navigation row's Keys, its words and the mouse's, its light saying on or off
             auto* keysView = board.map().find("view.keys");
             expect(keysView != nullptr, "view.keys in the map");
             if (keysView != nullptr)
-                expectEquals(keysView->getHelpText(), "Hide keys" + dot + "click", "as printed (D403; D604)");
+                expectEquals(keysView->getHelpText(), "Keys" + dot + "click", "as printed (D403; D647)");
             // the list's rows above the rooms print what their hint says (D403)
             // back one level: the rooms, with the rows above them; the list clicked first, whose keys work it since 0.9.5
             // (U5); D604: its popup open, Backspace goes back a level (Escape closes the popup)
@@ -564,7 +565,7 @@ public:
             }
             if (auto* nameText = board.map().find("card.A.P2.knob.1.name"))
                 expect(nameText->getHelpText().endsWith(dot + "click: modulation"), nameText->getHelpText());
-            (void) click("lid");
+            (void) click("view.play"); // 0.32.0: back to the Play view (D647)
         }
     }
 
@@ -772,18 +773,13 @@ public:
             checkLayout(panel, "in the app, the longest lines, Reset asking", three);
             shoot(panel, "longest");
             // 0.10.1: lower boards, three columns as well; 0.25.0 (D604): Keys hidden (522), then Play hidden and Controls
-            // shown (418, the lowest that holds the three columns' 365 and the shadow's 11 with a view shown)
+            // shown (418, the lowest that holds the three columns' 365 and the shadow's 11 with a view shown; gone in 0.32.0)
             board.toggleKeys();
             expectEquals(board.getHeight(), 537, "Keys hidden"); // 0.29.0: 279 + 214 + 38 + 6
             checkLayout(panel, "the same, Keys hidden", three);
             shoot(panel, "longest-keys-hidden");
-            board.togglePlay();
-            board.toggleMacros();
-            expectEquals(board.getHeight(), 409, "Play hidden, Controls shown"); // 0.25.0: the pinned row 76 as drawn (was 418); 0.25.1 409
-            checkLayout(panel, "the same, Controls alone and Keys hidden", three);
-            shoot(panel, "longest-418");
-            board.toggleMacros();
-            board.togglePlay();
+            // 0.32.0 (D647): Play and the Editor a pair, exactly one on, so Play hidden with Controls alone (409) is no
+            // state any more; the Play view with the keys hidden (537) is the lowest board there is
             board.toggleKeys();
             expectEquals(board.getHeight(), 599, "Play and Keys back");
             checkLayout(panel, "Play and Keys back", three);
@@ -1025,6 +1021,12 @@ public:
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
         beginTest("The knob menu (WP11): its rows, the place as its head, Escape, a click outside; inside the window with the Editor hidden");
+        // 0.32.0 (D647): each pass from the Play view (Play and the Editor a pair: the passes before left the Editor on),
+        // Supersaw loaded again so its rows are laid out afresh (a paste and its undo before leave the cards' sizes held)
+        panel.getAudioProcessor()->setCurrentProgram(presetIndex("Supersaw"));
+        panel.frameNow();
+        (void) panel.clickForMcp("view.play");
+        panel.frameNow();
         auto* macro = dynamic_cast<Knob*>(board.map().find("macro.1"));
         auto* glide = dynamic_cast<Knob*>(board.map().find("glide"));
         expect(macro != nullptr && glide != nullptr && macro->onMenu != nullptr);
@@ -1297,7 +1299,13 @@ public:
         beginTest("The tab menu's Copy layer and Paste into layer B (D448), one undo step");
         expect(panel.clickForMcp("tab.layerA.menu").startsWith("Clicked"));
         const auto tabRows = textsOf(menu.rows(), true).joinIntoString(" | ");
-        expect(tabRows.endsWith("Clear | Copy layer | Paste into layer A (dim) | Paste into layer B (dim)"), tabRows);
+        // 0.32.0 (D647): the layer menu starts with Copy to Layer B and Delete layer (Clear went); its second column copies
+        // one card, its note dim at the foot
+        expect(tabRows.startsWith("Copy to Layer B | Delete layer | Swap A and B")
+                   && tabRows.contains("Solo | Copy layer | Paste into layer A (dim) | Paste into layer B (dim) | ")
+                   && tabRows.endsWith("Routes and pins stay behind (dim)") && ! tabRows.contains("Clear"),
+               tabRows);
+        expect(menu.heads().contains("Copy one card to Layer B"), "the card column's head: " + menu.heads().joinIntoString(" | "));
         pickByMouse(menu, "Copy layer");
         expectEquals(clip::familyOf(clip::text()), juce::String("layer"));
         (void) panel.clickForMcp("tab.layerA.menu");
@@ -1316,6 +1324,10 @@ public:
         auto& menu = board.menu();
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         beginTest("Lock through sound changes from the knob menu (WP11 bundle 3): a padlock on its cap (WP15 bundle 6), its value text kept");
+        // 0.32.0 (D647): the slot menus pasted into a filter slot and undid it; the row held its cards' sizes, so the
+        // Ladder's card may have stepped down. A load lays the rows out afresh (the locks are cleared below)
+        synth.setCurrentProgram(presetIndex("Supersaw"));
+        panel.frameNow();
         if (! synth.getViewState().lidOpen) // 0.25.0 (D604): the Editor view ("lid" its old name)
             (void) panel.clickForMcp("lid");
         (void) panel.clickForMcp("tab.layerA");
@@ -1531,7 +1543,7 @@ public:
             panel.frameNow();
         }
         expect(synth.undo(), "the type back");
-        (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("view.play"); // 0.32.0 (D647): Play hides the Editor (a click on the lit Editor keeps it)
         panel.frameNow();
     }
 

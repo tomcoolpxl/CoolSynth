@@ -70,6 +70,8 @@ namespace coolsynth::panel
             // 0.25.0 (D604): the view switch's Play and Keys (Controls is toggleMacros, Editor toggleLid); last, so the
             // board's list of the ones above still reads in order
             std::function<void()> togglePlay, toggleKeys;
+            // 0.32.0 (D647): a click on a row's letter picks its layer
+            std::function<void(int layer)> pickLayer;
         };
 
         PlayStrip(Context, SynthAudioProcessor&, coolsynth::ui::InterfaceModel&, UiMap&, Actions);
@@ -277,6 +279,9 @@ namespace coolsynth::panel
             // 0.25.0 (D604): a source's name as the panel numbers it (sourceNameOf: "VA 1" while the layer holds two
             // VAs, "VA" while one), its chip's one word; empty for the rest
             juce::String numbered;
+            // 0.32.0 (D647): the main value the largest tile shows, its name and its value as the knob says it (a
+            // source's Level, a filter's Cutoff, an effect's Mix, the Amp's Level); empty when the type has none
+            juce::String valueName, value;
             bool operator==(const Block&) const = default;
         };
         struct Picture
@@ -285,6 +290,7 @@ namespace coolsynth::panel
             std::vector<Block> effects;               // the master effects that sound
             juce::StringArray off;                    // the filled slots switched off, left out (D417): "A G2 Noise", "Master F1 Delay"
             int muted = -1;                           // the layer not heard while the other is soloed, darkened (U6); -1 none
+            bool opening = false;                     // 0.32.0: the opening's words show in layer B's place: one layer stays a row high
             bool operator==(const Picture&) const = default;
         };
 
@@ -296,7 +302,21 @@ namespace coolsynth::panel
             juce::Rectangle<float> area;
             juce::String shown, detail;  // its one line as printed ("Ladder · LP12", "VA 1", narrowed "Ldr"), the mode in it
             juce::String card;           // "A.P1", "B.AMP", "M.F2"
+            /** 0.32.0 (D647): its step, from its size: 0 smallest (under 64 wide: the short name centred, the bar), 1
+                middle (the lamp, the name, the bar), 2 largest (full height and 76 wide or more: the lamp, the name, the
+                small picture, the main value with its name, the bar). */
+            int step = 0;
         };
+        /** 0.32.0 (D647): the tile steps' breaks and the tiles' widths: never narrower than 34 (the fullest chain over
+            the strip), growing with free room up to 140. */
+        static constexpr float tileFloor = 34.0f, tileLargest = 140.0f, tileMiddle = 64.0f, tileLargeWidth = 76.0f, tileLargeHeight = 80.0f;
+        /** A tile's step for its size (Chip::step). */
+        [[nodiscard]] static int tileStep(juce::Rectangle<float> area) noexcept
+        {
+            if (area.getWidth() < tileMiddle)
+                return 0;
+            return area.getHeight() >= tileLargeHeight && area.getWidth() >= tileLargeWidth ? 2 : 1;
+        }
         /** What stands between two chips (0.25.0, D604): a chevron, or the bridge of a source combined with the one
             before it, its mode's word on it ("FM", "Syn", "Rng"); D605: a "+" between two sources simply mixed. */
         struct Join
@@ -320,6 +340,9 @@ namespace coolsynth::panel
             std::array<bool, 2> empty {};   // a layer with no chips
             std::array<float, 2> ends { -1.0f, -1.0f }; // each layer's row's right end, -1 for none
             float right = 0.0f;             // the chain's right end (the last chevron's, into the scope)
+            bool single = false;            // 0.32.0 (D647): one layer, its row the plate's full height, the master effects after it
+            float masterMark = -1.0f;       // one layer: the upright mark before the first master effect, or -1
+            std::array<juce::Rectangle<float>, 2> rows; // each layer's row (its letter to its last chip), empty for none
         };
         /** The chain laid out for a picture (0.25.0, D604): the rows A and B, 42 high, 10 apart, their letters first;
             the master effects after a bracket, in columns of two; a chevron into the scope. Every count: the chips share
@@ -415,10 +438,6 @@ namespace coolsynth::panel
         /** Volume's turn (D406): the master volume to its top at four fifths, then the boost to +12 dB, as the old
             Master fader and a controller's fader 4 run (D225, D228). */
         [[nodiscard]] coolsynth::controls::Knob::Travel volumeTravel();
-        /** 0.25.0 (D604): the view switch as the view is (each on or off in the bar's kept image, its words "Hide
-            controls" or "Show play"); the bar made again when one moved. */
-        void followViews();
-        std::array<bool, 4> viewsShown {}; // Controls, Play, Editor, Keys as drawn
         /** 0.25.0 (D604): Save and Revert as the sound is: their words in the ink while it is edited, grey while not. */
         void followEdited();
         bool editedShown = false;
@@ -447,8 +466,16 @@ namespace coolsynth::panel
         void placeSliders();
         void paintChain(juce::Graphics&) const;
         void paintChip(juce::Graphics&, const Chip&, bool silent) const;
+        /** 0.32.0 (D647): a largest tile's small picture of its type (the drawing's cs-picture kinds): a wave, noise, a
+            low-pass curve, a comb, the envelope, echoes, a tail, two waves, a knee, a bump, steps. */
+        static void drawTilePicture(juce::Graphics&, const Block&, juce::Rectangle<float> area, juce::Colour);
         void paintJoin(juce::Graphics&, const Join&) const;
         int tabShown = -1; // the tab whose layer letter is in ink
+        int pickedShown = -1; // 0.32.0 (D647): the picked layer's row, plated, its letter lit
+        /** 0.32.0 (D647): a row at half strength: two layers, a layer's row not picked (the master's never). */
+        [[nodiscard]] bool rowDimmed(int row) const noexcept { return ! laid.single && (row == 0 || row == 1) && pickedShown >= 0 && row != pickedShown; }
+        /** The chip views of a dimmed row at half strength (their bars), the rest whole. */
+        void followPicked();
         /** The chip chosen for the scope, or null (nothing chosen, or the output). */
         [[nodiscard]] const Chip* chosenChip() const;
         /** The layer in view: the tab's, or the last layer's tab while another tab is up. */
@@ -492,8 +519,6 @@ namespace coolsynth::panel
         bool openingLineShown = false;
         CapButton revert; // the sound back as loaded (WP10 chunk 6, D430); 0.25.0: always there, grey and idle while not edited
         CapButton saveCap; // Save sound (K12, 0.9.5); 0.25.0: joined with Revert in the bar, grey and idle while not edited
-        // 0.25.0 (D604): the view switch in the bar's right plate, Controls, Play, Editor, Keys, each on or off
-        std::array<std::unique_ptr<CapButton>, 4> views;
         // Undo and Redo (WP15, TODO 53), 0.25.0: the designer's joined pair after the tempo: dim, not hidden, with
         // nothing to undo or redo; each names its step on hover
         CapButton undoCap, redoCap;

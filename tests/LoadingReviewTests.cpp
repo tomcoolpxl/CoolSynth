@@ -1867,6 +1867,9 @@ private:
             expect(panel != nullptr);
             if (panel == nullptr)
                 return;
+            // 0.32.0 (D647): Layer B on demand; a sound with an empty layer B falls back to layer A's tab, so B added first
+            if (synth->getInterfaceModel().layerEmpty(1))
+                panel->board().addLayerB();
             panel->board().showTab(1); // first: a tab shown with the Editor view hidden shows it (D604)
             panel->board().toggleLid();
             panel->setSize(960, juce::roundToInt(0.75 * panel->designHeight())); // three quarters

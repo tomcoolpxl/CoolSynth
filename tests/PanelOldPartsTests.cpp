@@ -216,7 +216,8 @@ public:
             loadFromList("Moog Bass");
             expectEquals(synth->layerSound(0).name, juce::String("Moog Bass"), "the whole sound: Moog Bass in layer A");
             expect(model.layerEmpty(1) && synth->layerSound(1).name.isEmpty(), "and layer B empty, as Moog Bass is saved");
-            expectEquals(model.loadLayer(), 1, "the tab in view is the tab in view: it does not decide where sounds load");
+            // 0.32.0 (D647): an empty layer B has no tab ("+ Layer B"), so the view falls back to layer A
+            expectEquals(model.loadLayer(), 0, "layer B emptied by the load: its tab gone, layer A in view");
             panel->frameNow();
             const auto screen = panel->describeForMcp();
             expect(! screen.contains("list.intoA") && ! screen.contains("list.intoB"), "no Into on the list");
@@ -291,8 +292,11 @@ public:
                     logMessage(juce::String("Solo on ") + (chosen ? "the lit" : "an unlit") + " tab, " + theme + ": contrast " + juce::String(ratio, 2));
                     expect(ratio >= 4.5f, juce::String("Solo's word on its tag, ") + theme + ": " + juce::String(ratio, 2));
                 }
-            expect(panelEditor.soloGround(coolsynth::kit::fresh(), true) == coolsynth::kit::fresh().tabOnInk
-                       && panelEditor.soloWord(coolsynth::kit::fresh(), true) == coolsynth::kit::fresh().tabOn, "the lit tab's Solo: the tab's colours swapped (WP29)");
+            // 0.32.0 (D647): the navigation row's buttons keep one fill, lit or not (the light says it), so the Solo tag
+            // has one look on both (WP29's swap on the lit tab went with the tabs' lit fill)
+            expect(panelEditor.soloGround(coolsynth::kit::fresh(), true) == panelEditor.soloGround(coolsynth::kit::fresh(), false)
+                       && panelEditor.soloWord(coolsynth::kit::fresh(), true) == panelEditor.soloWord(coolsynth::kit::fresh(), false),
+                   "Solo's tag alike on the lit and the unlit button");
             // pictures of the row, beside the test program: as it stands, and with Solo's tab the chosen one (D414)
             const int tabBefore = view.tab;
             for (const bool soloLit : { false, true })
@@ -456,8 +460,14 @@ public:
                 if (g2Type != nullptr)
                     model.setSlotType(0, 0, 1, juce::jmax(0, g2Type->choices.indexOf("VA")));
                 panel->frameNow();
-                expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"), "G1 opened (all settings)");
-                panel->frameNow();
+                // 0.32.0 (D647): the › widens a card by four knobs while the row can; once it cannot (or the card shows
+                // all it has), the next click opens its full view
+                for (int i = 0; i < 5 && rack.unfolded().source() == nullptr; ++i)
+                {
+                    expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"), "G1's ›: wider, then its full view");
+                    panel->frameNow();
+                }
+                expect(rack.unfolded().source() != nullptr, "G1 opened (its full view)");
                 const auto pages = model.controllerPageCount();
                 logMessage("G1 unfolded: " + juce::String(pages) + " pages; its knobs' numbers " + numbersOf());
                 expect(numbersOf().startsWith("1 2 3 4 5"), "the first page: the main four, then the rest from 5: " + numbersOf());
@@ -501,8 +511,9 @@ public:
             model.browseKnob(-7);
             panel->frameNow();
             expect(outlined().startsWith("A.G1 "), "and back to the first: " + outlined());
-            // the Editor hidden (the lid closed before): the list scrolls, the knobs stay where they are
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            // the Editor hidden (the lid closed before): the list scrolls, the knobs stay where they are. 0.32.0 (D647):
+            // Play and the Editor a pair, exactly one on: Play hides the Editor
+            expect(panel->clickForMcp("view.play").startsWith("Clicked"));
             panel->frameNow();
             expect(! view.lidOpen, "the Editor hidden");
             const int cursor = model.browserList().cursor;
@@ -698,21 +709,30 @@ public:
                 tabA->mouseDown(right);
             }
             expect(menu.showing(), "a right click on Layer A's tab opens the menu");
-            expectEquals(menu.heads().joinIntoString("|"), juce::String("Layer A"));
+            // 0.32.0 (D647): Copy to Layer B and Delete layer first (Clear went), D404's rows, WP11's clipboard rows; a
+            // second column, the Copy to B button's menu before, copies one card into the other layer's same place
+            expectEquals(menu.heads().joinIntoString("|"), juce::String("Layer A|Copy one card to Layer B"));
             juce::StringArray texts;
             for (const auto& r : menu.rows())
                 texts.add(r.text);
-            expectEquals(texts.joinIntoString("|"), juce::String("Copy to layer B|Swap A and B|Double|Other layer: octave down|Other layer: octave up|Solo|Clear|Copy layer|Paste into layer A|Paste into layer B"), "D404's rows, then WP11's clipboard rows");
-            int separators = 0;
+            const juce::String firstColumn("Copy to Layer B|Delete layer|Swap A and B|Double|Other layer: octave down|Other layer: octave up|Solo|Copy layer|Paste into layer A|Paste into layer B");
+            expect(texts.joinIntoString("|").startsWith(firstColumn + "|") && texts[texts.size() - 1] == "Routes and pins stay behind",
+                   "the layer's rows, then the cards' column with its note: " + texts.joinIntoString("|"));
+            std::vector<int> separators;
             for (const auto& column : menu.spec().columns)
+            {
+                int n = 0;
                 for (const auto& i : column.items)
-                    separators += i.kind == coolsynth::panel::Menu::Item::Kind::separator ? 1 : 0;
-            expectEquals(separators, 2, "a separator before Solo and before Copy layer");
+                    n += i.kind == coolsynth::panel::Menu::Item::Kind::separator ? 1 : 0;
+                separators.push_back(n);
+            }
+            expect(separators.size() == 2 && separators[0] == 3 && separators[1] == 1,
+                   "a separator before Swap, Solo and Copy layer; one before the cards' note");
             menu.close(0);
             expect(! menu.showing());
             board.editor().showLayerMenu(1);
-            expectEquals(menu.heads().joinIntoString("|"), juce::String("Layer B"));
-            expectEquals(menu.rows().front().text, juce::String("Copy to layer A"));
+            expectEquals(menu.heads().joinIntoString("|"), juce::String("Layer B|Copy one card to Layer A"));
+            expectEquals(menu.rows().front().text, juce::String("Copy to Layer A"));
             menu.close(0);
 
             setUp();
@@ -763,8 +783,8 @@ public:
             menu.close(0);
 
             setUp();
-            pick(1, Editor::clear);
-            expect(model.layerEmpty(1), "Clear empties layer B");
+            pick(1, Editor::deleteIt); // 0.32.0 (D647): Delete layer, Clear's place
+            expect(model.layerEmpty(1), "Delete layer empties layer B");
             expect(! model.layerEmpty(0), "layer A plays on");
             synth->undo();
             expect(! model.layerEmpty(1), "one undo step brings it back");
@@ -911,7 +931,8 @@ public:
                 expect(voices->hint().startsWith("Layer A") && voices->idle() && voices->idleReason().contains("solo"), voices->hint() + " / " + voices->idleReason());
             else
                 expect(false, "closed.voices.voices on the Voices lane");
-            expect(panel->clickForMcp("view.play").startsWith("Clicked") && ! view.playOpen, "Play hidden again");
+            // 0.32.0 (D647): Play and the Editor a pair, exactly one on: the Editor hides Play
+            expect(panel->clickForMcp("lid").startsWith("Clicked") && ! view.playOpen && view.lidOpen, "Play hidden again");
 
             synth->setSoloLayer(-1);
             if (auto* arp = synth->getValueTreeState().getParameter("arpEnabled"))

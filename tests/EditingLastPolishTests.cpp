@@ -93,15 +93,6 @@ namespace
         return {};
     }
 
-    /** The name of the visible knob bound to `id`, and the knob; empty when none shows. */
-    std::pair<juce::String, Knob*> knobOf(coolsynth::panel::UiMap& map, const juce::String& id)
-    {
-        for (const auto& e : map.all())
-            if (auto* k = dynamic_cast<Knob*>(e.component); k != nullptr && k->isVisible() && k->parameter() != nullptr && k->parameter()->getParameterID() == id)
-                return { e.name, k };
-        return { {}, nullptr };
-    }
-
     /** A part of the board pictured at 200 %, both looks, as panel-<name>.png and panel-<name>-ice.png. */
     bool picture(coolsynth::panel::Board& board, PanelEditor& panel, juce::Rectangle<int> area, const juce::String& name)
     {
@@ -164,42 +155,44 @@ public:
         o.panel->frameNow();
         expectEquals(model.idleReason("pA.g1.norm"), juce::String("built-in instrument"), "a built-in instrument: Normalize does nothing");
         expectEquals(model.idleReason("pA.g1.p2"), juce::String(), "the card's other settings stay lit");
-        expect(o.panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"), "opened by its bigger arrow"); // 0.11.0 (WP34): was "N more"; WP39: .grow (.arrow its alias)
+        // 0.11.0 (WP34): was "N more"; WP39: .grow (.arrow its alias). 0.32.0 (D647): the › widens the card first and
+        // opens its full view once the row has no room; Normalize, a switch, stands on the full view's head line
+        // (card.A.G1.opened.head.Normalize), no longer a knob: its idle reason and its file's gain are asked of that
+        // switch's hint and line
+        for (int i = 0; i < 6 && board.rack().unfolded().source() == nullptr; ++i)
+            expect(o.panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"), "opened by its bigger arrow");
         o.panel->frameNow();
-        auto [nameText, k] = knobOf(map, "pA.g1.norm");
-        expect(k != nullptr, "Normalize's knob on the opened card");
+        // the full view makes its head anew when its card changes, so the switch is looked up again each time
+        const juce::String nameText("card.A.G1.opened.head.Normalize");
+        const auto hintNow = [&] { auto* c = map.find(nameText); return c != nullptr ? c->getHelpText() : juce::String("(no " + nameText + ")"); };
+        auto* k = map.find(nameText);
+        expect(k != nullptr && k->isVisible(), "Normalize's switch on the full view's head line");
         if (k == nullptr)
             return;
-        expect(k->idle() && k->idleReason() == "built-in instrument", "drawn idle: " + k->idleReason());
-        expect(k->hint().contains(dot + "idle: built-in instrument"), k->hint());
+        expect(hintNow().contains(dot + "idle: built-in instrument"), "its hint says why it is idle: " + hintNow());
         expect(lineOf(map, nameText).contains("idle: built-in instrument"), lineOf(map, nameText));
         expect(picture(board, *o.panel, onBoard(board, *k).expanded(60, 10), "normalize-idle"));
 
         // the player's file: lit, and the gain it was levelled by on its hint and its line, On or Off
         synth.setUserFile(0, 1, "Lastpolish/Mine.wav");
         o.panel->frameNow();
-        if (auto [n, measuring] = knobOf(map, "pA.g1.norm"); measuring != nullptr)
-            expect(measuring->hint().contains("Normalize: On" + dot + "gain: measuring"), "while it is measured: " + measuring->hint());
+        expect(hintNow().contains("gain: measuring"), "while it is measured: " + hintNow());
         synth.levelUserFilesNow(); // measured (no such file: nothing to level), then a gain as a sound would bring it
         synth.setUserFileGain(0, 1, 3.3f);
         o.panel->frameNow();
         expectEquals(model.idleReason("pA.g1.norm"), juce::String(), "the player's file: Normalize works");
-        std::tie(nameText, k) = knobOf(map, "pA.g1.norm");
-        expect(k != nullptr && ! k->idle(), "lit");
-        if (k == nullptr)
-            return;
+        expect(! lineOf(map, nameText).contains("idle"), "lit: " + lineOf(map, nameText));
         // 0.11.0 (WP34 bundle 3): the card by its name, "A · Sample", not "A · G1 Sample" (one Sample in A, unnumbered)
-        expect(k->hint().startsWith("A" + dot + "Sample" + dot + "Normalize: On" + dot + "gain +3.3 dB")
-                   || k->hint().startsWith("A" + dot + "Sample 1" + dot + "Normalize: On" + dot + "gain +3.3 dB"), k->hint());
+        expect(hintNow().startsWith("A" + dot + "Sample") && hintNow().contains("gain +3.3 dB"), hintNow());
         expect(lineOf(map, nameText).contains("gain +3.3 dB"), lineOf(map, nameText));
         auto* norm = synth.getValueTreeState().getParameter("pA.g1.norm");
         norm->setValueNotifyingHost(0.0f);
         o.panel->frameNow();
-        expect(k->hint().contains("Normalize: Off" + dot + "gain +3.3 dB when on"), k->hint());
+        expect(hintNow().contains("gain +3.3 dB when on"), hintNow());
         norm->setValueNotifyingHost(1.0f);
         synth.setUserFileGain(0, 1, -12.0f);
         o.panel->frameNow();
-        expect(k->hint().contains("gain -12.0 dB"), k->hint());
+        expect(hintNow().contains("gain -12.0 dB"), hintNow());
         // the file's own hint and line: its name, then the gain. 0.11.0 (WP34): the card is open, so its knobs' lines
         // are card.A.G1.opened.knob.N (card.A.G1.knob.N only leads there)
         if (auto* file = map.find("card.A.G1.opened.knob.1"))
@@ -209,7 +202,8 @@ public:
         }
         else
             expect(false, "card.A.G1.opened.knob.1");
-        expect(picture(board, *o.panel, onBoard(board, *k).expanded(60, 10), "normalize-gain"));
+        if (auto* again = map.find(nameText))
+            expect(picture(board, *o.panel, onBoard(board, *again).expanded(60, 10), "normalize-gain"));
         o.editor.reset();
     }
 
@@ -232,7 +226,7 @@ public:
         if (o.panel == nullptr)
             return;
         auto& board = o.panel->board();
-        auto said = fromTabMenu(o, "Copy to layer B");
+        auto said = fromTabMenu(o, "Copy to Layer B"); // 0.32.0 (D647): the row's words "Copy to Layer B"
         expect(said.startsWith("Copied layer A to layer B"), said);
         said = fromTabMenu(o, "Swap A and B");
         expect(said.startsWith("Swapped layers A and B"), said);
@@ -295,16 +289,18 @@ public:
         {
             const auto said = lineOf(map, card);
             // WP29: an effect card is open (with its screen and its knobs) or very narrow; 0.12.0 (WP39): "normal" or
-            // "folded by the lane" (the effects' rule folds it)
-            for (const auto* word : { "folded by the lane", "normal" })
+            // "folded by the lane" (the effects' rule folds it); 0.32.0 (D647): a size as laid out is kept, "folded"
+            for (const auto* word : { "folded by the lane", "folded", "normal" })
                 if (said.contains(juce::String("(") + word))
                     return juce::String(word);
             return "none: " + said;
         };
-        // 0.12.0 (WP38): the cards in the layer's lane (card.A.I2, I3, I6; were card.M.F2, F3, F6)
+        // 0.12.0 (WP38): the cards in the layer's lane (card.A.I2, I3, I6; were card.M.F2, F3, F6). 0.32.0 (D647): the row
+        // laid out once as a load lays it out (Rack.cpp, effectsRow::loadLayout): every card at four knobs, the last
+        // folding from the right while they do not fit; the touched order no longer chooses (it orders the step-down)
         expectEquals(sizeOf("card.A.I2"), juce::String("normal"), "Reverb normal");
-        expectEquals(sizeOf("card.A.I3"), juce::String("normal"), "EQ normal, fourth touched last");
-        expectEquals(sizeOf("card.A.I6"), juce::String("folded by the lane"), "Stutter folded by the lane");
+        expectEquals(sizeOf("card.A.I1"), juce::String("normal"), "Drive, the first, normal");
+        expectEquals(sizeOf("card.A.I6"), juce::String("folded"), "Stutter, the last, folded first");
 
         // the pointer rests on Reverb; the host moves Stutter's setting: touched, but nothing moves until the pointer leaves
         board.pointAtForTesting(reverb);
@@ -318,28 +314,37 @@ public:
         expect(reverb->getBounds() == reverbAt && stutter->getBounds() == stutterAt,
                "nothing moved under the pointer: Reverb " + reverb->getBounds().toString() + " was " + reverbAt.toString());
         expectEquals(sizeOf("card.A.I2"), juce::String("normal"), "Reverb still normal under the pointer");
-        expectEquals(sizeOf("card.A.I6"), juce::String("folded by the lane"), "Stutter, touched, still folded under the pointer");
+        expectEquals(sizeOf("card.A.I6"), juce::String("folded"), "Stutter, touched, still folded under the pointer");
         // a structure change while the pointer rests (a type changed by the host on another card): still held
         model.setSlotType(0, 3, 3, typeIndexOf(synth, model.slotsOf(3, 0)[3].typeId, "Phaser"));
         frame();
         expectEquals(sizeOf("card.A.I2"), juce::String("normal"), "Reverb still normal after a type changed elsewhere");
         expect(reverb->getBounds() == reverbAt, "Reverb in its place");
-        // a pointer on the sources row is off the effects row: it fits itself again, the cards touched last open (the type
-        // changed touched I4, the host Stutter), EQ, touched longest ago now, gives way (0.12.0, WP38: the layer's lane
-        // has room for five open; was EQ and Room in the shared lane)
+        // a pointer on the sources row is off the effects row. 0.32.0 (D647): after the load only the player's clicks
+        // change a card, so touches from outside (the host's Stutter, the type changed on I4) open nothing when it
+        // leaves either (0.12.0 to 0.31.0: the row fitted itself again, the cards touched last opening)
+        juce::StringArray sizesHeld;
+        for (const auto* c : { "I1", "I2", "I3", "I4", "I5", "I6" })
+            sizesHeld.add(sizeOf("card.A." + juce::String(c)));
         board.pointAtForTesting(map.find("card.A.G1"));
         frame();
-        const auto newest = "card." + view.touchedCards[0];
-        expectEquals(sizeOf(newest), juce::String("normal"), "the pointer gone: " + newest + ", touched last, unfolds");
-        expectEquals(sizeOf("card.A.I6"), juce::String("normal"), "and Stutter");
-        expectEquals(sizeOf("card.A.I3"), juce::String("folded by the lane"), "and EQ gives way");
+        for (int i = 0; i < 6; ++i)
+            expectEquals(sizeOf("card.A.I" + juce::String(i + 1)), sizesHeld[i], "the pointer gone: card.A.I" + juce::String(i + 1) + " as it was");
 
-        // the player's own press on a card (D391): laid out once it is let go, the pointer still on the row
+        // the player's own press on a card (D391) is a touch: its size kept; the player's click on its Open opens it at
+        // the let-go, the pointer still on the row (0.32.0: a press alone opened it before)
         board.pointAtForTesting(map.find("card.A.I3"));
         frame();
+        const auto eqBefore = sizeOf("card.A.I3");
         board.rack().touchCard(board.rack().viewOf(2, 2)); // I3 EQ pressed, the button already up in a test (0.12.0, WP38: was F3, 8)
         frame();
-        expectEquals(sizeOf("card.A.I3"), juce::String("normal"), "EQ, pressed, unfolds at the let-go");
+        expectEquals(sizeOf("card.A.I3"), eqBefore, "EQ, pressed: its size kept");
+        if (eqBefore == "folded")
+        {
+            expect(o.panel->clickForMcp("card.A.I3.open").startsWith("Clicked"), "EQ's Open");
+            frame();
+        }
+        expectEquals(sizeOf("card.A.I3"), juce::String("normal"), "EQ, opened by the player, normal at the let-go");
         board.pointAtForTesting(nullptr);
         frame();
         view.touchedCards.clear();

@@ -575,9 +575,11 @@ public:
                 expect(screenNow.contains("PLAY: Arp"), lineOf(screenNow, "PLAY: "));
                 expect(lineOf(screenNow, "  arpBox: ").contains("the Arp on"), lineOf(screenNow, "  arpBox: "));
                 expect(! screenNow.contains("  closed.arp.grow: ") && ! screenNow.contains("  closed.arp.shrink: "), "the Arp's arrows gone (D604)");
-                // gone with 0.29.0: Ratchet, Accent, New Patterns, Own arp, the pattern screen, the chord's keys
+                // gone with 0.29.0: Ratchet, Accent, New Patterns, Own arp, the pattern screen. 0.32.0 (D647): the chord's
+                // keys back as a new part, the wide Chord's (hidden while the Chord is normal)
+                expect(lineOf(screenNow, "  chord.keys: ").contains("screen, hidden (the Chord is normal"), "0.32.0: " + lineOf(screenNow, "  chord.keys: "));
                 for (const char* gone : { "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent", "arp.newPatterns", "tab.ownArp",
-                                          "arp.screen", "chord.keys" })
+                                          "arp.screen" })
                 {
                     expect(! screenNow.contains("  " + juce::String(gone) + ": "), juce::String(gone) + " gone from read_screen");
                     expect(! firstText(call(R"({"name":"click","arguments":{"name":")" + juce::String(gone) + R"("}})")).startsWith("Clicked"), juce::String(gone) + " not clicked");
@@ -659,7 +661,8 @@ public:
                 panel->frameNow();
                 expect(lineOf(screenNow, "  list.scroll: ").contains("rows ") && lineOf(screenNow, "  list.scroll: ").contains(" in view"), lineOf(screenNow, "  list.scroll: "));
                 expect(lineOf(screenNow, "  keys.zones: ").contains("zone lines"), lineOf(screenNow, "  keys.zones: "));
-                expect(! screenNow.contains("  arp.more: "), "arp.more gone");
+                // 0.32.0 (D647): arp.more back as a new part, the Arp's side column opening its full view
+                expect(lineOf(screenNow, "  arp.more: ").contains("button, the Arp's side column"), "0.32.0: " + lineOf(screenNow, "  arp.more: "));
                 expect(lineOf(screenNow, "PLAY: ").contains("Trigger loop Length ") && lineOf(screenNow, "PLAY: ").contains("Chance "), lineOf(screenNow, "PLAY: "));
                 expect(! lineOf(screenNow, "VOICES: ").contains("Arp "), "0.31.0: the Arp pill left the Voices row: " + lineOf(screenNow, "VOICES: "));
                 expect(lineOf(screenNow, "PLAY: ").contains("Layers A+B"), "the arp's Layers in the Arp row: " + lineOf(screenNow, "PLAY: "));
@@ -1446,15 +1449,20 @@ private:
         if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.g1.type")))
             type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf("Sample"))));
         panel.frameNow();
-        (void) clickNamed("card.A.G1.grow"); // WP39: the bigger arrow opens all settings (0.11.0: the side tab; was "N more")
-        auto line = lineWith(readScreen(), "Normalize");
+        // WP39: the bigger arrow opens all settings (0.11.0: the side tab; was "N more"). 0.32.0 (D647): the › widens the
+        // card first and opens its full view once the row has no room; Normalize, a switch, is on the full view's head
+        // line (card.A.G1.opened.head.Normalize), so its own line is read, not the full view's head words
+        for (int i = 0; i < 6 && panel.board().rack().unfolded().source() == nullptr; ++i)
+            (void) clickNamed("card.A.G1.grow");
+        auto line = lineWith(readScreen(), "card.A.G1.opened.head.Normalize: ");
+        expect(line.isNotEmpty(), "Normalize on the full view's head line");
         expect(line.contains("idle: built-in instrument"), "a built-in instrument: " + line);
         synth.setUserFile(0, 1, "McpLastPolish/Mine.wav");
         synth.levelUserFilesNow();
         synth.setUserFileGain(0, 1, 3.3f);
         panel.frameNow();
         auto screen = readScreen();
-        line = lineWith(screen, "Normalize");
+        line = lineWith(screen, "card.A.G1.opened.head.Normalize: ");
         expect(! line.contains("idle") && line.contains("gain +3.3 dB"), "the player's file: " + line);
         // 0.11.0 (WP34): while the card is open, read_screen names its knobs card.A.G1.opened.knob.N
         expect(lineOf(screen, "card.A.G1.opened.knob.1").contains("gain +3.3 dB"), "the chooser: " + lineOf(screen, "card.A.G1.opened.knob.1"));
@@ -1686,6 +1694,10 @@ private:
             if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(synth.getInterfaceModel().slotsOf(0, 0)[static_cast<std::size_t>(i)].typeId)))
                 synth.getInterfaceModel().setSlotType(0, 0, i, type->choices.indexOf("VA"));
         panel.frameNow();
+        // 0.32.0 (D647): the row may have folded G1 to make room (a folded card's dot is the on/off button's); its Open
+        // brings it to its four knobs, the rest hidden
+        if (lineOf(readScreen(), "card.A.G1").contains("(folded"))
+            (void) clickNamed("card.A.G1.open");
         auto& routings = synth.getModRoutings();
         juce::String hidden;
         for (const auto& s : panel.board().rack().viewOf(0, 0).settings.rest)
@@ -2683,27 +2695,29 @@ private:
             panel.frameNow();
             screen = readScreen();
             expect(lineOf(screen, "  card.A.G1.knob.1: ").contains("Sample = Mcp Loud"), "the file's name: " + lineOf(screen, "  card.A.G1.knob.1: "));
-            // WP39: the bigger arrow (card.X.Y.grow; 0.11.0 the side tab .arrow) opens the card; the opened card's knobs are card.A.G1.opened.knob.N
-            (void) clickNamed("card.A.G1.grow");
+            // WP39: the bigger arrow (card.X.Y.grow) opens the card. 0.32.0 (D647): the › widens the card first and opens its
+            // full view once the row has no room; a switch such as Normalize stands on the full view's head line
+            // (card.A.G1.opened.head.Normalize), no longer among its knobs
+            for (int i = 0; i < 6 && board.rack().unfolded().source() == nullptr; ++i)
+                (void) clickNamed("card.A.G1.grow");
+            panel.frameNow();
             screen = readScreen();
-            juce::String normalize;
-            for (int k = 1; k <= 24 && normalize.isEmpty(); ++k)
-                if (lineOf(screen, "  card.A.G1.opened.knob." + juce::String(k) + ": ").contains("Normalize"))
-                    normalize = "card.A.G1.opened.knob." + juce::String(k);
-            expect(normalize.isNotEmpty(), "Normalize on the opened Sample card");
-            if (normalize.isNotEmpty())
+            const juce::String normalize("card.A.G1.opened.head.Normalize");
+            expect(screen.contains("  " + normalize + ": "), "Normalize on the Sample card's full view");
+            if (screen.contains("  " + normalize + ": "))
             {
                 logMessage(normalize + ": " + lineOf(screen, "  " + normalize + ": "));
-                expect(lineOf(screen, "  " + normalize + ": ").contains("On"), lineOf(screen, "  " + normalize + ": "));
+                expect(lineOf(screen, "  " + normalize + ": ").contains("switch, Normalize: on"), lineOf(screen, "  " + normalize + ": "));
                 (void) isPicture(normalize);
                 auto* arguments = new juce::DynamicObject();
                 arguments->setProperty("name", normalize);
-                arguments->setProperty("value", 0.0);
                 expect(firstText(tool("click", arguments)).startsWith("Clicked " + normalize));
                 panel.frameNow();
                 expectEquals(synth.getValueTreeState().getParameter("pA.g1.norm")->getCurrentValueAsText(), juce::String("Off"), "Normalize off by MCP");
                 expect(synth.undo(), "one undo step");
             }
+            board.rack().fold();
+            panel.frameNow();
         }
         else
             expect(false, "Mcp Loud.wav listed");
@@ -3584,7 +3598,8 @@ public:
             p->setValueNotifyingHost(1.0f);
         panel->frameNow();
         const auto screenNow = readScreen();
-        expect(! screenNow.contains("  arp.screen: ") && ! screenNow.contains("  chord.keys: "), "arp.screen and chord.keys gone");
+        // 0.32.0 (D647): chord.keys back as a new part (the wide Chord's keys), so only arp.screen stays gone
+        expect(! screenNow.contains("  arp.screen: "), "arp.screen gone");
         expect(lineOf(screenNow, "  arp.on: ").contains("switch, Arp on"), lineOf(screenNow, "  arp.on: "));
         const auto arpShot = call(R"({"name":"screenshot","arguments":{"area":"arp.screen","zoom":2}})");
         expect(arpShot["result"]["content"][0]["type"].toString() != "image", "arp.screen not pictured");
@@ -3640,13 +3655,14 @@ public:
         panel->frameNow();
         expect(synth->getViewState().macrosOpen, "the Pinned strip open");
         // 0.25.0 (D604): the view switch's Controls is the Pinned button's heir ("pinned" and "macros" its second names);
-        // on (dark) while the pinned row shows, off when hidden
+        // on (dark) while the pinned row shows, off when hidden. 0.32.0 (D647): a button of the navigation row with its
+        // light, "its light lit (on)" or "its light dark (off)"
         const auto button = lineOf("view.controls:");
         logMessage(button);
-        expect(button.contains("button, Controls, on"), "the switch's words with the row shown: " + button);
+        expect(button.contains("button, Controls, its light lit (on)"), "the switch's words with the row shown: " + button);
         expect(click("pinned").startsWith("Clicked"), "Controls hidden by the old name");
         panel->frameNow();
-        expect(! synth->getViewState().macrosOpen && lineOf("view.controls:").contains("button, Controls, off"), "the switch's words with the row hidden: " + lineOf("view.controls:"));
+        expect(! synth->getViewState().macrosOpen && lineOf("view.controls:").contains("button, Controls, its light dark (off)"), "the switch's words with the row hidden: " + lineOf("view.controls:"));
         expect(click("pinned").startsWith("Clicked"), "Pinned shown again");
         panel->frameNow();
         expect(synth->getViewState().macrosOpen, "the pinned row back");

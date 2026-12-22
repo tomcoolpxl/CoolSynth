@@ -556,9 +556,16 @@ public:
         }
 
         beginTest("The opened card and its bigger arrow name the card");
+        // 0.32.0 (D647): the arrow widens the card in its row while the row has room, then opens its full view
         expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"), "VA 2's bigger arrow");
         panel.frameNow();
-        expect(lineOf(map, "card.A.G2.opened").startsWith("opened card, A" + dot + "VA 2, "), lineOf(map, "card.A.G2.opened"));
+        for (int i = 0; i < 4 && rack.unfolded().source() == nullptr; ++i)
+        {
+            expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"), "VA 2's bigger arrow again");
+            panel.frameNow();
+        }
+        expect(rack.unfolded().source() != nullptr, "VA 2's full view once its row cannot widen it: " + lineOf(map, "card.A.G2"));
+        expect(lineOf(map, "card.A.G2.opened").startsWith("full view, A" + dot + "VA 2, "), lineOf(map, "card.A.G2.opened"));
         expectEquals(rack.unfoldedTitle(), "A" + dot + "VA 2", "the opened card's title");
         rack.closeAll();
         panel.frameNow();
@@ -1318,6 +1325,13 @@ public:
 
         beginTest("The master's Grain is the master's: \"Master · Grain\"");
         {
+            // 0.32.0 (D647): the master's row may show a card folded (its head, picture and Open); opened to normal first
+            if (! shownOn(map.find("card.M.F1.knob.1"), &board))
+            {
+                (void) panel.clickForMcp("card.M.F1.open");
+                panel.frameNow();
+            }
+            expect(shownOn(map.find("card.M.F1.knob.1"), &board), "the master's Grain shows its first knob: " + lineOf(map, "card.M.F1"));
             const auto hint = hintOver(panel, "card.M.F1.knob.1");
             expect(hint.startsWith("Master" + dot + "Grain" + dot), hint);
         }
@@ -1439,7 +1453,7 @@ public:
             const auto& chain = strip.chainShown();
             if (mustCrowd)
                 expect(chain.crowded, when + ": the chips narrowed");
-            expect(chain.chipWidth >= 32.0f || chain.link <= 2.0f + 12.0f + 0.5f,
+            expect(chain.chipWidth >= PlayStrip::tileFloor || chain.link <= 10.0f + 0.5f, // 0.32.0 (D647): the floor 34, the links 10 there
                    when + ": chips " + juce::String(chain.chipWidth, 1) + " wide while the links (" + juce::String(chain.link, 1) + ") could still tighten");
             std::vector<juce::Rectangle<float>> parts;
             for (const auto& c : chain.chips)
@@ -1460,7 +1474,9 @@ public:
                 widestCase = when;
             }
             juce::StringArray dropped;
-            const float inner = chipInnerOf(chain.chipWidth);
+            // 0.32.0 (D647): from the middle step on (64 and wider) the lamp's room before the name (16 in)
+            const bool smallest = chain.chipWidth < PlayStrip::tileMiddle;
+            const float inner = smallest ? chipInnerOf(chain.chipWidth) : chain.chipWidth - 16.0f - 2.0f - (chain.chipWidth > 70.0f ? 8.0f : 3.0f);
             for (const auto& chip : chain.chips)
             {
                 const auto* c = &chip;
@@ -1475,7 +1491,25 @@ public:
                 const auto brief = PlayStrip::shortNameOf(whole);
                 const auto numberOf = [](const juce::String& numbered)
                 { return numbered.length() > 2 && numbered[numbered.length() - 2] == ' ' ? numbered.getLastCharacters(2) : juce::String(); };
-                if (c->block.colour == 0 && c->block.numbered.isNotEmpty())
+                if (smallest)
+                {
+                    // 0.32.0 (D647): the smallest step (a tile under 64): the designer's short name (designerShort, his own
+                    // list: "Phsr", "Flngr", "Wave 2"), a source's from its numbered name; else, never under three letters:
+                    // where its first word has three or more, that word or its first three letters; else the short name
+                    // with its spaces taken out ("V Cho" to "VCho") or that's first three letters ("VCh")
+                    const auto designer = PlayStrip::designerShort(c->block.colour == 0 && c->block.numbered.isNotEmpty() ? c->block.numbered : whole);
+                    const auto bare = designer.upToFirstOccurrenceOf(" ", false, false), joined = designer.removeCharacters(" ");
+                    if (fitsIn(designer))
+                        expected = designer;
+                    else if (bare.length() >= 3)
+                        expected = fitsIn(bare) ? bare : bare.substring(0, 3);
+                    else
+                        expected = fitsIn(joined) ? joined : joined.substring(0, 3);
+                    // never fewer than three letters where the name is longer (STRIP-CARD's three letters inside its edge
+                    // and padding)
+                    expect(c->shown.length() >= juce::jmin(3, whole.length()), when + ": " + c->card + " (" + stored + ") at least three letters: " + c->shown);
+                }
+                else if (c->block.colour == 0 && c->block.numbered.isNotEmpty())
                 {
                     // 0.25.0 (D604, his chain's "VA 1"): a source by its numbered name, else its short name with the
                     // number, each only where every source of its type on the chain fits that form (D524), else three letters

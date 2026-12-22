@@ -101,34 +101,44 @@ public:
 
         // 0.25.0 (D604): 280 for the strip and the bar, the pinned row 86 (its 10 and 76), the Editor's lanes 522, the hint
         // line 13 and 26, the keys 69 (1 with Keys hidden, 68 less)
-        beginTest("The Editor (the lid's old name): a click hides it, 471 high, the window keeps its scale; a second shows it, 994; with the keys hidden 409 and 932");
+        // 0.32.0 (D647): the Editor is the navigation row's view.editor, one of the pair with Play, exactly one on: Play
+        // on hides the Editor (the Play view, 685; 623 with the keys hidden); a click on the lit one keeps it. The
+        // Editor hidden with Play hidden too (471, 409) is no state any more.
+        beginTest("The Editor (the lid's old name) and Play, a pair (0.32.0): Play on hides the Editor, 685 high, the window keeps its scale; the Editor on again, 994; with the keys hidden 623 and 932");
         {
             editor->setSize(640, 497); // half the design size, 994 / 2
             const double halfScale = 0.5;
-            auto* lid = dynamic_cast<coolsynth::panel::CapButton*>(map.find("lid"));
+            using Nav = coolsynth::panel::Editor;
+            auto& nav = board.editor();
+            auto* lid = dynamic_cast<coolsynth::panel::Clickable*>(map.find("lid"));
+            auto* play = dynamic_cast<coolsynth::panel::Clickable*>(map.find("view.play"));
             expect(lid != nullptr, "the Editor's button is in the map as lid");
-            if (lid != nullptr)
+            expect(play != nullptr, "Play's button in the map");
+            if (lid != nullptr && play != nullptr)
             {
-                expect(lid == map.find("view.editor"), "lid is view.editor");
-                expect(lid->isLit() && lid->text() == "Editor", "shown: " + lid->text());
+                expect(map.find("lid") == map.find("view.editor"), "lid is view.editor");
+                expect(nav.lampOn(Nav::editor) && nav.wordsOf(Nav::editor) == "Editor", "shown: " + nav.wordsOf(Nav::editor));
                 expectEquals(view.tab, 0, "the first time on layer A");
                 expect(board.rack().row(0).isVisible(), "the rack's rows shown");
                 lid->click();
-                expect(! view.lidOpen, "hidden");
-                expectEquals(board.getHeight(), 471);
-                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 471), "the window keeps its scale");
-                expect(! lid->isLit() && lid->text() == "Editor", "hidden: " + lid->text());
-                expect(! board.rack().row(0).isVisible() && board.editor().isVisible(), "the rack's rows gone, the bar's left plate kept");
+                expect(view.lidOpen && ! view.playOpen, "a click on the lit Editor keeps it");
+                expectEquals(board.getHeight(), 994);
+                play->click();
+                expect(! view.lidOpen && view.playOpen, "Play on, the Editor hidden");
+                expectEquals(board.getHeight(), 685);
+                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 685), "the window keeps its scale");
+                expect(! nav.lampOn(Nav::editor) && nav.lampOn(Nav::play), "the Editor's light dark, Play's lit");
+                expect(! board.rack().row(0).isVisible() && board.editor().isVisible(), "the rack's rows gone, the navigation row kept");
                 lid->click();
-                expect(view.lidOpen);
+                expect(view.lidOpen && ! view.playOpen);
                 expectEquals(view.tab, 0, "on the tab it had");
                 expectEquals(board.getHeight(), 994);
                 expectEquals(editor->getHeight(), 497);
                 board.toggleKeys();
                 expectEquals(board.getHeight(), 932);
-                lid->click();
-                expectEquals(board.getHeight(), 409, "hidden with the keys hidden");
-                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 409)); // the player's scale kept: a fitted size's whole pixels do not change it (0.10.0)
+                play->click();
+                expectEquals(board.getHeight(), 623, "the Play view with the keys hidden");
+                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 623)); // the player's scale kept: a fitted size's whole pixels do not change it (0.10.0)
                 lid->click();
                 expectEquals(board.getHeight(), 932);
                 board.toggleKeys();
@@ -138,10 +148,12 @@ public:
 
         beginTest("The window asked to open taller than the screen lowers its scale and is no taller than the screen");
         {
-            (void) clickOn(*panel, "lid"); // the Editor hidden: 471
+            // 0.32.0: from the Play view (685; the Editor hidden alone, 471, went with D647)
+            (void) clickOn(*panel, "view.play");
+            expectEquals(board.getHeight(), 685, "the Play view");
             const int screen = panel->screenHeight();
-            const double scale = 0.95 * screen / 471.0; // the Editor hidden, it fits; shown, at that scale it would not
-            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(471.0 * scale));
+            const double scale = 0.95 * screen / 685.0; // the Play view fits; the Editor at that scale would not
+            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(685.0 * scale));
             expect(scale * 994.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
             (void) clickOn(*panel, "lid");
             logMessage("the Editor shown at a scale of " + juce::String(scale, 3) + ": the window " + juce::String(editor->getWidth()) + " x "
@@ -253,12 +265,17 @@ public:
             {
                 const auto plain = [amount] { return amount->convertFrom0to1(amount->getValue()); };
                 const float before = plain();
-                const juce::Point<float> at { Matrix::AmountBar::groundX + 40.0f, 10.0f };
+                // 0.32.0 (D647): Supersaw's routes stand in two columns, each row half wide, its track 110 (220 in one column)
+                const float track = bar->track;
+                expectWithinAbsoluteError(track, matrix.inTwoColumns() ? Matrix::AmountBar::groundWidth * 0.5f : Matrix::AmountBar::groundWidth, 0.5f,
+                                          "the track 220, or 110 in two columns");
+                const float numberRight = track + 12.0f + Matrix::AmountBar::wellWidth; // the value well 12 after the track
+                const juce::Point<float> at { Matrix::AmountBar::groundX + 10.0f, 10.0f };
                 bar->mouseDown(mouseAt(*bar, at, juce::ModifierKeys::leftButtonModifier));
-                for (int i = 1; i <= 30; ++i) // 60 design pixels right: 60 / 220 of the travel (0.18.0: his 220 track, was 238), which is 2 wide
+                for (int i = 1; i <= 30; ++i) // 60 design pixels right: 60 / track of the travel (0.18.0: his 220 track, was 238), which is 2 wide
                     bar->mouseDrag(mouseAt(*bar, at.translated(2.0f * static_cast<float>(i), 0.0f), juce::ModifierKeys::leftButtonModifier, 1, true));
                 bar->mouseUp(mouseAt(*bar, at.translated(60.0f, 0.0f), {}, 1, true));
-                expectWithinAbsoluteError(plain(), before + 60.0f * 2.0f / 220.0f, 0.002f, "the bar's width for the whole travel");
+                expectWithinAbsoluteError(plain(), before + 60.0f * 2.0f / track, 0.002f, "the bar's width for the whole travel");
                 expectWithinAbsoluteError(bar->amount(), plain(), 1.0e-5f, "the bar shows it at once");
                 expect(editor->keyPressed(juce::KeyPress('z', juce::ModifierKeys::commandModifier, 0)), "Ctrl+Z");
                 expectWithinAbsoluteError(plain(), before, 1.0e-4f, "the whole drag undone at once");
@@ -269,12 +286,12 @@ public:
                 bar->mouseDown(mouseAt(*bar, at, juce::ModifierKeys::leftButtonModifier));
                 bar->mouseDrag(mouseAt(*bar, at.translated(40.0f, 0.0f), juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::shiftModifier), 1, true));
                 bar->mouseUp(mouseAt(*bar, at.translated(40.0f, 0.0f), {}, 1, true));
-                expectWithinAbsoluteError(plain(), fine + 40.0f * 2.0f / 220.0f / 4.0f, 0.002f, "with Shift a quarter");
+                expectWithinAbsoluteError(plain(), fine + 40.0f * 2.0f / track / 4.0f, 0.002f, "with Shift a quarter");
 
-                bar->mouseDoubleClick(mouseAt(*bar, { Matrix::AmountBar::groundX + 119.0f, 10.0f }, juce::ModifierKeys::leftButtonModifier, 2));
+                bar->mouseDoubleClick(mouseAt(*bar, { Matrix::AmountBar::groundX + track * 0.5f + 9.0f, 10.0f }, juce::ModifierKeys::leftButtonModifier, 2));
                 expectWithinAbsoluteError(plain(), 0.0f, 1.0e-6f, "a double-click: none");
                 expect(synth->undo(), "one undo step");
-                expectWithinAbsoluteError(plain(), fine + 40.0f * 2.0f / 220.0f / 4.0f, 0.002f, "puts it back");
+                expectWithinAbsoluteError(plain(), fine + 40.0f * 2.0f / track / 4.0f, 0.002f, "puts it back");
 
                 expect(bar->setTypedText("-20"), "a typed value");
                 expectWithinAbsoluteError(plain(), -0.2f, 1.0e-4f, "-20 is -20 %");
@@ -283,15 +300,15 @@ public:
                 expect(! bar->setTypedText("lots"), "words are refused");
                 // 0.9.6 (TODO 62): a double-click on the number resets as anywhere on the bar, as a knob's; a Ctrl-click,
                 // and Enter, open the small text box
-                bar->mouseDoubleClick(mouseAt(*bar, { Matrix::AmountBar::numberRight - 10.0f, 10.0f }, juce::ModifierKeys::leftButtonModifier, 2));
+                bar->mouseDoubleClick(mouseAt(*bar, { numberRight - 10.0f, 10.0f }, juce::ModifierKeys::leftButtonModifier, 2));
                 expect(! bar->typing(), "a double-click on the number types no more");
                 expectWithinAbsoluteError(plain(), 0.0f, 1.0e-6f, "it resets, as on the bar");
                 expect(synth->undo(), "one undo step");
                 expectWithinAbsoluteError(plain(), 0.125f, 1.0e-4f, "puts it back");
                 expect(bar->getHelpText().contains("double-click: reset") && bar->getHelpText().contains("Ctrl-click: type"), bar->getHelpText());
                 const juce::ModifierKeys ctrl(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::commandModifier);
-                bar->mouseDown(mouseAt(*bar, { Matrix::AmountBar::numberRight - 10.0f, 10.0f }, ctrl));
-                bar->mouseUp(mouseAt(*bar, { Matrix::AmountBar::numberRight - 10.0f, 10.0f }, juce::ModifierKeys(juce::ModifierKeys::commandModifier)));
+                bar->mouseDown(mouseAt(*bar, { numberRight - 10.0f, 10.0f }, ctrl));
+                bar->mouseUp(mouseAt(*bar, { numberRight - 10.0f, 10.0f }, juce::ModifierKeys(juce::ModifierKeys::commandModifier)));
                 expectWithinAbsoluteError(plain(), 0.125f, 1.0e-4f, "a Ctrl-click moves nothing");
                 expect(bar->typing(), "a Ctrl-click: the box over the number");
                 if (auto* box = dynamic_cast<juce::TextEditor*>(bar->getChildComponent(0)))
@@ -691,17 +708,17 @@ public:
                 }
                 logMessage(state + ": " + juce::String(checked) + " names checked");
             };
-            (void) clickOn(*panel, "lid");
-            expect(! view.lidOpen);
-            check("the Editor hidden");
-            // 0.25.0 (D604): the Play view's lanes, where the closed lid's were
+            // 0.25.0 (D604): the Play view's lanes, where the closed lid's were. 0.32.0 (D647): Play and the Editor a
+            // pair, exactly one on: the Editor hidden alone and all four views are no states any more
             (void) clickOn(*panel, "view.play");
-            expect(view.playOpen);
+            expect(view.playOpen && ! view.lidOpen, "Play on, the Editor off");
             check("the Editor hidden, Play shown");
+            (void) clickOn(*panel, "view.controls");
+            expect(! view.macrosShown(), "Controls off");
+            check("the Play view, Controls hidden");
+            (void) clickOn(*panel, "view.controls");
             (void) clickOn(*panel, "lid");
-            check("all four views");
-            (void) clickOn(*panel, "view.play");
-            expect(! view.playOpen);
+            expect(view.lidOpen && ! view.playOpen, "the Editor on, Play off");
             (void) clickOn(*panel, "tab.layerA");
             check("the Editor shown on layer A");
             (void) clickOn(*panel, "tab.matrix");
@@ -818,13 +835,15 @@ public:
         auto& matrix = panel->board().matrix();
 
         // 0.25.0 (D604): the first line names the four views; the Editor (the lid) shown at first
+        // 0.32.0 (D647): Play and the Editor a pair, exactly one on: Play hides the Editor, a click on "lid" (the lit
+        // Editor) brings it back; the button's light in its words
         expect(firstLine().contains("Editor shown on Layer A"), firstLine());
-        expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
-        expect(firstLine().contains("Editor hidden"), firstLine());
-        expect(readScreen().contains("view.editor: button, Editor, off"), "the Editor's state in its value");
+        expect(click(R"({"name":"view.play"})").startsWith("Clicked view.play"));
+        expect(firstLine().contains("Play shown") && firstLine().contains("Editor hidden"), firstLine());
+        expect(readScreen().contains("view.editor: button, Editor, its light dark (off)"), "the Editor's state in its value");
         expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
         expect(firstLine().contains("Editor shown on Layer A"), firstLine());
-        expect(readScreen().contains("view.editor: button, Editor, on"), "the Editor's state in its value");
+        expect(readScreen().contains("view.editor: button, Editor, its light lit (on)"), "the Editor's state in its value");
         expect(readScreen().contains("  search: text field, empty (not shown now)"), "a name whose part is hidden says so: the sound list's popup closed");
         {
             // a click answers with what the panel says, not with the list of every name (some 4000 tokens with the Matrix)
@@ -951,7 +970,7 @@ public:
         expect(firstText(call(R"({"name":"set_values","arguments":{"values":{"pA.mod2.amount":"-35"}}})")).contains("pA.mod2.amount = -35 %"), "a bare -35 is -35 %");
         expect(static_cast<bool>(call(R"({"name":"screenshot","arguments":{"area":"soundList"}})")["result"]["isError"]), "the sound list's popup is not in view while closed");
 
-        expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
+        expect(click(R"({"name":"view.play"})").startsWith("Clicked view.play")); // 0.32.0: Play hides the Editor (D647)
         expect(firstLine().contains("Editor hidden"), firstLine());
         editor.reset();
     }
@@ -1017,7 +1036,23 @@ public:
         expect(remove != nullptr, "the first row's remove button");
         if (remove != nullptr)
         {
-            const float buttonLeft = static_cast<float>(matrix.getLocalArea(remove, remove->getLocalBounds()).getX());
+            // 0.32.0 (D647): with routes in both layers the list stands in two columns, each with its own remove
+            // buttons; a word is held to the remove button of its own column (the first one at or after its start)
+            std::vector<float> buttonLefts;
+            for (int n = 1; n <= matrix.rowsListed(); ++n)
+                if (auto* r = map.find("matrix.row." + juce::String(n) + ".remove"))
+                    buttonLefts.push_back(static_cast<float>(matrix.getLocalArea(r, r->getLocalBounds()).getX()));
+            std::sort(buttonLefts.begin(), buttonLefts.end());
+            buttonLefts.erase(std::unique(buttonLefts.begin(), buttonLefts.end()), buttonLefts.end());
+            logMessage(juce::String(matrix.inTwoColumns() ? "two columns" : "one column") + ", " + juce::String(static_cast<int>(buttonLefts.size()))
+                       + " remove button places");
+            const auto buttonAfter = [&buttonLefts](float x)
+            {
+                for (const float left : buttonLefts)
+                    if (left >= x)
+                        return left;
+                return -1.0f;
+            };
             std::vector<coolsynth::kit::DrawnPart> drawn;
             {
                 juce::Image image(juce::Image::ARGB, matrix.getWidth(), matrix.getHeight(), true, juce::SoftwareImageType());
@@ -1031,9 +1066,11 @@ public:
                 if (part.kind == "text" && (wordsShown.contains(part.text) || part.text == "Exponential" || part.text == "Logarithmic"))
                 {
                     seen.addIfNotAlreadyThere(part.text);
-                    expect(part.area.getRight() <= buttonLeft, part.text + " ends at " + juce::String(part.area.getRight(), 1) + ", the button at " + juce::String(buttonLeft));
+                    const float buttonLeft = buttonAfter(part.area.getX());
+                    expect(buttonLeft >= 0.0f && part.area.getRight() <= buttonLeft,
+                           part.text + " ends at " + juce::String(part.area.getRight(), 1) + ", its column's button at " + juce::String(buttonLeft));
                 }
-            logMessage("drawn: " + seen.joinIntoString(", ") + "; the remove button from " + juce::String(buttonLeft));
+            logMessage("drawn: " + seen.joinIntoString(", "));
             for (const auto& word : wordsShown)
                 expect(seen.contains(word), word + " drawn on a row");
             for (const juce::String whole : { "Exponential", "Logarithmic" })
@@ -1059,7 +1096,7 @@ public:
 
     void runTest() override
     {
-        beginTest("908 with the Editor, 994 with Controls, 958 and 1044 with a second line of tiles, 385 the Editor hidden, 599 with Play (0.29.0; 587 before)");
+        beginTest("908 with the Editor, 994 with Controls, 958 and 1044 with a second line of tiles, 599 with Play instead of the Editor (0.32.0; 385 the Editor hidden alone before)");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetIndex("Supersaw"));
@@ -1078,12 +1115,14 @@ public:
         };
         expect(synth->getViewState().lidOpen && ! synth->getViewState().playOpen, "the Editor shown, Play hidden at first");
         height(908, "the Editor shown, Controls hidden");
+        // 0.32.0 (D647): Play and the Editor a pair, exactly one on; the Editor hidden with Play hidden (385) went
         expect(clickOn(*panel, "lid").startsWith("Clicked"));
-        height(385, "the Editor hidden: the strip, the bar, the hint line and the keys");
+        height(908, "a click on the lit Editor keeps it");
         expect(clickOn(*panel, "view.play").startsWith("Clicked"));
+        expect(synth->getViewState().playOpen && ! synth->getViewState().lidOpen, "Play on, the Editor off");
         height(599, "Play shown");
         expect(clickOn(*panel, "view.play").startsWith("Clicked"));
-        height(385, "Play hidden again");
+        height(599, "a click on the lit Play keeps it");
         expect(clickOn(*panel, "lid").startsWith("Clicked"));
         expect(clickOn(*panel, "tab.layerA").startsWith("Clicked"));
         height(908, "the Editor shown");
@@ -1121,8 +1160,8 @@ public:
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
         height(1044, "and Controls");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
-        expect(clickOn(*panel, "lid").startsWith("Clicked"));
-        height(385, "the Editor hidden again");
+        expect(clickOn(*panel, "view.play").startsWith("Clicked"));
+        height(599, "the Editor hidden again, Play shown: the second line of tiles is the Editor's alone");
         editor.reset();
     }
 };

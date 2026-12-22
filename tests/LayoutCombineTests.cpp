@@ -252,6 +252,10 @@ public:
         typical(synth);
         setMode(synth, 2, "Sync");
         setAmount(synth, 2, 0.5f);
+        // 0.32.0 (D647): the rows laid out as a load lays them out (no card with a size yet; Supersaw's would hold)
+        synth.getViewState().cardSizes.clear();
+        synth.getViewState().touchedCards.clear();
+        panel.frameNow();
         panel.frameNow();
 
         // 0.14.0 (WP40, D566): the designer's tile, 60 wide, 6 from each card
@@ -302,7 +306,10 @@ public:
         expect(g2.getRight() <= 888, "the cards inside 888: " + g2.toString());
         logMessage("two sources: G1 " + g1.toString() + ", block " + block.toString() + ", G2 " + g2.toString() + ", + " + plus.toString());
 
-        beginTest("Combine and Amount left VA 2's card: its places as VA 1's, its hidden count, the opened card in two rows of 7");
+        // 0.32.0 (D647): the › widens a card by four of its own knobs in the row, the others stepping down (the card
+        // touched longest ago first: a wide card to four knobs, then one at four folds); a card the row cannot widen any
+        // more opens its full view over the dimmed rows
+        beginTest("Combine and Amount left VA 2's card: its places as VA 1's, its hidden count, wide and in its full view");
         for (int k = 1; k <= 16; ++k)
         {
             const auto id = parameterOf(board, "card.A.G2.knob." + juce::String(k));
@@ -310,57 +317,95 @@ public:
         }
         expect(lineOf(map, "card.A.G2.grow").contains("9 hidden"), "VA 2 hides 14 - 5 (0.25.0, as drawn): " + lineOf(map, "card.A.G2.grow"));
         expect(lineOf(map, "card.A.G1.grow").contains("9 hidden"), "VA 1 the same: " + lineOf(map, "card.A.G1.grow"));
-        expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"), "VA 2's bigger arrow");
+        expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"), "VA 2's ›");
         panel.frameNow();
-        // 0.25.0 (D604): rows of at most 13 in the left lane's 840, so 14 places are two balanced rows of 7
-        expect(lineOf(map, "card.A.G2.opened").contains("7 across, 2 rows"), "14 places, two rows of 7: " + lineOf(map, "card.A.G2.opened"));
-        expectEquals(area("card.A.G2.opened").getWidth(), 80 + 54 * 7 + 21, "479 wide, as VA 1's");
+        expect(rack.unfolded().source() == nullptr, "VA 2 wide in its row, no full view yet");
+        expectEquals(area("card.A.G2").getWidth(), 80 + 54 * 9 + 21, "VA 2 four knobs wider: nine");
+        expect(lineOf(map, "card.A.G2").contains("9 knobs, 5 hidden"), lineOf(map, "card.A.G2"));
+        expect(area("card.A.G1").getWidth() < 80 + 54 * 5 + 21, "VA 1, touched longest ago, stepped down: " + lineOf(map, "card.A.G1"));
+        expect(area("card.A.G2").getRight() <= 888, "VA 2 inside the lane's card room: " + area("card.A.G2").toString());
+        for (int k = 1; k <= 16; ++k)
+        {
+            const auto id = parameterOf(board, "card.A.G2.knob." + juce::String(k));
+            expect(id != combineId(2) && id != amountId(2), "the wide VA 2's knob " + juce::String(k) + ": " + id);
+        }
+        // more clicks: wider while the row has room, then its full view
+        for (int i = 0; i < 4 && rack.unfolded().source() == nullptr; ++i)
+        {
+            expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"), "VA 2's › again");
+            panel.frameNow();
+        }
+        expect(rack.unfolded().source() != nullptr, "the full view once the row cannot widen VA 2: " + lineOf(map, "card.A.G2"));
+        const auto full = area("card.A.G2.opened");
+        logMessage("VA 2's full view: " + lineOf(map, "card.A.G2.opened"));
+        expect(lineOf(map, "card.A.G2.opened").startsWith("full view, A"), lineOf(map, "card.A.G2.opened"));
+        expect(full.getX() >= 48 && full.getRight() <= 888, "inside the left lane's card room: " + full.toString());
+        const int knobs = static_cast<int>(rack.unfolded().knobs().size()), heads = rack.unfolded().headWords().size();
+        expectEquals(knobs + heads, 14, "VA's 14 places: knobs below, switches and choices in the head (" + rack.unfolded().headWords().joinIntoString(", ") + ")");
         for (int k = 1; k <= 16; ++k)
         {
             const auto id = parameterOf(board, "card.A.G2.opened.knob." + juce::String(k));
-            expect(id != combineId(2) && id != amountId(2), "the opened VA 2's place " + juce::String(k) + ": " + id);
+            expect(id != combineId(2) && id != amountId(2), "the full view's place " + juce::String(k) + ": " + id);
         }
         expect(map.find("card.A.G2.opened.knob.15") == nullptr, "fourteen, no more");
         rack.closeAll();
         panel.frameNow();
 
         beginTest("Off keeps the block: nothing moves when it is switched off");
+        const auto blockBefore = area("card.A.G2.combine"), g2Before = area("card.A.G2");
         setMode(synth, 2, "Off");
         panel.frameNow();
-        expect(area("card.A.G2.combine") == block, "the block where it was: " + area("card.A.G2.combine").toString());
-        expect(area("card.A.G2") == g2, "VA 2 where it was: " + area("card.A.G2").toString());
+        expect(area("card.A.G2.combine") == blockBefore, "the block where it was: " + area("card.A.G2.combine").toString());
+        expect(area("card.A.G2") == g2Before, "VA 2 where it was: " + area("card.A.G2").toString());
         expect(lineOf(map, "card.A.G2.combine").startsWith("combine block, Off"), lineOf(map, "card.A.G2.combine"));
 
         // WP36: 2 at the 54 pitch (3 at 52): 3 x (84 + 54 x 3 + 14) + 2 x 52 = 884 is past the 870, so each card shows two
         // and the rest behind its bigger arrow; 3 x 206 + 2 x 52 = 722 of 870
         // WP40: 3 x (80 + 54 x 3 + 21) + 2 x 72 = 933 is past the 848: two each, 3 x 209 + 2 x 72 = 771 (0.25.0: of 840)
-        beginTest("The worst case with two blocks: 2, 2, 2 (3 x 209 + 2 x 72 = 771 of 840)");
+        // 0.32.0 (D647): as the sound loads, every card at four knobs (3 x 317 + 2 x 72 past the 840), the last folding
+        // from the right while that does not fit: the Sample, then VA 2 (2 x 317 + 68 + 144 is still past it); then
+        // Wavetable from the left a knob more while there is room
+        beginTest("The worst case with two blocks: G3 and G2 folded from the right, G1 open, the blocks 6 from their cards");
         worst(synth);
         setMode(synth, 2, "Sync");
         setMode(synth, 3, "Ring");
+        synth.getViewState().cardSizes.clear();
+        synth.getViewState().touchedCards.clear();
+        panel.frameNow();
         panel.frameNow();
         const auto w1 = area("card.A.G1"), b2 = area("card.A.G2.combine"), w2 = area("card.A.G2"), b3 = area("card.A.G3.combine"), w3 = area("card.A.G3");
         logMessage("three sources: G1 " + w1.toString() + ", block " + b2.toString() + ", G2 " + w2.toString() + ", block " + b3.toString() + ", G3 " + w3.toString());
-        for (const auto* code : { "G1", "G2", "G3" })
+        expect(lineOf(map, "card.A.G1").contains("(normal, "), "card.A.G1: " + lineOf(map, "card.A.G1"));
+        expect(! area("card.A.G1.grow").isEmpty(), "card.A.G1 has its ›");
+        for (const auto* code : { "G2", "G3" })
         {
             const auto name = "card.A." + juce::String(code);
-            expect(lineOf(map, name).contains("2 knobs"), name + ": " + lineOf(map, name));
-            expect(! area(name + ".grow").isEmpty(), name + " has its bigger arrow");
+            expect(lineOf(map, name).contains("(folded"), name + ": " + lineOf(map, name));
+            expectEquals(area(name).getWidth(), 68, name + " folded, 68");
         }
         expectEquals(w1.getX(), 48, "G1 at 48");
-        expectEquals(w1.getWidth(), 209, "80 + 54 x 2 + 21");
-        expectEquals(b2.getX(), 263, "G2's block 6 after G1");
-        expectEquals(w2.getX(), 329, "G2 6 after its block");
-        expectEquals(b3.getX(), 544, "G3's block 6 after G2");
-        expectEquals(w3.getX(), 610, "G3 6 after its block");
-        expectEquals(w3.getRight(), 819, "the lane ends at 819, inside 888");
+        expect(w1.getWidth() >= 80 + 54 * 4 + 21 && (w1.getWidth() - 80 - 21) % 54 == 0, "G1 four knobs or more and its side column: " + juce::String(w1.getWidth()));
+        expectEquals(b2.getX(), w1.getRight() + 6, "G2's block 6 after G1");
+        expectEquals(w2.getX(), b2.getRight() + 6, "G2 6 after its block");
+        expectEquals(b3.getX(), w2.getRight() + 6, "G3's block 6 after G2");
+        expectEquals(w3.getX(), b3.getRight() + 6, "G3 6 after its block");
+        expect(w3.getRight() <= 888, "the lane ends inside 888: " + w3.toString());
+        expect(w3.getRight() + 54 > 888 || ! lineOf(map, "card.A.G1").contains("hidden"), "no knob's room left while G1 hides settings: " + w3.toString());
         expect(area("add.A.sources").isEmpty(), "no + with three sources");
-        expect(panel.clickForMcp("card.A.G3.grow").startsWith("Clicked"), "the Sample's bigger arrow");
+        // the Sample opened, then widened until its full view opens
+        expect(panel.clickForMcp("card.A.G3.open").startsWith("Clicked"), "the Sample's Open");
         panel.frameNow();
+        expect(area("card.A.G3").getWidth() > 68, "the Sample open: " + lineOf(map, "card.A.G3"));
+        for (int i = 0; i < 5 && rack.unfolded().source() == nullptr; ++i)
+        {
+            expect(panel.clickForMcp("card.A.G3.grow").startsWith("Clicked"), "the Sample's ›");
+            panel.frameNow();
+        }
+        expect(rack.unfolded().source() != nullptr, "the Sample's full view");
         for (int k = 1; k <= 24; ++k)
         {
             const auto id = parameterOf(board, "card.A.G3.opened.knob." + juce::String(k));
-            expect(id != combineId(3) && id != amountId(3), "the opened Sample's place " + juce::String(k) + ": " + id);
+            expect(id != combineId(3) && id != amountId(3), "the full view's place " + juce::String(k) + ": " + id);
         }
         rack.closeAll();
 

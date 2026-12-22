@@ -376,7 +376,8 @@ public:
         freeKnob(synth, 3);
         panel.frameNow();
         expect(model.knobKind(3) == Kind::free, "knob 3 free");
-        (void) panel.clickForMcp("lid");
+        // 0.32.0 (D647): Play and Editor are a pair; Play on hides the Editor (a click on the lit Editor keeps it)
+        (void) panel.clickForMcp("view.play");
         showPinned(panel, synth);
         expect(! view.lidOpen, "the lid closed");
 
@@ -444,14 +445,20 @@ public:
         expectEquals(view.tab, 1, "layer B in view");
         expect(pickLine(panel).isNotEmpty(), "still picking after the tab");
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
-        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        // 0.32.0 (D647): the Editor hidden by Play, the pair's other button; shown again by the Editor's ("lid")
+        expect(panel.clickForMcp("view.play").startsWith("Clicked"));
         panel.frameNow();
         expect(! view.lidOpen && pickLine(panel).isNotEmpty(), "the lid closed, still picking: " + pickLine(panel));
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
         expect(view.lidOpen && pickLine(panel).isNotEmpty(), "the lid open again, still picking");
-        expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"), "VA 2's bigger arrow");
-        panel.frameNow();
+        // 0.32.0 (D647): the › widens the card first and opens its full view once the row has no room for it
+        for (int i = 0; i < 6 && board.rack().unfolded().source() == nullptr; ++i)
+        {
+            expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"), "VA 2's bigger arrow");
+            panel.frameNow();
+            expect(pickLine(panel).isNotEmpty(), "still picking after VA 2's bigger arrow");
+        }
         expect(board.rack().unfolded().source() != nullptr, "VA 2 opened");
         expect(pickLine(panel).isNotEmpty(), "still picking with the card opened");
 
@@ -520,8 +527,12 @@ public:
 
         beginTest("Escape closes pick mode first: an opened card stays");
         expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"));
-        expect(panel.clickForMcp("card.A.G1.grow").startsWith("Clicked"));
-        panel.frameNow();
+        // 0.32.0 (D647): the › widens first, its full view once the row has no room
+        for (int i = 0; i < 6 && board.rack().unfolded().source() == nullptr; ++i)
+        {
+            expect(panel.clickForMcp("card.A.G1.grow").startsWith("Clicked"));
+            panel.frameNow();
+        }
         expect(board.rack().unfolded().source() != nullptr && pickLine(panel).isNotEmpty(), "a card opened while picking");
         expect(o.editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape taken");
         panel.frameNow();
@@ -886,7 +897,7 @@ public:
         };
 
         beginTest("The lid closed, layer A in view: pointing at knob 3 rings B's VA 2 chip in the chain");
-        (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("view.play"); // 0.32.0 (D647): the Editor hidden by Play, the pair's other button
         showPinned(panel, synth);
         knob3 = knobNamed(board, "macro.3");
         board.pointAtForTesting(knob3);
