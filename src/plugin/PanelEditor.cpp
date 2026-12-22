@@ -18,6 +18,7 @@
 #include "plugin/panel/Trace.h"
 #include "plugin/panel/WindowFrame.h"
 #include "plugin/panel/Editor.h"
+#include "plugin/panel/HintPopup.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Menu.h"
@@ -318,7 +319,10 @@ void PanelEditor::fitToDesign()
     if (! unchanged && (width != getWidth() || height != getHeight()))
     {
         const juce::ScopedValueSetter<bool> guard(fitting, true);
-        setSize(width, height);
+        // 0.35.0 (the drawing loose-ends-2026-12-23, part 5): the app's window that grows past the work area's foot moves
+        // up by just that much in the same step as it grows (the window's bounds set once), not a moment later
+        if (! grows || ! growWindowInOneStep(width, height))
+            setSize(width, height);
     }
     else
     {
@@ -478,6 +482,32 @@ bool PanelEditor::paintGrownWindowNow()
     if (peer == nullptr || (peer->getStyleFlags() & juce::ComponentPeer::windowIsSemiTransparent) != 0)
         return false;
     return coolsynth::panel::windowFrame::paintNow(peer->getNativeHandle());
+}
+
+bool PanelEditor::growWindowInOneStep(int width, int height)
+{
+    if (! juce::JUCEApplicationBase::isStandaloneApp() && ! appForTesting)
+        return false;
+    auto* window = getTopLevelComponent();
+    if (window == nullptr || window == this || ! window->isOnDesktop() || ! getTransform().isIdentity())
+        return false;
+    const auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect(window->getScreenBounds());
+    if (display == nullptr)
+        return false;
+    juce::BorderSize<int> outside;
+    if (auto* peer = window->getPeer())
+        if (const auto native = peer->getFrameSizeIfPresent())
+            outside = *native;
+    // the window as it will be: the editor's growth added to it, its top-left kept
+    const auto grown = window->getBounds().withSize(window->getWidth() + (width - getWidth()), window->getHeight() + (height - getHeight()));
+    const auto at = placeOnScreen(grown, outside.getTop(), outside.getBottom(), display->userBounds.toNearestInt());
+    if (at.y >= window->getY())
+        return false; // room under it: the window only grows, as before
+    ++oneStepMovesForTesting;
+    window->setBounds(grown.withPosition(at.x, at.y)); // the window's content hands the editor its new size
+    if (getWidth() != width || getHeight() != height)
+        setSize(width, height); // a window that gave another size: the editor takes the one asked, as before
+    return true;
 }
 
 void PanelEditor::keepOnScreen()
@@ -1497,6 +1527,8 @@ bool PanelEditor::keyStateChanged(bool isKeyDown)
     // https://forum.juce.com/t/context-menu-key-in-keypress/32012): read here, once a press
     if (isKeyDown && ! playing)
         focus::noteKeys(); // a key: the focus mark may show again (WP12)
+    else if (isKeyDown)
+        focus::countKey(); // 0.35.0 (D672): a played key too ends the pop-up hint
     const bool down = isKeyDown && juce::KeyPress::isKeyCurrentlyDown(menuKeyCode);
     const bool fresh = down && ! menuKeyHeld;
     menuKeyHeld = down;
@@ -1651,6 +1683,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     if (const auto armed = board.armedSays(); armed.isNotEmpty()) // WP35: an armed macro, its rings and what it moves
         out.add(armed);
     out.add("HINT LINE: " + board.hintLine().says() + " (" + board.hintLine().saysWhat() + ")"); // which words stand (WP27)
+    // 0.35.0 (D672): the pop-up hint at the pointer, its switch the hint line's "?" (hint.popups)
+    out.add("HINT POP-UP: " + juce::String(synth.getViewState().popupHints ? "on" : "off") + ", " + board.hintPopup().says());
     if (! view.keysFolded)
         out.add("KEYS: " + board.keysRow().says());
     if (synth.isApp() && ! inHost())
@@ -1990,13 +2024,26 @@ juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::Strin
         juce::Point<float> tip { 2.0f, 2.0f };
         if (onto.isNotEmpty() && onto != "nothing")
         {
-            auto* target = panelBoard->map().find(onto);
+            // 0.35.0: a card of the lane takes the held card's place there; .before and .after name the gap on that side
+            const bool before = onto.endsWith(".before"), after = onto.endsWith(".after");
+            const auto cardName = before ? onto.dropLastCharacters(7) : after ? onto.dropLastCharacters(6) : onto;
+            auto* target = panelBoard->map().find(cardName);
             if (target == nullptr || ! shownOnBoard(target))
             {
                 rack.cancelDrag();
-                return "Nothing called '" + onto + "' to drop onto; a card (card.A.G1), or 'nothing'.";
+                return "Nothing called '" + onto + "' to drop onto; a card (card.A.G1, its place), its gap card.A.G1.before or .after, or 'nothing'.";
             }
             tip = panelBoard->getLocalArea(target, target->getLocalBounds()).toFloat().getCentre();
+            if (before || after)
+            {
+                const auto gapAt = rack.gapTip(*target, after);
+                if (! gapAt.has_value())
+                {
+                    rack.cancelDrag();
+                    return "Not dropped: " + cardName + " is not a card of the held card's lane.";
+                }
+                tip = *gapAt;
+            }
         }
         rack.moveDrag(tip);
         panelBoard->hintDrag();

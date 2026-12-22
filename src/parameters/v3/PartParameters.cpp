@@ -1234,7 +1234,7 @@ namespace coolsynth::parameters::v3
             auto& g = settings.voice.generators[i];
             // a source type that left (D590), set by a host's automation of the Type lane: the slot plays as Off
             g.type = isRetiredSourceType(t.typeIndex) ? coolsynth::synth::v3::generatorType::off : t.typeIndex;
-            g.p = t.p;
+            g.p = t.twelve();
             g.level = t.level;
             g.pan = t.pan;
             g.pitchSemitones = t.pitchSemitones;
@@ -1248,7 +1248,7 @@ namespace coolsynth::parameters::v3
         {
             const auto t = readSlotTargets(pointers.processors[i]);
             settings.voice.processors[i].type = t.typeIndex;
-            settings.voice.processors[i].p = t.p;
+            settings.voice.processors[i].p = t.twelve();
             settings.voice.processors[i].on = t.on;
         }
 

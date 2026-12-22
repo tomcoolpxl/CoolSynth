@@ -177,8 +177,10 @@ namespace coolsynth::ui
             passes the next one. */
         void moveKnobFromController(int knob, int from, int to);
         /** A controller's control tied to one sound setting: moved by value scaling, or turned by steps. */
-        void moveSettingFromController(const juce::String& parameterId, int from, int to);
-        void turnSettingFromController(const juce::String& parameterId, int steps, bool fine);
+        /** 0.35.0 (D669): `low` and `high` (the setting's own 0-1) the part of its range the control sweeps: the control's
+            bottom gives low and its top high, low over high turned round; the whole range by default. */
+        void moveSettingFromController(const juce::String& parameterId, int from, int to, float low = 0.0f, float high = 1.0f);
+        void turnSettingFromController(const juce::String& parameterId, int steps, bool fine, float low = 0.0f, float high = 1.0f);
         /** A setting's name as the panel shows it ("Cutoff"). */
         [[nodiscard]] juce::String settingName(const juce::String& parameterId) const;
 
@@ -717,9 +719,9 @@ namespace coolsynth::ui
         [[nodiscard]] static float valueScaled(float position, float h0, float h1) noexcept;
         /** A list of `count` options at `index`, value-scaled: turns it by the options passed. */
         void scaleList(ScaledPlace& place, const juce::String& target, int index, int count, float h0, float h1,
-                       const std::function<void(int)>& turn);
-        /** A number, value-scaled; true when it moved. */
-        bool scaleNumber(ScaledPlace& place, juce::RangedAudioParameter& p, float h0, float h1);
+                       const std::function<void(int)>& turn, float low = 0.0f, float high = 1.0f);
+        /** A number, value-scaled; true when it moved. `low` and `high`: the part of its range swept (0.35.0). */
+        bool scaleNumber(ScaledPlace& place, juce::RangedAudioParameter& p, float h0, float h1, float low = 0.0f, float high = 1.0f);
         void doLayerAction(int action) { doLayerAction(action, currentPart); }
         std::int64_t mainTurns = 0, pageTurns = 0; // steps turned, for the screen's knobs (D193)
         juce::String typeChangeSaid; // what the last change of type did beside the type (WP15 E3, E4)

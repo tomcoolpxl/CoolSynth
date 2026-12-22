@@ -153,6 +153,8 @@ public:
     /** Tests (0.16.1): how many fits asked for the app's window to be placed on the screen again (keepOnScreen); a fit
         that changes neither the size nor the design height asks nothing. */
     int placeAsksForTesting = 0;
+    /** Tests (0.35.0): how many fits grew the app's window and moved it up in the same step. */
+    int oneStepMovesForTesting = 0;
     /** Tests (0.18.4): how many times the editor took its holder's extra pixel (parentSizeChanged). */
     int holderGivesForTesting = 0;
     /** Tests (D579): every editor made from now on behaves as the standalone's does (its window's frame counted, the
@@ -191,6 +193,9 @@ private:
         painted, a dark line at the right and bottom edges). The size as given in a host or before the window is known. */
     [[nodiscard]] juce::Point<int> wholePixelSize(int width, int height, int designH, int maxHeight) const;
     void keepOnScreen();
+    /** 0.35.0: the app's own window grown to hold the editor at `width` by `height` and, when its foot would leave the
+        work area, moved up by just that much, its bounds set once. False (nothing done) in a host, or when it fits. */
+    bool growWindowInOneStep(int width, int height);
     /** The app window's frame round the editor, top and bottom (U4); none in a host, which frames its own window. */
     [[nodiscard]] juce::BorderSize<int> windowFrame() const;
     [[nodiscard]] bool inHost() const noexcept;

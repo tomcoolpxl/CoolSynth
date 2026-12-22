@@ -285,6 +285,8 @@ namespace coolsynth::presets
         apvts.state.removeChild(apvts.state.getChildWithName(pv3::userFilesTag), nullptr);
         // 0.33.0 (D655): a factory sound keeps no Arp card state: its card normal
         apvts.state.removeChild(apvts.state.getChildWithName("ARP_CARD"), nullptr);
+        // 0.35.0 (D672): nor any arp step's own note: every step follows the order
+        apvts.state.removeChild(apvts.state.getChildWithName("ARP_NOTES"), nullptr);
 
         for (const auto& entry : preset.entries)
         {
@@ -314,7 +316,7 @@ namespace coolsynth::presets
             if (entry.parameterId.endsWith(".type"))
             {
                 const auto prefix = entry.parameterId.dropLastCharacters(5);
-                for (int i = 1; i <= coolsynth::parameters::v3::genericParameterCount; ++i)
+                for (int i = 1; i <= coolsynth::parameters::v3::effectParameterCount; ++i) // an effect's P13 to P17 too (0.35.0)
                     if (auto* generic = dynamic_cast<coolsynth::parameters::v3::GenericSlotParameter*>(apvts.getParameter(prefix + ".p" + juce::String(i))))
                         set(*generic, generic->currentTypeDefault());
             }

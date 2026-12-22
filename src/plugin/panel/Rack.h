@@ -125,11 +125,14 @@ namespace coolsynth::panel
         mainKnobs::Kind kind = mainKnobs::Kind::source;
         mainKnobs::Settings settings;
         int layerArp = -1;              // the Notes card's Arp switch (0.29.0; gone with 0.31.0's layer choice): always -1
+        juce::String modulator;         // 0.35.0: the "MOD" card's modulator ("env3", "chaos"): a modulator's big screen
         [[nodiscard]] juce::String where() const;
         /** Its MCP name: "card.A.G1"; the Amp Env card "card.A.AMPEG" (WP34; its code stays "AMP"); a Layer lane card
             "layer.output", "layer.range", "layer.voices", "layer.layers" (0.34.0, D665: the lane shows one layer). */
         [[nodiscard]] juce::String nameBase() const
         {
+            if (code == "MOD") // 0.35.0: a modulator's big screen, modrow.big.opened.*
+                return "modrow.big";
             if (kind == mainKnobs::Kind::layer)
                 return "layer." + code.toLowerCase();
             return "card." + owner + "." + (code == "AMP" ? juce::String("AMPEG") : code);
@@ -317,6 +320,8 @@ namespace coolsynth::panel
         std::unique_ptr<pictureEdit::Editor> bigPicture;
         std::unique_ptr<pictureEdit::FollowRings> rings;
         std::vector<Caption> captions;
+        std::vector<std::unique_ptr<juce::Component>> captionSpots; // 0.35.0: each caption's place, for the MCP (.opened.group.N)
+        void nameCaptions(const juce::String& opened);
         void follow(const juce::StringArray& ids);
     };
 
@@ -352,9 +357,16 @@ namespace coolsynth::panel
         void startFrom(const juce::String& name);
         [[nodiscard]] juce::Rectangle<int> dimmedArea() const;
         [[nodiscard]] const std::vector<Unfolded::Caption>& captionsShown() const noexcept { return captions; }
+        /** 0.35.0 (the drawing edit-eq-step-2026-12-23): opened with the key "step", the Step Seq's big screen: its bars
+            drawn on the picture (StepEditor), Division, Glide and Retrigger beside it; its MCP names "step.*". */
+        [[nodiscard]] bool isStep() const noexcept { return key == "step"; }
+        [[nodiscard]] pictureEdit::StepEditor* stepEditor() const noexcept { return stepEdit.get(); }
+        /** The step playing now in the layer shown (the live record's), for the Step Seq's lit step. */
+        void showLive(const coolsynth::synth::v3::LiveFrame&);
 
         static constexpr float width = 1040.0f, height = 316.0f, pictureX = 16.0f, pictureY = 84.0f, pictureW = 592.0f, pictureH = 216.0f;
         static constexpr float shapesY = 50.0f, shapeButtonHeight = 26.0f;
+        static constexpr float stepPictureY = 50.0f, stepPictureH = 250.0f; // the Step Seq's, as a card's big screen
 
     private:
         void setUp();
@@ -363,7 +375,9 @@ namespace coolsynth::panel
         juce::String key;
         int layer = 0;
         int skinShown = -1;
+        int playingStep = 0;
         juce::String name;
+        std::unique_ptr<pictureEdit::StepEditor> stepEdit;
         std::unique_ptr<pictureEdit::LfoEditor> edit;
         std::unique_ptr<pictureEdit::FollowRings> rings;
         std::vector<std::unique_ptr<coolsynth::controls::Knob>> pool;
@@ -665,6 +679,9 @@ namespace coolsynth::panel
             Glide Down, Drift, Voice Spread), opened by the strip's low row's › More under the strip; layer.more.opened.*.
             False with two layers (the Layer lane holds it all). */
         bool openLayerMore();
+        /** 0.35.0: the big screen of a modulator without one of its own (an envelope, Chaos, Follower, Velocity...), its
+            `settings` as the modulator row lists them, opened by that row's ›; modrow.big.opened.*. */
+        bool openModulatorScreen(const juce::String& key, int layer, const std::vector<mainKnobs::Setting>& settings);
         /** Closes the full view and the LFO editor (0.33.0). */
         void fold();
         /** 0.33.0 (D661): the LFO editor of `key` ("lfo1", "glfo2") of `layer` opened over the rows; the full view closes. */
@@ -865,13 +882,25 @@ namespace coolsynth::panel
             nothing now, "nothing hidden", "all settings shown"; empty when it works or `spot` is no arrow. */
         [[nodiscard]] juce::String dimmedArrow(const juce::Component* spot) const;
 
-        // A card dragged by its head onto another (WP29, WP28): the two slots swap, one undo step
-        /** A press on a card's head (`part`, the card or a part of it) moved 5: the held card dims, the card under the
-            pointer that it can swap with takes the ink frame and a "Swap" tag. False when `part` is on no filled card. */
+        // A card dragged by its head along its lane (0.35.0, the drawing loose-ends-2026-12-23 part 1; a swap before):
+        // it moves to the gap the insertion line marks, the cards after it move along, one undo step
+        /** A press on a card's head (`part`, the card or a part of it) moved 5: the card lifts (its picture follows the
+            pointer along the lane, its place an empty slot), and a line in the lane's colour marks the gap a drop goes
+            into. False when `part` is on no filled card. */
         bool startCardDrag(const juce::Component& part);
-        /** The card a card drag would swap with at the tip (a filled card of the same lane, the same layer or the
-            master's), or null. */
-        [[nodiscard]] juce::Component* swapTargetAt(juce::Point<float> tip) const;
+        /** Where a card drag would drop at the tip: the place the held card takes (1-based among its kind's slots, the
+            layer's or the master's), the insertion line in the board, and the gap in words ("between VA and Noise").
+            None off the held card's lane, or at its own place. */
+        struct Insertion
+        {
+            int toIndex = 0;
+            juce::Rectangle<float> line;
+            juce::String between;
+        };
+        [[nodiscard]] std::optional<Insertion> insertionAt(juce::Point<float> tip) const;
+        /** 0.35.0: the tip that drops in the gap before (`after` false) or after a card of the held one's lane, in the
+            board; none when the card is not in that lane (the MCP's card.A.G1.before and .after). */
+        [[nodiscard]] std::optional<juce::Point<float>> gapTip(const juce::Component& card, bool after) const;
         [[nodiscard]] bool cardDragOn() const noexcept { return dragCard != nullptr && dragOn(); }
 
         // What moves what (WP15 E14)
@@ -947,11 +976,16 @@ namespace coolsynth::panel
         std::unique_ptr<ModulatorRow> modRow;
         std::unique_ptr<Unfolded> floating;
         std::unique_ptr<LfoScreen> lfoEditor;
+        juce::String modScreenKey; // 0.35.0: the modulator the Layer row's sixth card shows big (openModulatorScreen)
+        int modScreenLayer = 0;
+        std::vector<mainKnobs::Setting> modScreenSettings;
         std::map<juce::String, int> lfoGrids; // "A lfo1": its editor's grid
         std::unique_ptr<KnobBox> knobBox;
         std::unique_ptr<DragLayer> dragging;
         RackRow::Card* dragCard = nullptr; // a card held by its head (WP29)
-        [[nodiscard]] juce::String cardDragWords(const juce::Component* target) const;
+        [[nodiscard]] juce::String cardDragWords(const std::optional<Insertion>& gap) const;
+        /** 0.35.0: the filled cards of the held card's lane, left to right. */
+        [[nodiscard]] std::vector<RackRow::Card*> laneOfHeld() const;
         int dragSource = 0, dragLayerIndex = 0;
         int pinKnob = 0; // a free place's drag (WP34 q1 C): the knob it pins to, 0 for a source's or a card's drag
         juce::Component::SafePointer<juce::Component> pinPlate; // the strip knobs' parent beside the place: none of them a target
@@ -981,8 +1015,8 @@ namespace coolsynth::panel
         struct Watched
         {
             juce::String card;
-            std::array<std::atomic<float>*, 13> values {};
-            std::array<float, 13> seen {};
+            std::array<std::atomic<float>*, 18> values {}; // the type and P1 to P17 (0.35.0: an effect's seventeen)
+            std::array<float, 18> seen {};
         };
         std::vector<Watched> watched;
         std::uint32_t seenLoads = 0;

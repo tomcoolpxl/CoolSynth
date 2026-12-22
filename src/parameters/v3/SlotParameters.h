@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <memory>
@@ -23,6 +24,9 @@ namespace coolsynth::parameters::v3
 {
     inline constexpr int parameterVersionHint = 8;
     inline constexpr int genericParameterCount = coolsynth::synth::v3::maxSlotParameters;
+    /** CoolSynth 0.35.0: an effect slot (a layer's insert, a master effect) has five more, "pA.i1.p13" .. "f6.p17", for
+        the four-band EQ's band types and Output; after P12 in the slot's group. */
+    inline constexpr int effectParameterCount = coolsynth::synth::v3::maxEffectParameters;
 
     enum class Part { a, b };
     enum class SlotKind { generator, processor, insert, master };
@@ -33,6 +37,12 @@ namespace coolsynth::parameters::v3
         SlotKind kind = SlotKind::generator;
         int index = 1;            // 1-based, as shown to the user
     };
+
+    /** How many generic values a kind of slot has: twelve, an effect slot seventeen (0.35.0). */
+    [[nodiscard]] constexpr int genericCountOf(SlotKind kind) noexcept
+    {
+        return kind == SlotKind::insert || kind == SlotKind::master ? effectParameterCount : genericParameterCount;
+    }
 
     [[nodiscard]] juce::String slotPrefix(const SlotPath& path);                       // "pA.g1", "f3"
     [[nodiscard]] juce::String typeParameterId(const SlotPath& path);                  // "pA.g1.type"
@@ -187,7 +197,7 @@ namespace coolsynth::parameters::v3
     struct SlotParameterPointers
     {
         std::atomic<float>* type = nullptr;
-        std::array<std::atomic<float>*, genericParameterCount> p {};
+        std::array<std::atomic<float>*, effectParameterCount> p {}; // a source's or filter's last five null
         std::atomic<float>* level = nullptr;
         std::atomic<float>* pan = nullptr;
         std::atomic<float>* octave = nullptr;
@@ -257,7 +267,7 @@ namespace coolsynth::parameters::v3
     struct SlotTargets
     {
         int typeIndex = 0;
-        std::array<float, genericParameterCount> p {};
+        std::array<float, effectParameterCount> p {}; // a source's or filter's: the first twelve (twelve())
         float level = 1.0f;
         float pan = 0.0f;
         float pitchSemitones = 0.0f;
@@ -265,6 +275,14 @@ namespace coolsynth::parameters::v3
         CombineMode combine = CombineMode::off;
         float amount = 0.5f;
         bool on = true;
+
+        /** The first twelve values, a source's or a filter's. */
+        [[nodiscard]] std::array<float, genericParameterCount> twelve() const noexcept
+        {
+            std::array<float, genericParameterCount> out {};
+            std::copy_n(p.begin(), genericParameterCount, out.begin());
+            return out;
+        }
     };
 
     [[nodiscard]] SlotTargets readSlotTargets(const SlotParameterPointers& pointers) noexcept;

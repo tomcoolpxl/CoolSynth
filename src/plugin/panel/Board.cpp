@@ -16,6 +16,7 @@
 #include "midi/ControllerSetup.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Editor.h"
+#include "plugin/panel/HintPopup.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Matrix.h"
@@ -867,6 +868,21 @@ namespace coolsynth::panel
                    + juce::String(at.getX(), 1) + "," + juce::String(at.getY(), 1) + " " + juce::String(at.getWidth(), 1) + " x "
                    + juce::String(at.getHeight(), 1) + (mark->outline().inside ? ", inside it" : "");
         });
+        // 0.35.0 (D672): the pop-up hint at the pointer, over the dialogs and the mark, under the menus; switched by the
+        // hint line's "?" (kept on this computer)
+        pops = std::make_unique<HintPopup>(*this, look);
+        pops->allowed = [this] { return synth.getViewState().popupHints && (menus == nullptr || ! menus->showing()) && ! cards->dragOn(); };
+        addChildComponent(*pops);
+        names.add("hint.popup", *pops, [this] { return "pop-up hint, " + pops->says(); });
+        hint->popupsOn = [this] { return synth.getViewState().popupHints; };
+        hint->togglePopups = [this]
+        {
+            auto& view = synth.getViewState();
+            view.popupHints = ! view.popupHints;
+            synth.rememberViewState();
+            if (! view.popupHints)
+                pops->dismiss();
+        };
         menus = std::make_unique<Menu>(look); // over everything while open (D402)
         addChildComponent(*menus);
         play->setVisible(true);
@@ -1199,6 +1215,8 @@ namespace coolsynth::panel
         }
         else if (! hintFollowsFocus && (hovered != nullptr || hoverShown.isNotEmpty()))
             hoverOver(hovered.getComponent()); // a value that changed under the mouse; a row made anew under it
+        if (pops != nullptr)
+            pops->poll(); // 0.35.0: the pop-up hint comes, follows or goes
         placeFocusMark();
         // a selected macro: let go when its knob is no macro any more (a sound loaded, a pin); else its way rings follow
         // what shows when the pointer is not over the board (hoverOver follows them while it is)
@@ -2178,13 +2196,17 @@ namespace coolsynth::panel
         }
         hovered = c;
         juce::String text;
+        juce::Component* helped = nullptr; // 0.35.0: the control whose help it is, for the pop-up hint
         for (auto* at = c; at != nullptr && at != this && text.isEmpty(); at = at->getParentComponent())
         {
             if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(at))
                 text = knob->hintAt(knob->getMouseXYRelative().toFloat()); // a ring's line on a drawn ring (WP09)
             else
                 text = at->getHelpText();
+            helped = at;
         }
+        if (pops != nullptr) // none in pick mode or while a macro is armed: their standing words are the line's
+            pops->pointerOn(text.isNotEmpty() && pickKnob <= 0 && armKnob <= 0 ? helped : nullptr, text);
         if (pickKnob > 0) // pick mode's standing words (WP34 bundle 4) wherever the pointer rests
             text = "Knob " + juce::String(pickKnob) + ": click a setting to pin it" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "Esc: cancel";
         if (armKnob > 0)

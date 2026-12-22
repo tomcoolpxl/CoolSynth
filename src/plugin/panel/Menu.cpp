@@ -42,7 +42,11 @@ namespace coolsynth::panel
             kit::noteDrawn("tick", { x, middle - 3.2f, 8.0f, 6.0f });
         }
 
-        float heightOf(const Menu::Item& item) { return item.kind == Menu::Item::Kind::separator ? separatorHeight : Menu::rowHeight; }
+        constexpr float groupHeadHeight = 18.0f, pictureGap = 8.0f; // 0.35.0: a group's name in a column; a row's picture's room after it
+        float heightOf(const Menu::Item& item)
+        {
+            return item.kind == Menu::Item::Kind::separator ? separatorHeight : item.kind == Menu::Item::Kind::head ? groupHeadHeight : Menu::rowHeight;
+        }
     }
 
     /** The menu's plate (index -1) or one of its rows: to a screen reader the popup menu and its menu items (WP12), and in
@@ -411,9 +415,12 @@ namespace coolsynth::panel
             float w = c.head.isNotEmpty() ? side + widthOf(type::silk(), c.head) + side : 0.0f;
             for (const auto& i : c.items)
                 if (i.kind == Item::Kind::row)
-                    w = juce::jmax(w, side + (shownSpec.choice || i.lens ? lensSize + lensGap : 0.0f) + widthOf(rowFont(), i.text)
-                                          + (i.right.isNotEmpty() ? rightGap + widthOf(rightFont(), i.right) : 0.0f) + side);
-            widths.push_back(std::ceil(juce::jmax(w, grouped || shownSpec.columns.size() > 1 ? minGroupWidth : 0.0f)));
+                    w = juce::jmax(w, side + (shownSpec.choice || i.lens ? lensSize + lensGap : 0.0f) + (i.picture ? i.pictureWidth + pictureGap : 0.0f)
+                                          + widthOf(rowFont(), i.text) + (i.right.isNotEmpty() ? rightGap + widthOf(rightFont(), i.right) : 0.0f) + side);
+                else if (i.kind == Item::Kind::head)
+                    w = juce::jmax(w, side + widthOf(headFont(), i.text) + side);
+            // a column after the first gives 1 to its line at the left (paintMain): its words keep their room
+            widths.push_back(std::ceil(juce::jmax(w, grouped || shownSpec.columns.size() > 1 ? minGroupWidth : 0.0f)) + (widths.empty() ? 0.0f : 1.0f));
         }
         float inner = 0.0f;
         for (auto w : widths)
@@ -519,6 +526,11 @@ namespace coolsynth::panel
             g.fillRect(r.getX() + 2.0f, r.getY() + 4.0f, r.getWidth() - 4.0f, 1.0f);
             return;
         }
+        if (item.kind == Item::Kind::head) // 0.35.0: a group's name inside a column, in a column head's lettering
+        {
+            letter(g, headFont(), p.dim, item.text, r.getX() + side, r.getCentreY());
+            return;
+        }
         if (washed) // a dim row lit by the keys too (WP12); the open row's while its rows are open beside it
         {
             g.setColour(p.selection);
@@ -542,6 +554,16 @@ namespace coolsynth::panel
             const float rw = widthOf(rightFont(), words);
             letter(g, rightFont(), p.dim.withMultipliedAlpha(alpha), words, right - rw, middle);
             right -= rw + rightGap;
+        }
+        if (item.picture) // 0.35.0: its small picture before its words
+        {
+            juce::Graphics::ScopedSaveState keep(g);
+            if (alpha < 1.0f)
+                g.beginTransparencyLayer(alpha);
+            item.picture(g, { x, middle - 9.0f, item.pictureWidth, 18.0f });
+            if (alpha < 1.0f)
+                g.endTransparencyLayer();
+            x += item.pictureWidth + pictureGap;
         }
         letter(g, rowFont(), p.ink.withMultipliedAlpha(alpha), item.text, x, middle, right - x);
     }

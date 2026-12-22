@@ -51,7 +51,8 @@ namespace coolsynth::panel::mainKnobs
             { Kind::effect, "Delay", { "Time", "Feedback", "Mix", "Mode" } },
             { Kind::effect, "Reverb", { "Size", "Damping", "Mix", "Shimmer" } },
             { Kind::effect, "Compressor", { "Amount", "Mix", "", "" } },
-            { Kind::effect, "EQ", { "Low", "Tilt", "High", "" } },
+            // 0.35.0: the four bands' gains; their frequencies are set on the big screen's picture
+            { Kind::effect, "EQ", { "Band 1 Gain", "Band 2 Gain", "Band 3 Gain", "Band 4 Gain" } },
             { Kind::effect, "Pump", { "Depth", "Division", "Release", "" } },
             { Kind::effect, "Grain", { "Size", "Density", "Pitch", "Mix" } },
             { Kind::effect, "Room", { "Size", "Damping", "Width", "Mix" } },
@@ -79,6 +80,16 @@ namespace coolsynth::panel::mainKnobs
             // D385: the unfolded card's further names
             { Kind::source, "String", "Release Damp", "Rel Damp" },
             { Kind::source, "Modal", "Release Damp", "Rel Damp" },
+            // 0.35.0: the EQ's bands (the drawing edit-eq-step-2026-12-23: Type, Width and Level under each band's caption)
+            { Kind::effect, "EQ", "Band 1 Gain", "Gain 1" }, { Kind::effect, "EQ", "Band 2 Gain", "Gain 2" },
+            { Kind::effect, "EQ", "Band 3 Gain", "Gain 3" }, { Kind::effect, "EQ", "Band 4 Gain", "Gain 4" },
+            { Kind::effect, "EQ", "Band 1 Freq", "Freq 1" }, { Kind::effect, "EQ", "Band 2 Freq", "Freq 2" },
+            { Kind::effect, "EQ", "Band 3 Freq", "Freq 3" }, { Kind::effect, "EQ", "Band 4 Freq", "Freq 4" },
+            { Kind::effect, "EQ", "Band 1 Type", "Type" }, { Kind::effect, "EQ", "Band 2 Type", "Type" },
+            { Kind::effect, "EQ", "Band 3 Type", "Type" }, { Kind::effect, "EQ", "Band 4 Type", "Type" },
+            { Kind::effect, "EQ", "Band 1 Width", "Width" }, { Kind::effect, "EQ", "Band 2 Width", "Width" },
+            { Kind::effect, "EQ", "Band 3 Width", "Width" }, { Kind::effect, "EQ", "Band 4 Width", "Width" },
+            { Kind::effect, "EQ", "Output", "Level" },
         };
         return names;
     }

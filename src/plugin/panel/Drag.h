@@ -74,17 +74,19 @@ namespace coolsynth::panel
         /** The copy's words and colour, where the line starts (the middle of the chip's top, or of the macro's name),
             and what lights. */
         void start(const juce::String& name, juce::Colour colour, juce::Point<float> from, std::vector<Lit> lit);
-        /** A card held by its head (WP29's drag to swap, the drawing's state "drag"): no source's colour and nothing lit
-            for a source; the held card (`held`, its plate) dims under a veil of `ground` (its lane), a small plate with
-            the grip and the card's name in `nameColour` follows the pointer, a dim dotted line from the head to the tip. */
-        void startCard(const juce::String& name, juce::Colour nameColour, juce::Point<float> from, juce::Rectangle<float> held, juce::Colour ground);
-        /** The card a drop would swap with: the ink frame 3 outside its plate and the "Swap" tag at its top right; none
-            clears it. */
-        void setSwapTarget(std::optional<juce::Rectangle<float>> target);
+        /** A card held by its head (0.35.0, the drawing loose-ends-2026-12-23 part 1): its place (`held`, its plate) an
+            empty slot (the lane's `ground` and a dashed edge), the card itself (`lifted`, its picture) raised 8 with its
+            shadow, following the pointer along the lane; without a picture a small plate with the grip and the name in
+            `nameColour`. `line` the insertion line's colour (the lane's). */
+        void startCard(const juce::String& name, juce::Colour nameColour, juce::Point<float> from, juce::Rectangle<float> held, juce::Colour ground,
+                       juce::Image lifted = {}, juce::Colour line = {});
+        /** The gap a drop goes into: the insertion line, 3 wide in the lane's colour; none clears it. */
+        void setInsertion(std::optional<juce::Rectangle<float>> line);
         [[nodiscard]] bool holdsCard() const noexcept { return shown && cardMode; }
-        [[nodiscard]] std::optional<juce::Rectangle<float>> swapTarget() const noexcept { return swapArea; }
-        /** The "Swap" tag (46 by 16, 12 in from the target's right, 4 down). */
-        [[nodiscard]] static juce::Rectangle<float> swapTagArea(juce::Rectangle<float> target) { return { target.getRight() - 58.0f, target.getY() + 4.0f, 46.0f, 16.0f }; }
+        [[nodiscard]] std::optional<juce::Rectangle<float>> insertionLine() const noexcept { return swapArea; }
+        /** The lifted card's plate now: its place moved along with the pointer, 8 up. */
+        [[nodiscard]] juce::Rectangle<float> liftedArea() const { return heldArea.translated(at.x - from.x, -liftedRaise); }
+        static constexpr float liftedRaise = 8.0f;
         /** What lights, changed while the drag is on (0.11.0, WP34 q1 C: a free place's drag lights only the setting
             under the pointer). */
         void setLit(std::vector<Lit> parts);
@@ -116,6 +118,8 @@ namespace coolsynth::panel
         /** The copy and the line as parts of their own, for the MCP's names and pictures (drag.copy, drag.line). */
         [[nodiscard]] juce::Component& copyPart() noexcept { return copySpot; }
         [[nodiscard]] juce::Component& linePart() noexcept { return lineSpot; }
+        /** 0.35.0: the insertion line of a card drag as a part of its own (drag.insert); shown only with a line. */
+        [[nodiscard]] juce::Component& insertPart() noexcept { return insertSpot; }
 
         void paint(juce::Graphics&) override;
 
@@ -141,8 +145,10 @@ namespace coolsynth::panel
         bool cardMode = false;
         juce::Rectangle<float> heldArea;
         juce::Colour heldGround;
-        std::optional<juce::Rectangle<float>> swapArea;
+        juce::Image liftedPicture;
+        juce::Colour lineColour;
+        std::optional<juce::Rectangle<float>> swapArea; // 0.35.0: the insertion line
         [[nodiscard]] juce::Rectangle<int> swapRegion() const;
-        juce::Component copySpot, lineSpot;
+        juce::Component copySpot, lineSpot, insertSpot;
     };
 }

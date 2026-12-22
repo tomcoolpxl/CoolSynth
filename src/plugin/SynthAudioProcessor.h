@@ -415,6 +415,22 @@ public:
     [[nodiscard]] juce::String arpCardView() const;
     [[nodiscard]] juce::String arpCardBeforeFold() const;
     void setArpCardView(const juce::String& view, const juce::String& beforeFold);
+    /** 0.35.0 (D672): the arp's own notes per step, kept with the sound (its ARP_NOTES child of the state, saved and
+        loaded with it; a sound saved before has none), not host parameters. A step follows the order (note -1) or plays
+        a held note (0 the lowest; past the notes held it counts round again) shifted by whole octaves (-2 to +2). */
+    struct ArpStepNote
+    {
+        int note = -1;
+        int octave = 0;
+        bool operator==(const ArpStepNote&) const = default;
+    };
+    [[nodiscard]] ArpStepNote arpStepNote(int step) const;
+    [[nodiscard]] int arpStepNoteCount() const; // the steps with their own note
+    /** One undo step ("Arp step N note"); a note of -1 gives the step back to the order. undoable false: the drag's
+        preview, no step and no edit mark (the drag's end sets it again as one step). */
+    void setArpStepNote(int step, ArpStepNote, bool undoable = true);
+    /** The Notes lane's Clear edits: every step back to the order, one undo step. */
+    void clearArpStepNotes();
     /** A factory sound loaded whole from the panel (WP14): one undo step, as a host's program change on the message
         thread (setCurrentProgram). */
     void loadSound(int program);
@@ -959,6 +975,12 @@ private:
     std::array<std::atomic<float>, userSoundSlots> userSoundGains {}; // each file's levelling gain in dB, read by the audio thread
     std::array<std::atomic<float>, userSoundSlots> userSoundNotes {}; // each file's note for Tune Auto, -1 for none; audio thread reads
     std::array<juce::String, userSoundSlots> noteAsked;                // message thread: a file asked for its note alone, once
+    // 0.35.0 (D672): the arp's own notes per step as the audio thread reads them, from the ARP_NOTES child: 0 the
+    // order, else 1 + note * 8 + octave + 2; written on the message thread (refreshArpStepNotes)
+    std::array<std::atomic<int>, coolsynth::synth::maxArpSteps> arpStepNoteCodes {};
+    void refreshArpStepNotes();
+    [[nodiscard]] juce::String arpStepNotesText() const; // the ARP_NOTES child, for the undo steps
+    void restoreArpStepNotes(const juce::String& text);
     void setOwnRecordingDefaults(int part, int slot, const juce::String& name); // a new load: Tune Auto, a folder's Files
     void refreshUserSounds();
     // A user file's levelling (WP10 chunk 11, UserFileLevel.h): measured when a slot takes it, and again when its slot
@@ -1045,6 +1067,7 @@ private:
     {
         std::vector<float> values;  // every parameter as loaded, normalised, by index; empty: nothing noted
         juce::String userFiles;     // the USER_FILES child as loaded
+        juce::String arpNotes;      // 0.35.0: the ARP_NOTES child as loaded
         std::array<LayerSound, 2> sounds {};
         std::array<juce::String, coolsynth::synth::v3::macroCount> macroNames {};
         std::array<juce::String, 2> heldMacros; // heldMacrosText per layer

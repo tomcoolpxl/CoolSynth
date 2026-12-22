@@ -31,7 +31,7 @@ namespace coolsynth::panel
     public:
         struct Item
         {
-            enum class Kind { row, separator };
+            enum class Kind { row, separator, head }; // head (0.35.0): a group's name inside a column, 18 high
             Kind kind = Kind::row;
             juce::String text, right; // right: a shortcut or a submenu's arrow
             int id = 0;               // handed back when picked; 0 is never a row's
@@ -42,6 +42,10 @@ namespace coolsynth::panel
             juce::String group;         // a submenu's row: the group it sits in for a screen reader, its rules drawn as
                                         // they are (0.9.6, TODO 57: Modulate with's Envelopes, LFOs and random...)
             juce::String name;          // a second name in the map beside its words (WP31: "pin", "unpin", a submenu's "3")
+            // 0.35.0 (D672): a small picture before its words (the Arp's Pattern menu), `pictureWidth` wide and 18 high,
+            // drawn into the rectangle given, its ink at the row's alpha
+            std::function<void(juce::Graphics&, juce::Rectangle<float>)> picture;
+            float pictureWidth = 0.0f;
         };
 
         struct Column

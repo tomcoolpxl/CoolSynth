@@ -168,6 +168,15 @@ namespace
                 "Random",
                 "Random Walk",
                 "Chord",
+                // 0.35.0 (D672): after the eleven, so a saved sound keeps its index (ArpPatternChoice)
+                "Down/Up",
+                "Up then Down",
+                "Down then Up",
+                "Thumb Up",
+                "Thumb Down",
+                "Pinky Up",
+                "Pinky Down",
+                "Diverge Up",
             },
             static_cast<int>(ArpPatternChoice::up)));
         group->addChild(std::make_unique<juce::AudioParameterInt>(

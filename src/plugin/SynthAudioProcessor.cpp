@@ -28,6 +28,7 @@
 #include "plugin/SampleChoices.h"
 #include "interface/InterfaceModel.h"
 #include "presets/EgIntConversion.h"
+#include "presets/EqConversion.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "presets/PatchState.h"
@@ -170,7 +171,9 @@ namespace
     // 32 (0.33.0): the arp's step lanes and its card's state, each LFO's drawn shape and Smooth (D661).
     // 33 (0.34.0): one volume per layer (D664): the layer faders `volumeA` and `volumeB` gone, each layer's Layer Volume
     // (`mix.level`) the one, on the fader's feel; an older state's fader added into its level on load.
-    inline constexpr int processorStateFormatVersion = 33;
+    // 34 (0.35.0): the four-band EQ, an effect slot's P13 to P17; an older state's three-gain EQ (and a route to it)
+    // converted on load to the four bands that play it the same (presets/EqConversion.h).
+    inline constexpr int processorStateFormatVersion = 34;
     inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
     int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
@@ -440,7 +443,7 @@ SynthAudioProcessor::SynthAudioProcessor()
         {
             rawValueOf[static_cast<std::size_t>(i)] = parameters.getRawParameterValue(id);
             if (id.endsWith(".type"))
-                for (int k = 1; k <= 12; ++k)
+                for (int k = 1; k <= 17; ++k) // an effect's P13 to P17 too (0.35.0)
                     if (const auto own = indexOfId.find(id.dropLastCharacters(5) + ".p" + juce::String(k)); own != indexOfId.end())
                         slotSettingsOf[static_cast<std::size_t>(i)].push_back(own->second);
         }
@@ -853,6 +856,107 @@ void SynthAudioProcessor::setArpCardView(const juce::String& view, const juce::S
     card.setProperty("before", beforeFold, nullptr);
 }
 
+// ---- 0.35.0 (D672): the arp's own notes per step ------------------------------------------------------------------
+
+namespace
+{
+    // ARP_NOTES: a property "s1" to "s16" per step with its own note, "<note> <octave>" (note 0 the lowest held)
+    const juce::Identifier arpNotesTag { "ARP_NOTES" };
+    constexpr int arpNoteMost = 15; // the 16th held note, the arp's most (maxArpHeldNotes)
+    juce::Identifier arpNoteKey(int step) { return juce::Identifier("s" + juce::String(step + 1)); }
+}
+
+SynthAudioProcessor::ArpStepNote SynthAudioProcessor::arpStepNote(int step) const
+{
+    if (! juce::isPositiveAndBelow(step, coolsynth::synth::maxArpSteps))
+        return {};
+    const auto words = parameters.state.getChildWithName(arpNotesTag).getProperty(arpNoteKey(step)).toString();
+    if (words.isEmpty())
+        return {};
+    const auto parts = juce::StringArray::fromTokens(words, " ", "");
+    const int note = parts[0].getIntValue();
+    if (parts.size() < 1 || note < 0)
+        return {};
+    return { juce::jlimit(0, arpNoteMost, note), juce::jlimit(-2, 2, parts[1].getIntValue()) };
+}
+
+int SynthAudioProcessor::arpStepNoteCount() const
+{
+    int count = 0;
+    for (int i = 0; i < coolsynth::synth::maxArpSteps; ++i)
+        count += arpStepNote(i).note >= 0 ? 1 : 0;
+    return count;
+}
+
+void SynthAudioProcessor::setArpStepNote(int step, ArpStepNote value, bool undoable)
+{
+    if (! juce::isPositiveAndBelow(step, coolsynth::synth::maxArpSteps))
+        return;
+    const auto write = [this, step, value]
+    {
+        auto notes = parameters.state.getOrCreateChildWithName(arpNotesTag, nullptr);
+        if (value.note < 0)
+            notes.removeProperty(arpNoteKey(step), nullptr);
+        else
+            notes.setProperty(arpNoteKey(step), juce::String(juce::jlimit(0, arpNoteMost, value.note)) + " "
+                                                      + juce::String(juce::jlimit(-2, 2, value.octave)), nullptr);
+        if (notes.getNumProperties() == 0)
+            parameters.state.removeChild(notes, nullptr); // none: the sound as one saved before
+    };
+    if (! undoable)
+    {
+        write();
+        return;
+    }
+    if (arpStepNote(step) == value)
+        return;
+    performUndoableEdit("Arp step " + juce::String(step + 1) + (value.note < 0 ? " back to the order" : " note"), [this, &write]
+    {
+        write();
+        setEditedParts(editedParts() | editedGlobal);
+    });
+}
+
+void SynthAudioProcessor::clearArpStepNotes()
+{
+    if (arpStepNoteCount() == 0)
+        return;
+    performUndoableEdit("Clear edits", [this]
+    {
+        parameters.state.removeChild(parameters.state.getChildWithName(arpNotesTag), nullptr);
+        setEditedParts(editedParts() | editedGlobal);
+    });
+}
+
+void SynthAudioProcessor::refreshArpStepNotes()
+{
+    for (int i = 0; i < coolsynth::synth::maxArpSteps; ++i)
+    {
+        const auto own = arpStepNote(i);
+        arpStepNoteCodes[static_cast<std::size_t>(i)].store(own.note < 0 ? 0 : 1 + own.note * 8 + own.octave + 2, std::memory_order_relaxed);
+    }
+    parameterChanges.fetch_add(1, std::memory_order_relaxed); // the panel reads again
+}
+
+juce::String SynthAudioProcessor::arpStepNotesText() const
+{
+    const auto notes = parameters.state.getChildWithName(arpNotesTag);
+    if (! notes.isValid() || notes.getNumProperties() == 0)
+        return {};
+    if (const auto xml = notes.createXml())
+        return xml->toString(juce::XmlElement::TextFormat().singleLine().withoutHeader());
+    return {};
+}
+
+void SynthAudioProcessor::restoreArpStepNotes(const juce::String& text)
+{
+    if (text == arpStepNotesText())
+        return;
+    parameters.state.removeChild(parameters.state.getChildWithName(arpNotesTag), nullptr);
+    if (const auto kept = text.isNotEmpty() ? juce::ValueTree::fromXml(text) : juce::ValueTree(); kept.isValid() && kept.hasType(arpNotesTag))
+        parameters.state.appendChild(kept, nullptr);
+}
+
 void SynthAudioProcessor::setUserFileGain(int part, int slot, float decibels)
 {
     namespace pv3 = coolsynth::parameters::v3;
@@ -1006,23 +1110,30 @@ void SynthAudioProcessor::valueTreePropertyChanged(juce::ValueTree& tree, const 
 {
     if (tree.hasType(coolsynth::parameters::v3::userFilesTag))
         refreshUserSounds();
+    if (tree.hasType(arpNotesTag))
+        refreshArpStepNotes(); // 0.35.0
 }
 
 void SynthAudioProcessor::valueTreeChildAdded(juce::ValueTree&, juce::ValueTree& child)
 {
     if (child.hasType(coolsynth::parameters::v3::userFilesTag))
         refreshUserSounds();
+    if (child.hasType(arpNotesTag))
+        refreshArpStepNotes();
 }
 
 void SynthAudioProcessor::valueTreeChildRemoved(juce::ValueTree&, juce::ValueTree& child, int)
 {
     if (child.hasType(coolsynth::parameters::v3::userFilesTag))
         refreshUserSounds();
+    if (child.hasType(arpNotesTag))
+        refreshArpStepNotes();
 }
 
 void SynthAudioProcessor::valueTreeRedirected(juce::ValueTree&)
 {
     refreshUserSounds(); // a whole new state: a saved sound or a project
+    refreshArpStepNotes(); // 0.35.0: and its arp's own notes
     // its files keep the gains it came with; a measure still running was for the state before (WP10 chunk 11)
     if (leveller != nullptr)
         leveller->forget();
@@ -2131,6 +2242,7 @@ void SynthAudioProcessor::noteLoadedNow()
     // a whole sound loaded: everything as it is now is what Revert goes back to
     loaded.values = captureNormalisedValues();
     loaded.userFiles = userFilesText();
+    loaded.arpNotes = arpStepNotesText();
     loaded.sounds = layerSounds;
     loaded.macroNames = soundMacroNames;
     loaded.heldMacros = { heldMacrosText(0), heldMacrosText(1) };
@@ -2227,6 +2339,8 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::loadedXml(const std::vect
         xml->setAttribute(processorStateMySoundProperty, loaded.playingFile.getFullPathName());
     if (loaded.userFiles.isNotEmpty())
         xml->setAttribute("userFiles", loaded.userFiles);
+    if (loaded.arpNotes.isNotEmpty())
+        xml->setAttribute("arpNotes", loaded.arpNotes); // 0.35.0
     // the values as loaded where they differ from the sound's now: the edits
     const auto& all = getParameters();
     for (std::size_t i = 0; i < now.size(); ++i)
@@ -2289,6 +2403,7 @@ bool SynthAudioProcessor::readLoadedXml(const juce::XmlElement* xml, const std::
     const auto playing = xml->getStringAttribute(processorStateMySoundProperty);
     loaded.playingFile = playing.isNotEmpty() && coolsynth::isFullPathHere(playing) ? juce::File(playing) : juce::File();
     loaded.userFiles = xml->getStringAttribute("userFiles");
+    loaded.arpNotes = xml->getStringAttribute("arpNotes"); // 0.35.0; none before
     return true;
 }
 
@@ -2392,6 +2507,7 @@ bool SynthAudioProcessor::revertToLoaded()
         const auto held = lockedValues();
         writeValues(loaded.values, [this](std::size_t i) { return parameterPart[i] != 0u; });
         restoreUserFiles(loaded.userFiles);
+        restoreArpStepNotes(loaded.arpNotes); // 0.35.0
         layerSounds = loaded.sounds;
         soundMacroNames = loaded.macroNames;
         dropPinWrites();
@@ -4909,6 +5025,22 @@ bool SynthAudioProcessor::buildSanitizedParameterStateTree(const juce::ValueTree
         set(ids::arpOffset, r <= 8 ? -r : steps - r);
     }
 
+    // 0.35.0: a state saved before it (it names no effect's P13) had the three-gain EQ: each EQ slot's Low, Tilt and High
+    // (P1 to P3) become the four bands that play the same (EqInsert::oldEqAsBands), and a route to one of them moves to
+    // the band's Gain, scaled from the old range to the bands' (Tilt's half that rises on a free route of the layer's).
+    // In memory only.
+    if (missingAtDefault && seenParameterIds.count("pA.i1.p13") == 0)
+        coolsynth::presets::convertOldEqs([&](const juce::String& id)
+                      {
+                          const auto child = sanitizedChildById.find(id);
+                          return child != sanitizedChildById.end() ? static_cast<float>(child->second.getProperty(apvtsParameterValueProperty)) : 0.0f;
+                      },
+                      [&](const juce::String& id, float value)
+                      {
+                          if (auto child = sanitizedChildById.find(id); child != sanitizedChildById.end())
+                              child->second.setProperty(apvtsParameterValueProperty, value, nullptr);
+                      });
+
     // 0.31.0: a state saved before it (it names no Arp Layers) is converted in memory:
     // - the arp's layers from 0.29.0's two switches: A's on alone plays A, B's on alone B, both on or both off A+B
     //   (a switch not named was on);
@@ -4983,6 +5115,10 @@ bool SynthAudioProcessor::buildSanitizedParameterStateTree(const juce::ValueTree
     sanitizedState.removeChild(sanitizedState.getChildWithName(arpCardTag), nullptr);
     if (const auto card = incomingState.getChildWithName(arpCardTag); card.isValid())
         sanitizedState.appendChild(card.createCopy(), nullptr);
+    // 0.35.0 (D672): the arp's own notes come with the sound; a sound without them (every one saved before) has none
+    sanitizedState.removeChild(sanitizedState.getChildWithName(arpNotesTag), nullptr);
+    if (const auto notes = incomingState.getChildWithName(arpNotesTag); notes.isValid())
+        sanitizedState.appendChild(notes.createCopy(), nullptr);
     return true;
 }
 
@@ -5007,6 +5143,7 @@ void SynthAudioProcessor::resetAutomatableParametersToDefaults()
     // The init patch plays no file of the user's.
     parameters.state.removeChild(parameters.state.getChildWithName(coolsynth::parameters::v3::userFilesTag), nullptr);
     parameters.state.removeChild(parameters.state.getChildWithName(arpCardTag), nullptr); // 0.33.0: the Arp card normal
+    parameters.state.removeChild(parameters.state.getChildWithName(arpNotesTag), nullptr); // 0.35.0: every step the order's
 }
 
 // ---- Undo and patch identity ---------------------------------------------------
@@ -5264,6 +5401,7 @@ coolsynth::plugin::ParameterUndoHistory::Snapshot SynthAudioProcessor::captureSn
     sound.setAttribute("heldMacrosA", heldMacrosText(0));
     sound.setAttribute("heldMacrosB", heldMacrosText(1));
     sound.setAttribute("userFiles", userFilesText()); // each slot's own file and its levelling gain (WP10 chunk 11)
+    sound.setAttribute("arpNotes", arpStepNotesText()); // 0.35.0: the arp steps' own notes
     auto values = captureNormalisedValues();
     if (auto revert = loadedXml(values)) // what Revert goes back to, as at this step (WP14)
         sound.addChildElement(revert.release());
@@ -5324,6 +5462,8 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
         // each slot's own file with its levelling gain, as the step found them (WP10 chunk 11)
         if (sound->hasAttribute("userFiles"))
             restoreUserFiles(sound->getStringAttribute("userFiles"));
+        if (sound->hasAttribute("arpNotes")) // 0.35.0: the arp steps' own notes as the step found them
+            restoreArpStepNotes(sound->getStringAttribute("arpNotes"));
         noteLevelledForms();
         // a file the step kept while it was still being measured comes back without its gain: measured now (WP15)
         levelFilesWithoutGain();
@@ -5347,6 +5487,7 @@ void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const s
     const auto filesBefore = userFilesText();
     const auto namesBefore = shownNames();
     const auto pinsBefore = pinTable;
+    const auto arpNotesBefore = arpStepNotesText(); // 0.35.0
     {
         const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
         const BulkEdit whole(*this);
@@ -5358,7 +5499,8 @@ void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const s
     // a slot's own file chosen with its values as they were (a file for a file, WP10 chunk 11) is a step too, and so is
     // a change of the names alone (a load of a sound whose settings are the same, WP14), or of the pins alone (WP31)
     undoHistory.commitEdit(captureNormalisedValues(),
-                           userFilesText() != filesBefore || shownNames() != namesBefore || pinTable != pinsBefore);
+                           userFilesText() != filesBefore || shownNames() != namesBefore || pinTable != pinsBefore
+                               || arpStepNotesText() != arpNotesBefore);
     reopenHeldStep(held);
 }
 
@@ -5709,6 +5851,10 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
             arp.stepOn[i] = a.stepOn[i] == nullptr || decodeBool(a.stepOn[i]->load());
             arp.stepVelocity[i] = a.stepVelocity[i] != nullptr ? a.stepVelocity[i]->load() : 1.0f;
             arp.stepLength[i] = a.stepLength[i] != nullptr ? a.stepLength[i]->load() : 1.0f;
+            // 0.35.0 (D672): a step's own note, from the sound's ARP_NOTES (no parameter): one relaxed load
+            const int own = arpStepNoteCodes[i].load(std::memory_order_relaxed);
+            arp.stepNote[i] = static_cast<std::int8_t>(own <= 0 ? -1 : (own - 1) / 8);
+            arp.stepOctave[i] = static_cast<std::int8_t>(own <= 0 ? 0 : (own - 1) % 8 - 2);
         }
         arp.latch = decodeBool(a.latch->load()) || screenHold.load(std::memory_order_relaxed); // the screen's Hold latches a running arp (D184)
     }

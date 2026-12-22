@@ -16,7 +16,8 @@ namespace coolsynth::panel
 {
     namespace
     {
-        const char* const patternNames[] { "Up", "Down", "Up/Down", "As Played", "Converge", "Diverge", "Inside", "Outside", "Random", "Random Walk", "Chord" };
+        const char* const patternNames[] { "Up", "Down", "Up/Down", "As Played", "Converge", "Diverge", "Inside", "Outside", "Random", "Random Walk", "Chord",
+                                                 "Down/Up", "Up then Down", "Down then Up", "Thumb Up", "Thumb Down", "Pinky Up", "Pinky Down", "Diverge Up" };
 
         juce::String patternName(int index)
         {

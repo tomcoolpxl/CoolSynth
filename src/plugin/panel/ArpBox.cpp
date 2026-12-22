@@ -1,5 +1,6 @@
 #include "plugin/panel/ArpBox.h"
 
+#include <algorithm>
 #include <cmath>
 #include <tuple>
 
@@ -107,6 +108,80 @@ namespace coolsynth::panel
 
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
+
+        /** 0.35.0 (D672, the drawing arp-notes of 23 December): the Pattern menu's groups in its two columns, each
+            order by its index (ArpPatternChoice), and its picture: which of four held notes each of eight steps plays
+            (0 the lowest), as the engine walks them (As Played and the randoms: an example). */
+        struct PatternGroup
+        {
+            const char* name;
+            std::vector<int> orders;
+        };
+        const std::array<std::vector<PatternGroup>, 2> patternColumns {{
+            { { "Up and down", { 0, 1, 2, 11, 12, 13 } }, { "Thumb and pinky", { 14, 15, 16, 17 } } },
+            { { "Outside in", { 4, 7, 6, 5, 18 } }, { "Played and random", { 3, 8, 9 } }, { "All at once", { 10 } } },
+        }};
+        constexpr std::array<std::array<int, 8>, coolsynth::parameters::arpPatternChoiceCount> patternPictures {{
+            { 0, 1, 2, 3, 0, 1, 2, 3 }, // Up
+            { 3, 2, 1, 0, 3, 2, 1, 0 }, // Down
+            { 0, 1, 2, 3, 2, 1, 0, 1 }, // Up/Down
+            { 2, 0, 3, 1, 2, 0, 3, 1 }, // As Played
+            { 0, 3, 1, 2, 0, 3, 1, 2 }, // Converge
+            { 2, 1, 3, 0, 2, 1, 3, 0 }, // Diverge
+            { 0, 3, 1, 2, 0, 3, 1, 2 }, // Inside
+            { 3, 0, 2, 1, 3, 0, 2, 1 }, // Outside
+            { 2, 0, 3, 3, 1, 0, 2, 1 }, // Random
+            { 0, 1, 2, 1, 2, 3, 2, 1 }, // Random Walk
+            { -1, -1, -1, -1, -1, -1, -1, -1 }, // Chord: every note on every other step
+            { 3, 2, 1, 0, 1, 2, 3, 2 }, // Down/Up
+            { 0, 1, 2, 3, 3, 2, 1, 0 }, // Up then Down
+            { 3, 2, 1, 0, 0, 1, 2, 3 }, // Down then Up
+            { 0, 1, 0, 2, 0, 3, 0, 1 }, // Thumb Up
+            { 0, 3, 0, 2, 0, 1, 0, 3 }, // Thumb Down
+            { 0, 3, 1, 3, 2, 3, 0, 3 }, // Pinky Up
+            { 2, 3, 1, 3, 0, 3, 2, 3 }, // Pinky Down
+            { 1, 2, 0, 3, 1, 2, 0, 3 }, // Diverge Up
+        }};
+        constexpr float patternPictureWidth = 44.0f;
+
+        /** An order's picture in `r` (44 by 18): a block 4 by 2.5 a note, 5 apart, a row 4 apart from the foot. */
+        void paintPatternPicture(juce::Graphics& g, juce::Rectangle<float> r, int order, juce::Colour ink)
+        {
+            if (! juce::isPositiveAndBelow(order, static_cast<int>(patternPictures.size())))
+                return;
+            g.setColour(ink);
+            const auto block = [&](int step, int row)
+            {
+                g.fillRoundedRectangle({ r.getX() + 2.0f + 5.0f * static_cast<float>(step), r.getY() + 13.25f - 4.0f * static_cast<float>(row), 4.0f, 2.5f }, 1.25f);
+            };
+            if (order == static_cast<int>(coolsynth::parameters::ArpPatternChoice::chord))
+            {
+                for (int step = 0; step < 8; step += 2)
+                    for (int row = 0; row < 4; ++row)
+                        block(step, row);
+                return;
+            }
+            for (int step = 0; step < 8; ++step)
+                block(step, patternPictures[static_cast<std::size_t>(order)][static_cast<std::size_t>(step)]);
+        }
+
+        /** A part the MCP clicks that the mouse never meets (it takes no mouse): its click does `onClick`. */
+        class ClickSpot final : public juce::Component, public Clickable
+        {
+        public:
+            ClickSpot()
+            {
+                setInterceptsMouseClicks(false, false);
+                setWantsKeyboardFocus(false);
+                setAccessible(false); // the MCP's alone: a screen reader reaches the list through the Pattern knob
+            }
+            void click() override
+            {
+                if (onClick)
+                    onClick();
+            }
+            std::function<void()> onClick;
+        };
 
         /** The Arp's eleven knobs, left to right as his page has them: the name printed, the whole name (the hint line,
             read_screen), the MCP's name (the bank's before 0.29.0; Rotation's became Offset's). */
@@ -508,6 +583,11 @@ namespace coolsynth::panel
             auto* p = box.parameter(item.id);
             if (p == nullptr)
                 return;
+            if (item.id == ids::arpPattern) // 0.35.0 (D672): the Pattern menu with its pictures, as the card's
+            {
+                box.openPatternMenu(*item.button);
+                return;
+            }
             juce::StringArray names;
             int first = 0, ticked = -1;
             if (auto* c = dynamic_cast<juce::AudioParameterChoice*>(p))
@@ -753,6 +833,15 @@ namespace coolsynth::panel
                 // WP30: a value over 8 letters printed short under the knob; the hint line keeps the whole word
                 knob->shortValues.set("As Played", "Played");
                 knob->shortValues.set("Random Walk", "Rnd walk");
+                // 0.35.0 (D672): the new orders' long names
+                knob->shortValues.set("Up then Down", "Up>Down");
+                knob->shortValues.set("Down then Up", "Down>Up");
+                knob->shortValues.set("Thumb Down", "Thumb Dn");
+                knob->shortValues.set("Pinky Down", "Pinky Dn");
+                knob->shortValues.set("Diverge Up", "Div Up");
+                // a click on Pattern opens its menu of every order with their pictures (a drag still turns it)
+                if (juce::String(arpSettings[i].id) == ids::arpPattern)
+                    knob->onClick = [this, k = knob.get()] { openPatternMenu(*k); };
             }
             else
             {
@@ -853,6 +942,12 @@ namespace coolsynth::panel
             };
             addChildComponent(*grid);
             readArpView();
+            // 0.35.0 (D672): the Pattern menu by name, as a click on the knob opens it
+            auto spot = std::make_unique<ClickSpot>();
+            spot->setTitle("Pattern list");
+            spot->onClick = [this] { openPatternMenu(*pool[1]); };
+            addChildComponent(*spot);
+            patternSpot = std::move(spot);
         }
         readStates();
         placeAll();
@@ -901,6 +996,14 @@ namespace coolsynth::panel
         {
             return arpView == ArpView::enhanced ? "grid, the Arp's steps: " + grid->says() : juce::String("grid, hidden (on the enhanced card)");
         });
+        // 0.35.0 (D672): the Pattern menu, as a click on the Pattern knob opens it; the Notes lane's parts
+        map.add("arp.pattern.list", *patternSpot, [this]
+        {
+            auto* p = parameter(ids::arpPattern);
+            return "button, the Pattern menu (as a click on the Pattern knob): every order with its picture, two columns; now "
+                   + (p != nullptr ? p->getCurrentValueAsText() : juce::String()) + " (a click opens it: arp.patterns.<order> picks one, one undo step)";
+        });
+        grid->nameParts(map);
         map.add("chord.more", *chordMore, [this]
         {
             return chordWide ? juce::String("button, the wide Chord's side column, its lower arrow: opens its full view")
@@ -976,7 +1079,8 @@ namespace coolsynth::panel
         map.remove(*chordLaneSpot);
         for (auto* b : { &onSwitch, &arpOnA, &arpOnB, &arpOnBoth, &hold, &euclid, &chordOn, &learn })
             map.remove(*b);
-        for (auto* spot : { arpMore.get(), chordMore.get(), chordLess.get(), wideKeys.get(), edgeTab.get(), static_cast<juce::Component*>(grid.get()),
+        grid->unnameParts(map); // 0.35.0
+        for (auto* spot : { arpMore.get(), chordMore.get(), chordLess.get(), wideKeys.get(), edgeTab.get(), patternSpot.get(), static_cast<juce::Component*>(grid.get()),
                             static_cast<juce::Component*>(steps.get()), static_cast<juce::Component*>(&fold), static_cast<juce::Component*>(&reopen) })
             map.remove(*spot);
         full.reset();
@@ -1206,6 +1310,11 @@ namespace coolsynth::panel
         reopen.setVisible(folded);
         grid->setBounds(whole(stepGridArea()));
         grid->setVisible(enhanced);
+        if (patternSpot != nullptr) // 0.35.0: over the Pattern knob, while it shows
+        {
+            patternSpot->setBounds(pool[1]->getBounds());
+            patternSpot->setVisible(! folded);
+        }
     }
 
     juce::Rectangle<float> ArpBox::stepGridArea() const
@@ -1265,9 +1374,64 @@ namespace coolsynth::panel
         bool moved = false;
         for (int i = 0; i < ArpStepGrid::stepCount && ! moved; ++i)
             moved = grid->stepNote(i) != notes[static_cast<std::size_t>(i)];
-        grid->showLive(record.slot, notes);
+        // 0.35.0 (D672): the notes held, each once, low to high: the Notes lane's rows
+        const auto& arp = frame.arps[layersNow() == ids::arpLayerChoice::b ? 1u : 0u];
+        std::vector<int> held;
+        for (int i = 0; i < juce::jlimit(0, sv3::liveArpNotes, static_cast<int>(arp.noteCount)); ++i)
+            held.push_back(arp.notes[static_cast<std::size_t>(i)]);
+        std::sort(held.begin(), held.end());
+        held.erase(std::unique(held.begin(), held.end()), held.end());
+        moved = grid->showLive(record.slot, notes, held) || moved;
         if (moved || grid->playingStep() != slotBefore)
             repaints().ask(*grid);
+    }
+
+    void ArpBox::openPatternMenu(juce::Component& near)
+    {
+        auto* p = dynamic_cast<juce::AudioParameterChoice*>(parameter(ids::arpPattern));
+        if (p == nullptr)
+            return;
+        Menu::Spec spec;
+        spec.choice = true;
+        spec.mapName = "arp.patterns";
+        const int current = p->getIndex();
+        const auto ink = skin().colours.filter; // the Notes lane's orange
+        for (const auto& groups : patternColumns)
+        {
+            Menu::Column column;
+            for (const auto& group : groups)
+            {
+                Menu::Item head;
+                head.kind = Menu::Item::Kind::head;
+                head.text = group.name;
+                column.items.push_back(head);
+                for (const int order : group.orders)
+                {
+                    if (order >= p->choices.size())
+                        continue;
+                    Menu::Item row;
+                    row.text = p->choices[order];
+                    row.id = order + 1;
+                    row.ticked = order == current;
+                    row.pictureWidth = patternPictureWidth;
+                    row.picture = [order, ink](juce::Graphics& g, juce::Rectangle<float> r) { paintPatternPicture(g, r, order, ink); };
+                    column.items.push_back(std::move(row));
+                }
+            }
+            spec.columns.push_back(std::move(column));
+        }
+        Menu::showFor(near, std::move(spec), [this, p](int id)
+        {
+            if (id <= 0)
+                return;
+            synth.performUndoableEdit(p->getName(64), [p, value = p->convertTo0to1(static_cast<float>(id - 1))]
+            {
+                p->beginChangeGesture();
+                p->setValueNotifyingHost(value);
+                p->endChangeGesture();
+            });
+            poll();
+        });
     }
 
     bool ArpBox::hitTest(int x, int y)

@@ -112,6 +112,12 @@ namespace coolsynth::ui::clip
         rows stay in their layer; `said` counts any left out). A source's Combine and Amount, the link to the slot
         before it, stay with the place (WP15 E5). False, with `said`, when a type does not fit. */
     bool swap(SynthAudioProcessor&, const Spot&, const Spot&, juce::String& said);
+    /** 0.35.0 (the drawing loose-ends-2026-12-23, part 1): a slot moved to place `toIndex` among the slots of its own
+        kind and owner (a layer's sources, filters or effects, the master's effects); the slots between move one place
+        along. Types, settings, files, pinned knobs and modulations go with their slot; a source takes its Combine and
+        Amount with it, and the source now first gets Combine Off (no slot before it). One undo step. False, with `said`,
+        when nothing moves. */
+    bool move(SynthAudioProcessor&, const Spot& from, int toIndex, juce::String& said);
     /** Its type's defaults, the type kept; a source's own file let go. One undo step. */
     void reset(SynthAudioProcessor&, const Spot&);
     /** The slot empty (type Off) at its defaults, the routings that end in it taken away with it (WP15 E3: no next

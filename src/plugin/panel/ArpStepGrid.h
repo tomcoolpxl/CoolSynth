@@ -2,7 +2,10 @@
 
 #include <array>
 #include <functional>
+#include <memory>
 #include <set>
+#include <utility>
+#include <vector>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -24,6 +27,8 @@ class SynthAudioProcessor;
 */
 namespace coolsynth::panel
 {
+    class UiMap;
+
     class ArpStepGrid final : public juce::Component
     {
     public:
@@ -37,9 +42,29 @@ namespace coolsynth::panel
         /** Step i's column in the grid's own pixels. */
         [[nodiscard]] static juce::Rectangle<float> stepColumn(int i, Lane);
 
-        /** The live record's part (the step playing, the note each step last played); `held` for tests and pictures. */
-        void showLive(int slot, const std::array<int, stepCount>& notes);
-        void holdLive(bool held) { liveHeld = held; }
+        /** The live record's part (the step playing, the note each step last played, on a step with its own note the
+            order's); `held` for tests and pictures. 0.35.0: `heldNotes` the notes held, each once, low to high (the
+            Notes lane's rows; none held: the last kept). True when the rows moved. */
+        bool showLive(int slot, const std::array<int, stepCount>& notes, const std::vector<int>& heldNotes = {});
+        void holdLive(bool keep) { liveHeld = keep; }
+        /** 0.35.0 (D672, the drawing arp-notes of 23 December): the Notes lane edits. A drag up or down on a step's block
+            sets which held note it plays (1st the lowest; past the top row the 1st an octave up, past the foot the top
+            note an octave down, two octaves each way; Ctrl fine), a read-out beside it; the drag is one undo step. An
+            edited step is drawn pale with an orange edge, the order's own note a faint outline. A double-click gives it
+            back to the order; a right-click opens the lane's menu (Clear edits). The MCP's names: "arp.notes" (the
+            lane: its click opens the menu, "arp.notes.menu.clear" clears), "arp.note.1" to "arp.note.16" (a choice
+            "2nd note", "3rd note +1 oct", "order"). */
+        void nameParts(UiMap&);
+        void unnameParts(UiMap&);
+        void openNotesMenu(juce::Point<float> at);
+        /** A step's note set as the mouse would, one undo step: note -1 the order's again. */
+        void setStepNote(int step, int note, int octave);
+        /** The Notes lane's rows now (the held notes, or the last held). */
+        [[nodiscard]] int noteRows() const;
+        /** The drag's read-out shown now (for pictures; empty when none). */
+        [[nodiscard]] juce::String readOut() const { return readOutWords; }
+        /** For pictures: the read-out of a drag on `step` shown as if dragging. */
+        void showReadOut(int step);
         /** The settings read again (the parameters); true when the drawing moved. */
         bool readValues();
         /** The arp on (the grid pale while it is off). */
@@ -61,6 +86,8 @@ namespace coolsynth::panel
         void mouseDrag(const juce::MouseEvent&) override;
         void mouseUp(const juce::MouseEvent&) override;
         void mouseMove(const juce::MouseEvent&) override;
+        void mouseDoubleClick(const juce::MouseEvent&) override;
+        void resized() override;
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
 
         /** The mouse's work without a mouse, for the MCP and tests: a lane's value set at a step (on: 0 or 1; velocity and
@@ -86,5 +113,21 @@ namespace coolsynth::panel
         bool paintOn = true;
         int dragStep = -1;
         std::set<juce::RangedAudioParameter*> touched;
+        // 0.35.0: the Notes lane's edits as saved (note -1 the order's), the notes held (or last held), a note drag's
+        // start (its step's value before, as a row counted from the 1st note's lowest octave) and its read-out
+        std::array<int, stepCount> ownNote {}, ownOctave {};
+        std::vector<int> held;
+        int noteDragStart = 0, noteDragNote = -1, noteDragOctave = 0;
+        float noteDragY = 0.0f;
+        juce::String readOutWords;
+        int readOutStep = -1;
+        std::array<std::unique_ptr<juce::Component>, stepCount> noteSpots;
+        std::unique_ptr<juce::Component> notesSpot;
+        [[nodiscard]] float rowY(int row) const;
+        [[nodiscard]] float rowStep() const;
+        /** The order's note at step i as a row and an octave (from the live note and the notes held), row -1 none. */
+        [[nodiscard]] std::pair<int, int> orderRow(int i) const;
+        [[nodiscard]] static juce::String noteWords(int note, int octave);
+        void paintNotes(juce::Graphics&) const;
     };
 }

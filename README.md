@@ -63,7 +63,8 @@ The release also has the app and the plugins as zip files for Windows and the Ma
   - in a CLAP host, the host's modulators move any continuous setting, a voice's own settings per note
 - Arpeggiator and chords
   - one arpeggiator for the sound, playing layer A, B or both
-  - 11 patterns, 13 divisions with triplets and dotted, swing, chance
+  - 19 patterns, 13 divisions with triplets and dotted, swing, chance
+  - the note of each step can be edited
   - Euclidean rhythms on two loops, one for the triggers and one for the notes, with rotate
   - step lanes: up to 16 steps, each on or off with its own velocity and length, drawn with the mouse
   - Hold, for sequences of up to 64 steps
@@ -74,7 +75,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
   - per layer key and velocity ranges, volume, pan and transpose
   - oversampled; a High quality setting doubles it for cleaner highs
 - Effects
-  - distortion, lo-fi, compressor, EQ, tempo-synced ducking
+  - distortion, lo-fi, compressor, four-band EQ, tempo-synced ducking
   - phaser, flanger, chorus, vintage chorus, tremolo
   - tape and ping-pong delay, plate reverb with shimmer, room reverb
   - granular, pitch shifter, stutter
@@ -83,7 +84,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
   - init sounds, synthwave, techno, ambient, lo-fi, recreations of classic synths
   - 40 sampled acoustic instruments
 - Controllers
-  - MIDI learn and a setup wizard
+  - MIDI learn with a range per control, and a setup wizard
   - mappings for the Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3 and MiniLab 3, NI Komplete Kontrol M32 and A series, and the Novation Circuit and Circuit Tracks
 - MCP server
   - optional, in the app
@@ -103,7 +104,9 @@ The top card shows the signal chain of each layer and the master effects as tile
 - Click a module to see its output on the scope, synced to the note's pitch; the padlock holds the picture.
 - Beside it are faders with meters for Layer A, Layer B, the FX mix and the volume; under them, Brightness and Space.
 
-Envelopes, filters and the LFOs are edited by dragging handles on their pictures.
+Envelopes, filters, the LFOs, the EQ, the step sequencer and a sample's start, end and loop are edited by dragging on their pictures. Every card opens a big screen with all its settings, and cards are dragged to reorder them.
+
+Hints pop up at the pointer after a short rest; the ? on the hint line switches them off.
 
 A dot under a knob shows that it is modulated; hover over the knob or select the source to see the range.
 

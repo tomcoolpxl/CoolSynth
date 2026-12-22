@@ -14,7 +14,8 @@ class SynthAudioProcessor;
     draws it, measured at one CSS pixel on one device pixel (build/mockup-check/controller.py): the board dimmed and
     over it the kit's plate with the unfolded card's shadow, 760 wide, two columns as Preferences has. Left: Status,
     Controller presets (a list of known controllers and Load), Guided setup (Start…); right: MiniLab 3 driver On and
-    Off, Single control, Reset (Remove all mappings…, then Remove and Cancel). The guided setup asks for 17 places one
+    Off, Reset (Remove all mappings…, then Remove and Cancel); under both, since 0.35.0 (D669), the learned controls, one
+    row each with its range, Learn and ×, and Remove all… for them (Single control's words before). The guided setup asks for 17 places one
     by one (no pads, D404, D406; the Page button and knobs 5 to 8 since WP11 bundle 4), each step showing its place, what to do, the current mapping and what was heard, with
     Back, Skip and Done. Every function of the old card is kept (D211): every control heard is saved at once, for this
     computer. On whole pixels (D406). Message thread.
@@ -74,12 +75,30 @@ namespace coolsynth::panel
         void hearForTesting(const juce::String& progress);
         static constexpr int stepCount = 17;
 
+        /** 0.35.0 (D669): a learned control's row as the list letters it: the controller, what it moves, the range's two
+            ends as the setting writes them, and whether its Learn listens. */
+        struct LearnedRow
+        {
+            juce::String control, moves, low, high;
+            bool listening = false;
+        };
+        [[nodiscard]] std::vector<LearnedRow> learnedRows() const;
+        /** The rows the list has room for now, and the first in view (0-based). */
+        [[nodiscard]] int learnedRowsShown() const;
+        [[nodiscard]] int learnedFirstInView() const;
+        /** As the wheel would: `row` (0-based) at the list's top, or as near as it goes; -1 the end. */
+        void scrollLearnedTo(int row);
+
         class Plate;
 
     private:
         void timerCallback() override;
         /** Its parts' names out of the board's map (hidden, or gone). */
         void forgetNames();
+        /** 0.35.0: the learned controls' rows by name (controller.learned.<n> and its parts), again after each change. */
+        void nameLearnedRows();
+        void forgetLearnedNames();
+        int laidOutHeight = -1;
 
         SynthAudioProcessor& synth;
         UiMap& map;

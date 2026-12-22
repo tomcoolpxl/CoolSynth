@@ -1392,6 +1392,22 @@ namespace coolsynth::panel
 
     /** The chosen source's picture, large: the chip's by the same rules, stretched to the glass's 92, with the same mark.
         Its glass is in the row's kept image. */
+    namespace sources
+    {
+        void paintPicture(juce::Graphics& g, const kit::Skin& skin, const Source& source, juce::AudioProcessorValueTreeState& state, int layer, double bpm,
+                          juce::Rectangle<float> area)
+        {
+            // 0.35.0: the modulator row's picture drawn large (a modulator's big screen): its box `area.getWidth()` by 40
+            // stretched to the area's height
+            const auto s = settingsOf(state, source, layer, bpm);
+            const auto shape = shapeOf(source, s, area.getWidth());
+            const auto colour = source.family == Family::hands ? skin.colours.ink : familyColour(skin, source);
+            const bool envelope = source.kind == Kind::envelope || source.kind == Kind::globalEnvelope;
+            drawShape(g, skin, shape, area.getWidth(), juce::AffineTransform::scale(1.0f, area.getHeight() / 40.0f).translated(area.getX(), area.getY()),
+                      colour, true, envelope);
+        }
+    }
+
     class ModulatorRow::Picture final : public juce::Component
     {
     public:
@@ -2219,6 +2235,25 @@ namespace coolsynth::panel
             letter(g, kit::cssFont(kit::Face::labelBold, 9.0f, 0.0f), lit ? skin.colours.hotInk : skin.colours.buttonInk, matrixWords(), 0.0f,
                    box.getCentreY(), box.getWidth(), juce::Justification::centred);
         };
+        // 0.35.0 (the drawing edit-eq-step-2026-12-23): the Step Seq's "›", a small button after Matrix: its big screen
+        stepOpen = std::make_unique<Spot>(true);
+        addChildComponent(*stepOpen);
+        stepOpen->setTitle("Open the Step Seq's big screen");
+        stepOpen->onClick = [this]
+        {
+            if (shown != nullptr && shown->kind == sources::Kind::step)
+                rack.openLfoScreen("step", shownLayer);
+            else if (shown != nullptr) // 0.35.0: any other modulator without a screen of its own: the generic big screen
+                (void) rack.openModulatorScreen(shown->key, shownLayer, settings);
+        };
+        stepOpen->look = [this](juce::Graphics& g)
+        {
+            const auto& skin = this->skin();
+            const auto box = stepOpen->getLocalBounds().toFloat();
+            kit::drawCap(g, skin, box, false, true);
+            letter(g, kit::cssFont(kit::Face::labelBold, 11.0f, 0.0f), skin.colours.buttonInk, juce::String(juce::CharPointer_UTF8("\xe2\x80\xba")), 0.0f,
+                   box.getCentreY(), box.getWidth(), juce::Justification::centred);
+        };
         // 0.18.1: the amount bar and its name, a menu with several modulations (a spot over the name, on top of the bar)
         amount = std::make_unique<Amount>(*this);
         addChildComponent(*amount);
@@ -2431,6 +2466,7 @@ namespace coolsynth::panel
         rack.map().remove(*foldLine);
         rack.map().remove(*powerDot);
         rack.map().remove(*matrix);
+        rack.map().remove(*stepOpen);
         rack.map().remove(*amount);
         rack.map().remove(*amountName);
         for (auto& k : pool)
@@ -2765,6 +2801,26 @@ namespace coolsynth::panel
                                                   + juce::String(rack.view().lastLayerTab == 1 ? "B" : "A") + "'s tab"
                                             : shown->name + dot + "Matrix" + dot + "click: its modulations in the Matrix tab");
             matrix->repaint();
+        }
+        // 0.35.0: the Step Seq's "›" 6 after Matrix, as high
+        // and every other modulator's but an LFO's (its picture opens its editor): the generic big screen, "modrow.open"
+        const bool otherOpens = shown != nullptr && ! isStep && shown->kind != sources::Kind::lfo && shown->kind != sources::Kind::globalLfo && ! settings.empty();
+        stepOpen->setVisible(open && (isStep || otherOpens));
+        rack.map().remove(*stepOpen);
+        if (isStep || otherOpens)
+        {
+            const auto m = matrix->getBounds().toFloat();
+            stepOpen->setBounds(whole({ m.getRight() + 6.0f, m.getY(), m.getHeight() + 4.0f, m.getHeight() }));
+            stepOpen->setTitle(isStep ? juce::String("Open the Step Seq's big screen") : "Open " + shown->name + "'s big screen");
+            stepOpen->setHelpText(shown->name + dot + (isStep ? "click: its big screen, the steps drawn large" : "click: its big screen, every setting large"));
+            if (open && isStep)
+                rack.map().add("modrow.step.open", *stepOpen, [] { return juce::String(juce::CharPointer_UTF8("button, \xe2\x80\xba: opens the Step Seq's big screen")); });
+            else if (open)
+                rack.map().add("modrow.open", *stepOpen, [this]
+                {
+                    return juce::String(juce::CharPointer_UTF8("button, \xe2\x80\xba: opens ")) + (shown != nullptr ? shown->name : juce::String("the modulator"))
+                           + "'s big screen (modrow.big.opened.*)";
+                });
         }
         picture->source = isStep ? nullptr : shown;
         picture->setVisible(open && shown != nullptr && ! isStep);

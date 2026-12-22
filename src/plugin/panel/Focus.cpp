@@ -61,10 +61,21 @@ namespace coolsynth::panel::focus
         lastInput() = 0;
         spaceIsHold() = false;
     }
+    namespace
+    {
+        std::uint32_t& keyCount()
+        {
+            static std::uint32_t n = 0;
+            return n;
+        }
+    }
+    void countKey() { ++keyCount(); }
+    std::uint32_t keysCounted() { return keyCount(); }
     void noteKeys()
     {
         byKeys() = true;
         lastInput() = juce::Time::getMillisecondCounter();
+        countKey();
     }
     void noteMouse()
     {

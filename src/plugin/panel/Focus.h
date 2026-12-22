@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <vector>
 
@@ -28,6 +29,10 @@ namespace coolsynth::panel::focus
     [[nodiscard]] bool cameByKeys();
     /** A key went down (the editor's keyStateChanged, the KeyRouter): the mark may show. */
     void noteKeys();
+    /** 0.35.0 (D672): every key that went down, a played computer key too (noteKeys counts its own): the pop-up hint
+        goes on any key. */
+    void countKey();
+    [[nodiscard]] std::uint32_t keysCounted();
     /** A mouse press: the mark hides until the next key. */
     void noteMouse();
     /** Tests: the program-wide focus state as a fresh program has it (no focus recorded, no key and no press yet), so a

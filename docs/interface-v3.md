@@ -30,9 +30,9 @@ The corner resizes the window and keeps its shape, from half the design size up 
 - Preferences' Window size sets it to 75, 100, 125, 150 or 200 %, and new windows open at it.
 - A window opens at the size it had when the project was saved, at Window size for a new one; the app opens at its size from last time.
 - A size taller than the screen is fitted to it; the size chosen comes back when it fits again, as when a section is hidden.
-- In the app the window moves up when a section shown would push it past the bottom of the screen.
+- In the app the window moves up when a section shown would push it past the bottom of the screen, only as far as needed and in the same step as it grows.
 
-Remembered on this computer, for every CoolSynth: the look, the value arcs switch, Window size, the four views, folded lanes, folded cards, effect cards kept at their size, the source chosen in the modulation section.
+Remembered on this computer, for every CoolSynth: the look, the value arcs switch, Window size, the four views, folded lanes, folded cards, effect cards kept at their size, the pop-up hints switch, the source chosen in the modulation section.
 Saved with a DAW's project: the tab, with the window's size. The app opens on Quill Tines.
 Kept while the plugin stays loaded, not saved: List or Grid in the Matrix.
 
@@ -195,6 +195,16 @@ Arp: one card, from the left:
 - Div: 1, 1/2, 1/4, 1/8, 1/16, 1/32, the triplets 1/4T to 1/32T, the dotted 1/4D, 1/8D, 1/16D; 1/16 by default.
 - Swing delays every second step.
 - A value longer than eight letters is printed short under its knob (Played, Rnd walk); the hint line gives it whole.
+- A click on Pattern opens its list in two columns, a small picture beside each order (0.35.0); a drag still turns it, the 0.35.0 orders last. With 4 held notes, numbered 1 to 4 from the bottom:
+  - Down/Up: Up/Down turned over, 4 3 2 1 2 3.
+  - Up then Down: up, then the top note again and down, 1 2 3 4 4 3 2 1.
+  - Down then Up: 4 3 2 1 1 2 3 4.
+  - Thumb Up: the lowest note between the others rising, 1 2 1 3 1 4.
+  - Thumb Down: the lowest note between the others falling, 1 4 1 3 1 2.
+  - Pinky Up: the top note between the others rising, 1 4 2 4 3 4.
+  - Pinky Down: the top note between the others falling, 3 4 2 4 1 4.
+  - Diverge Up: Diverge upside down, 2 3 1 4.
+  - Oct runs these over the octaves as one range, as Converge does.
 - With Hold on and a key kept down, every key pressed adds a step, up to 64.
 
 The enhanced Arp card (0.33.0, D655 and D658): the ⌄ grows the card down to two rows and their gap, in its own row; the Chord row moves down and the window grows.
@@ -202,6 +212,8 @@ The enhanced Arp card (0.33.0, D655 and D658): the ⌄ grows the card down to tw
 - Steps: the pattern's length, 1 to 16 steps; the steps past it are faint.
 - At its right the step grid, 16 steps in a dark well, lit where the arp plays now: Notes, the note each step last played, by pitch, with the pattern's name; Steps, a mark a step, filled on, an outline off; Velocity, a bar a step; Length, a bar as long as the note.
 - The mouse draws Steps, Velocity and Length: a click on a mark switches the step and a drag sets every step it crosses alike; in Velocity a click or drag sets the bars to the pointer's height; in Length a click or drag across a step sets its length. Each gesture is one undo step.
+- The Notes lane edits which note a step plays (0.35.0): drag a step's block up or down to pick a held note, 1st, 2nd and so on from the bottom, and an octave shift over two octaves; a read-out names it while you drag, Ctrl is finer. An edited step has a pale fill, the order's own note a faint outline. A double-click gives the step back to the order; Clear edits in the lane's menu gives all back. Each is one undo step.
+- An edit stays when Pattern changes. A step asking for a note above those held wraps round to the lowest, in the same octave. The edits are saved with the sound; they are no DAW parameters.
 - An off step is a rest; the pattern still moves on through it, as with Chance. A step's velocity scales the key's; Gate scales the drawn lengths, 100 % plays them as drawn.
 - With Euclid on, a step plays only where both the trigger loop and its mark allow it.
 - The ⌃ on the bottom edge goes back to the normal card; › opens the full view; `‹ Fold` folds the card to its Arp switch, and `Open ›` brings it back as it was left.
@@ -274,7 +286,7 @@ A card is one slot.
 - The strip's hint says `All settings · 5 more` and names the hidden settings modulated, changed from the type's start or pinned.
 - Under the head: a little screen 52 by 44, a dark glass with rounded corners, drawn from the card's settings (a VA's wave, a filter's curve, a delay's taps, a reverb's tail, an envelope), with `‹ Fold` under it; then its knobs: a card is 101 wide and 54 more a knob, its strip included.
 - A VA card shows Shape, Semitone, Fine and Octave first, then Level, Pan, Unison and Detune; a controller's pages and the DAW's remote pages follow the same order.
-- A card dragged by its head onto another card of its group swaps the two slots, one undo step; the DAW's lanes and learned controls stay with the place, and the hint line says so.
+- A card dragged by its head moves within its lane (0.35.0): a line shows where it goes in, dropped on a card's middle it takes that card's place, Escape cancels; one undo step. A source moves with its combine block, and the first source's Combine goes Off. Matrix routes go with the card; the DAW's lanes and learned controls stay with the place, and the hint line says so.
 - While a note plays, a source's screen draws the shape, frame or cycle in use, modulation included; a filter or shaper keeps its set curve and adds a thin one for the response in use.
 - The on/off dot switches the slot on or off: a 12 dot with a dark ring, filled in the lane's colour when on and the card's when off. The Amp Env and Filter Env cards have none. A folded card has it at its top left; its name goes pale while the slot is off.
 - An off slot's knobs and screen go pale, the hint says "slot off", and the knobs still turn.
@@ -294,8 +306,9 @@ A card has these states, in the Sources, Filters and both effects lanes (0.32.0,
   - With five or six master effects, Fx and Master fx each take half the effects row. An effect opened or added where its half is full opens, and the others of that half fold.
 - Normal: its head, its screen and the knobs its lane has room for.
 - The full view: opened large over the rows, which dim; nothing in them moves. Its head line has its light and name, then all its switches and stepped choices (Amp Env: Loop, One Shot; VA: Shape), × at the right and a hair line under it; below, its picture large at the left and all its knobs. ×, Escape or a click on the dimmed rows closes it. One card opens at a time.
-- `‹ Fold` under its screen, or a click on the screen, folds a normal card. Amp Env and Filter Env never fold and have no Fold.
+- `‹ Fold` under its screen, or a click on the screen, folds a normal card; on the Sample and EQ cards a click on the screen opens the big screen. Amp Env and Filter Env never fold and have no Fold.
 - The big screen (0.33.0, D661): the full view of Amp Env, Filter Env and every filter with a cutoff (Ladder, SVF, Diode) is 1040 by 316, its picture 592 by 250 at the left with handles on it, its knobs in captioned groups at the right.
+- Since 0.35.0 every card opens a big screen: its picture large and its knobs under group headings, in more rows where it has many; the modulators' too, from their settings card. The Sample card, the EQ and the step sequencer have their own (below).
 - Delete or Backspace clears the card in hand, as its ×: one undo step, with the notice and Undo. Not while a macro is armed, a menu or a text box is open.
 The card the controller's knobs follow wears a 2 px dark outline inside its edge, and its knobs their numbers in small rounded squares at their top right, the opened card's too. A click on a card makes it the card in hand, Amp Env and Filter Env included.
 
@@ -336,7 +349,23 @@ On a Sample or Grain card the sample's name stands in the first knob's place. A 
 - The Sample card's Slices cuts a sample across the keys, in equal pieces or at its hits.
 - The card's screen draws the recording it plays, your own file or a library instrument too, once it is read; a Wavetable card playing your own table draws that table's frame.
 
+The Sample's big screen (0.35.0, D667), opened by a click on the card's screen:
+- The recording across the width, both sides in one lane, over a time ruler; the play line runs while a note plays.
+- Start and End are flags on top, the loop's start and end flags below, the loop tinted, with a handle for its crossfade. Drag a flag or the handle, Ctrl finer; each drag is one undo step.
+- Snap to zero, on at first, puts a flag on the nearest zero crossing. Fit shows the whole recording.
+- The overview strip under it shows the whole recording with the view as a box: drag the box, or turn the wheel over the recording to zoom.
+- A drag across the recording selects a piece; its bar offers Set start and end, Set loop and Zoom to selection. A click elsewhere drops it.
+- A sliced sample shows its slices as lines with their keys.
+- The card's knobs stand under the recording in groups. Nothing here changes the recording itself.
+- The loop flags and Set loop work on the library's samples; your own recording keeps its own loop.
+
 ## The effects lane
+
+The EQ (0.35.0) has four bands, each with Type, Freq, Gain and Width, and Output.
+- Types: Low cut, Low shelf, Bell, Notch, High shelf, High cut. At first a low shelf at 100 Hz, bells at 1.2 and 2.4 kHz and a high shelf at 8 kHz, all at 0 dB.
+- Gain is -18 to +18 dB; Width is the band's Q, 0.1 to 18.
+- A click on its screen opens its big screen: the curve on a frequency and a level ruler, a point a band. Drag a point sideways for Freq and up or down for Gain; the wheel on it, or the two handles at its sides, set Width. A read-out names the values while you drag and the band's own curve is tinted. Double-click sets a band back to 0 dB. Type and Width per band and Output are knobs beside it.
+- A sound saved before 0.35.0 with the old EQ (Low, Tilt, High) loads on bands that play it the same.
 
 The Compressor's screen draws its curve, input across and output up; while sound passes, a dot rides the curve at the input's peak. Pointing at it gives the input peak and how far it turns the sound down.
 
@@ -376,6 +405,7 @@ Under the tiles, one settings card for the chosen tile, 96 high and as wide as w
   - ×, Escape or a click on the dimmed rows closes it. Editing it sets the Shape to Drawn.
 - Sync, Retrigger, One shot, and an envelope's Loop and Trigger are upright switches in a knob's place: a click or Space flips one, one undo step; a drag and the arrow keys work too. Rate stays a knob.
 - The step sequencer: Division, Length, Glide and Retrigger, and 16 steps: drag a step up or down, click its top to slide into it, its foot to accent it (or Accent in its menu).
+- Its › opens its big screen (0.35.0): drag a bar, or drag across bars to draw them; Shift draws a straight line; a double-click sets a bar back. The tab at the lane's end drags Length. The playing step is lit. Each gesture is one undo step.
 - Env follower follows how loud a layer plays, its tile with the envelopes: Input (This layer or Other layer), Attack, Release and Gain. On layer B with Input Other layer it follows A, so B can duck under A.
 - Chaos has Rate; the other playing sources (Key, Aftertouch and the rest) have no settings and say `No settings.`
 - The eye button at the start of the tiles, as high as a tile, hides the card and leaves the tiles: an open eye with an arrow up while the card shows, struck through with an arrow down while hidden. A click on a tile while it is hidden chooses that source and keeps the card hidden.
@@ -450,7 +480,7 @@ The Matrix tab lists every modulation of the sound, in the Matrix lane: its name
 - With a line selected, Delete removes it. read_screen's MODULATION line names the section's layer and tiles.
 - At the card's foot `New modulation: drag a source onto a knob.` at the left, Grid and List at the right, the grid first and shown at first.
 
-With a busy sound (more routes than the list shows at once, on both layers) the list stands in two columns, Layer A and its effects at the left, Layer B and its effects at the right, the master effects under the shorter one; a half row has no Scaled by column, a route's Scaled by follows its target's words.
+With a busy sound (more routes than the list shows at once, on both layers) the list stands in two columns, Layer A and its effects at the left, Layer B and its effects at the right, the master effects under the shorter one; each half row has its own Scaled by column (0.35.0), a dash where nothing scales the route, a click to choose.
 
 As a list: the head line Source, Amount, Moves and Scaled by, and the count of the layer shown last at its right (`3 of 24`); groups for layer A (`01 Layer A 3 of 24`), layer B, each layer's own effects (`Layer A effects`, `Layer B effects`) and the master effects. An effects group without routes has no heading.
 - A row: its source in a dark well in the source's colour, the amount as a slider with its value in a well, `→` and what it moves, Scaled by, the curve, and × at the end.
@@ -512,6 +542,13 @@ Under the panel, the hint line says what the control under the pointer is, its v
 - With nothing under the pointer: `Point at a control to see what it does.` On the app's first start, until the first note, it says where to play.
 - A macro's hint names what it moves, largest first, as `Bell: 0 % · moves A · VA Level 35 %, A · FM2 Ratio 18 %`; with the Editor shown, pointing at a macro outlines those knobs.
 - In the app, the computer keys' switch, their octave, velocity and Hold at the line's right.
+- At the line's right end, `?` with a lamp switches the pop-up hints on and off; on at first, kept on this computer.
+
+Pop-up hints (0.35.0): a hint at the pointer, with the control's name, its place, what it does, its value and range, what modulates it and how to work it, a shortcut where one exists.
+- The first comes when the pointer has rested 500 ms on a control; moving on to the next control shows its hint at once, until the pointer has rested 1 s on nothing.
+- It stands right of and below the pointer and the control, never over the control, flipped at the panel's edges, 8 px in from them.
+- A press, a drag, the wheel, Escape, any key or leaving the control ends it.
+- Unison's and the filter's Mode hints carry a small picture.
 - A notice stands in its place for a few seconds after something happened, as `Modulation added: Env 2 → A · Ladder · Cutoff: +25 %` or a project from another CoolSynth version that cannot be opened.
 - While a library instrument loads: `Loading <instrument>…`, which the sound list's head line shows too.
 
@@ -637,6 +674,13 @@ In FL Studio a controller needs a numbered MIDI port, the same in FL's MIDI sett
 
 A single setting is learned from its knob's menu: `MIDI learn`, then move a control a little right, then left. Escape cancels. While it listens, the knob has a Learn tag.
 
+The setup card lists every learned control (0.35.0), a row each: the controller, what it moves, its range, Learn and ×.
+- The range's two fields set where the control's bottom and top land on the setting, a bar between them; drag a field, Ctrl finer, double-click for the whole range. Low above high turns the control round.
+- Learn listens again for that row and keeps its range; × removes it, one undo step.
+- Remove all asks first and removes the learned controls only; the guided setup's stay.
+- With none learned it says how to learn one; many rows scroll.
+- The ranges are kept with the mappings, on this computer.
+
 A controller's knob that moves nothing says so on the hint line for 2 s, as `Knob 3: nothing on Phaser, it has 2 settings`; turned on an idle setting, the hint line gives its value and what wakes it.
 
 ## The MiniLab 3
@@ -689,6 +733,7 @@ In the app, Prefs › MCP server › On lets Claude Code read and work the runni
 
 Names follow the panel: `macro.3` (the Pinned knob 3, whatever it holds), `macro.3.name`, `macro.3.handle`, `macro.3.menu`, `macro.3.menu.unpin`, `macro.4.menu.clear`, `card.A.P2.knob.1.menu.pin.3`, `view.controls`, `view.play`, `view.editor` and `view.keys` (the navigation row; `pinned`, `macros` and `lid` answer too), `tab.layerB` (`+ Layer B` while there is none; `layer.add` too), `picture.A` and `picture.B` (a row's letter on the strip: picks the layer), `list.init`, `card.A.AMPEG.opened` (a full view) with `.opened.close`, `.opened.dim` and `.opened.head.<name>`, `card.A.AMPEG.picture` (opens its big screen), `card.A.AMPEG.opened.picture` with `.point.attack`, `.point.decay`, `.point.release`, `.bend.attack`, `.bend.decay` and `.bend.release` (a choice `x y`, 0 to 1 of the picture, or a value), `card.A.P1.picture` and `card.A.P1.opened.picture` with `.handle` (a filter's handle), `modrow.picture` (an LFO's picture: a click opens its editor), `lfo` (the LFO editor) with `lfo.picture` and its `.point.3`, `.point.3.delete`, `.bend.2`, `.add` and `.step` (a choice `phase level`), `lfo.grid` (a value 1 to 16), `lfo.shape.Sine` to `lfo.shape.Randomsteps`, `lfo.smooth` and its other knobs, `lfo.close`, `arp.more`, `arp.full`, `arp.edge` (the Arp card's ⌄ or ⌃), `arp.fold`, `arp.open`, `arp.stepCount` (Steps), `arp.grid` (the step grid; read_screen gives every step), `chord.more`, `chord.less`, `chord.keys`, `chord.full`, `sound.name`, `sound.list` (the sound list), `list.browse`, `sound.save` and `sound.revert` (also `play.save` and `play.revert`), `scope.lock`, `chain.A.G1`, `scope`, `fader.layerA`, `fader.volume`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu` (the keys tool's `menu` on `tab.layerA` opens it) and its rows as `tab.layerA.menu.Delete layer`, `tab.balance`, `glide` (the top card's sliders), `arp.layers.a`, `arp.layers.b` and `arp.layers.ab` (the Plays switch's stops), `chord.learn`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.P2.keep`, `card.A.P2.clear`, `card.A.G1.lamp`, `add.A.sources`, `card.A.AMPEG`, `card.A.G2.grow` (the › strip; `.arrow` and `.more` too), `card.A.G2.fold` (`.shrink` and `.open` too: Open on a folded card), `card.A.G2.dot` (a folded card's dot), `macro.4.unpin` (the place's ×, `macro.4.x` too), `mods.eye` (`modrow.fold` too), `rack.A.sources` and `rack.M.effects` (the lanes' name strips), `card.A.G2.combine` (with `.power`, `.mode`, `.amount`), `chain.A.G2.join` (the link: a click goes to its block), `source.env3`, `source.glfo1` (Layer LFO 1's tile), `modrow.matrix` (the settings card's Matrix button), `modrow.amount` (its amount bar) and `modrow.amount.name` (the target's name, a menu with several; its rows `modrow.amount.menu.<target>`), `source.add`, `box.reset`, `matrix.row.3.amount`, `matrix.row.7.target` (the fixed Env 2 line's target, with a choice), `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket: a click says how to add, the choice `double-click` adds), `hint.undo`, `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
 - 0.34.0's names: `layer.output`, `layer.range`, `layer.voices` and `layer.layers` (the Layer lane's cards, each with `.knob.N`, `.grow` and `.picture`), `lane.layer`; the one-layer low row's `row.brightness` to `row.slide`, `row.unison` and `row.more` (the layer's big screen, `layer.more.opened.*`); `sound.init`; the logo's `about.box` with `about.version` and `about.close`; `prefs.version`. The old `tab.balance`, `tab.detune`, `tab.spread`, `glide` and `closed.voices.*` lead to the Layer lane's knobs.
+- 0.35.0's names: `arp.pattern.list` with `arp.patterns.<order>`, `arp.note.N` (a step's note block), `arp.notes.menu.clear`; a card's `.opened.picture` on the Sample's big screen with its flags and handle, `.overview`, `.selection`, `.setstartend`, `.setloop`, `.zoom`, `.snap` and `.fit`; the EQ's big screen's `.point.N`, `.width.N.left` and `.right`, `.wheel.N`, `.band.N`; `modrow.step.open` and `step.picture`; `controller.learned.N` with `.low`, `.high`, `.learn` and `.remove`, `controller.learned.removeAll`; `hint.popups` (the `?`) and `hint.popup`; `drag.insert`, and the `drag` tool takes `card.A.G1.before` or `.after` to move a card.
 - The faders still answer to their names before 0.10.0: `volumeFx` and `volume`.
 - Since 0.10.2 `read_screen` gives levels as numbers: a chip's bar (state, level, peak), `scope` (stage, who, note, frequency, synced or free), each fader's meter (level, peak, over or clip), and a Compressor card's input peak and reduction (the arp's pattern screen, with its notes held and step playing, left the panel in 0.29.0); a click on `scope` chooses the output for it.
 Out of its reach: Audio and MIDI settings…, Reset sound…, the server's own switch, and the MiniLab 3 driver's switch, which it reads only.

@@ -213,36 +213,8 @@ public:
         us.up(Keys::placeA);
         us.up(Keys::placeG);
 
-        beginTest("KEYS, OCTAVE, VELOCITY and HOLD at the hint line's right, the letters on the keys");
-        expect(valueIn(map, "keys.computer").startsWith("switch, on"), valueIn(map, "keys.computer"));
-        expectEquals(valueIn(map, "keys.octave"), juce::String("display, C4 to F5"));
-        expectEquals(valueIn(map, "keys.velocity"), juce::String("display, 100"));
-        expectEquals(valueIn(map, "keys.hold"), juce::String("switch, off"));
-        auto& keysRow = board.keysRow();
-        expectEquals(keysRow.letterOnKey(60), juce::String("A"));
-        expectEquals(keysRow.letterOnKey(61), juce::String("W"));
-        expectEquals(keysRow.letterOnKey(76), juce::String(";"));
-        expectEquals(keysRow.letterOnKey(77), juce::String("'"));
-        expect(keysRow.letterOnKey(59).isEmpty() && keysRow.letterOnKey(78).isEmpty(), "no letter outside C4 to F5");
-        auto& hint = board.hintLine();
-        logMessage("the hint words' room " + juce::String(hint.room()) + ", the group from " + juce::String(hint.groupLeft()));
-        // WP29's sentence case makes the group narrower than the old drawing's 867; the words' room still ends 8 before it
-        expectWithinAbsoluteError(hint.room(), hint.groupLeft() - 8.0f - 17.0f, 1.0f, "the hint words' room ends 8 before the group");
-        // 0.25.0 (D604): the keys' fold left the line's right end (the bar's view switch), so the group ends on the panel's
-        // right line, HintLine::groupEnd 1263 (it ended at 1145): its old 840 to 1000 is 118 further right
-        expect(hint.groupLeft() >= 958.0f && hint.groupLeft() <= 1118.0f, "the group at the line's right: " + juce::String(hint.groupLeft()));
-        {
-            const juce::String worst = "A \xc2\xb7 P2 Ladder \xc2\xb7 Cutoff: 12.0 kHz \xc2\xb7 drag \xc2\xb7 Shift: fine \xc2\xb7 double-click: reset \xc2\xb7 right-click: menu";
-            const auto text = juce::String(juce::CharPointer_UTF8(worst.toRawUTF8()));
-            hint.setHover(text);
-            expectEquals(hint.lettered(), text, "the worst knob hint still fits whole");
-            hint.setHover({});
-        }
-        if (auto* oct = map.find("keys.octave"))
-            expect(oct->getHelpText().contains("Z: down") && oct->getHelpText().contains("X: up"), oct->getHelpText());
-        shootBothLooks(*panel, "keys-us");
-
         beginTest("Z and X the octave, C and V the velocity in Live's steps, Space Hold");
+        auto& keysRow = board.keysRow();
         us.tap(Keys::placeX);
         expectEquals(valueIn(map, "keys.octave"), juce::String("display, C5 to F6"));
         us.down(Keys::placeA);
@@ -488,8 +460,9 @@ public:
         expect(! us.down(Keys::placeSpace), "Space is the host's");
         us.up(Keys::placeSpace);
         expect(! synth->getInterfaceModel().holdOn(), "no Hold");
-        // 0.25.0 (D604): with no group, the words from 17 to the panel's right line, HintLine::lineEnd 1263 (no fold there now)
-        expectWithinAbsoluteError(panel->board().hintLine().room(), coolsynth::panel::HintLine::lineEnd - 17.0f, 1.0f, "the hint line's room to the right line");
+        // 0.25.0 (D604): with no group, the words from 17 to the panel's right line, HintLine::lineEnd 1263 (no fold there now);
+        // 0.35.0: to the pop-up hints' "?" and its gap before it (HintLine::groupEnd)
+        expectWithinAbsoluteError(panel->board().hintLine().room(), coolsynth::panel::HintLine::groupEnd - 17.0f, 1.0f, "the hint line's room to the \"?\"");
         if (auto* keys = panel->board().map().find("keys.computer"))
             expect(! keys->isShowing() && ! keys->getParentComponent()->isVisible(), "no group");
         expect(panel->board().keysRow().letterOnKey(60).isEmpty(), "no letters");

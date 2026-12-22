@@ -9,6 +9,7 @@
 
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
+#include "synth/v3/Inserts.h"
 #include "synth/v3/InstrumentCatalogue.h"
 #include "synth/v3/Voice.h"
 
@@ -174,6 +175,82 @@ namespace coolsynth::presets
             if (index < 0 || index >= descriptor.usedParams || ! descriptor.params[static_cast<std::size_t>(index)].modulatable)
                 return {};
             return pv3::effectDestinationNames()[insert != 0 ? d::insert(insert - 1, index) : d::master(master - 1, index)];
+        }
+
+        /** CoolSynth 0.35.0: an EQ line written before the four bands ("EQ low=-1 tilt=0 high=2.5") as the bands that play
+            it the same (EqInsert::oldEqAsBands); a line without those words is left as it is. */
+        void convertOldEqLine(juce::StringArray& tokens)
+        {
+            float low = 0.0f, tilt = 0.0f, high = 0.0f;
+            bool old = false;
+            juce::StringArray kept;
+            for (const auto& token : tokens)
+            {
+                const auto k = token.upToFirstOccurrenceOf("=", false, false).toLowerCase();
+                const auto v = token.fromFirstOccurrenceOf("=", false, false).unquoted();
+                if (token.containsChar('=') && (k == "low" || k == "tilt" || k == "high"))
+                {
+                    old = true;
+                    (k == "low" ? low : k == "tilt" ? tilt : high) = v.getFloatValue();
+                }
+                else
+                    kept.add(token);
+            }
+            if (! old)
+                return;
+            const auto s = sv3::EqInsert::oldEqAsBands(low, tilt, high);
+            for (int b = 0; b < sv3::EqInsert::bandCount; ++b)
+            {
+                const auto& band = s.bands[static_cast<std::size_t>(b)];
+                const auto n = juce::String(b + 1);
+                kept.add("type" + n + "=" + (band.type == sv3::EqInsert::lowShelf ? "lowshelf" : "highshelf"));
+                kept.add("freq" + n + "=" + juce::String(band.hz, 3));
+                kept.add("gain" + n + "=" + juce::String(band.gainDb, 6));
+                kept.add("q" + n + "=" + juce::String(band.q, 8));
+            }
+            tokens = kept;
+        }
+
+        /** CoolSynth 0.35.0: a route written to an older EQ's Low, Tilt or High ("dst=i2.tilt amount=-0.3") moved to the
+            bands that play it: Low to band 1's Gain and High to band 4's, scaled from their +-12 dB to the bands' +-18; Tilt
+            to band 2's Gain, the half that falls, with `second` the route to band 3's, the half that rises. A route to
+            anything else is left as it is and `second` empty. */
+        void convertOldEqRoute(juce::StringArray& tokens, juce::StringArray& second, const PresetContext& context, const PresetContext& patch)
+        {
+            second.clear();
+            int dstAt = -1;
+            for (int t = 0; t < tokens.size(); ++t)
+                if (tokens[t].startsWith("dst="))
+                    dstAt = t;
+            if (dstAt < 0)
+                return;
+            const auto target = tokens[dstAt].substring(4).toLowerCase();
+            const auto slotName = target.upToFirstOccurrenceOf(".", false, false);
+            const auto field = target.fromFirstOccurrenceOf(".", false, false);
+            const int insert = slotNumber(slotName, "i", sv3::effectDestination::insertSlots);
+            const int master = insert == 0 ? slotNumber(slotName, "f", sv3::effectDestination::masterSlots) : 0;
+            if ((insert == 0 && master == 0) || (field != "low" && field != "tilt" && field != "high"))
+                return;
+            const int type = insert != 0 ? context.insertTypes[static_cast<std::size_t>(insert - 1)] : patch.masterTypes[static_cast<std::size_t>(master - 1)];
+            if (type != sv3::insertType::eq)
+                return;
+            const auto scaled = [](juce::StringArray toks, const juce::String& dst, float by)
+            {
+                for (auto& token : toks)
+                    if (token.startsWith("dst="))
+                        token = "dst=" + dst;
+                    else if (token.startsWith("amount="))
+                        token = "amount=" + juce::String(token.substring(7).getFloatValue() * by, 8);
+                return toks;
+            };
+            // the old ranges' spans (24 dB, 12 for Tilt) over the bands' 36
+            if (field == "tilt")
+            {
+                second = scaled(tokens, slotName + ".gain3", 6.0f / 36.0f);
+                tokens = scaled(tokens, slotName + ".gain2", -6.0f / 36.0f);
+            }
+            else
+                tokens = scaled(tokens, slotName + (field == "low" ? ".gain1" : ".gain4"), 24.0f / 36.0f);
         }
 
         /** A source as the bank writes it ("lfo1", "env2", "wheel") to its choice name, or empty. */
@@ -470,6 +547,8 @@ namespace coolsynth::presets
                             error("'" + written + "' is not a style of that instrument");
                     }
                 }
+                if (generator == 0 && processor == 0 && typeIndex == sv3::insertType::eq)
+                    convertOldEqLine(tokens); // 0.35.0: an EQ written with Low, Tilt and High
                 if (generator != 0)
                     context.generatorTypes[static_cast<std::size_t>(generator - 1)] = typeIndex;
                 else if (processor != 0)
@@ -556,6 +635,22 @@ namespace coolsynth::presets
                     continue;
                 }
                 context.nextFx = std::max(context.nextFx, slot + 1);
+                juce::StringArray tiltRise; // 0.35.0: an older EQ's Tilt moves two bands, so two routes
+                convertOldEqRoute(tokens, tiltRise, context, contexts[0]);
+                int routeSlot = slot;
+                for (int pass = 0; pass < (tiltRise.isEmpty() ? 1 : 2); ++pass)
+                {
+                if (pass == 1)
+                {
+                    routeSlot = context.nextFx;
+                    if (routeSlot > sv3::effectRouteCount)
+                    {
+                        error("an older EQ's Tilt needs two effect routes: more than 8");
+                        break;
+                    }
+                    context.nextFx = routeSlot + 1;
+                    tokens = tiltRise;
+                }
                 for (const auto& token : tokens)
                 {
                     const int split = token.indexOfChar('=');
@@ -590,7 +685,8 @@ namespace coolsynth::presets
                     if (resolved.isEmpty())
                         error("'" + v + "' is not a " + (k == "dst" ? "setting an effect route can move in this preset" : "modulation source"));
                     else
-                        add(pv3::effectRouteParameterId(part, slot, k.toRawUTF8()), resolved);
+                        add(pv3::effectRouteParameterId(part, routeSlot, k.toRawUTF8()), resolved);
+                }
                 }
                 continue;
             }

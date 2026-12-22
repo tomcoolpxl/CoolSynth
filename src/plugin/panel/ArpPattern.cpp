@@ -78,7 +78,7 @@ namespace coolsynth::panel::arppattern
         /** The engine's clamps, where it applies them. */
         Settings clamped(Settings s) noexcept
         {
-            s.pattern = juce::jlimit(0, static_cast<int>(Choice::chord), s.pattern);
+            s.pattern = juce::jlimit(0, coolsynth::parameters::arpPatternChoiceCount - 1, s.pattern);
             s.octaves = juce::jlimit(1, 3, s.octaves);
             s.gate = juce::jlimit(0.05f, 0.95f, s.gate);
             s.swing = juce::jlimit(0.0f, 0.75f, s.swing);
@@ -126,7 +126,8 @@ namespace coolsynth::panel::arppattern
                 case Choice::up:
                 case Choice::asPlayed:
                 default:
-                    return step;
+                    // 0.35.0's orders: the engine's own walk (ArpChoices.h)
+                    return coolsynth::parameters::isArpOrder0350(pattern) ? coolsynth::parameters::arpOrderIndex(pattern, pick, total) : step;
             }
         }
 
@@ -140,7 +141,7 @@ namespace coolsynth::panel::arppattern
                 case Choice::chord:      return octaves;
                 case Choice::random:     return 1;
                 case Choice::randomWalk: return juce::jmax(1, total - 1);
-                default:                 return total;
+                default:                 return coolsynth::parameters::isArpOrder0350(pattern) ? coolsynth::parameters::arpOrderCycle(pattern, total) : total;
             }
         }
 

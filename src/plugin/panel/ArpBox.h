@@ -154,7 +154,12 @@ namespace coolsynth::panel
         [[nodiscard]] ArpStepGrid& stepGrid() const noexcept { return *grid; }
         /** The live record: the step playing and the notes each step last played (the layer the arp plays, A first). */
         void showLive(const coolsynth::synth::v3::LiveFrame&);
+        /** 0.35.0 (D672): the Pattern menu under `near` (the Pattern knob, the full view's Pattern): every order in two
+            columns of groups, each with its small picture; a pick is one undo step. Its map name "arp.patterns", its rows
+            "arp.patterns.<order>". */
+        void openPatternMenu(juce::Component& near);
     private:
+        std::unique_ptr<juce::Component> patternSpot; // 0.35.0: "arp.pattern.list", the MCP's way to the Pattern menu
         class Spot;
         class LampDot;
         class FullView;

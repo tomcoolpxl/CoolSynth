@@ -21,8 +21,10 @@ namespace coolsynth::panel
         setOpaque(false);
         addChildComponent(copySpot);
         addChildComponent(lineSpot);
+        addChildComponent(insertSpot);
         copySpot.setInterceptsMouseClicks(false, false);
         lineSpot.setInterceptsMouseClicks(false, false);
+        insertSpot.setInterceptsMouseClicks(false, false);
     }
 
     float DragLayer::copyWidthFor(const juce::String& name)
@@ -42,6 +44,8 @@ namespace coolsynth::panel
 
     juce::Rectangle<float> DragLayer::copyArea() const
     {
+        if (cardMode && liftedPicture.isValid())
+            return liftedArea(); // 0.35.0: the card itself, lifted
         if (cardMode)
             return { at.x + copyRight, at.y + copyDown, std::max(ghostWidth, std::ceil(ghostNameX + kit::shapedWidth(cardNameFont(), words) + 10.0f)), ghostHeight };
         return { at.x + copyRight, at.y + copyDown, copyWidthFor(words), copyHeight };
@@ -54,7 +58,8 @@ namespace coolsynth::panel
         return swapArea->expanded(4.0f).getSmallestIntegerContainer();
     }
 
-    void DragLayer::startCard(const juce::String& name, juce::Colour nameColour, juce::Point<float> start, juce::Rectangle<float> held, juce::Colour ground)
+    void DragLayer::startCard(const juce::String& name, juce::Colour nameColour, juce::Point<float> start, juce::Rectangle<float> held, juce::Colour ground,
+                              juce::Image lifted, juce::Colour line)
     {
         if (shown)
             stop();
@@ -64,6 +69,8 @@ namespace coolsynth::panel
         from = at = start;
         heldArea = held;
         heldGround = ground;
+        liftedPicture = lifted;
+        lineColour = line;
         swapArea.reset();
         lit.clear();
         shown = true;
@@ -72,7 +79,7 @@ namespace coolsynth::panel
         repaints.askArea(*this, movingArea());
     }
 
-    void DragLayer::setSwapTarget(std::optional<juce::Rectangle<float>> target)
+    void DragLayer::setInsertion(std::optional<juce::Rectangle<float>> target)
     {
         if (target == swapArea)
             return;
@@ -81,6 +88,7 @@ namespace coolsynth::panel
         swapArea = target;
         if (swapArea.has_value())
             repaints.askArea(*this, swapRegion());
+        placeSpots();
     }
 
     juce::Rectangle<float> DragLayer::lineArea() const
@@ -91,6 +99,8 @@ namespace coolsynth::panel
     juce::Rectangle<int> DragLayer::movingArea() const
     {
         const auto copy = copyArea();
+        if (cardMode && liftedPicture.isValid()) // 0.35.0: the lifted card and its shadow all round
+            return copy.expanded(16.0f).withHeight(copy.getHeight() + 32.0f + shadowBelow).getSmallestIntegerContainer();
         return copy.withHeight(copy.getHeight() + shadowBelow).getUnion(lineArea()).expanded(1.0f).getSmallestIntegerContainer();
     }
 
@@ -108,6 +118,9 @@ namespace coolsynth::panel
         lineSpot.setBounds(lineArea().getSmallestIntegerContainer());
         copySpot.setVisible(shown);
         lineSpot.setVisible(shown);
+        if (swapArea.has_value())
+            insertSpot.setBounds(swapArea->getSmallestIntegerContainer());
+        insertSpot.setVisible(shown && swapArea.has_value());
     }
 
     void DragLayer::start(const juce::String& name, juce::Colour c, juce::Point<float> start, std::vector<Lit> parts)
@@ -238,6 +251,7 @@ namespace coolsynth::panel
         shown = false;
         cardMode = false;
         swapArea.reset();
+        liftedPicture = {};
         lit.clear();
         placeSpots();
         repaints.askArea(*this, moving);
@@ -259,27 +273,48 @@ namespace coolsynth::panel
         const auto clip = g.getClipBounds().toFloat();
         if (cardMode)
         {
-            // WP29's drag to swap (the drawing's state "drag"): the held card dimmed to 40 % under its lane's ground,
-            // the target in the ink frame (2 wide, 3 outside its plate, 8 round) with the "Swap" tag in ink, the card
-            // name's colour on it; a dim dotted line from the held card's head to the tip; the small plate under the tip
-            if (clip.intersects(heldArea))
+            // 0.35.0 (the drawing loose-ends-2026-12-23, part 1): the card's place an empty slot (the lane's ground, a
+            // dashed edge 1.5 wide in the ink at 45 %), the insertion line (3 wide, 2 round, in the lane's colour) in the
+            // gap a drop goes into, and the card itself lifted 8 with the float shadow, following the pointer
+            if (clip.intersects(heldArea.expanded(1.0f)))
             {
-                g.setColour(heldGround.withAlpha(0.6f));
+                g.setColour(heldGround);
                 g.fillRoundedRectangle(heldArea, 6.0f);
-                kit::noteDrawn("held", heldArea);
+                juce::Path edge, dashed;
+                edge.addRoundedRectangle(heldArea.reduced(0.75f), 5.25f);
+                const float dashes[] { 4.0f, 3.0f };
+                juce::PathStrokeType(1.5f).createDashedStroke(dashed, edge, dashes, 2);
+                g.setColour(p.ink.withAlpha(0.45f));
+                g.fillPath(dashed);
+                kit::noteDrawn("held", heldArea, "empty slot");
             }
-            if (swapArea.has_value() && clip.intersects(swapArea->expanded(4.0f)))
+            const auto paintLine = [&]
             {
-                g.setColour(p.ink);
-                g.drawRoundedRectangle(swapArea->expanded(2.0f), 8.0f, 2.0f);
-                kit::noteDrawn("outline", swapArea->expanded(3.0f));
-                const auto tag = swapTagArea(*swapArea);
-                g.fillRoundedRectangle(tag, 3.0f);
-                g.setFont(kit::tagFont());
-                kit::wordInk(g, p.plate);
-                kit::shapedText(g, "Swap", tag, juce::Justification::centred, false);
-                kit::noteDrawn("tag", tag, "Swap");
+                if (swapArea.has_value() && clip.intersects(swapArea->expanded(4.0f)))
+                {
+                    g.setColour(lineColour);
+                    g.fillRoundedRectangle(*swapArea, 1.5f);
+                    kit::noteDrawn("rule", *swapArea, "insertion line");
+                }
+            };
+            if (liftedPicture.isValid())
+            {
+                const auto lifted = liftedArea();
+                if (clip.intersects(lifted.expanded(16.0f).withHeight(lifted.getHeight() + 32.0f + shadowBelow)))
+                {
+                    kit::drawFloatShadow(g, skin, lifted, 6.0f);
+                    juce::Graphics::ScopedSaveState s(g);
+                    juce::Path round;
+                    round.addRoundedRectangle(lifted, 6.0f);
+                    g.reduceClipRegion(round);
+                    g.setOpacity(1.0f); // the image whole, not at the last colour's alpha
+                    g.drawImage(liftedPicture, lifted, juce::RectanglePlacement::stretchToFit);
+                    kit::noteDrawn("plate", lifted, "lifted card");
+                }
+                paintLine(); // over the lifted card: the gap stays in view
+                return;
             }
+            paintLine();
             const float length = from.getDistanceFrom(at);
             if (length > 0.5f && clip.intersects(lineArea()))
             {

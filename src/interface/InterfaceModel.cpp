@@ -1540,15 +1540,25 @@ namespace coolsynth::ui
     }
 
     void InterfaceModel::scaleList(ScaledPlace& place, const juce::String& target, int index, int count, float h0, float h1,
-                                   const std::function<void(int)>& turn)
+                                   const std::function<void(int)>& turn, float low, float high)
     {
         if (count < 2)
             return;
-        float position = static_cast<float>(index) / static_cast<float>(count - 1);
+        // 0.35.0 (D669): the options from low's to high's (the other way round when low is over high); all by default
+        const int first = clampInt(juce::roundToInt(low * static_cast<float>(count - 1)), 0, count - 1);
+        const int last = clampInt(juce::roundToInt(high * static_cast<float>(count - 1)), 0, count - 1);
+        const int way = last >= first ? 1 : -1, span = std::abs(last - first);
+        if (span == 0)
+        {
+            if (index != first)
+                turn(first - index);
+            return;
+        }
+        float position = static_cast<float>(clampInt((index - first) * way, 0, span)) / static_cast<float>(span);
         if (place.target == target && place.seenIndex == index)
             position = place.position; // still where this knob left it: go on from its finer place
         position = valueScaled(position, h0, h1);
-        const int wanted = clampInt(juce::roundToInt(position * static_cast<float>(count - 1)), 0, count - 1);
+        const int wanted = first + way * clampInt(juce::roundToInt(position * static_cast<float>(span)), 0, span);
         place.target = target;
         place.position = position;
         place.seenIndex = wanted;
@@ -1557,14 +1567,16 @@ namespace coolsynth::ui
             turn(wanted - index);
     }
 
-    bool InterfaceModel::scaleNumber(ScaledPlace& place, juce::RangedAudioParameter& p, float h0, float h1)
+    bool InterfaceModel::scaleNumber(ScaledPlace& place, juce::RangedAudioParameter& p, float h0, float h1, float low, float high)
     {
         const auto id = p.getParameterID();
-        float position = p.getValue();
-        if (place.target == id && std::abs(position - place.seenValue) < 1.0e-5f)
+        // 0.35.0 (D669): the place within the part of the range swept, low to high (0 to 1 by default: the value itself)
+        const float span = high - low, value = p.getValue();
+        float position = std::abs(span) < 1.0e-6f ? 0.0f : juce::jlimit(0.0f, 1.0f, (value - low) / span);
+        if (place.target == id && std::abs(value - place.seenValue) < 1.0e-5f)
             position = place.position;
         position = valueScaled(position, h0, h1);
-        setFromController(p, position);
+        setFromController(p, low + position * span);
         place.target = id;
         place.position = position;
         place.seenValue = p.getValue();
@@ -1630,7 +1642,7 @@ namespace coolsynth::ui
         touched();
     }
 
-    void InterfaceModel::moveSettingFromController(const juce::String& parameterId, int from, int to)
+    void InterfaceModel::moveSettingFromController(const juce::String& parameterId, int from, int to, float low, float high)
     {
         auto* p = parameter(parameterId);
         if (p == nullptr || from == to || from < 0)
@@ -1644,20 +1656,20 @@ namespace coolsynth::ui
         auto& place = scaledSettings[parameterId];
         auto turn = [this, p](int steps) { stepParameter(*p, steps, false); };
         if (const int options = optionCount(*p); options >= 2)
-            scaleList(place, parameterId, juce::roundToInt(p->getValue() * static_cast<float>(options - 1)), options, h0, h1, turn);
+            scaleList(place, parameterId, juce::roundToInt(p->getValue() * static_cast<float>(options - 1)), options, h0, h1, turn, low, high);
         else if (const auto* semitone = semitoneDescriptor(*p))
         {
             const float units = semitone->min + p->getValue() * (semitone->max - semitone->min);
             scaleList(place, parameterId, juce::roundToInt(units - semitone->min),
-                      juce::roundToInt(semitone->max - semitone->min) + 1, h0, h1, turn);
+                      juce::roundToInt(semitone->max - semitone->min) + 1, h0, h1, turn, low, high);
         }
         else
-            scaleNumber(place, *p, h0, h1);
+            scaleNumber(place, *p, h0, h1, low, high);
         raiseSettingPopup(parameterId, settingName(parameterId), p->getCurrentValueAsText(), p->getValue(), 0);
         touched();
     }
 
-    void InterfaceModel::turnSettingFromController(const juce::String& parameterId, int steps, bool fine)
+    void InterfaceModel::turnSettingFromController(const juce::String& parameterId, int steps, bool fine, float low, float high)
     {
         auto* p = parameter(parameterId);
         if (p == nullptr || steps == 0)
@@ -1667,7 +1679,15 @@ namespace coolsynth::ui
             sayUnused(parameterId); // before, the bare name with "-" (WP26 C3)
             return;
         }
-        stepParameter(*p, steps, fine);
+        // 0.35.0 (D669): a range turned round turns the other way; the value stays inside it
+        const bool part = low > 1.0e-6f || high < 1.0f - 1.0e-6f;
+        stepParameter(*p, high < low ? -steps : steps, fine);
+        if (part)
+        {
+            const float bottom = std::min(low, high), top = std::max(low, high), value = p->getValue();
+            if (value < bottom - 1.0e-6f || value > top + 1.0e-6f)
+                setFromController(*p, juce::jlimit(bottom, top, value));
+        }
         raiseSettingPopup(parameterId, settingName(parameterId), p->getCurrentValueAsText(), p->getValue(), 0);
         touched();
     }
@@ -1745,7 +1765,7 @@ namespace coolsynth::ui
         {
             setNormalised(*type, type->convertTo0to1(static_cast<float>(typeIndex)));
             // the new type starts from its own defaults, as a preset would set it
-            for (int i = 1; i <= pv::genericParameterCount; ++i)
+            for (int i = 1; i <= pv::effectParameterCount; ++i) // an effect's P13 to P17 too (0.35.0); none on other slots
                 if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(parameter(prefix + ".p" + juce::String(i))))
                     setNormalised(*generic, generic->currentTypeDefault());
             // a file chosen for a sampler is rarely a wavetable, and no other type shows it: let go, Undo brings it back

@@ -135,6 +135,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/PlayStrip.cpp
     src/plugin/panel/SoundList.cpp
     src/plugin/panel/KeysRow.cpp
+    src/plugin/panel/HintPopup.cpp
     src/plugin/panel/Editor.cpp
     src/plugin/panel/Matrix.cpp
     src/plugin/panel/MainKnobs.cpp
@@ -142,6 +143,8 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/Screens.cpp
     src/plugin/panel/Sources.cpp
     src/plugin/panel/PictureEdit.cpp
+    src/plugin/panel/SampleScreen.cpp
+    src/plugin/panel/PictureEditEqStep.cpp
     src/plugin/panel/Drag.cpp
     src/plugin/panel/Prefs.cpp
     src/plugin/panel/Controller.cpp
@@ -336,6 +339,12 @@ if(BUILD_TESTING)
             tests/Release0340SoundTests.cpp
             tests/Release0340StripTests.cpp
             tests/Release0340PanelTests.cpp
+            tests/Release0350SampleTests.cpp
+            tests/Release0350EqTests.cpp
+            tests/Release0350ArpTests.cpp
+            tests/Release0350HintTests.cpp
+            tests/Release0350LooseTests.cpp
+            tests/Release0350MidiTests.cpp
             tests/TempoClockSaveTests.cpp
             tests/GraphicsDeviceLoss.cpp
             ${COOLSYNTH_SHARED_SOURCES})

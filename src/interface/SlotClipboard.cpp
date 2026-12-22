@@ -802,6 +802,75 @@ namespace coolsynth::ui::clip
         return true;
     }
 
+    bool move(SynthAudioProcessor& synth, const Spot& from, int toIndex, juce::String& said)
+    {
+        const int count = from.kind == Kind::source ? pv::partGeneratorSlots
+                        : from.kind == Kind::filter ? pv::partProcessorSlots
+                        : from.kind == Kind::insert ? pv::partInsertSlots
+                        : from.kind == Kind::master ? pv::masterEffectSlots : 0;
+        if (! from.slot() || toIndex < 1 || toIndex > count || toIndex == from.index)
+        {
+            said = "Nothing moved.";
+            return false;
+        }
+        const auto spotAt = [&from](int index) { return Spot { from.kind, from.layer, index }; };
+        const auto namedFrom = named(synth, from);
+        const int low = juce::jmin(from.index, toIndex), high = juce::jmax(from.index, toIndex);
+        // what each place in the run holds now, and where it goes: the moved slot to toIndex, the others one along
+        std::vector<int> sourceOf(static_cast<std::size_t>(count + 1), 0);
+        for (int i = low; i <= high; ++i)
+            sourceOf[static_cast<std::size_t>(i)] = i;
+        if (toIndex > from.index)
+        {
+            for (int i = from.index; i < toIndex; ++i)
+                sourceOf[static_cast<std::size_t>(i)] = i + 1;
+        }
+        else
+        {
+            for (int i = from.index; i > toIndex; --i)
+                sourceOf[static_cast<std::size_t>(i)] = i - 1;
+        }
+        sourceOf[static_cast<std::size_t>(toIndex)] = from.index;
+        int dropped = 0;
+        juce::String fixed;
+        synth.performUndoableEdit("Move " + namedFrom, [&]
+        {
+            std::map<int, std::unique_ptr<juce::XmlElement>> held;
+            std::map<int, std::vector<std::pair<Row, Held>>> routes;
+            for (int i = low; i <= high; ++i)
+            {
+                held[i] = describe(synth, spotAt(i), false);
+                routes[i] = rowsEndingIn(synth, spotAt(i));
+            }
+            // the pinned knobs as a run of neighbour swaps, which moves one slot along the run
+            if (toIndex > from.index)
+                for (int i = from.index; i < toIndex; ++i)
+                    synth.swapPinnedSlots(spotAt(i).prefix(), spotAt(i + 1).prefix());
+            else
+                for (int i = from.index; i > toIndex; --i)
+                    synth.swapPinnedSlots(spotAt(i).prefix(), spotAt(i - 1).prefix());
+            // a source's Combine and Amount go with it (the link is the source's, drawn so)
+            for (int i = low; i <= high; ++i)
+                apply(synth, *held[sourceOf[static_cast<std::size_t>(i)]], spotAt(i), false);
+            for (int i = low; i <= high; ++i)
+                for (const auto& [row, h] : routes[i])
+                    clearRow(synth, row);
+            for (int i = low; i <= high; ++i)
+                for (const auto& [row, h] : routes[sourceOf[static_cast<std::size_t>(i)]])
+                    if (! place(synth, h, spotAt(i)))
+                        ++dropped;
+            // the first source has no slot before it to link with
+            if (from.kind == Kind::source && low == 1)
+                setPlainId(synth, spotAt(1).prefix() + ".combine", 0.0f);
+            for (int i = low; i <= high; ++i)
+                if (const auto went = letFixedConnectionsGo(synth, spotAt(i)); went.isNotEmpty())
+                    fixed = named(synth, spotAt(i)) + ": " + went;
+        });
+        synth.structureChanged();
+        said = "Moved " + namedFrom + " to place " + juce::String(toIndex) + alsoSaid(0, fixed) + leftOut(dropped);
+        return true;
+    }
+
     void reset(SynthAudioProcessor& synth, const Spot& s)
     {
         synth.performUndoableEdit("Reset " + named(synth, s), [&]

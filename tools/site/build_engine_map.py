@@ -244,7 +244,7 @@ def notebox(x, w, title, lines):
 
 c.text(188, 184, "NOTE LAYER", size=10.5, weight=700, fill="ink2", ls=0.8)
 notebox(188, 118, "Chord memory", ["12 chord types", "+ 3 custom chords", "of up to 6 notes;", "strum up or down"])
-notebox(320, 126, "Arpeggiator", ["11 patterns", "13 divisions", "2 Euclidean loops:", "trigger and note",
+notebox(320, 126, "Arpeggiator", ["19 patterns", "13 divisions", "2 Euclidean loops:", "trigger and note",
                                    "chance, swing, hold"])
 notebox(460, 126, "Play mode", ["poly · mono · legato", "unison: 2 to 8 voices", "glide, key priority",
                                  "voice spread"])
@@ -523,7 +523,7 @@ FX_ROWS = [
                    "lines on one triangle, the bass left dry"),
     ("Delay", "tape or ping-pong; free, or 14 tempo-synced note values"),
     ("Plate reverb", "pre-delay, low cut, modulation; shimmer feeds the tail back an octave up"),
-    ("Dynamics, EQ", "compressor · EQ with low shelf, tilt and high shelf · pump: tempo-synced ducking"),
+    ("Dynamics, EQ", "compressor · four-band EQ (cut, shelf, bell, notch) · pump: tempo-synced ducking"),
     ("Room", "24 early reflections of a box-shaped room into a 16-line feedback delay network; decay 0.1 to "
              "1.2 s; a new Size crossfaded in."),
     ("Grain", "replays the last 4 seconds as a cloud of up to 32 grains; freeze."),
