@@ -13423,3 +13423,12 @@ The owner, one pick list each, from the audit's findings (D663):
 - Unison: "Both, each with its knobs (Recommended)". The oscillators keep theirs; the layer's Unison mode gets Voices, Detune and Spread on the Layer card under a heading "Unison", shown while Mode is Unison. Not taken: the oscillator's alone, the layer's alone, postponing.
 - The envelopes' names: "Amp Env, Filter Env, Env 3 (Recommended)", with "Layer Env" and "Env Amount", the same on the cards, in the Matrix and in the host's list. Not taken: Mod Env for the second, plain numbers, EG throughout.
 - Taken by the lead from the same audit, small: the envelope's amount has one place, on the Filter Env card beside Target, and leaves the first filter's card; the arp's Offset moves into the Euclid group as "Rotate"; the layer's settings are named "Layer Volume, Pan, Transpose, Fine" in the host's list; the bar's "Detune" and "Spread" read "Layer Detune" and "Layer Spread"; the "FX send" fader reads "FX Mix"; one name per setting on every card that shows it.
+
+## D665: a Layer lane of its own at the top of the editor (2026-12-23)
+
+The owner on `docs/design/mockups/layer-card-2026-12-23/` (not committed): option C, a Layer lane of its own. He first answered the pick list with A (a Layer card first in the Sources row, the lead's recommendation) and corrected it at once: "No, I'm wrong. I meant option 3." Not taken: A; the layer's settings on the strip (B); postponing.
+
+- A fifth lane "Layer" at the top of the editor, in the lanes' own form, for the picked layer, with the cards Output (Volume, which is the fader's value per D664, Pan, Transpose, Fine), Range (the key and velocity ranges) and Voices (Mode, Voices, Glide, Bend and the rest of today's Voices card, with Unison's three knobs while Mode is Unison, D664), and a "Layers" card at the lane's end for what both layers share (Layer, Split or Velocity, the split note, the fade).
+- The Amp card is "Amp Env" with the envelope alone. Glide leaves the strip's bar.
+- Measured in the drawing: the cards 263, 317, 317 and 263 px wide; the panel grows from 1010 to 1139 px (+129), past a 1080 screen at full size. To look at when it is drawn in detail: a lower lane, to win height back.
+- Also the owner (2026-12-22): the fixed hint line stays; pop-up hints come in addition, switched by a small button in the hint line.
