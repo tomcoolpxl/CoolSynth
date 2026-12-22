@@ -13244,3 +13244,17 @@ The builder's report on D640, D641 and D642, app commits 35328315 and f7a1d7c4, 
 - Checks: engine tests green; the whole app run once, 414 groups, 24 tests in 16 groups failed, 23 of them old expectations of 0.30.0 and rewritten, one paint-timing check that passes alone; 76 groups run again green; the whole run was not repeated. Pictures `panel-0310-*` read in both looks.
 - Left to change by the owner's pick: Acid 2.2 dB quieter and 8 % brighter, Clav Keys 1.2 dB quieter and 20 % brighter, Tine Clav unchanged; levelling them is parked.
 - Not checked: Bitwig with an older project; the Mac and Linux builds and the sound runs, which run on GitHub before the tag.
+
+## D646: 0.32.0 is the new panel, everything in one release (2026-12-22)
+
+The owner looked at four passes of the drawing in `docs/design/mockups/direction-2026-12-21/` (not committed) and said "so far, it looks very good"; his pick for 0.32.0: "Everything in one (Recommended)" over two releases, the designer drawing first, and postponing. The rules are in `docs/design/panel-direction-2026-12-22.md`.
+
+- All navigation in one lit row under the top bar: Layer A, Layer B or "+ Layer B", Matrix, then Controls, Play, Editor, Keys, each a button with its own light; the sound's name, Save and Revert at the row's right. Arp stays in the top bar: the row is what you look at, Arp is what plays.
+- Layer B on demand. A right-click on a layer's button: Copy to the other layer, Delete layer; deleting A while B exists makes B the new A. A click on a strip row also picks the layer.
+- The strip's tiles: never narrower than 34 px (the fullest chain spread over the strip), growing with the room up to 140, full height with one layer, showing more as they grow (short name and bar; the light; the picture and one main value). The picked row has a plate behind it, lighter than the first try on the owner's word, and the other row at half strength; the same for A and B, no colour per layer.
+- A card's states: tiny (the FM block), folded, normal with four knobs, wide, full view. A row is laid out once when a sound loads, to fill it; after that only the player's clicks change a card, and in a full row the others step down, the one touched longest ago first.
+- A full view opens over the rows and nothing shifts. Its head line holds the card's name and all its switches and choices, on the owner's word; below it only knobs. The Arp's full view shows the pattern screen kept since 0.29.0 and the Chord's its keys; Latch's name and the older pattern choices do not return.
+- The Matrix's routes in two columns. Init at the top of the sound list under its own heading.
+- Taken by the lead as the recommended option: the window keeps its height with one layer (a lower strip needs a smaller scope and faders, the designer's to draw); the fullest Sources row shows one open source, 2 px short of two.
+- Parked for the release after: copy and paste of a card as Bitwig has it, in a right-click on the card's head, Paste only where it fits.
+- The designer corrects after the release by pull request.
