@@ -13402,3 +13402,14 @@ The owner, in messages and one pick list ("I like big releases"):
 - From the pick list, ticked: "Layer split and velocity (Recommended)": Layer Mode, the split note, key and velocity ranges and Velocity Split get controls on the panel. "Sample markers and MIDI list": a big screen for the Sample card with a wide waveform, a piece selected by dragging across it, markers for Start, End and the loop, zoom; a list of the learned MIDI controls with a remove per line. "The panel's loose ends": drag to reorder cards in a row, the envelope's rarely used knobs behind a "more" button, a Scaled by column in the two-column Matrix, every card able to open its big screen and group headings in full views, the window no longer moving when it grows.
 - Not ticked: "More for the arp" (a close-up for one bar, pitch per step, octave behaviours, Randomize, Euclid's steps on the grid).
 - The parts that change the panel are drawn and shown to the owner before they are built.
+
+## D663: one Layer card; the Amp EG card is only the envelope (2026-12-22)
+
+The owner, on Pan and Pitch standing on the Amp EG card: "just fix this for me", "it feels like a hack", "what is the ideal outcome?". He answered the pick list (rename and group; move to the strip; transpose to Voices; leave it for a correction) by message, without a pick. Taken by the lead, for 0.34.0, to be drawn and shown to him before it is built:
+
+- A layer's own settings are scattered today: Level on the strip's fader and again on the Amp EG card, Pan and Pitch (the layer's transpose, `mix.transpose`) on the Amp EG card, the play settings on the Voices card in the Play view only, the key and velocity ranges and the split on no card.
+- One Layer card for the picked layer, in the Editor and the Play view: Level, Pan, Transpose and Fine, the key and velocity ranges with the split, and the Voices card's play settings.
+- The Amp EG card keeps only the amp's envelope. "Pitch" becomes Transpose on the panel and in the host's list.
+- It takes the place of D662's "layer split and velocity" part.
+- Not taken: renaming the card's group only (the lead's first recommendation, a patch on the name); the two more controls per layer on the strip's bar.
+- An audit of every card for settings under a title they do not belong to is running; its list goes to the owner.
