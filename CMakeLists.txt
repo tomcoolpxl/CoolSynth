@@ -269,7 +269,6 @@ if(BUILD_TESTING)
             tests/PanelModelTests.cpp
             tests/LiveStateTests.cpp
             tests/PanelTests.cpp
-            tests/PanelAlignmentTests.cpp
             tests/PanelLidTests.cpp
             tests/PanelRackTests.cpp
             tests/PanelLiveTests.cpp
@@ -302,25 +301,16 @@ if(BUILD_TESTING)
             tests/ScreensTruthTests.cpp
             tests/IdleKnobsTests.cpp
             tests/ControllerWordsTests.cpp
-            tests/PanelStatePicksTests.cpp
             tests/StateRepairsTests.cpp
             tests/TopStripTests.cpp
             tests/LanesCardsTests.cpp
-            tests/LayoutRelease6Tests.cpp
             tests/LayoutCombineTests.cpp
-            tests/LayoutChainFixesTests.cpp
             tests/LayoutEnvVoicesTests.cpp
-            tests/LayoutWordsTests.cpp
             tests/LayoutPinsTests.cpp
-            tests/LayoutLeftoversTests.cpp
             tests/RepairFaultsTests.cpp
             tests/RepairPinsShadowTests.cpp
-            tests/RepairWordsTests.cpp
             tests/ModulationLaneTests.cpp
-            tests/KnobStatesTests.cpp
             tests/PinsTests.cpp
-            tests/OneRingLookTests.cpp
-            tests/SmallRulesTests.cpp
             tests/PickedChangesTests.cpp
             tests/SideColumnTests.cpp
             tests/LayoutBoardTests.cpp

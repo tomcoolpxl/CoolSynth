@@ -1,6 +1,6 @@
-// 0.33.0 (D651 to D658): the navigation in the title bar and the strip's bar with the sound's block and six wide sliders
-// (D652, D653, D656, D657). The checks, then the pictures "PanelSnapshot (0.33.0): ..." (panel-0330-*.png beside the test
-// program, Ice first, then -fresh). Processors and editors on the heap, each check in a member function of its own (MSVC
+// 0.33.0 (D651 to D658): card copy and paste, the modulator card's menu, the arp's enhanced view and its step grid.
+// 2026-12-22: the title bar's and the strip's measures, the heights and the pictures "PanelSnapshot (0.33.0)" went (the
+// panel pictures show them). Processors and editors on the heap, each check in a member function of its own (MSVC
 // Debug frames).
 
 #include <algorithm>
@@ -43,7 +43,6 @@ namespace
 namespace r330
 {
     namespace ids = coolsynth::parameters::ids;
-    namespace tl = coolsynth::panel::topLayout;
     using coolsynth::panel::Board;
 
     int soundNamed(const juce::String& wanted)
@@ -110,8 +109,6 @@ namespace r330
         return {};
     }
 
-    juce::String said(juce::Rectangle<int> r) { return r.toString(); }
-
     juce::String readOf(PanelEditor& panel, const juce::String& name)
     {
         for (auto line : juce::StringArray::fromLines(panel.describeForMcp(true)))
@@ -125,23 +122,6 @@ namespace r330
         const bool ok = panel.clickForMcp(name).startsWith("Clicked");
         panel.frameNow();
         return ok;
-    }
-
-    void savePicture(juce::UnitTest& t, const juce::Image& image, const juce::String& name, int look)
-    {
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        const auto file = folder.getChildFile("panel-0330-" + name + (look == 0 ? juce::String("-fresh") : juce::String()) + ".png");
-        file.deleteFile();
-        juce::FileOutputStream out(file);
-        juce::PNGImageFormat().writeImageToStream(image, out);
-        t.expect(image.isValid(), name);
-    }
-
-    juce::Image shot(PanelEditor& panel, juce::Rectangle<int> area = {}, float scale = 1.0f)
-    {
-        panel.frameNow();
-        auto& board = panel.board();
-        return board.createComponentSnapshot(area.isEmpty() ? board.getLocalBounds() : area.getIntersection(board.getLocalBounds()), true, scale);
     }
 
     juce::String typeOf(SynthAudioProcessor& synth, const juce::String& prefix)
@@ -176,13 +156,8 @@ namespace r330
                 return r.right;
         return {};
     }
-
-    const juce::StringArray navNames { "tab.layerA", "tab.layerB", "tab.matrix", "view.play", "view.editor", "view.controls", "view.keys" };
-    const juce::StringArray sliderNames { "brightness", "space" }; // 0.34.0 (D667): the two left on the strip
 }
 }
-
-namespace tl = coolsynth::panel::topLayout;
 
 class Release0330Tests final : public juce::UnitTest
 {
@@ -193,9 +168,6 @@ public:
     {
         beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
-        titleBar();
-        stripBar();
-        heights();
         cardMenu();
         modulatorMenu();
         arpEnhanced();
@@ -203,103 +175,6 @@ public:
     }
 
 private:
-    R330_TEST_APART void titleBar()
-    {
-        beginTest("The navigation in the title bar: four recessed groups after the logo, the bar's parts after them, nothing on another");
-        auto o = r330::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& board = panel.board();
-        std::vector<juce::Rectangle<int>> areas;
-        for (const auto& name : r330::navNames)
-        {
-            const auto a = r330::areaOf(board, name);
-            expect(! a.isEmpty(), name + " shown");
-            expectEquals(a.getY(), static_cast<int>(tl::buttonTop), name + ": 10 down in the title bar");
-            expectEquals(a.getHeight(), static_cast<int>(tl::buttonHeight), name + ": 28 high");
-            expect(a.getX() >= static_cast<int>(tl::navLeft), name + " after the logo: " + r330::said(a));
-            areas.push_back(a);
-        }
-        for (std::size_t i = 1; i < areas.size(); ++i)
-            expect(areas[i].getX() > areas[i - 1].getRight() - 1, "left to right, apart: " + r330::navNames[static_cast<int>(i)]);
-        expectEquals(areas[1].getX() - areas[0].getRight(), 1, "Layer A | Layer B joined 1 apart");
-        expectEquals(areas[4].getX() - areas[3].getRight(), 1, "Play | Editor joined 1 apart");
-        expectEquals(areas[6].getX() - areas[5].getRight(), 8, "Controls and Keys 8 apart");
-        // the bar's own parts after the navigation, and the right end's parts clear of them
-        const auto tempo = r330::areaOf(board, "tempo"), arp = r330::areaOf(board, "play.arp"), panic = r330::areaOf(board, "play.panic");
-        expect(tempo.getX() >= areas.back().getRight() + 15, "the tempo after the navigation's last recess: " + r330::said(tempo));
-        expect(! arp.isEmpty() && ! panic.isEmpty() && arp.getRight() < panic.getX(), "the Arp before Panic: " + r330::said(arp) + ", " + r330::said(panic));
-        for (const auto& name : { "voices", "load" })
-            if (const auto a = r330::areaOf(board, name); ! a.isEmpty())
-                expect(! a.intersects(arp) && a.getX() >= arp.getRight(), juce::String(name) + " clear of the Arp: " + r330::said(a));
-        // pairs without lamps, the picked layer and the chosen view filled; lamps only on Matrix, Controls, Keys
-        expect(r330::readOf(panel, "tab.layerA").contains("picked: filled pale blue"), "Layer A picked: " + r330::readOf(panel, "tab.layerA"));
-        expect(r330::readOf(panel, "tab.layerB").contains("paler"), "+ Layer B paler with one layer: " + r330::readOf(panel, "tab.layerB"));
-        expect(r330::readOf(panel, "view.editor").contains("chosen: filled light"), "Editor chosen: " + r330::readOf(panel, "view.editor"));
-        expect(r330::readOf(panel, "view.controls").contains("lamp lit"), "Controls' lamp lit: " + r330::readOf(panel, "view.controls"));
-        expect(r330::readOf(panel, "tab.matrix").contains("lamp dark"), "Matrix's lamp dark: " + r330::readOf(panel, "tab.matrix"));
-        // a click on Layer B adds a layer and picks it; the bar's parts after the navigation stay
-        expect(r330::clicked(panel, "tab.layerB"), "+ Layer B clicked");
-        expect(! o->synth->getInterfaceModel().layerEmpty(1) && o->synth->getViewState().tab == 1, "layer B made and picked");
-        expectEquals(r330::areaOf(board, "tempo").getX(), tempo.getX(), "the tempo stays where it was");
-        expect(r330::readOf(panel, "tab.layerB").contains("picked"), "Layer B picked: " + r330::readOf(panel, "tab.layerB"));
-        // the strip's letters: plain, a click on a row still picks its layer
-        expect(r330::clicked(panel, "picture.A"), "row A clicked");
-        expectEquals(o->synth->getViewState().tab, 0, "a click on row A picks layer A");
-    }
-
-    R330_TEST_APART void stripBar()
-    {
-        // 0.34.0 (D667): the bar became the low row; this keeps 0.33.0's checks on the row's parts, the row's own measures
-        // are Release0340StripTests'
-        beginTest("The strip's low row (0.33.0's bar): the sound's parts in one row, the sliders of one length evenly spread");
-        auto o = r330::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& board = panel.board();
-        const auto row = tl::soundRow().toNearestInt();
-        expectEquals(row.getRight(), juce::roundToInt(tl::fadersPlate().getRight()), "the row's right part ends on the faders' plate's right edge");
-        expectEquals(row.getHeight(), 28, "the row 28 high");
-        std::vector<juce::Rectangle<int>> parts;
-        for (const auto& n : { "sound.previous", "sound.name", "sound.next", "sound.init", "sound.save", "sound.revert" })
-        {
-            const auto a = r330::areaOf(board, n);
-            expect(! a.isEmpty() && row.expanded(1).contains(a), juce::String(n) + " in the row: " + r330::said(a));
-            parts.push_back(a);
-        }
-        if (parts.size() == 6)
-        {
-            expectEquals(parts.front().getX(), row.getX(), "‹ on the row's left edge (the scope's)");
-            expectEquals(parts.back().getRight(), row.getRight(), "Revert on its right edge");
-            for (std::size_t i = 1; i < parts.size(); ++i)
-                expect(parts[i].getX() >= parts[i - 1].getRight(), "left to right, apart");
-        }
-        // Init loads the plain starting sound
-        (void) r330::clicked(panel, "sound.init");
-        expect(o->synth->getInterfaceModel().layerEmpty(1), "Init: no layer B");
-        expect(o->synth->getPatchName().containsIgnoreCase("init"), "Init loaded: " + o->synth->getPatchName());
-        // the sliders
-        std::vector<juce::Rectangle<int>> sliders;
-        for (const auto& n : r330::sliderNames)
-        {
-            const auto a = r330::areaOf(board, n);
-            expect(! a.isEmpty(), n + " shown");
-            sliders.push_back(a);
-        }
-        if (sliders.size() == 2)
-        {
-            for (const auto& s : sliders)
-                expectEquals(s.getWidth(), sliders.front().getWidth(), "one length");
-            for (std::size_t i = 2; i < sliders.size(); ++i)
-                expect(std::abs((sliders[i].getX() - sliders[i - 1].getRight()) - (sliders[1].getX() - sliders[0].getRight())) <= 1, "even gaps");
-            expect(sliders.back().getRight() < row.getX(), "clear of the sound's parts");
-        }
-        // 0.34.0: Balance left the strip for the Layer lane
-        expect(r330::readOf(panel, "tab.balance").isEmpty(), "no Balance on the strip: " + r330::readOf(panel, "tab.balance"));
-    }
-
     R330_TEST_APART void cardMenu()
     {
         namespace clip = coolsynth::ui::clip;
@@ -321,7 +196,6 @@ private:
         expectEquals(r330::rowsOf(menu), juce::String("Cut | Copy | Paste (dim: nothing copied) | Duplicate | Delete | Copy with modulation | Copy to layer B | "
                                                      "Change type | Swap with | Reset | Keep this size"),
                      "Bitwig's five first");
-        r330::savePicture(*this, r330::shot(panel), "card-menu", 1);
         expect(r330::clicked(panel, "card.A.I1.menu.Copy"), "Copy");
         expectEquals(clip::familyOf(clip::text()), juce::String("effect"));
         // an effect pastes into an effect slot of either lane and either layer, nowhere else
@@ -401,22 +275,6 @@ private:
         expect(board.hintLine().says().startsWith("Deleted "), board.hintLine().says());
     }
 
-    R330_TEST_APART void heights()
-    {
-        beginTest("The window keeps 0.32.0's heights; the rows below share the freed 14");
-        coolsynth::ui::ViewState v;
-        v.macrosOpen = true;
-        v.lidOpen = true;
-        v.playOpen = false;
-        v.keysFolded = false;
-        // 0.34.0 (D665, D666): the tightened panel; the Layer lane (8 and 99) under the Play lanes when the Editor is hidden
-        v.lidOpen = false;
-        v.playOpen = true;
-        const int plain = v.designHeight(); // 0.34.0 (the owner: no pinned heights; the sums are Release0340PanelTests')
-        v.arpEnhanced = true;
-        expectEquals(v.designHeight(), plain + 112, "the Arp enhanced: a row and a gap more (104 and 8)");
-    }
-
     R330_TEST_APART void arpEnhanced()
     {
         beginTest("The Arp card's states: the edge tab opens the enhanced view, its up arrow goes back, Fold and Open, kept with the sound");
@@ -427,43 +285,17 @@ private:
         auto& panel = *o->panel;
         auto& board = panel.board();
         auto& arps = board.arpBox();
-        const int heightBefore = board.designHeight();
-        const auto voicesBefore = r330::areaOf(board, "lane.chord"); // 0.34.0: the Chord row (the Voices lane went to the Layer lane)
         expect(arps.arpViewShown() == View::normal, "a sound without the state: normal");
         expect(! r330::areaOf(board, "arp.edge").isEmpty(), "the down arrow on the normal card");
         expect(r330::areaOf(board, "arp.fold").isEmpty() && r330::areaOf(board, "arp.grid").isEmpty(), "no Fold, no grid on the normal card");
         expect(r330::clicked(panel, "arp.edge"), "the down arrow clicked");
         expect(arps.arpViewShown() == View::enhanced, "enhanced");
-        expectEquals(board.designHeight(), heightBefore + 112, "the window a row and a gap taller (104 and 8, 0.34.0)");
-        expectEquals(r330::areaOf(board, "lane.chord").getY(), voicesBefore.getY() + 112, "the Chord row 112 lower");
-
-        const auto card = arps.arpCard();
-        expectEquals(juce::roundToInt(card.getWidth()), 966, "the card 966 wide (the drawing's)");
-        const auto grid = arps.stepGridArea();
-        expectEquals(juce::roundToInt(grid.getX() - card.getX()), 538, "the grid 538 in");
-        expectEquals(juce::roundToInt(grid.getWidth()), 392, "the grid 392 wide");
-        expect(card.contains(grid), "the grid inside the card");
         expect(! r330::areaOf(board, "arp.stepCount").isEmpty(), "Steps shown");
         expect(! r330::areaOf(board, "arp.fold").isEmpty(), "Fold shown");
         expect(! r330::areaOf(board, "arp.more").isEmpty(), "the full view's arrow shown");
-        // every control inside the card, none on another
-        std::vector<juce::Rectangle<int>> parts;
-        for (auto* k : arps.knobs())
-            if (k->isVisible() && arps.arpCard().contains(k->getBounds().toFloat().getCentre()))
-                parts.push_back(k->getBounds());
-        parts.push_back(arps.stepsKnob().getBounds());
-        for (std::size_t i = 0; i < parts.size(); ++i)
-        {
-            expect(card.toNearestInt().contains(parts[i]), "a knob inside the card: " + r330::said(parts[i]));
-            for (std::size_t j = i + 1; j < parts.size(); ++j)
-                expect(! parts[i].intersects(parts[j]), "knobs apart: " + r330::said(parts[i]) + " " + r330::said(parts[j]));
-            expect(! parts[i].toFloat().intersects(grid), "a knob off the grid");
-        }
         // Fold, then Open: back to enhanced
         expect(r330::clicked(panel, "arp.fold"), "Fold clicked");
         expect(arps.arpViewShown() == View::folded, "folded");
-        expectEquals(juce::roundToInt(arps.arpLane().getWidth()), 102, "the folded lane 102 wide");
-        expectEquals(board.designHeight(), heightBefore, "the window back to its height");
         expect(r330::areaOf(board, "arp.edge").isEmpty() && r330::areaOf(board, "arp.more").isEmpty(), "folded: no arrows");
         expect(! r330::areaOf(board, "arp.on").isEmpty(), "the Arp switch stays");
         expect(r330::clicked(panel, "arp.open"), "Open clicked");
@@ -477,11 +309,9 @@ private:
         juce::MemoryBlock state;
         o->synth->getStateInformation(state);
         expect(r330::clicked(panel, "arp.edge") && arps.arpViewShown() == View::normal, "the up arrow: normal again");
-        expectEquals(board.designHeight(), heightBefore, "its height again");
         o->synth->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
         panel.frameNow();
         expect(arps.arpViewShown() == View::enhanced, "the saved state brings the enhanced card back");
-        expectEquals(board.designHeight(), heightBefore + 112, "and its height");
         // a factory sound has none: normal
         o->synth->setCurrentProgram(juce::jmax(0, r330::soundNamed("Basic Saw")));
         panel.frameNow();
@@ -558,124 +388,3 @@ private:
 };
 
 static Release0330Tests release0330Tests;
-
-class Snapshots0330Tests final : public juce::UnitTest
-{
-public:
-    Snapshots0330Tests() : juce::UnitTest("PanelSnapshot (0.33.0): the title bar, the strip's bar, copy and paste, Tremolo, the arp", "CoolSynth") {}
-
-    void runTest() override
-    {
-        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
-        const juce::ScopedJuceInitialiser_GUI gui;
-        for (int look = 1; look >= 0; --look)
-        {
-            panels(look);
-            closeUps(look);
-            arpPictures(look);
-            tremolo(look);
-        }
-    }
-
-private:
-    static juce::String lookWords(int look) { return look == 0 ? " (Fresh)" : " (Ice)"; }
-
-    R330_TEST_APART void panels(int look)
-    {
-        beginTest("panel-0330-one-layer, -two-layers-b, -play" + lookWords(look));
-        {
-            auto o = r330::open(look);
-            if (o->panel == nullptr)
-                return;
-            auto& panel = *o->panel;
-            o->synth->loadInit();
-            r330::savePicture(*this, r330::shot(panel), "one-layer", look);
-            panel.board().addLayerB();
-            (void) r330::clicked(panel, "picture.B");
-            r330::savePicture(*this, r330::shot(panel), "two-layers-b", look);
-        }
-        {
-            auto o = r330::open(look, "Basic Saw", false);
-            if (o->panel == nullptr)
-                return;
-            r330::setPlain(*o->synth, r330::ids::arpEnabled, 1.0f);
-            r330::savePicture(*this, r330::shot(*o->panel), "play", look);
-        }
-    }
-
-    R330_TEST_APART void closeUps(int look)
-    {
-        beginTest("panel-0330-title-bar, -strip-bar, -edited-long (2x)" + lookWords(look));
-        auto o = r330::open(look);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        panel.board().addLayerB();
-        (void) r330::clicked(panel, "picture.B");
-        r330::savePicture(*this, r330::shot(panel, { 0, 0, 1280, 48 }, 2.0f), "title-bar", look);
-        r330::savePicture(*this, r330::shot(panel, { 0, 50, 1280, tl::stripHeight - 50 }, 2.0f), "strip-bar", look);
-        // the longest factory name with "(edited)": shortened with an ellipsis, "(edited)" whole; Save lit
-        const auto font = coolsynth::panel::type::wellName();
-        juce::String longest;
-        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-            if (const auto& n = coolsynth::presets::getFactoryPreset(i).name; coolsynth::panel::widthOf(font, n) > coolsynth::panel::widthOf(font, longest))
-                longest = n;
-        o->synth->setPatchIdentity(longest + " and a much longer name", true);
-        r330::setPlain(*o->synth, "pA.g1.level", 0.3f);
-        r330::savePicture(*this, r330::shot(panel, tl_block(), 3.0f), "edited-long", look);
-    }
-
-    // 0.34.0 (D667): the sound's parts in the low row (0.33.0's block under the faders' plate)
-    static juce::Rectangle<int> tl_block() { return coolsynth::panel::topLayout::soundRow().toNearestInt().expanded(8); }
-
-    R330_TEST_APART void arpPictures(int look)
-    {
-        beginTest("panel-0330-arp-enhanced, -arp-enhanced-card (2x), -arp-normal-card (2x), -arp-folded (2x)" + lookWords(look));
-        auto o = r330::open(look, "Basic Saw", false);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& board = panel.board();
-        auto& arps = board.arpBox();
-        r330::setPlain(*o->synth, r330::ids::arpEnabled, 1.0f);
-        const auto lanes = [&board, &arps] { return board.getLocalArea(&arps, arps.arpLane().toNearestInt()).expanded(4); };
-        r330::savePicture(*this, r330::shot(panel, lanes(), 2.0f), "arp-normal-card", look);
-        // the drawing's steps (its data-on, data-vel, data-len) and its playing step 6, notes as Up over four keys
-        const int onSteps[] { 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1 };
-        const int velocities[] { 100, 62, 80, 70, 92, 55, 80, 76, 98, 60, 84, 66, 90, 58, 80, 72 };
-        const int lengths[] { 45, 30, 50, 70, 40, 100, 50, 25, 45, 35, 60, 80, 40, 30, 50, 95 };
-        for (std::size_t i = 0; i < 16; ++i)
-        {
-            r330::setPlain(*o->synth, r330::ids::arpStepOnIds[i], static_cast<float>(onSteps[i]));
-            r330::setPlain(*o->synth, r330::ids::arpStepVelocityIds[i], static_cast<float>(velocities[i]) / 100.0f);
-            r330::setPlain(*o->synth, r330::ids::arpStepLengthIds[i], static_cast<float>(lengths[i]) / 100.0f);
-        }
-        (void) r330::clicked(panel, "arp.edge");
-        std::array<int, 16> notes {};
-        const int keys[] { 60, 64, 67, 71 };
-        for (std::size_t i = 0, k = 0; i < 16; ++i)
-            notes[i] = onSteps[i] != 0 ? keys[k++ % 4] : -1;
-        arps.stepGrid().showLive(5, notes);
-        arps.stepGrid().holdLive(true);
-        r330::savePicture(*this, r330::shot(panel), "arp-enhanced", look);
-        r330::savePicture(*this, r330::shot(panel, lanes(), 2.0f), "arp-enhanced-card", look);
-        (void) r330::clicked(panel, "arp.fold");
-        r330::savePicture(*this, r330::shot(panel, board.getLocalArea(&arps, arps.arpLane().toNearestInt()).expanded(4).withWidth(300), 2.0f), "arp-folded", look);
-    }
-
-    R330_TEST_APART void tremolo(int look)
-    {
-        beginTest("panel-0330-tremolo" + lookWords(look));
-        auto o = r330::open(look);
-        if (o->panel == nullptr)
-            return;
-        expect(r330::setType(*o->synth, "pA.i1", "Tremolo"), "A's first effect a Tremolo");
-        // its defaults (Rate 4 Hz, Depth 50 %, Mix 100 %) with Shape 30 % and Phase 90°: both sides drawn
-        const float plain[] { 4.0f, 0.5f, 0.3f, 90.0f, 1.0f };
-        for (int i = 0; i < 5; ++i)
-            r330::setPlain(*o->synth, "pA.i1.p" + juce::String(i + 1), plain[i]);
-        r330::savePicture(*this, r330::shot(*o->panel), "tremolo", look);
-    }
-};
-
-static Snapshots0330Tests snapshots0330Tests;

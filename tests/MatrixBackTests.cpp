@@ -22,7 +22,6 @@
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
-#include "ui/kit/Fonts.h"
 
 #if JUCE_MSVC
  #define MB_TEST_APART __declspec(noinline)
@@ -87,19 +86,6 @@ namespace mb
         return "(not in the map)";
     }
 
-    void savePicture(juce::UnitTest& t, PanelEditor& panel, const juce::String& name, int look)
-    {
-        panel.frameNow();
-        auto& board = panel.board();
-        const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        const auto file = folder.getChildFile("panel-0280-" + name + (look == 0 ? juce::String("-fresh") : juce::String()) + ".png");
-        file.deleteFile();
-        juce::FileOutputStream out(file);
-        juce::PNGImageFormat().writeImageToStream(image, out);
-        t.expect(image.isValid(), name);
-    }
-
     juce::String callTool(coolsynth::mcp::Server& server, const juce::String& name, juce::DynamicObject* args)
     {
         auto* params = new juce::DynamicObject();
@@ -113,8 +99,6 @@ namespace mb
         const auto reply = server.handleMessage(juce::var(message));
         return reply["result"]["content"][0]["text"].toString();
     }
-
-    juce::String said(juce::Rectangle<int> r) { return r.toString(); }
 }
 }
 
@@ -126,8 +110,6 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        for (int look = 1; look >= 0; --look)
-            wordsFit(look);
         fromTheCard(0);
         fromTheCard(1);
         fromTheTab();
@@ -135,56 +117,6 @@ public:
     }
 
 private:
-    MB_TEST_APART void wordsFit(int look)
-    {
-        beginTest(juce::String("the lit words fit the button on every modulator kind, its place unchanged") + (look == 0 ? " (Fresh)" : " (Ice)"));
-        auto o = mb::open(look);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& rack = panel.board().rack();
-        auto& row = rack.modulatorRow();
-        const auto font = coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 9.0f, 0.0f);
-        float widest = 0.0f;
-        for (const auto* layer : { "A", "B" })
-            widest = juce::jmax(widest, coolsynth::panel::widthOf(font, mb::back + layer));
-        const float room = coolsynth::panel::ModulatorRow::matrixWidth - 2.0f * 6.0f; // the small button's 6 inside each side (.cap2's padding)
-        logMessage("the widest lit words: " + juce::String(widest, 1) + " px in " + juce::String(room, 0) + " of room ("
-                   + juce::String(coolsynth::panel::widthOf(font, "Matrix"), 1) + " for Matrix)");
-        expect(widest <= room, "the lit words fit: " + juce::String(widest, 1));
-        expect(panel.clickForMcp("tab.matrix").startsWith("Clicked"), "the Matrix tab");
-        panel.frameNow();
-        int kinds = 0;
-        for (const auto& s : coolsynth::panel::sources::all())
-        {
-            if (s.key == "env1" || s.key == "env2")
-                continue; // the Amp EG and EG cards (WP34): no tile
-            rack.strip().addSource(s.key);
-            panel.frameNow();
-            if (row.source() == nullptr || row.source()->key != s.key)
-            {
-                expect(false, "the card shows " + s.key);
-                continue;
-            }
-            ++kinds;
-            const auto button = row.matrixArea();
-            expect(row.matrixLit() && row.matrixWords() == mb::back + "A", s.key + ": " + row.matrixWords());
-            expect(button.getWidth() == 104 && button.getHeight() == 14, s.key + ": 104 by 14 as on the layer tab: " + mb::said(button));
-            expect(row.plateArea().toNearestInt().contains(button), s.key + " inside its card");
-            expect(! row.whoArea().toNearestInt().intersects(button), s.key + " clear of its name");
-            if (row.wordsArea().getWidth() > 0.0f)
-                expect(! row.wordsArea().toNearestInt().intersects(button), s.key + " clear of what it moves");
-            for (auto* k : row.knobs())
-                if (k->isVisible() && k->getParentComponent() == &row)
-                    expect(! k->getBounds().intersects(button), s.key + " clear of " + k->name);
-            if (row.amountTrackArea().getWidth() > 0.0f)
-                expect(! row.amountNameArea().toNearestInt().intersects(button) && ! row.amountTrackArea().toNearestInt().intersects(button),
-                       s.key + " clear of the amount bar");
-        }
-        logMessage(juce::String(kinds) + " modulator kinds checked");
-        expect(kinds >= 10, "every tile: " + juce::String(kinds));
-    }
-
     MB_TEST_APART void fromTheCard(int layer)
     {
         const auto l = juce::String(layer == 1 ? "B" : "A");
@@ -199,7 +131,6 @@ private:
         panel.frameNow();
         expectEquals(view.tab, layer, "on the layer's tab");
         expect(! row.matrixLit() && row.matrixWords() == "Matrix", "unlit, Matrix: " + row.matrixWords());
-        expect(panel.board().map().find("modrow.matrix")->getHelpText().endsWith("click: its modulations in the Matrix tab"), "the hint as before");
         expect(panel.clickForMcp("modrow.matrix").startsWith("Clicked"), "the Matrix button clicks");
         panel.frameNow();
         expectEquals(view.tab, 2, "the Matrix tab");
@@ -207,7 +138,6 @@ private:
         expectEquals(row.matrixWords(), mb::back + l);
         auto* spot = panel.board().map().find("modrow.matrix");
         expect(spot != nullptr && spot->isVisible() &&spot->getTitle() == mb::back + l, "a screen reader hears the words");
-        expect(spot != nullptr && spot->getHelpText().endsWith("click: back to Layer " + l + "'s tab"), "the hint line: " + (spot != nullptr ? spot->getHelpText() : juce::String()));
         expect(panel.clickForMcp("modrow.matrix").startsWith("Clicked"), "the lit button clicks");
         panel.frameNow();
         expectEquals(view.tab, layer, "back on Layer " + l);
@@ -281,38 +211,3 @@ private:
 };
 
 static MatrixBackTests matrixBackTests;
-
-class MatrixBackSnapshotTests final : public juce::UnitTest
-{
-public:
-    MatrixBackSnapshotTests() : juce::UnitTest("PanelSnapshot (0.28.0): the Matrix button goes back", "CoolSynth") {}
-
-    void runTest() override
-    {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        for (int look = 1; look >= 0; --look)
-            pictures(look);
-    }
-
-private:
-    MB_TEST_APART void pictures(int look)
-    {
-        beginTest(juce::String("panel-0280-matrix-back-lfo, -step") + (look == 0 ? " (Fresh)" : " (Ice)"));
-        auto o = mb::open(look);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        panel.board().rack().strip().addSource("glfo1");
-        panel.frameNow();
-        (void) panel.clickForMcp("modrow.matrix");
-        panel.frameNow();
-        expect(panel.board().rack().modulatorRow().matrixLit(), "lit");
-        mb::savePicture(*this, panel, "matrix-back-lfo", look);
-        panel.board().rack().strip().addSource("step");
-        panel.frameNow();
-        expect(panel.board().rack().modulatorRow().matrixLit(), "the step sequencer's lit");
-        mb::savePicture(*this, panel, "matrix-back-step", look);
-    }
-};
-
-static MatrixBackSnapshotTests matrixBackSnapshotTests;

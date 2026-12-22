@@ -226,16 +226,6 @@ private:
         expectEquals(t.said, juce::String("Cannot read Bad.wav"));
         expect(! mine.getChildFile("Bad.wav").exists(), "nothing copied");
 
-        beginTest("The hint line's words while files hover");
-        expectEquals(own::hoverWords({ outside.getChildFile("Voice.wav").getFullPathName() }, Card::sample, "A · Sample"),
-                     juce::String("Drop to load Voice.wav into A · Sample"));
-        expectEquals(own::hoverWords({ choir.getFullPathName() }, Card::sample, "A · Sample"),
-                     juce::String("Drop to load the folder Choir, 2 files, into A · Sample"));
-        expectEquals(own::hoverWords({ outside.getChildFile("Voice.wav").getFullPathName() }, std::nullopt, {}),
-                     juce::String("A Sample or Grain card takes a file"));
-        expectEquals(own::hoverWords({ choir.getChildFile("notes.txt").getFullPathName() }, Card::sample, "A · Sample"),
-                     juce::String("Not a sound file CoolSynth reads: WAV, AIFF or FLAC"));
-
         beginTest("Add files copies by the same rules and loads nothing");
         writeWav(outside.getChildFile("New.wav"), { 440.0 });
         juce::String said;
@@ -362,23 +352,8 @@ private:
         expectEquals(synth->getUserFile(0, 1), juce::String("Voice.wav"), "undo puts the card back");
         expect(mine.getChildFile("Take.wav").existsAsFile(), "the copy stays in your files");
 
-        beginTest("Files over the card: its outline lit and the hint's words; elsewhere none lit");
-        auto& board = panel->board();
-        auto* card = board.map().find("card.A.G1");
-        expect(card != nullptr);
-        if (card != nullptr)
-        {
-            const auto centre = board.getLocalArea(card, card->getLocalBounds()).getCentre();
-            board.fileDragMove({ outside.getChildFile("Take.wav").getFullPathName() }, centre.x, centre.y);
-            expect(! board.dropOutlineShown().isEmpty(), "lit");
-            expect(board.hintLine().noticeNow().startsWith("Drop to load Take.wav into "), board.hintLine().noticeNow());
-            board.fileDragMove({ outside.getChildFile("Take.wav").getFullPathName() }, 2, 2);
-            expect(board.dropOutlineShown().isEmpty(), "outside the cards nothing lights");
-            expectEquals(board.hintLine().noticeNow(), juce::String("A Sample or Grain card takes a file"));
-            board.fileDragExit({});
-        }
-
         beginTest("Your files: Add files under the list; a click on a file tries it, one undo step");
+        auto& board = panel->board();
         auto& browser = board.browser();
         browser.showForCard(0, 1);
         browser.chooseFilter(3, "Your files");

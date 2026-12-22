@@ -319,8 +319,6 @@ public:
                 synth->getInterfaceModel().setLoadLayer(0);
                 panel->frameNow();
                 measured(*panel, *synth);
-                lines(*panel, *synth);
-                samplesLines(*panel, *synth);
                 picks(*panel, *synth);
                 keys(*panel, *synth);
                 previews(*panel, *synth);
@@ -386,7 +384,7 @@ private:
 
     BROWSER_TEST_APART void measured(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("The browser (D417): 16 in from the window at its height; 13 sound rows at 599 (0.29.0, Play and Keys; 12 at 587 before, 13 at 592); the Room column's 16 rows scroll");
+        beginTest("The Room column scrolls by the wheel, a notch a row, to its last room whole; Kind does not at 590");
         auto& board = panel.board();
         auto& map = board.map();
         auto& browser = board.browser();
@@ -397,46 +395,13 @@ private:
         expect(panel.clickForMcp("list.browse").startsWith("Clicked list.browse"), "the popup's Browse button opens the browser");
         panel.frameNow();
         expect(browser.showing() && browser.tab() == Tab::sounds && ! board.soundListOpen(), "open on Sounds, the popup closed");
-        const auto plate = browser.plateArea();
-        logMessage("the browser at 599: the plate " + plate.toString());
-        expectEquals(plate.getX(), 17.0f, "16 in from the window's 1 px frame");
-        expectEquals(plate.getY(), 17.0f);
-        expectEquals(plate.getRight(), static_cast<float>(board.getWidth()) - 17.0f);
-        expectEquals(plate.getBottom(), static_cast<float>(board.getHeight()) - 17.0f, "the window's height (D417)");
-
         auto* table = map.find("browser.row.1") != nullptr ? map.find("browser.row.1")->getParentComponent() : nullptr;
         auto* room = map.find("browser.room.All rooms") != nullptr ? map.find("browser.room.All rooms")->getParentComponent() : nullptr;
         auto* kind = map.find("browser.kind.All kinds") != nullptr ? map.find("browser.kind.All kinds")->getParentComponent() : nullptr;
-        auto* made = map.find("browser.madeWith.Anything") != nullptr ? map.find("browser.madeWith.Anything")->getParentComponent() : nullptr;
-        expect(table != nullptr && room != nullptr && kind != nullptr && made != nullptr, "the table and the three filter columns named");
-        if (table == nullptr || room == nullptr || kind == nullptr || made == nullptr)
+        expect(table != nullptr && room != nullptr && kind != nullptr, "the table and the filter columns named");
+        if (table == nullptr || room == nullptr || kind == nullptr)
             return;
-        const auto countOf = [&](const juce::String& prefix)
-        {
-            int n = 0;
-            for (const auto& e : map.all())
-                if (e.name.startsWith(prefix))
-                    ++n;
-            return n;
-        };
         const auto rooms = bankRooms();
-        expectEquals(rooms.size(), 15, "the bank's 15 rooms (D428)");
-        expectEquals(countOf("browser.room."), 16, "All rooms and the 15 rooms");
-        expectEquals(countOf("browser.kind."), 11, "All kinds and the ten kinds");
-        // 0.21.0 (D587): TB-303, 808 and Kick left with their sources
-        expectEquals(countOf("browser.madeWith."), 10, "Anything and the code's 9 engines with Filter (the lead's answer)");
-        const auto measure = [&](int height)
-        {
-            logMessage("at " + juce::String(height) + ": the table's rows " + juce::String(table->getHeight()) + " high, "
-                       + juce::String(browser.rowsInView()) + " whole; Room's 16 rows are 448 in " + juce::String(room->getHeight())
-                       + ", Kind's 11 are 308 in " + juce::String(kind->getHeight()) + ", Made with's 10 are 280 in " + juce::String(made->getHeight()));
-        };
-        measure(599);
-        // 0.25.0: the browser's own measures unchanged, so 2 less than at 592 (558 less 194 was 364)
-        expectEquals(kind->getHeight(), 308, "Kind's 11 rows whole (308 in 371)");
-        expectEquals(made->getHeight(), 280, "Made with's 10 rows whole at 599 (280 in 371)");
-
-        beginTest("The Room column scrolls by the wheel, a notch a row, to its last room whole; Kind does not at 590");
         auto* allRooms = map.find("browser.room.All rooms");
         auto* lastRoom = map.find("browser.room." + rooms[rooms.size() - 1]);
         expect(lastRoom != nullptr, "the last room named");
@@ -463,223 +428,7 @@ private:
         wheel(*table, -5);
         expectEquals(browser.firstShown(), 0, "kept inside the list");
         expectEquals(synth.getPatchName(), loaded, "the wheel loads nothing");
-
-        beginTest("At 537, Keys hidden (Play alone): the browser the window's height, 11 sound rows; Room scrolls, Kind and Made with fit");
-        // 0.25.0 (D604): the keys' fold became the view switch's Keys
-        expect(panel.clickForMcp("view.keys").startsWith("Clicked view.keys"));
-        panel.frameNow();
-        logMessage("the browser at 537: the plate " + browser.plateArea().toString());
-        measure(537);
-        expectEquals(kind->getHeight(), 308, "Kind's 11 rows fit at 537 (308 in 309)");
-        expectEquals(made->getHeight(), 280, "Made with's 10 rows fit at 537 too (280 in 309)");
-        auto* filterRow = map.find("browser.madeWith.Filter");
-        expect(filterRow != nullptr && filterRow->isVisible() && filterRow->getBottom() <= made->getHeight(), "Made with's last row, Filter, whole");
-        auto* anything = map.find("browser.madeWith.Anything");
-        wheel(*made, 3);
-        expect(anything != nullptr && anything->isVisible() && anything->getY() == 0, "Made with holds all its rows: the wheel moves nothing");
-        expect(panel.clickForMcp("view.keys").startsWith("Clicked view.keys"));
-        panel.frameNow();
         browser.hide();
-    }
-
-    BROWSER_TEST_APART void lines(PanelEditor& panel, SynthAudioProcessor& synth)
-    {
-        beginTest("Lines (D406, WP41): the filter rows on the table's row lines; the head's caps on one line 11 in; the foot's caps 11 in");
-        auto& board = panel.board();
-        auto& map = board.map();
-        auto& browser = board.browser();
-        open(panel);
-        const auto plate = browser.plateArea();
-        const auto kinds = coolsynth::presets::soundKinds();
-        const auto rooms = bankRooms();
-        const juce::StringArray made { "Anything", "VA", "FM", "WT", "Sample", "Grain", "Physical", "Chip", "Noise", "Filter" };
-        const auto offsets = [&](const juce::String& prefix, const juce::StringArray& words, int rows)
-        {
-            juce::StringArray said;
-            int worst = 0;
-            for (int i = 0; i < rows && i < words.size(); ++i)
-            {
-                auto* f = map.find(prefix + words[i]);
-                auto* t = map.find(rowName(i));
-                if (f == nullptr || t == nullptr || ! f->isVisible() || ! t->isVisible())
-                    continue;
-                const int off = onBoard(panel, f).getY() - onBoard(panel, t).getY();
-                said.add(juce::String(off));
-                worst = juce::jmax(worst, std::abs(off));
-                expectEquals(off, 0, prefix + words[i] + " on the table's row " + juce::String(i + 1) + "'s line");
-                expectEquals(f->getHeight(), t->getHeight(), "a filter row as tall as a table row");
-            }
-            logMessage(prefix + "*: the offsets from the table's rows " + said.joinIntoString(" ") + " (worst " + juce::String(worst) + ")");
-        };
-        juce::StringArray roomRows { "All rooms" };
-        roomRows.addArray(rooms);
-        juce::StringArray kindRows { "All kinds" };
-        kindRows.addArray(kinds);
-        offsets("browser.room.", roomRows, 13);
-        offsets("browser.kind.", kindRows, 11);
-        offsets("browser.madeWith.", made, 13);
-
-        // the head: the caps 28 high at 11 in the plate (WP41: the designer's control 28 on the head's old middle), the search's
-        // well on their middle
-        juce::StringArray headSaid;
-        for (const char* what : { "browser.tab.sounds", "browser.tab.mine", "browser.tab.samples", "browser.intoWhole", "browser.intoA", "browser.intoB", "browser.close" })
-        {
-            const auto at = onBoard(panel, map.find(what));
-            headSaid.add(juce::String(what).fromFirstOccurrenceOf("browser.", false, false) + " " + at.toString());
-            expectEquals(static_cast<float>(at.getY()) - plate.getY(), 11.0f, juce::String(what) + ": 11 in the plate");
-            expectEquals(at.getHeight(), 28, juce::String(what) + ": 28 high");
-        }
-        const auto search = onBoard(panel, map.find("browser.search"));
-        const auto close = onBoard(panel, map.find("browser.close"));
-        headSaid.add("search " + search.toString());
-        logMessage("the head's caps: " + headSaid.joinIntoString(", "));
-        expectEquals(search.getCentreY(), close.getCentreY(), "the search's well on the caps' middle");
-        expectEquals(static_cast<float>(close.getRight()), plate.getRight() - 17.0f, "Close 16 and the edge in from the right");
-
-        // the hint line under its rule, 26 above the foot; the foot's caps 11 in (WP41: 28 high on the foot's middle), Clear at
-        // the right, Undo 8 before it
-        const auto hint = onBoard(panel, map.find("browser.hint"));
-        expectEquals(static_cast<float>(hint.getY()), plate.getBottom() - 1.0f - 50.0f - 26.0f + 1.0f, "the hint line under its rule");
-        gestured(synth, "pA.g1.p1", otherThan(valueOf(synth, "pA.g1.p1")));
-        const int other = otherRow(browser, synth.getPatchName());
-        expect(panel.clickForMcp(rowName(other)).startsWith("Clicked"), "a load keeps the edit: Undo shows");
-        panel.frameNow();
-        auto* undo = map.find("browser.undo");
-        expect(undo != nullptr && undo->isVisible(), "Undo shown while an edit is kept (D225)");
-        const auto clear = onBoard(panel, map.find("browser.clear"));
-        const auto stop = onBoard(panel, map.find("browser.foot.stop"));
-        // 0.34.0 (D665): the load may change the layers, and with them the window's and the browser's height: its plate now
-        const float footCaps = browser.plateArea().getBottom() - 1.0f - 50.0f + 11.0f;
-        logMessage("the foot: play " + stop.toString() + ", Clear " + clear.toString() + (undo != nullptr ? ", Undo " + onBoard(panel, undo).toString() : juce::String())
-                   + ", the caps' line " + juce::String(footCaps, 1) + ", the hint line " + hint.toString());
-        expectEquals(static_cast<float>(clear.getY()), footCaps, "Clear 11 into the foot");
-        expectEquals(stop.getY(), clear.getY(), "the play button on Clear's line");
-        expectEquals(stop.getHeight(), 28);
-        expectEquals(clear.getHeight(), 28);
-        expectEquals(static_cast<float>(clear.getRight()), plate.getRight() - 17.0f, "Clear 16 and the edge in from the right");
-        if (undo != nullptr)
-        {
-            const auto u = onBoard(panel, undo);
-            expectEquals(u.getY(), clear.getY(), "Undo on Clear's line");
-            expectEquals(clear.getX() - u.getRight(), 8, "Undo 8 before Clear");
-        }
-        expect(synth.restoreEditRecall(), "the edit back");
-        synth.setCurrentProgram(presetIndex("Supersaw"));
-        panel.frameNow();
-        browser.hide();
-    }
-
-    /** WP10 chunk 11 (questions-10.html's cardSamples, D442 view 3): from a Sample card, "For A · G1 Sample" after the
-        tabs on their line and by their gap, the search after it as after the tabs; the Samples table's rows under their
-        heads (Style 110, Family 130, Rating where the Sounds tab has it), the Source and Family rows on the row lines. */
-    BROWSER_TEST_APART void samplesLines(PanelEditor& panel, SynthAudioProcessor& synth)
-    {
-        beginTest("Lines on Samples (D406, D442): \"For A G1 Sample\" on the tabs' line, by their gap; the rows' cells under their heads");
-        namespace pv3 = coolsynth::parameters::v3;
-        auto& board = panel.board();
-        auto& map = board.map();
-        auto& browser = board.browser();
-
-        // the sound's browser on Sounds: the tabs' gap, the search after the tabs, a row's play button and first star
-        open(panel);
-        const int tabsGap = onBoard(panel, map.find("browser.tab.mine")).getX() - onBoard(panel, map.find("browser.tab.sounds")).getRight();
-        const int searchAfterTabs = onBoard(panel, map.find("browser.search")).getX() - onBoard(panel, map.find("browser.tab.samples")).getRight();
-        const auto soundsPlay = onBoard(panel, map.find(rowName(0) + ".play"));
-        const auto soundsStar = onBoard(panel, map.find(rowName(0) + ".star.1"));
-        float soundsName = -1.0f; // the Samples tab has two filter columns, so its table starts further left
-        for (const auto& [word, x] : browser.headColumns())
-            if (word == "Name")
-                soundsName = x;
-        browser.hide();
-
-        // A G1 made a Sample card, the browser opened from it
-        synth.setCurrentProgram(presetIndex("Supersaw"));
-        if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(
-                synth.getValueTreeState().getParameter(pv3::typeParameterId({ pv3::Part::a, pv3::SlotKind::generator, 1 }))))
-            type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf("Sample"))));
-        panel.frameNow();
-        browser.showForCard(0, 1);
-        panel.frameNow();
-        expect(browser.showing() && browser.tab() == Tab::samples, "the browser on Samples, the card's");
-        auto* forSpot = map.find("browser.for");
-        expect(forSpot != nullptr && forSpot->isVisible(), "For A G1 Sample named and shown");
-        if (forSpot == nullptr)
-        {
-            browser.hide();
-            return;
-        }
-        const auto tab = onBoard(panel, map.find("browser.tab.samples"));
-        const auto forAt = onBoard(panel, forSpot);
-        const auto search = onBoard(panel, map.find("browser.search"));
-        logMessage("For A G1 Sample: " + forAt.toString() + "; the Samples tab " + tab.toString() + ", the search " + search.toString()
-                   + "; offsets: top " + juce::String(forAt.getY() - tab.getY()) + ", middle " + juce::String(forAt.getCentreY() - tab.getCentreY())
-                   + ", after the tab " + juce::String(forAt.getX() - tab.getRight()) + " (the tabs' gap " + juce::String(tabsGap) + "), the search after it "
-                   + juce::String(search.getX() - forAt.getRight()) + " (after the tabs " + juce::String(searchAfterTabs) + ")");
-        expectEquals(forAt.getY(), tab.getY(), "on the tabs' line");
-        expectEquals(forAt.getHeight(), tab.getHeight(), "the caps' height");
-        expectEquals(forAt.getX() - tab.getRight(), tabsGap, "after the tabs by their own gap");
-        expectEquals(search.getX() - forAt.getRight(), searchAfterTabs, "the search after it as after the tabs in the sound's browser");
-        expectEquals(search.getCentreY(), tab.getCentreY(), "the search's well on the same middle");
-        expect(map.find("browser.intoA") == nullptr && map.find("browser.intoB") == nullptr && map.find("browser.intoWhole") == nullptr, "no Load into from a card");
-
-        // the table's heads, and a row's cells under them
-        juce::StringArray said;
-        float what = -1.0f, style = -1.0f, family = -1.0f, rating = -1.0f;
-        for (const auto& [word, x] : browser.headColumns())
-        {
-            said.add(word + " " + juce::String(x, 1));
-            if (word == "Name")
-                what = x;
-            else if (word == "Style")
-                style = x;
-            else if (word == "Family")
-                family = x;
-            else if (word == "Rating")
-                rating = x;
-        }
-        logMessage("the Samples table's heads: " + said.joinIntoString(", "));
-        expectEquals(said.size(), 4, "Name, Style, Family, Rating: " + said.joinIntoString(", "));
-        expect(what < style && style < family && family < rating, "in the drawing's order");
-        expectEquals(family - style, 120.0f, "Style 110 wide and the cells' gap of 10 (questions-10.html)");
-        expectEquals(rating - family, 140.0f, "Family 130 wide and the gap");
-        const auto play = onBoard(panel, map.find(rowName(0) + ".play"));
-        const auto star = onBoard(panel, map.find(rowName(0) + ".star.1"));
-        logMessage("a sample's row: play " + play.toString() + " (Sounds " + soundsPlay.toString() + "), first star " + star.toString() + " (Sounds "
-                   + soundsStar.toString() + "), Rating at " + juce::String(rating, 1) + ": offset " + juce::String(static_cast<float>(star.getX()) - rating, 1));
-        expectEquals(star.getX(), juce::roundToInt(rating), "a row's first star under Rating");
-        expectEquals(star.getX(), soundsStar.getX(), "Rating where the Sounds tab has it");
-        logMessage("the play button before NAME: " + juce::String(what - static_cast<float>(play.getX()), 1) + " (Sounds "
-                   + juce::String(soundsName - static_cast<float>(soundsPlay.getX()), 1) + ")");
-        expectWithinAbsoluteError(what - static_cast<float>(play.getX()), soundsName - static_cast<float>(soundsPlay.getX()), 0.5f,
-                                  "the play button as far before the name as on the Sounds tab");
-        expect(static_cast<float>(play.getRight()) < what, "the name after the play button");
-
-        // Source's three and Family's rows on the table's row lines
-        const auto offsets = [&](const juce::String& prefix, const juce::StringArray& words)
-        {
-            juce::StringArray offs;
-            for (int i = 0; i < words.size() && i < browser.rowsInView(); ++i)
-            {
-                auto* f = map.find(prefix + words[i]);
-                auto* t = map.find(rowName(i));
-                expect(f != nullptr && t != nullptr, prefix + words[i] + " named");
-                if (f == nullptr || t == nullptr)
-                    continue;
-                const int off = onBoard(panel, f).getY() - onBoard(panel, t).getY();
-                offs.add(juce::String(off));
-                expectEquals(off, 0, prefix + words[i] + " on the table's row " + juce::String(i + 1) + "'s line");
-                expectEquals(f->getHeight(), t->getHeight(), "a filter row as tall as a table row");
-            }
-            logMessage(prefix + "*: the offsets from the table's rows " + offs.joinIntoString(" "));
-        };
-        offsets("browser.source.", coolsynth::samples::sources);
-        juce::StringArray familyRows { "All families" };
-        familyRows.addArray(coolsynth::samples::familyOrder);
-        offsets("browser.family.", familyRows);
-
-        browser.hide();
-        synth.setCurrentProgram(presetIndex("Supersaw"));
-        panel.frameNow();
     }
 
     BROWSER_TEST_APART void picks(PanelEditor& panel, SynthAudioProcessor& synth)

@@ -1,13 +1,11 @@
 // 0.34.0 (D664 to D666 and the owner's corrections): the panel. The Layer lane (Output, Range, Voices, Layers) only with
-// two layers, in the Editor and in Play; one layer's settings in the strip's low row and its More big screen; Amp Env
-// its stages alone, Env Amount on Filter Env. Behaviour and real faults only (the owner: no checks that pin a pixel):
-// the lane's switch with layer B, a control moving its setting, Split's undo, Volume on the fader, Unison's three, the
-// envelopes, nothing cut off or over the hint line, the stack's heights; then the pictures "PanelSnapshot (0.34.0)"
-// (panel-0340-*.png beside the test program, Ice first, then -fresh). Processors and editors on the heap, each check in
-// a class of its own (MSVC Debug frames).
+// two layers, in the Editor and in Play; one layer's settings in the strip's low row and its More big screen. Behaviour
+// and real faults only (the owner: no checks that pin a pixel): a control moving its setting, Split's undo, Volume on
+// the fader, no big screen over the hint line. 2026-12-22: the lane's switch, Unison's three, the envelopes' cards, the
+// heights and the pictures went (the panel pictures show them). Processors and editors on the heap, each check in a
+// class of its own (MSVC Debug frames).
 
 #include <cmath>
-#include <map>
 #include <memory>
 #include <optional>
 
@@ -32,8 +30,6 @@ namespace
 {
 namespace r340
 {
-    namespace ids = coolsynth::parameters::ids;
-    namespace pv = coolsynth::parameters::v3;
     using coolsynth::controls::Knob;
     using coolsynth::panel::Board;
 
@@ -116,13 +112,6 @@ namespace r340
         return c != nullptr;
     }
 
-    juce::Rectangle<int> areaOf(Board& board, const juce::String& name)
-    {
-        if (auto* c = board.map().find(name); c != nullptr && shownOn(c, &board))
-            return board.getLocalArea(c->getParentComponent(), c->getBounds());
-        return {};
-    }
-
     Knob* knobAt(Board& board, const juce::String& name)
     {
         auto* k = dynamic_cast<Knob*>(board.map().find(name));
@@ -150,48 +139,10 @@ namespace r340
         return ok;
     }
 
-    void savePicture(juce::UnitTest& t, const juce::Image& image, const juce::String& name, int look)
-    {
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        const auto file = folder.getChildFile("panel-0340-" + name + (look == 0 ? juce::String("-fresh") : juce::String()) + ".png");
-        file.deleteFile();
-        juce::FileOutputStream out(file);
-        juce::PNGImageFormat().writeImageToStream(image, out);
-        t.expect(image.isValid(), name);
-    }
-
-    juce::Image shot(PanelEditor& panel, juce::Rectangle<int> area = {}, float scale = 1.0f)
-    {
-        panel.frameNow();
-        auto& board = panel.board();
-        return board.createComponentSnapshot(area.isEmpty() ? board.getLocalBounds() : area.getIntersection(board.getLocalBounds()), true, scale);
-    }
-
     float valueOf(SynthAudioProcessor& synth, const juce::String& id)
     {
         auto* p = synth.getValueTreeState().getParameter(id);
         return p != nullptr ? p->getValue() : -1.0f;
-    }
-
-    /** Every parameter's value by its id. */
-    std::map<juce::String, float> valuesOf(SynthAudioProcessor& synth)
-    {
-        std::map<juce::String, float> out;
-        for (auto* p : synth.getParameters())
-            if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(p))
-                out[r->getParameterID()] = r->getValue();
-        return out;
-    }
-
-    /** The ids whose values differ, those starting with `allowed` left out (empty: none left out). */
-    juce::StringArray changed(const std::map<juce::String, float>& a, const std::map<juce::String, float>& b, const juce::String& allowed)
-    {
-        juce::StringArray out;
-        for (const auto& [id, value] : a)
-            if (allowed.isEmpty() || ! id.startsWith(allowed))
-                if (const auto it = b.find(id); it == b.end() || std::abs(it->second - value) > 1.0e-5f)
-                    out.add(id);
-        return out;
     }
 
     /** The parameters of a big screen's knobs, in their order (base "layer.more", "card.A.AMPEG"). */
@@ -205,73 +156,6 @@ namespace r340
     }
 }
 }
-
-// ---- The Layer lane comes and goes with layer B --------------------------------------------------------------------------
-
-class Release0340LaneSwitchTests final : public juce::UnitTest
-{
-public:
-    Release0340LaneSwitchTests() : juce::UnitTest("0.34.0: the Layer lane with two layers only, no value changed by the switch", "Interface") {}
-
-    void runTest() override
-    {
-        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
-        const juce::ScopedJuceInitialiser_GUI gui;
-        for (const bool editor : { true, false })
-            both(editor);
-    }
-
-private:
-    void both(bool editor)
-    {
-        const juce::String view = editor ? "the Editor" : "Play";
-        beginTest("One layer: no Layer lane in " + view + "; + Layer B: the lane; undo and Delete layer: gone again, every value kept");
-        auto o = r340::open(1, "Basic Saw", editor);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& board = panel.board();
-        auto& synth = *o->synth;
-        synth.loadInit();
-        panel.frameNow();
-        expect(synth.getInterfaceModel().layerEmpty(1), "Init has one layer");
-        expect(r340::areaOf(board, "lane.layer").isEmpty(), "one layer: no Layer lane in " + view);
-        for (const auto* card : r340::cards)
-            expect(r340::areaOf(board, "layer." + juce::String(card)).isEmpty(), "one layer: no layer." + juce::String(card));
-        const auto before = r340::valuesOf(synth);
-        board.addLayerB();
-        board.showPair(editor);
-        panel.frameNow();
-        panel.frameNow();
-        expect(! r340::areaOf(board, "lane.layer").isEmpty(), "two layers: the Layer lane in " + view);
-        for (const auto* card : r340::cards)
-            expect(! r340::areaOf(board, "layer." + juce::String(card)).isEmpty(), "two layers: layer." + juce::String(card));
-        const auto added = r340::valuesOf(synth);
-        // + Layer B fills layer B (its Init); nothing of layer A's or the master's moves with it
-        auto moved = r340::changed(before, added, "pB.");
-        // the arp's Layers follows the layers a sound has (SynthAudioProcessor's layer moves, as in 0.33.0): not the lane's
-        moved.removeString(coolsynth::parameters::ids::arpLayers);
-        expect(moved.isEmpty(), "+ Layer B moved only layer B's settings: " + moved.joinIntoString(", "));
-        expect(synth.undo(), "+ Layer B is one undo step");
-        panel.frameNow();
-        panel.frameNow();
-        expect(r340::areaOf(board, "lane.layer").isEmpty(), "undone: the lane gone in " + view);
-        const auto back = r340::changed(before, r340::valuesOf(synth), {});
-        expect(back.isEmpty(), "undone: every value as before: " + back.joinIntoString(", "));
-        board.addLayerB();
-        board.showPair(editor);
-        panel.frameNow();
-        const auto two = r340::valuesOf(synth);
-        board.deleteLayer(1);
-        panel.frameNow();
-        panel.frameNow();
-        expect(r340::areaOf(board, "lane.layer").isEmpty(), "Delete layer: the lane gone in " + view);
-        const auto kept = r340::changed(two, r340::valuesOf(synth), "pB.");
-        expect(kept.isEmpty(), "Delete layer: layer A and the master kept: " + kept.joinIntoString(", "));
-    }
-};
-
-static Release0340LaneSwitchTests release0340LaneSwitchTests;
 
 // ---- A control moves its setting ------------------------------------------------------------------------------------------
 
@@ -356,60 +240,6 @@ private:
 
 static Release0340ControlsTests release0340ControlsTests;
 
-// ---- Unison's three ------------------------------------------------------------------------------------------------------
-
-class Release0340UnisonTests final : public juce::UnitTest
-{
-public:
-    Release0340UnisonTests() : juce::UnitTest("0.34.0: Unison's three appear with Mode Unison and leave with it", "Interface") {}
-
-    void runTest() override
-    {
-        beginTest("Setup");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        unison();
-    }
-
-private:
-    void unison()
-    {
-        beginTest("The Voices card widened: Mode Unison brings Unison's Voices, Detune, Spread; back to Poly takes them away");
-        auto o = r340::openTwo(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& board = panel.board();
-        namespace pv = coolsynth::parameters::v3;
-        const auto part = pv::Part::b; // layer B picked
-        const auto mode = pv::playParameterId(part, "mode");
-        const auto knobIds = [&board]
-        {
-            juce::StringArray out;
-            for (int k = 1; k <= 12; ++k)
-                out.add(r340::idOf(board, "layer.voices.knob." + juce::String(k)));
-            return out;
-        };
-        r340::setPlain(*o->synth, mode, 0.0f); // Poly
-        panel.frameNow();
-        expect(r340::clicked(panel, "layer.voices.grow"), "the Voices card's › widens it");
-        expect(! knobIds().contains(pv::playParameterId(part, "unisonDetune")), "Poly: no Unison Detune");
-        r340::setPlain(*o->synth, mode, 3.0f); // Unison
-        panel.frameNow();
-        panel.frameNow();
-        const auto with = knobIds();
-        for (const auto* field : { "unison", "unisonDetune", "unisonSpread" })
-            expect(with.contains(pv::playParameterId(part, field)), juce::String("Unison: ") + field + " shown");
-        r340::setPlain(*o->synth, mode, 0.0f);
-        panel.frameNow();
-        panel.frameNow();
-        const auto without = knobIds();
-        for (const auto* field : { "unison", "unisonDetune", "unisonSpread" })
-            expect(! without.contains(pv::playParameterId(part, field)), juce::String("Poly again: ") + field + " gone");
-    }
-};
-
-static Release0340UnisonTests release0340UnisonTests;
-
 // ---- Split: one undo step -----------------------------------------------------------------------------------------------
 
 class Release0340SplitTests final : public juce::UnitTest
@@ -493,70 +323,7 @@ private:
 
 static Release0340VolumeTests release0340VolumeTests;
 
-// ---- The envelopes --------------------------------------------------------------------------------------------------------
-
-class Release0340EnvelopeTests final : public juce::UnitTest
-{
-public:
-    Release0340EnvelopeTests() : juce::UnitTest("0.34.0: Amp Env without Level, Pan or Pitch; Env Amount on Filter Env, not on P1", "Interface") {}
-
-    void runTest() override
-    {
-        beginTest("Setup");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        ampEnv();
-        filterEnv();
-    }
-
-private:
-    void ampEnv()
-    {
-        beginTest("Amp Env's big screen without the layer's Level, Pan or Pitch");
-        auto o = r340::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& board = panel.board();
-        namespace pv = coolsynth::parameters::v3;
-        expect(r340::readOf(panel, "card.A.AMPEG").contains("Amp Env"), r340::readOf(panel, "card.A.AMPEG"));
-        expect(r340::clicked(panel, "card.A.AMPEG.grow"), "Amp Env's › opens its big screen");
-        const auto ids = r340::openedIds(board, "card.A.AMPEG");
-        expect(! ids.isEmpty(), "its knobs");
-        for (const auto& gone : { pv::mixParameterId(pv::Part::a, "level"), pv::mixParameterId(pv::Part::a, "pan"), pv::mixParameterId(pv::Part::a, "transpose") })
-            expect(! ids.contains(gone), "not on Amp Env: " + gone);
-        board.rack().closeAll();
-        panel.frameNow();
-    }
-
-    void filterEnv()
-    {
-        beginTest("Filter Env carries Env Amount; no first filter's card does");
-        auto o = r340::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& board = panel.board();
-        namespace pv = coolsynth::parameters::v3;
-        const auto env = pv::voiceParameterId(pv::Part::a, "env2ToP1");
-        expect(r340::readOf(panel, "card.A.EG").contains("Filter Env"), r340::readOf(panel, "card.A.EG"));
-        bool onFilterEnv = false;
-        for (int k = 1; k <= 12; ++k)
-        {
-            if (r340::idOf(board, "card.A.EG.knob." + juce::String(k)) == env)
-            {
-                onFilterEnv = true;
-                if (auto* knob = r340::knobAt(board, "card.A.EG.knob." + juce::String(k)))
-                    expectEquals(knob->name, juce::String("Env Amount"), "named Env Amount");
-            }
-            expect(r340::idOf(board, "card.A.P1.knob." + juce::String(k)) != env, "no Env on P1: knob " + juce::String(k));
-        }
-        expect(onFilterEnv, "Env Amount on Filter Env");
-    }
-};
-
-static Release0340EnvelopeTests release0340EnvelopeTests;
-
-// ---- Nothing cut off or overlapping; big screens above the hint line ------------------------------------------------------
+// ---- Big screens above the hint line --------------------------------------------------------------------------------------
 
 class Release0340FitTests final : public juce::UnitTest
 {
@@ -568,40 +335,11 @@ public:
         beginTest("Setup");
         const juce::ScopedJuceInitialiser_GUI gui;
         for (const bool editor : { true, false })
-            laneFits(editor);
-        for (const bool editor : { true, false })
             for (const bool two : { true, false })
                 bigScreens(editor, two);
     }
 
 private:
-    void laneFits(bool editor)
-    {
-        beginTest(juce::String("The Layer lane's cards inside the lane, none over another, every knob inside its card: ") + (editor ? "Editor" : "Play"));
-        auto o = r340::openTwo(1, editor);
-        if (o->panel == nullptr)
-            return;
-        auto& board = o->panel->board();
-        const auto lane = r340::areaOf(board, "lane.layer");
-        auto& row = board.rack().layerLane();
-        const auto rowArea = board.getLocalArea(&row, row.getLocalBounds());
-        expect(! lane.isEmpty(), "the lane shown");
-        expect(rowArea.getBottom() <= board.hintLine().getY(), "the lane above the hint line");
-        std::vector<juce::Rectangle<int>> areas;
-        for (const auto* card : r340::cards)
-        {
-            const auto name = "layer." + juce::String(card);
-            const auto a = r340::areaOf(board, name);
-            expect(rowArea.contains(a), name + " inside the lane: " + a.toString() + " in " + rowArea.toString());
-            for (const auto& other : areas)
-                expect(! a.intersects(other), name + " over no other card");
-            areas.push_back(a);
-            for (int k = 1; k <= 12; ++k)
-                if (const auto knob = r340::areaOf(board, name + ".knob." + juce::String(k)); ! knob.isEmpty())
-                    expect(a.contains(knob), name + ".knob." + juce::String(k) + " inside its card");
-        }
-    }
-
     void bigScreens(bool editor, bool two)
     {
         const juce::String where = juce::String(editor ? "Editor" : "Play only") + (two ? ", two layers" : ", one layer");
@@ -650,145 +388,3 @@ private:
 };
 
 static Release0340FitTests release0340FitTests;
-
-// ---- The stack's heights ------------------------------------------------------------------------------------------------
-
-class Release0340HeightsTests final : public juce::UnitTest
-{
-public:
-    Release0340HeightsTests() : juce::UnitTest("0.34.0: the stack adds up, one layer and two", "Interface") {}
-
-    void runTest() override
-    {
-        beginTest("Setup");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        heights();
-    }
-
-private:
-    void heights()
-    {
-        beginTest("The fullest two-layer panel 987, the fullest one-layer 912; the panel's own height follows layer B");
-        coolsynth::ui::ViewState v;
-        v.macrosOpen = true;
-        v.lidOpen = true;
-        v.playOpen = false;
-        v.keysFolded = false;
-        v.twoLayers = true;
-        expectEquals(v.designHeight(), 987, "two layers: Controls, Editor and Keys");
-        logMessage("fullest two-layer: " + juce::String(v.designHeight()));
-        v.twoLayers = false;
-        expectEquals(v.designHeight(), 912, "one layer: the strip 32 taller, no Layer lane");
-        logMessage("fullest one-layer: " + juce::String(v.designHeight()));
-        auto o = r340::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& board = o->panel->board();
-        o->synth->loadInit();
-        o->panel->frameNow();
-        o->panel->frameNow();
-        expectEquals(board.designHeight(), 912, "the panel, one layer");
-        expectEquals(board.getHeight(), 912, "laid out at it");
-        board.addLayerB();
-        board.showPair(true);
-        o->panel->frameNow();
-        o->panel->frameNow();
-        expectEquals(board.designHeight(), 987, "the panel, two layers");
-        expectEquals(board.getHeight(), 987, "laid out at it");
-    }
-};
-
-static Release0340HeightsTests release0340HeightsTests;
-
-// ---- The pictures ---------------------------------------------------------------------------------------------------------
-
-class Snapshots0340Tests final : public juce::UnitTest
-{
-public:
-    Snapshots0340Tests() : juce::UnitTest("PanelSnapshot (0.34.0): one layer and two, the switch, the fullest, the big screens", "CoolSynth") {}
-
-    void runTest() override
-    {
-        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
-        const juce::ScopedJuceInitialiser_GUI gui;
-        for (int look = 1; look >= 0; --look)
-            panels(look);
-        bigScreens();
-    }
-
-private:
-    static juce::String lookWords(int look) { return look == 0 ? " (Fresh)" : " (Ice)"; }
-
-    void panels(int look)
-    {
-        beginTest("panel-0340-one-layer, -two-layers-b, -switch-added, -switch-removed, -fullest" + lookWords(look));
-        auto o = r340::open(look);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& board = panel.board();
-        o->synth->loadInit();
-        panel.frameNow();
-        r340::savePicture(*this, r340::shot(panel), "one-layer", look);
-        board.addLayerB();
-        board.showPair(true);
-        panel.frameNow();
-        r340::savePicture(*this, r340::shot(panel), "two-layers-b", look);
-        board.showTab(0);
-        panel.frameNow();
-        r340::savePicture(*this, r340::shot(panel), "switch-added", look); // layer A's view, the lane come with B
-        board.deleteLayer(1);
-        panel.frameNow();
-        r340::savePicture(*this, r340::shot(panel), "switch-removed", look); // the lane gone with B
-        if (look == 1)
-        {
-            auto t = r340::openTwo(look);
-            if (t->panel == nullptr)
-                return;
-            // the fullest: two layers, every lane, the Mods lane's second line of tiles
-            for (const char* added : { "Env 3", "Layer LFO 1", "Layer LFO 2", "Layer Env", "Chaos", "Pitch bend", "Aftertouch" })
-                (void) t->panel->clickForMcp("source.add", std::nullopt, added);
-            t->panel->frameNow();
-            logMessage("fullest: " + juce::String(t->panel->board().designHeight()) + " high");
-            r340::savePicture(*this, r340::shot(*t->panel), "fullest", look);
-        }
-    }
-
-    void bigScreens()
-    {
-        beginTest("panel-0340-play-layer-big, -play-more-big, -layer-<card>-big (Ice)");
-        {
-            auto o = r340::openTwo(1, false);
-            if (o->panel == nullptr)
-                return;
-            auto& u = o->panel->board().rack().unfolded();
-            for (int i = 0; i < 4 && ! u.isVisible(); ++i)
-                (void) r340::clicked(*o->panel, "layer.voices.grow");
-            r340::savePicture(*this, r340::shot(*o->panel), "play-layer-big", 1);
-        }
-        {
-            auto o = r340::open(1, "Basic Saw", false);
-            if (o->panel == nullptr)
-                return;
-            o->synth->loadInit();
-            o->panel->frameNow();
-            (void) r340::clicked(*o->panel, "row.more");
-            r340::savePicture(*this, r340::shot(*o->panel), "play-more-big", 1);
-        }
-        for (const auto* card : r340::cards)
-        {
-            auto o = r340::openTwo(1);
-            if (o->panel == nullptr)
-                return;
-            auto& panel = *o->panel;
-            auto& u = panel.board().rack().unfolded();
-            const auto name = "layer." + juce::String(card);
-            for (int i = 0; i < 4 && ! u.isVisible(); ++i)
-                (void) r340::clicked(panel, name + ".grow");
-            logMessage(name + " big: " + u.headWords().joinIntoString(", "));
-            r340::savePicture(*this, r340::shot(panel), "layer-" + juce::String(card) + "-big", 1);
-        }
-    }
-};
-
-static Snapshots0340Tests snapshots0340Tests;

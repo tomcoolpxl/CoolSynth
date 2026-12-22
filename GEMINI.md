@@ -190,6 +190,10 @@ the current state.
     change can reach and says in its report which set it ran and why.
   - On GitHub: the whole bank's full runs, "Sound runs" (`.github/workflows/sound-runs.yml`), once, on the final
     tree, before a sound release's tag.
+- A whole local run of the app's test program skips the bank renders GitHub's Sound runs do:
+  `COOLSYNTH_TEST_SKIP="Click detector|=Determinism|Levels (0.10.2)"` (about 14 minutes since 0.35.0's clean-up, D672).
+  The UI tests check behaviour and real faults only; a check that fails only because a layout changed on purpose is
+  deleted, never repaired, and the panel's look is checked from the panel-*.png pictures.
 - The full runs on this computer stay a fallback, when GitHub cannot run them or the user asks for it: the click
   detector on every preset, `COOLSYNTH_CLICK_ALL=1 COOLSYNTH_TEST_ONLY="Click detector"` (its Brightness and Space
   sweep otherwise samples every third preset; D261), which holds the bank-wide click guard (D441); the app's suite

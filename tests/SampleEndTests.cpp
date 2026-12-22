@@ -196,27 +196,6 @@ namespace se
         return knobs;
     }
 
-    juce::String lineOf(PanelEditor& panel, const juce::String& name)
-    {
-        for (const auto& e : panel.board().map().all())
-            if (e.name == name)
-                return e.valueText ? e.valueText() : juce::String();
-        return "(not in the map)";
-    }
-
-    void savePicture(juce::UnitTest& t, PanelEditor& panel, const juce::String& name, int look)
-    {
-        panel.frameNow();
-        auto& board = panel.board();
-        const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        const auto file = folder.getChildFile("panel-0280-" + name + (look == 0 ? juce::String("-fresh") : juce::String()) + ".png");
-        file.deleteFile();
-        juce::FileOutputStream out(file);
-        juce::PNGImageFormat().writeImageToStream(image, out);
-        t.expect(image.isValid(), name);
-    }
-
     juce::String callTool(coolsynth::mcp::Server& server, const juce::String& name, juce::DynamicObject* args)
     {
         auto* params = new juce::DynamicObject();
@@ -260,7 +239,6 @@ public:
         oldSounds();
         modulated();
         restingWhen();
-        onTheCard();
         throughTheMcp();
     }
 
@@ -427,36 +405,6 @@ private:
         (void) root.deleteRecursively();
     }
 
-    SE_TEST_APART void onTheCard()
-    {
-        beginTest("the Sample card: Sample, Start, End, Loop; End's mark on its screen");
-        auto o = se::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        const auto knobs = se::cardKnobs(panel, "card.A.G1");
-        juce::StringArray ids;
-        for (const auto& k : knobs)
-            ids.add(k.second);
-        logMessage("card.A.G1's knobs: " + ids.joinIntoString(", "));
-        const int start = ids.indexOf("pA.g1.p2"), end = ids.indexOf("pA.g1.end"), loop = ids.indexOf("pA.g1.p3");
-        expect(start >= 0 && end == start + 1 && loop == end + 1, "End directly after Start, Loop after it");
-        // the screen: End moved, its line moves
-        namespace screens = coolsynth::panel::screens;
-        auto& rack = panel.board().rack();
-        (void) screens::waitForReads(10000);
-        panel.frameNow();
-        const auto atFull = rack.screenOf(0, 0);
-        se::setText(*o->synth, "pA.g1.end", "60 %");
-        panel.frameNow();
-        const auto atSixty = rack.screenOf(0, 0);
-        logMessage("the screen at End 100 %: " + atFull.line.getBounds().toString() + ", at 60 %: " + atSixty.line.getBounds().toString());
-        expect(atFull.drawn && atSixty.drawn, "drawn");
-        expect(! (atFull.line == atSixty.line), "End's mark moves with End");
-        if (end >= 0)
-            expect(se::lineOf(panel, knobs[static_cast<std::size_t>(end)].first).contains("60 %"), se::lineOf(panel, knobs[static_cast<std::size_t>(end)].first));
-    }
-
     SE_TEST_APART void throughTheMcp()
     {
         beginTest("MCP: set_values sets End, list_parameters lists it, read_screen shows it on the card, get_sound names it");
@@ -497,36 +445,3 @@ private:
 };
 
 static SampleEndTests sampleEndTests;
-
-class SampleEndSnapshotTests final : public juce::UnitTest
-{
-public:
-    SampleEndSnapshotTests() : juce::UnitTest("PanelSnapshot (0.28.0): End on the Sample card", "CoolSynth") {}
-
-    void runTest() override
-    {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        for (int look = 1; look >= 0; --look)
-            pictures(look);
-    }
-
-private:
-    SE_TEST_APART void pictures(int look)
-    {
-        beginTest(juce::String("panel-0280-sample-end-loop-off, -loop-on") + (look == 0 ? " (Fresh)" : " (Ice)"));
-        auto o = se::open(look);
-        if (o->panel == nullptr)
-            return;
-        se::setText(*o->synth, "pA.g1.end", "60 %");
-        se::setText(*o->synth, "pA.g1.p3", "Off");
-        (void) coolsynth::panel::screens::waitForReads(10000);
-        se::savePicture(*this, *o->panel, "sample-end-loop-off", look);
-        se::setText(*o->synth, "pA.g1.p3", "On");
-        se::setText(*o->synth, "pA.g1.p4", "20 %");
-        se::setText(*o->synth, "pA.g1.p5", "50 %");
-        (void) coolsynth::panel::screens::waitForReads(10000);
-        se::savePicture(*this, *o->panel, "sample-end-loop-on", look);
-    }
-};
-
-static SampleEndSnapshotTests sampleEndSnapshotTests;

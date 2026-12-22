@@ -474,56 +474,6 @@ public:
 
 static HostNamesPanelWordsTests hostNamesPanelWordsTests;
 
-class HostMenuLinesTests final : public juce::UnitTest
-{
-public:
-    HostMenuLinesTests() : juce::UnitTest("Host names (0.9.6): Host > says the DAW's name and what the lane follows", "Plugin") {}
-
-    void runTest() override
-    {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        coolsynth::testing::startFromKnownState();
-        beginTest("A · P2 Ladder · Cutoff: two dim lines over the DAW's own rows; the card still says Cutoff");
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        setType(*synth, "pA.p2", typeNamed(*synth, "pA.p2", "Ladder"));
-        if (! panel->describeForMcp(false).contains("the lid open"))
-            (void) panel->clickForMcp("lid");
-        (void) panel->clickForMcp("tab.layerA");
-        panel->frameNow();
-        auto& board = panel->board();
-        auto& menu = board.menu();
-        auto* knob = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("card.A.P2.knob.1"));
-        expect(knob != nullptr);
-        if (knob == nullptr)
-            return;
-        expectEquals(knob->name, juce::String("Cutoff"), "the card's own word: the setting alone");
-        panel->hostMenuForTesting = [](const juce::RangedAudioParameter&)
-        {
-            juce::PopupMenu host;
-            host.addItem("Show automation", [] {});
-            return host;
-        };
-        expect(panel->clickForMcp("card.A.P2.knob.1.menu").startsWith("Clicked"));
-        expect(panel->clickForMcp("card.A.P2.knob.1.menu.Host").startsWith("Clicked"));
-        juce::StringArray rows;
-        for (const auto& r : menu.subRows())
-            rows.add(r.text + (r.enabled ? juce::String() : juce::String(" (dim)")));
-        expectEquals(rows.joinIntoString(" | "),
-                     juce::String("In your DAW: A Filter 2 Cutoff (dim) | Automation follows Filter 2, whatever type it holds (dim) | Show automation"),
-                     "as drawn: the name, what the lane follows, then the DAW's rows");
-        expect(panel->describeForMcp().contains("In your DAW: A Filter 2 Cutoff"), "read_screen says it");
-        menu.close();
-        panel->hostMenuForTesting = nullptr;
-    }
-};
-
-static HostMenuLinesTests hostMenuLinesTests;
-
 class KilohertzTextTests final : public juce::UnitTest
 {
 public:

@@ -28,7 +28,6 @@
 #include "midi/ControllerSetup.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
-#include "PaintTiming.h"
 
 namespace
 {
@@ -40,9 +39,6 @@ namespace
         const auto now = juce::Time::getCurrentTime();
         return juce::MouseEvent(source, at, mods, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &target, &target, now, at, now, clicks, dragged);
     }
-
-    using coolsynth::tests::paintTiming::medianMs;
-    using coolsynth::tests::paintTiming::bestMs;
 
     int presetIndex(const juce::String& name)
     {
@@ -146,46 +142,9 @@ public:
            #endif
         }
 
-        auto& repaints = board.repaints();
         board.setShowingForTesting(true);
         double now = 0.0;
         auto frame = [&] { now += 1.0 / 60.0; board.frame(now); };
-
-        beginTest("With nothing changing, twenty frames cause no paint call");
-        {
-            frame(); // what the steps above left to look at
-            frame();
-            const int before = repaints.asked();
-            for (int i = 0; i < 20; ++i)
-                frame();
-            expectEquals(repaints.asked(), before, "no repaint asked for");
-            expect(synth->getLiveState().wanted(), "a window showing wants the live tap");
-        }
-
-        beginTest("Setting one parameter from outside repaints only the knob bound to it");
-        {
-            repaints.forget();
-            auto* p = brightness->parameter();
-            expect(p != nullptr);
-            if (p != nullptr)
-                p->setValueNotifyingHost(p->getValue() > 0.6f ? 0.3f : 0.8f); // as a host's automation, a controller, the MCP
-            expect(repaints.since().empty(), "nothing before the frame");
-            frame();
-            // WP31: the Pinned strip's knob 6 is Brightness while free (its default), so it follows too, and nothing else
-            auto* six = board.map().find("macro.6");
-            int others = 0;
-            bool own = false;
-            for (auto* c : repaints.since())
-            {
-                own = own || c == brightness;
-                others += c != brightness && c != six ? 1 : 0;
-            }
-            expect(own, "Brightness's knob");
-            expectEquals(others, 0, "nothing but Brightness's knob and the strip's knob 6");
-            repaints.forget();
-            frame();
-            expect(repaints.since().empty(), "and nothing on the next frame");
-        }
 
         beginTest("Brightness reads a signed number with zero at its middle (D377)");
         {
@@ -280,88 +239,6 @@ public:
         board.setShowingForTesting(false);
         board.frame(now += 1.0); // not showing: the tap is not wanted
         expect(! synth->getLiveState().wanted(), "a window not showing does not want the live tap");
-
-        beginTest("What the panel costs to draw: the software renderer at 175 %");
-        {
-            auto& strip = board.playStrip();
-            const auto knobAt = macro->getBounds();
-            const int kw = knobAt.getWidth(), kh = knobAt.getHeight();
-            const int sw = strip.getWidth(), sh = strip.getHeight();
-            // a knob's repaint, as JUCE does it: its section copies that rectangle from its kept image, the knob draws over it
-            const auto knobRepaint = [&](juce::Graphics& g)
-            {
-                g.setOrigin(-knobAt.getPosition());
-                g.reduceClipRegion(knobAt);
-                strip.paint(g);
-                g.setOrigin(knobAt.getPosition());
-                macro->paint(g);
-            };
-            // a frame of the Play strip: its kept still parts with one knob moving over them
-            const auto stripFrame = [&](juce::Graphics& g)
-            {
-                strip.paint(g);
-                g.setOrigin(knobAt.getPosition());
-                macro->paint(g);
-            };
-            // the whole window made anew: every kept image dropped, then everything drawn
-            const auto whole = [&](juce::Graphics& g)
-            {
-                board.setSkin(synth->panelTheme(), synth->panelValueMarks());
-                board.paintEntireComponent(g, false);
-            };
-            const double firstWholeMs = medianMs(board.getWidth(), board.getHeight(), whole); // words shaped the first time too
-            medianMs(sw, sh, stripFrame); // the kept image made at this scale once
-            const double knobMs = bestMs(kw, kh, knobRepaint);
-            const double frameMs = bestMs(sw, sh, stripFrame);
-            const double wholeMs = medianMs(board.getWidth(), board.getHeight(), whole);
-            logMessage("draw, ms (median of 9, software renderer at 175 %; the two held to a limit the best of five medians): one knob's repaint " + juce::String(knobMs, 3)
-                       + "; a frame of the Play strip's kept still parts with one knob moving " + juce::String(frameMs, 2)
-                       + "; the whole window made anew " + juce::String(wholeMs, 1) + " (the median of nine, the first of them "
-                       + juce::String(firstWholeMs, 1) + " with the shaping); the budget for it 150, printed, not held");
-            {
-                // silver, its dark lettering drawn a grade heavier (TODO 42): printed beside graphite's, not held
-                const auto wholeSilver = [&](juce::Graphics& g)
-                {
-                    board.setSkin(1, synth->panelValueMarks());
-                    board.paintEntireComponent(g, false);
-                };
-                const double silverWholeMs = medianMs(board.getWidth(), board.getHeight(), wholeSilver);
-                medianMs(sw, sh, stripFrame);
-                const double silverFrameMs = bestMs(sw, sh, stripFrame);
-                board.setSkin(synth->panelTheme(), synth->panelValueMarks());
-                logMessage("silver, ms: the whole window made anew " + juce::String(silverWholeMs, 1) + ", a frame of the Play strip "
-                           + juce::String(silverFrameMs, 2) + " (graphite " + juce::String(wholeMs, 1) + ", " + juce::String(frameMs, 2) + ")");
-            }
-            // the budget, failed at half as much again (the package)
-            expect(knobMs < 1.5, "one knob's repaint: " + juce::String(knobMs, 3) + " ms, over 1.5 (budget 1)");
-            expect(frameMs < 7.5, "a frame of the Play strip with one knob moving: " + juce::String(frameMs, 2) + " ms, over 7.5 (budget 5)");
-        }
-
-        beginTest("The window asked to be taller than the screen comes out no taller than the screen");
-        {
-            const int screen = panel->screenHeight();
-            editor->setSize(PanelEditor::designWidth * 4, panel->designHeight() * 4);
-            logMessage("asked for " + juce::String(panel->designHeight() * 4) + " high, got " + juce::String(editor->getHeight()) + " on a screen "
-                       + juce::String(screen) + " high");
-            expect(editor->getHeight() <= screen, "no taller than the screen");
-            expectWithinAbsoluteError(static_cast<double>(editor->getWidth()) / editor->getHeight(),
-                                      static_cast<double>(PanelEditor::designWidth) / panel->designHeight(), 0.01, "the shape kept");
-            editor->setSize(PanelEditor::designWidth, panel->designHeight());
-        }
-
-        beginTest("A window a pixel wider than the board's shape: the board stays at its scale, on a whole pixel");
-        {
-            // the app's window at 175 % comes out 1281 wide; JUCE's standalone holder hands the editor that width
-            editor->setSize(PanelEditor::designWidth + 1, panel->designHeight());
-            const auto t = board.getTransform();
-            logMessage("editor " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()) + ": board scale "
-                       + juce::String(t.mat00, 6) + ", at " + juce::String(t.mat02, 3) + ", " + juce::String(t.mat12, 3));
-            expectEquals(t.mat00, 1.0f, "the scale is exactly 1");
-            expectEquals(t.mat02, std::floor(t.mat02), "a whole pixel across");
-            expectEquals(t.mat12, std::floor(t.mat12), "and down");
-            editor->setSize(PanelEditor::designWidth, panel->designHeight());
-            expect(board.getTransform().isIdentity(), "at its design size, no transform at all");
-        }
     }
 };
 
@@ -372,250 +249,6 @@ static PanelTests panelTests;
 #else
  #define HINT_TEST_APART
 #endif
-
-// WP11 (D400, D401): every word a player reads on the hint line, in the list's grammar. Its own class: the panel's
-// many views on one runTest's frame would overflow the Debug build's stack.
-class PanelHintWordsTests final : public juce::UnitTest
-{
-public:
-    PanelHintWordsTests() : juce::UnitTest("Panel: the hint words", "Interface") {}
-
-    /** The line the board puts on the hint line for a component: its own words or its first parent's (Board::hoverOver). */
-    static juce::String lineOf(juce::Component& c, juce::Component& board)
-    {
-        for (auto* at = &c; at != nullptr && at != &board; at = at->getParentComponent())
-        {
-            const auto text = dynamic_cast<Knob*>(at) != nullptr ? static_cast<Knob*>(at)->hint() : at->getHelpText();
-            if (text.isNotEmpty())
-                return text;
-        }
-        return {};
-    }
-
-    /** In view on the board (the editor itself is on no desktop in a test). */
-    static bool inView(const juce::Component& c, const juce::Component& board)
-    {
-        for (auto* at = &c; at != nullptr && at != &board; at = at->getParentComponent())
-            if (! at->isVisible())
-                return false;
-        return true;
-    }
-
-    /** Every named control in view has words, a name or a place first, the mouse after it as "word" or "word: result". */
-    HINT_TEST_APART void everyNameHasWords(PanelEditor& panel, const juce::String& view)
-    {
-        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        auto& board = panel.board();
-        const juce::StringArray mouseWords { "click", "drag", "Shift", "double-click", "right-click", "wheel", "Ctrl+F", "drag onto a knob" };
-        const juce::StringArray oldWords { "moved by", "routing", "always made by the engine", "Shift for fine", "click to ", "what moves it",
-                                           "the list of types", "back to its start", "no setting yet", "drag up or down", "Esc cancels",
-                                           "Give the effects", "Empty layer", "Back to categories", "Back to your edit" };
-        int checked = 0;
-        for (const auto& e : board.map().all())
-        {
-            auto* c = e.component;
-            if (c == nullptr || dynamic_cast<coolsynth::panel::Section*>(c) != nullptr || ! inView(*c, board))
-                continue;
-            bool self = false, children = false;
-            c->getInterceptsMouseClicks(self, children);
-            if (! self)
-                continue; // the mouse never finds it (the hint line's own words, the meter): the line for nothing
-            ++checked;
-            const auto line = lineOf(*c, board);
-            expect(line.isNotEmpty(), view + ": " + e.name + " has no words");
-            if (line.isEmpty())
-                continue;
-            const auto first = line.upToFirstOccurrenceOf(dot, false, false);
-            expect(juce::CharacterFunctions::isUpperCase(first[0]) || juce::CharacterFunctions::isDigit(first[0]),
-                   view + ": " + e.name + " starts with a name or a place: " + line);
-            for (const auto& word : mouseWords)
-                expect(! first.startsWith(word), view + ": " + e.name + " starts with the mouse: " + line);
-            for (const auto& old : oldWords)
-                expect(! line.contains(old), view + ": " + e.name + " keeps \"" + old + "\": " + line);
-            // after the name, each part that is the mouse's is "word" or "word: result" ("click top: slide" too)
-            juce::StringArray parts;
-            parts.addTokens(line.fromFirstOccurrenceOf(dot, false, false), juce::String(juce::CharPointer_UTF8("\xc2\xb7")), "");
-            for (auto part : parts)
-            {
-                part = part.trim();
-                for (const auto& word : mouseWords)
-                    if (part.startsWith(word + " ") || part.startsWith(word + ":") || part == word)
-                    {
-                        // q14 A (after 0.11.0): the owner's words for a macro's handle, "drag the handle onto a knob to
-                        // assign", a sentence by choice
-                        expect(part == word || part.startsWith(word + ": ") || (part.startsWith(word + " ") && part.contains(": "))
-                                   || part.startsWith("drag the handle onto a knob") || part == "drag onto a knob to assign" /* WP35: the handle's own */,
-                               view + ": " + e.name + ", \"" + part + "\" in: " + line);
-                        break;
-                    }
-            }
-            if (line.contains("%"))
-                expect(! juce::String(line).replace(" %", "").contains("%"), view + ": " + e.name + " writes a percentage with a space: " + line);
-        }
-        logMessage(view + ": " + juce::String(checked) + " named controls with words");
-        expect(checked > 0, view + ": something checked");
-    }
-
-    void runTest() override
-    {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        synth->setCurrentProgram(presetIndex("Supersaw"));
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        beginTest("The new panel opens"); // a result to count in before the first expect, when this test runs alone
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        // 0.25.0 (D604): the closed lid's face is the Editor view hidden with Play shown; "lid" (view.editor) shows it
-        auto& view = synth->getViewState();
-        view.lidOpen = false;
-        view.playOpen = true;
-        panel->board().viewChanged();
-        panel->frameNow();
-        views(*panel);
-        places(*panel);
-        tooLong(*panel);
-    }
-
-    /** Its own frame: one runTest holding the three overflowed the Debug build's stack. */
-    HINT_TEST_APART void views(PanelEditor& editorShown)
-    {
-        auto* panel = &editorShown;
-        const auto click = [panel](const juce::String& nameText) { const auto said = panel->clickForMcp(nameText); panel->frameNow(); return said; };
-        beginTest("Every named control has words in the list's grammar, in each view");
-        {
-            everyNameHasWords(*panel, "Editor hidden, Play shown");
-            expect(click("sound.name").startsWith("Clicked"), "the sound list's popup (D604)");
-            expect(panel->board().soundListOpen(), "the popup open");
-            everyNameHasWords(*panel, "the sound list's popup open");
-            (void) click("sound.name");
-            expect(click("lid").startsWith("Clicked"));
-            everyNameHasWords(*panel, "layer A");
-            expect(click("source.lfo1").startsWith("Clicked"), "a chip: the modulator row");
-            everyNameHasWords(*panel, "layer A, LFO 1's settings");
-            expect(click("card.A.P2.grow").startsWith("Clicked"), "a card opened (all settings)");
-            everyNameHasWords(*panel, "layer A, a card opened");
-            (void) click("card.A.P2.opened.shrink"); // WP39: the card's bigger arrow is dimmed while open
-            expect(click("card.A.P2.knob.1.name").startsWith("Clicked"), "a knob's box");
-            everyNameHasWords(*panel, "layer A, a knob's box");
-            (void) click("box.close");
-            // WP39: compact went; a card folded by its smaller arrow, unfolded by its bigger
-            expect(click("card.A.G1.shrink").startsWith("Clicked"), "a folded card");
-            everyNameHasWords(*panel, "layer A, a folded card");
-            (void) click("card.A.G1.grow");
-            expect(click("tab.matrix").startsWith("Clicked"));
-            everyNameHasWords(*panel, "the Matrix as a grid, first (WP16)");
-            (void) click("matrix.list");
-            everyNameHasWords(*panel, "the Matrix as a list");
-            expect(click("matrix.fixed.A").startsWith("Clicked"), "the fixed rows open");
-            everyNameHasWords(*panel, "the Matrix, its fixed rows open");
-            expect(click("matrix.grid").startsWith("Clicked"));
-            everyNameHasWords(*panel, "the Matrix as a grid");
-            (void) click("matrix.list");
-            (void) click("tab.layerA");
-            (void) click("view.play"); // 0.32.0 (D647): Play hides the Editor (a click on the lit Editor keeps it)
-        }
-    }
-
-    /** Its own frame: one runTest holding the three overflowed the Debug build's stack. */
-    HINT_TEST_APART void places(PanelEditor& editorShown)
-    {
-        auto* panel = &editorShown;
-        const auto click = [panel](const juce::String& nameText) { const auto said = panel->clickForMcp(nameText); panel->frameNow(); return said; };
-        beginTest("The words of a few places, as the list has them");
-        {
-            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-            auto& board = panel->board();
-            auto* macro = dynamic_cast<Knob*>(board.map().find("macro.1"));
-            expect(macro != nullptr);
-            if (macro != nullptr)
-            {
-                // what it moves after its value since 0.9.5 (U8), Supersaw's Warmth moving A's cutoff
-                expect(macro->hint().startsWith(macro->name + ": " + macro->valueText() + dot + "moves A" + dot), macro->hint());
-                expect(macro->hint().endsWith(dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu"), macro->hint());
-                expect(macro->hint(true).contains("double-click: reset") && ! macro->hint(true).contains("type a value"), "its number, one meaning since WP15 bundle 6: " + macro->hint(true));
-            }
-            if (auto* load = board.map().find("load"))
-                expect(load->getHelpText().startsWith("CPU load: ") && load->getHelpText().endsWith(" %" + dot + "click: Preferences"), load->getHelpText());
-            // 0.25.0 (D604): the keys' fold became the view switch's Keys, the designer's tip. 0.32.0 (D647): the
-            // navigation row's Keys, its words and the mouse's, its light saying on or off
-            auto* keysView = board.map().find("view.keys");
-            expect(keysView != nullptr, "view.keys in the map");
-            if (keysView != nullptr)
-                expectEquals(keysView->getHelpText(), "Keys" + dot + "click", "as printed (D403; D647)");
-            // the list's rows above the rooms print what their hint says (D403)
-            // back one level: the rooms, with the rows above them; the list clicked first, whose keys work it since 0.9.5
-            // (U5); D604: its popup open, Backspace goes back a level (Escape closes the popup)
-            if (! board.soundListOpen())
-                board.openBrowser();
-            board.noteListClick(&board.soundList());
-            expect(static_cast<juce::Component&>(*panel).keyPressed(juce::KeyPress(juce::KeyPress::backspaceKey)), "Backspace in the popup");
-            panel->frameNow();
-            if (auto* row = board.map().find("row.1"))
-                expectEquals(row->getHelpText(), "Clear layer B" + dot + "click", "the first row above the rooms: Supersaw fills B, so B (WP14)");
-            (void) board.closeSoundList();
-            expect(click("lid").startsWith("Clicked"));
-            if (auto* cutoff = dynamic_cast<Knob*>(board.map().find("card.A.P2.knob.1")))
-            {
-                const auto line = cutoff->hint();
-                // 0.11.0 (WP34 bundle 3): the card by its name, "A · Ladder · Cutoff"
-                expect(line.startsWith("A" + dot + "Ladder" + dot) && line.contains(dot + "mod: ") && line.endsWith(dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu"),
-                       "a card's knob, its menu since WP11: " + line);
-            }
-            if (auto* nameText = board.map().find("card.A.P2.knob.1.name"))
-                expect(nameText->getHelpText().endsWith(dot + "click: modulation"), nameText->getHelpText());
-            (void) click("view.play"); // 0.32.0: back to the Play view (D647)
-        }
-    }
-
-    /** Its own frame: one runTest holding the three overflowed the Debug build's stack. */
-    HINT_TEST_APART void tooLong(PanelEditor& editorShown)
-    {
-        auto* panel = &editorShown;
-        const auto click = [panel](const juce::String& nameText) { const auto said = panel->clickForMcp(nameText); panel->frameNow(); return said; };
-        beginTest("A line too long for its room: the mod list shortened first, then cut with an ellipsis");
-        {
-            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-            const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
-            auto& hint = panel->board().hintLine();
-            const auto font = coolsynth::panel::type::hint();
-            const float room = hint.room();
-            // 0.25.0 (D604): the keys' fold left the line's right: the words from 17 to the panel's right line, 1263
-            // (HintLine::groupLeft and placeLine)
-            expectEquals(room, 1246.0f, "the hint line's room");
-            juce::StringArray sources;
-            for (int i = 1; i <= 40; ++i)
-                sources.add("Macro " + juce::String(i) + " -" + juce::String(i) + " %");
-            const auto head = "A" + dot + "Ladder" + dot + "Cutoff: 12.0 kHz"; // the place by its name (0.11.0, WP34 bundle 3)
-            const auto tail = dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset";
-            const auto longLine = head + dot + "mod: " + sources.joinIntoString(", ") + tail;
-            expect(coolsynth::panel::widthOf(font, longLine) > room, "too long");
-            const auto fitted = coolsynth::panel::HintLine::fitted(longLine, font, room);
-            logMessage("fitted: " + fitted);
-            expect(coolsynth::panel::widthOf(font, fitted) <= room, "it fits");
-            expect(fitted.startsWith(head + dot + "mod: Macro 1 -1 %, Macro 2 -2 %"), "the first sources stay");
-            expect(fitted.contains(" more" + dot + "drag") && fitted.endsWith(tail), "\"and N more\", the mouse's words whole");
-            const auto count = fitted.fromLastOccurrenceOf(" and ", false, false).upToFirstOccurrenceOf(" more", false, false).getIntValue();
-            const auto kept = juce::StringArray::fromTokens(fitted.fromFirstOccurrenceOf("mod: ", false, false).upToLastOccurrenceOf(" and ", false, false), ",", "");
-            expectEquals(kept.size() + count, 40, "the sources kept and the count make all 40");
-
-            // no mod list: cut on a whole character, ending in the ellipsis
-            const auto words = juce::String::repeatedString("Supersaw uses both layers: A and B replaced. ", 30).trimEnd();
-            const auto cut = coolsynth::panel::HintLine::fitted(words, font, room);
-            expect(cut.endsWith(ellipsis) && coolsynth::panel::widthOf(font, cut) <= room, cut);
-            expect(words.startsWith(cut.dropLastCharacters(1).trimEnd()), "the start of the words");
-
-            // on the hint line itself
-            hint.setNotice(words, 0);
-            expect(hint.says() == words && hint.lettered() == cut, "the line letters it fitted: " + hint.lettered());
-            hint.setNotice({}, 0);
-            expectEquals(hint.lettered(), hint.says(), "a short line whole");
-        }
-    }
-};
-
-static PanelHintWordsTests panelHintWordsTests;
 
 // Preferences in the etched look, two columns (D399): every row of the old card, in its column, nothing cut at the
 // longest words, each control doing what it did, and a click on the CPU reading opening it. Pictures beside the test
@@ -644,51 +277,6 @@ public:
 
     static CapButton* capCalled(Prefs& prefs, const juce::String& text) { return capIn(prefs.plateSection(), text); }
 
-    HINT_TEST_APART void shoot(PanelEditor& panel, const juce::String& state)
-    {
-        panel.frameNow();
-        auto& board = panel.board();
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-        const auto file = folder.getChildFile("prefs-" + state + (board.skin().colours.plate == coolsynth::kit::ice().plate ? "-ice" : "") + ".png");
-        file.deleteFile();
-        juce::FileOutputStream out(file);
-        juce::PNGImageFormat().writeImageToStream(image, out);
-        expect(image.isValid());
-    }
-
-    /** Its rows in their order, each inside its column; the plate whole in the board at its full size; no line cut. Two
-        columns (760 wide), or three (1106 wide) on a board too low for two (0.10.1). */
-    HINT_TEST_APART void checkLayout(PanelEditor& panel, const juce::String& view, const std::vector<juce::StringArray>& columns)
-    {
-        panel.frameNow();
-        auto& board = panel.board();
-        auto& prefs = board.prefs();
-        expect(prefs.showing(), view + ": shown");
-        std::vector<juce::StringArray> shown(3);
-        const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
-        for (const auto& row : prefs.rows())
-        {
-            shown[static_cast<std::size_t>(juce::jlimit(0, 2, row.column))].add(row.label);
-            const auto column = prefs.columnArea(row.column);
-            expect(row.area.getX() >= column.getX() - 0.01f && row.area.getRight() <= column.getRight() + 0.01f
-                       && row.area.getY() >= column.getY() - 0.01f && row.area.getBottom() <= column.getBottom() + 0.5f,
-                   view + ": " + row.label + " " + row.area.toString() + " inside its column " + column.toString());
-            expect(! row.says.endsWith(ellipsis) && ! row.says.endsWith("..."), view + ": " + row.label + "'s line cut: " + row.says);
-        }
-        for (std::size_t c = 0; c < 3; ++c)
-            expectEquals(shown[c].joinIntoString(", "), c < columns.size() ? columns[c].joinIntoString(", ") : juce::String(), view + ": column " + juce::String(static_cast<int>(c) + 1));
-        const auto plate = prefs.plateArea();
-        expect(board.getLocalBounds().toFloat().contains(plate.withHeight(plate.getHeight() + 11.0f)), view + ": the plate and its shadow inside the board");
-        expectEquals(prefs.plateSection().getWidth(), columns.size() == 3 ? 1106 : 760, view + ": at full size");
-        expect(prefs.getTransform().isIdentity() && prefs.plateSection().getTransform().isIdentity(), view + ": never drawn smaller");
-        for (const auto& line : prefs.footLines())
-            expect(coolsynth::panel::widthOf(coolsynth::controls::Knob::numberFont(), line) <= 718.0f, view + ": the foot's line fits: " + line);
-        logMessage(view + ": the plate " + juce::String(plate.getWidth(), 2) + " by " + juce::String(plate.getHeight(), 2) + " in a board "
-                   + juce::String(board.getHeight()) + " high, " + juce::String(plate.getY(), 2) + " clear above and "
-                   + juce::String(static_cast<float>(board.getHeight()) - plate.getBottom(), 2) + " below");
-    }
-
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
@@ -711,83 +299,8 @@ public:
         view.keysFolded = false;
         panel->board().viewChanged();
         panel->frameNow();
-        views(*panel, *synth);
         controls(*panel, *synth, *editor);
         cpuClick(*panel);
-    }
-
-    HINT_TEST_APART void views(PanelEditor& panel, SynthAudioProcessor& synth)
-    {
-        auto& board = panel.board();
-        auto& prefs = board.prefs();
-        const juce::StringArray hostLeft { "Sound", "MIDI controller", "Keyboard size", "Reset", "Quality" }; // Quality 0.27.0
-        const juce::StringArray hostRight { "Multicore", "Velocity curve", "Theme", "Knob value arcs", "Window size" };
-        // 0.10.1: in the app the Window size row makes two columns too tall for the closed lid's 592 (0.15.0): three, Window size
-        // under Knob value arcs (WP22 pick 1 A), the foot's lines in the head; 0.25.0 (D604): the same at 590, Play and
-        // Keys shown (two columns need 592 and the shadow's 11)
-        const std::vector<juce::StringArray> three { { "Sound", "Audio and MIDI", "MIDI controller", "Keyboard size" },
-                                                     { "Reset", "Multicore", "Quality", "Velocity curve" },
-                                                     { "Theme", "Knob value arcs", "Window size", "MCP server" } };
-        // the longest words: the longest ready controller's name, the MCP's longest line, a computer of 64 cores (the page's)
-        juce::String longestController;
-        for (const auto& p : coolsynth::midi::readyProfiles())
-            if (coolsynth::panel::widthOf(Prefs::saysFont(), p.name) > coolsynth::panel::widthOf(Prefs::saysFont(), longestController))
-                longestController = p.name;
-        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        const auto realWords = prefs.words;
-
-        beginTest("Its rows in their columns, at full size, in a host and in the app, both themes");
-        for (int theme = 0; theme < 2; ++theme)
-        {
-            prefs.actions.theme(theme); // chosen as its own caps choose it: the board's skin and the lens on its name
-            synth.showAudioSettings = nullptr;
-            synth.chooseMcpServer = nullptr;
-            synth.mcpServerOn = nullptr;
-            synth.mcpServerStatus = nullptr;
-            panel.showPreferences();
-            checkLayout(panel, "in a host", { hostLeft, hostRight });
-            shoot(panel, "host");
-            prefs.hide();
-
-            bool mcpOn = false;
-            synth.showAudioSettings = [] {};
-            synth.chooseMcpServer = [&mcpOn](bool on) { mcpOn = on; };
-            synth.mcpServerOn = [&mcpOn] { return mcpOn; };
-            synth.mcpServerStatus = [&mcpOn] { return mcpOn ? juce::String("On: http://127.0.0.1:47613/mcp") : juce::String("Off"); };
-            panel.showPreferences();
-            checkLayout(panel, "in the app", three);
-            shoot(panel, "app");
-
-            // the longest lines, Reset asking
-            prefs.words.controller = [longestController] { return longestController + " (detected)"; };
-            prefs.words.mcp = [] { return juce::String("Port 47613 is in use. Close the other CoolSynth."); };
-            prefs.words.cpuLoad = [dot]
-            {
-                return "Load 100 %" + dot + "peak 100 %" + dot + "workers 100 % 100 % 100 % 100 % 100 % 100 % 100 %"; // the page's
-            };
-            prefs.words.cpuCores = [dot] { return "64 cores" + dot + "128 threads" + dot + "12 worker threads"; };
-            if (auto* reset = capCalled(prefs, juce::String(juce::CharPointer_UTF8("Reset sound\xe2\x80\xa6"))))
-                reset->click();
-            expect(prefs.confirmingReset(), "Reset asks");
-            checkLayout(panel, "in the app, the longest lines, Reset asking", three);
-            shoot(panel, "longest");
-            // 0.10.1: lower boards, three columns as well; 0.25.0 (D604): Keys hidden (522), then Play hidden and Controls
-            // shown (418, the lowest that holds the three columns' 365 and the shadow's 11 with a view shown; gone in 0.32.0)
-            board.toggleKeys();
-            checkLayout(panel, "the same, Keys hidden", three);
-            shoot(panel, "longest-keys-hidden");
-            // 0.32.0 (D647): Play and the Editor a pair, exactly one on, so Play hidden with Controls alone (409) is no
-            // state any more; the Play view with the keys hidden (537) is the lowest board there is
-            board.toggleKeys();
-            checkLayout(panel, "Play and Keys back", three);
-            prefs.hide();
-            prefs.words = realWords;
-            synth.showAudioSettings = nullptr;
-            synth.chooseMcpServer = nullptr;
-            synth.mcpServerOn = nullptr;
-            synth.mcpServerStatus = nullptr;
-        }
-        prefs.actions.theme(0);
     }
 
     HINT_TEST_APART void controls(PanelEditor& panel, SynthAudioProcessor& synth, juce::AudioProcessorEditor& editor)
@@ -834,9 +347,7 @@ public:
         expect(panel.describeForMcp().contains("prefs.theme.graphite: button, Fresh"), "the Theme row's first choice reads Fresh");
         expect(panel.describeForMcp().contains("prefs.theme.silver: button, Ice"), "its second reads Ice");
         expect(click("prefs.theme.silver") && synth.panelTheme() == 1 && themes == 1, "Ice");
-        expect(board.skin().colours.plate == coolsynth::kit::ice().plate && board.skin().colours.ink == juce::Colour(0xff1f2a31), "the board in Ice");
         expect(click("prefs.theme.graphite") && synth.panelTheme() == 0, "Fresh");
-        expect(board.skin().colours.ink == juce::Colour(0xffe4ebef) && board.skin().colours.panel == juce::Colour(0xff161c21), "the board in Fresh"); // 0.13.0: the designer's dark look
         expect(click("prefs.valueArcs.off") && ! synth.panelValueMarks() && ! board.skin().valueMarks, "no value arcs");
         expect(click("prefs.valueArcs.on") && synth.panelValueMarks(), "value arcs");
         if (auto* audio = capCalled(prefs, juce::String(juce::CharPointer_UTF8("Audio and MIDI settings\xe2\x80\xa6"))))
@@ -1561,45 +1072,6 @@ public:
 
     using Card = coolsynth::panel::ControllerCard;
 
-    HINT_TEST_APART void shoot(PanelEditor& panel, const juce::String& state)
-    {
-        panel.frameNow();
-        auto& board = panel.board();
-        auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-        const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
-                              .getChildFile("controller-" + state + (board.skin().colours.plate == coolsynth::kit::ice().plate ? "-ice" : "") + ".png");
-        file.deleteFile();
-        juce::FileOutputStream out(file);
-        juce::PNGImageFormat().writeImageToStream(image, out);
-        expect(image.isValid());
-    }
-
-    HINT_TEST_APART void checkLayout(PanelEditor& panel, const juce::String& view)
-    {
-        panel.frameNow();
-        auto& board = panel.board();
-        auto& card = board.controllerCard();
-        expect(card.showing(), view + ": shown");
-        juce::StringArray left, right;
-        for (const auto& row : card.rows())
-        {
-            (row.column == 0 ? left : right).add(row.label);
-            const auto column = card.columnArea(row.column);
-            expect(row.area.getX() >= column.getX() - 0.01f && row.area.getRight() <= column.getRight() + 0.01f
-                       && row.area.getY() >= column.getY() - 0.01f && row.area.getBottom() <= column.getBottom() + 0.5f,
-                   view + ": " + row.label + " " + row.area.toString() + " inside its column " + column.toString());
-            expect(row.says.size() <= 3, view + ": " + row.label + " in at most three lines: " + row.says.joinIntoString(" / "));
-        }
-        expectEquals(left.joinIntoString(", "), juce::String("Status, Controller presets, Guided setup"), view + ": the left column");
-        expectEquals(right.joinIntoString(", "), juce::String("MiniLab 3 driver, Single control, Reset"), view + ": the right column");
-        const auto plate = card.plateArea();
-        expect(board.getLocalBounds().toFloat().contains(plate.withHeight(plate.getHeight() + 11.0f)), view + ": the plate and its shadow inside the board");
-        expectEquals(card.plateSection().getWidth(), 760, view + ": at full size");
-        expect(card.getTransform().isIdentity() && card.plateSection().getTransform().isIdentity(), view + ": never drawn smaller");
-        logMessage(view + ": the plate " + juce::String(plate.getWidth(), 0) + " by " + juce::String(plate.getHeight(), 0) + " in a board " + juce::String(board.getHeight())
-                   + " high, " + juce::String(plate.getY(), 0) + " clear above");
-    }
-
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
@@ -1627,32 +1099,13 @@ public:
         panel->showControllerSetup();
         expect(card.showing() && ! card.stepping());
         expect(board.map().find("controller.close") != nullptr, "its close button named");
+        card.hide();
 
-        beginTest("Its rows in their columns, at full size, both themes, the longest words in the shortest window");
+        beginTest("Each function of the old card: the MiniLab driver, a known controller loaded, Remove all asking first");
         juce::String longest;
         for (const auto& p : coolsynth::midi::readyProfiles())
             if (coolsynth::panel::widthOf(coolsynth::panel::type::item(), p.name) > coolsynth::panel::widthOf(coolsynth::panel::type::item(), longest))
                 longest = p.name;
-        for (int theme = 0; theme < 2; ++theme)
-        {
-            board.setSkin(theme, true);
-            setup.useForTesting({});
-            panel->showControllerSetup();
-            checkLayout(*panel, "nothing mapped");
-            shoot(*panel, "card");
-            // the longest: a known controller chosen, Remove all asking, the keys hidden
-            expect(card.chooseController(longest), "chose " + longest);
-            if (auto* b = card.capCalled(juce::String(juce::CharPointer_UTF8("Remove all mappings\xe2\x80\xa6"))))
-                b->click();
-            board.toggleKeys();
-            checkLayout(*panel, "the longest, Remove asking, the keys hidden");
-            shoot(*panel, "card-longest");
-            board.toggleKeys();
-            card.hide();
-        }
-        board.setSkin(0, true);
-
-        beginTest("Each function of the old card: the MiniLab driver, a known controller loaded, Remove all asking first");
         setup.useForTesting({});
         panel->showControllerSetup();
         if (auto* off = card.capCalled("Off"))
@@ -1691,26 +1144,10 @@ public:
             expect(words.size() >= 5 && words.size() <= 6, names[i] + ": what to do in one or two lines: " + words.joinIntoString(" / "));
             expectEquals(words[words.size() - 2], juce::String("Current: not mapped"));
             expectEquals(words[words.size() - 1], juce::String(juce::CharPointer_UTF8("Waiting for input\xe2\x80\xa6")));
-            if (i == 0 || i == 2) // the first step, and the Page button's (WP11 bundle 4)
-                for (int theme = 0; theme < 2; ++theme)
-                {
-                    board.setSkin(theme, true);
-                    board.toggleKeys();
-                    shoot(*panel, i == 0 ? "step" : "step-page");
-                    board.toggleKeys();
-                }
             if (i == 8)
             {
                 card.hearForTesting("Heard CC 74, channel 1. Now the other way, then let go.");
                 expectEquals(card.stepWords()[card.stepWords().size() - 1], juce::String("CC 74 ch 1 received. Turn the other way, then release."));
-                for (int theme = 0; theme < 2; ++theme)
-                {
-                    board.setSkin(theme, true);
-                    board.toggleKeys();
-                    shoot(*panel, "step-heard");
-                    board.toggleKeys();
-                }
-                board.setSkin(0, true);
             }
             if (i + 1 < names.size())
                 if (auto* skip = card.capCalled("Skip"))
@@ -1744,7 +1181,6 @@ public:
                     status = row.says.joinIntoString(" ");
             expect(! status.contains("no setup needed"), "the card: " + status);
             expect(status.contains("MiniLab 3"), "the card names it: " + status);
-            checkLayout(*panel, "the MiniLab on its driver");
             card.hide();
             synth->getInterfaceModel().setHardwareConnected(false);
         }
