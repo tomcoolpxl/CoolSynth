@@ -13464,3 +13464,11 @@ The owner on `sample-screen-2026-12-23/` by pick list: "Build it as drawn (Recom
 - The waveform across the width, stereo in one lane, a time ruler; Start and End as flags on top, the loop's flags below with the loop tinted and a handle for its crossfade; the play line; an overview strip with the view as a box; Snap to zero in the head line, on by default.
 - A drag across the waveform selects a piece; a bar offers "Set start and end", "Set loop" and "Zoom to selection". The recording is never changed.
 - Slices show as lines with their keys. The knobs stay under the waveform in groups.
+
+## D668: 0.34.0's list cut to what is settled (2026-12-23)
+
+The owner: "lets build 0.34 with what we have no[w], without sampler". This replaces D662's list.
+
+- In 0.34.0: the Layer lane and the Amp Env card with the envelope alone (D665); one volume per layer, velocity to every cutoff, the layer's unison knobs, the envelopes' names and the audit's naming fixes (D664); the low row and the tightened spacing (D666, D667); pictures in the strip's narrow tall tiles; the version number behind the logo and in the settings dialog.
+- Left for a later release, the lead's reading of "what we have now" as what is decided and drawn: the sample's big screen (decided as drawn, D667, and named by the owner as out), the pop-up hints, the MIDI learn list, the arp's editable notes and 17 note orders, editing on the EQ's and the step modulator's pictures, the panel's loose ends.
+- The builder commits locally and pushes nothing until 0.33.0 is published.
