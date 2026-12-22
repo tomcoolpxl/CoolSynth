@@ -13531,3 +13531,14 @@ The builder of 0.34.0 (D668's list, D670's one-layer row). Its own calls, each t
 - FM2's own fine setting is "Ratio Fine", apart from the source slot's Fine; Filter Env's target is "Filter Env Target" in the DAW.
 - The layer's Volume, Pan, Transpose and Fine reach a controller and the DAW's remote pages after the Voices pages' last setting, so every knob before keeps its place (they left the Amp Env card's pages).
 - Tests: only behaviour and real faults (the owner, 2026-12-23); checks of the old tests that pinned 0.33.0's layout, names or sizes were deleted, not rewritten.
+
+## D674: 0.34.0 tagged; the EQ and the loose ends for 0.35.0 (2026-12-23)
+
+0.34.0: built as `bb916888` (the builder's calls are D673). The lead read `panel-0340-two-layers-b.png` and `panel-0340-one-layer.png`: as decided. GitHub's Sound runs and the Linux build were green on that commit; tagged there. Not checked: the real window and a DAW; the whole local test program was not repeated after the builder's last fixes, the GitHub runs covered the app's tests.
+
+For 0.35.0 (D671), the last two drawings:
+
+- The EQ, the owner by pick list on `docs/design/mockups/edit-eq-step-2026-12-23/` (not committed): "Four bands, as drawn (Recommended)", over keeping the three gains, three points moving up and down only, and postponing. Today's EQ is three fixed gains with no frequency or width, so there was nothing to drag. It becomes four bands with type, frequency, gain and width, dragged on the curve; old sounds convert to sound the same. This makes 0.35.0 a sound release.
+- The step modulator's big screen as drawn: drag a bar, draw across bars, Shift for a straight line, Length at the lane's end.
+- The panel's loose ends, `loose-ends-2026-12-23/`, taken as drawn by the lead: cards dragged to reorder within their lane; nothing added for the envelope's "more", the arrow already opens the big screen; a Scaled by column in the two-column Matrix; every card opens a big screen with group headings; the window moves up only as far as needed when the panel grows.
+- The builder starts with the test clean-up (D672).
