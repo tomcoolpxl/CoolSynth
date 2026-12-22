@@ -294,7 +294,7 @@ public:
             for (const auto* wanted : { "pA.genv.attack=16000", "pA.genv.decay=1000", "pA.genv.sync=on", "pA.genv.trigger=everyNote",
                                         "pA.step.s1=1", "pA.step.s3=-0.25", "pA.step.slide1=off", "pA.step.slide2=on",
                                         "pA.step.division=1/8", "pA.step.length=4", "pA.step.s12=0.9", "pA.step.slide16=on",
-                                        "macro1=0.5", "macro4=1", "macro8=0.3", "pA.chaos.rate=0.2", "pA.mod1.src=Step Seq", "pA.mod1.dst=Env 2 Times" }) // the panel's words (0.31.0)
+                                        "macro1=0.5", "macro4=1", "macro8=0.3", "pA.chaos.rate=0.2", "pA.mod1.src=Step Seq", "pA.mod1.dst=Filter Env Times" }) // the panel's words (0.31.0; 0.34.0, D664: "Env 2 Times" before)
                 expect(entries.contains(wanted), juce::String("missing ") + wanted + " in " + entries.joinIntoString(", "));
 
             const auto bad = coolsynth::presets::parseBankFile(

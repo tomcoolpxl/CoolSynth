@@ -110,12 +110,54 @@ namespace coolsynth::panel
         // edges; the name box its first line (the whole width); its second ‹ and › (28 each), Init, Save and Revert (their
         // words in Inter 600 11 and 12 each side), spread from end to end. All in the name box's dark face (the lead's
         // call for 0.33.0, TODO.md), light words, no edge.
-        constexpr float arrowWidth = 28.0f;
-        // Save carries the title bar's lamp (7 across, 6 before its word): lit while the sound is edited
-        constexpr float saveLampRoom = 13.0f;
+        // 0.34.0 (D667, the drawing low-row-2-2026-12-23, lr2.css): the low row, 28 high. From the right: Init | Save |
+        // Revert, one dark block (the unit's face, rounded outer corners only, 1 px of the card's ground between the
+        // segments, Inter 600 12 in the light ink, 12 each side; Save's lamp 6 across, 6 before its word), its right edge
+        // the faders' plate's; 12 before it the sound's unit, ‹ (28) | the name with its ▾ | › (28), its left edge the
+        // scope's; Brightness and Space in the room left of it.
+        constexpr float arrowWidth = 28.0f, hairLine = 1.0f;
+        constexpr float segmentPad = 12.0f, saveLampSize = 6.0f, saveLampGap = 6.0f;
+        constexpr float saveLampRoom = saveLampSize + saveLampGap;
+        juce::Font rowWordFont() { return type::capBig(); }                                  // Inter 600 12
+        juce::Font arrowFont() { return kit::cssFont(kit::Face::labelBold, 15.0f); }        // the unit's ‹ › (15 px)
         // the name in its box: Mono 12 from 10 in, his ▾ (18, a triangle 7.2 wide) 10 from the right, 8 after the name
         constexpr float nameInset = 10.0f, nameArrowEm = 18.0f, nameArrowGap = 8.0f;
-        juce::Rectangle<float> nameArea() { return topLayout::nameLine(); }
+        /** The block's three segments' widths, Init, Save (with its lamp) and Revert: their words and 12 each side. */
+        const std::array<float, 3>& blockWidths()
+        {
+            static const std::array<float, 3> widths { std::ceil(widthOf(rowWordFont(), "Init") + 2.0f * segmentPad),
+                                                       std::ceil(widthOf(rowWordFont(), "Save") + saveLampRoom + 2.0f * segmentPad),
+                                                       std::ceil(widthOf(rowWordFont(), "Revert") + 2.0f * segmentPad) };
+            return widths;
+        }
+        /** The block, its right edge the faders' plate's. */
+        juce::Rectangle<float> blockArea()
+        {
+            const auto& w = blockWidths();
+            const float width = w[0] + w[1] + w[2] + 2.0f * hairLine;
+            const auto row = topLayout::soundRow();
+            return { row.getRight() - width, row.getY(), width, row.getHeight() };
+        }
+        juce::Rectangle<float> blockSegment(int i)
+        {
+            const auto& w = blockWidths();
+            float x = blockArea().getX();
+            for (int k = 0; k < i; ++k)
+                x += w[static_cast<std::size_t>(k)] + hairLine;
+            return { x, topLayout::lowRowTop, w[static_cast<std::size_t>(i)], topLayout::lowRowHeight };
+        }
+        /** The sound's unit: from the scope's left edge to 12 before the block. */
+        juce::Rectangle<float> unitArea()
+        {
+            const float x = topLayout::scopeLeft();
+            return { x, topLayout::lowRowTop, blockArea().getX() - topLayout::lowRowGap - x, topLayout::lowRowHeight };
+        }
+        juce::Rectangle<float> previousArea() { return unitArea().withWidth(arrowWidth); }
+        juce::Rectangle<float> nameArea() { return unitArea().withTrimmedLeft(arrowWidth + hairLine).withTrimmedRight(arrowWidth + hairLine); }
+        juce::Rectangle<float> nextArea() { return unitArea().withTrimmedLeft(unitArea().getWidth() - arrowWidth); }
+        juce::Rectangle<float> initArea() { return blockSegment(0); }
+        juce::Rectangle<float> saveArea() { return blockSegment(1); }
+        juce::Rectangle<float> revertArea() { return blockSegment(2); }
         /** The name as its box shows it, "(edited)" left off: whole, or shortened with an ellipsis so that "(edited)"
             stays after it (D656). */
         juce::String shownName(const juce::String& text, const juce::Font& font, int boxWidth)
@@ -130,25 +172,6 @@ namespace coolsynth::panel
                 plain = plain.dropLastCharacters(1);
             return plain.trimEnd() + ellipsis;
         }
-        /** The second line's five buttons, ‹ › Init Save Revert, spread over the block's width on whole pixels. */
-        juce::Rectangle<float> lineButton(int i)
-        {
-            static const std::array<float, 5> widths { arrowWidth, arrowWidth, capWidth("Init"), capWidth("Save") + saveLampRoom, capWidth("Revert") };
-            const auto line = topLayout::buttonsLine();
-            float sum = 0.0f;
-            for (const float w : widths)
-                sum += w;
-            const float between = (line.getWidth() - sum) / 4.0f;
-            float x = line.getX();
-            for (int k = 0; k < i; ++k)
-                x += widths[static_cast<std::size_t>(k)] + between;
-            return { std::round(x), line.getY(), widths[static_cast<std::size_t>(i)], line.getHeight() };
-        }
-        juce::Rectangle<float> previousArea() { return lineButton(0); }
-        juce::Rectangle<float> nextArea() { return lineButton(1); }
-        juce::Rectangle<float> initArea() { return lineButton(2); }
-        juce::Rectangle<float> saveArea() { return lineButton(3); }
-        juce::Rectangle<float> revertArea() { return lineButton(4).withRightX(topLayout::buttonsLine().getRight()); }
         // The top card (0.25.0, D604: the designer's "Consolidate master stuff", topLayout). The chain plate (22 to 1000,
         // 64 to 191) has his padding of 10 and 12: the chain from 34, the scope 180 wide ending 12 in (808 to 988), 14
         // after the chain. The rows A and B 42 high, 10 apart, centred in the plate (80 and 132); the scope's box as high
@@ -187,12 +210,69 @@ namespace coolsynth::panel
         }
         const float faderTop = std::round(fadersPlate.getCentreY() - (faderBoxH + 3.0f + faderValueH) * 0.5f);
         juce::Rectangle<float> meterWindowOf(int i) { return { faderColumnX(i) + 5.0f + faderBoxW + 5.0f, faderTop, meterWindowW, faderBoxH }; }
-        // 0.33.0 (D657, the drawing name-place-2026-12-22 part D): six sliders of one length in the bar left of the sound's
-        // block, evenly spread (the five gaps at least 24); each its slider row 22 high (the groove 4 at 9, 6 in from each
-        // end), its name 6 under it in the pinned row's name type (Inter 600 12, line 15), its value under the name in the
-        // pinned row's value type (Mono 10, line 12), both centred on the slider; the group (55) on the bar's middle
-        constexpr float sliderH = 22.0f, sliderLeastGap = 24.0f, sliderNameGap = 6.0f, sliderNameH = 15.0f, sliderValueH = 12.0f;
-        constexpr float sliderGroupH = sliderH + sliderNameGap + sliderNameH + sliderValueH;
+        // 0.34.0 (D667, lr2.css cs-slider.hs): Brightness and Space lying in the low row, each as wide as the other (the
+        // sliders' room less their 24 between, halved): its name at its left (Inter 600 12), 8 after it the travel (22
+        // high, the groove 4 at 9, 6 in from each end; a centre tick 1.5 wide from 3 to 19 in the ink at .55), its value
+        // at its right (JetBrains Mono 10, 40 wide, right-aligned); one travel for both, the slider less the longer name,
+        // the value and 16
+        constexpr float sliderH = 22.0f, sliderNameToTravel = 8.0f, sliderValueW = 40.0f, sliderTickW = 1.5f, sliderTickInset = 3.0f;
+        // 0.34.0 (one-layer-row-2-2026-12-23 variant K, olr2.css .lgrid, .ski, .skt): a grid cell 28 high; its knob the
+        // panel's drawn at 22 (cs-knob.sk: the 30 knob at .73334), 6 in from the cell's left edge on the line's middle; 5
+        // after it the name over the value, two lines of 12 (10 px: the knobs' name type and mono), the pair on the
+        // line's middle (2 to 14, 14 to 26). More: its › 22 wide in the knob's place (600 16), "More" on the name's line
+        constexpr float rowDial = 22.0f, rowKnobInset = 6.0f, rowTextGap = 5.0f, rowTextX = rowKnobInset + rowDial + rowTextGap; // 33
+        constexpr float lowRowLineMiddle = 14.0f, rowWordLine = 12.0f, rowNameMiddle = lowRowLineMiddle - rowWordLine * 0.5f,      // 8
+                        rowValueTop = lowRowLineMiddle;                                                                              // 14 to 26
+        /** The one-layer row's settings after Brightness and Space, in the grid's order (line one: Glide to Voices; line two:
+            Bend to Unison, More in the last cell): its MCP name after "row.", its name, its setting's family and field, and
+            the second name the Layer lane gives it with two layers (empty: none). */
+        struct RowSetting
+        {
+            const char* mcp;
+            const char* name;
+            char family; // 'v' voice, 'm' mix, 'p' play
+            const char* field;
+            const char* alias;
+        };
+        const std::array<RowSetting, PlayStrip::rowKnobCount> rowSettings {{
+            { "glide", "Glide", 'v', "glide", "glide" },
+            { "pan", "Pan", 'm', "pan", "" },
+            { "transpose", "Transpose", 'm', "transpose", "" },
+            { "fine", "Fine", 'm', "fine", "" },
+            { "mode", "Mode", 'p', "mode", "closed.voices.mode" },
+            { "voices", "Voices", 'p', "voices", "closed.voices.voices" },
+            { "bend", "Bend", 'p', "bendRange", "closed.voices.bend" },
+            { "glideMode", "Glide mode", 'v', "glideMode", "" },
+            { "priority", "Priority", 'p', "priority", "" },
+            { "accent", "Accent", 'v', "accent", "closed.voices.accent" },
+            { "threshold", "Threshold", 'v', "accentThreshold", "closed.voices.threshold" },
+            { "slide", "Slide", 'v', "slide", "closed.voices.slide" },
+            { "unison", "Unison", 'p', "unison", "" },
+        }};
+        juce::String rowSettingId(const RowSetting& s)
+        {
+            namespace pv = coolsynth::parameters::v3;
+            return s.family == 'v' ? pv::voiceParameterId(pv::Part::a, s.field) : s.family == 'm' ? pv::mixParameterId(pv::Part::a, s.field)
+                                                                                                    : pv::playParameterId(pv::Part::a, s.field);
+        }
+        /** A choice's, a switch's or a whole number's stops (as the rack's knobs and the Arp's have them, WP06). */
+        int rowStopsOf(const juce::RangedAudioParameter& p)
+        {
+            if (auto* choice = dynamic_cast<const juce::AudioParameterChoice*>(&p))
+                return choice->choices.size();
+            if (dynamic_cast<const juce::AudioParameterBool*>(&p) != nullptr)
+                return 2;
+            if (auto* integer = dynamic_cast<const juce::AudioParameterInt*>(&p))
+                return integer->getRange().getLength() + 1;
+            return 0;
+        }
+        /** A setting as far below 0 as above (Pan, Transpose, Fine) starts its band at its 0 (his from="middle"). */
+        float rowBandFromOf(const juce::RangedAudioParameter& p)
+        {
+            const auto range = p.getNormalisableRange();
+            const bool even = range.start < 0.0f && range.end > 0.0f && std::abs(range.start + range.end) <= 1.0e-4f * (range.end - range.start);
+            return even ? range.convertTo0to1(0.0f) : 0.0f;
+        }
         // The Macros strip (WP29's macroStrip), in its own section: the plate 8 under the section's top, 64 high, from 16
         // to 1264, 8 round; its upright label at 20; eight places of 152 from 44
         constexpr float macroPlateTop = 8.0f, macroPlateH = 64.0f, macroX0 = 44.0f, macroPlace = 152.0f, macroKnobSize = 44.0f;
@@ -220,7 +300,11 @@ namespace coolsynth::panel
             [[nodiscard]] float room() const { return width - textX - rightPad; } // a name's or a tag's most width
         };
         constexpr PinPlaces closedPlaces { macroPlateTop, macroPlateH, macroX0, macroPlace, macroPlace - 2.0f, 24.0f, 48.0f, 52.0f, 10.0f, 14.0f, 25.0f, 13.0f, 40.0f, 15.0f, 9.0f, 32.0f, 4.0f };
-        constexpr PinPlaces openPlaces { 16.0f, 64.0f, 26.0f, 154.25f, 148.0f, 36.0f, 48.0f, 69.0f, 28.0f, 14.0f, 42.0f, 13.0f, 9.0f, 14.0f, 27.0f, 48.0f, 10.0f };
+        // 0.34.0 (D666, the drawing layer-lane-height-2026-12-23's cs-panel.tight): the row 68 high, 8 under the card, its
+        // places 60 high 4 in (12 down), the knob's drawn parts 56 on the place's middle (2 from its top and foot); the
+        // words' column 2 higher on the place's middle: the tag at 7, the name at 26, the value at 40; no word smaller
+        constexpr PinPlaces openPlaces { static_cast<float>(topLayout::sectionGap) + 4.0f, static_cast<float>(topLayout::pinnedPlaceHeight), 26.0f, 154.25f,
+                                         148.0f, 36.0f, 48.0f, 69.0f, 26.0f, 14.0f, 40.0f, 13.0f, 7.0f, 14.0f, 25.0f, 48.0f, 10.0f };
         constexpr float pinnedBarTop = static_cast<float>(topLayout::sectionGap), barPlateHeight = static_cast<float>(topLayout::pinnedLaneHeight);
         constexpr float placeCorner = 8.0f, crossSize = 16.0f, crossInset = 3.0f;
         const PinPlaces& placesOf(bool open) { return open ? openPlaces : closedPlaces; }
@@ -345,6 +429,10 @@ namespace coolsynth::panel
         // largest step's picture 26 high from 24, the value's name at 54 (Inter 9) and the value at 65 (Mono 10)
         constexpr float tileLampX = 6.0f, tileLampY = 9.0f, tileLampSize = 6.0f, tileNameX = 16.0f;
         constexpr float tilePictureTop = 24.0f, tilePictureH = 26.0f, tileValueNameY = 54.0f, tileValueY = 65.0f;
+        // 0.34.0 (D666, low-row-2026-12-23 part 1): a tall tile under 76 wide: the picture from 8 (26 high, 50 with no
+        // value), the name's line 38 to 50 (63 to 75 with no value: 29 or 54 under the usual 9 to 21), the lamp on the
+        // name's middle (3 lower than on the usual line)
+        constexpr float tallPictureTop = 8.0f, tallPictureHNoValue = 50.0f, tallNameDown = 29.0f, tallNameDownNoValue = 54.0f, tallLampDown = 3.0f;
         /** A chip's padding a side: his 8, or 3 once the chips narrow under 70 (his tight(): more than seven a row). */
         float chipPadOf(float chipWidth) { return chipWidth > narrowChip ? 8.0f : 3.0f; }
 
@@ -505,7 +593,7 @@ namespace coolsynth::panel
             where a drag goes (WP33): " · drag: Layer A fader". */
         void showHint()
         {
-            static const char* const faderNames[] { "Layer A", "Layer B", "FX send", "Volume" }; // WP37: the third a send
+            static const char* const faderNames[] { "Layer A", "Layer B", "FX Mix", "Volume" }; // WP37: the third a send; 0.34.0 (D664): FX Mix
             const auto words = nameWords() + ": " + peakWords() + (lampLit && ! volume() ? juce::String(", over 0 dB") : juce::String())
                                + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 drag: ")) + faderNames[fader] + " fader";
             if (words != getHelpText())
@@ -1170,7 +1258,8 @@ namespace coolsynth::panel
 
     /** The lid's row (0.10.0; 0.10.1, WP30). 0.25.0 (D604): the bar's middle and right plates under the top card, the
         sound's name group with Save and Revert, the eye and the view switch (barRowBounds); the bar's left plate is the
-        board's. Its buttons and the name are the strip's, their bodies in this row's kept image. */
+        board's. Its buttons and the name are the strip's, their bodies in this row's kept image. 0.34.0 (D667): the low
+        row's right part, the sound's unit and the Init | Save | Revert block (topLayout::soundRow). */
     class PlayStrip::LidRow final : public Section
     {
     public:
@@ -1230,8 +1319,21 @@ namespace coolsynth::panel
 
     juce::Rectangle<int> PlayStrip::barRowBounds()
     {
-        // 0.33.0 (D656): the sound's block under the faders' plate
-        return topLayout::soundBlock().getSmallestIntegerContainer();
+        // 0.34.0 (D667): the low row's right part, from the scope's left edge to the faders' plate's right edge
+        return topLayout::soundRow().getSmallestIntegerContainer();
+    }
+
+    juce::Rectangle<float> PlayStrip::lowRowPart(const juce::String& part)
+    {
+        if (part == "previous") return previousArea();
+        if (part == "name") return nameArea();
+        if (part == "next") return nextArea();
+        if (part == "unit") return unitArea();
+        if (part == "init") return initArea();
+        if (part == "save") return saveArea();
+        if (part == "revert") return revertArea();
+        if (part == "block") return blockArea();
+        return {};
     }
 
     PlayStrip::PlayStrip(Context c, SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m, UiMap& names, Actions a)
@@ -1364,6 +1466,28 @@ namespace coolsynth::panel
         tap.setHelpText("Tap: tap along, two taps or more set the tempo" + dot + "click");
         tap.setBounds(whole(tapArea(rowStartNow)));
         addChildComponent(tap);
+        // 0.34.0 (D662, TODO 64): the logo a button over the title's picture (in the kept image): its click opens the About
+        // box under it and closes it again; the pointer a hand, as on the bar's other buttons
+        about = std::make_unique<AboutBox>(skin(), repaints(), map);
+        addChildComponent(*about);
+        logoSpot = std::make_unique<Readout>(repaints(), [] { return juce::String("CoolSynth"); }, nullptr);
+        logoSpot->titleOf = [](const juce::String&) { return juce::String("About CoolSynth"); };
+        logoSpot->setHint([] { return juce::String("About CoolSynth"); });
+        logoSpot->setOnClick([this]
+        {
+            if (about->showing())
+                about->hide();
+            else
+                about->show({ logoArea().getX(), topLayout::topBarHeight - 4.0f });
+        });
+        logoSpot->setBounds(whole(logoArea()));
+        addAndMakeVisible(*logoSpot);
+        about->except = logoSpot.get();
+        logoSpot->refresh();
+        map.add("logo", *logoSpot, [this]
+        {
+            return "button, the logo (CoolSynth): a click " + juce::String(about->showing() ? "closes the About box (about.box)" : "opens the About box (about.box) with the version");
+        });
         addChildComponent(openingLine);
         addAndMakeVisible(tempo);
         for (auto* r : { &voices, &load })
@@ -1518,18 +1642,18 @@ namespace coolsynth::panel
             macroPlate->addChildComponent(*cross);
             unpinCrosses[static_cast<std::size_t>(i)] = std::move(cross);
         }
-        // 0.25.0 (D604): the top card's six sliders (the Always plate's Glide, Brightness and Space, and the layer tabs'
-        // Balance, Detune and Spread), each a fader lying down: its drag left and right, Shift fine, a double-click its
-        // reset, the wheel, typing, its menu with MIDI learn. Balance, Brightness and Space have a middle (his centred
-        // ones). Laid out by placeSliders once bound (their names' widths)
-        static const char* const sliderNames[] { "Balance", "Detune", "Spread", "Glide", "Brightness", "Space" };
-        for (int j = 0; j < 6; ++j)
+        // 0.25.0 (D604): the top card's sliders, each a fader lying down: its drag left and right, Shift fine, a
+        // double-click its reset, the wheel, typing, its menu with MIDI learn. 0.34.0 (D666, D667): Brightness and Space
+        // alone, in the low row (Balance, Layer Detune, Layer Spread and Glide went to the Layer lane); both have a middle
+        // (his centred ones). Laid out by placeSliders (their names' widths)
+        static const char* const sliderNames[] { "Brightness", "Space" };
+        for (int j = 0; j < static_cast<int>(sliders.size()); ++j)
         {
             auto knob = std::make_unique<Knob>(skin(), model, repaints(), 44.0f, false);
-            knob->showsIdle = true; // D404: Glide on an empty layer
+            knob->showsIdle = true; // D404
             knob->fader = true;
             knob->name = sliderNames[j];
-            knob->bandFrom = j == 0 || j == 4 || j == 5 ? 0.5f : 0.0f;
+            knob->bandFrom = 0.5f;
             knob->printShort = [](const juce::String& text) // "40 %", "B 20 %", as the panel writes them (WP11)
             { return text.endsWith("%") && ! text.endsWith(" %") ? text.dropLastCharacters(1) + " %" : text; };
             // the hint line and read_screen write the value as printed, with its space ("Spread: 0 %")
@@ -1544,11 +1668,43 @@ namespace coolsynth::panel
             addAndMakeVisible(*knob);
             sliders[static_cast<std::size_t>(j)] = std::move(knob);
         }
+        // 0.34.0 (the owner's pick, one-layer-row-2-2026-12-23 variant K): with one layer the low row's grid, the layer's
+        // settings as the panel's knobs drawn at 22: a drag, Ctrl fine, a double-click its reset, the wheel, typing, the
+        // knob menu (its MIDI learn); a choice's stops with its name as the value. Bound in bindKnobs to layer A's
+        for (int i = 0; i < rowKnobCount; ++i)
+        {
+            auto knob = std::make_unique<Knob>(skin(), model, repaints(), 44.0f, false);
+            knob->showsIdle = true; // D404: Unison pale unless Mode is Unison, Threshold with no Accent, Glide mode with no Glide
+            knob->name = rowSettings[static_cast<std::size_t>(i)].name;
+            knob->dial = rowDial;
+            knob->onMenu = [this, i]
+            {
+                auto& k = *rowKnobs[static_cast<std::size_t>(i)];
+                if (actions.learnSettingMenu && k.parameter() != nullptr)
+                    actions.learnSettingMenu(k.parameter()->getParameterID(), k.name, k);
+            };
+            addChildComponent(*knob);
+            rowKnobs[static_cast<std::size_t>(i)] = std::move(knob);
+        }
+        // "› More" (the drawing's .gmore, no face): the layer's big screen, the board's
+        rowMore = std::make_unique<Readout>(repaints(), [] { return juce::String("More"); }, [this](juce::Graphics& g, const juce::String& t)
+        {
+            const auto& p = skin().colours;
+            letter(g, kit::cssFont(kit::Face::labelBold, 16.0f), p.ink, juce::String(juce::CharPointer_UTF8("\xe2\x80\xba")), rowKnobInset, lowRowLineMiddle, rowDial,
+                   juce::Justification::centred);
+            letter(g, Knob::nameFont(), p.ink, t, rowTextX, rowNameMiddle, static_cast<float>(rowMore->getWidth()) - rowTextX);
+        });
+        rowMore->titleOf = [](const juce::String&) { return juce::String("More: the layer's big screen"); };
+        rowMore->setHint([] { return "More: the layer's big screen" + dot + "click"; });
+        rowMore->setOnClick([this] { if (onLayerMore) onLayerMore(); });
+        addChildComponent(*rowMore);
+        rowMore->refresh();
         // The four faders (WP29): Layer A, Layer B, Effects, the three volumes a controller's faders 1 to 3 move, and
         // Volume, the Master fader with its boost above 0 dB; each turns as a knob does (Knob::fader), up and down
-        // WP37: the third is "FX send" as the layout draft names it: it sets the share of each layer sent into the master
-        // effects (volumeFx scales PartMix::fx, the rest joining after them), not the effects' return level
-        static const char* const faderNames[] { "Layer A", "Layer B", "FX send", "Volume" };
+        // WP37: the third sets the share of each layer sent into the master effects (volumeFx scales PartMix::fx, the
+        // rest joining after them), not the effects' return level; 0.34.0 (D664): "FX Mix" (it was "FX send"). Layer A
+        // and Layer B are the layers' own volumes since 0.34.0 (pA.mix.level, pB.mix.level): a move edits the sound
+        static const char* const faderNames[] { "Layer A", "Layer B", "FX Mix", "Volume" };
         // 0.25.0 (D604): no names under the faders; each cap lettered as the designer's: A, B, Fx, Vol
         static const char* const faderLetters[] { "A", "B", "Fx", "Vol" };
         // the old panel's places their MIDI learn takes: the faders 1 to 3 (10 to 12), the Master fader (9)
@@ -1556,7 +1712,7 @@ namespace coolsynth::panel
         for (int j = 0; j < 4; ++j)
         {
             auto knob = std::make_unique<Knob>(skin(), model, repaints(), 44.0f, false);
-            knob->showsIdle = true; // FX send with no master effect on: the designer's .38
+            knob->showsIdle = true; // FX Mix with no master effect on: the designer's .38
             knob->fader = true;
             knob->name = faderNames[j];
             knob->lettered = faderLetters[j];
@@ -1579,31 +1735,38 @@ namespace coolsynth::panel
             faders[static_cast<std::size_t>(j)] = std::move(knob);
         }
         faders[3]->travel = volumeTravel();
+        formTwo = ! model.layerEmpty(1); // 0.34.0: one layer's two-line low row, or two layers' one line
         bindKnobs();
         placeSliders();
 
         map.add("playStrip", *this);
-        map.add("sound.previous", previous, [] { return juce::String("button, the sound before"); });
+        // 0.34.0 (D667): the low row's sound unit (‹, the name with its ▾, ›) and the Init | Save | Revert block after it
+        map.add("sound.previous", previous, [] { return juce::String("button, the sound before (the low row's sound unit, ‹ at its left)"); });
         map.add("sound.name", name, [this]
         {
             // with "(edited)" (D443, WP10 chunk 6); 0.25.0: the bar's name button, its room in the sound list's popup
-            return "button, " + name.text() + ", a click opens or closes the sound list's popup (sound.list; its Browse button list.browse opens the browser; the room: "
-                   + roomWords() + ")";
+            return "button, " + name.text() + ", the low row's name box with its drop-down mark; a click opens or closes the sound list's popup (sound.list; "
+                   "its Browse button list.browse opens the browser; the room: " + roomWords() + ")";
         });
         // 0.25.0 (D604): Save and Revert always in the bar, idle while the sound is not edited; their new names
-        // sound.save and sound.revert, the old ones kept
-        map.add("play.revert", revert, [this]
+        // sound.save and sound.revert, the old ones kept. 0.34.0 (D667): one dark block with Init, light words, dim ones
+        // with nothing to save; the pointer's segment a step lighter
+        const auto pointed = [this](int segment) { return segmentLit == segment ? juce::String(", pointed at: a step lighter") : juce::String(); };
+        map.add("play.revert", revert, [this, pointed]
         {
-            return "button, the sound back to " + synth.loadedName() + " as loaded, both layers, the faders as they are (Ctrl+Z "
-                   "takes it back)" + (editedShown ? juce::String(", words dark") : juce::String(", words grey: nothing to revert, a click does nothing"));
+            return "button, Revert, the block's third segment: the sound back to " + synth.loadedName() + " as loaded, both layers, the faders as they are "
+                   "(Ctrl+Z takes it back)" + (editedShown ? juce::String(", words light") : juce::String(", words dim: nothing to revert, a click does nothing"))
+                   + pointed(2);
         });
         map.addAlias("sound.revert", "play.revert");
-        map.add("sound.init", initCap, [] { return juce::String("button, loads the plain starting sound (Init), one undo step"); });
-        map.add("sound.next", next, [] { return juce::String("button, the sound after"); });
-        map.add("play.save", saveCap, [this]
+        map.add("sound.init", initCap, [pointed]
+        { return "button, Init, the low row's block's first segment: loads the plain starting sound, one undo step" + pointed(0); });
+        map.add("sound.next", next, [] { return juce::String("button, the sound after (the low row's sound unit, › at its right)"); });
+        map.add("play.save", saveCap, [this, pointed]
         {
-            return "button, opens Save sound (saveSound.*)" + juce::String(tapShown ? ", as Ctrl+S does" : "")
-                   + (editedShown ? juce::String(", words dark") : juce::String(", words grey: nothing to save, a click does nothing"));
+            return "button, Save, the block's second segment: opens Save sound (saveSound.*)" + juce::String(tapShown ? ", as Ctrl+S does" : "")
+                   + (editedShown ? juce::String(", its lamp lit (cyan-white), words light") : juce::String(", its lamp dark, words dim: nothing to save, a click does nothing"))
+                   + pointed(1);
         });
         map.addAlias("sound.save", "play.save");
         map.add("tempo", tempo, [this] { return (tempo.settableNow() ? "value, " : "display, ") + tempo.textNow() + " BPM"; });
@@ -1680,22 +1843,25 @@ namespace coolsynth::panel
             });
             map.addAlias("macro." + juce::String(i + 1) + ".x", "macro." + juce::String(i + 1) + ".unpin"); // 0.29.0: a macro's x too
         }
-        // the six sliders (0.25.0, D604): the layer settings under the names the lid's tab row had them, the rest as the
-        // Always knobs were named
-        static const char* const sliderIds[] { "tab.balance", "tab.detune", "tab.spread", "glide", "brightness", "space" };
-        for (int j = 0; j < 6; ++j)
+        // the sliders (0.25.0, D604) under the names the Always knobs had; 0.34.0 (D667): Brightness and Space alone, in
+        // the low row (tab.balance, tab.detune, tab.spread and glide left the strip)
+        static const char* const sliderIds[] { "brightness", "space" };
+        for (int j = 0; j < static_cast<int>(sliders.size()); ++j)
         {
             auto& k = *sliders[static_cast<std::size_t>(j)];
-            map.add(sliderIds[j], k, [&k, j]
+            map.add(sliderIds[j], k, [this, &k]
             {
-                return (j < 3 ? "setting, " : "knob, ") + k.name + " = " + k.shownValue() + " (a slider on the top card)"
+                return "knob, " + k.name + " = " + k.shownValue()
+                       + (formTwo ? juce::String(" (a slider in the top card's low row, its name at its left, its value at its right)")
+                                  : juce::String(" (a small knob in the one-layer row's grid, line one; its name over its value)"))
                        + (k.locked() ? juce::String(", locked (a padlock on its handle)") : juce::String())
                        + (k.idle() ? ", idle: " + k.idleWords() : juce::String());
             });
         }
-        // the faders (0.10.0): their new names, their old ones kept as second names (volumeA, volumeB, volumeFx, volume)
+        // the faders (0.10.0): their new names, their old ones kept as second names (volumeFx, volume; 0.34.0: volumeA and
+        // volumeB went with their settings, the layers' volumes are pA.mix.level and pB.mix.level)
         static const char* const faderIds[] { "fader.layerA", "fader.layerB", "fader.effects", "fader.volume" };
-        static const char* const faderOldIds[] { "volumeA", "volumeB", "volumeFx", "volume" };
+        static const char* const faderOldIds[] { "", "", "volumeFx", "volume" };
         for (int j = 0; j < 4; ++j)
         {
             auto& k = *faders[static_cast<std::size_t>(j)];
@@ -1707,7 +1873,8 @@ namespace coolsynth::panel
                        + (k.idle() ? ", idle: " + k.idleWords() : juce::String()) // the faders' reasons too (WP26 N7)
                        + "; " + faderMeterSays(j);                                // its meter (0.10.2, WP32)
             });
-            map.addAlias(faderOldIds[j], faderIds[j]);
+            if (juce::String(faderOldIds[j]).isNotEmpty())
+                map.addAlias(faderOldIds[j], faderIds[j]);
         }
 
         name.titleOf = [](const juce::String& shown) // WP12, before the first poll: "Sound: Supersaw", "Sound: Supersaw, edited"
@@ -1820,7 +1987,16 @@ namespace coolsynth::panel
         for (auto& n : unpinCrosses)
             if (n != nullptr)
                 map.remove(*n);
+        if (logoSpot != nullptr)
+            map.remove(*logoSpot);
+        for (auto& k : rowKnobs)
+            if (k != nullptr)
+                map.remove(*k);
+        if (rowMore != nullptr)
+            map.remove(*rowMore);
     }
+
+    juce::Component& PlayStrip::logo() noexcept { return *logoSpot; }
 
     void PlayStrip::remakeAll()
     {
@@ -2197,8 +2373,8 @@ namespace coolsynth::panel
     juce::String PlayStrip::pinnedSettingName(const juce::RangedAudioParameter& p)
     {
         auto name = pv::settingNameOf(p);
-        for (const auto* lead : { "Amp EG ", "EG ", "Env 3 ", "Voice LFO 1 ", "Voice LFO 2 " }) // its slot is in its place, as knobName
-            if (name.startsWith(lead) && name != "EG Int") // EG Int is the setting's whole name
+        for (const auto* lead : { "Amp Env ", "Filter Env ", "Env 3 ", "Voice LFO 1 ", "Voice LFO 2 " }) // its slot is in its place, as knobName (0.34.0: the envelopes' names)
+            if (name.startsWith(lead) && name != pv::envAmountName) // Env Amount is the setting's whole name
             {
                 name = name.substring(static_cast<int>(std::strlen(lead)));
                 break;
@@ -2222,13 +2398,18 @@ namespace coolsynth::panel
             return barShown ? juce::Point<float> { P.text(knob) + 40.0f, P.top + P.valueTop } // clear of a macro's handle (WP40)
                                 : juce::Point<float> { macroPlaceX(knob) + 116.0f, macroPlateTop + 26.0f };
         }
-        // 0.25.0 (D604): a slider's after its value, on its line; a fader's under its value, 2 in from its column
-        if (knob < 14)
+        // 0.34.0 (D667): a slider's over its travel's left end, at the low row's top (the groove 12 under it); a fader's
+        // under its value, 2 in from its column
+        const int firstFader = 8 + static_cast<int>(sliders.size());
+        if (knob < firstFader)
         {
             const auto& s = *sliders[static_cast<std::size_t>(knob - 8)];
-            return { static_cast<float>(s.getX()), static_cast<float>(s.getY()) + sliderH + sliderNameGap + 2.0f }; // 0.33.0: at its left end, on the name's line
+            // one layer (0.34.0): at the small knob's cell's top left
+            const float travelX = formTwo && s.placement.has_value() ? s.placement->track.getX() - 6.0f : 0.0f;
+            return { static_cast<float>(s.getX()) + travelX, static_cast<float>(s.getY()) };
         }
-        return { faderColumnX(knob - 14) + 2.0f, faderTop + faderBoxH + 3.0f + faderValueH };
+        // 0.34.0: the plate 114 high, the mark (11) ends on the low row's top, over the value line's foot (below its digits)
+        return { faderColumnX(knob - firstFader) + 2.0f, std::min(faderTop + faderBoxH + 3.0f + faderValueH, topLayout::lowRowTop - 11.0f) };
     }
 
     juce::String PlayStrip::controllerMarksSay() const
@@ -2360,33 +2541,34 @@ namespace coolsynth::panel
             k.getProperties().set(modSourceKey(), static_cast<int>(coolsynth::synth::v3::macroSource(i)));
         }
         placeMacroNames();
-        const auto part = model.part() == 1 ? pv::Part::b : pv::Part::a;
-        sliders[0]->bind(state.getParameter(pv::layerBalanceParameterId));
-        sliders[1]->bind(state.getParameter(pv::layerDetuneParameterId));
-        sliders[2]->bind(state.getParameter(pv::layerSpreadParameterId));
-        sliders[3]->bind(state.getParameter(pv::voiceParameterId(part, "glide")));
-        {
-            // Glide names its layer while both layers play (WP27 repair): "Glide A" on the slider, "A · Glide" on the hint
-            // line and in read_screen; it follows the layer tab (E10)
-            auto& glide = *sliders[3];
-            const bool both = ! model.layerEmpty(0) && ! model.layerEmpty(1) && model.soloLayer() < 0;
-            const juce::String letter = model.part() == 1 ? "B" : "A";
-            glide.name = both ? "Glide " + letter : juce::String("Glide");
-            if (both)
-                glide.describe = [&glide, letter] { return letter + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Glide: ")) + glide.shownValue(); };
-            else
-                glide.describe = [&glide] { return glide.name + ": " + glide.shownValue(); }; // "0 %" with its space
-        }
-        sliders[4]->bind(state.getParameter(coolsynth::parameters::ids::brightness));
-        sliders[5]->bind(state.getParameter(coolsynth::parameters::ids::space));
-        faders[0]->bind(state.getParameter(coolsynth::parameters::ids::volumeA));
-        faders[1]->bind(state.getParameter(coolsynth::parameters::ids::volumeB));
+        // 0.34.0 (D666, D667): Brightness and Space; the layers' faders on their own volumes (pA.mix.level, pB.mix.level)
+        sliders[0]->bind(state.getParameter(coolsynth::parameters::ids::brightness));
+        sliders[1]->bind(state.getParameter(coolsynth::parameters::ids::space));
+        faders[0]->bind(state.getParameter(coolsynth::parameters::ids::layerVolumeA));
+        faders[1]->bind(state.getParameter(coolsynth::parameters::ids::layerVolumeB));
         faders[2]->bind(state.getParameter(coolsynth::parameters::ids::volumeFx));
         faders[3]->bind(state.getParameter(coolsynth::parameters::ids::volumeMaster));
         for (auto& k : sliders)
             k->band = skin().colours.ink; // WP29: the Always knobs' band in ink, the sliders' since 0.25.0
         for (auto& k : faders)
             k->band = skin().colours.ink;
+        // 0.34.0 (variant K): the one-layer row's knobs on layer A's settings (the only layer while they show); a choice's
+        // stops with its name as the value (Mode, Glide mode, Priority), a whole number's too (Voices, Bend, Unison)
+        for (int i = 0; i < rowKnobCount; ++i)
+        {
+            auto& k = *rowKnobs[static_cast<std::size_t>(i)];
+            auto* p = state.getParameter(rowSettingId(rowSettings[static_cast<std::size_t>(i)]));
+            if (p != k.parameter())
+            {
+                k.steps = p != nullptr ? rowStopsOf(*p) : 0;
+                k.bandFrom = p != nullptr ? rowBandFromOf(*p) : 0.0f;
+                k.bind(p);
+            }
+            k.band = skin().colours.ink;
+            k.describe = [kp = &k] { return kp->name + ": " + kp->shownValue(); };
+            k.setTitle(k.name);
+            k.setHelpText(k.hint());
+        }
         for (auto* k : knobs())
         {
             k->setTitle(k->name);
@@ -2396,27 +2578,177 @@ namespace coolsynth::panel
 
     void PlayStrip::placeSliders()
     {
-        // 0.33.0 (D657, the drawing name-place-2026-12-22 part D, np.js): the six sliders of one length L over the
-        // free width, L = (free - 5 x 24) / 6 on a whole pixel, the rest spread over the five gaps; under each its name
-        // and its value, centred; the group of 55 on the bar's middle
-        const auto row = topLayout::slidersRow();
+        // 0.34.0 (D667, lr2.js layout): the sliders' room shared by the two, 24 between them; each its name at its left,
+        // 8 after it the travel, its value at its right in 40; one travel for both, the slider less the longer name, the
+        // value and 16, on a whole pixel (the low row: 359 each, the travel 359 less Brightness's name and 56)
+        if (! formTwo)
+        {
+            // one layer (variant K): Brightness and Space the grid's first two cells of line one, small knobs
+            for (std::size_t j = 0; j < sliders.size(); ++j)
+            {
+                auto& k = *sliders[j];
+                k.fader = false;
+                placeInCell(k, topLayout::gridCell(0, static_cast<int>(j)));
+            }
+            placeRow();
+            return;
+        }
+        for (const auto& k : sliders)
+        {
+            k->fader = true;
+            k->dial = 0.0f;
+        }
+        placeRow();
+        const auto room = topLayout::slidersRoom();
         const float n = static_cast<float>(sliders.size());
-        const float length = std::floor((row.getWidth() - (n - 1.0f) * sliderLeastGap) / n);
-        const float between = (row.getWidth() - n * length) / (n - 1.0f);
-        const float y = std::floor(row.getCentreY() - sliderGroupH * 0.5f);
+        const float each = std::floor((room.getWidth() - (n - 1.0f) * topLayout::slidersGap) / n);
+        float longest = 0.0f;
+        for (const auto& k : sliders)
+            longest = std::max(longest, std::ceil(widthOf(macroNameFont(), k->name)));
+        const float travel = std::floor(each - (longest + sliderValueW + 2.0f * sliderNameToTravel));
+        const float y = room.getY(), h = room.getHeight();
         for (std::size_t j = 0; j < sliders.size(); ++j)
         {
             auto& k = *sliders[j];
-            const float x = std::round(row.getX() + static_cast<float>(j) * (length + between));
-            k.setBounds(whole({ x, y, length, sliderGroupH }));
+            const float x = std::round(room.getX() + static_cast<float>(j) * (each + topLayout::slidersGap));
+            k.setBounds(whole({ x, y, each, h }));
+            const float nameW = std::ceil(widthOf(macroNameFont(), k.name));
+            const float travelX = nameW + sliderNameToTravel, travelY = (h - sliderH) * 0.5f;
             Knob::Placement at;
-            at.track = { 6.0f, 9.0f, length - 12.0f, 4.0f }; // the groove 6 in from each end, 4 high at 9
+            at.track = { travelX + 6.0f, travelY + 9.0f, travel - 12.0f, 4.0f }; // the groove 6 in from each end, 4 high at 9
             at.centre = at.track.getCentre();
-            at.name = { 0.0f, sliderH + sliderNameGap, length, sliderNameH };
-            at.number = { 0.0f, sliderH + sliderNameGap + sliderNameH, length, sliderValueH };
-            at.numberJustification = juce::Justification::centred;
-            at.hit = { 0.0f, 0.0f, length, sliderGroupH };
+            at.name = { 0.0f, 0.0f, nameW, h };
+            at.number = { each - sliderValueW, (h - 12.0f) * 0.5f, sliderValueW, 12.0f };
+            at.numberJustification = juce::Justification::centredRight;
+            at.hit = { 0.0f, 0.0f, each, h };
             k.placement = at;
+        }
+    }
+
+    void PlayStrip::placeInCell(Knob& k, juce::Rectangle<float> cell)
+    {
+        // olr2.css .gc and .ski: the knob 6 in from the cell's left edge on the line's middle; 5 after it the name over
+        // the value, each line 12, the pair on the line's middle (the name's 2 to 14, the value's 14 to 26); the knob
+        // takes the cell (its hit the whole cell, as the slider's took its room)
+        k.dial = rowDial;
+        k.setBounds(whole(cell));
+        const float w = cell.getWidth(), h = cell.getHeight();
+        const float nameW = std::min(std::ceil(widthOf(Knob::nameFont(), k.name)), w - rowTextX);
+        Knob::Placement at;
+        at.centre = { rowKnobInset + rowDial * 0.5f, h * 0.5f };
+        at.name = { rowTextX, rowNameMiddle - rowWordLine * 0.5f, nameW, rowWordLine };
+        at.number = { rowTextX, rowValueTop, w - rowTextX, rowWordLine };
+        at.numberJustification = juce::Justification::centredLeft;
+        at.hit = { 0.0f, 0.0f, w, h };
+        k.placement = at;
+    }
+
+    const juce::StringArray& PlayStrip::rowNames()
+    {
+        static const juce::StringArray all = []
+        {
+            juce::StringArray out { "row.brightness", "row.space" };
+            for (const auto& s : rowSettings)
+                out.add("row." + juce::String(s.mcp)); // line one's eight, then line two's
+            out.add("row.more");
+            return out;
+        }();
+        return all;
+    }
+
+    void PlayStrip::placeRow()
+    {
+        // the grid's cells after Brightness and Space: line one's 2 to 7 (Glide to Voices), line two's 0 to 6 (Bend to
+        // Unison), More in line two's last
+        const bool shown = ! formTwo;
+        for (int i = 0; i < rowKnobCount; ++i)
+        {
+            auto& k = *rowKnobs[static_cast<std::size_t>(i)];
+            const int cell = i + 2;
+            placeInCell(k, topLayout::gridCell(cell / topLayout::gridColumns, cell % topLayout::gridColumns));
+            k.setVisible(shown);
+        }
+        rowMore->setBounds(whole(topLayout::gridCell(1, topLayout::gridColumns - 1)));
+        rowMore->setVisible(shown);
+        nameRow(shown);
+    }
+
+    void PlayStrip::nameRow(bool shown)
+    {
+        // MCP (0.34.0): row.<setting> for each of the grid's controls while it is shown; Brightness and Space keep their
+        // own names too. With one layer the names the Layer lane gives with two (glide, closed.voices.*) lead here.
+        const auto rowLine = [](Knob& k)
+        {
+            return [&k]
+            {
+                return "knob, " + k.name + " = " + k.shownValue() + " (a small knob in the one-layer row's grid, its name over its value)"
+                       + (k.locked() ? juce::String(", locked") : juce::String()) + (k.idle() ? ", idle: " + k.idleWords() : juce::String())
+                       + (k.restDot().has_value() ? juce::String(", modulated (a dot under its ring)") : juce::String());
+            };
+        };
+        if (! shown)
+        {
+            for (const auto& k : rowKnobs)
+                map.remove(*k);
+            map.remove(*rowMore);
+            map.removeAlias("row.brightness");
+            map.removeAlias("row.space");
+            return;
+        }
+        map.addAlias("row.brightness", "brightness");
+        map.addAlias("row.space", "space");
+        for (int i = 0; i < rowKnobCount; ++i)
+        {
+            const auto& s = rowSettings[static_cast<std::size_t>(i)];
+            auto& k = *rowKnobs[static_cast<std::size_t>(i)];
+            const juce::String own = "row." + juce::String(s.mcp);
+            map.add(own, k, rowLine(k));
+            if (juce::String(s.alias).isNotEmpty())
+                map.addAlias(s.alias, own);
+        }
+        map.addAlias("closed.voices.glide", "row.glide"); // Glide's second Layer lane name (Rack::nameLayerAliases), as glide
+        map.add("row.more", *rowMore, [] { return juce::String(juce::CharPointer_UTF8("button, \xe2\x80\xba More: the layer's big screen (the one-layer row's last cell)")); });
+    }
+
+    void PlayStrip::followLayers()
+    {
+        // one layer or two (layer B empty or not): the low row's form; a switch lays the strip out again and tells the
+        // board its height; no value changes
+        const bool two = ! model.layerEmpty(1);
+        if (two == formTwo)
+            return;
+        formTwo = two;
+        placeSliders();
+        remake();
+        if (onFormChanged)
+            onFormChanged();
+    }
+
+    void PlayStrip::followRowModulation()
+    {
+        // WP36 at 22: no rings drawn; the rest dot under the ring when a routing moves the setting (several sources: the
+        // light one), its reach on demand (hover). Each its own source in the Modulation lane's blue
+        if (formTwo)
+            return;
+        auto& routings = synth.getModRoutings();
+        for (auto& k : rowKnobs)
+        {
+            std::vector<kit::Ring> rings;
+            if (auto* p = k->parameter())
+            {
+                const float v = k->value();
+                for (const auto& row : routings.movers(p->getParameterID()))
+                    if (! row.stale && ! row.bypassed && std::abs(row.amount) > 1.0e-6f)
+                        rings.push_back({ skin().colours.laneModulationHue, v, juce::jlimit(0.0f, 1.0f, v + row.amount), row.source + 1, true });
+            }
+            const bool same = rings.size() == k->rings.size()
+                              && std::equal(rings.begin(), rings.end(), k->rings.begin(), [](const kit::Ring& a, const kit::Ring& b)
+                                            { return a.source == b.source && a.to - a.from == b.to - b.from; });
+            if (! same)
+            {
+                k->rings = std::move(rings);
+                k->repaint();
+            }
         }
     }
 
@@ -2576,8 +2908,9 @@ namespace coolsynth::panel
     void PlayStrip::pointerOn(const juce::Component* c)
     {
         // 0.16.1: as a card's x (WP39), drawn only while the pointer or the keys were on its place. 0.25.0 (D604): the
-        // designer's page draws it always on a pinned place, so the pointer changes nothing; kept for the board's call
-        juce::ignoreUnused(c);
+        // designer's page draws it always on a pinned place, so the pointer changes nothing; kept for the board's call.
+        // 0.34.0 (D667): the low row's block, the pointer's segment a step lighter
+        pointSegment(c == &initCap ? 0 : c == &saveCap ? 1 : c == &revert ? 2 : -1);
         for (int i = 0; i < 8; ++i)
         {
             auto& cross = unpinCrosses[static_cast<std::size_t>(i)];
@@ -3120,6 +3453,26 @@ namespace coolsynth::panel
             out.joins.push_back({ { x, bothTop, std::max(link, scopeX - x), bothH }, {}, 1, false });
             out.right = std::max(scopeX, x + link);
         }
+        // 0.34.0 (D666, low-row-2026-12-23 part 1): a full-height tile narrower than 76 shows the picture too, on top, the
+        // name under it, and the main value where every such tile holds it (the value's name too where every one holds
+        // both); alike over the strip
+        bool allBoth = true, allValue = true, anyTall = false;
+        for (auto& c : out.chips)
+        {
+            c.tall = c.area.getHeight() >= tileLargeHeight && c.step != 2;
+            if (! c.tall)
+                continue;
+            anyTall = true;
+            const float room = c.area.getWidth() - 2.0f * (chipEdge + chipPadOf(c.area.getWidth()));
+            const bool value = c.block.value.isNotEmpty() && widthOf(kit::cssFont(kit::Face::mono, 10.0f), c.block.value) <= room;
+            const bool name = value && widthOf(kit::cssFont(kit::Face::label, 9.0f), c.block.valueName) <= room;
+            allValue = allValue && value;
+            allBoth = allBoth && name;
+        }
+        if (anyTall)
+            for (auto& c : out.chips)
+                if (c.tall)
+                    c.tallValue = allBoth ? 2 : allValue ? 1 : 0;
         return out;
     }
 
@@ -3609,16 +3962,14 @@ namespace coolsynth::panel
     {
         // "Look again" (WP03's structure epoch): rebinds the knobs (another layer, another sound's macro names) and
         // makes the kept images again only when what is printed changed
+        followLayers(); // 0.34.0: layer B added or taken out switches the low row's form
         bindKnobs();
+        followRowModulation();
         auto now = pictureNow();
         std::array<juce::String, 8> names;
         for (int i = 0; i < 8; ++i)
             names[static_cast<std::size_t>(i)] = macros[static_cast<std::size_t>(i)]->name + "\x02" + macros[static_cast<std::size_t>(i)]->lettered + (macros[static_cast<std::size_t>(i)]->hasSetting() ? "" : "\x01");
         showLetterHints(); // another sound in a layer
-        const bool glideRenamed = sliders[3]->name != shownGlideName; // "Glide A" while both layers play (WP27)
-        shownGlideName = sliders[3]->name;
-        if (glideRenamed)
-            placeSliders(); // the name's width moved the row (0.25.0)
         const bool tagsMoved = followTags();
         if (now != picture)
             showPicture(std::move(now));
@@ -3627,8 +3978,6 @@ namespace coolsynth::panel
             shownNames = names;
             macroPlate->remake();
         }
-        if (glideRenamed)
-            remake();
         readValues();
         poll();
     }
@@ -3658,6 +4007,13 @@ namespace coolsynth::panel
                 const bool isMacro = std::any_of(macros.begin(), macros.end(), [k](const auto& m) { return m.get() == k; });
                 (isMacro ? macroIdleMoved : idleMoved) = true;
             }
+        }
+        for (auto& k : rowKnobs) // 0.34.0: the one-layer row's (Unison pale unless Mode is Unison)
+        {
+            if (k->refresh())
+                k->setHelpText(k->hint());
+            if (k->takeIdleChange())
+                idleMoved = true;
         }
         if (idleMoved)
             remake(); // an idle knob's still part is pale (D404)
@@ -3887,21 +4243,46 @@ namespace coolsynth::panel
         g.setColour(p.barTrack);
         g.fillRoundedRectangle(track, 2.0f);
         const float pad = chipEdge + chipPadOf(a.getWidth());
+        // 0.34.0 (D666): a tall tile under 76 wide (Chip::tall): the picture on top, 8 to 34 (8 to 58 with no value), its
+        // name and lamp 30 lower (55 with no value), the value's lines as the largest tile's
+        const float nameDown = c.tall ? (c.tallValue > 0 ? tallNameDown : tallNameDownNoValue) : 0.0f;
+        if (c.tall)
+        {
+            const float pictureH = c.tallValue > 0 ? tilePictureH : tallPictureHNoValue;
+            const auto pictureArea = juce::Rectangle<float>(a.getX() + pad, a.getY() + tallPictureTop, a.getWidth() - 2.0f * pad, pictureH);
+            drawTilePicture(g, c.block, pictureArea, silent ? p.wellDim : (c.block.colour == 3 ? p.wellInk : hue));
+            kit::noteDrawn("picture", pictureArea, c.card);
+            const float room = a.getWidth() - 2.0f * pad;
+            if (c.tallValue == 2)
+                letter(g, kit::cssFont(kit::Face::label, 9.0f), p.wellDim, c.block.valueName, a.getX() + pad, a.getY() + tileValueNameY + 5.5f, room);
+            if (c.tallValue >= 1)
+            {
+                letter(g, kit::cssFont(kit::Face::mono, 10.0f), p.wellInk, c.block.value, a.getX() + pad, a.getY() + tileValueY + 6.0f, room);
+                kit::noteDrawn("value", { a.getX() + pad, a.getY() + (c.tallValue == 2 ? tileValueNameY : tileValueY), room, c.tallValue == 2 ? 23.0f : 12.0f },
+                               c.block.value);
+            }
+        }
         if (c.step == 0)
         {
-            // 0.32.0 (D647): the smallest step, the short name centred
-            const float room = a.getWidth() - 2.0f * pad;
-            letter(g, fittedTo(chipFont(), c.shown, room), ink, c.shown, a.getX() + pad, a.getY() + chipNameMiddle, room, juce::Justification::centred);
+            // 0.32.0 (D647): the smallest step, the short name centred; 0.34.0: a tall one's name whole, in the tile less
+            // its edge and 1 where the padding leaves too little
+            float room = a.getWidth() - 2.0f * pad, x = a.getX() + pad;
+            if (c.tall && widthOf(chipFont(), c.shown) > room)
+            {
+                room = a.getWidth() - 2.0f * (chipEdge + 1.0f);
+                x = a.getX() + chipEdge + 1.0f;
+            }
+            letter(g, fittedTo(chipFont(), c.shown, room), ink, c.shown, x, a.getY() + chipNameMiddle + nameDown, room, juce::Justification::centred);
         }
         else
         {
             // the middle and largest steps: the on/off lamp (every tile on the strip sounds: lit), then the name
-            const juce::Rectangle<float> lamp { a.getX() + tileLampX, a.getY() + tileLampY, tileLampSize, tileLampSize };
+            const juce::Rectangle<float> lamp { a.getX() + tileLampX, a.getY() + tileLampY + nameDown + (c.tall ? tallLampDown : 0.0f), tileLampSize, tileLampSize };
             g.setColour(kit::bar::colour::lamp(true));
             g.fillEllipse(lamp);
             kit::noteDrawn("lamp", lamp, c.card);
             const float room = a.getWidth() - tileNameX - pad;
-            letter(g, fittedTo(chipFont(), c.shown, room), ink, c.shown, a.getX() + tileNameX, a.getY() + chipNameMiddle, room, juce::Justification::centredLeft);
+            letter(g, fittedTo(chipFont(), c.shown, room), ink, c.shown, a.getX() + tileNameX, a.getY() + chipNameMiddle + nameDown, room, juce::Justification::centredLeft);
         }
         if (c.step == 2)
         {
@@ -4276,36 +4657,66 @@ namespace coolsynth::panel
 
     void PlayStrip::paintBar(juce::Graphics& g, const Section& row) const
     {
-        // 0.33.0 (D656, and the lead's call for its buttons, TODO.md): the sound's block under the faders' plate, on the
-        // card's ground. The name box on the first line; ‹ › Init Save Revert on the second; all in the name box's dark
-        // face (the top bar's), light words, no edge, 6 round. Save lit while the sound is edited: its lamp (the title
-        // bar's, cyan-white) lit and its word light, as Revert's; both dim, the lamp dark, while there is nothing to save.
+        // 0.34.0 (D667, the drawing low-row-2-2026-12-23, lr2.css): on the card's ground, two dark units in the same form,
+        // the top bar's dark face, 6 round at their outer corners only, the card's ground showing 1 px between the
+        // segments (the thin light lines), no recess, no edge. The sound's: ‹ | the name with its ▾ (the Readout's) | ›.
+        // Init | Save | Revert: Inter 600 12 in the light ink; Save's lamp 6 across, the title bar's soft cyan-white with
+        // its glow while the sound is edited; with nothing to save Save and Revert in the dim ink (topDim) and a click
+        // does nothing. The pointer's segment a step lighter (86 % of the face, 14 % of the ink), not a dim one.
         const auto& p = skin().colours;
         const auto o = row.getPosition().toFloat();
-        kit::noteDrawn("cap", nameArea() - o, "sound name");
-        g.setColour(p.topButton);
-        g.fillRoundedRectangle(nameArea() - o, 6.0f);
-        const auto dark = [&](const CapButton& b, juce::Rectangle<float> area, juce::Colour fill, juce::Colour ink)
+        const auto segment = [&](juce::Rectangle<float> area, bool first, bool last, bool lit)
         {
-            kit::noteDrawn("cap", area, b.text());
-            g.setColour(fill);
-            g.fillRoundedRectangle(area, 6.0f);
-            letterCaps(g, type::cap(), ink, b.text(), area.getX(), area.getCentreY(), area.getWidth(), juce::Justification::centred);
+            g.setColour(lit ? p.topButton.interpolatedWith(p.topInk, 0.14f) : p.topButton);
+            g.fillPath(kit::bar::part(area, first, last));
         };
-        dark(previous, previousArea() - o, p.topButton, p.topInk);
-        dark(next, nextArea() - o, p.topButton, p.topInk);
-        dark(initCap, initArea() - o, p.topButton, p.topInk);
-        const juce::Colour idleInk(0xff74858f); // the dark bar's off ink, as Fresh's notEditedInk
+        // the sound's unit
+        kit::noteDrawn("unit", unitArea() - o, "sound");
+        kit::noteDrawn("cap", previousArea() - o, previous.text());
+        segment(previousArea() - o, true, false, false);
+        letterCaps(g, arrowFont(), p.topInk, previous.text(), previousArea().getX() - o.x, previousArea().getCentreY() - o.y, arrowWidth, juce::Justification::centred);
+        kit::noteDrawn("cap", nameArea() - o, "sound name");
+        segment(nameArea() - o, false, false, false);
+        kit::noteDrawn("cap", nextArea() - o, next.text());
+        segment(nextArea() - o, false, true, false);
+        letterCaps(g, arrowFont(), p.topInk, next.text(), nextArea().getX() - o.x, nextArea().getCentreY() - o.y, arrowWidth, juce::Justification::centred);
+        // the block
+        kit::noteDrawn("unit", blockArea() - o, "block");
+        const std::array<const CapButton*, 3> parts { &initCap, &saveCap, &revert };
+        for (int i = 0; i < 3; ++i)
         {
-            const auto area = saveArea() - o;
-            kit::noteDrawn("cap", area, saveCap.text());
-            g.setColour(p.topButton);
-            g.fillRoundedRectangle(area, 6.0f);
-            const float x = area.getX() + 12.0f;
-            kit::bar::navLamp(g, { x + 3.5f, area.getCentreY() }, editedShown);
-            letterCaps(g, type::cap(), editedShown ? p.topInk : idleInk, saveCap.text(), x + saveLampRoom, area.getCentreY());
+            const auto area = blockSegment(i) - o;
+            const bool acts = i == 0 || editedShown;
+            kit::noteDrawn(segmentLit == i && acts ? "cap lit" : "cap", area, parts[static_cast<std::size_t>(i)]->text());
+            segment(area, i == 0, i == 2, segmentLit == i && acts);
+            const auto ink = acts ? p.topInk : p.topDim;
+            float x = area.getX() + segmentPad;
+            if (i == 1)
+            {
+                const auto dot = juce::Rectangle<float>(saveLampSize, saveLampSize).withCentre({ x + saveLampSize * 0.5f, area.getCentreY() });
+                if (editedShown)
+                {
+                    juce::Path round;
+                    round.addEllipse(dot);
+                    kit::drawPathShadow(g, kit::bar::colour::navLamp(true).withAlpha(0.7f), 5, round);
+                }
+                g.setColour(editedShown ? kit::bar::colour::navLamp(true) : p.topButton.interpolatedWith(p.topInk, 0.3f));
+                g.fillEllipse(dot);
+                kit::noteDrawn("lamp", dot, editedShown ? "on" : "off");
+                x += saveLampRoom;
+            }
+            letterCaps(g, rowWordFont(), ink, parts[static_cast<std::size_t>(i)]->text(), x, area.getCentreY());
         }
-        dark(revert, revertArea() - o, p.topButton, editedShown ? p.topInk : idleInk);
+    }
+
+    void PlayStrip::pointSegment(int segment)
+    {
+        const int now = juce::isPositiveAndBelow(segment, 3) ? segment : -1;
+        if (now == segmentLit)
+            return;
+        segmentLit = now;
+        if (lidRowSection != nullptr)
+            lidRowSection->remake();
     }
 
     void PlayStrip::paintStill(juce::Graphics& g)
@@ -4322,7 +4733,7 @@ namespace coolsynth::panel
     {
         // 0.25.0 (D604): the designer's card, its chain plate and faders plate, the sliders along its foot
         const auto& p = skin().colours;
-        kit::topCard::drawCard(g, skin(), topLayout::card());
+        kit::topCard::drawCard(g, skin(), topLayout::cardFor(formTwo)); // 0.34.0: one layer's 32 taller (the row's two lines)
         kit::topCard::drawPlate(g, skin(), chainPlate);
         kit::topCard::drawPlate(g, skin(), fadersPlate);
         paintChain(g);
@@ -4338,15 +4749,42 @@ namespace coolsynth::panel
         for (const auto& k : faders)
             paintKnobStill(g, *k, k->getPosition().toFloat(), false, false, false);
 
-        // the sliders: each its groove, and its name centred under it in the pinned row's name type (0.33.0, D657), pale
-        // with the slider while idle (layer B's three with one layer)
+        // the sliders (0.34.0, D667, lr2.css cs-slider.hs): each its name at its left in the pinned row's name type, pale
+        // with the slider while idle; its groove; its centre tick (0 %), 1.5 wide, 3 in from the travel's top and foot,
+        // in the ink at .55, under the thumb
+        // 0.34.0 (variant K): with one layer the grid's small knobs, Brightness and Space with them: each knob's still part,
+        // its name over its value (the knob draws the value), left-aligned, pale with an idle knob (olr2.css .ski.idle)
+        if (! formTwo)
+        {
+            const auto small = [this, &g, &p](const Knob& k)
+            {
+                const auto at = k.getPosition().toFloat();
+                paintKnobStill(g, k, at, false, false, false);
+                const auto name = k.nameArea() + at;
+                letter(g, Knob::nameFont(), k.idle() ? Knob::paleInk(p.ink) : p.ink, k.name, name.getX(), name.getCentreY(), name.getWidth() + 2.0f);
+            };
+            for (const auto& k : sliders)
+                small(*k);
+            for (const auto& k : rowKnobs)
+                small(*k);
+        }
         for (const auto& k : sliders)
         {
+            if (! formTwo)
+                break;
             const auto at = k->getPosition().toFloat();
             paintKnobStill(g, *k, at, false, false, false);
             const auto name = k->nameArea() + at;
-            letter(g, macroNameFont(), k->idle() ? Knob::paleInk(p.ink) : p.ink, k->name, name.getX(), name.getCentreY(), name.getWidth(),
-                   juce::Justification::centred);
+            letter(g, macroNameFont(), k->idle() ? Knob::paleInk(p.ink) : p.ink, k->name, name.getX(), name.getCentreY(), name.getWidth() + 2.0f);
+            if (k->placement.has_value())
+            {
+                const auto track = k->placement->track + at;
+                const float travelTop = track.getCentreY() - sliderH * 0.5f;
+                const juce::Rectangle<float> tick { track.getCentreX() - sliderTickW * 0.5f, travelTop + sliderTickInset, sliderTickW, sliderH - 2.0f * sliderTickInset };
+                g.setColour(p.ink.withMultipliedAlpha(0.55f));
+                g.fillRect(tick);
+                kit::noteDrawn("tick", tick, k->name);
+            }
         }
 
         // K11 (D467 B): the controller's marks beside the sliders and under the faders that hold its controls

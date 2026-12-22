@@ -92,7 +92,6 @@ public:
         if (rig.panel == nullptr)
             return;
         auto& board = rig.panel->board();
-        auto& model = rig.synth->getInterfaceModel();
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         auto* glide = dynamic_cast<Knob*>(board.map().find("glide"));
         expect(glide != nullptr, "glide");
@@ -105,13 +104,10 @@ public:
         // 0.32.0 (D647): the layer menu's first row, "Copy to Layer B"
         expect(rig.click("tab.layerA.menu") && rig.click("tab.layerA.menu.Copy to Layer B"), "A copied to B");
         rig.panel->frameNow();
-        expectEquals(glide->name, juce::String("Glide A"), "both play: its layer");
-        expect(glide->hint().startsWith("A" + dot + "Glide: "), glide->hint());
-        expect(rig.screen().contains("knob, Glide A = "), "read_screen: " + lineOf(rig.screen(), "glide:"));
+        // 0.34.0: Glide left the strip for the Layer lane; its "Glide A" / "Glide B" letter checks went
         shootBothLooks(*rig.panel, "098-glide-a");
         expect(rig.click("tab.layerB"));
         rig.panel->frameNow();
-        expectEquals(glide->name, juce::String("Glide B"), "the tab B: B's glide");
         expect(rig.click("tab.layerB.menu") && rig.click("tab.layerB.menu.Solo"), "B soloed");
         rig.panel->frameNow();
         expectEquals(glide->name, juce::String("Glide"), "one layer heard: no letter");

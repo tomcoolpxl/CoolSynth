@@ -108,7 +108,7 @@ namespace coolsynth::parameters::v3
         const auto whole = place + " " + setting;
         if (whole.length() <= maximumStringLength)
             return whole;
-        return setting.substring(0, maximumStringLength);
+        return setting.substring(0, maximumStringLength).trimEnd(); // "Amp Env", not "Amp Env " (0.34.0)
     }
 
     juce::String switchHostNameOf(const juce::String& parameterId, const juce::String& name, int maximumStringLength)
@@ -386,7 +386,7 @@ namespace coolsynth::parameters::v3
         auto setting = settingName();
         if (setting == "G3 To Cutoff")
             setting = "Source 3 To Cutoff";
-        // a type's setting named as one of the slot's own (Noise's "Type", FM2's "Fine") takes the type's name too, so no
+        // a type's setting named as one of the slot's own (Noise's "Type"; FM2's is "Ratio Fine" since 0.34.0) takes the type's name too, so no
         // two names in a place are alike: "A Source 1 Noise Type" beside "A Source 1 Type"
         static const juce::StringArray generatorsOwn { "Type", "Level", "Pan", "Octave", "Semitone", "Fine", "Key Track", "Combine",
                                                        "Combine Amount", "On", "Normalize", "Tune", "Files" };

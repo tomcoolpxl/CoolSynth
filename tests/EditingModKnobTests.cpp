@@ -281,7 +281,7 @@ public:
         for (const auto& r : menu.subRows())
             subTexts.add(r.text + (r.right.isNotEmpty() ? " | " + r.right : juce::String()));
         logMessage("Remove modulation's rows: " + subTexts.joinIntoString("; "));
-        expect(subTexts.contains("Env 2 | +40 %"), "E13: Env 2 with its amount");
+        expect(subTexts.contains("Filter Env | +40 %"), "E13: Env 2 with its amount (Filter Env since 0.34.0, D664)");
         expect(subTexts.contains("Voice LFO 1 | +25 %"), "E13: LFO 1 too");
         expect(subTexts.size() > 0 && subTexts[subTexts.size() - 1] == "All", "All last");
         const auto screen = o.panel->describeForMcp(true);

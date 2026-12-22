@@ -2,9 +2,9 @@
 
 A bi-timbral, multi-engine synthesizer for Windows, Mac and Linux: virtual analog, FM, wavetable, granular, physical modelling, samples and sound chips, with an arpeggiator and chords, as a VST3, CLAP and Audio Unit plugin and a standalone app. Free and open source.
 
-![CoolSynth in the Ice look: the title bar with the navigation, the top card with the chain of both layers, the scope, the faders, the sound's name and six sliders, the eight Pinned knobs, and layer A's source, filter, envelope, modulation and effect cards](screenshot.png)
+![CoolSynth in the Ice look: the title bar with the navigation, the top card with the chain of both layers, the scope, the faders, the low row with Brightness, Space and the sound's name, the eight Pinned knobs, layer A's Layer lane, and its source, filter, envelope, modulation and effect cards](screenshot.png)
 
-Two layers play at once, stacked, split or by velocity.
+Two layers play at once, layered, split or by velocity.
 
 Each layer has three sound sources, three filters or shapers and six effects, and each slot can hold any module of its type. Six master effects process both layers.
 
@@ -44,7 +44,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
 - Open the CoolSynth app, or put CoolSynth on an instrument track in your DAW.
 - Play your MIDI keyboard, the on-screen keyboard, or in the app your computer keyboard: A S D F G H J K L are the white keys from C4.
 - Click the sound's name to pick a sound from the list, or step through the sounds with ‹ and ›.
-- Switch the Arp on in the top bar. Click Play to see the Arp, Chord and Voices; set Chord to Custom 1, click Learn and play a chord.
+- Switch the Arp on in the top bar. Click Play to see the Arp and Chord; set Chord to Custom 1, click Learn and play a chord.
 - Turn the eight Pinned knobs, or edit the whole sound in the Editor.
 
 ## Features
@@ -64,13 +64,14 @@ The release also has the app and the plugins as zip files for Windows and the Ma
 - Arpeggiator and chords
   - one arpeggiator for the sound, playing layer A, B or both
   - 11 patterns, 13 divisions with triplets and dotted, swing, chance
-  - Euclidean rhythms on two loops, one for the triggers and one for the notes, with offset
+  - Euclidean rhythms on two loops, one for the triggers and one for the notes, with rotate
   - step lanes: up to 16 steps, each on or off with its own velocity and length, drawn with the mouse
   - Hold, for sequences of up to 64 steps
   - chord memory: 12 chords and 3 custom chords you learn from the keys
   - the app follows a MIDI clock, and a sound can keep its own tempo
 - Voices
-  - poly, mono and legato, glide, and per layer accent and slide
+  - poly, mono, legato and unison, glide, and per layer accent and slide
+  - per layer key and velocity ranges, volume, pan and transpose
   - oversampled; a High quality setting doubles it for cleaner highs
 - Effects
   - distortion, lo-fi, compressor, EQ, tempo-synced ducking
@@ -90,22 +91,23 @@ The release also has the app and the plugins as zip files for Windows and the Ma
 
 ## Interface
 
-The top bar holds the navigation: Layer A and Layer B, Matrix, Play and Editor, Controls and Keys. The sound's name with Save and Revert sits under the faders.
+The top bar holds the navigation: Layer A and Layer B, Matrix, Play and Editor, Controls and Keys. A click on the logo shows the version. The sound's name with Init, Save and Revert sits under the scope and the faders.
 - Layer B: + Layer B adds a second layer; a layer's right-click menu copies it to the other layer or deletes it.
-- Play or Editor, one at a time. Play: the arpeggiator, the chord mode and the voice settings. Editor: the whole sound, one layer at a time, as rows of cards in four sizes, each with a full view of all its settings, with the modulators and the Matrix.
+- Play or Editor, one at a time. Play: the arpeggiator and the chord mode. Editor: the whole sound, one layer at a time, as rows of cards in four sizes, each with a full view of all its settings, with the modulators and the Matrix.
+- With two layers, a Layer lane in Play and the Editor holds the picked layer's volume, pan, tuning, key and velocity ranges and voice settings, and how the two layers play together. With one layer they are small knobs under the top card.
 - Controls: the eight Pinned knobs, saved with the sound. Each is a macro, or any setting you pin to it.
 - Keys: the on-screen keyboard with the pitch and mod wheels.
 
 The top card shows the signal chain of each layer and the master effects as tiles.
 - Each module has a level bar that turns amber when it drives the next module hard.
 - Click a module to see its output on the scope, synced to the note's pitch; the padlock holds the picture.
-- Beside it are faders with meters for Layer A, Layer B, the FX send and the volume; under them, sliders for Balance, Detune, Spread, Glide, Brightness and Space.
+- Beside it are faders with meters for Layer A, Layer B, the FX mix and the volume; under them, Brightness and Space.
 
 Envelopes, filters and the LFOs are edited by dragging handles on their pictures.
 
 A dot under a knob shows that it is modulated; hover over the knob or select the source to see the range.
 
-![CoolSynth in the Play view: the arp, the Voices and the chord lanes](screenshot-lid.png)
+![CoolSynth in the Play view with one layer: the layer's settings as small knobs in the low row, the arp and the chord lanes](screenshot-lid.png)
 
 Two themes are in Preferences: Ice (light, the default) and Fresh (dark).
 

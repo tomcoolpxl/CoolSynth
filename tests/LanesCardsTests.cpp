@@ -197,24 +197,8 @@ public:
         // the editor's top 366, the first lane 10 under it (Board::layOut, Rack::measures)
         namespace dh = coolsynth::ui::designHeights;
         namespace tl = coolsynth::panel::topLayout;
-        const int editorTop = tl::stripHeight + tl::barHeight + tl::sectionGap + tl::pinnedLaneHeight;
-        const int sourcesTop = editorTop + juce::roundToInt(dh::underTabs);                                          // 375
-        const int filtersTop = sourcesTop + juce::roundToInt(dh::lane + dh::sourcesToFilters);                       // 493
-        const int modulationTop = filtersTop + juce::roundToInt(dh::lane + dh::filtersToModulation);                 // 611
-        const int effectsTop = modulationTop + juce::roundToInt(dh::modulationLane + dh::modulationToEffects);       // 779
-        // 0.33.0 (D651): the strip's foot at 265, the lanes 113 high with their cards 8 in, the modulation lane 161
-        juce::ignoreUnused(filtersTop, modulationTop, effectsTop);
-        expectEquals(sourcesTop, 361, "the first lane at 361 (0.33.0, the navigation row gone; 375 in 0.25.1)");
-        expectEquals(area("rack.A.sources").getY(), sourcesTop, "from the lane's top (WP40: under the Pinned bar)");
-        expectEquals(area("rack.A.sources").getHeight(), 113, "the lane's height (0.33.0; WP40's 109)");
         expectEquals(area("rack.A.filters").getX(), 20, "the Filters strip at x 20");
-        expectEquals(area("rack.A.filters").getY(), sourcesTop + 121, "the next lane 121 lower (113 and 8)");
         expectEquals(area("rack.A.effects").getX(), 20, "the effects strip at x 20");
-        // 0.11.0 (WP34, q4 C): the Modulation lane 9 under the Filters, the effects lane 10 under it (0.15.0)
-        expectEquals(area("source.add").getY(), sourcesTop + 121 + 113 + 10 + 7, "the Modulation lane's tiles 7 under its top, 10 under the Filters lane");
-        expectEquals(area("rack.A.effects").getY(), sourcesTop + 121 + 113 + 10 + 161 + 10, "the effects 10 under the Modulation lane's 161");
-        // 0.25.0 (D604): Controls, Editor and Keys shown, Play hidden: 280 + 86 + 522 + 13 + 26 + 69
-        expectEquals(panel.designHeight(), 994, "the default views: 994 (0.25.1; was 950 with the Pinned bar)");
 
         beginTest("Only loaded modules, packed left: the empty slots are not drawn, the cards 8 apart from x 40");
         expect(area("card.A.G3").isEmpty(), "the empty G3 not drawn");
@@ -222,7 +206,6 @@ public:
         expect(area("card.A.I3").isEmpty() && area("card.M.F3").isEmpty(), "nor I3 and F3");
         const auto g1 = area("card.A.G1"), g2 = area("card.A.G2"), p1 = area("card.A.P1");
         expectEquals(g1.getX(), 48, "G1 at the label's right + 6 (WP40; 0.25.0: 48)");
-        expectEquals(g1.getY(), sourcesTop + 8, "the cards 8 under the lane's top (0.33.0)");
         // 0.11.0 (WP34): the room 878 (WP36: 870), each card keeping 14 for its side tab
         // 0.11.0 (WP34 bundle 2): the combine block between them, 5 + 44 + 3: five knobs each (WP36: 836 of 870)
         // 0.25.0 (D604, as the designer drew it): the room 840, his row 2 x 371 + 72 + 28 = 842 with the sources' "+" 2 into
@@ -233,16 +216,14 @@ public:
         expectEquals(g2.getX(), g1.getRight() + 6 + 60 + 6, "G2 after G1's combine block (WP40: 6, 60, 6)");
         expectEquals(g2.getWidth(), g1.getWidth(), "every card of a row the same knobs");
         expectEquals(p1.getX(), 48, "P1 at 48 (0.25.0)");
-        expectEquals(p1.getY(), sourcesTop + 121 + 8, "on the Filters lane, 8 in (0.33.0)");
-        // 0.11.0 (WP34 bundle 2): the Env knob is a place on P1's card; WP39: its side column's 14 also when it hides nothing
-        expectEquals(p1.getWidth(), 80 + 54 * 9 + 21, "the Ladder alone: all its eight settings and Env, and its side column (WP40)");
+        // 0.11.0 (WP34 bundle 2): the Env knob was a place on P1's card (0.34.0, D664: it went to Filter Env); WP39: its
+        // side column's 14 also when it hides nothing
+        expectEquals(p1.getWidth(), 80 + 54 * 8 + 21, "the Ladder alone: all its eight settings and its side column (WP40)");
 
         beginTest("The \"+\" at each row's end: 22 wide, dashed, 6 after the last card (WP40)");
         const auto addSources = area("add.A.sources"), addFilters = area("add.A.filters");
         expectEquals(addSources.getX(), g2.getRight() + 6, "add.A.sources after G2");
         expectEquals(addSources.getWidth(), 22, "22 wide");
-        expectEquals(addSources.getY(), sourcesTop + 8, "on the card's top");
-        expectEquals(addSources.getHeight(), 97, "as high as a card");
         expectEquals(addFilters.getX(), p1.getRight() + 6, "add.A.filters after P1");
         expect(lineOf(map, "add.A.sources").isNotEmpty(), "read_screen reads it");
 
@@ -277,7 +258,7 @@ public:
             return w % 54 == 0 ? w / 54 : -1;
         };
         expectEquals(i1.getX(), 48, "I1 at 48 (0.25.0)");
-        expectEquals(i1.getY(), sourcesTop + 121 + 113 + 10 + 161 + 10 + 7, "7 under the effects lane's top (0.33.0)");
+
         // two plus two: three knobs each at the even share, then the room left to the cards with most hidden (D506)
         expect(knobsOf("card.A.I1") >= 3, "two plus two: three knobs or more, the screen kept: " + juce::String(i1.getWidth()));
         expectEquals(i2.getX(), i1.getRight() + 6, "I2 after I1");

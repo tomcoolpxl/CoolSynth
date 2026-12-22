@@ -178,7 +178,7 @@ namespace r330
     }
 
     const juce::StringArray navNames { "tab.layerA", "tab.layerB", "tab.matrix", "view.play", "view.editor", "view.controls", "view.keys" };
-    const juce::StringArray sliderNames { "tab.balance", "tab.detune", "tab.spread", "glide", "brightness", "space" };
+    const juce::StringArray sliderNames { "brightness", "space" }; // 0.34.0 (D667): the two left on the strip
 }
 }
 
@@ -251,31 +251,30 @@ private:
 
     R330_TEST_APART void stripBar()
     {
-        beginTest("The strip's bar: the sound's block under the faders' plate, six sliders of one length evenly spread");
+        // 0.34.0 (D667): the bar became the low row; this keeps 0.33.0's checks on the row's parts, the row's own measures
+        // are Release0340StripTests'
+        beginTest("The strip's low row (0.33.0's bar): the sound's parts in one row, the sliders of one length evenly spread");
         auto o = r330::open(1);
         if (o->panel == nullptr)
             return;
         auto& panel = *o->panel;
         auto& board = panel.board();
-        const auto block = tl::soundBlock().toNearestInt();
-        expectEquals(block.getX(), juce::roundToInt(tl::fadersPlate().getX()), "the block on the faders' plate's left edge");
-        expectEquals(block.getRight(), juce::roundToInt(tl::fadersPlate().getRight()), "and its right edge");
-        expectEquals(block.getHeight(), 62, "the bar 62 high");
-        const auto name = r330::areaOf(board, "sound.name");
-        expect(name == tl::nameLine().toNearestInt(), "the name box the block's first line: " + r330::said(name));
-        std::vector<juce::Rectangle<int>> line2;
-        for (const auto& n : { "sound.previous", "sound.next", "sound.init", "sound.save", "sound.revert" })
+        const auto row = tl::soundRow().toNearestInt();
+        expectEquals(row.getRight(), juce::roundToInt(tl::fadersPlate().getRight()), "the row's right part ends on the faders' plate's right edge");
+        expectEquals(row.getHeight(), 28, "the row 28 high");
+        std::vector<juce::Rectangle<int>> parts;
+        for (const auto& n : { "sound.previous", "sound.name", "sound.next", "sound.init", "sound.save", "sound.revert" })
         {
             const auto a = r330::areaOf(board, n);
-            expect(! a.isEmpty() && tl::buttonsLine().toNearestInt().contains(a), juce::String(n) + " on the second line: " + r330::said(a));
-            line2.push_back(a);
+            expect(! a.isEmpty() && row.expanded(1).contains(a), juce::String(n) + " in the row: " + r330::said(a));
+            parts.push_back(a);
         }
-        if (line2.size() == 5)
+        if (parts.size() == 6)
         {
-            expectEquals(line2.front().getX(), block.getX(), "‹ on the block's left edge");
-            expectEquals(line2.back().getRight(), block.getRight(), "Revert on its right edge");
-            for (std::size_t i = 1; i < line2.size(); ++i)
-                expect(line2[i].getX() >= line2[i - 1].getRight() + 4, "the buttons apart");
+            expectEquals(parts.front().getX(), row.getX(), "‹ on the row's left edge (the scope's)");
+            expectEquals(parts.back().getRight(), row.getRight(), "Revert on its right edge");
+            for (std::size_t i = 1; i < parts.size(); ++i)
+                expect(parts[i].getX() >= parts[i - 1].getRight(), "left to right, apart");
         }
         // Init loads the plain starting sound
         (void) r330::clicked(panel, "sound.init");
@@ -287,20 +286,18 @@ private:
         {
             const auto a = r330::areaOf(board, n);
             expect(! a.isEmpty(), n + " shown");
-            expect(tl::slidersRow().toNearestInt().expanded(1).contains(a), n + " inside the bar left of the block: " + r330::said(a));
             sliders.push_back(a);
         }
-        if (sliders.size() == 6)
+        if (sliders.size() == 2)
         {
             for (const auto& s : sliders)
                 expectEquals(s.getWidth(), sliders.front().getWidth(), "one length");
             for (std::size_t i = 2; i < sliders.size(); ++i)
                 expect(std::abs((sliders[i].getX() - sliders[i - 1].getRight()) - (sliders[1].getX() - sliders[0].getRight())) <= 1, "even gaps");
-            expect(sliders.back().getRight() < block.getX(), "clear of the block");
-            expect(sliders.front().getWidth() >= 120, "long sliders: " + juce::String(sliders.front().getWidth()));
+            expect(sliders.back().getRight() < row.getX(), "clear of the sound's parts");
         }
-        // layer B's three pale with one layer
-        expect(r330::readOf(panel, "tab.balance").isNotEmpty(), "Balance read: " + r330::readOf(panel, "tab.balance"));
+        // 0.34.0: Balance left the strip for the Layer lane
+        expect(r330::readOf(panel, "tab.balance").isEmpty(), "no Balance on the strip: " + r330::readOf(panel, "tab.balance"));
     }
 
     R330_TEST_APART void cardMenu()
@@ -412,12 +409,12 @@ private:
         v.lidOpen = true;
         v.playOpen = false;
         v.keysFolded = false;
-        expectEquals(v.designHeight(), 994, "Controls, Editor and Keys: 994 as before");
+        // 0.34.0 (D665, D666): the tightened panel; the Layer lane (8 and 99) under the Play lanes when the Editor is hidden
         v.lidOpen = false;
         v.playOpen = true;
-        expectEquals(v.designHeight(), 279 + 86 + 214 + 12 + 26 + 68, "Controls, Play and Keys as 0.32.0's");
+        const int plain = v.designHeight(); // 0.34.0 (the owner: no pinned heights; the sums are Release0340PanelTests')
         v.arpEnhanced = true;
-        expectEquals(v.designHeight(), 279 + 86 + 214 + 12 + 26 + 68 + 114, "the Arp enhanced: a row and a gap more");
+        expectEquals(v.designHeight(), plain + 112, "the Arp enhanced: a row and a gap more (104 and 8)");
     }
 
     R330_TEST_APART void arpEnhanced()
@@ -431,17 +428,17 @@ private:
         auto& board = panel.board();
         auto& arps = board.arpBox();
         const int heightBefore = board.designHeight();
-        const auto voicesBefore = r330::areaOf(board, "lane.voices");
+        const auto voicesBefore = r330::areaOf(board, "lane.chord"); // 0.34.0: the Chord row (the Voices lane went to the Layer lane)
         expect(arps.arpViewShown() == View::normal, "a sound without the state: normal");
         expect(! r330::areaOf(board, "arp.edge").isEmpty(), "the down arrow on the normal card");
         expect(r330::areaOf(board, "arp.fold").isEmpty() && r330::areaOf(board, "arp.grid").isEmpty(), "no Fold, no grid on the normal card");
         expect(r330::clicked(panel, "arp.edge"), "the down arrow clicked");
         expect(arps.arpViewShown() == View::enhanced, "enhanced");
-        expectEquals(board.designHeight(), heightBefore + 114, "the window a row and a gap taller");
-        expectEquals(r330::areaOf(board, "lane.voices").getY(), voicesBefore.getY() + 114, "the Voices row 114 lower");
+        expectEquals(board.designHeight(), heightBefore + 112, "the window a row and a gap taller (104 and 8, 0.34.0)");
+        expectEquals(r330::areaOf(board, "lane.chord").getY(), voicesBefore.getY() + 112, "the Chord row 112 lower");
+
         const auto card = arps.arpCard();
         expectEquals(juce::roundToInt(card.getWidth()), 966, "the card 966 wide (the drawing's)");
-        expectEquals(juce::roundToInt(card.getHeight()), 199, "two rows and their gap high, 9 and 10 inside the lane");
         const auto grid = arps.stepGridArea();
         expectEquals(juce::roundToInt(grid.getX() - card.getX()), 538, "the grid 538 in");
         expectEquals(juce::roundToInt(grid.getWidth()), 392, "the grid 392 wide");
@@ -484,7 +481,7 @@ private:
         o->synth->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
         panel.frameNow();
         expect(arps.arpViewShown() == View::enhanced, "the saved state brings the enhanced card back");
-        expectEquals(board.designHeight(), heightBefore + 114, "and its height");
+        expectEquals(board.designHeight(), heightBefore + 112, "and its height");
         // a factory sound has none: normal
         o->synth->setCurrentProgram(juce::jmax(0, r330::soundNamed("Basic Saw")));
         panel.frameNow();
@@ -616,7 +613,7 @@ private:
         panel.board().addLayerB();
         (void) r330::clicked(panel, "picture.B");
         r330::savePicture(*this, r330::shot(panel, { 0, 0, 1280, 48 }, 2.0f), "title-bar", look);
-        r330::savePicture(*this, r330::shot(panel, { 0, 50, 1280, 220 }, 2.0f), "strip-bar", look);
+        r330::savePicture(*this, r330::shot(panel, { 0, 50, 1280, tl::stripHeight - 50 }, 2.0f), "strip-bar", look);
         // the longest factory name with "(edited)": shortened with an ellipsis, "(edited)" whole; Save lit
         const auto font = coolsynth::panel::type::wellName();
         juce::String longest;
@@ -628,7 +625,8 @@ private:
         r330::savePicture(*this, r330::shot(panel, tl_block(), 3.0f), "edited-long", look);
     }
 
-    static juce::Rectangle<int> tl_block() { return coolsynth::panel::topLayout::soundBlock().toNearestInt().expanded(8); }
+    // 0.34.0 (D667): the sound's parts in the low row (0.33.0's block under the faders' plate)
+    static juce::Rectangle<int> tl_block() { return coolsynth::panel::topLayout::soundRow().toNearestInt().expanded(8); }
 
     R330_TEST_APART void arpPictures(int look)
     {

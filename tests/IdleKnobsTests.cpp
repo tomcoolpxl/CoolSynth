@@ -418,8 +418,8 @@ namespace
 
         // The faders (WP26 N7)
         add({ "Layer A fader with A empty", [](const Rig& r) { r.t(layerA + "g1.type", "Off"); r.t(layerA + "p1.type", "Off"); r.t("pB.g1.type", "VA"); },
-              ids::volumeA, 0.0f, 1.0f, [](const Rig& r) { r.t(layerA + "g1.type", "VA"); } });
-        add({ "Layer A fader with B soloed", [](const Rig& r) { r.t("pB.g1.type", "VA"); r.synth->setSoloLayer(1); }, ids::volumeA, 0.0f, 1.0f,
+              ids::layerVolumeA, 0.0f, 1.0f, [](const Rig& r) { r.t(layerA + "g1.type", "VA"); } }); // A's Layer Volume (0.34.0)
+        add({ "Layer A fader with B soloed", [](const Rig& r) { r.t("pB.g1.type", "VA"); r.synth->setSoloLayer(1); }, ids::layerVolumeA, 0.0f, 1.0f,
               [](const Rig& r) { r.synth->setSoloLayer(-1); } });
         add({ "FX fader with no master effect", [](const Rig& r) { r.n(layerA + "mix.fx", 1.0f); }, ids::volumeFx, 0.0f, 1.0f,
               [](const Rig& r) { r.t("f1.type", "Reverb"); } });
@@ -540,9 +540,9 @@ public:
         expect(screen.contains("idle: arp off, turn on Arp"), "read_screen says the step");
 
         beginTest("The faders: Layer B with B empty, Effects with no master effect (WP26 N7)");
-        auto* layerB = dynamic_cast<ctl::Knob*>(board.map().find("volumeB"));
+        auto* layerB = dynamic_cast<ctl::Knob*>(board.map().find("fader.layerB")); // 0.34.0 (D664): volumeB no second name
         auto* effects = dynamic_cast<ctl::Knob*>(board.map().find("volumeFx"));
-        expect(layerB != nullptr && layerB->idleWords() == "layer empty, choose a sound for B", layerB != nullptr ? layerB->hint() : juce::String("volumeB"));
+        expect(layerB != nullptr && layerB->idleWords() == "layer empty, choose a sound for B", layerB != nullptr ? layerB->hint() : juce::String("fader.layerB"));
         // 0.11.0 (WP34 bundle 3): no slot code in the step, "add one"
         expect(effects != nullptr && effects->idleWords() == "no master effects, add one", effects != nullptr ? effects->hint() : juce::String("volumeFx"));
         expect(screen.contains("Layer B = ") && screen.contains("idle: layer empty, choose a sound for B"), "read_screen's fader words");
@@ -573,11 +573,11 @@ public:
             expect(! rows.empty() && rows.front().text == "Reset", free->idleWords() + ": first row " + (rows.empty() ? juce::String() : rows.front().text));
             board.menu().close();
         }
-        (void) panel->clickForMcp("volumeB.menu");
+        (void) panel->clickForMcp("fader.layerB.menu"); // 0.34.0 (D664): volumeB has no second name
         rows = board.menu().rows();
         const juce::String choose = "Choose a sound for B" + juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6"));
         expect(! rows.empty() && rows.front().text == choose, "first row: " + (rows.empty() ? juce::String() : rows.front().text));
-        (void) panel->clickForMcp("volumeB.menu." + choose);
+        (void) panel->clickForMcp("fader.layerB.menu." + choose);
         panel->frameNow();
         expect(board.browser().showing() && synth->getInterfaceModel().loadTarget() == 1, "the browser, Load into B");
         board.browser().hide();

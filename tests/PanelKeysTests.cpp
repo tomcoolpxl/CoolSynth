@@ -1077,7 +1077,8 @@ private:
             if (r.text.isNotEmpty())
                 offered.add(r.text);
         logMessage("offered: " + offered.joinIntoString(", "));
-        expect(offered.contains("Voice LFO 1") && offered.contains("Env 2"), "the sources by the strip's words: " + offered.joinIntoString(", "));
+        // 0.34.0 (D664): Env 2 by the Matrix's "Filter Env"
+        expect(offered.contains("Voice LFO 1") && offered.contains("Filter Env"), "the sources by the strip's words: " + offered.joinIntoString(", "));
         {
             // 0.9.6 (TODO 57): its groups named for a screen reader, as the Matrix's Source menu has them
             const auto groupOf = [&rig, &base](const char* source)
@@ -1086,7 +1087,7 @@ private:
                 return r != nullptr && r->getParentComponent() != nullptr ? r->getParentComponent()->getTitle() : juce::String("(none)");
             };
             expectEquals(groupOf("Voice LFO 1"), juce::String("LFOs and random"), "LFO 1's group");
-            expectEquals(groupOf("Env 2"), juce::String("Envelopes"), "Env 2's group");
+            expectEquals(groupOf("Filter Env"), juce::String("Envelopes"), "Env 2's group");
             expectEquals(groupOf("Velocity"), juce::String("Playing"), "Velocity's group");
             if (auto* lfo = rig.named(juce::String(base) + ".Voice LFO 1"); lfo != nullptr && lfo->getParentComponent() != nullptr)
                 expect(AccessTree::elementOf(*lfo->getParentComponent()).role == juce::AccessibilityRole::group, "a group");

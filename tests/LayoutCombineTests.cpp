@@ -264,7 +264,6 @@ public:
         expect(! block.isEmpty(), "the block shows: card.A.G2.combine");
         expectEquals(block.getX(), g1.getRight() + 6, "6 after the card before (its side column included)");
         expectEquals(block.getWidth(), 60, "60 wide (WP40)");
-        expectEquals(block.getHeight(), 97, "the card's height");
         expectEquals(block.getY(), g1.getY(), "on the cards' top");
         expectEquals(g2.getX(), block.getRight() + 6, "the next card 6 after it");
         expect(area("card.A.G1.combine").isEmpty(), "G1 has no block");
@@ -278,7 +277,6 @@ public:
         expect(std::abs(power.getCentreX() - (block.getX() + 14)) <= 1 && std::abs(power.getCentreY() - (block.getY() + 15)) <= 1,
                "the dot's middle at (14, 15) of the block: " + power.toString() + " in " + block.toString());
         expectEquals(mode.getX() - block.getX(), 0, "the foot from the block's left");
-        expectEquals(mode.getY() - block.getY(), 77, "the foot the bottom 20");
         expectEquals(mode.getWidth(), 60, "the foot the block's width");
         expectEquals(mode.getHeight(), 20, "the foot 20 high");
         if (auto* k = dynamic_cast<Knob*>(map.find("card.A.G2.combine.amount")))

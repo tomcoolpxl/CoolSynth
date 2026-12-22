@@ -246,10 +246,10 @@ private:
         expect(r220::areaOf(panel.board(), "modrow.amount").isEmpty(), "no bar on Pitch bend");
         rack.strip().addSource("velocity");
         panel.frameNow();
-        expect(r220::knobNames(row).contains("Loudness") && r220::knobNames(row).contains("Cutoff"), "velocity: " + r220::knobNames(row).joinIntoString(", "));
+        expect(r220::knobNames(row).contains("Velocity") && r220::knobNames(row).contains("Cutoff"), "velocity (0.34.0: Loudness before): " + r220::knobNames(row).joinIntoString(", "));
         rack.strip().addSource("wheel");
         panel.frameNow();
-        expect(r220::knobNames(row).contains("Voice LFO") && r220::knobNames(row).contains("Layer LFO"), "wheel: " + r220::knobNames(row).joinIntoString(", "));
+        expect(r220::knobNames(row).contains("Voice LFO 1") && r220::knobNames(row).contains("Layer LFO"), "wheel (0.34.0: Voice LFO 1): " + r220::knobNames(row).joinIntoString(", "));
         expect(row.says().contains("no bar: \"No Matrix use."), row.says());
         rack.strip().addSource("chaos");
         panel.frameNow();

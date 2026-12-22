@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "interface/TapTempo.h"
+#include "plugin/panel/AboutBox.h"
 #include "plugin/panel/LevelBar.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/TempoWell.h"
@@ -38,6 +39,9 @@ namespace coolsynth::midi { enum class Place; }
     effects in columns after a bracket, the scope with its padlock) and the faders plate (four lettered faders, each
     with its meter window); under them the six sliders, Balance, Detune, Spread, Glide, Brightness, Space. The Always
     plate is gone.
+    0.34.0 (D666, D667): under the plates one low row, 28 high: Brightness and Space lying at the left, the sound's
+    unit (‹, the name with its ▾, ›) on the scope's left edge, the Init | Save | Revert block on the faders' plate's right
+    edge (the lid row's section). Balance, Layer Detune, Layer Spread and Glide left the strip for the Layer lane.
 */
 namespace coolsynth::panel
 {
@@ -82,14 +86,28 @@ namespace coolsynth::panel
         void readValues() override;
         void poll() override;
 
-        /** The top bar and the top card (0.25.0, D604: the card from 58 to 231 with its chain plate, faders plate and
-            sliders' row, one pixel of ground under it; topLayout::stripHeight). */
+        /** The top bar and the top card (0.34.0, D666: the card from 56 to 216 with its chain plate, faders plate and low
+            row; topLayout::stripHeight). */
         static constexpr int height = topLayout::stripHeight;
-        /** The pinned row's section (0.25.0, D604): 10 of ground and the designer's card, 76 high. */
-        static constexpr int pinnedBarHeight = topLayout::sectionGap + topLayout::pinnedLaneHeight; // 86
-        /** 0.33.0 (D656): where the board lays lidRow(), the sound's block under the faders' plate (topLayout::soundBlock):
-            the name box, ‹ › Init Save Revert. */
+        /** The pinned row's section (0.34.0, D666): 8 of ground and the designer's card, 68 high. */
+        static constexpr int pinnedBarHeight = topLayout::sectionGap + topLayout::pinnedLaneHeight; // 76
+        /** 0.34.0 (D667): where the board lays lidRow(), the low row's right part (topLayout::soundRow): the sound's unit
+            and the Init | Save | Revert block. */
         [[nodiscard]] static juce::Rectangle<int> barRowBounds();
+        /** 0.34.0 (D667): a part of the low row in the board's pixels: "previous", "name", "next", "unit" (the three
+            joined), "init", "save", "revert", "block" (the three joined); empty for any other word. */
+        [[nodiscard]] static juce::Rectangle<float> lowRowPart(const juce::String& part);
+        /** The block's segment the pointer is on, drawn a step lighter (0 Init, 1 Save, 2 Revert; -1 none). Save and Revert
+            with nothing to save stay as they are. */
+        void pointSegment(int segment);
+        [[nodiscard]] int segmentPointed() const noexcept { return segmentLit; }
+        /** Whether Save's lamp and the light words are drawn (the sound edited when the row was last drawn). */
+        [[nodiscard]] bool editedDrawn() const noexcept { return editedShown; }
+        /** 0.34.0 (D662): the logo in the title bar, a button: its click opens and closes the About box ("logo"). */
+        [[nodiscard]] juce::Component& logo() noexcept;
+        [[nodiscard]] AboutBox& aboutBox() noexcept { return *about; }
+        /** The logo's place in the strip: the title's picture, 16 to 183, on the bar's buttons' line (10 to 38). */
+        [[nodiscard]] static juce::Rectangle<float> logoArea() { return { 16.0f, 10.0f, 167.0f, 28.0f }; }
         /** The two sections the board lays out (Board::layOut): the bar's middle and right plates, and the pinned row. */
         [[nodiscard]] Section& lidRow() noexcept;
         /** 0.33.0 (D653): the navigation's recesses and buttons in the top bar (Editor::hostIn): drawn under the buttons,
@@ -129,8 +147,8 @@ namespace coolsynth::panel
             and -10.0 dB, not over" (Volume's "no clip" or "clipped: ..."). */
         [[nodiscard]] juce::String faderMeterSays(int fader) const;
 
-        /** The 8 macros, then the top card's six sliders (0.25.0, D604: Balance, Detune, Spread, Glide, Brightness,
-            Space), then the faders Layer A, Layer B, Effects and Volume. */
+        /** The 8 macros, then the low row's two sliders (0.34.0, D667: Brightness, Space; 0.25.0 to 0.33.0 had six,
+            Balance, Detune, Spread and Glide before them), then the faders Layer A, Layer B, FX Mix and Volume: 14. */
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
         /** A macro's name, as something to drag (WP09, macro.N.name): its box in the Macros strip, after the handle. */
         [[nodiscard]] juce::Rectangle<float> macroNameArea(int macro) const;
@@ -184,6 +202,24 @@ namespace coolsynth::panel
         /** Save (K12): what the bar's Save does while the sound is edited (0.25.0: nothing while it is not); the board
             opens Save sound. */
         std::function<void()> onSave;
+        /** 0.34.0 (one-layer-row-2, variant K): the one-layer row's "› More" (row.more) clicked: the board opens the Rack's
+            layer big screen. */
+        std::function<void()> onLayerMore;
+        /** 0.34.0: the strip changed its form (one layer's two-line low row, or two layers' one line) and laid itself out
+            again: its height is now heightNow(); the board lays the panel out again. */
+        std::function<void()> onFormChanged;
+        /** Whether the strip shows two layers' form (the low row one line, 216 high) or one layer's (two lines, 248). */
+        [[nodiscard]] bool twoLayerForm() const noexcept { return formTwo; }
+        [[nodiscard]] int heightNow() const noexcept { return topLayout::stripHeightFor(formTwo); }
+        /** The one-layer row's knobs, line one then line two less Brightness and Space (the sliders' knobs, which take the
+            grid's first two cells there): Glide, Pan, Transpose, Fine, Mode, Voices, Bend, Glide mode, Priority, Accent,
+            Threshold, Slide, Unison voices. Hidden with two layers. */
+        static constexpr int rowKnobCount = 13;
+        [[nodiscard]] coolsynth::controls::Knob& rowKnob(int i) noexcept { return *rowKnobs[static_cast<std::size_t>(i)]; }
+        /** The row's MCP names in grid order, line one then line two ("row.brightness" to "row.more"). */
+        [[nodiscard]] static const juce::StringArray& rowNames();
+        /** Tests: the form now, as the structure epoch would set it (one layer or two). */
+        void followLayers();
         /** Tests: TAP's clock in milliseconds; none: the computer's. */
         std::function<double()> tapClockForTesting;
         /** A free knob's "+" clicked (0.11.0, WP34 bundle 4, q1 A): pick mode for knob `knob` (1 to 8); the board runs it. */
@@ -220,7 +256,7 @@ namespace coolsynth::panel
             K10's free macros' words, "Macro 5 → Glide"; for read_screen and the tests. */
         [[nodiscard]] juce::String controllerMarksSay() const;
         /** K11: where knob n's first mark is drawn, in its section: a macro's (0-7) after its tag in the Macros strip, a
-            slider's (8-13, 0.25.0) after its value, a fader's (14-17) under its value, a second one after it. */
+            slider's (8-9, 0.34.0) over its travel's left end, a fader's (10-13) under its value, a second one after it. */
         [[nodiscard]] juce::Point<float> marksOrigin(int knob) const;
         /** The chain as text: each layer's chips with the name each shows and its link (a chevron, or the bridge with
             its combine mode), the master's columns, the slots switched off and left out; "narrowed" with the chips'
@@ -310,6 +346,13 @@ namespace coolsynth::panel
                 middle (the lamp, the name, the bar), 2 largest (full height and 76 wide or more: the lamp, the name, the
                 small picture, the main value with its name, the bar). */
             int step = 0;
+            /** 0.34.0 (D666, low-row-2026-12-23 part 1): a full-height tile narrower than 76 (step 0 or 1): the picture
+                on top (8 to 34), the name under it (38 to 50; from 64 wide with the lamp), then by `tallValue`. */
+            bool tall = false;
+            /** For a tall tile, alike over the strip's tall tiles: 2 the main value's name and the value on the largest
+                tile's lines (54, 65), when every tall tile holds both; 1 the value alone, when every one holds it; 0
+                neither, the picture then 8 to 58 and the name 63 to 75. */
+            int tallValue = 0;
         };
         /** 0.32.0 (D647): the tile steps' breaks and the tiles' widths: never narrower than 34 (the fullest chain over
             the strip), growing with free room up to 140. */
@@ -433,7 +476,7 @@ namespace coolsynth::panel
         /** K10, K11: the controller's marks on the macros, the sliders and the faders, and each free macro's tag words,
             as the lid and the page hand the knobs out now; true when any changed (they are in the kept images). */
         bool followController();
-        std::array<juce::StringArray, 18> marksShown; // the 8 macros', then the 6 sliders' and the 4 faders' (0.25.0)
+        std::array<juce::StringArray, 14> marksShown; // the 8 macros', then the 2 sliders' and the 4 faders' (0.34.0)
         std::array<bool, 8> freeShown {};             // the macros drawn Free
         std::array<int, 8> kindsShown {};             // each knob's InterfaceModel::KnobKind as drawn (WP31)
         std::array<juce::Colour, 8> tagHues {};       // a pin's tag words in its section's colour (WP31)
@@ -442,12 +485,15 @@ namespace coolsynth::panel
         /** Volume's turn (D406): the master volume to its top at four fifths, then the boost to +12 dB, as the old
             Master fader and a controller's fader 4 run (D225, D228). */
         [[nodiscard]] coolsynth::controls::Knob::Travel volumeTravel();
-        /** 0.25.0 (D604): Save and Revert as the sound is: their words in the ink while it is edited, grey while not. */
+        /** 0.25.0 (D604): Save and Revert as the sound is: their words in the ink while it is edited, grey while not;
+            0.34.0 (D667): light and dim on the dark block, Save's lamp lit while edited. */
         void followEdited();
         bool editedShown = false;
+        int segmentLit = -1; // 0.34.0: the block's segment under the pointer, a step lighter
         /** The top bar's still part (0.25.0: the logo, TAP, the tempo's well, Undo and Redo, Arp, Panic, the gear). */
         void paintTopBar(juce::Graphics&) const;
-        /** The bar's middle and right plates (0.25.0, D604), into the lid row's kept image (`row`: that section). */
+        /** The bar's middle and right plates (0.25.0, D604), into the lid row's kept image (`row`: that section); 0.34.0
+            (D667): the low row's sound unit and block. */
         void paintBar(juce::Graphics&, const Section& row) const;
         /** The Macros strip's still part, into its section's image. */
         void paintMacroStrip(juce::Graphics&, const Section&) const;
@@ -465,9 +511,19 @@ namespace coolsynth::panel
         /** The top card's still part (0.25.0, D604): the card, its two plates, the chain, the scope's box, the faders'
             grooves and meter windows, the sliders' names and grooves, the controller's marks on them. */
         void paintCard(juce::Graphics&) const;
-        /** The six sliders laid along the card's foot (0.25.0): each its name, its slider and its value, the row's ends
-            6 in, the space between them alike; again when a name's width changed (Glide's "Glide A"). */
+        /** The sliders laid in the low row's room (0.34.0, D667): each its name, its travel and its value, one travel for
+            both. With one layer (formTwo false) Brightness and Space are small knobs in the grid's first two cells, and
+            the row's knobs and More fill the rest (placeRow). */
         void placeSliders();
+        /** 0.34.0 (variant K): a small knob in a grid cell: the panel's knob at 22 (its dial), 6 in from the cell's left
+            edge on its line's middle, its name over its value 5 after it (10 px words, 12 high lines). */
+        void placeInCell(coolsynth::controls::Knob&, juce::Rectangle<float> cell);
+        /** The one-layer row's knobs, More, their names and second names, shown or hidden by the form. */
+        void placeRow();
+        void nameRow(bool shown);
+        /** The row knobs' rest dots (what modulates them): their rings from the routings, in the ink. */
+        void followRowModulation();
+        bool formTwo = true;
         void paintChain(juce::Graphics&) const;
         void paintChip(juce::Graphics&, const Chip&, bool silent) const;
         /** 0.32.0 (D647): a largest tile's small picture of its type (the drawing's cs-picture kinds): a wave, noise, a
@@ -534,6 +590,8 @@ namespace coolsynth::panel
         /** Each lit or dim as there is a step, its words naming it; the kept image made again when one changed. */
         void followSteps();
         Readout name;
+        std::unique_ptr<Readout> logoSpot;  // 0.34.0 (D662): the logo's click, its hint and its name (logo)
+        std::unique_ptr<AboutBox> about;    // 0.34.0 (D662): the About box under the logo
         TempoWell tempo; // the app's tempo as a value, the host's as a reading (0.9.5)
         Readout voices, load;
         class LidRow;
@@ -562,17 +620,19 @@ namespace coolsynth::panel
         void paintHandle(juce::Graphics&, int macro) const; // q14 A's handle, in the kept image
         void showPlaces(); // the kept picture of the lit and the marked place
         void placeMacroNames();
-        // 0.25.0 (D604): the top card's sliders, Balance, Detune, Spread (the sound's, between the layers), Glide (the
-        // layer in view's), Brightness, Space
-        std::array<std::unique_ptr<coolsynth::controls::Knob>, 6> sliders;
-        std::array<std::unique_ptr<coolsynth::controls::Knob>, 4> faders; // Layer A, Layer B, Effects, Volume
+        // 0.34.0 (D667): the low row's sliders, Brightness and Space (0.25.0 to 0.33.0: Balance, Detune, Spread and Glide
+        // before them)
+        std::array<std::unique_ptr<coolsynth::controls::Knob>, 2> sliders;
+        // 0.34.0 (variant K): the one-layer row's knobs (rowKnob) and its "› More" (row.more)
+        std::array<std::unique_ptr<coolsynth::controls::Knob>, rowKnobCount> rowKnobs;
+        std::unique_ptr<Readout> rowMore;
+        std::array<std::unique_ptr<coolsynth::controls::Knob>, 4> faders; // Layer A, Layer B, FX Mix, Volume
         std::array<juce::String, 8> macroTags;                            // each macro's tag as printed
         [[nodiscard]] juce::String macroTagOf(int macro) const;
         Picture picture;
         Chain laid;
         juce::String chosen;
         std::array<juce::String, 8> shownNames;
-        juce::String shownGlideName { "Glide" }; // Glide with its layer while both play (WP27 repair)
         class Meter;
         std::array<std::unique_ptr<Meter>, 4> meters; // each fader's (WP32): Layer A, Layer B, Effects, Volume's "Out"
         // One per chip the chain can show (13 a layer, 6 master effects): its click, its hint and its name in the map;

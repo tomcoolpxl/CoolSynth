@@ -126,12 +126,19 @@ namespace coolsynth::panel
         mainKnobs::Settings settings;
         int layerArp = -1;              // the Notes card's Arp switch (0.29.0; gone with 0.31.0's layer choice): always -1
         [[nodiscard]] juce::String where() const;
-        /** Its MCP name: "card.A.G1"; the Amp EG card "card.A.AMPEG" (WP34; its code stays "AMP"). */
-        [[nodiscard]] juce::String nameBase() const { return "card." + owner + "." + (code == "AMP" ? juce::String("AMPEG") : code); }
+        /** Its MCP name: "card.A.G1"; the Amp Env card "card.A.AMPEG" (WP34; its code stays "AMP"); a Layer lane card
+            "layer.output", "layer.range", "layer.voices", "layer.layers" (0.34.0, D665: the lane shows one layer). */
+        [[nodiscard]] juce::String nameBase() const
+        {
+            if (kind == mainKnobs::Kind::layer)
+                return "layer." + code.toLowerCase();
+            return "card." + owner + "." + (code == "AMP" ? juce::String("AMPEG") : code);
+        }
         bool operator==(const CardView&) const = default;
     };
 
-    /** A row of the rack: 0 the sources, 1 the filters and shapers, 2 the effects. */
+    /** A row of the rack: 0 the sources, 1 the filters and shapers, 2 the effects; 3 the Layer lane (0.34.0, D665: the
+        layer's Output, Range, Voices and the sound's Layers, at the editor's top, shown with the Play view too). */
     class RackRow final : public Section
     {
     public:
@@ -472,7 +479,9 @@ namespace coolsynth::panel
         /** Lays the rows out under the editor's tab row (`editorTop` in the board), shown or hidden. 0.22.0 (D591):
             `modulationOnly`, the Matrix tab: the rows hidden, the modulation lane (the tiles and the settings card of the
             layer last opened) shown at the editor's foot, 13 over the hint line, as the layer tab's effects lane ends. */
-        void layOut(int editorTop, bool shown, bool modulationOnly = false);
+        void layOut(int editorTop, bool shown, bool modulationOnly = false, bool playShown = false);
+        /** 0.34.0 (D665): the Layer lane, at the editor's top, shown with the layer tabs' rows or the Play view. */
+        [[nodiscard]] RackRow& layerLane() { return *rows[3]; }
         /** 0.22.0: the modulation lane shows on the Matrix tab, the rows hidden. */
         [[nodiscard]] bool modulationOnly() const noexcept { return onlyModulation; }
         /** 0.22.0 (D591): the Pinned bar, the only place a tile dragged on the Matrix tab lands. */
@@ -618,6 +627,10 @@ namespace coolsynth::panel
         /** 0.32.0 (D647): the › of a card that still hides settings: wide, four more of its own knobs in the row (the
             others stepping down); when the row cannot give it one more knob, its full view. */
         void widen(RackRow::Card&);
+        /** 0.34.0 (D665): the old names of the strip's Balance, Detune, Spread and Glide (tab.balance, tab.detune,
+            tab.spread, glide) and of the Play view's Voices lane (closed.voices.*) as second names of the Layer lane's
+            knobs; set again each time the lane is laid out. */
+        void nameLayerAliases();
         /** A card's size in the view state: 2 folded, 100 + n at n knobs; none before its row was laid out. */
         [[nodiscard]] std::optional<effectsRow::Fit> heldFit(const juce::String& card) const;
         /** Keep this size (WP29, the pin's heir in the head's menu): the card keeps the size it has, or is let go. */
@@ -648,6 +661,10 @@ namespace coolsynth::panel
         /** The effects row was placed: the order of touching it used is the one it keeps while held. */
         void noteEffectsLaidOut();
         void unfold(RackRow::Card&);
+        /** 0.34.0 (the owner's correction): one layer's whole big screen (Output, Voices, Unison while Mode is Unison,
+            Glide Down, Drift, Voice Spread), opened by the strip's low row's › More under the strip; layer.more.opened.*.
+            False with two layers (the Layer lane holds it all). */
+        bool openLayerMore();
         /** Closes the full view and the LFO editor (0.33.0). */
         void fold();
         /** 0.33.0 (D661): the LFO editor of `key` ("lfo1", "glfo2") of `layer` opened over the rows; the full view closes. */
@@ -783,6 +800,9 @@ namespace coolsynth::panel
         [[nodiscard]] int editorTop() const noexcept { return top; }
         [[nodiscard]] int editorBottom() const noexcept { return bottom; }
         void setEditorBottom(int y) noexcept { bottom = y; }
+        /** 0.34.0: the panel's body top (the strip's foot): a big screen raised to stay over the hint line stops there. */
+        [[nodiscard]] int bodyTop() const noexcept { return bodyTopY; }
+        void setBodyTop(int y) noexcept { bodyTopY = y; }
 
         /** The editor's measures, in its own coordinates (its top is the drawing's 324.34): the rows' tops and heights. */
         struct Measures
@@ -791,6 +811,8 @@ namespace coolsynth::panel
             // WP29: the modulation lane's top 8 under the effects lane's, its height; the modulator row's panel 4 under
             // the chips, 110 high or its line of 24
             float stripTop, modulatorTop, modulatorHeight, laneHeight;
+            // 0.34.0 (D665): the Layer lane, the editor's first lane, 8 under what is above
+            float layerTop, layerHeight;
         };
         [[nodiscard]] Measures measures() const;
 
@@ -920,7 +942,7 @@ namespace coolsynth::panel
         coolsynth::ui::ModRoutings& modRoutings;
         UiMap& names;
         Actions actions;
-        std::array<std::unique_ptr<RackRow>, 3> rows;
+        std::array<std::unique_ptr<RackRow>, 4> rows; // 3: the Layer lane (0.34.0)
         std::unique_ptr<SourceStrip> sourceStrip;
         std::unique_ptr<ModulatorRow> modRow;
         std::unique_ptr<Unfolded> floating;
@@ -943,7 +965,7 @@ namespace coolsynth::panel
         const coolsynth::controls::Knob* heldKnob = nullptr;  // a knob whose ring is dragged (WP09)
         std::vector<coolsynth::ui::RoutingRow> heldRings;     // its rings' rows at the press, their order kept
         juce::RangedAudioParameter* heldAmount = nullptr;     // the amount whose gesture the ring's drag opened (WP15)
-        int top = 324, bottom = 979;
+        int top = 324, bottom = 979, bodyTopY = 216;
         double liveNow = 0.0;   // the board's clock at the last live pass
         bool shownNow = false;
         bool onlyModulation = false; // 0.22.0: the Matrix tab's modulation lane

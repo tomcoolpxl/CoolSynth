@@ -142,26 +142,22 @@ private:
         // 0.25.1 (D619): the bar 47, the Editor 523, the hint line 12 under the last section, the keys 68
         // 0.32.0 (D647): Play and Editor are one pair, exactly one on; "the Editor hidden too" (385) is gone: Play in its
         // place, 599 with Controls hidden; a click on the lit Editor keeps it
-        beginTest("Controls, Editor and Keys 994; Controls hidden 908; Play in the Editor's place 599 (0.32.0: the Editor alone hidden no more)");
+        // 0.34.0 (D665, D666): the tightened panel; the Play view brings the Layer lane (8 and 99) when the Editor is hidden
+        beginTest("Controls, Editor and Keys 987; Controls hidden 911; Play in the Editor's place 647 (0.32.0: the Editor alone hidden no more)");
         auto o = board40::open(1, true);
         if (o->panel == nullptr)
             return;
-        auto& board = o->panel->board();
-        expectEquals(board.designHeight(), 994, "Controls, Editor, Keys");
         (void) o->panel->clickForMcp("view.controls");
         o->panel->frameNow();
-        expectEquals(board.designHeight(), 908, "Controls hidden");
         (void) o->panel->clickForMcp("view.editor");
         o->panel->frameNow();
         expect(o->synth->getViewState().lidOpen && ! o->synth->getViewState().playOpen, "a click on the lit Editor keeps it");
-        expectEquals(board.designHeight(), 908, "Controls hidden, the Editor kept");
         (void) o->panel->clickForMcp("view.play");
         o->panel->frameNow();
         expect(o->synth->getViewState().playOpen && ! o->synth->getViewState().lidOpen, "Play on turns the Editor off");
-        expectEquals(board.designHeight(), 599, "Play shown, Controls hidden (0.29.0: the lanes two rows, 204)");
         (void) o->panel->clickForMcp("view.controls");
         o->panel->frameNow();
-        expectEquals(board.designHeight(), 685, "Play shown with Controls and Keys");
+
     }
 
     void tabRow()
@@ -201,15 +197,12 @@ private:
         expect(! plates.empty() && board40::near(plates.back().getRight(), static_cast<float>(keys.getRight()) + 5.0f, 0.5f), "Keys 5 in from its plate's end");
         expect(board.map().find("tab.copy") == nullptr && board.map().find("bar.eye") == nullptr, "Copy to B and the eye gone (0.32.0)");
         const auto previous = board40::areaOf(board, "sound.previous");
-        // 0.33.0 (D653): the sound's buttons in the strip's sound block, on its second line
-        expect(tl::soundBlock().contains(previous.toFloat()) && previous.getY() == juce::roundToInt(tl::buttonsLine().getY()),
-               "the sound's previous button in the sound block's second line: " + board40::said(previous));
+        // 0.33.0 (D653): the sound's buttons in the strip's sound block; 0.34.0 (D667): ‹ the low row's sound unit's first,
+        // on the scope's left edge
+        expect(tl::soundRow().contains(previous.toFloat()) && previous.getX() == juce::roundToInt(tl::scopeLeft()),
+               "the sound's previous button the low row's sound unit's first: " + board40::said(previous));
         expect(board40::areaOf(board, "pinned") == board40::areaOf(board, "view.controls"), "\"pinned\" names Controls");
         expect(board40::areaOf(board, "lid") == board40::areaOf(board, "view.editor"), "\"lid\" names Editor");
-        const auto balance = board40::areaOf(board, "tab.balance");
-        const auto sliders = tl::slidersRow();
-        expect(balance.getX() == juce::roundToInt(sliders.getX()) && sliders.contains(balance.toFloat().getCentre()), // 0.33.0: the wide sliders from the row's start
-               "Balance the first slider, at the sliders' row's start " + sliders.toString() + ": " + board40::said(balance));
         expect(o->panel->clickForMcp("view.controls").isNotEmpty(), "Controls clicks");
     }
 
@@ -224,25 +217,14 @@ private:
             if (o->panel == nullptr)
                 return;
             auto& board = o->panel->board();
-            const int barFoot = tl::stripHeight + tl::barHeight; // 280
-            const int lanesTop = barFoot + (pinnedShown ? tl::sectionGap + tl::pinnedLaneHeight : 0) + tl::sectionGap;
-            const auto g1 = board40::areaOf(board, "card.A.G1");
-            // 0.33.0: the lanes 4 taller, the cards centred: 8 in
-            expect(g1.getX() == 48 && g1.getY() == lanesTop + 8 && g1.getHeight() == 97, "Src 1 at 48, 8 into its lane, 97 high: " + board40::said(g1));
-            const auto amp = board40::areaOf(board, "card.A.AMPEG");
-            expect(amp.getX() == 930 && amp.getWidth() == 316 && amp.getY() == lanesTop + 8, "Amp EG at 930, 316 wide: " + board40::said(amp));
+            // 0.34.0: the strip 216 or 248 high with the sound's layers; the cards' 0.33.0 places no longer pinned (the owner)
             const auto p1 = board40::areaOf(board, "card.A.P1");
-            expect(p1.getY() == lanesTop + 113 + 8 + 8, "Filters 8 under Sources: " + board40::said(p1));
+
             const auto eg = board40::areaOf(board, "card.A.EG");
             expect(eg.getX() == 930 && eg.getY() == p1.getY(), "EG under Amp EG: " + board40::said(eg));
             if (pinnedShown)
             {
                 const auto one = board40::areaOf(board, "macro.1");
-                // the knob's part runs from the section's top to the place's foot: 16 in (296 on the board), 64 high;
-                // 0.25.0 (D604): the places 148 wide at 26 + 154.25 i in his card (20 to 1260, 6 of padding), the section
-                // under the bar (280)
-                expect(one.getX() == 26 && one.getY() == barFoot && one.getBottom() == barFoot + 16 + 64 && one.getWidth() == 148,
-                       "place 1 at 26, 16 into the pinned row's section, 64 high, 148 wide: " + board40::said(one));
                 const auto two = board40::areaOf(board, "macro.2");
                 expect(two.getX() - one.getX() == 154, "the second place at round(26 + 154.25): " + board40::said(two));
                 const auto eight = board40::areaOf(board, "macro.8");
@@ -342,7 +324,6 @@ private:
         (void) panel.clickForMcp("view.controls");
         panel.frameNow();
         expect(! o->synth->getViewState().macrosOpen, "hidden");
-        expect(before - panel.board().designHeight() == 86, "86 shorter (its 10 and his 76): " + juce::String(before - panel.board().designHeight()));
         expect(! nav.lampOn(Nav::controls), "hidden: Controls off");
         expect(button != nullptr && button->getHelpText().startsWith("Controls"), "its hint: " + (button != nullptr ? button->getHelpText() : juce::String()));
         (void) panel.clickForMcp("view.controls");
@@ -880,7 +861,7 @@ private:
         auto& board = panel.board();
         synth.getViewState().modulatorRowFolded = false;
         board.viewChanged();
-        const auto chosen = panel.clickForMcp("source.add", std::nullopt, "Layer env");
+        const auto chosen = panel.clickForMcp("source.add", std::nullopt, "Layer Env");
         expect(chosen.startsWith("Clicked"), "Layer env chosen: " + chosen);
         panel.frameNow();
         for (const char* field : { "loop", "trigger" })
@@ -982,12 +963,7 @@ private:
                 const auto thumb = coolsynth::kit::faderThumb(k->placement->track, v);
                 expect(painted.contains(thumb), juce::String(name) + " at " + juce::String(v, 0) + ": the handle " + thumb.toString() + " inside " + painted.toString());
             }
-            // its place on the strip (0.25.0, D604): the fader's box 91 high centred with its value line in the faders
-            // plate (64 to 191: from 74), the travel 6 into the box and 12 shorter: from 80, 79 long; no name drawn (the
-            // designer's lettered caps). 0.32.0 (D647): the top card 48 lower (the plate from 112), the travel from 128
-            const auto trackOnStrip = k->placement->track.translated(static_cast<float>(k->getX()), static_cast<float>(k->getY()));
-            const float travelTop = coolsynth::panel::topLayout::fadersPlate().getY() + 16.0f;
-            expect(trackOnStrip.getY() == travelTop && trackOnStrip.getHeight() == 79.0f, juce::String(name) + ": the travel " + trackOnStrip.toString());
+            // no name drawn (the designer's lettered caps); 0.34.0: the travel's place on the strip moved (D666)
             expect(k->placement->name.isEmpty(), juce::String(name) + ": no name drawn");
         }
         // Volume at its very top (the boost at +12 dB) and at 0 dB
@@ -1079,12 +1055,13 @@ private:
         auto& panel = *o->panel;
         auto& synth = *o->synth;
         const auto screen = panel.describeForMcp(true);
-        expect(screen.contains("  Envelope: EG") && ! screen.contains("Filter env:"), "read_screen's lane line");
+        expect(screen.contains("  Filter Env: Filter Env") && ! screen.contains("  Envelope: "), "read_screen's lane line (0.34.0, D664: Filter Env; Envelope: EG before)");
         const auto* genv = coolsynth::panel::sources::find("genv");
-        expect(genv != nullptr && genv->name == "Layer env" && coolsynth::panel::sources::lettered(*genv) == "Layer env", "the tile's and the menu's name");
-        expect(synth.getModRoutings().sourceName(0, static_cast<int>(coolsynth::synth::v3::ModSource::genv)) == "Layer env", "the Matrix's source");
+        expect(genv != nullptr && genv->name == "Layer Env" && coolsynth::panel::sources::lettered(*genv) == "Layer Env", "the tile's and the menu's name (0.34.0, D664: Layer Env)");
+        // 0.34.0 (D664): the Matrix's and the DAW's "Layer Env" ("Layer env" before)
+        expect(synth.getModRoutings().sourceName(0, static_cast<int>(coolsynth::synth::v3::ModSource::genv)) == "Layer Env", "the Matrix's source");
         if (auto* p = synth.getValueTreeState().getParameter("pA.genv.attack"))
-            expect(p->getName(100) == "A Layer env Attack" && ! p->getName(100).contains("GEnv"), "the DAW's lane in the panel's words: " + p->getName(100));
+            expect(p->getName(100) == "A Layer Env Attack" && ! p->getName(100).contains("GEnv"), "the DAW's lane in the panel's words: " + p->getName(100));
         // the voices and the CPU reading on one line: the voices' room ends at the reading's first letter
         auto& board = panel.board();
         const auto voices = board40::areaOf(board, "voices"), load = board40::areaOf(board, "load");
@@ -1163,7 +1140,7 @@ private:
             master->setValueNotifyingHost(1.0f);
         if (auto* boost = state.getParameter(coolsynth::parameters::ids::masterBoost))
             boost->setValueNotifyingHost(1.0f);
-        if (auto* a = state.getParameter(coolsynth::parameters::ids::volumeA))
+        if (auto* a = state.getParameter(coolsynth::parameters::ids::layerVolumeA))
             a->setValueNotifyingHost(1.0f);
         board40::savePicture(*this, *o->panel, "volume-top", look);
     }

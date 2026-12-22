@@ -64,6 +64,15 @@ namespace coolsynth::parameters::v3
     [[nodiscard]] const juce::StringArray& chordTypeNames();
     [[nodiscard]] juce::String mixParameterId(Part part, const juce::String& field);
     [[nodiscard]] const juce::StringArray& mixFields();
+    /** A layer envelope's name, the same on the cards, in the Matrix and in the host's list (0.34.0, D664): 1 "Amp Env",
+        2 "Filter Env", 3 "Env 3" (Amp EG, EG and Env 3 before). The layer's own envelope is layerEnvelopeName. */
+    [[nodiscard]] juce::String envelopeName(int oneBasedEnvelope);
+    inline constexpr char layerEnvelopeName[] = "Layer Env"; // "Layer env" before 0.34.0
+    /** Env 2's amount, `voice.env2ToP1` (0.34.0, D664; "EG Int" before). */
+    inline constexpr char envAmountName[] = "Env Amount";
+    /** A layer's volume, `mix.level`, the one volume of the layer since 0.34.0 (D664): -60 dB (off) to +6 dB with the
+        layer fader's feel, plain dB = 20 log10(2 p^3), 0 dB at p = cbrt(0.5), about 0.794, as the Master's four fifths. */
+    [[nodiscard]] juce::NormalisableRange<float> layerVolumeRange();
     inline constexpr char partModeParameterId[] = "part.mode";
     inline constexpr char velocitySplitParameterId[] = "part.velSplit"; // D190
     inline constexpr char velocityFadeParameterId[] = "part.velFade";
@@ -79,9 +88,9 @@ namespace coolsynth::parameters::v3
 
     [[nodiscard]] juce::String matrixParameterId(Part part, int oneBasedSlot, const char* field);
     /** Choice names of the matrix: sources by ModSource, destinations by destination number, curves by ModCurve. Since
-        0.31.0 in the panel's words, as the host's names (D638): "Voice LFO 1", "Layer LFO 1", "Layer env", "Step Seq";
-        "Source 1 Level", "Filter 2 Param 3", "Amp Pitch", "Env 1 Times". A saved sound stores the choice's place, not
-        its text. */
+        0.31.0 in the panel's words, as the host's names (D638): "Voice LFO 1", "Layer LFO 1", "Layer Env", "Step Seq";
+        "Source 1 Level", "Filter 2 Param 3", "Amp Pitch", "Amp Env Times" (the envelopes by envelopeName since 0.34.0:
+        "Amp Env", "Filter Env"; "Env 1", "Env 2" before). A saved sound stores the choice's place, not its text. */
     [[nodiscard]] const juce::StringArray& modSourceNames();
     [[nodiscard]] const juce::StringArray& modDestinationNames();
     [[nodiscard]] const juce::StringArray& modCurveNames();

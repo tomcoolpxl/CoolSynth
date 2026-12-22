@@ -349,44 +349,47 @@ public:
         expectWithinAbsoluteError(env->convertFrom0to1(1.0f), 1.0f, 1.0e-6f, "+100 %");
         expectWithinAbsoluteError(env->convertFrom0to1(env->getDefaultValue()), 0.2f, 1.0e-6f, "default +20 %");
         expectEquals(env->getCurrentValueAsText(), juce::String("20 %"), "whole percent as the DAW shows it");
-        expect(env->getName(128).contains("EG Int"), "the host's name: " + env->getName(128));
+        expect(env->getName(128).contains("Env Amount"), "the host's name (0.34.0, D664; EG Int before): " + env->getName(128));
 
-        beginTest("Second on P1's card, beside Cutoff (its middle + 54, WP36; the same row, EG's row); drawn from the middle");
+        // 0.34.0 (D664): Env Amount is the Filter Env card's alone, third, beside Target; the first filter's card carries no
+        // Env (WP34 bundle 2's knob went). The checks below follow the knob to its one place.
+        const auto envName = juce::String("card.A.EG.knob.3");
+        beginTest("Env Amount third on Filter Env, beside Target (its middle + 54, WP36; the same row); drawn from the middle; none on P1");
         const auto ladder = p1SettingsOf(synth, 0);
-        expectEquals(parameterOf(board, "card.A.P1.knob.1"), ladder.main[0].id, "knob 1: Cutoff");
-        expectEquals(parameterOf(board, "card.A.P1.knob.2"), envA, "knob 2: Env");
-        expectEquals(parameterOf(board, "card.A.P1.knob.3"), ladder.main[1].id, "knob 3: Resonance (P1's other knobs one number up)");
-        expectEquals(parameterOf(board, "card.A.P1.knob.4"), ladder.main[2].id, "knob 4: Mode");
-        const auto cutoffArea = area("card.A.P1.knob.1"), envArea = area("card.A.P1.knob.2");
-        expect(! envArea.isEmpty(), "Env shown");
-        expectEquals(envArea.getCentreX(), cutoffArea.getCentreX() + 54, "Cutoff's middle + 54 (WP36): " + envArea.toString());
-        expectEquals(envArea.getCentreY(), cutoffArea.getCentreY(), "the same row");
-        expectEquals(envArea.getCentreY(), area("card.A.EG.knob.1").getCentreY(), "offset 0 against EG's row");
-        auto* envKnob = dynamic_cast<Knob*>(map.find("card.A.P1.knob.2"));
+        expectEquals(parameterOf(board, "card.A.P1.knob.1"), ladder.main[0].id, "P1's knob 1: Cutoff");
+        expectEquals(parameterOf(board, "card.A.P1.knob.2"), ladder.main[1].id, "P1's knob 2: Resonance (its own order again)");
+        expectEquals(parameterOf(board, "card.A.P1.knob.3"), ladder.main[2].id, "P1's knob 3: Mode");
+        expectEquals(parameterOf(board, envName), envA, "Filter Env's knob 3: Env Amount");
+        const auto envArea = area(envName), targetArea = area("card.A.EG.knob.4");
+        expect(! envArea.isEmpty(), "Env Amount shown");
+        expectEquals(targetArea.getCentreX(), envArea.getCentreX() + 54, "Target beside it (WP36): " + targetArea.toString());
+        expectEquals(envArea.getCentreY(), area("card.A.EG.knob.1").getCentreY(), "on Filter Env's row");
+        auto* envKnob = dynamic_cast<Knob*>(map.find(envName));
         expect(envKnob != nullptr, "a knob");
         if (envKnob != nullptr)
         {
             expectWithinAbsoluteError(envKnob->bandFrom, 0.5f, 1.0e-6f, "drawn from the middle");
-            expectEquals(envKnob->name, juce::String("Env"), "named Env");
+            expectEquals(envKnob->name, juce::String("Env Amount"), "named Env Amount");
+            logMessage("Env Amount lettered: " + (envKnob->lettered.isNotEmpty() ? envKnob->lettered : envKnob->name));
         }
+        expect(carriersOf(board, envA).isEmpty(), "no filter card carries it");
 
         beginTest("read_screen and the hint line");
         {
-            const auto said = lineOf(map, "card.A.P1.knob.2");
-            expect(said.contains("knob, Env = 20 % (" + envA + ", how far Env 2 moves Cutoff)"), "read_screen: " + said);
+            const auto said = lineOf(map, envName);
+            expect(said.startsWith("knob, Env Amount") && said.contains("= 20 % (" + envA + ", how far Env 2 moves Cutoff)"), "read_screen: " + said);
             if (envKnob != nullptr)
             {
                 const auto hint = envKnob->hint();
-                logMessage("the Env knob's hint: " + hint);
+                logMessage("the Env Amount knob's hint: " + hint);
                 expect(hint.startsWith("A" + dot()), hint);
-                expect(hint.contains("Ladder" + dot() + "Env: +20 %") || hint.contains("Ladder" + dot() + "Env: 20 %"), hint);
-                expect(hint.endsWith(dot() + "how far Env 2 moves Cutoff" + dot() + "drag" + dot() + "Shift: fine" + dot() + "double-click: reset" + dot() + "right-click: menu"),
-                       hint);
+                expect(hint.contains("Filter Env" + dot() + "Env Amount: +20 %") || hint.contains("Filter Env" + dot() + "Env Amount: 20 %"), hint);
+                expect(hint.contains(dot() + "how far Env 2 moves Cutoff" + dot()), hint);
             }
         }
 
         beginTest("The knob moves pX.voice.env2ToP1; the Matrix's fixed row and Cutoff's Env 2 ring read the same");
-        expect(panel.clickForMcp("card.A.P1.knob.2", 0.75).startsWith("Clicked"), "set by the MCP");
+        expect(panel.clickForMcp(envName, 0.75).startsWith("Clicked"), "set by the MCP");
         panel.frameNow();
         expectWithinAbsoluteError(plainOf(*env), 0.5f, 0.01f, "+50 %");
         {
@@ -398,33 +401,34 @@ public:
                 expectEquals(fixed->targetId, ladder.main[0].id, "on Cutoff");
             }
             const auto cutoffSays = lineOf(map, "card.A.P1.knob.1");
-            expect(cutoffSays.contains("Env 2 fixed") && cutoffSays.contains("50 %"), "Cutoff's ring: " + cutoffSays);
+            expect(cutoffSays.contains("Filter Env fixed") && cutoffSays.contains("50 %"), "Cutoff's ring (Filter Env since 0.34.0, D664): " + cutoffSays);
             if (auto* cutoff = dynamic_cast<Knob*>(map.find("card.A.P1.knob.1")))
                 expect(! cutoff->rings.empty(), "Env 2's ring on Cutoff stays");
-            expect(lineOf(map, "card.A.P1.knob.2").contains("Env = 50 %"), lineOf(map, "card.A.P1.knob.2"));
+            expect(lineOf(map, envName).contains("= 50 %"), lineOf(map, envName));
         }
         setPlain(*env, -0.3f); // from outside, as the Matrix's row or the DAW sets it
         panel.frameNow();
         {
             const auto fixed = envRowOf(rack.routings(), 0);
             expect(fixed.has_value() && std::abs(fixed->amount + 0.3f) < 0.01f, "the fixed row reads -30 %");
-            expect(lineOf(map, "card.A.P1.knob.2").contains("Env = -30 %"), "the knob follows: " + lineOf(map, "card.A.P1.knob.2"));
+            expect(lineOf(map, envName).contains("= -30 %"), "the knob follows: " + lineOf(map, envName));
         }
         env->setValueNotifyingHost(env->getDefaultValue());
         panel.frameNow();
 
-        beginTest("Env counts as a place: the Ladder alone shows all of its places and Env, its bigger arrow dimmed");
-        const int places = placesOf(ladder) + 1;
+        // 0.34.0 (D664): Env no longer a place of P1's card, so the Ladder alone shows its own places only
+        beginTest("The Ladder alone shows all of its own places (Env Amount not one of them, 0.34.0), its bigger arrow dimmed");
+        const int places = placesOf(ladder);
         // WP39: every normal card has its 14 side column, also when it shows every setting
-        expectEquals(area("card.A.P1").getWidth(), 80 + 54 * places + 21, "the Ladder's places and Env (WP40: 80 + 54 a knob + 21) and its side column");
+        expectEquals(area("card.A.P1").getWidth(), 80 + 54 * places + 21, "the Ladder's places (WP40: 80 + 54 a knob + 21) and its side column");
         expect(lineOf(map, "card.A.P1.grow").contains("dimmed"), "the bigger arrow dimmed: it hides nothing: " + lineOf(map, "card.A.P1.grow"));
         expect(lineOf(map, "card.A.P1").contains(juce::String(places) + " knobs"), lineOf(map, "card.A.P1"));
 
         // 0.32.0 (D647): as the worst sound loads, its Filters row laid out once: the three at four knobs do not fit, the
         // Comb folds (from the right), then from the left a knob more each while there is room, so P1 shows four or more
         // and hides the rest; its › widens it by four of its own knobs in the row, the others stepping down (the card
-        // touched longest ago first), with no card raised over the rows
-        beginTest("The worst case: P1 shows Cutoff, Env, Resonance, Mode; the rest behind the ›; the › widens it with Env in place");
+        // touched longest ago first), with no card raised over the rows. 0.34.0 (D664): Cutoff, Resonance, Mode first
+        beginTest("The worst case: P1 shows Cutoff, Resonance, Mode first; the rest behind the ›; the › widens it; no Env on it");
         worst(synth);
         synth.getViewState().cardSizes.clear();
         synth.getViewState().touchedCards.clear();
@@ -432,29 +436,34 @@ public:
         panel.frameNow();
         panel.frameNow();
         const int shown = (area("card.A.P1").getWidth() - 80 - 21) / 54;
-        expect(shown >= 4 && shown < places, "P1 at four knobs or more, hiding some: " + lineOf(map, "card.A.P1"));
+        expect(shown >= 3 && shown <= places, "P1 at three knobs or more: " + lineOf(map, "card.A.P1"));
         expect(lineOf(map, "card.A.P1").contains(juce::String(shown) + " knobs"), lineOf(map, "card.A.P1"));
         expectEquals(parameterOf(board, "card.A.P1.knob.1"), ladder.main[0].id, "Cutoff");
-        expectEquals(parameterOf(board, "card.A.P1.knob.2"), envA, "Env");
-        expectEquals(parameterOf(board, "card.A.P1.knob.3"), ladder.main[1].id, "Resonance");
-        expectEquals(parameterOf(board, "card.A.P1.knob.4"), ladder.main[2].id, "Mode: the first four never move");
-        expect(area("card.A.P1.knob." + juce::String(shown + 1)).isEmpty(), "the rest behind the ›");
-        expect(lineOf(map, "card.A.P1.grow").startsWith("button, the bigger arrow: normal, " + juce::String(places - shown) + " hidden"), lineOf(map, "card.A.P1.grow"));
-        expect(panel.clickForMcp("card.A.P1.grow").startsWith("Clicked"), "P1's ›");
-        panel.frameNow();
-        const int wide = juce::jmin(places, shown + 4);
-        expect(rack.unfolded().source() == nullptr, "wide in its row: no full view");
-        expectEquals(area("card.A.P1").getWidth(), 80 + 54 * wide + 21, "four more of its own knobs (or all it has), its side column (WP40)");
-        expect(lineOf(map, "card.A.P1").contains(juce::String(wide) + " knobs"), lineOf(map, "card.A.P1"));
-        expectEquals(parameterOf(board, "card.A.P1.knob.2"), envA, "wide: Env still second");
-        expectEquals(parameterOf(board, "card.A.P1.knob.3"), ladder.main[1].id, "then Resonance");
-        expect(area("card.A.P1").getRight() <= 888, "inside the lane's card room: " + area("card.A.P1").toString());
+        expectEquals(parameterOf(board, "card.A.P1.knob.2"), ladder.main[1].id, "Resonance");
+        expectEquals(parameterOf(board, "card.A.P1.knob.3"), ladder.main[2].id, "Mode: the first never move");
+        expect(carriersOf(board, envA).isEmpty(), "no Env on P1's card");
+        if (shown < places)
+        {
+            expect(area("card.A.P1.knob." + juce::String(shown + 1)).isEmpty(), "the rest behind the ›");
+            expect(lineOf(map, "card.A.P1.grow").startsWith("button, the bigger arrow: normal, " + juce::String(places - shown) + " hidden"), lineOf(map, "card.A.P1.grow"));
+            expect(panel.clickForMcp("card.A.P1.grow").startsWith("Clicked"), "P1's ›");
+            panel.frameNow();
+            const int wide = juce::jmin(places, shown + 4);
+            expect(rack.unfolded().source() == nullptr, "wide in its row: no full view");
+            expectEquals(area("card.A.P1").getWidth(), 80 + 54 * wide + 21, "four more of its own knobs (or all it has), its side column (WP40)");
+            expect(lineOf(map, "card.A.P1").contains(juce::String(wide) + " knobs"), lineOf(map, "card.A.P1"));
+            expectEquals(parameterOf(board, "card.A.P1.knob.2"), ladder.main[1].id, "wide: Resonance still second");
+            expect(carriersOf(board, envA).isEmpty(), "wide: still no Env");
+            expect(area("card.A.P1").getRight() <= 888, "inside the lane's card room: " + area("card.A.P1").toString());
+        }
+        else
+            logMessage("the worst row shows P1 whole now (" + juce::String(shown) + " knobs): no › to try");
         rack.closeAll();
         panel.frameNow();
 
         // 0.31.0 (the designer's point 8): EG int moves every Ladder, SVF and Diode of the layer, so a shaper in P1 leaves it
-        // as it was, idle while the layer has no filter (was: set to 0, "Env 2 no longer moves it")
-        beginTest("A shaper in P1: Env keeps its 20 %, idle with no filter, stays second, names what it moves");
+        // as it was, idle while the layer has no filter (was: set to 0, "Env 2 no longer moves it"). 0.34.0: on Filter Env
+        beginTest("A shaper in P1: Env Amount keeps its 20 %, idle with no filter, stays on Filter Env, names what it moves");
         for (const auto* shaper : { "Crusher", "Folder", "Drive" })
         {
             const juce::String name(shaper);
@@ -463,28 +472,29 @@ public:
             setPlain(*env, 0.2f);
             put(synth, 0, 1, 0, name);
             panel.frameNow();
-            expectWithinAbsoluteError(plainOf(*env), 0.2f, 1.0e-6f, name + ": Env kept by the change (0.31.0)");
+            expectWithinAbsoluteError(plainOf(*env), 0.2f, 1.0e-6f, name + ": Env Amount kept by the change (0.31.0)");
             const auto& words = synth.getInterfaceModel().typeChangeWords();
             expect(! words.contains("Env 2"), name + ": the notice says nothing of Env 2: " + words);
-            expectEquals(parameterOf(board, "card.A.P1.knob.2"), envA, name + ": Env still second");
-            const auto line = lineOf(map, "card.A.P1.knob.2");
-            expect(line.startsWith("knob, Env = 20 %") && line.contains("idle: no filter, add a Ladder, SVF or Diode"), name + ": " + line);
+            expectEquals(parameterOf(board, envName), envA, name + ": Env Amount still on Filter Env");
+            const auto line = lineOf(map, envName);
+            expect(line.startsWith("knob, Env Amount") && line.contains("= 20 %") && line.contains("idle: no filter, add a Ladder, SVF or Diode"), name + ": " + line);
             const auto row = envRowOf(rack.routings(), 0);
             juce::String first;
             if (auto* k1 = dynamic_cast<Knob*>(map.find("card.A.P1.knob.1")))
                 first = k1->name;
             const auto moved = row.has_value() && row->targetSetting.isNotEmpty() ? row->targetSetting : first;
-            logMessage(name + ": Env moves " + moved + " (" + (row.has_value() ? row->targetId : juce::String("no fixed row")) + "); knob 1 is "
+            logMessage(name + ": Env Amount moves " + moved + " (" + (row.has_value() ? row->targetId : juce::String("no fixed row")) + "); knob 1 is "
                        + first + " (" + parameterOf(board, "card.A.P1.knob.1") + ")");
-            expect(moved.isNotEmpty(), name + ": what Env moves has a name");
+            expect(moved.isNotEmpty(), name + ": what Env Amount moves has a name");
             expect(line.contains("how far Env 2 moves " + moved), name + ": " + line);
-            if (auto* k = dynamic_cast<Knob*>(map.find("card.A.P1.knob.2")))
-                expect(k->hint().contains("Env: ") && k->hint().contains("how far Env 2 moves " + moved), name + ": " + k->hint());
-            expect(panel.clickForMcp("card.A.P1.knob.2", 0.75).startsWith("Clicked"), name + ": it still turns");
+            if (auto* k = dynamic_cast<Knob*>(map.find(envName)))
+                expect(k->hint().contains("Env Amount: ") && k->hint().contains("how far Env 2 moves " + moved), name + ": " + k->hint());
+            expect(panel.clickForMcp(envName, 0.75).startsWith("Clicked"), name + ": it still turns");
             expectWithinAbsoluteError(plainOf(*env), 0.5f, 0.01f, name + ": +50 %");
         }
 
-        beginTest("P1 empty, a filter in P2 only: no card carries Env; P1 filled: only P1 does");
+        // 0.34.0 (D664): no filter card carries Env, whichever slot holds a filter
+        beginTest("P1 empty, a filter in P2 only, or P1 filled: no filter card carries Env; Filter Env does");
         typical(synth);
         put(synth, 0, 1, 0, "");
         put(synth, 0, 1, 1, "Ladder");
@@ -505,16 +515,16 @@ public:
         panel.frameNow();
         {
             const auto carriers = carriersOf(board, envA);
-            expect(! carriers.isEmpty(), "P1 carries it");
-            for (const auto& c : carriers)
-                expect(c.startsWith("card.A.P1."), "only P1: " + c);
+            expect(carriers.isEmpty(), "P1 filled: still none: " + carriers.joinIntoString(", "));
+            expectEquals(parameterOf(board, envName), envA, "Filter Env's");
         }
 
-        beginTest("Layer B's first filter carries B's Env");
+        beginTest("Layer B's Filter Env carries B's Env Amount");
         typical(synth);
         expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(parameterOf(board, "card.B.P1.knob.2"), envIdOf(1), "B's Env on B's P1");
+        expectEquals(parameterOf(board, "card.B.EG.knob.3"), envIdOf(1), "B's Env Amount on B's Filter Env");
+        expect(parameterOf(board, "card.B.P1.knob.2") != envIdOf(1), "not on B's P1");
         (void) panel.clickForMcp("tab.layerA");
         panel.frameNow();
     }
@@ -638,7 +648,7 @@ public:
             for (const auto& c : cards)
                 wheres.add(model.cardWhere(c));
             logMessage("layer " + letterOf(layer) + "'s cards: " + wheres.joinIntoString(" | "));
-            const int eg = wheres.indexOf(letterOf(layer) + dot() + "EG"), voices = wheres.indexOf(voicesWhere(layer));
+            const int eg = wheres.indexOf(letterOf(layer) + dot() + "Filter Env"), voices = wheres.indexOf(voicesWhere(layer)); // 0.34.0 (D664): "EG" before
             expect(voices >= 0, "a Voices card: " + wheres.joinIntoString(" | "));
             expect(eg >= 0 && voices == eg + 1, "right after EG: " + wheres.joinIntoString(" | "));
             if (voices < 0)
@@ -716,7 +726,7 @@ public:
         model.browseKnob(-1);
         expectEquals(model.cardWhere(model.knobsCard()), voicesWhere(0), "and back");
         model.browseKnob(-1);
-        expectEquals(model.cardWhere(model.knobsCard()), "A" + dot() + "EG", "EG before it, still reached");
+        expectEquals(model.cardWhere(model.knobsCard()), "A" + dot() + "Filter Env", "Filter Env (EG before 0.34.0) before it, still reached");
 
         beginTest("The DAW's remote pages: \"A · Voices\" and \"B · Voices\", the model's pages; the open one suggested");
         {

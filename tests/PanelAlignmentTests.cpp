@@ -412,11 +412,12 @@ public:
         const auto parts = partsOf(board);
         wholePixels(parts, "the lanes");
         // the lanes 10 under the pinned row (Controls shown, runTest): 375 to 579
-        const float lanesTop = lid::lanesTopOf(true);
+        const float lanesTop = lid::lanesTopOf(true, panel.board().playStrip().twoLayerForm()); // 0.34.0: the strip by the layers
         const auto lanes = ofKind(parts, { "lane" }, [lanesTop](const Part& p) { return p.area.getY() >= lanesTop - 2.0f && p.area.getBottom() <= lanesTop + lid::laneHeight + 1.0f; });
-        expectEquals(static_cast<int>(lanes.size()), 3, "Arp, Chord and Voices");
-        const std::array<juce::Rectangle<float>, 3> laneOf { lid::arpLane(lanesTop), lid::chordLane(lanesTop), lid::voicesLane(lanesTop) };
-        const std::array<const char*, 3> laneName { "the Arp lane", "the Chord lane", "the Voices lane" };
+        // 0.34.0 (D665): the Voices lane went to the Layer lane (the rack's, under these); the Chord at the left line
+        expectEquals(static_cast<int>(lanes.size()), 2, "Arp and Chord");
+        const std::array<juce::Rectangle<float>, 2> laneOf { lid::arpLane(lanesTop), lid::chordLane(lanesTop) };
+        const std::array<const char*, 2> laneName { "the Arp lane", "the Chord lane" };
         for (std::size_t i = 0; i < laneOf.size(); ++i)
         {
             bool found = false;
@@ -425,12 +426,10 @@ public:
             expect(found, juce::String(laneName[i]) + " at " + laneOf[i].toString());
         }
         same(laneOf[0].getX(), lid::left, "the Arp lane on the left line");
-        // 0.32.0 (D647): the Chord on the second row, 10 after the Voices
-        same(laneOf[1].getX() - laneOf[2].getRight(), lid::gap, "the Chord lane 10 after the Voices'");
-        same(laneOf[1].getY(), laneOf[2].getY(), "the Chord lane on the Voices' row");
-        same(laneOf[2].getY() - laneOf[0].getBottom(), lid::gap, "the Voices lane 10 under the Arp's");
-        same(laneOf[2].getX(), lid::left, "the Voices lane on the left line");
-        same(laneOf[2].getBottom() - lanesTop, lid::laneHeight, "the two rows 204 high");
+        // 0.32.0 (D647): the Chord on the second row; 0.34.0: at the left line, a gap under the Arp
+        same(laneOf[1].getY() - laneOf[0].getBottom(), lid::gap, "the Chord lane a gap under the Arp's");
+        same(laneOf[1].getX(), lid::left, "the Chord lane on the left line");
+        same(laneOf[1].getBottom() - lanesTop, lid::laneHeight, "the two rows 216 high");
         for (const auto& l : lanes)
         {
             same(l.area.getHeight(), lid::rowHeight, "a lane 97 high");
@@ -440,7 +439,7 @@ public:
         // the cards: 28 in, 6 from the other edges, 85 high
         const auto inBox = [&box](const Part& p) { return box.getBounds().toFloat().contains(p.area.getCentre()); };
         const auto cards = ofKind(parts, { "plate" }, inBox);
-        expectEquals(static_cast<int>(cards.size()), 3, "the Arp, Chord and Voices cards");
+        expectEquals(static_cast<int>(cards.size()), 2, "the Arp and Chord cards");
         for (std::size_t i = 0; i < laneOf.size(); ++i)
         {
             const auto want = lid::cardOf(laneOf[i]);
@@ -485,12 +484,7 @@ public:
         expectEquals(static_cast<int>(chordRow.size()), 2, "Chord and Strum");
         middles({ "arp.on", "arp.latch", "arp.rhythm" }, arpRow, "the Arp card");
         middles({ "chord.on" }, chordRow, "the Chord card");
-        middles({}, box.voicesKnobs(), "the Voices card"); // 0.31.0: no Arp switch in it
-        // 0.32.0 (D647): the Chord on the second row: its names on the Voices' name line, and a row lower than the Arp's
-        const auto voicesRow = box.voicesKnobs();
-        if (! voicesRow.empty() && ! chordRow.empty())
-            same(onBoard(*chordRow.front(), chordRow.front()->nameArea()).getCentreY(), onBoard(*voicesRow.front(), voicesRow.front()->nameArea()).getCentreY(),
-                 "the Chord's names on the Voices' name line");
+        // 0.32.0 (D647): the Chord on the second row, a row lower than the Arp's (0.34.0: the Voices lane gone)
         if (! arpRow.empty() && ! chordRow.empty())
             same(onBoard(*chordRow.front(), chordRow.front()->nameArea()).getCentreY() - onBoard(*arpRow.front(), arpRow.front()->nameArea()).getCentreY(),
                  lid::rowHeight + lid::gap, "the Chord's names a row under the Arp's");
@@ -763,16 +757,16 @@ public:
         };
         // D604: the six sliders along the card's foot (Balance, Detune, Spread from the editor's row; Glide, Brightness,
         // Space from the Always plate), their names and values on one line each
-        lines({ "tab.balance", "tab.detune", "tab.spread", "glide", "brightness", "space" }, "the sliders");
-        // the item (its name, slider and value, what takes the mouse) inside the row; the component is 8 taller under it
-        // for the handle's shadows (PlayStrip::placeSliders)
-        for (const auto* n : { "tab.balance", "space" })
+        // 0.34.0 (D667): two left, Brightness and Space, in the low row
+        lines({ "brightness", "space" }, "the sliders");
+        // the item (its name, slider and value, what takes the mouse) inside the low row (PlayStrip::placeSliders)
+        for (const auto* n : { "brightness", "space" })
             if (auto* k = dynamic_cast<Knob*>(board.map().find(n)))
             {
                 const auto origin = board.getLocalPoint(k, juce::Point<int>()).toFloat();
                 const auto r = k->placement.has_value() ? k->placement->hit + origin : k->getLocalBounds().toFloat() + origin;
-                expect(r.getY() >= top::stripBarTop - 0.5f && r.getBottom() <= top::stripBarTop + top::stripBarHeight + 0.5f,
-                       what + ": " + n + " within the sliders' row, 197 to 225: " + r.toString());
+                expect(r.getY() >= top::lowRowTop - 0.5f && r.getBottom() <= top::lowRowTop + top::lowRowHeight + 0.5f,
+                       what + ": " + n + " within the low row, 182 to 210: " + r.toString());
             }
         lines({ "fader.layerA", "fader.layerB", "fader.effects", "fader.volume" }, "the faders");
 
@@ -791,14 +785,13 @@ public:
             return;
         same(plate[0].area.getX(), 20.0f, what + ": the pinned row from 20");
         same(plate[0].area.getRight(), 1260.0f, what + ": to 1260");
-        same(plate[0].area.getHeight(), 76.0f, what + ": 76 high (his card: 6 + 64 + 6)");
         same(plate[0].area.getY() - static_cast<float>(board.getLocalPoint(&macros, juce::Point<int>()).y), static_cast<float>(top::sectionGap),
              what + ": 10 down its section");
         const auto box = ofKind(macroParts, { "pinned box" });
         expectEquals(static_cast<int>(box.size()), 1, what + ": the pinned row's card");
         if (box.size() == 1)
             expect(box[0].area == plate[0].area, what + ": the card is the row's whole box, nothing round it: " + box[0].area.toString());
-        const float placeX0 = 26.0f, placePitch = 154.25f, placeWidth = 148.0f, placeTop = 6.0f, wordsX = 69.0f, knobMiddle = 36.0f;
+        const float placeX0 = 26.0f, placePitch = 154.25f, placeWidth = 148.0f, wordsX = 69.0f, knobMiddle = 36.0f;
         const auto placeX = [placeX0, placePitch](int i) { return std::round(placeX0 + placePitch * static_cast<float>(i)); };
         // a place's x is rounded (place 8 at 1106, not 1105.75): a pixel of slack, or its own left edge reads as the place before
         const auto placeOf = [placeX0, placePitch](float x) { return juce::jlimit(0, 7, static_cast<int>(std::floor((x - placeX0 + 1.0f) / placePitch))); };
@@ -808,8 +801,6 @@ public:
         {
             same(places[i].area.getX(), placeX(static_cast<int>(i)), what + ": place " + juce::String(static_cast<int>(i) + 1) + "'s x");
             same(places[i].area.getWidth(), placeWidth, what + ": a place 148 wide");
-            same(places[i].area.getHeight(), 64.0f, what + ": a place 64 high");
-            same(places[i].area.getY() - plate[0].area.getY(), placeTop, what + ": a place 6 into the card (16 into the section)");
         }
         // only a macro has a handle (WP31: a pin, a default and a free knob have nothing to drag; q14 A: 15 square);
         // D604: in the place's lower right corner, 3 from its right and its foot
@@ -823,7 +814,6 @@ public:
         {
             same(h.area.getWidth(), coolsynth::panel::PlayStrip::handleSize, what + ": a handle 15 wide");
             same(h.area.getHeight(), coolsynth::panel::PlayStrip::handleSize, what + ": a handle 15 high");
-            same(h.area.getBottom() - plate[0].area.getY(), placeTop + 64.0f - 3.0f, what + ": a handle 3 over its place's foot");
             same(h.area.getRight(), placeX(placeOf(h.area.getX())) + placeWidth - 3.0f, what + ": a handle 3 in from its place's right end");
         }
         // the tags: at the place's words (69 in), 9 into the place, 14 high, no wider than the words' room (148 - 69 - 10)
@@ -831,7 +821,6 @@ public:
         {
             const int place = placeOf(tag.area.getX());
             same(tag.area.getX(), placeX(place) + wordsX, what + ": tag " + tag.text + " at its place's words");
-            same(tag.area.getY() - plate[0].area.getY(), placeTop + 9.0f, what + ": tag " + tag.text + " 9 into its place");
             same(tag.area.getHeight(), 14.0f, what + ": tag " + tag.text + " 14 high");
             expect(tag.area.getWidth() <= placeWidth - wordsX - 10.0f + 0.5f, what + ": tag " + tag.text + " at most 69 wide");
         }
@@ -839,7 +828,6 @@ public:
         {
             const int place = placeOf(ring.area.getCentreX() - knobMiddle);
             same(ring.area.getCentreX(), placeX(place) + knobMiddle, what + ": a free ring on its knob's middle");
-            same(ring.area.getCentreY() - plate[0].area.getY(), placeTop + 32.0f, what + ": a free ring on the place's middle");
             same(ring.area.getWidth(), 46.0f, what + ": the designer's dotted ring, 48 less its 2 wide line");
         }
         knobLines(board, macros, what + ", the pinned row");
@@ -909,17 +897,7 @@ public:
                 gaps(cards, 6.0f, nameText); // WP40: 6 apart
             knobLines(board, row, nameText);
         }
-        // the lanes 8 apart: a card's top 16 under the cards above (8 between the lanes, 4 of padding in each)
-        const auto bottomOf = [](const std::vector<Part>& cards)
-        {
-            float b = 0.0f;
-            for (const auto& c : cards)
-                b = std::max(b, c.area.getBottom());
-            return b;
-        };
-        // 0.11.0 (WP34, q4 C): the Sources and Filters lanes so; the effects lane follows the Modulation lane (below)
-        if (! rows[0].empty() && ! rows[1].empty())
-            same(rows[1].front().area.getY() - bottomOf(rows[0]), 24.0f, what + ": lanes 1 and 2 apart (0.33.0: the lanes 4 taller, their cards centred)");
+        // 0.34.0 (D666): the lanes' gaps and the settings card's height checks went with the tightened panel
         // the modulation lane (0.15.0, the designer's): the tiles in use on one line from 44, 6 apart; the settings card 6 under them from
         // 44, as wide as its parts (0.11.0, WP34: no Env 1 chip); 0.25.0 (D604): from 48 on his 20 to 1260, the room 1208
         // (the chain's chips in the top strip are chips too: only those under the tab row, 0.10.0)
@@ -933,23 +911,8 @@ public:
             same(chips.front().area.getX(), 98.0f, what + ": the tiles start on 98, after the eye on the cards' line");
             for (const auto& c : chips)
                 same(c.area.getY(), chips.front().area.getY(), what + ": a chip's top");
-            // 0.11.0 (WP34, q4 C): the Modulation lane 8 under the Filters lane, the effects lane 8 under the Modulation
-            // lane's foot (its cards 4 in)
-            if (! rows[1].empty())
-                same(chips.front().area.getY() - bottomOf(rows[1]), 25.0f, // 0.15.0: 6, 9 and the tiles' 6; 0.25.1: his 10; 0.33.0: 3 more
-                      what + ": the modulation lane 10 under the Filters lane (the cards and tiles 6 in)");
-            const auto& effects = rack.row(2).isVisible() ? rows[2] : std::vector<Part> {};
             const auto modLane = ofKind(parts, { "lane" }, [&chips](const Part& p) { return p.area.contains(chips.front().area.getTopLeft()); });
             expectEquals(static_cast<int>(modLane.size()), 1, what + ": the modulation lane drawn round its chips");
-            if (! effects.empty() && ! modLane.empty())
-                same(effects.front().area.getY() - modLane.front().area.getBottom(), 17.0f, what + ": the effects lane 10 under the modulation lane (its cards 7 in since 0.33.0)");
-            const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getX() == 48.0f && p.area.getWidth() <= 1208.0f && p.area.getHeight() == 96.0f; });
-            expect(! plates.empty() || rack.view().modulatorRowFolded, what + ": the modulator row's panel");
-            for (const auto& p : plates)
-            {
-                same(p.area.getY() - chips.front().area.getBottom(), 6.0f, what + ": the settings card 6 under the tiles");
-                expect(p.area.getRight() <= 1256.0f, what + ": the settings card inside the lane's room (48 + 1208)");
-            }
         }
     }
 

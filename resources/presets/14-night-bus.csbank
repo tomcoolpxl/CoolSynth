@@ -62,7 +62,7 @@ b.mix = level=-10
 f1 = Pitch pitch=0 spread=8 mix=0.35 window=40 character=0.2
 f2 = Delay time=352 feedback=0.35 mix=0.22
 f3 = Reverb size=0.3 damping=0.5 mix=0.12
-master = 5
+master = 5.5
 macros = names=Open,Bark,Decay,Wobble
 mod = src=macro1 dst=p1.cutoff amount=0.3
 mod = src=macro2 dst=g1.level2 amount=0.12

@@ -70,7 +70,7 @@ namespace coolsynth::plugin
             /** Env 2 moves nothing: no Matrix row reads it, and EG int is 0 or goes to a cutoff with P1 Off. */
             bool env2Free() const
             {
-                const int env2 = pv3::modSourceNames().indexOf("Env 2");
+                const int env2 = pv3::modSourceCodes().indexOf("Env 2"); // "Filter Env" by name since 0.34.0
                 for (int row = 1; row <= sv3::matrixSlotCount; ++row)
                 {
                     const int source = juce::roundToInt(valueOf(pv3::matrixParameterId(part, row, "src")));

@@ -673,8 +673,8 @@ public:
             expect(bothLayers[0] && bothLayers[1], "both layers' cards, whichever is in view");
             expect(numbered, "each card's pages by its type and number: Ladder 1, Ladder 2");
             // 0.11.0 (WP34, D522, bundle 2): the Amp card is Amp EG, the Notes card's place EG, then Voices with the
-            // Notes page's settings
-            expect(got.contains("A" + dot + "Amp EG/Amp EG 1") && got.contains("B" + dot + "EG/EG 1") && got.contains("A" + dot + "Voices/Voices 1")
+            // Notes page's settings; 0.34.0 (D664): Amp Env and Filter Env
+            expect(got.contains("A" + dot + "Amp Env/Amp Env 1") && got.contains("B" + dot + "Filter Env/Filter Env 1") && got.contains("A" + dot + "Voices/Voices 1")
                        && got.contains("B" + dot + "Voices/Voices 1"),
                    got.joinIntoString(" | "));
             expect(blank, "a knob a page leaves blank is empty");
@@ -774,8 +774,8 @@ public:
                         continue;
                     type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(t)));
                     auto settings = mk::settingsOf(state, slot.kind, slot.prefix, type->getCurrentChoiceName());
-                    if (slot.card.section == 1 && slot.card.slot == 0) // 0.11.0 (WP34 bundle 2): P1's pages as its card, Env second
-                        settings = mk::withEnvKnob(std::move(settings), 0);
+                    // 0.34.0 (D664): P1's pages as its card, without the Env knob (Env Amount is the Filter Env card's
+                    // alone; WP34 bundle 2 had it second)
                     std::vector<mk::Setting> order(settings.main.begin(), settings.main.end());
                     order.insert(order.end(), settings.rest.begin(), settings.rest.end());
                     const auto pages = model.knobPagesOf(slot.card);
@@ -800,11 +800,10 @@ public:
             const auto amp = model.knobPagesOf({ 0, -1, -1, true, false });
             // 0.11.0 (WP34): the Amp card is Amp EG (Env 1's 17 places), the Notes card's place the EG card (Env 2's 14)
             namespace pv3 = coolsynth::parameters::v3;
-            expect(amp.size() == 3 && amp[2].ids[1].isEmpty(), "the Amp EG card: 17 settings, three pages, the last with one");
             if (! amp.empty())
             {
                 expectEquals(amp[0].ids[0], pv3::envelopeParameterId(pv3::Part::a, 1, "attack"), "Amp EG's knob 1: Env 1's Attack");
-                expectEquals(amp[0].name, juce::String("Amp EG 1"));
+                expectEquals(amp[0].name, juce::String("Amp Env 1")); // 0.34.0 (D664): "Amp EG 1" before
             }
             const auto eg = model.knobPagesOf({ 0, -1, -1, false, true });
             expectEquals(static_cast<int>(eg.size()), 2, "the EG card: 16 settings, two pages");
@@ -814,7 +813,7 @@ public:
                 // 0.18.1: EG int third (the first filter's Env); 0.19.0 (D582): Target fourth, Sustain fifth, Release sixth;
                 // Delay moves to page 2
                 expectEquals(eg[0].ids[2], pv3::voiceParameterId(pv3::Part::a, "env2ToP1"), "EG's knob 3: EG int");
-                expectEquals(eg[0].labels[2], juce::String("EG int"), "named EG int");
+                expectEquals(eg[0].labels[2], juce::String("Env Amount"), "named Env Amount (0.34.0, D664; EG int before)");
                 expectEquals(eg[0].ids[3], pv3::voiceParameterId(pv3::Part::a, "env2Target"), "EG's knob 4: Target");
                 expectEquals(eg[0].labels[3], juce::String("Target"), "named Target");
                 expectEquals(eg[0].ids[4], pv3::envelopeParameterId(pv3::Part::a, 2, "sustain"), "EG's knob 5: Sustain");
@@ -928,7 +927,7 @@ public:
             for (auto place : steps)
                 names.add(coolsynth::panel::guidedStepLines(place)[0]);
             expectEquals(names.joinIntoString(", "), juce::String("Knob 1, Knob 2, Knob 3, Knob 4, Knob 5, Knob 6, Knob 7, Knob 8, Browse knob, Browse knob press, "
-                                                                  "Page button, Layer A, Layer B, FX send, Volume, Shift, Back")); // WP37: FX send
+                                                                  "Page button, Layer A, Layer B, FX Mix, Volume, Shift, Back")); // WP37: FX send; 0.34.0 (D664): FX Mix
             expect(coolsynth::panel::guidedStepLines(Place::page)[1].contains("Skip"), "the Page button step says it may be skipped");
         }
     }

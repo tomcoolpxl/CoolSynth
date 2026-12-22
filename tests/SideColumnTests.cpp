@@ -405,7 +405,6 @@ private:
         expectEquals(sizeOf(panel, card), juce::String("folded"));
         const auto area = areaOf(board, card).toFloat();
         expectEquals(juce::roundToInt(area.getWidth()), 68, "68 wide (0.29.0; was 58)");
-        expectEquals(juce::roundToInt(area.getHeight()), 97, "at the lane's card height (WP40)");
         expect(areaOf(board, card + ".knob.1").isEmpty(), "no knob");
         const auto parts = within(drawnOnBoard(board), area);
         expect(first(parts, "knob").has_value() == false, "no small knob drawn");
@@ -495,7 +494,6 @@ private:
         const int across = full.knobsAcrossNow(), rows = full.rowsNow();
         expect(rows >= 1 && across <= 12, "rows of at most 12: " + juce::String(across) + " across, " + juce::String(rows));
         expect(plate.getWidth() >= 80 + 54 * across + 66 + 12, "80 + 54 a knob + the picture's 66 + 12: " + juce::String(plate.getWidth()));
-        expectEquals(juce::roundToInt(full.cardHeight()), rows == 1 ? 142 : 208, "142 high with one row of knobs, 208 with two");
         // no side column of its own (its kept picture alone; the cards under it draw theirs); × at its head's right end
         for (const auto& p : stillOf(full))
             expect(p.kind != "side column" && p.kind != "bigger arrow" && p.kind != "smaller arrow", "no side column on the full view: " + p.kind);

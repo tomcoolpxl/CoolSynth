@@ -460,10 +460,9 @@ private:
         }
         expect(panel.board().map().find("closed.voices.layerA") == nullptr, "its A | B went");
         expect(r320::clicked(panel, "picture.A"), "Layer A picked on the strip");
-        expect(r320::readOf(panel, "lane.voices").contains("Layer A"), r320::readOf(panel, "lane.voices"));
+        expect(r320::readOf(panel, "lane.layer").contains("Layer A"), r320::readOf(panel, "lane.layer")); // 0.34.0: the Layer lane
         expect(r320::clicked(panel, "picture.B"), "Layer B picked on the strip");
-        expect(r320::readOf(panel, "lane.voices").contains("Layer B"), r320::readOf(panel, "lane.voices"));
-        expect(r320::readOf(panel, "closed.voices.mode").contains("Layer B"), r320::readOf(panel, "closed.voices.mode"));
+        expect(r320::readOf(panel, "lane.layer").contains("Layer B"), r320::readOf(panel, "lane.layer"));
     }
 
     R320_TEST_APART void plays()

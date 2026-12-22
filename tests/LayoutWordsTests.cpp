@@ -1793,16 +1793,18 @@ public:
             expect(synth.undo());
         }
 
-        // 0.31.0: EG int stays when P1 turns a shaper (it moves every filter with a cutoff); Velocity to P1 still goes
-        beginTest("Code that checks the stored word still works: Velocity to P1 reads 0 after P1 turns Saturator");
+        // 0.31.0: Env Amount stays when P1 turns a shaper (it moves every filter with a cutoff); 0.34.0 (D664): Velocity to
+        // Cutoff too (it went to 0 before)
+        beginTest("Code that checks the stored word still works: Velocity to Cutoff kept after P1 turns Saturator");
         {
             const auto velocityId = pv::voiceParameterId(pv::Part::a, "velToP1");
             put(synth, 0, 1, 0, "Ladder");
             setTo(synth, velocityId, 0.4f);
+            const float before = synth.getValueTreeState().getParameter(velocityId)->getValue();
             put(synth, 0, 1, 0, "Drive");
             panel.frameNow();
             if (auto* velocity = synth.getValueTreeState().getParameter(velocityId))
-                expectWithinAbsoluteError(velocity->convertFrom0to1(velocity->getValue()), 0.0f, 1.0e-3f, "Velocity to P1 at 0 (" + velocity->getCurrentValueAsText() + ")");
+                expectWithinAbsoluteError(velocity->getValue(), before, 1.0e-4f, "Velocity to Cutoff kept (" + velocity->getCurrentValueAsText() + ")");
         }
 
         beginTest("The MiniLab's screen in the panel's words since 0.30.0: \"Saturator\", no \"P1 Drive\"");

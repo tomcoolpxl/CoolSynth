@@ -811,10 +811,10 @@ public:
             expect(marks().contains("Loop"), "the Loop mark drawn: " + marks().joinIntoString(", "));
             expect(fixesPixelsApart(plain, looped, screen) > 10, "the screen changed: " + juce::String(fixesPixelsApart(plain, looped, screen)) + " pixels");
             expect(fixesLineOf(map, card).containsIgnoreCase("loop"), "its line: " + fixesLineOf(map, card));
-            expect(panel.describeForMcp(true).containsIgnoreCase(env == 1 ? "Amp env: Amp EG" : "Envelope: EG"), "the env line");
+            expect(panel.describeForMcp(true).containsIgnoreCase(env == 1 ? "Amp Env: Amp Env" : "Filter Env: Filter Env"), "the env line (0.34.0 names)");
             {
                 const auto screenText = panel.describeForMcp(true);
-                const auto envLine = screenText.fromFirstOccurrenceOf(env == 1 ? "Amp env: " : "Envelope: ", false, false).upToFirstOccurrenceOf("\n", false, false);
+                const auto envLine = screenText.fromFirstOccurrenceOf(env == 1 ? "Amp Env: " : "Filter Env: ", false, false).upToFirstOccurrenceOf("\n", false, false);
                 expect(envLine.containsIgnoreCase("loop"), "read_screen's env line says loop: " + envLine);
             }
 

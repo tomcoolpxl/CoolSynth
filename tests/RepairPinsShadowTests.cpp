@@ -1347,7 +1347,7 @@ private:
                            which + ": the first row's pills on one top and bottom line");
                 expect(std::abs(plays.getY() - pills[0].getY()) < 0.01f && std::abs(plays.getBottom() - pills[0].getBottom()) < 0.01f,
                        which + ": the Plays switch's pill on the first row's line: " + plays.toString());
-                const float rowStep = box.voicesLane().getY() - box.arpLane().getY();
+                const float rowStep = box.chordLane().getY() - box.arpLane().getY(); // 0.34.0: the Chord's row (the Voices lane gone)
                 expect(std::abs(pills[3].getY() - (pills[0].getY() + rowStep)) < 0.01f && std::abs(pills[3].getHeight() - pills[0].getHeight()) < 0.01f,
                        which + ": the Chord's pill on the second row's line: " + pills[3].toString());
             }

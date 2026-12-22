@@ -27,7 +27,10 @@ namespace coolsynth::presets
     // chord not read.
     // 30 (0.31.0): the arp's Layers for the two layer switches, Chord On beside a Chord with no Off, the EG Target's three
     // choices; an older sound converted on load so it plays as it did.
-    inline constexpr int patchFormatVersion = 31; // 0.33.0: the arp's step lanes and its card's state, each LFO's drawn shape and Smooth (D661)
+    // 31 (0.33.0): the arp's step lanes and its card's state, each LFO's drawn shape and Smooth (D661).
+    // 32 (0.34.0): one volume per layer (D664): the layer faders `volumeA` and `volumeB` gone, each layer's Layer Volume
+    // (`mix.level`) the one; an older sound's fader added into its level on load.
+    inline constexpr int patchFormatVersion = 32;
     inline constexpr int oldestLoadablePatchVersion = 20; // 0.9.0's
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 

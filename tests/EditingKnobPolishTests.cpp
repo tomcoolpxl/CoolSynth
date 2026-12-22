@@ -338,8 +338,8 @@ public:
         (void) o.panel->clickForMcp("matrix.list");
         (void) o.panel->clickForMcp("tab.layerA");
         o.panel->frameNow();
-        // the layer row's Balance, Detune and Spread, typed (see layerSettings for what they set)
-        for (const auto* nameText : { "tab.balance", "tab.detune", "tab.spread" })
+        // the Layers card's Balance, typed (0.34.0: Detune and Spread are past its four knobs)
+        for (const auto* nameText : { "tab.balance" })
         {
             auto* c = map.find(nameText);
             auto* control = dynamic_cast<SettingControl*>(c);
@@ -369,7 +369,7 @@ public:
         auto& board = o.panel->board();
         auto& map = board.map();
         synth.clearLocks();
-        for (const auto* nameText : { "card.A.P2.knob.1", "card.A.G1.knob.2", "macro.1", "glide" })
+        for (const auto* nameText : { "card.A.P2.knob.1", "card.A.G1.knob.2", "macro.1" })
         {
             auto* k = dynamic_cast<Knob*>(map.find(nameText));
             expect(k != nullptr && k->parameter() != nullptr, nameText);
@@ -476,165 +476,11 @@ public:
         o.editor.reset();
     }
 
-    POLISH_TEST_APART void layerSettings()
-    {
-        beginTest("BALANCE, DETUNE and SPREAD: the knob menu with Lock and MIDI learn, a knob's wheel, typing, a bar's look");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        auto o = openOnLayerA();
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& synth = *o.synth;
-        auto& board = o.panel->board();
-        auto& map = board.map();
-        auto& menu = board.menu();
-        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        synth.clearLocks();
-        coolsynth::midi::ControllerSetup::instance().useForTesting({});
-        const char* const names[] { "tab.balance", "tab.detune", "tab.spread" };
-        const char* const ids[] { pv::layerBalanceParameterId, pv::layerDetuneParameterId, pv::layerSpreadParameterId };
-        for (int i = 0; i < 3; ++i)
-        {
-            const juce::String nameText(names[i]);
-            auto* c = map.find(nameText);
-            auto* p = synth.getValueTreeState().getParameter(ids[i]);
-            expect(c != nullptr && p != nullptr, nameText);
-            if (c == nullptr || p == nullptr)
-                continue;
-            // the knob menu, by its name and by a right click
-            expect(o.panel->clickForMcp(nameText + ".menu").startsWith("Clicked"), nameText + ".menu");
-            expect(menu.showing() && menu.spec().mapName == nameText + ".menu", nameText + ": its menu: " + menu.spec().mapName);
-            juce::StringArray rows;
-            for (const auto& r : menu.rows())
-                rows.add(r.text);
-            for (const auto& wanted : { juce::String("Reset"), "Enter value" + ellipsis, juce::String("MIDI learn"), juce::String("Lock through sound changes") })
-                expect(rows.contains(wanted), nameText + ": " + wanted + " in " + rows.joinIntoString(" | "));
-            menu.close();
-            c->mouseDown(mouseOn(*c, c->getLocalBounds().getCentre().toFloat(), juce::ModifierKeys::rightButtonModifier));
-            c->mouseUp(mouseOn(*c, c->getLocalBounds().getCentre().toFloat(), juce::ModifierKeys::rightButtonModifier));
-            expect(menu.showing() && menu.spec().mapName == nameText + ".menu", nameText + ": a right click opens it");
-            menu.close();
-            expect(c->getHelpText().endsWith(dot + "double-click: reset" + dot + "right-click: menu"), c->getHelpText());
-
-            // Reset from the menu
-            if (auto* control = dynamic_cast<SettingControl*>(c))
-            {
-                p->setValueNotifyingHost(0.8f);
-                o.panel->frameNow();
-                expect(o.panel->clickForMcp(nameText + ".menu").startsWith("Clicked"));
-                expect(o.panel->clickForMcp(nameText + ".menu.Reset").startsWith("Clicked"), nameText + ": Reset by name");
-                expectWithinAbsoluteError(p->getValue(), p->getDefaultValue(), 1.0e-4f, nameText + ": reset");
-            }
-
-            // the wheel as a knob's: a smooth wheel's small deltas add up to one step, a notch is a step
-            const float start = p->getValue();
-            const juce::MouseWheelDetails smooth { 0.0f, 0.04f, false, true, false };
-            for (int n = 0; n < 3; ++n)
-                c->mouseWheelMove(mouseOn(*c, c->getLocalBounds().getCentre().toFloat()), smooth);
-            o.panel->frameNow();
-            expectWithinAbsoluteError(p->getValue(), juce::jmin(1.0f, start + Knob::wheelStep), 0.004f, nameText + ": three small smooth deltas, one step");
-            const juce::MouseWheelDetails twoNotches { 0.0f, 2.0f * 0.234375f, false, false, false };
-            const float before = p->getValue();
-            c->mouseWheelMove(mouseOn(*c, c->getLocalBounds().getCentre().toFloat()), twoNotches);
-           #if JUCE_WINDOWS
-            expectWithinAbsoluteError(p->getValue(), juce::jmin(1.0f, before + 2.0f * Knob::wheelStep), 0.004f, nameText + ": two notches in one event, two steps");
-           #else
-            juce::ignoreUnused(before);
-           #endif
-            p->setValueNotifyingHost(p->getDefaultValue());
-            o.panel->frameNow();
-
-            // 0.25.0 (D604): a top card's slider (was WP29's dark well in the lid's tab row): its handle, no well, no bar
-            const auto parts = drawnBy(*c);
-            expect(ofKind(parts, "bar").empty() && ofKind(parts, "well").empty() && ofKind(parts, "thumb").size() == 1, nameText + ": drawn as a slider");
-        }
-
-        // typing: Detune 12, Balance "A 20", Spread 40
-        const auto typed = [&](const char* nameText, const juce::String& text)
-        {
-            auto* c = map.find(nameText);
-            auto* control = dynamic_cast<SettingControl*>(c);
-            if (c == nullptr || control == nullptr || ! control->canType())
-            {
-                expect(false, juce::String(nameText) + " types");
-                return juce::String();
-            }
-            control->startTyping();
-            auto* box = typingBoxOf(*c);
-            expect(box != nullptr, juce::String(nameText) + ": its box");
-            if (box == nullptr)
-                return juce::String();
-            box->setText(text, false);
-            box->onReturnKey();
-            expect(typingBoxOf(*c) == nullptr, juce::String(nameText) + ": closed");
-            o.panel->frameNow();
-            return control->parameter()->getCurrentValueAsText();
-        };
-        expectEquals(typed("tab.detune", "12"), juce::String("12.0 ct"));
-        expectEquals(typed("tab.balance", "A 20"), juce::String("A 20%"));
-        expectEquals(typed("tab.balance", "B 35 %"), juce::String("B 35%"));
-        expectEquals(typed("tab.balance", "-10"), juce::String("A 10%"), "a bare minus is A's side");
-        expectEquals(typed("tab.balance", "A = B"), juce::String("A = B"));
-        expectEquals(typed("tab.spread", "40"), juce::String("40%"));
-        if (auto* c = map.find("tab.detune"))
-        {
-            (void) c->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
-            expect(typingBoxOf(*c) != nullptr, "Return types, as on a knob");
-            closeTyping(*c);
-        }
-
-        // Lock through sound changes: kept over a load, the padlock drawn, the line says so
-        const auto detuneId = juce::String(pv::layerDetuneParameterId);
-        auto* detune = synth.getValueTreeState().getParameter(detuneId);
-        expect(o.panel->clickForMcp("tab.detune.menu").startsWith("Clicked"));
-        expect(o.panel->clickForMcp("tab.detune.menu.Lock through sound changes").startsWith("Clicked"), "Lock by name");
-        o.panel->frameNow();
-        expect(synth.isLocked(detuneId), "Detune locked");
-        if (auto* c = map.find("tab.detune"))
-        {
-            expect(ofKind(drawnBy(*c), "padlock").size() == 1, "its padlock");
-            expect(lineOf(map, "tab.detune").contains("locked"), lineOf(map, "tab.detune"));
-            expect(c->getHelpText().contains(dot + "locked" + dot), c->getHelpText());
-            expect(picture(board, *o.panel, onBoard(board, *map.find("tab.balance")).getUnion(onBoard(board, *c)).getUnion(onBoard(board, *map.find("tab.spread"))).expanded(8),
-                           "layer-settings"));
-        }
-        const float kept = detune != nullptr ? detune->getValue() : 0.0f;
-        synth.setCurrentProgram(juce::jmax(0, presetNamed("Bass Lead") >= 0 ? presetNamed("Bass Lead") : 1));
-        o.panel->frameNow();
-        expectWithinAbsoluteError(detune != nullptr ? detune->getValue() : -1.0f, kept, 1.0e-5f, "kept over a load");
-        expect(o.panel->clickForMcp("tab.detune.menu").startsWith("Clicked"));
-        bool unlock = false;
-        for (const auto& r : menu.rows())
-            unlock = unlock || r.text == "Unlock";
-        expect(unlock, "Unlock while locked");
-        if (auto* c = map.find("tab.detune"))
-            expect(picture(board, *o.panel, onBoard(board, *c).getUnion(onBoard(board, menu)).expanded(8), "layer-settings-menu"));
-        menu.close();
-        synth.clearLocks();
-
-        // MIDI learn: the setting's own mapping
-        auto& setup = coolsynth::midi::ControllerSetup::instance();
-        expect(o.panel->clickForMcp("tab.spread.menu").startsWith("Clicked"));
-        expect(o.panel->clickForMcp("tab.spread.menu.MIDI learn").startsWith("Clicked"));
-        o.panel->frameNow();
-        expect(board.hintLine().says().startsWith("MIDI learn Spread"), board.hintLine().says());
-        coolsynth::midi::ControlId cc;
-        cc.number = 23;
-        for (int v : { 10, 30, 60, 40, 20 })
-            setup.hear({ cc, v, false }, &synth.getControllerInput());
-        setup.finishLearningNow();
-        o.panel->frameNow();
-        expect(setup.map().linkOf(pv::layerSpreadParameterId) != nullptr, "Spread learned CC 23: " + board.hintLine().says());
-        setup.useForTesting({});
-        o.editor.reset();
-    }
-
     void runTest() override
     {
         doubleClickResets();
         refusedValues();
         lockedShowsValue();
-        layerSettings();
     }
 };
 

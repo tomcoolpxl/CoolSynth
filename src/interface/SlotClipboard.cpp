@@ -357,8 +357,8 @@ namespace coolsynth::ui::clip
             case Kind::filter:         return "P" + juce::String(index);
             case Kind::insert:         return "I" + juce::String(index);
             case Kind::master:         return "F" + juce::String(index);
-            case Kind::envelope:       return "Env " + juce::String(index);
-            case Kind::globalEnvelope: return "Layer env"; // 0.16.1: the designer's name
+            case Kind::envelope:       return pv::envelopeName(index); // 0.34.0 (D664): "Amp Env" ("Env 1" before)
+            case Kind::globalEnvelope: return pv::layerEnvelopeName;   // 0.16.1: the designer's name; "Layer Env" since 0.34.0
             case Kind::lfo:            return "Voice LFO " + juce::String(index); // 0.22.0 (D597)
             case Kind::globalLfo:      return "Layer LFO " + juce::String(index);
             case Kind::step:           return "Step Seq";
@@ -442,23 +442,11 @@ namespace coolsynth::ui::clip
 
     juce::String letFixedConnectionsGo(SynthAudioProcessor& synth, const Spot& s)
     {
-        if (s.kind != Kind::filter || s.index != 1)
-            return {};
-        static const juce::StringArray filters { "Ladder", "SVF", "Diode", "Formant", "Comb" };
-        if (filters.contains(typeNameOf(synth, s)))
-            return {};
-        juce::StringArray went;
-        // Velocity's amount reaches slot 1's first setting whatever its type. EG int stays (0.31.0): it moves every filter
-        // of the layer that has a cutoff and passes a slot without one by.
-        if (auto* p = synth.getValueTreeState().getParameter(pv::voiceParameterId(partOf(s.layer), "velToP1")))
-            if (std::abs(p->convertFrom0to1(p->getValue())) > 1.0e-6f)
-            {
-                setPlain(*p, 0.0f);
-                went.add("Velocity");
-            }
-        if (went.isEmpty())
-            return {};
-        return went.joinIntoString(" and ") + (went.size() == 1 ? " no longer moves it" : " no longer move it");
+        // Nothing to let go since 0.34.0 (D664): Env Amount (0.31.0) and Velocity to Cutoff move every filter of the
+        // layer that has a cutoff (Ladder, SVF, Diode) and pass a slot without one by; Velocity reached slot 1's first
+        // setting whatever its type before, and was set to 0 here when that slot became no filter.
+        juce::ignoreUnused(synth, s);
+        return {};
     }
 
     juce::String removedWords(int count)

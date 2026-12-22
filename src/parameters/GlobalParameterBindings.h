@@ -16,13 +16,11 @@ namespace coolsynth::synth
     using GlobalParamMemberPtr = std::atomic<float>* GlobalParameterPointers::*;
 
     inline const std::array<std::pair<const char*, GlobalParamMemberPtr>,
-                            9> kGlobalParamPtrBindings = {{
+                            7> kGlobalParamPtrBindings = {{
         { coolsynth::parameters::ids::arpInternalTempoBpm,  &GlobalParameterPointers::arpInternalTempoBpm  },
         { coolsynth::parameters::ids::masterGainDb,         &GlobalParameterPointers::masterGainDb         },
         { coolsynth::parameters::ids::brightness,           &GlobalParameterPointers::brightness           },
         { coolsynth::parameters::ids::space,                &GlobalParameterPointers::space                },
-        { coolsynth::parameters::ids::volumeA,              &GlobalParameterPointers::volumeA              },
-        { coolsynth::parameters::ids::volumeB,              &GlobalParameterPointers::volumeB              },
         { coolsynth::parameters::ids::volumeFx,             &GlobalParameterPointers::volumeFx             },
         { coolsynth::parameters::ids::volumeMaster,         &GlobalParameterPointers::volumeMaster         },
         { coolsynth::parameters::ids::masterBoost,          &GlobalParameterPointers::masterBoost          },

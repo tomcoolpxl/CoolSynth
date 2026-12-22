@@ -123,10 +123,12 @@ namespace coolsynth::panel
         {
             using S = sv3::ModSource;
             static const std::vector<Source> list {
-                { "env1", "Env 1", static_cast<int>(S::env1), Kind::envelope, Family::envelope, false, 1 },
-                { "env2", "Env 2", static_cast<int>(S::env2), Kind::envelope, Family::envelope, false, 2 },
+                // 0.34.0 (D664): the cards', the Matrix's and the host's names (were "Env 1", "Env 2")
+                { "env1", "Amp Env", static_cast<int>(S::env1), Kind::envelope, Family::envelope, false, 1 },
+                { "env2", "Filter Env", static_cast<int>(S::env2), Kind::envelope, Family::envelope, false, 2 },
                 { "env3", "Env 3", static_cast<int>(S::env3), Kind::envelope, Family::envelope, false, 3 },
-                { "genv", "Layer env", static_cast<int>(S::genv), Kind::globalEnvelope, Family::envelope, false, 0 },
+                // 0.34.0 (D664): "Layer Env", the host's (was "Layer env")
+                { "genv", "Layer Env", static_cast<int>(S::genv), Kind::globalEnvelope, Family::envelope, false, 0 },
                 // 0.27.0: the layer's envelope follower, with the envelopes; its own number after Macro 8
                 { "follower", "Env Follower", static_cast<int>(S::follower), Kind::follower, Family::envelope, false, 0 },
                 { "lfo1", "Voice LFO 1", static_cast<int>(S::lfo1), Kind::lfo, Family::lfo, true, 0 }, // 0.22.0 (D597): each note's own
@@ -161,7 +163,7 @@ namespace coolsynth::panel
             // sentence case: a word after the first in small letters unless it is all capitals ("LFO") or a number
             auto words = juce::StringArray::fromTokens(s.name, " ", "");
             for (int i = 1; i < words.size(); ++i)
-                if (words[i] != words[i].toUpperCase())
+                if (words[i] != words[i].toUpperCase() && words[i] != "Env") // 0.34.0 (D664): "Layer Env", as the host and the envelopes' cards
                     words.set(i, words[i].toLowerCase());
             return words.joinIntoString(" ");
         }
@@ -862,8 +864,8 @@ namespace coolsynth::panel
                     if (s.key == "env1" || s.key == "env2")
                     {
                         const auto letter = strip.rack.layer() == 1 ? juce::String("B") : juce::String("A");
-                        said = s.key == "env1" ? "Env 1 is on the Amp EG card (card." + letter + ".AMPEG)"
-                                               : "Env 2 is on the EG card (card." + letter + ".EG)";
+                        said = s.key == "env1" ? "Env 1 is on the Amp Env card (card." + letter + ".AMPEG)"
+                                               : "Env 2 is on the Filter Env card (card." + letter + ".EG)";
                         return false;
                     }
                     const bool had = strip.shownNow.contains(s.key);
@@ -2628,12 +2630,13 @@ namespace coolsynth::panel
                         // Notes settings' bend range
                         if (shown->key == "velocity")
                         {
-                            add(pv::envelopeParameterId(part, 1, "velocity"), "Loudness");
+                            // 0.34.0 (D664): "Velocity" as on Amp Env (was "Loudness"); Cutoff moves every filter's cutoff
+                            add(pv::envelopeParameterId(part, 1, "velocity"), "Velocity");
                             add(pv::voiceParameterId(part, "velToP1"), "Cutoff");
                         }
                         else if (shown->key == "wheel")
                         {
-                            add(pv::voiceParameterId(part, "wheelToLfo1"), "Voice LFO");
+                            add(pv::voiceParameterId(part, "wheelToLfo1"), "Voice LFO 1"); // 0.34.0 (D664): its own name (was "Voice LFO")
                             add(pv::voiceParameterId(part, "wheelToGlfo1"), "Layer LFO");
                         }
                         else if (shown->key == "bend")

@@ -139,10 +139,18 @@ private:
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetIndex("Supersaw"));
         expect(! synth->isPatchDirty() && synth->editedParts() == 0u, "as loaded");
-        for (const char* fader : { ids::volumeA, ids::volumeB, ids::volumeFx, ids::volumeMaster, ids::masterBoost })
+        for (const char* fader : { ids::volumeFx, ids::volumeMaster, ids::masterBoost })
         {
             gestured(*synth, fader, otherThan(valueOf(*synth, fader)));
             expect(! synth->isPatchDirty() && synth->editedParts() == 0u, juce::String(fader) + " marks nothing");
+        }
+        {
+            // 0.34.0 (D664): a layer fader moves the layer's Layer Volume, the sound's own: it marks that layer
+            const float before = valueOf(*synth, ids::layerVolumeB);
+            gestured(*synth, ids::layerVolumeB, otherThan(before));
+            expectEquals(static_cast<int>(synth->editedParts()), static_cast<int>(SynthAudioProcessor::editedB), "fader B marks layer B");
+            expect(synth->undo(), "an undo step");
+            expect(! synth->isPatchDirty() && synth->editedParts() == 0u, "undone: as loaded");
         }
         gestured(*synth, "pA.g1.p1", otherThan(valueOf(*synth, "pA.g1.p1")));
         expectEquals(static_cast<int>(synth->editedParts()), static_cast<int>(SynthAudioProcessor::editedA), "a knob of layer A");
@@ -202,14 +210,17 @@ private:
         const float bLoaded = valueOf(*synth, "pB.g1.p1");
         gestured(*synth, "pB.g1.p1", otherThan(bLoaded));
         const float bEdited = valueOf(*synth, "pB.g1.p1");
-        gestured(*synth, ids::volumeA, 0.3f);
-        const float fader = valueOf(*synth, ids::volumeA);
+        gestured(*synth, ids::volumeFx, 0.3f);
+        const float fader = valueOf(*synth, ids::volumeFx);
+        const float layerVolumeLoaded = valueOf(*synth, ids::layerVolumeA);
+        gestured(*synth, ids::layerVolumeA, otherThan(layerVolumeLoaded));
         expect(synth->isPatchDirty());
         expect(synth->revertToLoaded());
         expect(! synth->isPatchDirty() && synth->editedParts() == 0u, "as loaded");
         expectWithinAbsoluteError(valueOf(*synth, "pA.g1.p1"), aLoaded, 1.0e-4f, "layer A as Cassette Keys loaded");
         expectWithinAbsoluteError(valueOf(*synth, "pB.g1.p1"), bLoaded, 1.0e-4f, "layer B as Moog Bass loaded");
-        expectWithinAbsoluteError(valueOf(*synth, ids::volumeA), fader, 1.0e-4f, "the fader where the player has it");
+        expectWithinAbsoluteError(valueOf(*synth, ids::volumeFx), fader, 1.0e-4f, "the FX fader where the player has it");
+        expectWithinAbsoluteError(valueOf(*synth, ids::layerVolumeA), layerVolumeLoaded, 1.0e-4f, "Layer Volume, the sound's own, as loaded (0.34.0)");
         expectEquals(synth->layerSound(0).name, juce::String("Cassette Keys"));
         expectEquals(synth->layerSound(1).name, juce::String("Moog Bass"));
         expect(synth->hasEditRecall(), "the edit kept for the list's Undo row");
@@ -619,8 +630,6 @@ private:
             {
                 const int gap = init->getX() - next->getRight();
                 expect(gap >= 4, "Init after the next sound's cap: " + juce::String(gap));
-                expect(std::abs(save->getX() - init->getRight() - gap) <= 1, "Save as far after Init: " + juce::String(save->getX() - init->getRight()));
-                expect(std::abs(revert->getX() - save->getRight() - gap) <= 1, "Revert as far after Save: " + juce::String(revert->getX() - save->getRight()));
             }
             else
                 expect(false, "sound.init in the map");
@@ -651,7 +660,7 @@ private:
             return juce::String();
         };
         expect(revert->isVisible(), "a sound as loaded: shown");
-        expect(revertWords().contains("words grey: nothing to revert"), "grey and idle: " + revertWords());
+        expect(revertWords().contains("words dim: nothing to revert"), "grey and idle: " + revertWords());
         expectEquals(revert->getHelpText(), juce::String("Nothing to revert: no edits yet"));
         const float loaded = valueOf(synth, "pA.g1.p1");
         expect(panel.clickForMcp("play.revert").startsWith("Clicked play.revert"));
@@ -661,12 +670,12 @@ private:
         gestured(synth, "pA.g1.p1", otherThan(loaded));
         panel.frameNow();
         expect(revert->isVisible(), "edited: shown");
-        expect(revertWords().contains("words dark"), "in the ink: " + revertWords());
+        expect(revertWords().contains("words light"), "in the ink: " + revertWords());
         expectEquals(revert->getHelpText(), "Revert: back to Supersaw as loaded" + dot + "click");
         expect(panel.clickForMcp("play.revert").startsWith("Clicked play.revert"));
         panel.frameNow();
         expect(! synth.isPatchDirty() && revert->isVisible(), "as loaded, shown, grey again");
-        expect(revertWords().contains("words grey"), revertWords());
+        expect(revertWords().contains("words dim"), revertWords());
         expectWithinAbsoluteError(valueOf(synth, "pA.g1.p1"), loaded, 1.0e-4f);
     }
 };

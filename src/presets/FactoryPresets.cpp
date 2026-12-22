@@ -258,9 +258,9 @@ namespace coolsynth::presets
     {
         juce::StringArray problems;
 
-        // The four faders are the player's volumes over whatever plays (D184): a sound never moves them.
-        static const juce::StringArray keptAcrossSounds { coolsynth::parameters::ids::volumeA, coolsynth::parameters::ids::volumeB,
-                                                          coolsynth::parameters::ids::volumeFx, coolsynth::parameters::ids::volumeMaster,
+        // The FX and Master faders are the player's volumes over whatever plays (D184): a sound never moves them. The
+        // layers' volumes are the sound's own since 0.34.0 (D664).
+        static const juce::StringArray keptAcrossSounds { coolsynth::parameters::ids::volumeFx, coolsynth::parameters::ids::volumeMaster,
                                                           coolsynth::parameters::ids::masterBoost }; // and the boost over it (D225)
         for (auto* base : apvts.processor.getParameters())
             if (auto* parameter = dynamic_cast<juce::RangedAudioParameter*>(base); parameter != nullptr

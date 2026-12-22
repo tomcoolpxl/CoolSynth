@@ -221,8 +221,8 @@ for j, s in enumerate(["notes, velocity,", "release velocity,", "wheel, bend, pe
     c.text(KX + 12, KY + 70 + j * 14.5, s, size=11, fill="ink2", maxw=KW - 18)
 
 c.text(24, 334, "LAYER MODE", size=10.5, weight=700, fill="ink2", ls=0.8)
-mode_end = c.para(24, 352, 128, "Stack · Split · Velocity", size=12, weight=600, fill="ink", leading=15)
-c.para(24, mode_end + 3, 128, "Stack plays both layers; Split gives each layer its own keys; Velocity chooses "
+mode_end = c.para(24, 352, 128, "Layer · Split · Velocity", size=12, weight=600, fill="ink", leading=15)
+c.para(24, mode_end + 3, 128, "Layer plays both at once; Split gives each layer its own keys; Velocity chooses "
                               "by how hard a key is struck. An empty layer is left out.", size=11, leading=14.5)
 
 # ---- part A panel
@@ -381,7 +381,7 @@ c.para(968, MBY + 61, 216, "Each routing: a source, a destination, an amount, a 
 c.text(968, MBY + MBH - 13, "Over 20 sources, over 90 destinations", size=11.5, weight=600, fill="ink", maxw=220)
 
 c.text(1214, MBY + 21, "ALWAYS CONNECTED", size=10.5, weight=700, fill="ink2", ls=0.7)
-for j, s in enumerate(["ENV1 → amp", "ENV2 → P1 cutoff or pitch", "velocity → amp and P1 cutoff", "wheel → LFO1, Layer LFO1 depth",
+for j, s in enumerate(["ENV1 → amp", "ENV2 → every cutoff or pitch", "velocity → amp, every cutoff", "wheel → LFO1, Layer LFO1 depth",
                        "bend → pitch", "key tracking per slot"]):
     c.text(1214, MBY + 42 + j * 15, s, size=11.5, fill="ink2", maxw=196)
 

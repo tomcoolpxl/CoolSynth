@@ -32,7 +32,7 @@ namespace coolsynth::parameters::ids
     inline constexpr char arpGate[] = "arpGate";
     inline constexpr char arpSwing[] = "arpSwing";
     inline constexpr char arpChance[] = "arpChance";
-    inline constexpr char arpOffset[] = "arpOffset";             // -8 to +8 steps, both loops
+    inline constexpr char arpOffset[] = "arpOffset";             // -8 to +8 steps, both loops; "Arp Rotate" since 0.34.0
     inline constexpr char arpRhythm[] = "arpRhythm";             // Euclid: Straight (off) or Euclidean (on)
     inline constexpr char arpEuclideanSteps[] = "arpEuclideanSteps";   // the trigger loop's Length
     inline constexpr char arpEuclideanPulses[] = "arpEuclideanPulses"; // the trigger loop's Triggers
@@ -93,16 +93,20 @@ namespace coolsynth::parameters::ids
     inline constexpr char masterGainDb[] = "masterGainDb";
     inline constexpr char brightness[] = "brightness"; // knob 7: every filter of the sound, -1..1 (D176)
     inline constexpr char space[] = "space";           // knob 8: every reverb, delay and room, -1..1 (D176)
-    // The four faders (D184): volumes over the sound as designed, 0..1, 1 at the top (as designed). Kept when the
-    // sound changes: a preset never sets them.
-    inline constexpr char volumeA[] = "volumeA";
-    inline constexpr char volumeB[] = "volumeB";
+    // The FX and Master faders (D184): volumes over the sound as designed, 0..1, 1 at the top (as designed). Kept when
+    // the sound changes: a preset never sets them. The layers' faders move each layer's Layer Volume, `pA.mix.level` and
+    // `pB.mix.level`, the sound's own (0.34.0, D664; the faders `volumeA` and `volumeB` before, read only to convert an
+    // older state).
+    inline constexpr char volumeABefore0340[] = "volumeA";
+    inline constexpr char volumeBBefore0340[] = "volumeB";
+    inline constexpr char layerVolumeA[] = "pA.mix.level";
+    inline constexpr char layerVolumeB[] = "pB.mix.level";
     inline constexpr char volumeFx[] = "volumeFx";
     inline constexpr char volumeMaster[] = "volumeMaster";
     // Above the Master fader's top, 0 to +12 dB (D225): louder than the sound as designed, only when asked for.
     inline constexpr char masterBoost[] = "masterBoost";
-    // The standalone app saves its state when one of these moves (D187): the four faders, and the Boost (0.12.2)
-    inline constexpr std::array<const char*, 5> savedOnMove { volumeA, volumeB, volumeFx, volumeMaster, masterBoost };
+    // The standalone app saves its state when one of these moves (D187): the FX and Master faders, and the Boost (0.12.2)
+    inline constexpr std::array<const char*, 3> savedOnMove { volumeFx, volumeMaster, masterBoost };
 
 }
 
@@ -128,8 +132,6 @@ namespace coolsynth::parameters
         ids::masterGainDb,
         ids::brightness,
         ids::space,
-        ids::volumeA,
-        ids::volumeB,
         ids::volumeFx,
         ids::volumeMaster,
         ids::masterBoost,

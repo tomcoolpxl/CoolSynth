@@ -37,8 +37,8 @@
 <text x="36" y="277.5" font-size="11" fill="#B4C0CB">release velocity,</text>
 <text x="36" y="292" font-size="11" fill="#B4C0CB">wheel, bend, pedal</text>
 <text x="24" y="334" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="#B4C0CB">LAYER MODE</text>
-<text x="24" y="352" font-size="12" font-weight="600" fill="#E8EDF2">Stack · Split · Velocity</text>
-<text x="24" y="370" font-size="11" fill="#B4C0CB">Stack plays both layers;</text>
+<text x="24" y="352" font-size="12" font-weight="600" fill="#E8EDF2">Layer · Split · Velocity</text>
+<text x="24" y="370" font-size="11" fill="#B4C0CB">Layer plays both at once;</text>
 <text x="24" y="384.5" font-size="11" fill="#B4C0CB">Split gives each layer its</text>
 <text x="24" y="399" font-size="11" fill="#B4C0CB">own keys; Velocity</text>
 <text x="24" y="413.5" font-size="11" fill="#B4C0CB">chooses by how hard a</text>
@@ -199,8 +199,8 @@
 <text x="968" y="543" font-size="11.5" font-weight="600" fill="#E8EDF2">Over 20 sources, over 90 destinations</text>
 <text x="1214" y="413" font-size="10.5" font-weight="700" letter-spacing="0.7" fill="#B4C0CB">ALWAYS CONNECTED</text>
 <text x="1214" y="434" font-size="11.5" fill="#B4C0CB">ENV1 → amp</text>
-<text x="1214" y="449" font-size="11.5" fill="#B4C0CB">ENV2 → P1 cutoff or pitch</text>
-<text x="1214" y="464" font-size="11.5" fill="#B4C0CB">velocity → amp and P1 cutoff</text>
+<text x="1214" y="449" font-size="11.5" fill="#B4C0CB">ENV2 → every cutoff or pitch</text>
+<text x="1214" y="464" font-size="11.5" fill="#B4C0CB">velocity → amp, every cutoff</text>
 <text x="1214" y="479" font-size="11.5" fill="#B4C0CB">wheel → LFO1, Layer LFO1 depth</text>
 <text x="1214" y="494" font-size="11.5" fill="#B4C0CB">bend → pitch</text>
 <text x="1214" y="509" font-size="11.5" fill="#B4C0CB">key tracking per slot</text>

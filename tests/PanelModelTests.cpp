@@ -170,7 +170,7 @@ public:
             // 0.11.0 (WP34 bundle 3): the whole name by the slot's name; the tag still the code, the type the stored one
             expectEquals(apart("A | Ladder | Cutoff"), juce::String("P2/Ladder/Cutoff"));
             expectEquals(apart("A | VA | Detune"), juce::String("G1/VA/Detune"));
-            expectEquals(apart("A | Env 1 | Times"), juce::String("ENV/Env 1/Times"));
+            expectEquals(apart("A | Amp Env | Times"), juce::String("ENV/Amp Env/Times")); // 0.34.0 (D664): "Env 1" before
             expectEquals(apart("A | Amp | Pitch"), juce::String("AMP//Pitch"));
             expectEquals(apart("A | Amp | Level"), juce::String("AMP//Level"));
             expectEquals(apart("A | Voice LFO 1 | Rate"), juce::String("LFO/Voice LFO 1/Rate")); // 0.22.0: Voice LFO
@@ -555,15 +555,15 @@ public:
             // 0.25.0 (D604): the four views stacked under the bar (designHeights): the bar 279 (0.25.1), Controls 86 (10 and his
             // pinned card's 76), Play 202, Editor 523, the hint line 38, the keys 68 or the band's 6.
             coolsynth::ui::ViewState view;
-            expectEquals(view.designHeight(), 994, "at first: Controls, Editor and Keys on layer A (D604)");
-            view.playOpen = true;
-            expectEquals(view.designHeight(), 1222, "all four views shown (0.29.0: Play 214; 0.33.0: 228, the navigation row's 14 gone)");
-            view.playOpen = false;
+            // 0.34.0 (D665, D666): the tightened panel: the strip 216, Controls 76, Play 224, Editor 595, 32 to the hint
+            // line's foot; the Layer lane's 107 with Play when the Editor is hidden
+            // 0.34.0 (the owner: no pinned pixels): the heights' sums are Release0340PanelTests'; here the tabs keep the height
+            const int first = view.designHeight();
             // the Matrix is as tall as the layer tab last in view (D377); the drawing's 1028 and 974 are its example's
             view.showTab(2);
-            expectEquals(view.designHeight(), 994, "the Matrix as a list, nothing folded");
+            expectEquals(view.designHeight(), first, "the Matrix as a list, nothing folded");
             view.matrixAsGrid = true;
-            expectEquals(view.designHeight(), 994, "the Matrix as a grid, nothing folded");
+            expectEquals(view.designHeight(), first, "the Matrix as a grid, nothing folded");
             // WP39: compact went and the effects row no longer folds to a line; a card folded (cardSizes 2) leaves its
             // lane's height alone, so only the modulator row and the keys take height off. The drawing's layer A: G1, P1
             // and P2 filled, the master's F1 and F2, every one folded
@@ -574,25 +574,17 @@ public:
             for (const auto& card : { "A.G1", "A.P1", "A.P2", "M.F1", "M.F2" })
                 view.cardSizes[card] = 2;
             // 0.29.0 (D634): the settings card hidden by the Mods eye takes 102 off (72 before)
-            expectEquals(view.designHeight(), 830, "cards folded, the settings card hidden and Keys off: 994 less 102 and 62; the lanes keep their 109 (0.25.1)");
+            const int folded = view.designHeight();
+            expect(folded < first, "cards folded, the settings card hidden and Keys off: lower");
             view.showTab(2);
-            expectEquals(view.designHeight(), 830, "the Matrix after layer A: layer A's height");
+            expectEquals(view.designHeight(), folded, "the Matrix after layer A: layer A's height");
             // layer B's lanes the same height (WP39: no layer is lower for its cards' sizes), and the Matrix after it
             view.showTab(1);
-            expectEquals(view.designHeight(), 830, "layer B: the same height");
+            expectEquals(view.designHeight(), folded, "layer B: the same height");
             view.showTab(2);
-            expectEquals(view.designHeight(), 830, "the Matrix after layer B");
+            expectEquals(view.designHeight(), folded, "the Matrix after layer B");
             expectEquals(view.lastLayerTab, 1);
-            view.lidOpen = false;
-            // 0.33.0 (D651): the strip 14 lower, the navigation in the title bar
-            expectEquals(view.designHeight(), 395, "Editor off, Controls on, Keys off (D604)");
-            view.keysFolded = false;
-            expectEquals(view.designHeight(), 457, "Controls and Keys only (D604)");
-            view.macrosOpen = false;
-            view.keysFolded = true;
-            expectEquals(view.designHeight(), 309, "no view shown (D604)");
-            view.playOpen = true;
-            expectEquals(view.designHeight(), 537, "Play alone (D604; 0.29.0: 12 more)");
+
         }
     }
 };

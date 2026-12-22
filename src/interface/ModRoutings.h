@@ -28,7 +28,7 @@ namespace coolsynth::ui
         juce::String targetName;// "A · G1 VA · Detune", from the slot's current type
         bool stale;             // the slot no longer has that setting, or it cannot be moved
         // The target apart, as the Matrix draws it (WP05): a tag, then the type and the setting ("P2", "Ladder",
-        // "Cutoff"). A whole layer's pitch, level or pan is "AMP" with no type; an envelope's times "ENV", "Env 1",
+        // "Cutoff"). A whole layer's pitch, level or pan is "AMP" with no type; an envelope's times "ENV", "Amp Env",
         // "Times"; an LFO's rate or depth "LFO", "LFO 1", "Rate". All empty for a row with no destination.
         juce::String targetTag {}, targetType {}, targetSetting {};
         bool bypassed = false;  // kept but moving nothing (WP16); built-in rows never are

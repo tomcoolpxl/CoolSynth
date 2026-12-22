@@ -160,7 +160,7 @@ namespace coolsynth::ui
             }
             if (md::isEnvelopeTime(d)) // all of an envelope's times together: no one parameter
             {
-                const auto envelope = "Env " + juce::String(d - md::envelopeTimeBase + 1);
+                const auto envelope = pv::envelopeName(d - md::envelopeTimeBase + 1); // "Amp Env" (0.34.0; "Env 1" before)
                 return { {}, layerLetter(layer) + dot() + envelope + dot() + "Times", false, "ENV", envelope, "Times" };
             }
             if (d >= md::extraProcessorBase)
@@ -227,7 +227,7 @@ namespace coolsynth::ui
             case S::lfo2: return "Voice LFO 2";
             case S::glfo1: return "Layer LFO 1";
             case S::glfo2: return "Layer LFO 2";
-            case S::genv: return "Layer env"; // 0.16.1: the designer's "Layer env"
+            case S::genv: return pv::layerEnvelopeName; // 0.16.1: the designer's "Layer env"; "Layer Env" since 0.34.0
             case S::step: return "Step Seq";
             case S::releaseVelocity: return "Rel Velocity";
             case S::noteRandom: return "Random";
@@ -331,8 +331,8 @@ namespace coolsynth::ui
         };
         auto addBuiltIn = [&](int layer)
         {
-            // The connections the engine always makes (Voice.cpp): envelope 1 to loudness, envelope 2 to P1's first
-            // value (a filter's cutoff), velocity to both, the wheel to LFO 1's depth, bend to pitch.
+            // The connections the engine always makes (Voice.cpp): envelope 1 to loudness, envelope 2 to the cutoff of
+            // every filter with one, velocity to both, the wheel to LFO 1's depth, bend to pitch.
             // An empty layer makes no sound, so nothing is "always made" in it (seen in Live and FL, WP05's trial:
             // Reese's empty layer B listed four).
             if (synth.getInterfaceModel().layerEmpty(layer))
@@ -359,18 +359,25 @@ namespace coolsynth::ui
             // layer (Ladder, SVF, Diode), a row each, every source's pitch, or both, rows of the one amount
             const int target = choiceOf(state, pv::voiceParameterId(part, "env2Target"));
             const float egInt = plainOf(state, pv::voiceParameterId(part, "env2ToP1"));
+            // the cutoff of every filter of the layer (Ladder, SVF, Diode), Filter 1's first
+            std::vector<Target> cutoffs;
+            for (int slot = 1; slot <= sv3::processorSlotCount; ++slot)
+            {
+                const pv::SlotPath path { part, pv::SlotKind::processor, slot };
+                const int type = choiceOf(state, pv::typeParameterId(path));
+                if (type == sv3::processorType::ladder || type == sv3::processorType::svf || type == sv3::processorType::diode)
+                    cutoffs.push_back(slot == 1 ? p1 : genericTarget(state, path, 0));
+            }
             if (target != sv3::env2Target::pitch)
-                for (int slot = 1; slot <= sv3::processorSlotCount; ++slot)
-                {
-                    const pv::SlotPath path { part, pv::SlotKind::processor, slot };
-                    const int type = choiceOf(state, pv::typeParameterId(path));
-                    if (type == sv3::processorType::ladder || type == sv3::processorType::svf || type == sv3::processorType::diode)
-                        row(sv3::ModSource::env2, egInt, slot == 1 ? p1 : genericTarget(state, path, 0));
-                }
+                for (const auto& cutoff : cutoffs)
+                    row(sv3::ModSource::env2, egInt, cutoff);
             if (target != sv3::env2Target::cutoff)
                 row(sv3::ModSource::env2, egInt, pitch);
             row(sv3::ModSource::velocity, plainOf(state, pv::envelopeParameterId(part, 1, "velocity")), loudness);
-            row(sv3::ModSource::velocity, plainOf(state, pv::voiceParameterId(part, "velToP1")), p1);
+            // Velocity to Cutoff to every one of those cutoffs, as Env Amount (0.34.0, D664; Filter 1's first setting
+            // whatever its type before)
+            for (const auto& cutoff : cutoffs)
+                row(sv3::ModSource::velocity, plainOf(state, pv::voiceParameterId(part, "velToP1")), cutoff);
             row(sv3::ModSource::wheel, plainOf(state, pv::voiceParameterId(part, "wheelToLfo1")), depth);
             // the wheel on Layer LFO 1 (D582); 0.22.0: listed at 0 too, as the wheel on LFO 1 is, so it can be found in
             // the fixed rows (and on the Mod wheel's card) before it is set

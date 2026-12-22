@@ -163,12 +163,13 @@ public:
 
     void runTest() override
     {
-        beginTest("The settings saved on a move: the four faders and the Boost, each a setting; the app watches that list");
+        beginTest("The settings saved on a move: the FX and Master faders and the Boost, each a setting; the app watches that list");
         namespace ids = coolsynth::parameters::ids;
         juce::StringArray watched;
         for (const char* id : ids::savedOnMove)
             watched.add(id);
-        expectEquals(watched.joinIntoString(", "), juce::String("volumeA, volumeB, volumeFx, volumeMaster, masterBoost"));
+        // 0.34.0 (D664): the layer faders move each layer's Layer Volume, the sound's own, which a sound brings
+        expectEquals(watched.joinIntoString(", "), juce::String("volumeFx, volumeMaster, masterBoost"));
         auto synth = std::make_unique<SynthAudioProcessor>();
         for (const auto& id : watched)
             expect(synth->getValueTreeState().getParameter(id) != nullptr, id + " is a setting");

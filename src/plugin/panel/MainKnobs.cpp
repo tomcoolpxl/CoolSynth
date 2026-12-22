@@ -297,8 +297,8 @@ namespace coolsynth::panel::mainKnobs
         Settings out;
         out.main = { Setting { env("attack"), "Attack" }, Setting { env("decay"), "Decay" }, Setting { env("sustain"), "Sustain" },
                      Setting { env("release"), "Release" } };
-        out.rest = { { pv::mixParameterId(part, "level"), "Level" }, { pv::mixParameterId(part, "pan"), "Pan" },
-                     { pv::mixParameterId(part, "transpose"), "Pitch" }, { env("velocity"), "Velocity" }, { env("times"), "Times" },
+        // 0.34.0 (D665): the layer's Level, Pan and Pitch left for the Layer lane's Output card
+        out.rest = { { env("velocity"), "Velocity" }, { env("times"), "Times" },
                      { env("delay"), "Delay" }, { env("hold"), "Hold" }, { env("attackCurve"), "Atk Curve" }, { env("decayCurve"), "Dec Curve" },
                      { env("releaseCurve"), "Rel Curve" }, { env("keyTime"), "Key Time" }, { env("loop"), "Loop" }, { env("oneShot"), "One Shot" } };
         return out;
@@ -312,7 +312,8 @@ namespace coolsynth::panel::mainKnobs
         // 0.18.1 (the owner's pick, "His four, Release hidden"): the designer's Attack, Decay, EG int, Sustain; EG int is
         // the first filter's Env (`pX.voice.env2ToP1`), a second view of one setting; Release first behind the arrow.
         // 0.19.0 (D582): his Target switch fourth, where his card has it; Sustain first behind the arrow, then Release
-        out.main = { Setting { env("attack"), "Attack" }, Setting { env("decay"), "Decay" }, Setting { egIntId(layer), "EG int" },
+        // 0.34.0 (D664, D665): EG int is "Env Amount", beside Target
+        out.main = { Setting { env("attack"), "Attack" }, Setting { env("decay"), "Decay" }, Setting { egIntId(layer), pv::envAmountName },
                      Setting { egTargetId(layer), "Target" } };
         out.rest = { { env("sustain"), "Sustain" }, { env("release"), "Release" }, { env("velocity"), "Velocity" }, { env("times"), "Times" }, { env("delay"), "Delay" }, { env("hold"), "Hold" },
                      { env("attackCurve"), "Atk Curve" }, { env("decayCurve"), "Dec Curve" }, { env("releaseCurve"), "Rel Curve" },
@@ -323,18 +324,62 @@ namespace coolsynth::panel::mainKnobs
     juce::String egIntId(int layer) { return pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2ToP1"); }
     juce::String egTargetId(int layer) { return pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2Target"); }
 
-    Settings withEnvKnob(Settings s, int layer)
+    juce::String splitId(bool splitByKey)
     {
-        std::vector<Setting> all(s.main.begin(), s.main.end());
-        all.insert(all.end(), s.rest.begin(), s.rest.end());
-        all.insert(all.begin() + 1, Setting { egIntId(layer), "Env" });
-        // the empty place among the four, now pushed past them, goes (a Crusher's or a Folder's fourth)
-        if (all.size() > 4 && all[4].id.isEmpty())
-            all.erase(all.begin() + 4);
+        return splitByKey ? pv::mixParameterId(pv::Part::b, "keyLow") : juce::String(pv::velocitySplitParameterId);
+    }
+
+    Settings layerSettings(LayerCard card, int layer, bool unison, bool splitByKey)
+    {
+        // 0.34.0 (D665, the drawing low-row-2-2026-12-23): the Layer lane's four cards
+        const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+        const auto mix = [part](const char* field) { return pv::mixParameterId(part, field); };
         Settings out;
-        for (std::size_t k = 0; k < 4; ++k)
-            out.main[k] = all[k];
-        out.rest.assign(all.begin() + 4, all.end());
+        switch (card)
+        {
+            case LayerCard::output:
+                out.main = { Setting { mix("level"), "Volume" }, Setting { mix("pan"), "Pan" }, Setting { mix("transpose"), "Transpose" },
+                             Setting { mix("fine"), "Fine" } };
+                break;
+            case LayerCard::range:
+                out.main = { Setting { mix("keyLow"), "Low key" }, Setting { mix("keyHigh"), "High key" }, Setting { mix("velLow"), "Low vel" },
+                             Setting { mix("velHigh"), "High vel" } };
+                break;
+            case LayerCard::voices:
+                out.main = { Setting { pv::playParameterId(part, "mode"), "Mode" }, Setting { pv::playParameterId(part, "voices"), "Voices" },
+                             Setting { pv::voiceParameterId(part, "glide"), "Glide" }, Setting { pv::playParameterId(part, "bendRange"), "Bend" } };
+                // while Mode is Unison its three right after the four (the big screen's "Unison" group)
+                if (unison)
+                    out.rest = { { pv::playParameterId(part, "unison"), "Voices" }, { pv::playParameterId(part, "unisonDetune"), "Detune" },
+                                 { pv::playParameterId(part, "unisonSpread"), "Spread" } };
+                out.rest.insert(out.rest.end(), { { pv::voiceParameterId(part, "accent"), "Accent" }, { pv::voiceParameterId(part, "accentThreshold"), "Threshold" },
+                                                  { pv::voiceParameterId(part, "slide"), "Slide" }, { pv::voiceParameterId(part, "glideMode"), "Glide Mode" },
+                                                  { pv::playParameterId(part, "priority"), "Priority" } });
+                break;
+            case LayerCard::layers:
+                out.main = { Setting { pv::partModeParameterId, "Mode" }, Setting { splitId(splitByKey), "Split" },
+                             Setting { pv::layerBalanceParameterId, "Balance" }, Setting { pv::velocityFadeParameterId, "Fade" } };
+                out.rest = { { pv::layerDetuneParameterId, "Detune" }, { pv::layerSpreadParameterId, "Spread" } };
+                break;
+            case LayerCard::more:
+                // 0.34.0 (the owner's correction): one layer's big screen from the strip's low row: everything of the
+                // layer in groups: Output, Voices, Unison (while Mode is Unison), then Glide Down, Drift, Voice Spread
+                // and Glide Legato Only (a switch: the head line)
+                out.main = { Setting { mix("level"), "Volume" }, Setting { mix("pan"), "Pan" }, Setting { mix("transpose"), "Transpose" },
+                             Setting { mix("fine"), "Fine" } };
+                out.rest = { { pv::playParameterId(part, "mode"), "Mode" }, { pv::playParameterId(part, "voices"), "Voices" },
+                             { pv::voiceParameterId(part, "glide"), "Glide" }, { pv::playParameterId(part, "bendRange"), "Bend" },
+                             { pv::voiceParameterId(part, "accent"), "Accent" }, { pv::voiceParameterId(part, "accentThreshold"), "Threshold" },
+                             { pv::voiceParameterId(part, "slide"), "Slide" }, { pv::voiceParameterId(part, "glideMode"), "Glide Mode" },
+                             { pv::playParameterId(part, "priority"), "Priority" } };
+                if (unison)
+                    out.rest.insert(out.rest.end(), { { pv::playParameterId(part, "unison"), "Voices" }, { pv::playParameterId(part, "unisonDetune"), "Detune" },
+                                                      { pv::playParameterId(part, "unisonSpread"), "Spread" } });
+                out.rest.insert(out.rest.end(), { { pv::voiceParameterId(part, "glideDown"), "Glide Down" }, { pv::voiceParameterId(part, "drift"), "Drift" },
+                                                  { pv::playParameterId(part, "voiceSpread"), "Voice Spread" },
+                                                  { pv::playParameterId(part, "glideLegato"), "Glide Legato Only" } });
+                break;
+        }
         return out;
     }
 

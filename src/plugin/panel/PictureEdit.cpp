@@ -892,7 +892,7 @@ namespace coolsynth::panel::pictureEdit
 
     EnvelopeEditor::EnvelopeEditor(Context c, int l, int e) : Editor(std::move(c), true), layer(l), index(e)
     {
-        setTitle((index == 2 ? juce::String("EG") : juce::String("Amp EG")) + " picture");
+        setTitle((index == 2 ? juce::String("Filter Env") : juce::String("Amp Env")) + " picture"); // 0.34.0 (D664)
         setHelpText(context.where + " \xc2\xb7 drag a point: Attack, Decay and Sustain, Release; the handle in a curve's middle: its curve; Ctrl: fine");
     }
 
