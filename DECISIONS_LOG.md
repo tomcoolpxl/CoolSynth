@@ -13334,3 +13334,13 @@ The lead recorded the whole arrangement of the title bar drawing as settled. The
 - The arp's enhanced view: the notes at its top are "Display only (Recommended)", showing what the chosen note order plays; the lanes below (which steps play, velocity, note length) are where one draws. Not taken: clickable notes as an own pattern, as Serum 2 has.
 - Also from the owner on 0.33.0's title bar after D654: where the sliders do not fit, proper knobs with their name and value beside them, in a line made a little higher; Save and Revert must clearly read as buttons; the sound's name box keeps its width; the height the navigation row frees is spread over the rows, not left as a gap. A drawing is being made; his pick decides the place of the sound's name.
 - For 0.34.0: pop-up hints at the pointer after a short wait in place of the bottom hint line, more than one line, with small graphics where they help.
+
+## D656: the sound's block under the volume panel, six knobs to its left (2026-12-22)
+
+The owner's own arrangement for 0.33.0's strip, after D654: "We can use the width of the volume panel for the width of the instrument thing", the buttons that belong to it below, and to its left the wide bar for the controls; "It's high enough to get knobs... I think we're good there." Drawn and measured in `docs/design/mockups/name-place-2026-12-22/` (part D with D1; not committed).
+
+- The sound's block sits directly under the faders' plate, with its width and edges (252 px). First line: the name with its drop-down mark. Second line: previous and next as arrows, then Init, Save and Revert as raised buttons; the five fit with 9 px to spare. Init loads the plain starting sound, the word the sound list uses. No export button on the panel (the owner).
+- Balance, Detune, Spread, Glide, Brightness and Space become knobs of the cards' size with name and value beside each, in one row over the 946 px to the left; room for three more of that size is left. Sliders at full travel did not fit there (88 px too many), which is why knobs.
+- The bar is 62 px high against the slider line's 28; of the 48 px the navigation row frees, the bar takes 34 and the rows below share 14, with unchanged gaps; the window stays 1024 high.
+- Taken by the lead, small: the longest factory name fits the box (159 of 205 px) but not with "(edited)" behind it (224); when a name with "(edited)" does not fit, the name is shortened with an ellipsis and "(edited)" stays.
+- This replaces the earlier ideas of D653 for this line. Sliders in two rows stay rejected (D654).
