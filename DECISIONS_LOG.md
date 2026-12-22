@@ -13308,3 +13308,14 @@ For 0.33.0's title bar the owner saw four colours for "the layer you are on", on
 
 - The picked layer's button in the title bar is filled with the blue and the strip's plate has the same; the other buttons share one quiet white light.
 - From the same drawing, measured: the navigation fits in the title bar at 1280 with 73 px left in Ice and 36 in Fresh. With the sound's name, Save and Revert in the sliders' line the six sliders fit only with shortened values and a travel of 40 px instead of 76, 1 px to spare: a weak point to settle before building.
+
+## D653: the title bar for 0.33.0, settled from the drawing (2026-12-22)
+
+The owner on the drawing `docs/design/mockups/title-bar-2026-12-22/` (not committed): "the new arrangement looks good, except for the light", and for the light "3, a soft cyan white. Can be even a little bit bluer, a little bit more saturation".
+
+- The navigation sits in the title bar after the logo, in four recessed groups as the direction drawing had them: Layer A | Layer B, Matrix, Play | Editor, then Controls and Keys.
+- Layer A | Layer B and Play | Editor are joined pairs without lights. The picked layer's half is filled pale blue (D652), the same as the strip's plate; the chosen view's half is filled in the bar's light ink, not the layer blue. With no layer B the second half reads "+ Layer B", paler.
+- Lights only on the on/off buttons Matrix, Controls and Keys: a soft cyan-white, a little bluer and more saturated than the drawn #d6f6ff; the owner found white boring and not clearly on.
+- The sound's name with its arrows under the scope, Save and Revert under the faders, on the line of the upper slider row. The six sliders in two rows of three at their full travel: Balance, Detune, Spread over Glide, Brightness, Space.
+- Measured: the bar fits at 1280 with 51 px left (one layer) and 62 (two). 0.32.0's navigation row took 48 px; the strip plate grows from 173 to 197, so 24 px of height remain, for the Arp and Chord row's 6 px or a shorter window.
+- Open, the owner's to say: a real on/off per layer (TODO.md). Fresh's own blue for the picked layer is weak on its dark bar: to check when built.
