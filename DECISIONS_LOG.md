@@ -13352,3 +13352,12 @@ The owner on the drawing of D656: the six controls left of the sound's block are
 - Six sliders in one row over the free width, equal lengths and gaps, the name under each with the value on the same line. With the words beneath, the full-length sliders that did not fit in D656 fit and can be longer.
 - The buttons of the sound's block (the arrows, Init, Save, Revert) get clearly visible edges; the owner: "These are not buttons."
 - Unchanged from D656: the sound's block under the faders' plate with its width, the name on the first line and the five buttons under it, the bar's 62 px, the freed height spread over the rows.
+
+## D658: the arp's enhanced view is the second drawing (2026-12-22)
+
+The owner on `docs/design/mockups/arp-enhanced-2-2026-12-22/` (not committed): "I already like version 2". A third version with the card across the whole row and a larger grid (recommended by the lead) he dropped: "I don't think version 3 adds anything."
+
+- The Arp card grown downwards to two rows and their gap (966 by 192 in the drawing), everything of the arp inside it: Arp, Plays, Hold, Div, Pattern, Oct, Steps (new), Gate, Swing, Chance, Offset, Euclid with both loops.
+- At its right the grid, 16 steps, from the top: the notes in orange, a display of what the chosen order plays (D655); small step on/off marks in the arp's blue; velocity per step in green; length per step in violet; the playing step lit through all lanes. Velocity, length and on/off are drawn with the mouse. Gate scales the drawn lengths; Chance stays.
+- A ⌄ at the card's bottom edge opens it and ⌃ closes it; Fold and › work from it too. The Arp button stays in the title bar; the card's switch mirrors it.
+- New in the engine: velocity, length and on/off per step, and Steps. Open: how Euclid and the drawn step marks combine; a close-up for setting one bar exactly; pitch offset per step.
