@@ -13282,3 +13282,10 @@ The owner, after a look at how Bitwig 5 (Curves, Segments), Serum and Phase Plan
 - The Chord card's wide state shows the chord's keys kept since 0.29.0, with Learn: the owner, "the wide view of chord is the old little chord screen".
 - The Voices card loses its own A and B and shows the layer picked in the navigation row; taken by the lead after the owner asked what the card's A and B were for: they repeat the layer buttons and mean nothing with one layer. No A+B there, since each layer has its own play settings.
 - Not in 0.32.0: the owner's "enhanced view", a taller card in its own row that is there all the time, different from the full view; for the arp, the notes and lanes for steps, velocity and length on one grid with its controls inside, after Bitwig's arp. A first drawing exists; the design job after 0.32.0, in `TODO.md`. The options page for the Play view (step lights, the two screens) was not taken.
+
+## D650: the arp's layer choice is a three-stop switch (2026-12-22)
+
+The owner found 0.31.0's three stacked buttons for A, B, A+B "a little bit ugly" and not fitting the rest. From four drawn replacements (`docs/design/mockups/arp-layers-selector-2026-12-22/`, not committed) his pick: "A: three-stop switch (Recommended)", over a choice knob, two lit letters, and a joined strip or keeping today's.
+
+- The same switch part as EG Target's, with the words A, B, A+B and the caption "Plays", in one row with the On and Hold switches. Made only of a part the panel has.
+- The card's left part becomes 38 px wider. In 0.32.0.
