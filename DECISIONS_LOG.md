@@ -13413,3 +13413,13 @@ The owner, on Pan and Pitch standing on the Amp EG card: "just fix this for me",
 - It takes the place of D662's "layer split and velocity" part.
 - Not taken: renaming the card's group only (the lead's first recommendation, a patch on the name); the two more controls per layer on the strip's bar.
 - An audit of every card for settings under a title they do not belong to is running; its list goes to the owner.
+
+## D664: four picks for 0.34.0's clean-up (2026-12-22)
+
+The owner, one pick list each, from the audit's findings (D663):
+
+- A layer's volume: "One volume: the fader (Recommended)". The separate `mix.level` goes; the Layer card shows the fader's value as its Volume; a sound that used both loads with the two added. The host's lane "Amp Level" goes. The Matrix's voice level target stays. Not taken: keeping both under two names, the knob as the one volume, postponing.
+- Velocity to Cutoff: "Every cutoff, like the envelope (Recommended)". It opens the cutoff of every Ladder, SVF and Diode of the layer in any slot and never another slot type's first knob. Sounds with a non-filter in slot 1 or a filter in slot 2 or 3 change; the factory sounds are checked and levelled again. Not taken: keeping it under an honest name, replacing it by a Matrix route, postponing.
+- Unison: "Both, each with its knobs (Recommended)". The oscillators keep theirs; the layer's Unison mode gets Voices, Detune and Spread on the Layer card under a heading "Unison", shown while Mode is Unison. Not taken: the oscillator's alone, the layer's alone, postponing.
+- The envelopes' names: "Amp Env, Filter Env, Env 3 (Recommended)", with "Layer Env" and "Env Amount", the same on the cards, in the Matrix and in the host's list. Not taken: Mod Env for the second, plain numbers, EG throughout.
+- Taken by the lead from the same audit, small: the envelope's amount has one place, on the Filter Env card beside Target, and leaves the first filter's card; the arp's Offset moves into the Euclid group as "Rotate"; the layer's settings are named "Layer Volume, Pan, Transpose, Fine" in the host's list; the bar's "Detune" and "Spread" read "Layer Detune" and "Layer Spread"; the "FX send" fader reads "FX Mix"; one name per setting on every card that shows it.
