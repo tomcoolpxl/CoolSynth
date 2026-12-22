@@ -168,7 +168,8 @@ private:
         logMessage("regions, Editor hidden, Play shown: " + names.joinIntoString(", "));
         // 0.25.0 (D604, Board::regions): top to bottom; the sound list only while its popup is open
         // 0.25.0: check on the first run
-        expect(names.joinIntoString(", ") == "Top bar, Picture, Global, Tabs, Pinned, Arp, Chord, Keys", names.joinIntoString(", "));
+        // 0.33.0 (D651): the navigation row went into the top bar, its "Tabs" region with it
+        expect(names.joinIntoString(", ") == "Top bar, Picture, Global, Pinned, Arp, Chord, Keys", names.joinIntoString(", "));
         // Tab: every control once, in the regions' order, round to the first
         std::vector<juce::Component*> order;
         for (const auto& r : regions)

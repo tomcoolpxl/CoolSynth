@@ -614,9 +614,16 @@ private:
             expectEquals(revert->getY(), next->getY(), "the caps' top line");
             expectEquals(revert->getHeight(), next->getHeight(), "and height");
             expectEquals(save->getY(), next->getY(), "Save on the same line");
-            // the designer's bar (PlayStrip.cpp: groupGap 8, joinGap 1)
-            expect(std::abs(save->getX() - next->getRight() - 8) <= 1, "Save 8 after the next sound's cap: " + juce::String(save->getX() - next->getRight()));
-            expect(std::abs(revert->getX() - save->getRight() - 1) <= 1, "Revert joined 1 after Save: " + juce::String(revert->getX() - save->getRight()));
+            // 0.33.0 (D653): the sound block's second line, ‹ › Init Save Revert spread evenly over the block's width
+            if (auto* init = map.find("sound.init"))
+            {
+                const int gap = init->getX() - next->getRight();
+                expect(gap >= 4, "Init after the next sound's cap: " + juce::String(gap));
+                expect(std::abs(save->getX() - init->getRight() - gap) <= 1, "Save as far after Init: " + juce::String(save->getX() - init->getRight()));
+                expect(std::abs(revert->getX() - save->getRight() - gap) <= 1, "Revert as far after Save: " + juce::String(revert->getX() - save->getRight()));
+            }
+            else
+                expect(false, "sound.init in the map");
         }
         // the room line left the bar (sound.room went): the popup's head letters it, as the board words it
         const auto roomLine = board.roomLine();
