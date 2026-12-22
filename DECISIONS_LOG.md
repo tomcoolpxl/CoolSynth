@@ -13496,3 +13496,16 @@ The owner; this corrects D666's fill-in (a short lane with one layer), which wen
 - The first drawing (`one-layer-row-2026-12-23/`) he called awful in layout, alignment and use of room; the second is on one grid with the alignment measured on the page.
 - Also the owner: the Layer lane's tag at its left edge takes the pale blue of the picked layer's row on the strip.
 - 0.33.0: the sound runs were green on `be141f30` after the kit facts' version line was corrected (the lead's slip at the version bump); tagged there.
+
+## D671: 0.35.0's list (2026-12-23)
+
+The owner, on the lead's list of what waits after 0.34.0: "all of that. quick and dirty cleanup of ui tests first. so many are useless"; and "ask me design questions if needed".
+
+- First: the clean-up of the UI tests, quick and rough. Whole files that only pin a past release's layout go, and checks that fail only because the panel changed on purpose. The sound tests, the loading of saved sounds and the tests for faults that came back (the library's row clicks, D358) stay. Since 0.34.0's build a failing check that pins an old layout is deleted, not repaired.
+- The sample's big screen, as drawn (D667).
+- The MIDI learn list, as drawn (D669).
+- Pop-up hints with the button in the hint line, after the hint's layout is corrected (D669).
+- The arp: editable notes in the grid, and the 17 note orders.
+- Editing on the picture for the EQ and the step modulator.
+- The panel's loose ends: dragging cards to reorder them, the envelope's "more" button, a Scaled by column in the Matrix, a big screen and group headings for every card, the window no longer moving when it grows.
+- The parts not drawn yet are drawn first, and the owner is asked where a design choice is his.
