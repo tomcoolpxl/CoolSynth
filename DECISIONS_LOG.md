@@ -13319,3 +13319,11 @@ The owner on the drawing `docs/design/mockups/title-bar-2026-12-22/` (not commit
 - The sound's name with its arrows under the scope, Save and Revert under the faders, on the line of the upper slider row. The six sliders in two rows of three at their full travel: Balance, Detune, Spread over Glide, Brightness, Space.
 - Measured: the bar fits at 1280 with 51 px left (one layer) and 62 (two). 0.32.0's navigation row took 48 px; the strip plate grows from 173 to 197, so 24 px of height remain, for the Arp and Chord row's 6 px or a shorter window.
 - Open, the owner's to say: a real on/off per layer (TODO.md). Fresh's own blue for the picked layer is weak on its dark bar: to check when built.
+
+## D654: correction to D653: the sliders in two rows are rejected (2026-12-22)
+
+The lead recorded the whole arrangement of the title bar drawing as settled. The owner rejects the sliders in two rows of three: "this is horrible with the sliders. No, that's a big no."
+
+- Still settled from D653: the navigation in the title bar in four recessed groups, Layer A | Layer B and Play | Editor as joined pairs without lights, the picked layer pale blue, the soft cyan-white light on Matrix, Controls and Keys.
+- Withdrawn: the six sliders in two rows, and with it the place of the sound's name, Save and Revert on the upper slider row's line, and the height figures that followed from it.
+- Open: where the sound's name, Save and Revert go without squeezing the sliders (one row at travel 40 was the weak point before) or stacking them. Alternatives are drawn and the owner picks.
