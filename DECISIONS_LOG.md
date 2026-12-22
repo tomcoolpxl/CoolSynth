@@ -13390,3 +13390,15 @@ The owner on `docs/design/mockups/edit-on-picture-2026-12-22/` (not committed): 
 - Filter: one handle on the curve, sideways Cutoff, up and down Resonance, on the card's picture and on the big screen.
 - The drawable LFO: Serum's gestures (D648) on the big screen with grid, typed grid size, starting shapes; on the card's picture while its handles are 8 px or more apart, else the picture shows the shape and a click opens the big screen.
 - Taken by the lead from the drawing's open list, as drawn: handles show while the pointer is on a picture and always on a big screen; fine adjustment on Ctrl, since Shift draws steps; the envelope's three Curve knobs leave the big screen (the bend handles do their work, the parameters stay); the LFO's Shape choice gets "Drawn"; Smooth is a new LFO setting; no new small buttons on cards.
+
+## D662: 0.34.0's list, named by the owner (2026-12-22)
+
+The owner, in messages and one pick list ("I like big releases"):
+
+- Pop-up hints at the pointer after a short wait in place of the bottom hint line, several lines, with small pictures where they help.
+- The version number: a click on the logo opens a small About box with it, and the settings dialog repeats it; automatic, the build's own version.
+- Editing on the picture for the EQ's bands and the step modulator's steps, with 0.33.0's gestures (D661).
+- The arp: the notes on its grid editable, an own pattern as one more Pattern choice, and all of Bitwig's 17 note orders.
+- From the pick list, ticked: "Layer split and velocity (Recommended)": Layer Mode, the split note, key and velocity ranges and Velocity Split get controls on the panel. "Sample markers and MIDI list": a big screen for the Sample card with a wide waveform, a piece selected by dragging across it, markers for Start, End and the loop, zoom; a list of the learned MIDI controls with a remove per line. "The panel's loose ends": drag to reorder cards in a row, the envelope's rarely used knobs behind a "more" button, a Scaled by column in the two-column Matrix, every card able to open its big screen and group headings in full views, the window no longer moving when it grows.
+- Not ticked: "More for the arp" (a close-up for one bar, pitch per step, octave behaviours, Randomize, Euclid's steps on the grid).
+- The parts that change the panel are drawn and shown to the owner before they are built.
