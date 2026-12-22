@@ -13370,3 +13370,14 @@ Built from D646, D647, D649 and D650 in one commit, eee05781: the navigation row
 - Tests: the whole app test program twice locally, the second run after the last change with no failed check; about 50 old test files rewritten to the new panel. Both runs ended with the debug runtime's leak dump of 17 small blocks at exit, not yet compared with 0.31.0.
 - Not checked: the real window and a DAW (the slide when a view opens, Escape and clicks), which need the owner's eyes and hands.
 - Found on the way and parked in TODO.md, among them: the two-column Matrix has no Scaled by column; a card that already shows everything cannot reach its full view; head switches that do not fit the head line are left out.
+
+## D660: 0.33.0's first four parts built; 0.32.0 published (2026-12-22)
+
+0.32.0 was tagged on 368806c1 after a green Linux run and published with 19 files; Scoop's manifest is at 0.32.0.
+
+Built for 0.33.0 (engine 5c72620, 05e2f3b; app 61754e19, 6772747a), not tagged: the navigation in the title bar in recessed groups with the picked layer filled pale blue; the sound's block (name, arrows, Init, Save, Revert) in the strip's bar under the faders with six wide sliders beside it; plain row letters on the strip; Cut, Copy, Paste, Duplicate and Delete on cards and modulators with Ctrl+X, C, V, D; Tremolo as the 17th effect; the Arp's enhanced view with its step grid (D655, D658). 49 host parameters added; state format 32, saved sound 31.
+
+- The builder's own calls: an off step rests while the pattern keeps stepping; Euclid's rests stay on top of the step switches; a step length of 100 % keeps the Gate knob's length; Delete replaces Clear and a modulator's Delete removes its routes; Tremolo's "Stereo Phase" is named "Phase" (it did not fit the knob); the enhanced card is 199 px high against the drawing's 192; the card's view is saved with the sound and is not an undo step; factory sounds and Init open the normal card.
+- Tests: the whole app run had 260 failed checks in 37 old groups that expected the 0.32.0 panel; all rewritten and re-run without failures; the whole program not run a second time locally, the GitHub sound runs cover it.
+- Still open of 0.33.0's list (D651): editing on the picture, which waits for its drawing and the owner's look, and the designer's corrections, of which none have arrived.
+- Not checked: how the Tremolo sounds (the sound runs); the real window; a seam of one row at 175 % where the Matrix meets the modulation lane (parked).
