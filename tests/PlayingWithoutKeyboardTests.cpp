@@ -390,7 +390,9 @@ public:
         auto& model = synth->getInterfaceModel();
         panel->frameNow();
         TypingKeyboard us(*panel, Keys::usLayout());
-        const juce::ModifierKeys ctrl(juce::ModifierKeys::ctrlModifier | juce::ModifierKeys::commandModifier);
+        // the system's shortcut key alone: Ctrl on Windows and Linux, where JUCE's command key is Ctrl, and Cmd on the Mac.
+        // Ctrl and Cmd together are a third chord on the Mac, which KeyPress('z', commandModifier) does not match
+        const juce::ModifierKeys ctrl(juce::ModifierKeys::commandModifier);
 
         synth->loadSound(0);
         expect(synth->canUndo(), "a step to undo");

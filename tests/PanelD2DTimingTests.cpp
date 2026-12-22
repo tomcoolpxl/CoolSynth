@@ -1165,10 +1165,21 @@ private:
         if (a.getBounds() != b.getBounds())
             return -1;
         const juce::Image::BitmapData da(a, juce::Image::BitmapData::readOnly), db(b, juce::Image::BitmapData::readOnly);
-        int n = 0;
+        int n = 0, most = 0;
+        juce::Rectangle<int> box;
         for (int y = 0; y < a.getHeight(); ++y)
             for (int x = 0; x < a.getWidth(); ++x)
-                n += da.getPixelColour(x, y) != db.getPixelColour(x, y) ? 1 : 0;
+                if (const auto ca = da.getPixelColour(x, y), cb = db.getPixelColour(x, y); ca != cb)
+                {
+                    ++n;
+                    box = box.isEmpty() ? juce::Rectangle<int>(x, y, 1, 1) : box.getUnion({ x, y, 1, 1 });
+                    for (const int d : { ca.getRed() - cb.getRed(), ca.getGreen() - cb.getGreen(), ca.getBlue() - cb.getBlue(), ca.getAlpha() - cb.getAlpha() })
+                        most = juce::jmax(most, std::abs(d));
+                }
+        // where they differ and by how much, in the log, so a run on another system (the Mac's) says it without its pictures
+        if (n > 0)
+            juce::Logger::writeToLog("    differing pixels: " + juce::String(n) + " within " + box.toString() + " (at 1.75, the board's "
+                                     + (box.toFloat() / 1.75f).getSmallestIntegerContainer().toString() + "), at most " + juce::String(most) + " apart in a channel");
         return n;
     }
 

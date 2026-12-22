@@ -1511,6 +1511,19 @@ public:
             {
                 const auto committed = file.loadFileAsString().replace("\r\n", "\n");
                 expect(committed == made, fileName + " differs from the code: run the group Prototyping facts with COOLSYNTH_WRITE_FACTS=1 and commit the result");
+                if (committed != made)
+                {
+                    // the first line that differs, both ways, so a run on another system (the Mac's) names what it reads
+                    // differently without its files
+                    const auto a = juce::StringArray::fromLines(committed), b = juce::StringArray::fromLines(made);
+                    for (int i = 0; i < juce::jmax(a.size(), b.size()); ++i)
+                        if (a[i] != b[i])
+                        {
+                            logMessage(fileName + " line " + juce::String(i + 1) + ": committed '" + a[i].substring(0, 300) + "', made '" + b[i].substring(0, 300)
+                                       + "' (" + juce::String(a.size()) + " and " + juce::String(b.size()) + " lines)");
+                            break;
+                        }
+                }
             }
         }
     }
