@@ -13258,3 +13258,12 @@ The owner looked at four passes of the drawing in `docs/design/mockups/direction
 - Taken by the lead as the recommended option: the window keeps its height with one layer (a lower strip needs a smaller scope and faders, the designer's to draw); the fullest Sources row shows one open source, 2 px short of two.
 - Parked for the release after: copy and paste of a card as Bitwig has it, in a right-click on the card's head, Paste only where it fits.
 - The designer corrects after the release by pull request.
+
+## D647: the view buttons and the picked layer's tint, for 0.32.0 (2026-12-22)
+
+The owner found the four view buttons illogical: all four are independent switches today, so Play does not switch Editor off, and Controls only shows or hides the row of pinned knobs. His pick: "Play or Editor, plus two strips (Recommended)", over the same pair with both allowed, the pair with Controls renamed, and postponing.
+
+- Play and Editor are one joined pair, exactly one on. Controls and Keys stand apart as two on/off buttons with a light each. A saved state with both views on opens in Editor.
+- The Arp row and the cards can no longer be seen at once; the window no longer gets as tall as with both on.
+- The plate behind the picked layer's row is a pale blue from the look's accent, not grey: the owner found the grey faded, like the dimmed row. One tint for "picked", the same for A and B.
+- The drawing in `docs/design/mockups/direction-2026-12-21/` still shows four separate buttons and the grey plate; the specification `docs/design/panel-direction-2026-12-22.md` is what is built from.
