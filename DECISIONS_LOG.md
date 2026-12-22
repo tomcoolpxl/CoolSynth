@@ -13344,3 +13344,11 @@ The owner's own arrangement for 0.33.0's strip, after D654: "We can use the widt
 - The bar is 62 px high against the slider line's 28; of the 48 px the navigation row frees, the bar takes 34 and the rows below share 14, with unchanged gaps; the window stays 1024 high.
 - Taken by the lead, small: the longest factory name fits the box (159 of 205 px) but not with "(edited)" behind it (224); when a name with "(edited)" does not fit, the name is shortened with an ellipsis and "(edited)" stays.
 - This replaces the earlier ideas of D653 for this line. Sliders in two rows stay rejected (D654).
+
+## D657: correction to D656: sliders with the word beneath, not knobs (2026-12-22)
+
+The owner on the drawing of D656: the six controls left of the sound's block are horizontal sliders, not knobs: "I want the horizontal sliders and the word beneath it. And then make it wide enough and spread it out", the word a little bigger and readable, the row moved up a little.
+
+- Six sliders in one row over the free width, equal lengths and gaps, the name under each with the value on the same line. With the words beneath, the full-length sliders that did not fit in D656 fit and can be longer.
+- The buttons of the sound's block (the arrows, Init, Save, Revert) get clearly visible edges; the owner: "These are not buttons."
+- Unchanged from D656: the sound's block under the faders' plate with its width, the name on the first line and the five buttons under it, the bar's 62 px, the freed height spread over the rows.
