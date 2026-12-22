@@ -13509,3 +13509,12 @@ The owner, on the lead's list of what waits after 0.34.0: "all of that. quick an
 - Editing on the picture for the EQ and the step modulator.
 - The panel's loose ends: dragging cards to reorder them, the envelope's "more" button, a Scaled by column in the Matrix, a big screen and group headings for every card, the window no longer moving when it grows.
 - The parts not drawn yet are drawn first, and the owner is asked where a design choice is his.
+
+## D672: for 0.35.0: the hints settled, the arp's note orders and editable notes, the harder test clean-up (2026-12-23)
+
+- Pop-up hints: the owner on `docs/design/mockups/hints-2-2026-12-23/` (not committed): "hints are good". One left line for the title and all text, the place tag ending on the right inset, 10 px padding all round; pictures only on Unison and the filter's Mode; only shortcuts that exist.
+- The arp, by pick list on `arp-notes-2026-12-23/`: "Build it, without Flow (Recommended)", over a guessed Flow, the orders without note editing, and remarks first.
+  - The Pattern menu gets 19 orders in two columns with a small picture each: today's 11 and Down/Up, Up then Down, Down then Up, Thumb Up, Thumb Down, Pinky Up, Pinky Down, Diverge Up. The new ones are matched to Bitwig's by name only, from a controller script, not from Bitwig's own guide.
+  - Editable notes in the Notes lane: a drag on a step's block sets which held note it plays and an octave shift; an edited step has a pale fill and the order's note as a faint outline; a double-click gives it back to the order; "Clear edits" in the lane's menu; saved with the sound; a step asking for more notes than are held wraps round.
+  - The lead's fill-ins for the page's open points: an edited step keeps its edit when the order changes; the edits are saved with the sound and are not host parameters; the wrap stays in the same octave; the drag covers two octaves.
+- The test clean-up, the owner: "check harder. we do visual checks anyway". Every check of layout, look, wording and paint timing goes, and old releases' picture groups; about 680 of some 2,000 sections by the worker's rough list (`test-prune/PRUNE.md` in the session's scratch folder). Kept against that list by the lead: the check that the kit's facts match the code, and the check that the app opens in Ice. A local run skips the bank renders that GitHub's Sound runs do.
