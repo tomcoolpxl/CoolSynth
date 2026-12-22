@@ -162,6 +162,10 @@ namespace coolsynth::panel
 
         /** "+ Add modulator"'s pick (WP29): the source's chip shown, kept until the next load, and chosen; no routing. */
         void addSource(const juce::String& key);
+        /** Delete's (0.33.0): the source's chip no longer kept; it goes once nothing uses it. */
+        void dropSource(const juce::String& key);
+        /** Whether the source has a chip in the lane now. */
+        [[nodiscard]] bool shows(const juce::String& key) const { return shownNow.contains(key); }
         /** The sources without a chip, lettered, by "+ Add modulator"'s groups. */
         [[nodiscard]] juce::StringArray addable() const;
         /** "+ Add modulator"'s menu at its tile: the four groups, the sources without a chip (`source.add.menu`). */

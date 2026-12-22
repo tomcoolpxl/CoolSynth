@@ -498,7 +498,7 @@ private:
         {
             expectEquals(master->getX(), 902.0f, "the strip at 902");
             expectEquals(master->getWidth(), 22.0f, "22 wide, joined");
-            expectEquals(master->getY(), static_cast<float>(areaOf(board, "card.A.I1").getY() - 6), "the lane's top, 6 over the cards");
+            expectEquals(master->getY(), static_cast<float>(areaOf(board, "card.A.I1").getY() - 7), "the lane's top, 7 over the cards (0.33.0)");
         }
         expect(! drawn(parts, "label idle", "Master fx").has_value(), "two master effects on: not grey");
     }
@@ -641,7 +641,7 @@ public:
         const auto a = areaOf(board, "tab.layerA"), b = areaOf(board, "tab.layerB"), matrix = areaOf(board, "tab.matrix");
         logMessage("Layer A " + a.toString() + ", Layer B " + b.toString() + ", Matrix " + matrix.toString());
         namespace tl = coolsynth::panel::topLayout;
-        expectEquals(a.getX(), juce::roundToInt(tl::left + tl::barPad), "Layer A 5 into the plate");
+        expectEquals(a.getX(), juce::roundToInt(tl::navLeft + tl::barPad), "Layer A 5 into the plate (0.33.0: in the title bar from 201)");
         expectEquals(b.getX(), a.getRight() + 1, "Layer B joined to Layer A, 1 apart");
         expectEquals(matrix.getX(), b.getRight() + juce::roundToInt(2.0f * tl::barPad + tl::navGroupGap), "Matrix on the next plate, 22 after Layer B");
         expect(board.map().find("tab.copy") == nullptr, "no Copy to B button");
@@ -692,12 +692,13 @@ private:
                 expect(! all[i].intersects(all[j]), when + ": " + named[i] + " " + all[i].toString() + " and " + named[j] + " " + all[j].toString());
         // the plate as drawn (the editor's section starts at the strip's foot): its buttons inside, its right before the
         // middle plate's left
+        // 0.33.0 (D651): the plates in the title bar, placed where the layer buttons are drawn; their end before the tempo
         auto& editor = board.editor();
-        const auto plate = editor.plateArea() + editor.getPosition().toFloat();
+        const auto plate = editor.plateArea() + (areaOf(board, "tab.layerA").getPosition().toFloat() - editor.buttonArea(coolsynth::panel::Editor::layerA).getPosition());
         for (int i = 0; i < all.size(); ++i)
             expect(plate.contains(all[i].toFloat()), when + ": " + named[i] + " inside the plate " + plate.toString());
-        expect(plate.getRight() < tl::middlePlate().getX(), when + ": the plate " + plate.toString() + " before the middle plate at "
-               + juce::String(tl::middlePlate().getX()));
+        expect(plate.getRight() < static_cast<float>(areaOf(board, "tempo").getX()), when + ": the plates " + plate.toString() + " before the tempo at "
+               + areaOf(board, "tempo").toString());
     }
 };
 
@@ -740,7 +741,7 @@ private:
         namespace lid = coolsynth::panel::closedLid;
         const auto lane = areaOf(board, "lane.voices");
         const int top = juce::roundToInt(playTop);
-        expect(lane == juce::Rectangle<int>(20, top + 107, juce::roundToInt(lid::voicesWidth), 97), "the lane: " + lane.toString());
+        expect(lane == juce::Rectangle<int>(20, top + 114, juce::roundToInt(lid::voicesWidth), 104), "the lane: " + lane.toString()); // 0.33.0: rows of 104
         expectEquals(areaOf(board, "lane.arp").getBottom() + 10, lane.getY(), "10 under the Arp");
         expectEquals(lane.getRight() + 10, areaOf(board, "lane.chord").getX(), "the Chord 10 after the Voices");
         expectEquals(areaOf(board, "lane.chord").getY(), lane.getY(), "the Chord on the Voices' row");
@@ -749,7 +750,7 @@ private:
         {
             const auto c = centreOf(board, "closed.voices." + juce::String(four[i]));
             expectWithinAbsoluteError(c.x, 48.0f + 34.0f + 54.0f * static_cast<float>(i), 0.51f, juce::String(four[i]) + "'s x"); // the card at 20 + 28
-            expectWithinAbsoluteError(c.y, playTop + 107.0f + 6.0f + 27.0f, 0.51f, juce::String(four[i]) + "'s y");
+            expectWithinAbsoluteError(c.y, playTop + 114.0f + 9.0f + 27.0f, 0.51f, juce::String(four[i]) + "'s y");
         }
         beginTest("Their values printed as the parameters say them; Mode stepped over its choices, Voices and Bend whole numbers, Glide smooth");
         auto& state = o.synth->getValueTreeState();
@@ -903,7 +904,7 @@ private:
         allInView(board, "on");
         // ArpBox.cpp: the card 28 into the lane and 6 down, the knobs on its arpKnobX, on its y 27
         const auto lane = areaOf(board, "lane.arp").toFloat();
-        const float x0 = lane.getX() + 28.0f, row = lane.getY() + 6.0f + 27.0f;
+        const float x0 = lane.getX() + 28.0f, row = lane.getY() + 9.0f + 27.0f; // 0.33.0: the card 9 down
         for (int i = 0; i < 11; ++i)
         {
             const auto c = centreOf(board, "arp." + juce::String(arpNames[i]));
@@ -1037,7 +1038,7 @@ private:
             expectEquals(chordLabel->getX() - chordLane.getX(), arpLabel->getX() - arpLane.getX(), which + ": each strip as far into its lane");
         }
         const auto rate = centreOf(board, "arp.rate"), mode = centreOf(board, "closed.voices.mode"), chord = centreOf(board, "chord.type");
-        expectWithinAbsoluteError(mode.y - rate.y, 107.0f, 0.01f, which + ": Voices' knob line a row (97 and 10) under the Arp's");
+        expectWithinAbsoluteError(mode.y - rate.y, 114.0f, 0.01f, which + ": Voices' knob line a row (104 and 10, 0.33.0) under the Arp's");
         expectWithinAbsoluteError(chord.y, mode.y, 0.01f, which + ": the Chord's knobs on the Voices' line");
         expect(board.map().find("closed.voices.layerA") == nullptr && board.map().find("closed.voices.layerB") == nullptr, which + ": the Voices' A | B gone (0.32.0)");
     }
@@ -1065,7 +1066,7 @@ private:
         const auto master = drawn(parts, "label", "Master fx");
         std::optional<juce::Rectangle<float>> layerStrip;
         for (const auto& p : parts)
-            if (p.kind == "label" && p.area.getX() == 20.0f && std::abs(p.area.getY() - static_cast<float>(i1.getY() - 6)) < 0.6f) // WP40: the cards 6 in; 0.25.0: the strip at 20
+            if (p.kind == "label" && p.area.getX() == 20.0f && std::abs(p.area.getY() - static_cast<float>(i1.getY() - 7)) < 0.6f) // WP40: the cards 6 in (7 since 0.33.0's taller lane); 0.25.0: the strip at 20
                 layerStrip = p.area;
         expect(master.has_value() && layerStrip.has_value(), which + ": both strips drawn");
         if (master.has_value() && layerStrip.has_value())

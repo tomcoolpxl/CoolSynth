@@ -462,7 +462,7 @@ namespace coolsynth::panel::screens
             const char* path;
             bool fill;
         };
-        const std::array<Page, 27> pages { { // 31 until the five machine sources left (0.21.0, D590); 27 with the Vintage Chorus
+        const std::array<Page, 28> pages { { // 31 until the five machine sources left (0.21.0, D590); 27 with the Vintage Chorus, 28 with the Tremolo
             { 0, "Noise", "M2 38 L8 22 L13 46 L19 28 L24 52 L30 18 L36 42 L41 30 L47 56 L53 24 L58 44 L64 16 L70 40 L75 30 L81 50 L87 26 L94 38", false },
             { 0, "FM2", "M2 35 C6 8 12 8 16 35 C20 62 26 62 30 35 C33 10 37 10 40 35 C43 60 47 60 50 35 C55 6 63 6 68 35 C73 64 81 64 86 35 C88 22 91 22 94 35", false },
             { 0, "FM4", "M6 44 h14 v-16 h-14 z M20 36 h9 M29 44 h14 v-16 h-14 z M43 36 h9 M52 44 h14 v-16 h-14 z M66 36 h9 M75 44 h14 v-16 h-14 z", false },
@@ -491,6 +491,8 @@ namespace coolsynth::panel::screens
             { 2, "Stutter", "M4 58 L18 20 V58 M26 58 L40 20 V58 M48 58 L62 20 V58 M70 58 L84 20 V58", false },
             // 0.26.0: the Chorus's picture of a wave and its two copies, until the designer draws its own
             { 2, "Vintage Chorus", "M2 35 C14 9 34 9 48 35 C62 61 82 61 94 35 M2 40 C16 14 36 16 50 40 C63 61 82 59 94 30 M2 30 C12 8 32 4 46 30 C61 61 82 66 94 40", false },
+            // 0.33.0: the Tremolo's gain through two waves at full Depth, gain 1 at y 16 and 0 at 58, as the Pump's
+            { 2, "Tremolo", "M2 16 L4 16.8 L6 19.1 L8 22.7 L10 27.3 L12 32.7 L14 38.4 L16 44 L18 49.1 L20 53.3 L22 56.3 L24 57.8 L26 57.8 L28 56.3 L30 53.3 L32 49.1 L34 44 L36 38.4 L38 32.7 L40 27.3 L42 22.7 L44 19.1 L46 16.8 L48 16 L50 16.8 L52 19.1 L54 22.7 L56 27.3 L58 32.7 L60 38.4 L62 44 L64 49.1 L66 53.3 L68 56.3 L70 57.8 L72 57.8 L74 56.3 L76 53.3 L78 49.1 L80 44 L82 38.4 L84 32.7 L86 27.3 L88 22.7 L90 19.1 L92 16.8 L94 16", false },
         } };
 
         const Page* pageOf(int kind, const juce::String& type)
@@ -970,6 +972,28 @@ namespace coolsynth::panel::screens
                     p.lineTo(2.0f + 22.0f * static_cast<float>(foot), yOf(foot));
                 }
             }
+            return p;
+        }
+
+        /** The Tremolo (0.33.0): its gain through two waves, TremoloInsert::gainAt itself at Depth, Shape and Mix; gain 1
+            at y 16, 0 at 58, as the Pump's. With Stereo Phase, the right side's wave as a second line that far later. */
+        juce::Path tremoloCurve(float depth, float shape, float mix, float phaseDegrees)
+        {
+            using T = coolsynth::synth::v3::TremoloInsert;
+            juce::Path p;
+            const auto side = [&](double later)
+            {
+                for (int i = 0; i <= 184; ++i)
+                {
+                    const double at = static_cast<double>(i) / 92.0 - later;
+                    const float y = 16.0f + 42.0f * (1.0f - T::gainAt(T::wave(at - std::floor(at), shape), depth, mix));
+                    const float x = 2.0f + 0.5f * static_cast<float>(i);
+                    i == 0 ? p.startNewSubPath(x, y) : p.lineTo(x, y);
+                }
+            };
+            side(0.0);
+            if (phaseDegrees >= 1.0f)
+                side(static_cast<double>(phaseDegrees) / 360.0);
             return p;
         }
 
@@ -1455,6 +1479,8 @@ namespace coolsynth::panel::screens
                     }
                 out.line = build(s);
             }
+            else if (t == "Tremolo") // its gain, as the engine makes it (0.33.0)
+                out.line = tremoloCurve(units("Depth"), units("Shape"), units("Mix"), units("Stereo Phase"));
             else if (t == "Compressor") // its static curve (0.9.7, WP23)
                 out.line = compressorCurve(units("Amount"), units("Mix"));
             else if (t == "Pump") // Pump::gainAt, the designed curve (0.9.7, WP23)

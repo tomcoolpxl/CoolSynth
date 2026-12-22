@@ -59,6 +59,8 @@ namespace coolsynth::panel::mainKnobs
             { Kind::effect, "Stutter", { "Interval", "Chance", "Roll", "Mode" } },
             // 0.26.0 (D609, D612): Low Cut behind the arrow, as the Reverb's
             { Kind::effect, "Vintage Chorus", { "Rate", "Depth", "Mix", "Width" } },
+            // 0.33.0: Mix, Sync and Division behind the arrow
+            { Kind::effect, "Tremolo", { "Rate", "Depth", "Shape", "Stereo Phase" } },
             // The two cards that are not slots: the layer's level, pan and transpose and envelope 1's velocity; the
             // Voice page. Their settings are named in ampSettings and notesSettings below.
             { Kind::amp, "Amp", { "Level", "Pan", "Pitch", "Velocity" } },

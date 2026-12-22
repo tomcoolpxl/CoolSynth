@@ -176,6 +176,7 @@ namespace coolsynth::panel
         [[nodiscard]] bool anyOn(std::size_t from, std::size_t to) const;
         /** WP37: the row's lane strip grey (nothing in its lane on): the Sources' or Filters' slots, the layer's effects. */
         [[nodiscard]] bool stripIdle() const;
+        float laneTopY = 0.0f; // 0.33.0: the lane's top, over its centred cards
         float rowTop = 0.0f, rowHeight = 122.0f; // the cards' top in the row (the lane's 4 of padding) and the lane's height
         juce::String shownLabel;
         std::vector<effectsRow::Fit> shownFits; // the effects lane's, as laid out
@@ -458,12 +459,14 @@ namespace coolsynth::panel
         /** Whether the combine block before `slotAfter` of `layer` is in hand now. */
         [[nodiscard]] bool holdsCombine(int layer, int slotAfter) const;
         void showTypeList(const CardView&, juce::Component& near);
-        /** The slot menu (WP11 bundle 2, D402's drawing): Change type ›, Copy, Copy with modulation, Paste, Swap with ›,
-            Reset, Clear; each change one undo step (SlotClipboard.h). Named `card.A.P2.menu` for the MCP. None on the
-            Amp and Notes cards. */
+        /** The slot menu (WP11 bundle 2, D402's drawing; 0.33.0 as Bitwig's device menu): Cut, Copy, Paste, Duplicate,
+            Delete first, then Copy with modulation, Copy to layer, Change type ›, Swap with ›, Reset; each change one undo
+            step (SlotClipboard.h). An idle Paste or Duplicate says why on its right. Named `card.A.P2.menu` for the MCP.
+            None on the Amp and Notes cards. */
         void showSlotMenu(const CardView&, juce::Component& near);
-        /** The modulator row's menu (WP11, D448): Copy, Paste and Reset of the source it shows, an envelope, an LFO or
-            the step sequencer; `modrow.menu`. Nothing for a source with no settings of its own. */
+        /** The modulator card's menu (WP11, D448; 0.33.0 as the slot menu): Cut, Copy, Paste, Duplicate, Delete and Reset
+            of the source it shows, an envelope, an LFO or the step sequencer; `modrow.menu`. Nothing for a source with no
+            settings of its own. */
         void showModulatorMenu(const juce::String& sourceKey, int layer, juce::Component& near);
         /** The slot or modulator a control is on (a card, the unfolded card, the modulator row), and whether it is filled;
             none for any other. Ctrl+C and Ctrl+V act on it (WP11, WP12: the focused control's first, then the one under
@@ -478,6 +481,17 @@ namespace coolsynth::panel
         /** Ctrl+C and Ctrl+V on a control: false when it is on no slot or modulator. The notice says what was done. */
         bool copyAt(const juce::Component*);
         bool pasteAt(const juce::Component*);
+        /** Ctrl+X and Ctrl+D (0.33.0, as Bitwig's): Cut and Duplicate of the card a control is on. */
+        bool cutAt(const juce::Component*);
+        bool duplicateAt(const juce::Component*);
+        /** 0.33.0: Cut (copied, then deleted), Duplicate's place and step, Delete. A slot's Delete empties it (its
+            routings go); a modulator's takes away its routings in the layer, sets it back to its defaults and hides its
+            tile. Duplicate puts a slot's copy in the next empty slot of its kind, a modulator's in the next of its
+            family with no tile; the clipboard stays as it was. Each says what it did in `said`. */
+        void cutSpot(const coolsynth::ui::clip::Spot&, const juce::String& where, juce::String& said);
+        [[nodiscard]] std::optional<coolsynth::ui::clip::Spot> duplicatePlace(const coolsynth::ui::clip::Spot&);
+        bool duplicateSpot(const coolsynth::ui::clip::Spot&, juce::String& said);
+        void deleteSpot(const coolsynth::ui::clip::Spot&, const juce::String& where, juce::String& said);
         [[nodiscard]] juce::StringArray typeChoices(const CardView&) const;
         bool chooseType(const CardView&, const juce::String& type, juce::String& said);
         /** The notice of what a change of type did beside the type (WP15 E3, E4), if anything. */

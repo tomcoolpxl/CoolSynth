@@ -435,8 +435,11 @@ private:
             }();
             logMessage(juce::String(name) + ": " + line);
             const bool on = juce::String(name) != "view.play";
-            // 0.32.0 (D647): each button has its light, said as "its light lit (on)" or "its light dark (off)"
-            expect(line.contains(on ? "its light lit (on)" : "its light dark (off)"), juce::String(name) + (on ? " on" : " off") + ": " + line);
+            // 0.32.0 (D647): each button has its light; 0.33.0: in the title bar, Controls and Keys with a lamp, Play and
+            // Editor a pair, the chosen one filled light
+            const bool pair = juce::String(name) == "view.play" || juce::String(name) == "view.editor";
+            const auto words = pair ? (on ? "chosen: filled light" : "not chosen") : (on ? "its lamp lit (on)" : "its lamp dark (off)");
+            expect(line.contains(words), juce::String(name) + (on ? " on" : " off") + ": " + line);
         }
     }
 
@@ -1227,11 +1230,12 @@ public:
             else
                 expect(false, name + " shown");
         };
-        const juce::Rectangle<float> navigation { top::left, top::barTop, top::middlePlate().getX() - top::left, top::barPlateHeight };
+        // 0.33.0 (D651): the navigation in the title bar from 201; the sound's buttons in the strip's sound block
+        const juce::Rectangle<float> navigation { top::navLeft, top::barTop, 1270.0f - top::navLeft, top::barPlateHeight };
         for (const auto* b : { "tab.layerA", "tab.layerB", "tab.matrix", "view.controls", "view.play", "view.editor", "view.keys" })
             inside(b, navigation);
         for (const auto* b : { "sound.previous", "sound.name", "sound.next", "play.save", "play.revert" })
-            inside(b, top::middlePlate());
+            inside(b, top::soundBlock());
     }
 };
 

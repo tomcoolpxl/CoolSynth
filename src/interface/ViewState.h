@@ -79,9 +79,14 @@ namespace coolsynth::ui
         // modulation lane 10 under Filters), the hint line 12 under the last section, the keys 68 (56 and his 12 under
         // them, no frame's edge) or, hidden, 6 of band under the line (his hint band 34 from the face's foot).
         // 0.29.0 (the designer's note of 20 December, items 12 and 13): Play in two rows of lanes 97 high, 10 apart: 204
-        inline constexpr double stripTop = 232.0, bar = 47.0, sectionGap = 10.0, controls = 76.0, play = 204.0;
+        // 0.33.0 (D651, D656): the navigation row (48) went into the top bar; the strip's bar took 34 of it (the top card
+        // to 265: 232 and 33), the rows below the other 14 with their gaps unchanged: Sources and Filters 4 each, the
+        // Mods and Fx lanes 3 each; the Play view's two rows 7 each (218). The window keeps its heights.
+        inline constexpr double sourcesExtra = 4.0, filtersExtra = 4.0, modulationExtra = 3.0, effectsExtra = 3.0;
+        inline constexpr double stripTop = 232.0, bar = 33.0, sectionGap = 10.0, controls = 76.0, play = 218.0;
+        inline constexpr double arpEnhancedExtra = 114.0; // 0.33.0 (D655): the enhanced Arp row, one row (104) and a gap more
         inline constexpr double editorLanes = underTabs + lane + sourcesToFilters + lane + filtersToModulation + modulationLane
-                                              + modulationToEffects + lane;
+                                              + modulationToEffects + lane + sourcesExtra + filtersExtra + modulationExtra + effectsExtra;
         inline constexpr double hintLine = 26.0, keys = 68.0, keysHidden = 6.0;
     }
 
@@ -98,6 +103,9 @@ namespace coolsynth::ui
         // the effects row's fold to a line went with WP39 (the lane's strip folds its cards), its flag in 0.22.0; a
         // saved "view.effectsFolded" is not read
         bool modulatorRowFolded = false, keysFolded = false;
+        // 0.33.0 (D655): the Arp card enhanced in the Play view (its row two rows and their gap high); the board copies it
+        // from the sound (SynthAudioProcessor::arpCardView), never kept here
+        bool arpEnhanced = false;
         juce::String selectedModulator { "env1" };
         // 0.18.1: which of a modulator's modulations its settings card's amount bar shows, by "A glfo1" (the layer and
         // the source's key) to "m3" or "e2" (a matrix row or an effect route, from 1); a view setting, never saved
@@ -186,6 +194,8 @@ namespace coolsynth::ui
                 height += h::sectionGap + h::controls;   // 86
             if (playOpen)
                 height += h::sectionGap + h::play;       // 214 (0.29.0; 202 before)
+            if (playOpen && arpEnhanced)
+                height += h::arpEnhancedExtra;           // 0.33.0: the Arp row a row and a gap taller
             if (lidOpen)
             {
                 // the Matrix is as tall as the layer tab last in view, so a change of tab never resizes the window (D377)

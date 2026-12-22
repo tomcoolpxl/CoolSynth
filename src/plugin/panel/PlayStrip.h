@@ -87,12 +87,16 @@ namespace coolsynth::panel
         static constexpr int height = topLayout::stripHeight;
         /** The pinned row's section (0.25.0, D604): 10 of ground and the designer's card, 76 high. */
         static constexpr int pinnedBarHeight = topLayout::sectionGap + topLayout::pinnedLaneHeight; // 86
-        /** 0.25.0 (D604): where the board lays lidRow(), the bar's middle and right plates (the sound's name group, Save
-            and Revert; the eye and the view switch): from 2 left of the middle plate to 1260, from the strip's foot (232),
-            48 high (topLayout::barHeight: its 10 of ground and the plates' 38). The left plate is the board's. */
+        /** 0.33.0 (D656): where the board lays lidRow(), the sound's block under the faders' plate (topLayout::soundBlock):
+            the name box, ‹ › Init Save Revert. */
         [[nodiscard]] static juce::Rectangle<int> barRowBounds();
         /** The two sections the board lays out (Board::layOut): the bar's middle and right plates, and the pinned row. */
         [[nodiscard]] Section& lidRow() noexcept;
+        /** 0.33.0 (D653): the navigation's recesses and buttons in the top bar (Editor::hostIn): drawn under the buttons,
+            and the bar's row after them moves to 10 after the last recess. */
+        void setNavigation(const std::vector<juce::Rectangle<float>>& recesses, const std::vector<juce::Rectangle<float>>& buttonAreas);
+        /** Where the bar's row starts now (TAP in the app, else the tempo). */
+        [[nodiscard]] float barRowStart() const noexcept { return rowStartNow; }
         [[nodiscard]] Section& macroStrip() noexcept;
 
         /** The live pass (WP08): the "Out" meter from the record's main output, at the pass's time; the scope from the
@@ -519,6 +523,11 @@ namespace coolsynth::panel
         bool openingLineShown = false;
         CapButton revert; // the sound back as loaded (WP10 chunk 6, D430); 0.25.0: always there, grey and idle while not edited
         CapButton saveCap; // Save sound (K12, 0.9.5); 0.25.0: joined with Revert in the bar, grey and idle while not edited
+        CapButton initCap; // 0.33.0 (D656): the plain starting sound, in the sound's block
+        // 0.33.0 (D653): the navigation in the top bar (the Editor's buttons): its recesses and buttons as last laid out,
+        // and where the bar's row (TAP or the tempo) starts, 10 after the last recess
+        std::vector<juce::Rectangle<float>> navRecesses, navButtons;
+        float rowStartNow = topLayout::navLeft;
         // Undo and Redo (WP15, TODO 53), 0.25.0: the designer's joined pair after the tempo: dim, not hidden, with
         // nothing to undo or redo; each names its step on hover
         CapButton undoCap, redoCap;

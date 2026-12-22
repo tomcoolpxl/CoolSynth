@@ -183,7 +183,8 @@ private:
         const int buttonTop = static_cast<int>(tl::buttonTop), buttonHeight = static_cast<int>(tl::buttonHeight);
         const int plateStep = static_cast<int>(2.0f * tl::barPad + tl::navGroupGap); // 5 + 12 + 5 from a plate's last button to the next plate's first
         const auto a = board40::areaOf(board, "tab.layerA"), b = board40::areaOf(board, "tab.layerB"), m = board40::areaOf(board, "tab.matrix");
-        expect(a.getX() == 20 + 5 && a.getY() == buttonTop && a.getHeight() == buttonHeight, "Layer A at 25, 63: " + board40::said(a));
+        // 0.33.0 (D651): the row in the title bar from 201, its buttons at 10
+        expect(a.getX() == static_cast<int>(tl::navLeft) + 5 && a.getY() == buttonTop && a.getHeight() == buttonHeight, "Layer A at 206, 10: " + board40::said(a));
         expect(b.getX() == a.getRight() + 1 && b.getY() == buttonTop, "Layer B joined 1 after A: " + board40::said(b));
         expect(m.getX() == b.getRight() + plateStep && m.getY() == buttonTop, "Matrix on its own plate, 12 after: " + board40::said(m));
         const auto play = board40::areaOf(board, "view.play"), editor = board40::areaOf(board, "view.editor");
@@ -200,14 +201,15 @@ private:
         expect(! plates.empty() && board40::near(plates.back().getRight(), static_cast<float>(keys.getRight()) + 5.0f, 0.5f), "Keys 5 in from its plate's end");
         expect(board.map().find("tab.copy") == nullptr && board.map().find("bar.eye") == nullptr, "Copy to B and the eye gone (0.32.0)");
         const auto previous = board40::areaOf(board, "sound.previous");
-        expect(previous.getX() == juce::roundToInt(tl::soundPlate().getX() + tl::barPad) && previous.getY() == buttonTop && previous.getX() > keys.getRight(),
-               "the sound's plate at the row's right end, ending on 1260: " + board40::said(previous));
+        // 0.33.0 (D653): the sound's buttons in the strip's sound block, on its second line
+        expect(tl::soundBlock().contains(previous.toFloat()) && previous.getY() == juce::roundToInt(tl::buttonsLine().getY()),
+               "the sound's previous button in the sound block's second line: " + board40::said(previous));
         expect(board40::areaOf(board, "pinned") == board40::areaOf(board, "view.controls"), "\"pinned\" names Controls");
         expect(board40::areaOf(board, "lid") == board40::areaOf(board, "view.editor"), "\"lid\" names Editor");
         const auto balance = board40::areaOf(board, "tab.balance");
         const auto sliders = tl::slidersRow();
-        expect(balance.getX() == juce::roundToInt(sliders.getX() + 6.0f) && sliders.contains(balance.toFloat().getCentre()),
-               "Balance the first slider, 6 into the sliders' row " + sliders.toString() + ": " + board40::said(balance));
+        expect(balance.getX() == juce::roundToInt(sliders.getX()) && sliders.contains(balance.toFloat().getCentre()), // 0.33.0: the wide sliders from the row's start
+               "Balance the first slider, at the sliders' row's start " + sliders.toString() + ": " + board40::said(balance));
         expect(o->panel->clickForMcp("view.controls").isNotEmpty(), "Controls clicks");
     }
 
@@ -225,11 +227,12 @@ private:
             const int barFoot = tl::stripHeight + tl::barHeight; // 280
             const int lanesTop = barFoot + (pinnedShown ? tl::sectionGap + tl::pinnedLaneHeight : 0) + tl::sectionGap;
             const auto g1 = board40::areaOf(board, "card.A.G1");
-            expect(g1.getX() == 48 && g1.getY() == lanesTop + 6 && g1.getHeight() == 97, "Src 1 at 48, 6 into its lane, 97 high: " + board40::said(g1));
+            // 0.33.0: the lanes 4 taller, the cards centred: 8 in
+            expect(g1.getX() == 48 && g1.getY() == lanesTop + 8 && g1.getHeight() == 97, "Src 1 at 48, 8 into its lane, 97 high: " + board40::said(g1));
             const auto amp = board40::areaOf(board, "card.A.AMPEG");
-            expect(amp.getX() == 930 && amp.getWidth() == 316 && amp.getY() == lanesTop + 6, "Amp EG at 930, 316 wide: " + board40::said(amp));
+            expect(amp.getX() == 930 && amp.getWidth() == 316 && amp.getY() == lanesTop + 8, "Amp EG at 930, 316 wide: " + board40::said(amp));
             const auto p1 = board40::areaOf(board, "card.A.P1");
-            expect(p1.getY() == lanesTop + 109 + 8 + 6, "Filters 8 under Sources: " + board40::said(p1));
+            expect(p1.getY() == lanesTop + 113 + 8 + 8, "Filters 8 under Sources: " + board40::said(p1));
             const auto eg = board40::areaOf(board, "card.A.EG");
             expect(eg.getX() == 930 && eg.getY() == p1.getY(), "EG under Amp EG: " + board40::said(eg));
             if (pinnedShown)

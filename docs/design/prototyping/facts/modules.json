@@ -937,6 +937,32 @@
           ],
           "cardKnobs": [ "Rate", "Depth", "Mix", "Width" ],
           "restKnobs": [ "Low Cut" ]
+        },
+        {
+          "type": "Tremolo",
+          "shownName": "Tremolo",
+          "index": 16,
+          "knobs": [
+            { "slot": "p1", "id": "rate", "name": "Rate", "min": 0.05, "max": 20, "default": 4, "unit": "Hz", "skew": "logarithmic" },
+            { "slot": "p2", "id": "depth", "name": "Depth", "min": 0, "max": 1, "default": 0.5, "unit": "%", "skew": "linear" },
+            { "slot": "p3", "id": "shape", "name": "Shape", "min": 0, "max": 1, "default": 0, "unit": "%", "skew": "linear" },
+            { "slot": "p4", "id": "phase", "name": "Stereo Phase", "min": 0, "max": 180, "default": 0, "unit": "", "skew": "linear" },
+            { "slot": "p5", "id": "mix", "name": "Mix", "min": 0, "max": 1, "default": 1, "unit": "%", "skew": "linear" },
+            { "slot": "p6", "id": "sync", "name": "Sync", "min": 0, "max": 1, "default": 0, "unit": "", "skew": "linear", "choices": [ "Off", "On" ] },
+            {
+              "slot": "p7",
+              "id": "division",
+              "name": "Division",
+              "min": 0,
+              "max": 13,
+              "default": 5,
+              "unit": "",
+              "skew": "linear",
+              "choices": [ "1/32", "1/16T", "1/16", "1/16.", "1/8T", "1/8", "1/8.", "1/4T", "1/4", "1/4.", "1/2T", "1/2", "1/2.", "1 Bar" ]
+            }
+          ],
+          "cardKnobs": [ "Rate", "Depth", "Shape", "Stereo Phase" ],
+          "restKnobs": [ "Mix", "Sync", "Division" ]
         }
       ]
     },
@@ -1241,6 +1267,32 @@
           ],
           "cardKnobs": [ "Rate", "Depth", "Mix", "Width" ],
           "restKnobs": [ "Low Cut" ]
+        },
+        {
+          "type": "Tremolo",
+          "shownName": "Tremolo",
+          "index": 16,
+          "knobs": [
+            { "slot": "p1", "id": "rate", "name": "Rate", "min": 0.05, "max": 20, "default": 4, "unit": "Hz", "skew": "logarithmic" },
+            { "slot": "p2", "id": "depth", "name": "Depth", "min": 0, "max": 1, "default": 0.5, "unit": "%", "skew": "linear" },
+            { "slot": "p3", "id": "shape", "name": "Shape", "min": 0, "max": 1, "default": 0, "unit": "%", "skew": "linear" },
+            { "slot": "p4", "id": "phase", "name": "Stereo Phase", "min": 0, "max": 180, "default": 0, "unit": "", "skew": "linear" },
+            { "slot": "p5", "id": "mix", "name": "Mix", "min": 0, "max": 1, "default": 1, "unit": "%", "skew": "linear" },
+            { "slot": "p6", "id": "sync", "name": "Sync", "min": 0, "max": 1, "default": 0, "unit": "", "skew": "linear", "choices": [ "Off", "On" ] },
+            {
+              "slot": "p7",
+              "id": "division",
+              "name": "Division",
+              "min": 0,
+              "max": 13,
+              "default": 5,
+              "unit": "",
+              "skew": "linear",
+              "choices": [ "1/32", "1/16T", "1/16", "1/16.", "1/8T", "1/8", "1/8.", "1/4T", "1/4", "1/4.", "1/2T", "1/2", "1/2.", "1 Bar" ]
+            }
+          ],
+          "cardKnobs": [ "Rate", "Depth", "Shape", "Stereo Phase" ],
+          "restKnobs": [ "Mix", "Sync", "Division" ]
         }
       ]
     }

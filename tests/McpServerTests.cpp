@@ -1814,7 +1814,7 @@ private:
         (void) clickNamed("card.A.P1.menu");
         expect(menu.showing() && menu.spec().mapName == "card.A.P1.menu", "the slot menu open");
         auto screen = readScreen();
-        for (const auto& row : { "Change type", "Copy", "Copy with modulation", "Paste", "Swap with", "Reset", "Clear" })
+        for (const auto& row : { "Cut", "Copy", "Paste", "Duplicate", "Delete", "Copy with modulation", "Change type", "Swap with", "Reset" })
         {
             expect(screen.contains("  card.A.P1.menu." + juce::String(row) + ": "), "read_screen lacks card.A.P1.menu." + juce::String(row));
             (void) isPicture("card.A.P1.menu." + juce::String(row));
@@ -1863,7 +1863,7 @@ private:
         (void) clickNamed("modrow.menu");
         expect(menu.showing() && menu.spec().mapName == "modrow.menu");
         screen = readScreen();
-        for (const auto& row : { "Copy", "Paste", "Reset" })
+        for (const auto& row : { "Cut", "Copy", "Paste", "Duplicate", "Delete", "Reset" })
             expect(screen.contains("  modrow.menu." + juce::String(row) + ": "), "read_screen lacks modrow.menu." + juce::String(row));
         (void) clickNamed("modrow.menu.Copy");
         expectEquals(clip::familyOf(clip::text()), juce::String("envelope"), "Copy by name");
@@ -3659,10 +3659,11 @@ public:
         // light, "its light lit (on)" or "its light dark (off)"
         const auto button = lineOf("view.controls:");
         logMessage(button);
-        expect(button.contains("button, Controls, its light lit (on)"), "the switch's words with the row shown: " + button);
+        // 0.33.0: in the title bar, with a lamp
+        expect(button.contains("button, Controls in the title bar, its lamp lit (on)"), "the switch's words with the row shown: " + button);
         expect(click("pinned").startsWith("Clicked"), "Controls hidden by the old name");
         panel->frameNow();
-        expect(! synth->getViewState().macrosOpen && lineOf("view.controls:").contains("button, Controls, its light dark (off)"), "the switch's words with the row hidden: " + lineOf("view.controls:"));
+        expect(! synth->getViewState().macrosOpen && lineOf("view.controls:").contains("button, Controls in the title bar, its lamp dark (off)"), "the switch's words with the row hidden: " + lineOf("view.controls:"));
         expect(click("pinned").startsWith("Clicked"), "Pinned shown again");
         panel->frameNow();
         expect(synth->getViewState().macrosOpen, "the pinned row back");

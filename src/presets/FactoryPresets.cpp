@@ -283,6 +283,8 @@ namespace coolsynth::presets
         // The user's own files a preset names (decision D137) are not parameters: they go into the state's own child.
         namespace pv3 = coolsynth::parameters::v3;
         apvts.state.removeChild(apvts.state.getChildWithName(pv3::userFilesTag), nullptr);
+        // 0.33.0 (D655): a factory sound keeps no Arp card state: its card normal
+        apvts.state.removeChild(apvts.state.getChildWithName("ARP_CARD"), nullptr);
 
         for (const auto& entry : preset.entries)
         {

@@ -1219,10 +1219,11 @@ public:
         // 0.11.0 (WP34 bundle 3): the slot by its name
         expectEquals(menu.heads().joinIntoString(""), "A" + dot + "Ladder", "its head: the slot");
         expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "),
-                     juce::String("Change type | Copy | Copy with modulation | Paste (dim) | Copy to layer B | Swap with | Reset | Clear"),
-                     "D402's rows (0.16.1: Copy to layer B after Paste); nothing to paste");
+                     juce::String("Cut | Copy | Paste (dim) | Duplicate | Delete | Copy with modulation | Copy to layer B | Change type | Swap with | Reset"),
+                     "0.33.0's rows, Bitwig's five first; nothing to paste");
         expectEquals(rowCalled(menu, "Copy")->right, juce::String("Ctrl+C"));
-        expectEquals(rowCalled(menu, "Paste")->right, juce::String("Ctrl+V"));
+        expectEquals(rowCalled(menu, "Paste")->right, juce::String("nothing copied"), "an idle Paste says why");
+        expectEquals(rowCalled(menu, "Duplicate")->right, juce::String("Ctrl+D"));
         expectEquals(rowCalled(menu, "Change type")->right, arrow);
         inside(panel, "slot, Paste dim");
         shoot(panel, "slot-paste-dim");
@@ -1275,9 +1276,9 @@ public:
         board.pointAtForTesting(nullptr);
         // Reset and Clear: each one step
         (void) panel.clickForMcp("card.A.P2.menu");
-        pickByMouse(menu, "Clear");
-        expectEquals(typeOf("pA.p2"), juce::String("Off"), "cleared");
-        expect(synth.undo() && typeOf("pA.p2") == "Ladder", "Clear undone");
+        pickByMouse(menu, "Delete");
+        expectEquals(typeOf("pA.p2"), juce::String("Off"), "deleted");
+        expect(synth.undo() && typeOf("pA.p2") == "Ladder", "Delete undone");
         panel.frameNow();
         expect(panel.clickForMcp("card.A.AMP.menu").startsWith("Not") || ! menu.showing() || menu.spec().mapName != "card.A.AMP.menu", "no slot menu on the Amp card");
         menu.close();
@@ -1288,7 +1289,8 @@ public:
         expect(panel.clickForMcp("modrow.menu").startsWith("Clicked"), "opened by its name");
         expect(menu.showing() && menu.spec().mapName == "modrow.menu", menu.spec().mapName);
         expectEquals(menu.heads().joinIntoString(""), "A" + dot + "Voice LFO 1"); // 0.22.0
-        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), juce::String("Copy | Paste (dim) | Reset"), "the clipboard holds a filter");
+        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), juce::String("Cut | Copy | Paste (dim) | Duplicate | Delete | Reset"), "the clipboard holds a filter");
+        expectEquals(rowCalled(menu, "Paste")->right, juce::String("a filter or shaper copied"), "why not");
         shoot(panel, "modrow");
         pickByMouse(menu, "Copy");
         expectEquals(clip::familyOf(clip::text()), juce::String("LFO"));

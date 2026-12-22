@@ -1,6 +1,6 @@
 {
   "version": "0.32.0",
-  "count": 1290,
+  "count": 1339,
   "idScheme": [
     "pA. / pB.: layer A / layer B (layer \"A\" or \"B\"); an id without either belongs to the whole sound (layer null)",
     "pX.g1-g3: the layer's sources (group source)",
@@ -163,6 +163,55 @@
     },
     { "id": "arpNoteSteps", "name": "Arp Note Loop Length", "group": "arp", "layer": null, "kind": "int", "min": 1, "max": 16, "default": 8, "unit": "" },
     { "id": "arpNotePulses", "name": "Arp Note Loop Triggers", "group": "arp", "layer": null, "kind": "int", "min": 1, "max": 16, "default": 4, "unit": "" },
+    { "id": "arpSteps", "name": "Arp Steps", "group": "arp", "layer": null, "kind": "int", "min": 1, "max": 16, "default": 16, "unit": "" },
+    { "id": "arpStepOn1", "name": "Arp Step 1 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity1", "name": "Arp Step 1 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength1", "name": "Arp Step 1 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn2", "name": "Arp Step 2 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity2", "name": "Arp Step 2 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength2", "name": "Arp Step 2 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn3", "name": "Arp Step 3 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity3", "name": "Arp Step 3 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength3", "name": "Arp Step 3 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn4", "name": "Arp Step 4 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity4", "name": "Arp Step 4 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength4", "name": "Arp Step 4 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn5", "name": "Arp Step 5 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity5", "name": "Arp Step 5 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength5", "name": "Arp Step 5 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn6", "name": "Arp Step 6 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity6", "name": "Arp Step 6 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength6", "name": "Arp Step 6 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn7", "name": "Arp Step 7 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity7", "name": "Arp Step 7 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength7", "name": "Arp Step 7 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn8", "name": "Arp Step 8 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity8", "name": "Arp Step 8 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength8", "name": "Arp Step 8 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn9", "name": "Arp Step 9 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity9", "name": "Arp Step 9 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength9", "name": "Arp Step 9 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn10", "name": "Arp Step 10 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity10", "name": "Arp Step 10 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength10", "name": "Arp Step 10 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn11", "name": "Arp Step 11 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity11", "name": "Arp Step 11 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength11", "name": "Arp Step 11 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn12", "name": "Arp Step 12 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity12", "name": "Arp Step 12 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength12", "name": "Arp Step 12 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn13", "name": "Arp Step 13 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity13", "name": "Arp Step 13 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength13", "name": "Arp Step 13 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn14", "name": "Arp Step 14 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity14", "name": "Arp Step 14 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength14", "name": "Arp Step 14 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn15", "name": "Arp Step 15 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity15", "name": "Arp Step 15 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength15", "name": "Arp Step 15 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepOn16", "name": "Arp Step 16 On", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "id": "arpStepVelocity16", "name": "Arp Step 16 Velocity", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
+    { "id": "arpStepLength16", "name": "Arp Step 16 Length", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
     { "id": "chord.on", "name": "Chord On", "group": "chord", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
     {
       "id": "chord.type",
@@ -4340,12 +4389,12 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -4499,12 +4548,12 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -4658,12 +4707,12 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -4817,12 +4866,12 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -4976,12 +5025,12 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -5135,12 +5184,12 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -5295,12 +5344,12 @@
       "layer": null,
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -5454,12 +5503,12 @@
       "layer": null,
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -5613,12 +5662,12 @@
       "layer": null,
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -5772,12 +5821,12 @@
       "layer": null,
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -5931,12 +5980,12 @@
       "layer": null,
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -6090,12 +6139,12 @@
       "layer": null,
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -10425,12 +10474,12 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -10584,12 +10633,12 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -10743,12 +10792,12 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -10902,12 +10951,12 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -11061,12 +11110,12 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {
@@ -11220,12 +11269,12 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 15,
+      "max": 16,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
-        "Vintage Chorus"
+        "Vintage Chorus", "Tremolo"
       ]
     },
     {

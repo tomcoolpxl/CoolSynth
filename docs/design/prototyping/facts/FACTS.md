@@ -52,8 +52,8 @@ Units:
 
 ## Counts
 
-- 1290 settings.
-  - arp: 15
+- 1339 settings.
+  - arp: 64
   - chaos: 2
   - chord: 19
   - effect: 168
@@ -74,12 +74,12 @@ Units:
   - voice: 24
 - source slots (g1, g2, g3): 11 types, Off included.
 - filter slots (p1, p2, p3): 9 types, Off included.
-- effect slots (i1, i2, i3, i4, i5, i6): 16 types, Off included.
-- masterEffect slots (f1, f2, f3, f4, f5, f6): 16 types, Off included.
-- Parts: 290 names in all.
-  - play: 109
-  - layerA: 224
-  - matrix: 137
+- effect slots (i1, i2, i3, i4, i5, i6): 17 types, Off included.
+- masterEffect slots (f1, f2, f3, f4, f5, f6): 17 types, Off included.
+- Parts: 297 names in all.
+  - play: 111
+  - layerA: 225
+  - matrix: 143
 - Panel: 1280 wide, 685 high in the play state, 994 as it first opens.
 
 ## Module types and their knobs
@@ -195,6 +195,9 @@ A sub-line gives the card's knobs at normal size, in the card's order.
 - Vintage Chorus (index 15): Rate, Depth, Mix, Width, Low Cut
   - card: Rate, Depth, Mix, Width
   - behind the arrow: Low Cut
+- Tremolo (index 16): Rate, Depth, Shape, Stereo Phase, Mix, Sync, Division
+  - card: Rate, Depth, Shape, Stereo Phase
+  - behind the arrow: Mix, Sync, Division
 
 ### Master effects (masterEffect: f1, f2, f3, f4, f5, f6)
 
@@ -295,6 +298,55 @@ have the same fields as the first.
 - arpEuclideanPulses: Arp Trigger Loop Triggers, 1 to 16, default 4
 - arpNoteSteps: Arp Note Loop Length, 1 to 16, default 8
 - arpNotePulses: Arp Note Loop Triggers, 1 to 16, default 4
+- arpSteps: Arp Steps, 1 to 16, default 16
+- arpStepOn1: Arp Step 1 On, off or on, default on
+- arpStepVelocity1: Arp Step 1 Velocity, 0 to 1 %, default 1
+- arpStepLength1: Arp Step 1 Length, 0 to 1 %, default 1
+- arpStepOn2: Arp Step 2 On, off or on, default on
+- arpStepVelocity2: Arp Step 2 Velocity, 0 to 1 %, default 1
+- arpStepLength2: Arp Step 2 Length, 0 to 1 %, default 1
+- arpStepOn3: Arp Step 3 On, off or on, default on
+- arpStepVelocity3: Arp Step 3 Velocity, 0 to 1 %, default 1
+- arpStepLength3: Arp Step 3 Length, 0 to 1 %, default 1
+- arpStepOn4: Arp Step 4 On, off or on, default on
+- arpStepVelocity4: Arp Step 4 Velocity, 0 to 1 %, default 1
+- arpStepLength4: Arp Step 4 Length, 0 to 1 %, default 1
+- arpStepOn5: Arp Step 5 On, off or on, default on
+- arpStepVelocity5: Arp Step 5 Velocity, 0 to 1 %, default 1
+- arpStepLength5: Arp Step 5 Length, 0 to 1 %, default 1
+- arpStepOn6: Arp Step 6 On, off or on, default on
+- arpStepVelocity6: Arp Step 6 Velocity, 0 to 1 %, default 1
+- arpStepLength6: Arp Step 6 Length, 0 to 1 %, default 1
+- arpStepOn7: Arp Step 7 On, off or on, default on
+- arpStepVelocity7: Arp Step 7 Velocity, 0 to 1 %, default 1
+- arpStepLength7: Arp Step 7 Length, 0 to 1 %, default 1
+- arpStepOn8: Arp Step 8 On, off or on, default on
+- arpStepVelocity8: Arp Step 8 Velocity, 0 to 1 %, default 1
+- arpStepLength8: Arp Step 8 Length, 0 to 1 %, default 1
+- arpStepOn9: Arp Step 9 On, off or on, default on
+- arpStepVelocity9: Arp Step 9 Velocity, 0 to 1 %, default 1
+- arpStepLength9: Arp Step 9 Length, 0 to 1 %, default 1
+- arpStepOn10: Arp Step 10 On, off or on, default on
+- arpStepVelocity10: Arp Step 10 Velocity, 0 to 1 %, default 1
+- arpStepLength10: Arp Step 10 Length, 0 to 1 %, default 1
+- arpStepOn11: Arp Step 11 On, off or on, default on
+- arpStepVelocity11: Arp Step 11 Velocity, 0 to 1 %, default 1
+- arpStepLength11: Arp Step 11 Length, 0 to 1 %, default 1
+- arpStepOn12: Arp Step 12 On, off or on, default on
+- arpStepVelocity12: Arp Step 12 Velocity, 0 to 1 %, default 1
+- arpStepLength12: Arp Step 12 Length, 0 to 1 %, default 1
+- arpStepOn13: Arp Step 13 On, off or on, default on
+- arpStepVelocity13: Arp Step 13 Velocity, 0 to 1 %, default 1
+- arpStepLength13: Arp Step 13 Length, 0 to 1 %, default 1
+- arpStepOn14: Arp Step 14 On, off or on, default on
+- arpStepVelocity14: Arp Step 14 Velocity, 0 to 1 %, default 1
+- arpStepLength14: Arp Step 14 Length, 0 to 1 %, default 1
+- arpStepOn15: Arp Step 15 On, off or on, default on
+- arpStepVelocity15: Arp Step 15 Velocity, 0 to 1 %, default 1
+- arpStepLength15: Arp Step 15 Length, 0 to 1 %, default 1
+- arpStepOn16: Arp Step 16 On, off or on, default on
+- arpStepVelocity16: Arp Step 16 Velocity, 0 to 1 %, default 1
+- arpStepLength16: Arp Step 16 Length, 0 to 1 %, default 1
 
 ### chord
 
@@ -506,7 +558,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 
 ### play
 
-- arp: arp.chance, arp.gate, arp.latch, arp.layers.a, arp.layers.ab, arp.layers.b, arp.more, arp.notePulses, arp.noteSteps, arp.octaves, arp.on, arp.pattern, arp.pulses, arp.rate, arp.rhythm, arp.rotation, arp.steps, arp.swing
+- arp: arp.chance, arp.edge, arp.gate, arp.latch, arp.layers.a, arp.layers.ab, arp.layers.b, arp.more, arp.notePulses, arp.noteSteps, arp.octaves, arp.on, arp.pattern, arp.pulses, arp.rate, arp.rhythm, arp.rotation, arp.steps, arp.swing
 - arpBox: arpBox
 - brightness: brightness
 - chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2
@@ -530,7 +582,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - prefs: prefs
 - redo: redo
 - scope: scope, scope.lock
-- sound: sound.name, sound.next, sound.previous
+- sound: sound.init, sound.name, sound.next, sound.previous
 - space: space
 - tab: tab.balance, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.spread
 - tempo: tempo
@@ -564,7 +616,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - rack: rack, rack.A.effects, rack.A.filters, rack.A.sources, rack.M.effects
 - redo: redo
 - scope: scope, scope.lock
-- sound: sound.name, sound.next, sound.previous
+- sound: sound.init, sound.name, sound.next, sound.previous
 - source: source.add, source.bend, source.lfo1, source.velocity
 - space: space
 - tab: tab.balance, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.spread
@@ -587,7 +639,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - keysRow: keysRow
 - load: load
 - macro: macro.1, macro.1.handle, macro.1.name, macro.1.unpin, macro.2, macro.2.handle, macro.2.name, macro.2.unpin, macro.3, macro.3.handle, macro.3.name, macro.3.unpin, macro.4, macro.4.handle, macro.4.name, macro.4.unpin, macro.5, macro.5.pick, macro.6, macro.6.pick, macro.7, macro.7.pick, macro.8, macro.8.pick
-- matrix: matrix, matrix.cell.Tail.A.AMP.Pitch, matrix.cell.Tail.A.ENV.Env1.Times, matrix.cell.Tail.A.G1.VA.Detune, matrix.cell.Tail.A.LFO.VoiceLFO1.Rate, matrix.cell.Tail.A.P2.Ladder.Cutoff, matrix.cell.Thickness.A.AMP.Pitch, matrix.cell.Thickness.A.ENV.Env1.Times, matrix.cell.Thickness.A.G1.VA.Detune, matrix.cell.Thickness.A.LFO.VoiceLFO1.Rate, matrix.cell.Thickness.A.P2.Ladder.Cutoff, matrix.cell.Vibrato.A.AMP.Pitch, matrix.cell.Vibrato.A.ENV.Env1.Times, matrix.cell.Vibrato.A.G1.VA.Detune, matrix.cell.Vibrato.A.LFO.VoiceLFO1.Rate, matrix.cell.Vibrato.A.P2.Ladder.Cutoff, matrix.cell.VoiceLFO1.A.AMP.Pitch, matrix.cell.VoiceLFO1.A.ENV.Env1.Times, matrix.cell.VoiceLFO1.A.G1.VA.Detune, matrix.cell.VoiceLFO1.A.LFO.VoiceLFO1.Rate, matrix.cell.VoiceLFO1.A.P2.Ladder.Cutoff, matrix.cell.Warmth.A.AMP.Pitch, matrix.cell.Warmth.A.ENV.Env1.Times, matrix.cell.Warmth.A.G1.VA.Detune, matrix.cell.Warmth.A.LFO.VoiceLFO1.Rate, matrix.cell.Warmth.A.P2.Ladder.Cutoff, matrix.cells, matrix.fixed.A, matrix.fixed.B, matrix.grid, matrix.list, matrix.rows
+- matrix: matrix, matrix.cell.Tail.A.AMP.Pitch, matrix.cell.Tail.A.ENV.Env1.Times, matrix.cell.Tail.A.G1.VA.Detune, matrix.cell.Tail.A.LFO.VoiceLFO1.Rate, matrix.cell.Tail.A.P2.Ladder.Cutoff, matrix.cell.Tail.B.G1.VA.Shape, matrix.cell.Thickness.A.AMP.Pitch, matrix.cell.Thickness.A.ENV.Env1.Times, matrix.cell.Thickness.A.G1.VA.Detune, matrix.cell.Thickness.A.LFO.VoiceLFO1.Rate, matrix.cell.Thickness.A.P2.Ladder.Cutoff, matrix.cell.Thickness.B.G1.VA.Shape, matrix.cell.Vibrato.A.AMP.Pitch, matrix.cell.Vibrato.A.ENV.Env1.Times, matrix.cell.Vibrato.A.G1.VA.Detune, matrix.cell.Vibrato.A.LFO.VoiceLFO1.Rate, matrix.cell.Vibrato.A.P2.Ladder.Cutoff, matrix.cell.Vibrato.B.G1.VA.Shape, matrix.cell.VoiceLFO1.A.AMP.Pitch, matrix.cell.VoiceLFO1.A.ENV.Env1.Times, matrix.cell.VoiceLFO1.A.G1.VA.Detune, matrix.cell.VoiceLFO1.A.LFO.VoiceLFO1.Rate, matrix.cell.VoiceLFO1.A.P2.Ladder.Cutoff, matrix.cell.VoiceLFO1.B.G1.VA.Shape, matrix.cell.Warmth.A.AMP.Pitch, matrix.cell.Warmth.A.ENV.Env1.Times, matrix.cell.Warmth.A.G1.VA.Detune, matrix.cell.Warmth.A.LFO.VoiceLFO1.Rate, matrix.cell.Warmth.A.P2.Ladder.Cutoff, matrix.cell.Warmth.B.G1.VA.Shape, matrix.cells, matrix.fixed.A, matrix.fixed.B, matrix.grid, matrix.list, matrix.rows
 - meter: meter.out
 - modrow: modrow, modrow.amount, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.dot, modrow.fade, modrow.fade.name, modrow.matrix, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
 - mods: mods.eye
@@ -597,7 +649,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - prefs: prefs
 - redo: redo
 - scope: scope, scope.lock
-- sound: sound.name, sound.next, sound.previous
+- sound: sound.init, sound.name, sound.next, sound.previous
 - source: source.add, source.bend, source.lfo1, source.velocity
 - space: space
 - tab: tab.balance, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.spread

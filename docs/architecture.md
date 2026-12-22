@@ -186,7 +186,7 @@ When no voice holds a note any more and its key is up, the host is told it ended
 The live tap (`src/synth/v3/LiveTap.h`, D375) is the one way modulation reaches the screen: once per block the playing sound's unit fills a record, per layer the newest sounding voice's sources, what each slot was given, its envelopes and LFOs, the inserts after the effect routes and the peak, and for the whole sound the master effects and its peak.
 - Since D382 the engine publishes it after its sum and soft clip, adding the main output's peak (a sound fading out after a change included) and whether the clip worked; the effects' values are those they are processed with, after Space.
 - Since WP10 it carries each block's waveform for the glass (`src/synth/v3/LiveTrace.h`): two cycles of the lowest note from a rising zero crossing, every voice of the slot summed, 128 points, taken 60 times a second; how far each envelope is through its stage, the global envelope's stage, and the Amp's level and pan in use. 6356 bytes, about 20 us of a 128-sample block with every slot filled.
-- Since 0.10.2 (WP32) three blocks follow, the old fields unmoved: the meters (every stage's peak, voice stages as the loudest single voice, held by the engine until a window takes the record), the scope (two cycles of the newest voice or a bus, period-locked, since 0.10.4 starting at the latest rising crossing when it loses the lock, as under a fast vibrato; 192 min-max columns, its stage asked with `LiveTap::askScope`) and each layer's arp (step, cycle, Euclidean step, notes held). Each layer's envelope follower after them (0.27.0): 7160 bytes, about 7 us more a block; with no window showing none of it runs.
+- Since 0.10.2 (WP32) three blocks follow, the old fields unmoved: the meters (every stage's peak, voice stages as the loudest single voice, held by the engine until a window takes the record), the scope (two cycles of the newest voice or a bus, period-locked, since 0.10.4 starting at the latest rising crossing when it loses the lock, as under a fast vibrato; 192 min-max columns, its stage asked with `LiveTap::askScope`) and each layer's arp (step, cycle, Euclidean step, notes held). Each layer's envelope follower after them (0.27.0), then each layer's arp step lanes (0.33.0: the step playing, the note each step last played): 7232 bytes, about 7 us more a block; with no window showing none of it runs.
 - It sits behind a sequence lock for one writer, so a window copies it without the audio ever waiting; `src/plugin/LiveState` owns it and counts the windows showing.
 - The record is the newest block's, so since 0.9.7 `LiveState` also holds the main output's highest peaks and any clip from every block until the window takes them (atomics, from the processor after the engine renders), and the meter's red stays 1.5 s; with no record for 0.25 s the meters and the scope rest.
 - Since 0.9.7 the cards' screens draw from the record too while a note sounds: a source's picture at its values in use, a filter's thin second curve. The Compressor's curve comes from the engine's own `Compressor::staticGainReductionDb` (0.10.4).
@@ -216,6 +216,10 @@ are gone.
    - The loops count from the first key on the arp's own clock, from the song's start while a host plays (before
      0.29.0, from each bar).
    - Swing delays every odd clock step, the first after a start on time (before 0.29.0, every other note played).
+   - The step lanes (0.33.0, D658): clock step k is lane step k mod Steps (1 to 16). A step sounds where its mark is
+     on and, with Euclid on, the trigger loop fires too; an off step is a rest, and the walk still moves as under
+     Chance. Its velocity scales the key's, its length the gate. All on at 100 %, the default, plays as before.
+     `Arpeggiator::LiveView` gives the step just played and the note each step last played to the live tap.
    - Ratchets, accents and New patterns left in 0.29.0; a saved sound that used them loads without them.
 3. **The play mode**: poly, mono, legato, unison (2 to 8 voices on one note, spread in pitch and across the
    stereo field) or kit (one voice struck by every note and let go at once, note-offs ignored; strikes that land
@@ -236,13 +240,13 @@ if chosen, and a saved sound can bring its own tempo (`soundOwnTempo`).
 
 ## Effects
 
-There are 14 effect types, and any of them can sit in any insert slot or master slot, in any order
+There are 16 effect types, and any of them can sit in any insert slot or master slot, in any order
 (`src/synth/v3/Inserts.h`): Drive, Lo-fi, Phaser, Flanger, Chorus, Delay, Plate reverb, Compressor, EQ, Pump
-(tempo-synced ducking), Grain, Room, Pitch and Stutter. An empty slot costs nothing.
+(tempo-synced ducking), Grain, Room, Pitch, Stutter, Vintage Chorus and Tremolo. An empty slot costs nothing.
 
 Ten of them run the code of the older fixed master rack (`src/synth/GlobalFxRack.h`, with one rack per slot
 that has only that stage switched on), so an effect sounds the same in an insert slot as in a master slot.
-Four have code of their own:
+Six have code of their own:
 
 - **Grain** (`src/synth/v3/GrainInsert.h`) replays the last 4 seconds as a cloud of up to 32 grains, and can
   freeze.
@@ -256,6 +260,9 @@ Four have code of their own:
   Repeat does.
 - **Vintage Chorus** (`src/synth/v3/VintageChorusInsert.h`, D609 to D612): two delay lines swung apart by one
   triangle, as the Juno's BBD chorus, with Hermite reads, Width and a Low Cut that leaves the bass dry.
+- Tremolo (`src/synth/v3/TremoloInsert.h`, 0.33.0): a gain LFO from sine to square (a cosine bent by tanh, so
+  the square's edges stay smooth), free or on the host's beat, the right side up to 180° behind the left, with a
+  0.5 ms glide on the gain so no change clicks.
 
 When a slot's effect is switched, the old one fades out and the new one fades in along a raised cosine, with
 no corner where a fade begins or ends.

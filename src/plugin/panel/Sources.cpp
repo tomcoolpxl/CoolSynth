@@ -25,6 +25,8 @@ namespace coolsynth::panel
 {
     namespace
     {
+        // 0.33.0 (D656): the Mods lane 3 taller (ViewState's modulationExtra), its tiles 1 lower, its card 1 lower
+        const float tilesDown = std::floor(static_cast<float>(coolsynth::ui::designHeights::modulationExtra) * 0.5f);
         namespace pv = coolsynth::parameters::v3;
         namespace sv3 = coolsynth::synth::v3;
 
@@ -1037,11 +1039,11 @@ namespace coolsynth::panel
         const int n = shownNow.size();
         const float w = chipWidthFor(n);
         const int fit = perLineFor(n);
-        float x = tilesX, y = top + chipPad;
+        float x = tilesX, y = top + chipPad + tilesDown;
         int i = 0;
         // 0.29.0 (item 11): the eye button at the row's start, the tiles after it (a second line under the tiles)
         rack.map().remove(*eye);
-        eye->setBounds(whole({ chipsX, top + chipPad, eyeSize, eyeSize }));
+        eye->setBounds(whole({ chipsX, top + chipPad + tilesDown, eyeSize, eyeSize }));
         eye->setVisible(true);
         eye->follow();
         rack.map().add("mods.eye", *eye, [this]
@@ -1104,6 +1106,12 @@ namespace coolsynth::panel
             return;
         kept[static_cast<std::size_t>(rack.layer() == 1 ? 1 : 0)].insert(key);
         rack.chooseSource(key); // the chip shown, chosen, the modulator row on it; no routing (a drag makes one)
+        rove();
+    }
+
+    void SourceStrip::dropSource(const juce::String& key)
+    {
+        kept[static_cast<std::size_t>(rack.layer() == 1 ? 1 : 0)].erase(key);
         rove();
     }
 
@@ -1251,7 +1259,7 @@ namespace coolsynth::panel
         // modulator row folded, where "Modulation", 54, stands in for it)
         // 0.29.0 (the designer's note of 20 December, item 9): "Mods", the layer shown by its tab
         Rack::paintLaneLabel(g, skin, "Mods", { laneX, top, stripWidth, laneHeight }, p.laneModulationHue, p.laneModulationHue, true);
-        paintEye(g, skin, { chipsX, top + chipPad, eyeSize, eyeSize }, cardHidden()); // 0.29.0 (item 11)
+        paintEye(g, skin, { chipsX, top + chipPad + tilesDown, eyeSize, eyeSize }, cardHidden()); // 0.29.0 (item 11)
         for (const auto& chip : chips)
         {
             if (! chip->isVisible())

@@ -311,7 +311,7 @@ public:
             expectEquals(insertDescriptor(insertType::chorus).usedParams, 3);
             expectEquals(static_cast<int>(insertType::stutter), 14);
             expectEquals(static_cast<int>(insertType::vintageChorus), 15);
-            expectEquals(static_cast<int>(insertType::count), 16);
+            expectEquals(static_cast<int>(insertType::count), 17); // 0.33.0: the Tremolo after it
             expectEquals(juce::String(insertDescriptor(insertType::vintageChorus).name), juce::String("Vintage Chorus"));
             expectEquals(insertDescriptor(insertType::vintageChorus).usedParams, 5);
 

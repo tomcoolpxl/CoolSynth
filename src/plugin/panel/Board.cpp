@@ -655,6 +655,11 @@ namespace coolsynth::panel
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, synth.getValueTreeState(), names, [this](int tab) { showTab(tab); },
                                            std::move(navigation), changed);
         lidFace->notice = [this](const juce::String& text) { setNotice(text, 5000); };
+        // 0.33.0 (D653): the navigation's buttons stand in the top bar, the strip draws their recesses
+        lidFace->hostIn(*play, [this](const std::vector<juce::Rectangle<float>>& recesses, const std::vector<juce::Rectangle<float>>& buttonAreas)
+        {
+            play->setNavigation(recesses, buttonAreas);
+        });
         routings = std::make_unique<Matrix>(context, synth, names, changed);
         routings->onNotice = [this](const juce::String& text) { setNotice(text, 5000); };
         cards = std::make_unique<Rack>(context, synth, names,
@@ -728,7 +733,14 @@ namespace coolsynth::panel
         arps = std::make_unique<ArpBox>(context, synth, model, names,
                                         ArpBox::Actions { [this](const juce::String&, const juce::String& head, juce::Component& near)
                                                           { if (host.knobMenu) host.knobMenu(near, head, 0); },
-                                                          changed });
+                                                          changed,
+                                                          [this](const juce::String& said)
+                                                          {
+                                                              // 0.33.0 (D655): the window's height follows the Arp's row
+                                                              synth.getViewState().arpEnhanced = arps->arpViewShown() == ArpBox::ArpView::enhanced;
+                                                              viewsMoved(said);
+                                                          } });
+        synth.getViewState().arpEnhanced = arps->arpViewShown() == ArpBox::ArpView::enhanced;
         for (auto* section : sections())
             addChildComponent(*section);
         // the regions a screen reader hears (WP12): each section a named group; the rack's rows name themselves
@@ -918,9 +930,8 @@ namespace coolsynth::panel
         int y = 0;
         play->setBounds(0, y, designWidth, topLayout::stripHeight);
         y += topLayout::stripHeight;
-        // 0.32.0 (D647): the editor's section from the top bar's foot to the hint line, the navigation row its top 48; the
-        // strip's top card shows through it (Editor::stripShows)
-        const int groundTop = topLayout::navTop;
+        // 0.33.0 (D653): the editor's section from the strip's foot to the hint line (the navigation is in the top bar)
+        const int groundTop = topLayout::stripHeight;
         auto& lidRow = play->lidRow();
         auto& macroStrip = play->macroStrip();
         const bool macrosShown = view.macrosShown();
@@ -938,6 +949,8 @@ namespace coolsynth::panel
         {
             arps->setLanesTop(y + topLayout::sectionGap);
             y += topLayout::sectionGap + topLayout::playLanesHeight;
+            if (arps->arpViewShown() == ArpBox::ArpView::enhanced) // 0.33.0 (D655): the Arp row a row and a gap taller
+                y += juce::roundToInt(ArpBox::enhancedExtra());
         }
         // Editor: the rack's first lane 10 under what is above (Rack::measures), the Matrix from here; the hint line 13
         // under the effects' lane
@@ -951,9 +964,6 @@ namespace coolsynth::panel
         routings->setBounds(0, editorTop, designWidth, std::max(0, matrixBottom - editorTop));
         routings->setFootRule(! (open && view.tab == 2)); // the lanes apart by their gap alone, no rule between them
         lidFace->covered.clear();
-        lidFace->stripShows = { 0, topLayout::navHeight, designWidth, topLayout::stripHeight - groundTop - topLayout::navHeight };
-        lidFace->covered.add(lidFace->stripShows);
-        lidFace->covered.add(lidRow.getBounds().translated(0, -groundTop));
         if (macrosShown)
             lidFace->covered.add(macroStrip.getBounds().translated(0, -groundTop));
         if (open)
@@ -1064,6 +1074,8 @@ namespace coolsynth::panel
     {
         cards->showLive(frame, secondsNow);
         play->showLive(frame, secondsNow);
+        if (arps->isVisible())
+            arps->showLive(frame); // 0.33.0: the enhanced Arp's step grid
         // 0.29.0 (the designer's note item 1): the pattern screen left the Play view, and with it its live feed
     }
 
@@ -1072,6 +1084,12 @@ namespace coolsynth::panel
         // where the pointer rests, before anything is laid out again: no effect card moves under it (WP15 bundle 7)
         cards->pointerOn(hovered.getComponent());
         play->pointerOn(hovered.getComponent()); // 0.16.1: a pinned place's x
+        // 0.33.0 (D655): the Arp card's state comes with the sound: a load, an undo or the host's state moves it
+        if (arps->readArpView())
+        {
+            synth.getViewState().arpEnhanced = arps->arpViewShown() == ArpBox::ArpView::enhanced;
+            viewChanged();
+        }
         // Only the sections in view: one coming into view looks again then (layOut). A learn or a Remove changes which
         // hardware knob holds which card knob: the cards' numbers follow it at once (K5).
         const int setupRevision = coolsynth::midi::ControllerSetup::instance().revision();

@@ -208,6 +208,16 @@ namespace
         // the note loop: 8 and 4 as the trigger loop, so Euclid switched on in a fresh sound plays one rhythm
         group->addChild(intParameter(arpNoteSteps, "Arp Note Loop Length", 1, 16, 8));
         group->addChild(intParameter(arpNotePulses, "Arp Note Loop Triggers", 1, 16, 4));
+        // 0.33.0 (D658): the step lanes, Steps then each step's on or off, velocity and length; all on at 100 % by
+        // default, so a sound saved before plays as it did
+        group->addChild(intParameter(arpSteps, "Arp Steps", 1, arpStepCount, arpStepCount));
+        for (int i = 0; i < arpStepCount; ++i)
+        {
+            const auto n = juce::String(i + 1);
+            group->addChild(makeBoolParameter(arpStepOnIds[static_cast<std::size_t>(i)], parameterVersionHintV7, "Arp Step " + n + " On", true));
+            group->addChild(makePercentParameter(arpStepVelocityIds[static_cast<std::size_t>(i)], parameterVersionHintV7, "Arp Step " + n + " Velocity", 1.0f));
+            group->addChild(makePercentParameter(arpStepLengthIds[static_cast<std::size_t>(i)], parameterVersionHintV7, "Arp Step " + n + " Length", 1.0f));
+        }
         return group;
     }
 

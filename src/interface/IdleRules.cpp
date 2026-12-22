@@ -738,9 +738,9 @@ namespace coolsynth::ui
             }
             if (kind == 'i' || kind == 'f')
             {
-                if (type == "Delay" || type == "Pitch")
+                if (type == "Delay" || type == "Pitch" || type == "Tremolo") // 0.33.0: the Tremolo's Rate as the Delay's Time
                 {
-                    const char* timeName = type == "Delay" ? "Time" : "Delay";
+                    const char* timeName = type == "Delay" ? "Time" : type == "Tremolo" ? "Rate" : "Delay";
                     const bool sync = option("Sync") == 1;
                     if (setting == timeName && sync)
                         return make("Sync on", "turn off Sync", "Turn off Sync", { toOption("Sync", 0) });

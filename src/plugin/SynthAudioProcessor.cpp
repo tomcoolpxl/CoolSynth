@@ -167,7 +167,7 @@ namespace
     // 31 (0.31.0): the arp's Layers (A, B, A+B) for the two layer switches, Chord On beside a Chord with no Off, the EG
     // Target's three choices (Cutoff, Pitch, Cutoff + Pitch); an older state converted on load so it plays as it did
     // (the switches to Layers, Off to the switch off, Pitch 2 to Pitch, Cutoff + Pitch 2 to Cutoff + Pitch).
-    inline constexpr int processorStateFormatVersion = 31;
+    inline constexpr int processorStateFormatVersion = 32; // 0.33.0: the arp's step lanes and its card's state
     inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
     int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
@@ -825,6 +825,29 @@ void SynthAudioProcessor::restoreUserFiles(const juce::String& text)
     if (kept.isValid())
         for (int i = 0; i < kept.getNumProperties(); ++i)
             files.setProperty(kept.getPropertyName(i), kept.getProperty(kept.getPropertyName(i)), nullptr);
+}
+
+namespace
+{
+    const juce::Identifier arpCardTag { "ARP_CARD" };
+}
+
+juce::String SynthAudioProcessor::arpCardView() const
+{
+    const auto v = parameters.state.getChildWithName(arpCardTag).getProperty("view").toString();
+    return v == "enhanced" || v == "folded" ? v : juce::String("normal");
+}
+
+juce::String SynthAudioProcessor::arpCardBeforeFold() const
+{
+    return parameters.state.getChildWithName(arpCardTag).getProperty("before").toString() == "enhanced" ? "enhanced" : "normal";
+}
+
+void SynthAudioProcessor::setArpCardView(const juce::String& view, const juce::String& beforeFold)
+{
+    auto card = parameters.state.getOrCreateChildWithName(arpCardTag, nullptr);
+    card.setProperty("view", view, nullptr);
+    card.setProperty("before", beforeFold, nullptr);
 }
 
 void SynthAudioProcessor::setUserFileGain(int part, int slot, float decibels)
@@ -2509,6 +2532,10 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
         {
             for (const auto* id : ids::arpIds)
                 target[at(id)] = after[at(id)];
+            target[at(ids::arpSteps)] = after[at(ids::arpSteps)]; // 0.33.0: the step lanes with the arp
+            for (const auto& lane : { ids::arpStepOnIds, ids::arpStepVelocityIds, ids::arpStepLengthIds })
+                for (const auto* id : lane)
+                    target[at(id)] = after[at(id)];
             setLayers(thisOnly);
         }
         else if (takeGlobals)
@@ -4928,6 +4955,10 @@ bool SynthAudioProcessor::buildSanitizedParameterStateTree(const juce::ValueTree
     sanitizedState.removeChild(sanitizedState.getChildWithName(pv3::userFilesTag), nullptr);
     if (const auto files = incomingState.getChildWithName(pv3::userFilesTag); files.isValid())
         sanitizedState.appendChild(files.createCopy(), nullptr);
+    // 0.33.0 (D655): the Arp card's state comes with the sound; a sound without one shows it normal
+    sanitizedState.removeChild(sanitizedState.getChildWithName(arpCardTag), nullptr);
+    if (const auto card = incomingState.getChildWithName(arpCardTag); card.isValid())
+        sanitizedState.appendChild(card.createCopy(), nullptr);
     return true;
 }
 
@@ -4951,6 +4982,7 @@ void SynthAudioProcessor::resetAutomatableParametersToDefaults()
             applyNormalizedParameterValue(*parameter, coolsynth::parameters::v3::ownDefaultOf(*parameter)); // a knob its own start, not its pin's
     // The init patch plays no file of the user's.
     parameters.state.removeChild(parameters.state.getChildWithName(coolsynth::parameters::v3::userFilesTag), nullptr);
+    parameters.state.removeChild(parameters.state.getChildWithName(arpCardTag), nullptr); // 0.33.0: the Arp card normal
 }
 
 // ---- Undo and patch identity ---------------------------------------------------
@@ -5646,6 +5678,14 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
         arp.notePulses = index(a.notePulses);
         arp.noteSteps = index(a.noteSteps);
         arp.offset = index(a.offset);
+        // 0.33.0 (D658): the step lanes
+        arp.steps = a.steps != nullptr ? juce::jlimit(1, coolsynth::synth::maxArpSteps, index(a.steps)) : coolsynth::synth::maxArpSteps;
+        for (std::size_t i = 0; i < arp.stepOn.size(); ++i)
+        {
+            arp.stepOn[i] = a.stepOn[i] == nullptr || decodeBool(a.stepOn[i]->load());
+            arp.stepVelocity[i] = a.stepVelocity[i] != nullptr ? a.stepVelocity[i]->load() : 1.0f;
+            arp.stepLength[i] = a.stepLength[i] != nullptr ? a.stepLength[i]->load() : 1.0f;
+        }
         arp.latch = decodeBool(a.latch->load()) || screenHold.load(std::memory_order_relaxed); // the screen's Hold latches a running arp (D184)
     }
 

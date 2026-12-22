@@ -566,6 +566,19 @@ namespace coolsynth::ui::clip
         return type != nullptr && type->choices.contains(x->getStringAttribute("type"));
     }
 
+    juce::String pasteRefusal(SynthAudioProcessor& synth, const juce::String& text, const Spot& to)
+    {
+        const auto x = parse(text);
+        if (x == nullptr)
+            return "nothing copied";
+        if (fits(synth, text, to))
+            return {};
+        const auto what = x->getStringAttribute("what");
+        if (what != to.family())
+            return (what == "effect" || what == "LFO" ? "an " : "a ") + what + " copied";
+        return "takes no " + shownTypeIn(to, x->getStringAttribute("type"));
+    }
+
     bool paste(SynthAudioProcessor& synth, const juce::String& text, const Spot& to, juce::String& said)
     {
         const auto x = parse(text);
@@ -689,6 +702,42 @@ namespace coolsynth::ui::clip
         });
         synth.structureChanged();
         said = "Copied " + what + " into " + into + alsoSaid(removed, fixed);
+        return true;
+    }
+
+    std::optional<Spot> duplicateSlot(SynthAudioProcessor& synth, const Spot& from)
+    {
+        if (! from.slot())
+            return std::nullopt;
+        const int count = from.kind == Kind::source ? pv::partGeneratorSlots
+                        : from.kind == Kind::filter ? pv::partProcessorSlots
+                        : from.kind == Kind::insert ? pv::partInsertSlots
+                                                    : pv::masterEffectSlots;
+        const auto empty = [&](int index)
+        {
+            auto* type = typeOf(synth, Spot { from.kind, from.layer, index });
+            return type != nullptr && type->getIndex() == 0;
+        };
+        for (int i = from.index + 1; i <= count; ++i)
+            if (empty(i))
+                return Spot { from.kind, from.layer, i };
+        for (int i = from.index - 1; i >= 1; --i)
+            if (empty(i))
+                return Spot { from.kind, from.layer, i };
+        return std::nullopt;
+    }
+
+    bool duplicate(SynthAudioProcessor& synth, const Spot& from, const Spot& to, juce::String& said)
+    {
+        const auto text = copy(synth, from, false);
+        if (from == to || ! paste(synth, text, to, said))
+        {
+            if (from == to)
+                said = "Duplicate: no other place";
+            return false;
+        }
+        if (said.startsWith("Pasted "))
+            said = "Duplicated " + said.substring(7);
         return true;
     }
 

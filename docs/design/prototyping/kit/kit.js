@@ -603,6 +603,8 @@
     compressor(P) { P.line(`M${P.X(0)} ${P.Y(0)} L${P.X(0.55)} ${P.Y(0.55)} L${P.X(1)} ${P.Y(0.72)}`); P.line(`M${P.X(0)} ${P.Y(0)} L${P.X(1)} ${P.Y(1)}`, 1, 0.35); },
     eq(P) { P.line(P.fn(t => 0.45 + 0.2 * Math.exp(-Math.pow((t - 0.2) / 0.1, 2)) - 0.14 * Math.exp(-Math.pow((t - 0.75) / 0.12, 2)))); },
     pump(P) { P.line(P.fn(t => { const p = (t * 4) % 1; return 0.1 + 0.8 * (1 - Math.exp(-p * 6)); }, 240)); },
+    // 0.33.0: Tremolo, the app's tile: a sine whose loudness swells and falls
+    tremolo(P) { P.line(P.fn(t => 0.5 + 0.4 * (0.55 + 0.45 * Math.sin(t * 2 * Math.PI * 2)) * Math.sin(t * 2 * Math.PI * 12), 240)); },
     grain(P) { for (let i = 0; i < 10; i++) P.line(`M${P.X(i / 10 + 0.03)} ${P.Y(0.3 + (i % 3) * 0.18)} l5 0`, 3); },
     pitch(P) { P.line(P.fn(t => 0.5 + 0.25 * Math.sin(t * 4 * Math.PI))); P.line(P.fn(t => 0.5 + 0.25 * Math.sin(t * 8 * Math.PI), 160), 1, 0.55); },
     stutter(P) { P.line(P.fn(t => ((t * 5) % 1) < 0.5 ? 0.75 : 0.2, 400), 1.8); },
@@ -639,7 +641,7 @@
     sample: 'sample', grain: 'sample', kick: 'env', '808 drums': 'env', '808 metal': 'noise', '808 snare & clap': 'noise',
     ladder: 'lowpass', svf: 'lowpass', crusher: 'crusher', folder: 'shaper', saturator: 'shaper', formant: 'eq', comb: 'comb', drive: 'shaper',
     distortion: 'shaper', lofi: 'lofi', 'lo-fi': 'lofi', phaser: 'chorus', flanger: 'chorus', chorus: 'chorus', delay: 'delay', reverb: 'reverb',
-    compressor: 'compressor', eq: 'eq', pump: 'pump', room: 'reverb', pitch: 'pitch', stutter: 'stutter', 'grain fx': 'grain' };
+    compressor: 'compressor', eq: 'eq', pump: 'pump', tremolo: 'tremolo', room: 'reverb', pitch: 'pitch', stutter: 'stutter', 'grain fx': 'grain' };
 
   /* ============================================================================================ the elements */
 
@@ -1335,7 +1337,7 @@
      right). The tag letters a module's short name, as the app's pinned row does: "A · Ladder" reads "A · Ldr". */
   const PIN_SHORT = { 'Wavetable': 'Wave', 'String': 'Str', 'Sample': 'Smpl', 'Ladder': 'Ldr', 'Crusher': 'Crush', 'Folder': 'Fold', 'Saturator': 'Sat',
     'Formant': 'Form', 'Distortion': 'Dist', 'Phaser': 'Phsr', 'Flanger': 'Flngr', 'Chorus': 'Cho', 'Vintage Chorus': 'V Cho', 'Delay': 'Dly',
-    'Reverb': 'Rev', 'Compressor': 'Comp', 'Stutter': 'Stut', 'Source': 'Src' };
+    'Reverb': 'Rev', 'Compressor': 'Comp', 'Stutter': 'Stut', 'Tremolo': 'Trem', 'Source': 'Src' };
   function shortTag(tag) {
     const at = tag.indexOf(' · ');
     if (at < 0) return tag;

@@ -734,7 +734,7 @@ public:
             return said;
         };
 
-        beginTest("Copy, Copy with modulation, Reset and Clear: \"Copied A · Ladder\", \"Cleared A · Ladder\"");
+        beginTest("Copy, Copy with modulation, Reset and Delete: \"Copied A · Ladder\", \"Deleted A · Ladder\"");
         expect(pick("card.A.P1.menu", "Copy").startsWith("Clicked"), "Copy");
         expectEquals(notice(), "Copied A" + dot + "Ladder", "the notice (was \"Copied A · P1 Ladder\")");
         expect(board.rack().routings().add(0, static_cast<int>(coolsynth::synth::v3::ModSource::lfo1), "pA.p1.p1", 0.3f) >= 0, "LFO 1 on the Cutoff");
@@ -746,8 +746,8 @@ public:
         expect(! hasSlotCode(synth.getUndoLabel()), "the undo name: " + synth.getUndoLabel());
         expect(synth.undo());
         panel.frameNow();
-        expect(pick("card.A.P1.menu", "Clear").startsWith("Clicked"), "Clear");
-        expect(notice().startsWith("Cleared A" + dot + "Ladder"), notice());
+        expect(pick("card.A.P1.menu", "Delete").startsWith("Clicked"), "Delete (0.33.0; was Clear)");
+        expect(notice().startsWith("Deleted A" + dot + "Ladder"), notice());
         expectEquals(synth.getUndoLabel(), "Clear A" + dot + "Ladder", "the undo name (was \"Clear A · P1\")");
         expect(synth.undo());
         panel.frameNow();

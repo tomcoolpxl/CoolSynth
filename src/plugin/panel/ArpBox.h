@@ -12,6 +12,8 @@
 
 class SynthAudioProcessor;
 namespace coolsynth::ui { class InterfaceModel; }
+namespace coolsynth::synth::v3 { struct LiveFrame; }
+namespace coolsynth::panel { class ArpStepGrid; }
 
 /*
     The Play view's Arp, Chord and Voices lanes (0.29.0, the designer's note of 20 December items 1, 8, 12 and 13, his
@@ -44,6 +46,9 @@ namespace coolsynth::panel
             // a knob's right click (D429): the learn menu of its setting, as macros 5 to 8 have it (D380)
             std::function<void(const juce::String& parameterId, const juce::String& label, juce::Component&)> learnSettingMenu;
             std::function<void()> changed; // a click changed the model: look again now
+            // 0.33.0 (D655): the Arp card enhanced, folded or normal again: the board lays out anew (the Arp row's
+            // height), with the words said
+            std::function<void(const juce::String& said)> arpViewMoved;
         };
 
         ArpBox(Context, SynthAudioProcessor&, coolsynth::ui::InterfaceModel&, UiMap&, Actions);
@@ -135,6 +140,27 @@ namespace coolsynth::panel
         [[nodiscard]] juce::Rectangle<float> wideKeysArea() const;
         [[nodiscard]] juce::String wideKeysSays() const;
 
+        /** 0.33.0 (D655, D658; the drawing arp-enhanced-2 of 22 December): the Arp card's states. Normal (one row, as
+            before); enhanced (âŒ„ centred on its bottom edge: grown down to two rows and their gap in its own row, every
+            setting in two rows at the left, Steps among them, the step grid at the right; âŒƒ there goes back, â€¹ Fold
+            folds it, â€º opens the full view); folded (the Arp switch alone and Open â€º, back to the state it was left in).
+            Kept with the sound (SynthAudioProcessor::arpCardView). */
+        enum class ArpView { normal, enhanced, folded };
+        [[nodiscard]] ArpView arpViewShown() const noexcept { return arpView; }
+        void setArpView(ArpView);
+        /** The sound's state read again (a load, an undo of a load): true when it moved. */
+        bool readArpView();
+        /** The rows' extra height while enhanced: a row and a gap (114), else 0. */
+        [[nodiscard]] static float enhancedExtra();
+        /** The enhanced card's parts in its own coordinates: the step grid's well, the edge tab (âŒ„ or âŒƒ), â€¹ Fold, Open â€º. */
+        [[nodiscard]] juce::Rectangle<float> stepGridArea() const;
+        [[nodiscard]] juce::Rectangle<float> edgeTabArea() const;
+        [[nodiscard]] const CapButton& foldButton() const noexcept { return fold; }
+        [[nodiscard]] const CapButton& openButton() const noexcept { return reopen; }
+        [[nodiscard]] coolsynth::controls::Knob& stepsKnob() const noexcept { return *steps; }
+        [[nodiscard]] ArpStepGrid& stepGrid() const noexcept { return *grid; }
+        /** The live record: the step playing and the notes each step last played (the layer the arp plays, A first). */
+        void showLive(const coolsynth::synth::v3::LiveFrame&);
     private:
         class Spot;
         class LampDot;
@@ -144,8 +170,19 @@ namespace coolsynth::panel
         bool chordWide = false;
         std::unique_ptr<juce::Component> wideKeys; // the ChordKeys of the wide Chord
         std::unique_ptr<juce::Component> arpMore, chordMore, chordLess;
+        // 0.33.0: the Arp card's states, the edge tab (⌄ or ⌃), ‹ Fold, Open ›, Steps, the step grid
+        ArpView arpView = ArpView::normal;
+        std::unique_ptr<juce::Component> edgeTab;
+        CapButton fold, reopen;
+        std::unique_ptr<coolsynth::controls::Knob> steps;
+        std::unique_ptr<ArpStepGrid> grid;
+        /** The card's settings at their places for its state (normal, enhanced, folded). */
+        void placeArpCard();
         void showWideKeys();
         void paintPlays(juce::Graphics&) const;
+        void paintArpCard(juce::Graphics&) const;
+        void paintEdgeTab(juce::Graphics&) const;
+        void paintChordAndVoices(juce::Graphics&) const;
         void bindKnobs();
         /** Everything placed: its bounds, the lanes' spots, the knobs, the switches. One pass, no frame between. */
         void placeAll();
