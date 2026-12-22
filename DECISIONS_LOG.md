@@ -13267,3 +13267,12 @@ The owner found the four view buttons illogical: all four are independent switch
 - The Arp row and the cards can no longer be seen at once; the window no longer gets as tall as with both on.
 - The plate behind the picked layer's row is a pale blue from the look's accent, not grey: the owner found the grey faded, like the dimmed row. One tint for "picked", the same for A and B.
 - The drawing in `docs/design/mockups/direction-2026-12-21/` still shows four separate buttons and the grey plate; the specification `docs/design/panel-direction-2026-12-22.md` is what is built from.
+
+## D648: the drawable modulator's editor works as Serum's LFO editor (2026-12-22)
+
+The owner, after a look at how Bitwig 5 (Curves, Segments), Serum and Phase Plant do it: "I would argue for Serum's LFO editor."
+
+- Double-click adds a point, and removes one; drag moves it; a handle in the middle of a line bends it; Shift draws steps on the grid; the grid size is typed.
+- The guides found disagree on Serum's own key for steps (Shift, or Alt with Shift); ours is Shift.
+- Where it lives: a small picture on the modulator's card, the editor as the card's full view (D646).
+- Not designed and not built; the design job after 0.32.0, in `TODO.md`.
