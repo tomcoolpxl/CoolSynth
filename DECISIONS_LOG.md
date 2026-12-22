@@ -13301,3 +13301,10 @@ The owner found 0.31.0's three stacked buttons for A, B, A+B "a little bit ugly"
 - Editing on the picture: envelopes' points, a filter's cutoff and resonance, the EQ's bands, and the drawable LFO working as Serum's editor (D648), each with its big screen.
 - With Tremolo, the lanes and the drawable LFO it is a sound release: the full sound runs on GitHub.
 - Each of the three design parts (title bar, arp, picture editing) is drawn and shown before it is built. The details are in `TODO.md`.
+
+## D652: the picked layer stays pale blue (2026-12-22)
+
+For 0.33.0's title bar the owner saw four colours for "the layer you are on", on the dark bar and the strip together (`docs/design/mockups/title-bar-2026-12-22/`, not committed): the pale blue of 0.32.0, amber, white, lime. His pick: "1: the pale blue", over white (recommended by the lead for contrast), lime and amber.
+
+- The picked layer's button in the title bar is filled with the blue and the strip's plate has the same; the other buttons share one quiet white light.
+- From the same drawing, measured: the navigation fits in the title bar at 1280 with 73 px left in Ice and 36 in Fresh. With the sound's name, Save and Revert in the sliders' line the six sliders fit only with shortened values and a travel of 40 px instead of 76, 1 px to spare: a weak point to settle before building.
