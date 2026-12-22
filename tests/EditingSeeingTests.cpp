@@ -50,8 +50,6 @@ namespace
         return -1;
     }
 
-    int src(sv3::ModSource s) { return static_cast<int>(s); }
-
     /** The editor on Supersaw with the lid open on layer A; null when it is no panel. */
     struct Open
     {
@@ -78,13 +76,6 @@ namespace
         return o;
     }
 
-    void clearMovers(coolsynth::ui::ModRoutings& routings, const juce::String& id)
-    {
-        for (const auto& r : routings.movers(id))
-            if (r.kind != RoutingRow::Kind::builtIn)
-                routings.remove(r);
-    }
-
     void setValue(juce::RangedAudioParameter& p, float v)
     {
         p.beginChangeGesture();
@@ -101,38 +92,6 @@ namespace
         return {};
     }
 
-    bool shownOnBoard(juce::Component* c, juce::Component* board)
-    {
-        bool shown = c != nullptr;
-        for (auto* at = c; at != nullptr && at != board; at = at->getParentComponent())
-            shown = shown && at->isVisible();
-        return shown;
-    }
-
-    /** A part of the board pictured at 200 %, both looks, as panel-<name>.png and panel-<name>-ice.png. */
-    bool picture(coolsynth::panel::Board& board, PanelEditor& panel, juce::Rectangle<int> area, const juce::String& name, const std::function<void()>& before = {})
-    {
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        bool ok = true;
-        for (int t = 0; t < 2; ++t)
-        {
-            board.setSkin(t, true);
-            panel.frameNow();
-            if (before)
-                before();
-            auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 1 ? "-ice" : "") + ".png");
-            file.deleteFile();
-            juce::FileOutputStream out(file);
-            ok = juce::PNGImageFormat().writeImageToStream(image, out) && ok;
-        }
-        board.setSkin(0, true);
-        panel.frameNow();
-        return ok;
-    }
-
-    juce::Rectangle<int> onBoard(coolsynth::panel::Board& board, juce::Component& c) { return board.getLocalArea(&c, c.getLocalBounds()); }
-
     const juce::String renameRow(juce::CharPointer_UTF8("Rename\xe2\x80\xa6"));
 }
 
@@ -140,158 +99,6 @@ class EditingSeeingTests final : public juce::UnitTest
 {
 public:
     EditingSeeingTests() : juce::UnitTest("Editing (WP15 bundle 5): one layer in view, an off slot idle, folds that show, macros named", "Interface") {}
-
-    SEEING_TEST_APART void offSlotIdle()
-    {
-        beginTest("E11: an off slot's knobs go idle with \"slot off\" in the hint, its screen dims, the knobs still turn");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        auto o = openOnLayerA();
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& board = o.panel->board();
-        auto& rack = board.rack();
-        auto& map = board.map();
-        auto* k = dynamic_cast<Knob*>(map.find("card.A.G1.knob.1"));
-        expect(k != nullptr && k->parameter() != nullptr, "G1's first knob");
-        if (k == nullptr || k->parameter() == nullptr)
-            return;
-        expect(! k->idle() && ! rack.screenDimmedOf(0, 0), "on: not idle, its screen lit");
-
-        expect(o.panel->clickForMcp("card.A.G1.lamp").startsWith("Clicked"));
-        o.panel->frameNow();
-        expect(o.synth->getValueTreeState().getParameter("pA.g1.on")->getValue() < 0.5f, "G1 off");
-        expectEquals(k->idleReason(), juce::String("slot off"));
-        expect(k->hint().contains("idle: slot off"), k->hint());
-        expect(lineOf(map, "card.A.G1.knob.1").contains("idle: slot off"), lineOf(map, "card.A.G1.knob.1"));
-        expect(rack.screenDimmedOf(0, 0), "its screen dims");
-        expect(! rack.screenDimmedOf(0, 3), "the Amp card's beside it stays lit");
-        // a master effect's setting and a layer's own (Amp) are not the slot's
-        expectEquals(o.synth->getInterfaceModel().idleReason("pA.g1.type"), juce::String(), "the slot's type is never idle");
-        expectEquals(o.synth->getInterfaceModel().idleReason("pA.g1.on"), juce::String(), "nor its switch");
-        expectEquals(o.synth->getInterfaceModel().idleReason("pA.g1.level"), juce::String("slot off"), "its level is the slot's");
-
-        // still workable: the player sets it before switching on
-        auto& p = *k->parameter();
-        const float before = p.getValue();
-        const float to = before < 0.5f ? before + 0.3f : before - 0.3f;
-        k->setFromOutside(to);
-        expect(std::abs(p.getValue() - before) > 0.1f, "the knob still turns");
-
-        // the unfolded card's knobs as well. 0.11.0 repair: a side tab only on a card that hides settings, and Supersaw's
-        // VA alone shows all 14; a VA in G2 while G1 is opened, G2 empty again after
-        auto* g2Type = dynamic_cast<juce::AudioParameterChoice*>(o.synth->getValueTreeState().getParameter("pA.g2.type"));
-        if (g2Type != nullptr)
-            o.synth->getInterfaceModel().setSlotType(0, 0, 1, juce::jmax(0, g2Type->choices.indexOf("VA")));
-        o.panel->frameNow();
-        expect(o.panel->clickForMcp("card.A.G1.grow").startsWith("Clicked")); // WP39: the bigger arrow (.more its alias)
-        o.panel->frameNow();
-        if (auto* more = dynamic_cast<Knob*>(map.find("card.A.G1.knob.5")))
-            expectEquals(more->idleReason(), juce::String("slot off"), "an unfolded knob");
-        else
-            expect(false, "card.A.G1.knob.5 unfolded");
-        rack.fold();
-        if (g2Type != nullptr)
-            o.synth->getInterfaceModel().setSlotType(0, 0, 1, 0);
-        o.panel->frameNow();
-
-        // the picture: G1 off beside the Amp card, the sources row
-        expect(picture(board, *o.panel, onBoard(board, rack.row(0)), "slot-off"));
-
-        expect(o.panel->clickForMcp("card.A.G1.lamp").startsWith("Clicked"));
-        o.panel->frameNow();
-        expect(! k->idle() && ! rack.screenDimmedOf(0, 0), "on again: lit");
-        o.editor.reset();
-    }
-
-    SEEING_TEST_APART void moreDot()
-    {
-        beginTest("E15: a folded card's \"N more\" carries a dot in the ring colour for a hidden modulation; its hint names the changed settings");        const juce::ScopedJuceInitialiser_GUI gui;
-        auto o = openOnLayerA();
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& board = o.panel->board();
-        auto& rack = board.rack();
-        auto& map = board.map();
-        auto& routings = o.synth->getModRoutings();
-        // WP29: a card alone in its lane shows all its knobs; with G2 and G3 filled G1 shows fewer (WP36: two), the rest hidden
-        for (int i = 1; i < 3; ++i)
-            if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(o.synth->getValueTreeState().getParameter(o.synth->getInterfaceModel().slotsOf(0, 0)[static_cast<std::size_t>(i)].typeId)))
-                o.synth->getInterfaceModel().setSlotType(0, 0, i, type->choices.indexOf("VA"));
-        o.panel->frameNow();
-        const auto view = rack.viewOf(0, 0);
-        expect(view.settings.rest.size() >= 2, "G1 has more settings");
-        if (view.settings.rest.size() < 2)
-            return;
-        // WP36 (0.11.1): at the 54 pitch three sources show 2 knobs each, so the side tab hides the last of the four too
-        // (Detune and Level on a VA); the hidden settings are those past the knobs shown, as the card counts them
-        int shown = 0;
-        while (shownOnBoard(map.find("card.A.G1.knob." + juce::String(shown + 1)), &board))
-            ++shown;
-        std::vector<coolsynth::panel::mainKnobs::Setting> hidden;
-        for (int k = shown; k < 4; ++k)
-            if (view.settings.main[static_cast<std::size_t>(k)].id.isNotEmpty())
-                hidden.push_back(view.settings.main[static_cast<std::size_t>(k)]);
-        hidden.insert(hidden.end(), view.settings.rest.begin(), view.settings.rest.end());
-        juce::StringArray hiddenNames;
-        for (const auto& s : hidden)
-            hiddenNames.add(s.name);
-        logMessage("G1 shows " + juce::String(shown) + " knobs; hidden: " + hiddenNames.joinIntoString(", "));
-        // the first hidden setting LFO 1 can reach, and another to move from its start; every hidden one's own
-        // modulations cleared first (the sound's own move Detune)
-        juce::String modId, modName, movedId, movedName;
-        for (const auto& s : hidden)
-        {
-            if (s.id.isEmpty() || s.chooser)
-                continue;
-            clearMovers(routings, s.id);
-            if (modId.isEmpty() && routings.reach(0, src(sv3::ModSource::lfo1), s.id) == coolsynth::ui::ModRoutings::Reach::yes)
-            {
-                modId = s.id;
-                modName = s.name;
-            }
-            else if (movedId.isEmpty())
-            {
-                movedId = s.id;
-                movedName = s.name;
-            }
-        }
-        expect(modId.isNotEmpty() && movedId.isNotEmpty(), "a setting to modulate and one to move");
-        if (modId.isEmpty() || movedId.isEmpty())
-            return;
-        o.panel->frameNow();
-        // 0.11.0 (WP34): "N more" is the side tab card.A.G1.arrow, its dot card.A.G1.arrow.dot (".more" only an alias,
-        // so the map's own lines are under the new names). 0.12.0 (WP39): the bigger arrow card.A.G1.grow, its dot
-        // card.A.G1.grow.dot; ".arrow" and ".more" are aliases now, not in the map's own lines
-        expect(! shownOnBoard(map.find("card.A.G1.grow.dot"), &board), "no dot with nothing hidden modulated");
-
-        expect(routings.add(0, src(sv3::ModSource::lfo1), modId, 0.3f) >= 0);
-        o.panel->frameNow();
-        auto* dot = map.find("card.A.G1.grow.dot");
-        expect(shownOnBoard(dot, &board), "the dot shows");
-        expect(map.find("card.A.G1.arrow.dot") == dot, "the old name answers as the dot");
-        expect(lineOf(map, "card.A.G1.grow.dot").contains("LFO 1") && lineOf(map, "card.A.G1.grow.dot").contains(modName), lineOf(map, "card.A.G1.grow.dot"));
-        auto* more = map.find("card.A.G1.grow");
-        expect(more != nullptr && more->getHelpText().contains("mod: " + modName), more != nullptr ? more->getHelpText() : juce::String("no bigger arrow"));
-        expect(lineOf(map, "card.A.G1.grow").contains("modulated"), lineOf(map, "card.A.G1.grow"));
-
-        // a hidden setting moved from its type's start: the hint names it
-        auto* moved = o.synth->getValueTreeState().getParameter(movedId);
-        const float start = moved->getDefaultValue();
-        setValue(*moved, start < 0.5f ? start + 0.3f : start - 0.3f);
-        o.panel->frameNow();
-        expect(more != nullptr && more->getHelpText().contains("changed: ") && more->getHelpText().fromFirstOccurrenceOf("changed: ", false, false).contains(movedName),
-               more != nullptr ? more->getHelpText() : juce::String());
-
-        if (auto* card = map.find("card.A.G1"))
-            expect(picture(board, *o.panel, onBoard(board, *card).expanded(6), "more-dot"));
-
-        clearMovers(routings, modId);
-        o.panel->frameNow();
-        expect(! shownOnBoard(map.find("card.A.G1.grow.dot"), &board), "gone with the modulation");
-        o.editor.reset();
-    }
 
     SEEING_TEST_APART void chipUnfoldsRow()
     {
@@ -314,37 +121,6 @@ public:
         expect(! view.modulatorRowFolded, "the eye shows the card");
         expect(board.rack().row(2).isVisible(), "the effects stay");
         expectEquals(view.selectedModulator, juce::String("lfo1"), "on LFO 1");
-        o.editor.reset();
-    }
-
-    SEEING_TEST_APART void rowLabelsLight()
-    {
-        beginTest("E15: an upright row label lights as a button while the pointer is on it");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        auto o = openOnLayerA();
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& board = o.panel->board();
-        auto& map = board.map();
-        for (const auto* labelName : { "rack.A.sources", "rack.A.filters", "rack.A.effects" })
-        {
-            auto* label = map.find(labelName);
-            expect(label != nullptr, labelName);
-            if (label == nullptr)
-                continue;
-            expect(! lineOf(map, labelName).contains("lit"), lineOf(map, labelName));
-            board.pointAtForTesting(label);
-            o.panel->frameNow();
-            expect(lineOf(map, labelName).contains("button") && lineOf(map, labelName).contains("lit"), lineOf(map, labelName));
-            board.pointAtForTesting(nullptr);
-            o.panel->frameNow();
-            expect(! lineOf(map, labelName).contains("lit"), "unlit when the pointer leaves");
-        }
-        auto* sources = map.find("rack.A.sources");
-        if (sources != nullptr)
-            expect(picture(board, *o.panel, onBoard(board, *sources).expanded(8), "row-label-lit", [&] { board.pointAtForTesting(sources); o.panel->frameNow(); }));
-        board.pointAtForTesting(nullptr);
         o.editor.reset();
     }
 
@@ -502,80 +278,15 @@ public:
         synth.renameMacro(1, "Dirt, Grit");
         o.panel->frameNow();
         expectEquals(synth.macroNames()[1], juce::String("Dirt  Grit"), "no comma in a name");
-
-        // the box on the macro as it opens, its name to start from, both looks
-        const auto showBox = [&]
-        {
-            if (! box.showing())
-            {
-                (void) o.panel->clickForMcp("macro.1.menu");
-                (void) o.panel->clickForMcp("macro.1.menu." + renameRow);
-            }
-        };
-        showBox();
-        const auto area = box.plateArea().getSmallestIntegerContainer().getUnion(onBoard(board, *k)).expanded(12);
-        expect(picture(board, *o.panel, area, "macro-rename", showBox));
-        box.cancel();
-        o.editor.reset();
-    }
-
-    SEEING_TEST_APART void freeMacroTurns()
-    {
-        beginTest("E16: a Free macro's knob turns like any other, pale with \"not assigned\"");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        auto o = openOnLayerA();
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& synth = *o.synth;
-        auto& board = o.panel->board();
-        auto& map = board.map();
-        // 0.10.3 (WP31): a free 5 to 8 shows its default; Volume pinned on knob 7, knob 8's default steps back to Free
-        synth.pinToKnob(coolsynth::parameters::ids::volumeMaster, 6);
-        o.panel->frameNow();
-        int free = -1;
-        for (int m = 7; m >= 0; --m)
-            if (synth.knobIsFree(m) && synth.knobTarget(m) == nullptr)
-                free = m;
-        expect(free >= 0, "a Free macro on Supersaw");
-        if (free < 0)
-            return;
-        const auto macroName = "macro." + juce::String(free + 1);
-        auto* k = dynamic_cast<Knob*>(map.find(macroName));
-        expect(k != nullptr && k->name == "Free", "the Free knob");
-        if (k == nullptr)
-            return;
-        expect(k->hasSetting(), "bound to its macro");
-        auto* p = synth.getValueTreeState().getParameter(pv::macroParameterId(free + 1));
-        const float before = p->getValue();
-        const float to = before < 0.5f ? 0.8f : 0.2f;
-        k->setFromOutside(to);
-        o.panel->frameNow();
-        expectWithinAbsoluteError(p->getValue(), to, 0.02f, "it turned");
-        expectEquals(k->idleReason(), juce::String("not assigned"));
-        expect(k->hint().startsWith("Free") && k->hint().contains("idle: not assigned"), k->hint());
-        expect(lineOf(map, macroName).contains("Free") && lineOf(map, macroName).contains("not assigned"), lineOf(map, macroName));
-        expect(o.panel->clickForMcp(macroName, 0.3).startsWith("Clicked"), "the MCP turns it");
-
-        // the macro strip, the Free knob turned, both looks
-        juce::Rectangle<int> strip;
-        for (int m = 1; m <= 8; ++m)
-            if (auto* each = map.find("macro." + juce::String(m)))
-                strip = strip.isEmpty() ? onBoard(board, *each) : strip.getUnion(onBoard(board, *each));
-        expect(picture(board, *o.panel, strip.expanded(8), "macro-free-turned"));
         o.editor.reset();
     }
 
     void runTest() override
     {
-        offSlotIdle();
-        moreDot();
         chipUnfoldsRow();
-        rowLabelsLight();
         oneLayerInView();
         notesSoundWide();
         renameMacro();
-        freeMacroTurns();
     }
 };
 

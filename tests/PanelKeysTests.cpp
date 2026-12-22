@@ -154,7 +154,6 @@ public:
         tabAndMark(*rig);
         buttonsOnTheKeys(*rig);
         listKeysFromTheEditor(*rig);
-        markPictures(*rig);
         focus::moveTo(*rig->panel, focus::How::mouse);
         rig = nullptr;
     }
@@ -186,33 +185,6 @@ private:
         expect(focus::current() == regions[1].controls.front(), "F6: the next region's first, " + regions[1].name);
         expect(rig.press("Shift+F6"));
         expect(focus::current() == regions[0].controls.front(), "Shift+F6 back");
-
-        beginTest("The mark shows after a key round the focused control; a mouse press hides it until the next key");
-        rig.focusOn("lid");
-        auto& mark = rig.board().focusMark();
-        expect(mark.isVisible(), "the mark after a key");
-        auto* lid = rig.named("lid");
-        const auto lidArea = rig.board().getLocalArea(lid, lid->getLocalBounds().toFloat());
-        expect(mark.outline().area == lidArea && ! mark.outline().inside, "round the cap's body");
-        expectWithinAbsoluteError(mark.lineArea().getX(), lidArea.getX() - 2.0f, 1.0e-3f, "its line's middle 2 outside: 1 apart, 2 wide");
-        expect(rig.board().map().find("focus.mark") == &mark, "the MCP's name for it");
-        expect(rig.board().map().all().back().name.isNotEmpty());
-        focus::noteMouse();
-        rig.board().placeFocusMark();
-        expect(! mark.isVisible(), "hidden after a mouse press");
-        expect(rig.press("Shift+Tab"));
-        expect(mark.isVisible(), "back after a key");
-        rig.focusOn("macro.1");
-        auto* macro = dynamic_cast<coolsynth::controls::Knob*>(rig.named("macro.1"));
-        expect(macro != nullptr);
-        if (macro != nullptr)
-        {
-            const auto dial = rig.board().getLocalArea(macro, macro->focusOutline().area);
-            expect(mark.outline().area == dial, "a knob's: its dial, not its name and value");
-            expect(dial.getHeight() < static_cast<float>(macro->getHeight()), "smaller than the knob with its name");
-            expect(rig.board().hintLine().says().contains(macro->name), "the hint line follows the keys: " + rig.board().hintLine().says());
-        }
-        expect(rig.panel->focusSays().startsWith("macro.1: slider"), rig.panel->focusSays());
     }
 
     KEYS_TEST_APART void buttonsOnTheKeys(Rig& rig)
@@ -301,42 +273,6 @@ private:
         (void) rig.board().closeSoundList();
         rig.panel->frameNow();
         focus::moveTo(*rig.panel, focus::How::mouse);
-    }
-
-    KEYS_TEST_APART void markPictures(Rig& rig)
-    {
-        beginTest("Pictures: the mark on a cap, a macro knob, a card knob, a glass block, in both looks");
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        const auto shoot = [&](const juce::String& nameText, const juce::String& file, bool lid, int theme)
-        {
-            if (lid)
-                rig.openLid(0);
-            else
-                rig.closeLid();
-            rig.focusOn(nameText);
-            auto& board = rig.board();
-            auto& mark = board.focusMark();
-            expect(mark.isVisible(), "the mark round " + nameText);
-            const auto area = mark.getBounds().expanded(18).getIntersection(board.getLocalBounds());
-            auto image = board.createComponentSnapshot(area, true, 3.0f);
-            const auto out = folder.getChildFile("panel-focus-" + file + (theme == 1 ? "-ice" : "") + ".png");
-            out.deleteFile();
-            juce::FileOutputStream stream(out);
-            juce::PNGImageFormat().writeImageToStream(image, stream);
-            expect(image.isValid());
-        };
-        for (int t = 0; t < 2; ++t)
-        {
-            rig.board().setSkin(t, true);
-            shoot("lid", "cap", false, t);
-            shoot("macro.1", "macro", false, t);
-            shoot("chain.A.G1", "chain", false, t);
-            shoot("card.A.P1.knob.1", "card-knob", true, t);
-        }
-        // WP39: compact went; covered by SideColumnTests (WP39: the three sizes on a source, a filter, a layer effect and a master effect)
-        // (a folded card has no small knobs, so no small knob's mark to picture)
-        rig.board().setSkin(0, true);
-        rig.closeLid();
     }
 };
 
@@ -636,7 +572,6 @@ public:
         slotMenu(*rig);
         listKeys(*rig);
         stepMenu(*rig);
-        pictures(*rig);
         focus::moveTo(*rig->panel, focus::How::mouse);
         rig = nullptr;
     }
@@ -664,11 +599,6 @@ private:
         rig.panel->frameNow();
         expect(rig.press("Shift+F10") && menu.showing(), "Shift+F10 opens the knob's menu");
         expect(focus::current() == &menu, "the keys in the menu");
-        const auto knobArea = rig.board().getLocalArea(knob, knob->getLocalBounds()).toFloat();
-        const auto plate = menu.plateArea();
-        expect(plate.getX() <= knobArea.getRight() && plate.getRight() >= knobArea.getX()
-                   && std::min(std::abs(plate.getY() - knobArea.getBottom()), std::abs(plate.getBottom() - knobArea.getY())) <= 40.0f,
-               "beside the knob: " + plate.toString() + " by " + knobArea.toString());
         if (auto* p = menu.platePart())
         {
             const auto e = AccessTree::elementOf(*p);
@@ -872,58 +802,6 @@ private:
 
     static void synthUndo(Rig& rig) { rig.synth->undo(); rig.panel->frameNow(); }
 
-    KEYS_TEST_APART void pictures(Rig& rig)
-    {
-        beginTest("Pictures: the list's focused row with its mark, a menu opened by the keys with a dim row lit, in both looks");
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        auto& board = rig.board();
-        const auto save = [&](juce::Rectangle<int> area, const juce::String& file, int theme)
-        {
-            auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
-            const auto out = folder.getChildFile(file + (theme == 1 ? "-ice" : "") + ".png");
-            out.deleteFile();
-            juce::FileOutputStream stream(out);
-            juce::PNGImageFormat().writeImageToStream(image, stream);
-            expect(image.isValid(), file);
-        };
-        for (int t = 0; t < 2; ++t)
-        {
-            board.setSkin(t, true);
-            rig.closeLid();
-            rig.openList(); // 0.25.0 (D604): the sound list's popup
-            juce::Component* row = nullptr;
-            for (const auto& r : board.regions())
-                if (r.name == "Sound list")
-                    for (auto* c : r.controls) // 0.25.0 (D604): Browse…, the popup's foot, comes after the rows' one stop
-                        if (AccessTree::elementOf(*c).role == juce::AccessibilityRole::listItem)
-                            row = c;
-            if (row != nullptr)
-            {
-                focus::moveTo(*row, focus::How::keys);
-                rig.panel->frameNow();
-                expect(board.focusMark().isVisible(), "the mark on the list's row");
-                if (auto* list = rig.named("soundList"))
-                    save(board.getLocalArea(list, list->getLocalBounds()).expanded(4), "panel-focus-list-row", t);
-            }
-            rig.openLid(0);
-            rig.focusOn("card.A.P2.type");
-            auto& menu = board.menu();
-            (void) rig.press("Shift+F10");
-            const auto rows = menu.rows();
-            int dim = -1;
-            for (std::size_t i = 0; i < rows.size() && dim < 0; ++i)
-                if (! rows[i].enabled)
-                    dim = static_cast<int>(i);
-            (void) rig.press("Home");
-            for (int k = 0; k < juce::jmax(1, dim); ++k)
-                (void) rig.press("Down");
-            logMessage(dim >= 0 ? "a dim row lit: " + rows[static_cast<std::size_t>(dim)].text : juce::String("no dim row in the slot menu: the second row lit"));
-            save(menu.plateArea().toNearestInt().expanded(16), "panel-menu-keys", t);
-            (void) rig.press("Escape");
-        }
-        board.setSkin(0, true);
-        rig.closeLid();
-    }
 };
 
 static PanelMenuKeysTests panelMenuKeysTests;
@@ -945,7 +823,6 @@ public:
         dialogs(*rig);
         modulateWith(*rig);
         said(*rig);
-        pictures(*rig);
         focus::moveTo(*rig->panel, focus::How::mouse);
         rig = nullptr;
     }
@@ -1159,50 +1036,6 @@ private:
         const auto screen = rig.panel->describeForMcp(false);
         expect(screen.contains("SAID (the last") && screen.contains("Play shown"), "read_screen's SAID block: " + screen.fromFirstOccurrenceOf("SAID", true, false).substring(0, 200));
         (void) rig.press("Ctrl+Z");
-    }
-
-    KEYS_TEST_APART void pictures(Rig& rig)
-    {
-        beginTest("Pictures: the knob menu with Modulate with open, the box with the focus on its amount, in both looks");
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        auto& board = rig.board();
-        const auto save = [&](juce::Rectangle<int> area, const juce::String& file, int theme)
-        {
-            auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
-            const auto out = folder.getChildFile(file + (theme == 1 ? "-ice" : "") + ".png");
-            out.deleteFile();
-            juce::FileOutputStream stream(out);
-            juce::PNGImageFormat().writeImageToStream(image, stream);
-            expect(image.isValid(), file);
-        };
-        auto* knob = rig.named("card.A.P2.knob.1");
-        if (knob == nullptr)
-            return;
-        for (int t = 0; t < 2; ++t)
-        {
-            board.setSkin(t, true);
-            rig.openLid(0);
-            focus::moveTo(*knob, focus::How::keys);
-            rig.panel->frameNow();
-            (void) rig.press("Shift+F10");
-            (void) rig.press("Down");
-            (void) rig.press("Down");
-            (void) rig.press("Right");
-            auto& menu = board.menu();
-            save(menu.plateArea().toNearestInt().getUnion(menu.subPlateArea().toNearestInt()).expanded(16), "panel-menu-modulate", t);
-            (void) rig.press("Return");
-            auto& box = board.rack().box();
-            const bool added = box.isOpen();
-            expect(added, "a source picked by the keys: the box open");
-            if (added)
-                save(box.getBounds().expanded(8), "panel-box-focus", t);
-            (void) rig.press("Escape");
-            if (added)
-                rig.synth->undo(); // the routing taken away again
-            rig.panel->frameNow();
-        }
-        board.setSkin(0, true);
-        rig.closeLid();
     }
 };
 

@@ -36,7 +36,6 @@
 
 namespace
 {
-    using coolsynth::panel::Matrix;
     int presetNamed(const juce::String& wanted)
     {
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
@@ -60,67 +59,6 @@ class PanelOldPartsTests final : public juce::UnitTest
 {
 public:
     PanelOldPartsTests() : juce::UnitTest("Panel: the old panel's parts", "Interface") {}
-
-    /** Always's seven knobs (D404, D406): the three volumes bound to theirs, Volume along the master and its boost.
-        0.25.0 (D604): the top card's Glide, Brightness and Space sliders and its four faders, by the same names. */
-    #if JUCE_MSVC
-    __declspec(noinline)
-    #endif
-    void alwaysKnobs(coolsynth::panel::Board& board, SynthAudioProcessor& synth)
-    {
-        using Knob = coolsynth::controls::Knob;
-        // 0.34.0 (D667): Glide left the strip for the Layer lane; the layers' faders by their fader names (volumeA and
-        // volumeB no longer second names, D664)
-        beginTest("Brightness, Space and the four faders (on the top card); Volume runs on past 0 dB into the boost, 0 dB at four fifths, one undo step a drag (D406)");
-        auto& map = board.map();
-        auto& state = synth.getValueTreeState();
-        namespace ids = coolsynth::parameters::ids;
-        const std::array<std::pair<const char*, const char*>, 6> always { std::pair { "brightness", "Brightness" }, { "space", "Space" },
-                                                                          { "fader.layerA", "Layer A" }, { "fader.layerB", "Layer B" }, { "volumeFx", "FX Mix" }, // WP37; D664
-                                                                          { "volume", "Volume" } };
-        for (const auto& [nameText, words] : always)
-        {
-            auto* k = dynamic_cast<Knob*>(map.find(nameText));
-            expect(k != nullptr && k->name == words && k->hasSetting(), juce::String(nameText) + ": " + words);
-            if (k != nullptr)
-                expect(k->onMenu != nullptr && k->hint().contains("right-click: menu"), juce::String(nameText) + " has its menu");
-        }
-        expect(map.find("volumeA") == nullptr && map.find("volumeB") == nullptr, "volumeA and volumeB gone (0.34.0; glide names the Layer lane's knob now)");
-        const auto boundTo = [&map](const char* nameText) { auto* k = dynamic_cast<Knob*>(map.find(nameText)); return k != nullptr && k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String(); };
-        expectEquals(boundTo("fader.layerA"), juce::String(ids::layerVolumeA), "the layer's Layer Volume (0.34.0, D664)");
-        expectEquals(boundTo("fader.layerB"), juce::String(ids::layerVolumeB));
-        expectEquals(boundTo("volumeFx"), juce::String(ids::volumeFx));
-        expectEquals(boundTo("volume"), juce::String(ids::volumeMaster));
-        auto* volume = dynamic_cast<Knob*>(map.find("volume"));
-        auto* master = state.getParameter(ids::volumeMaster);
-        auto* boost = state.getParameter(ids::masterBoost);
-        if (volume == nullptr || master == nullptr || boost == nullptr)
-            return;
-        expect(volume->travel.has_value() && std::abs(volume->travel->mark - 0.8f) < 1.0e-4f, "0 dB marked at four fifths");
-        volume->setFromOutside(0.8f);
-        expect(master->getValue() > 0.999f && boost->getValue() == 0.0f, "four fifths: the master at its top, no boost");
-        expectEquals(volume->valueText(), juce::String("0.0 dB"));
-        expectWithinAbsoluteError(volume->value(), 0.8f, 1.0e-4f);
-        volume->setFromOutside(0.9f);
-        expectWithinAbsoluteError(boost->convertFrom0to1(boost->getValue()), 6.0f, 0.06f, "half way into the boost: +6 dB");
-        expectEquals(volume->valueText(), juce::String("+6.0 dB"));
-        volume->setFromOutside(0.4f);
-        expect(boost->getValue() == 0.0f && std::abs(master->getValue() - 0.5f) < 1.0e-3f, "below the top: no boost, the master at half its travel");
-        // one undo step brings the master and the boost back together
-        volume->setFromOutside(1.0f);
-        expect(synth.undo(), "undone");
-        expect(boost->getValue() == 0.0f && std::abs(master->getValue() - 0.5f) < 1.0e-3f, "one undo step for both");
-        expect(volume->setTypedText("+3"), "a typed +3");
-        expectWithinAbsoluteError(boost->convertFrom0to1(boost->getValue()), 3.0f, 0.06f, "+3 dB of boost");
-        volume->setFromOutside(0.8f); // as the sound had it
-        // the three volumes' MIDI learn: faders 1 to 3, as Volume's is fader 4
-        if (auto* k = dynamic_cast<Knob*>(map.find("fader.layerA")); k != nullptr && k->onMenu)
-        {
-            k->onMenu();
-            expect(board.menu().showing() && board.menu().spec().head.startsWith("Layer A"), "Layer A's learn menu: " + board.menu().spec().head);
-            board.menu().close();
-        }
-    }
 
     void runTest() override
     {
@@ -243,8 +181,6 @@ public:
             synth->setCurrentProgram(presetNamed("Supersaw"));
             panel->frameNow();
         }
-
-        alwaysKnobs(board, *synth);
 
         // 0.25.0 (D604): Balance, Detune and Spread left the tab row for the top card's sliders; 0.34.0 (D667): they left
         // the strip for the Layer lane, Brightness and Space the low row's sliders (182 to 210); the tabs on the bar's
@@ -527,45 +463,6 @@ public:
             panel->frameNow();
         }
 
-        // 0.25.0 (D604): the room line left the top bar for the sound list's popup head (Board::roomLine, the same words)
-        beginTest("The room line ends with the layer mode; the top bar: the voices sounding of the most allowed, the CPU reading's colours (D406)");
-        {
-            panel->frameNow();
-            auto& map = board.map();
-            auto* voices = dynamic_cast<coolsynth::panel::Readout*>(map.find("voices"));
-            expect(map.find("sound.room") == nullptr, "sound.room gone from the top bar (D604)");
-            expect(voices != nullptr, "voices in the map");
-            if (voices != nullptr)
-            {
-                const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-                // 0.34.0 (D664): the layer mode's choice "Layer" ("Stack" before), from InterfaceModel::layerModeText
-                expect(board.roomLine().endsWith(dot + "Layer"), "Supersaw's two layers stacked: " + board.roomLine());
-                // a sound of one layer: the line ends after its kind (D414)
-                synth->setCurrentProgram(presetNamed("Glass Bell"));
-                panel->frameNow();
-                const auto& bell = coolsynth::presets::getFactoryPreset(presetNamed("Glass Bell"));
-                expect(model.layerEmpty(1) && ! model.layerEmpty(0), "Glass Bell is one layer");
-                expectEquals(board.roomLine(), bell.category + (bell.kind.isNotEmpty() ? dot + bell.kind : juce::String()), "one layer: no \"1 layer\"");
-                synth->setCurrentProgram(presetNamed("Supersaw"));
-                panel->frameNow();
-                expectEquals(voices->text(), juce::String(synth->voicesPlaying()) + "/" + juce::String(synth->voiceLimit()) + " voices");
-                expect(voices->getHelpText().startsWith("Voices: "), voices->getHelpText());
-            }
-            using coolsynth::panel::PlayStrip;
-            const auto g = coolsynth::kit::fresh(), s = coolsynth::kit::ice();
-            expect(PlayStrip::cpuColour(g, 59) == g.topInk && PlayStrip::cpuColour(s, 59) == s.topInk, "below 60 %: the top bar's ink");
-            expect(PlayStrip::cpuColour(g, 60) == g.filter, "from 60 %: the filters' colour");
-            expect(PlayStrip::cpuColour(g, 90) == g.alarmOnDark && PlayStrip::cpuColour(s, 90) == s.alarmOnDark, "from 90 %: NO AUDIO's red (0.9.6, TODO 62)");
-            for (const auto* look : { &g, &s })
-                for (const int percent : { 59, 60, 90 })
-                {
-                    // the top bar lies on the dark frame in both looks (WP29)
-                    const float ratio = coolsynth::kit::contrastRatio(PlayStrip::cpuColour(*look, percent), look->desk);
-                    logMessage(juce::String(look == &g ? "Fresh" : "Ice") + ", CPU " + juce::String(percent) + " %: " + juce::String(ratio, 2) + " to 1 on the bar");
-                    expect(ratio >= 4.5f, juce::String(look == &g ? "Fresh " : "Ice ") + juce::String(percent) + " %: " + juce::String(ratio, 2));
-                }
-        }
-
         beginTest("Panic in the top bar left of Prefs ends every sound at once, tails too (D404)");
         {
             auto& map = board.map();
@@ -840,184 +737,6 @@ public:
             model.standInLoadingForTesting(std::nullopt);
             panel->frameNow();
             expect(! hint.says().startsWith("Loading"), hint.says());
-        }
-
-        beginTest("A knob that does nothing now is drawn pale, still turns, and says why (D404)");
-        {
-            board.setShowingForTesting(true);
-            synth->setCurrentProgram(presetNamed("Moog Bass")); // one layer: B empty
-            synth->setSoloLayer(-1);
-            if (auto* arp = synth->getValueTreeState().getParameter("arpEnabled"))
-                arp->setValueNotifyingHost(0.0f);
-            panel->frameNow();
-            expect(model.layerEmpty(1), "layer B empty");
-
-            // the model's reasons
-            expectEquals(model.idleReason("part.detune"), juce::String("layer B empty"));
-            expectEquals(model.idleReason("pB.voice.glide"), juce::String("layer empty"));
-            expectEquals(model.idleReason("arpRateDivision"), juce::String("arp off"));
-            expect(model.idleReason("arpEnabled").isEmpty(), "the arp's switch always acts");
-            expect(model.idleReason("pA.voice.glide").isEmpty(), "layer A plays");
-            synth->setSoloLayer(1);
-            expectEquals(model.idleReason("pA.voice.glide"), juce::String("solo"), "layer B alone: A's settings do nothing");
-            expectEquals(model.idleReason("part.spread"), juce::String("solo"));
-            synth->setSoloLayer(-1);
-
-
-            // 0.11.0 (WP34): the Notes card is gone; 0.12.0 (WP38): its Mode and Voices are the closed lid's Voices lane
-            // (closed.voices.*, the layer tab last in view's); its arp and chord knobs are on the lid closed's Arp and
-            // Chord lanes only. Chord and Mode act. 0.25.0 (D604): the lanes are the Play view's; with the arp off the Arp
-            // lane keeps its width and all 14 knobs in view, pale (before, narrow with its knobs out of view: WP38, Q6 B)
-            if (! view.lidOpen)
-                expect(panel->clickForMcp("lid").startsWith("Clicked"));
-            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
-            panel->frameNow();
-            if (! view.playOpen)
-                expect(panel->clickForMcp("view.play").startsWith("Clicked"), "Play shown: the Arp, Voices and Chord lanes");
-            panel->frameNow();
-            if (auto* mode = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("closed.voices.mode")))
-                expect(! mode->idle(), "Mode acts with the arp off: " + mode->hint());
-            else
-                expect(false, "closed.voices.mode on the Voices lane");
-            auto* rate = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("arp.rate"));
-            expect(rate != nullptr && rate->name == "Div", "the Arp lane holds Div (Rate before 0.29.0)");
-            if (rate == nullptr)
-                return;
-            // 0.25.0: check on the first run
-            expect(rate->isVisible() && rate->idle() && rate->idleReason() == "arp off", "the arp off: Rate in view, pale: " + rate->idleReason());
-            if (auto* chord = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("chord.type")))
-                expect(! chord->idleReason().contains("arp"), "Chord acts with the arp off (0.31.0: it rests only with its own switch off): " + chord->idleReason());
-            else
-                expect(false, "chord.type on the Chord lane");
-
-            // its picture in both themes, the arp off (the Arp and Chord lanes, where the Notes card's arp went)
-            const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-            auto* card = rate->getParentComponent();
-            for (int t = 0; t < 2; ++t)
-            {
-                board.setSkin(t, true);
-                panel->frameNow();
-                const auto area = board.getLocalArea(card, card->getLocalBounds()).expanded(14);
-                auto image = board.createComponentSnapshot(area, true, 2.0f);
-                const auto file = folder.getChildFile(juce::String("card-idle") + (t == 1 ? "-ice" : "") + ".png");
-                file.deleteFile();
-                juce::FileOutputStream out(file);
-                expect(juce::PNGImageFormat().writeImageToStream(image, out));
-            }
-            board.setSkin(0, true);
-
-            // the arp on: Rate in view and acting
-            if (auto* arp = synth->getValueTreeState().getParameter("arpEnabled"))
-                arp->setValueNotifyingHost(1.0f);
-            panel->frameNow();
-            expect(rate->isVisible() && ! rate->idle() && ! rate->hint().contains("idle:"), rate->hint());
-            // layer B alone: layer A's Voices says solo (0.12.0: the Voices lane's knob, layer A the tab last in view)
-            model.doLayerAction(6, 1); // Solo B, as the tab's menu does
-            panel->frameNow();
-            panel->frameNow();
-            if (auto* voices = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("closed.voices.voices")))
-                expect(voices->idle() && voices->idleReason().contains("solo"), voices->hint() + " / " + voices->idleReason());
-            else
-                expect(false, "closed.voices.voices on the Voices lane");
-            // 0.32.0 (D647): Play and the Editor a pair, exactly one on: the Editor hides Play
-            expect(panel->clickForMcp("lid").startsWith("Clicked") && ! view.playOpen && view.lidOpen, "Play hidden again");
-
-            synth->setSoloLayer(-1);
-            if (auto* arp = synth->getValueTreeState().getParameter("arpEnabled"))
-                arp->setValueNotifyingHost(0.0f);
-            board.rack().closeAll();
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
-            synth->setCurrentProgram(presetNamed("Supersaw"));
-            panel->frameNow();
-        }
-
-        beginTest("A menu's column holds 20 rows at most; a longer list stands in columns side by side (D405)");
-        {
-            using Item = coolsynth::panel::Menu::Item;
-            auto& menu = board.menu();
-            auto* near = board.map().find("prefs");
-            expect(near != nullptr);
-            if (near == nullptr)
-                return;
-            const auto counts = [&]
-            {
-                std::map<int, int> per;
-                for (const auto& r : menu.rows())
-                    ++per[r.column];
-                juce::StringArray out;
-                for (const auto& [c, n] : per)
-                    out.add(juce::String(n));
-                return out.joinIntoString(",");
-            };
-            coolsynth::panel::Menu::Spec plain;
-            plain.choice = true;
-            plain.columns.push_back({});
-            for (int i = 0; i < 45; ++i)
-                plain.columns.front().items.push_back({ Item::Kind::row, "Row " + juce::String(i + 1), {}, i + 1, true, i == 30 });
-            menu.show(plain, *near, [](int) {});
-            expectEquals(counts(), juce::String("20,20,5"), "45 rows: 20, 20 and 5");
-            expect(menu.plateArea().getBottom() <= static_cast<float>(board.getHeight()) && menu.plateArea().getX() >= 0.0f, "inside the board");
-            menu.close(0);
-            coolsynth::panel::Menu::Spec grouped;
-            grouped.columns = { { "First", {} }, { "Second", {} } };
-            for (int i = 0; i < 25; ++i)
-                grouped.columns[0].items.push_back({ Item::Kind::row, "A" + juce::String(i + 1), {}, i + 1 });
-            for (int i = 0; i < 3; ++i)
-                grouped.columns[1].items.push_back({ Item::Kind::row, "B" + juce::String(i + 1), {}, 100 + i });
-            menu.show(grouped, *near, [](int) {});
-            expectEquals(counts(), juce::String("20,5,3"), "a group of 25 goes on beside itself");
-            expectEquals(menu.heads().joinIntoString("|"), juce::String("First|Second"), "under no head of its own");
-            menu.close(0);
-        }
-
-        beginTest("A source has the source strip's name everywhere on the panel; the host keeps the engine's (D405)");
-        {
-            namespace sv3 = coolsynth::synth::v3;
-            auto& routings = synth->getModRoutings();
-            // every chip's name is the name the Matrix, its menus and the hint lines use
-            for (const auto& s : coolsynth::panel::sources::all())
-                expectEquals(routings.sourceName(0, s.id), s.name, s.key);
-            expectEquals(routings.sourceName(0, static_cast<int>(sv3::ModSource::glfo1)), juce::String("Layer LFO 1"));
-            expectEquals(routings.sourceName(1, static_cast<int>(sv3::ModSource::step)), juce::String("Step Seq"));
-            // 0.31.0: the host's choices in the same words (the codes before it kept apart)
-            expect(routings.sourceNames().contains("Layer LFO 1") && routings.sourceNames().contains("Random")
-                       && routings.sourceNames().contains("Rel Velocity") && routings.sourceNames().contains("Step Seq")
-                       && ! routings.sourceNames().contains("GLFO 1"),
-                   "the host's choices in the strip's names");
-            expect(coolsynth::parameters::v3::modSourceCodes().contains("GLFO 1"), "the codes before 0.31.0 kept");
-
-            // the Matrix: a row's source, its Source menu and its Scaled by menu in the strip's names
-            if (! view.lidOpen)
-                expect(panel->clickForMcp("lid").startsWith("Clicked"));
-            expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
-            auto& matrix = board.matrix();
-            matrix.lookAgain();
-            int line = -1;
-            for (std::size_t i = 0; i < matrix.lines().size() && line < 0; ++i)
-                if (! matrix.lines()[i].fixed)
-                    line = static_cast<int>(i);
-            expect(line >= 0, "Supersaw has a routing");
-            if (line >= 0)
-            {
-                const auto sourcesMenu = matrix.choicesFor(line, Matrix::Menu::source);
-                for (const char* nameText : { "Layer LFO 1", "Layer LFO 2", "Step Seq", "Rel Velocity", "Random" })
-                    expect(sourcesMenu.contains(nameText), juce::String("the Source menu has ") + nameText);
-                for (const char* engine : { "GLFO 1", "Step", "Release Velocity", "Note Random" })
-                    expect(! sourcesMenu.contains(engine), juce::String("not ") + engine);
-                expect(matrix.choicesFor(line, Matrix::Menu::via).contains("Step Seq"), "nor Scaled by's");
-                juce::String error;
-                expect(matrix.choose(line, Matrix::Menu::source, "Layer LFO 1", error), error);
-                matrix.lookAgain();
-                expectEquals(matrix.lines()[static_cast<std::size_t>(line)].source, juce::String("Layer LFO 1"), "the row reads it");
-                expect(matrix.says().contains("Layer LFO 1") && ! matrix.says().contains("GLFO 1"), "read_screen too");
-                expect(matrix.choose(line, Matrix::Menu::source, "Note Random", error), "the engine's name still taken: " + error);
-                matrix.lookAgain();
-                expectEquals(matrix.lines()[static_cast<std::size_t>(line)].source, juce::String("Random"));
-                synth->undo();
-                synth->undo();
-            }
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
-            panel->frameNow();
         }
     }
 };

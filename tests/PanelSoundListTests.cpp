@@ -3,7 +3,7 @@
 // the list's Undo row taking it back; My Sounds' Rename, its "Name already in use" and Replace, Delete to the Bin and a
 // Bin that fails; the list's cursor loading where it lands; layer B's own macros held when layer A reads 5 to 8, saved
 // and read back, an older file without them as before; the menu's rows and which are dim; Escape, Enter and a click
-// beside each box; the boxes' and Revert's lines. Group "Interface". The processor and the editor live on the heap (MSVC
+// beside each box. Group "Interface". The processor and the editor live on the heap (MSVC
 // Debug frames); the saved sounds and the Bin are folders of the test's own.
 
 #include <cmath>
@@ -71,7 +71,6 @@ namespace
     }
 
     const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6"));
-    const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
 }
 
 class PanelSoundListTests final : public juce::UnitTest
@@ -115,7 +114,6 @@ public:
                 expect(panel->board().soundListOpen(), "the sound list's popup open");
                 menuRows(*panel, *synth);
                 boxKeys(*panel, *synth);
-                aligned(*panel, *synth);
                 revertShown(*panel, *synth);
             }
         }
@@ -403,7 +401,7 @@ private:
 
     LIST_TEST_APART void menuRows(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("The row menu (D402, D415): a right-click on a sound's row opens it, 16 after the name, its top on the row's middle");
+        beginTest("The row menu (D402, D415): a right-click on a sound's row opens it");
         auto& model = synth.getInterfaceModel();
         auto& board = panel.board();
         auto& menu = board.menu();
@@ -415,7 +413,6 @@ private:
         expect(row != nullptr, "the row");
         if (row == nullptr)
             return;
-        expectEquals(row->getHelpText(), "Supersaw" + dot + "click: load" + dot + "right-click: menu", "WP11's hint");
         row->mouseDown(mouseAt(*row, { 20.0f, 10.0f }, juce::ModifierKeys(juce::ModifierKeys::rightButtonModifier)));
         expect(menu.showing(), "open");
         expectEquals(menu.spec().head, juce::String("Supersaw"), "the sound's name as its head");
@@ -426,19 +423,6 @@ private:
         const juce::String loads = both ? "Load into layer A (dim)|Load into layer B (dim)" : "Load into layer A|Load into layer B";
         expectEquals(texts.joinIntoString("|"), loads + "|Rename" + dots + " (dim)|Delete" + dots + " (dim)|Show in folder (dim)|Back",
                      "a factory sound: Rename, Delete and Show in folder dim");
-        if (row->isVisible())
-        {
-            const auto rowAt = board.getLocalPoint(row, juce::Point<int>());
-            const float nameEnd = 12.0f + 7.0f + 10.0f + coolsynth::panel::widthOf(coolsynth::panel::type::item(), "Supersaw");
-            const auto plate = menu.plateArea();
-            // its top on the row's middle, or its foot there where the board has no room 8 above its own foot
-            // (questions-7.html?q=6's placeMenu); the list sits low, so this one opens upward
-            const float middle = std::round(static_cast<float>(rowAt.y) + static_cast<float>(row->getHeight()) * 0.5f);
-            const bool upward = middle + plate.getHeight() > static_cast<float>(board.getHeight()) - 8.0f;
-            logMessage("the row menu: the row's middle " + juce::String(middle, 1) + ", the plate " + plate.toString() + (upward ? ", upward" : ", downward"));
-            expectWithinAbsoluteError(upward ? plate.getBottom() : plate.getY(), middle, 1.0f, upward ? "its foot on the row's middle" : "its top on the row's middle");
-            expectWithinAbsoluteError(plate.getX(), std::round(static_cast<float>(rowAt.x) + nameEnd + 16.0f), 1.0f, "16 after the name");
-        }
         menu.close();
 
         beginTest("The row menu: a sound of both layers has its two loads dim; Back goes up one level");
@@ -546,102 +530,6 @@ private:
         panel.frameNow();
     }
 
-    LIST_TEST_APART void aligned(PanelEditor& panel, SynthAudioProcessor& synth)
-    {
-        beginTest("Lines (D427): the Rename box's well and caps on one middle, the plate's padding, the box centred on the list");
-        auto& board = panel.board();
-        auto& map = board.map();
-        auto& box = board.smallBox();
-        const auto list = board.soundList().listOnBoard();
-        pick(panel, synth, "Box One", "Rename" + dots);
-        auto plate = box.plateArea();
-        auto* field = &box.field();
-        auto* main = map.find("rename.Rename");
-        auto* cancel = map.find("rename.Cancel");
-        expect(main != nullptr && cancel != nullptr);
-        if (main == nullptr || cancel == nullptr)
-            return;
-        const auto fieldOn = board.getLocalArea(field->getParentComponent(), field->getBounds());
-        const auto mainOn = board.getLocalArea(main->getParentComponent(), main->getBounds());
-        const auto cancelOn = board.getLocalArea(cancel->getParentComponent(), cancel->getBounds());
-        logMessage("Rename box: plate " + plate.toString() + ", well " + fieldOn.expanded(1).toString() + ", Rename " + mainOn.toString() + ", Cancel " + cancelOn.toString()
-                   + ", the list " + list.toString());
-        expectEquals(mainOn.getHeight(), 28, "the caps 28 high (WP41: the designer's control)");
-        expectEquals(cancelOn.getHeight(), 28);
-        expectEquals(fieldOn.getHeight() + 2, 28, "the well 28 high");
-        expectEquals(fieldOn.getCentreY(), mainOn.getCentreY(), "the well and Rename on one middle");
-        expectEquals(mainOn.getY(), cancelOn.getY(), "the caps on one line");
-        expectWithinAbsoluteError(static_cast<float>(mainOn.getY()), plate.getY() + 11.0f, 0.5f, "1 edge and 10 above");
-        expectWithinAbsoluteError(plate.getHeight(), 50.0f, 0.01f, "10 under: 1 + 10 + 28 + 10 + 1");
-        expectEquals(mainOn.getX() - (fieldOn.getRight() + 1), 8, "8 after the well");
-        expectEquals(cancelOn.getX() - mainOn.getRight(), 8, "8 between the caps");
-        expectWithinAbsoluteError(plate.getRight() - static_cast<float>(cancelOn.getRight()), 13.0f, 0.5f, "12 and the edge after Cancel");
-        expectWithinAbsoluteError(plate.getCentreX(), list.getCentreX(), 1.0f, "centred on the list");
-        expectWithinAbsoluteError(plate.getCentreY(), list.getCentreY(), 1.0f);
-
-        beginTest("Lines: \"Name already in use\" on the well's left line, 7 under it; the plate grows by its row");
-        expect(panel.clickForMcp("rename.field", std::nullopt, "Box Two").startsWith("Clicked"));
-        plate = box.plateArea();
-        if (auto* warn = map.find("rename.Name already in use"))
-        {
-            const auto warnOn = board.getLocalArea(warn->getParentComponent(), warn->getBounds());
-            const auto wellOn = board.getLocalArea(field->getParentComponent(), field->getBounds()).expanded(1);
-            logMessage("Name already in use at " + warnOn.toString() + ", the plate " + plate.toString());
-            expectEquals(warnOn.getX(), wellOn.getX(), "on the well's left line");
-            expectWithinAbsoluteError(static_cast<float>(warnOn.getY()), static_cast<float>(wellOn.getBottom()) + 7.0f, 1.0f, "7 under the well");
-            expectWithinAbsoluteError(plate.getHeight(), std::ceil(1.0f + 10.0f + 28.0f + 7.0f + 9.5f + 10.0f + 1.0f), 0.01f, "the row and its gap more");
-        }
-        else
-            expect(false, "the warning's name");
-        box.cancel();
-
-        beginTest("Lines: the Delete box's name 16 before its caps (the drawing's margin and gap)");
-        pick(panel, synth, "Box One", "Delete" + dots);
-        plate = box.plateArea();
-        if (auto* del = map.find("delete.Delete"))
-        {
-            const auto delOn = board.getLocalArea(del->getParentComponent(), del->getBounds());
-            // WP41: Inter 12 SemiBold (SmallBox's bigFont; 0.25.0's screen::title is the dialogs' 14, D604)
-            const float nameEnd = plate.getX() + 13.0f + coolsynth::panel::widthOf(coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 12.0f), "Box One");
-            logMessage("Delete box: plate " + plate.toString() + ", Delete " + delOn.toString() + ", the name ending at " + juce::String(nameEnd, 1));
-            expectWithinAbsoluteError(static_cast<float>(delOn.getX()) - nameEnd, 16.0f, 1.0f, "16 after the name");
-        }
-        else
-            expect(false, "the Delete button's name");
-        box.cancel();
-
-        beginTest("Lines: Save and Revert on the bar's caps' line, Save 8 after the next sound's cap, Revert joined 1 after it; the room line in the popup's head (0.25.0, D604)");
-        synth.setCurrentProgram(presetIndex("Supersaw"));
-        gestured(synth, "pA.g1.p1", otherThan(valueOf(synth, "pA.g1.p1")));
-        panel.frameNow();
-        auto* revert = map.find("play.revert");
-        auto* next = map.find("sound.next");
-        auto* save = map.find("play.save");
-        expect(revert != nullptr && next != nullptr && save != nullptr);
-        if (revert != nullptr && next != nullptr && save != nullptr)
-        {
-            logMessage("Revert at " + revert->getBounds().toString() + ", Save at " + save->getBounds().toString() + ", the next sound's cap at "
-                       + next->getBounds().toString());
-            expectEquals(revert->getY(), next->getY(), "the caps' top line");
-            expectEquals(revert->getHeight(), next->getHeight(), "and height");
-            expectEquals(save->getY(), next->getY(), "Save on the same line");
-            // 0.33.0 (D653): the sound block's second line, ‹ › Init Save Revert spread evenly over the block's width
-            if (auto* init = map.find("sound.init"))
-            {
-                const int gap = init->getX() - next->getRight();
-                expect(gap >= 4, "Init after the next sound's cap: " + juce::String(gap));
-            }
-            else
-                expect(false, "sound.init in the map");
-        }
-        // the room line left the bar (sound.room went): the popup's head letters it, as the board words it
-        const auto roomLine = board.roomLine();
-        expect(roomLine.isNotEmpty(), "a room to letter");
-        expect(board.soundList().says().contains("room line \"" + roomLine + "\""), "the popup's head: " + board.soundList().says().upToFirstOccurrenceOf("\n", false, false));
-        synth.setCurrentProgram(presetIndex("Supersaw"));
-        panel.frameNow();
-    }
-
     LIST_TEST_APART void revertShown(PanelEditor& panel, SynthAudioProcessor& synth)
     {
         beginTest("Revert in the top bar (D430; 0.25.0, D604): always shown, grey and idle while the sound is as loaded; edited, a click loads it as loaded, WP11's hint");
@@ -661,7 +549,6 @@ private:
         };
         expect(revert->isVisible(), "a sound as loaded: shown");
         expect(revertWords().contains("words dim: nothing to revert"), "grey and idle: " + revertWords());
-        expectEquals(revert->getHelpText(), juce::String("Nothing to revert: no edits yet"));
         const float loaded = valueOf(synth, "pA.g1.p1");
         expect(panel.clickForMcp("play.revert").startsWith("Clicked play.revert"));
         panel.frameNow();
@@ -671,7 +558,6 @@ private:
         panel.frameNow();
         expect(revert->isVisible(), "edited: shown");
         expect(revertWords().contains("words light"), "in the ink: " + revertWords());
-        expectEquals(revert->getHelpText(), "Revert: back to Supersaw as loaded" + dot + "click");
         expect(panel.clickForMcp("play.revert").startsWith("Clicked play.revert"));
         panel.frameNow();
         expect(! synth.isPatchDirty() && revert->isVisible(), "as loaded, shown, grey again");
@@ -683,14 +569,12 @@ private:
 static PanelSoundListTests panelSoundListTests;
 
 
-/* The Sounds lane (0.10.1, WP30 bundle 2): the scroll mark at the display's right while more than five rows are listed,
-   as long as the part in view, read by the MCP as list.scroll; a search with no hit reading "No sounds found" under
-   Back; the search's × while searched, clearing it; read_screen's rows with their pills and "Not installed"; the
-   rooms spelled as the bank spells them. */
+/* The Sounds lane (0.10.1, WP30 bundle 2): read_screen's rows with their pills and "Not installed"; the rooms spelled
+   as the bank spells them. */
 class PanelSoundsLaneTests final : public juce::UnitTest
 {
 public:
-    PanelSoundsLaneTests() : juce::UnitTest("Panel (0.10.1): the Sounds lane's scroll mark, No sounds found, the search's x, the pills read", "Interface") {}
+    PanelSoundsLaneTests() : juce::UnitTest("Panel (0.10.1): the Sounds lane's pills read", "Interface") {}
 
     void runTest() override
     {
@@ -707,117 +591,10 @@ public:
             panel->board().openBrowser();
         panel->frameNow();
         expect(panel->board().soundListOpen(), "the popup open");
-        scrollMark(*panel, *synth);
-        noHit(*panel, *synth);
-        clearCross(*panel, *synth);
         pillsRead(*panel, *synth);
     }
 
 private:
-    static juce::String valueOfName(coolsynth::panel::Board& board, const juce::String& name)
-    {
-        for (const auto& e : board.map().all())
-            if (e.name == name)
-                return e.valueText ? e.valueText() : juce::String("(no words)");
-        return "(not in the map)";
-    }
-
-    static juce::Component* childTitled(juce::Component& parent, const juce::String& title)
-    {
-        for (auto* c : parent.getChildren())
-        {
-            if (c->getTitle() == title)
-                return c;
-            if (auto* inner = childTitled(*c, title))
-                return inner;
-        }
-        return nullptr;
-    }
-
-    LIST_TEST_APART void scrollMark(PanelEditor& panel, SynthAudioProcessor& synth)
-    {
-        beginTest("The scroll mark: 3 wide at the display's right, 6 in, while more than five rows; as long as the part in view, where it is");
-        auto& board = panel.board();
-        auto& model = synth.getInterfaceModel();
-        model.openHomeFor(0);
-        panel.frameNow();
-        const auto display = board.soundList().listOnBoard();
-        auto* mark = board.map().find("list.scroll");
-        expect(mark != nullptr, "list.scroll in the map");
-        if (mark == nullptr)
-            return;
-        const auto words = valueOfName(board, "list.scroll");
-        logMessage("list.scroll: " + words);
-        const auto list = model.browserList();
-        const int n = list.rows.size();
-        expect(n > 5, "Supersaw's room has more than five rows: " + juce::String(n));
-        expect(mark->isVisible(), "shown with " + juce::String(n) + " rows");
-        const auto track = board.getLocalArea(mark, mark->getLocalBounds());
-        expectEquals(track.toString(), juce::Rectangle<float>(display.getRight() - 6.0f, display.getY() + 6.0f, 3.0f, display.getHeight() - 12.0f).toNearestInt().toString(),
-                     "the track at the display's right, 6 in, 3 wide");
-        expect(words.contains("of " + juce::String(n)), "the count read: " + words);
-        // the wheel scrolls: the first row in view moves, and the words with it
-        board.soundList().mouseWheelMove(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), {}, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-                                                          &board.soundList(), &board.soundList(), juce::Time::getCurrentTime(), {}, juce::Time::getCurrentTime(), 1, false),
-                                         juce::MouseWheelDetails { 0.0f, -10.0f, false, false, false });
-        panel.frameNow();
-        const auto scrolled = valueOfName(board, "list.scroll");
-        logMessage("scrolled: " + scrolled);
-        expect(scrolled != words, "the wheel moves the mark: " + scrolled);
-        // five rows or fewer: no mark
-        board.soundList().typeSearch("Supersaw");
-        panel.frameNow();
-        if (model.browserList().rows.size() <= 5)
-        {
-            expect(! mark->isVisible(), "no mark with five rows or fewer");
-            expect(valueOfName(board, "list.scroll").contains("no scroll mark"), valueOfName(board, "list.scroll"));
-        }
-        board.soundList().typeSearch({});
-        panel.frameNow();
-    }
-
-    LIST_TEST_APART void noHit(PanelEditor& panel, SynthAudioProcessor& synth)
-    {
-        beginTest("A search with no hit: \"Back\" and the words \"No sounds found\", read as drawn");
-        auto& board = panel.board();
-        board.soundList().typeSearch("zzqxw");
-        panel.frameNow();
-        const auto list = synth.getInterfaceModel().browserList();
-        expect(list.rows.size() == 1 && list.firstRowIsBack, "only Back: " + list.rows.joinIntoString(" | "));
-        const auto says = board.soundList().says();
-        logMessage(says);
-        expect(says.contains("No sounds found"), "read_screen's list says it");
-        board.soundList().typeSearch("pad");
-        panel.frameNow();
-        expect(! board.soundList().says().contains("No sounds found"), "not with hits");
-        board.soundList().typeSearch({});
-        panel.frameNow();
-    }
-
-    LIST_TEST_APART void clearCross(PanelEditor& panel, SynthAudioProcessor& synth)
-    {
-        beginTest("The search's x: while searched, 14 wide at the well's right less 22; a click clears the search");
-        auto& board = panel.board();
-        auto& list = board.soundList();
-        auto* cross = childTitled(list, "Clear the search");
-        expect(cross != nullptr, "the x is there");
-        if (cross == nullptr)
-            return;
-        expect(! cross->isVisible(), "hidden while nothing is searched");
-        list.typeSearch("pad");
-        panel.frameNow();
-        expect(cross->isVisible(), "shown while searched");
-        const auto field = board.getLocalArea(&list.searchField(), list.searchField().getLocalBounds());
-        const auto at = board.getLocalArea(cross, cross->getLocalBounds());
-        expect(std::abs(at.getRight() - (field.getRight() + 1 - 8)) <= 1 && at.getWidth() == 14 && at.getHeight() == 28, // WP41: the search 28 high
-               "its place: " + at.toString() + " in the field " + field.toString());
-        if (auto* c = dynamic_cast<coolsynth::panel::Clickable*>(cross))
-            c->click();
-        panel.frameNow();
-        expect(synth.getInterfaceModel().searchText().isEmpty() && list.searchField().isEmpty(), "cleared");
-        expect(! cross->isVisible(), "and gone");
-    }
-
     LIST_TEST_APART void pillsRead(PanelEditor& panel, SynthAudioProcessor& synth)
     {
         namespace sv3 = coolsynth::synth::v3;

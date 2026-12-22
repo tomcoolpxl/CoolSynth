@@ -4,11 +4,9 @@
 //    2026-12-12 19:24 pushed it there). The fader reads its whole travel, knob 8 only the Master Volume.
 //  - The Modulation lane starts on Env 3, not used, with a chip: this computer's options keep "view.selectedModulator"
 //    as "env3", and the lane gives the chosen source a chip whether it is used or not.
-//  - Juno Pad's cards in the last look's colours (Fresh's orange sources and yellow Ladder in Ice): the look switched
-//    while Juno Pad showed, and a card binds its knobs' bands and its screen's colour only when its slot changes.
+// (2026-12-22: the third fault's group, the cards' colours after a look change, and the pictures went.)
 // Each fault is driven through the app's own path: the MiniLab driver's own messages (no port), the app's options
-// restored by restoreViewState, the look chosen on Preferences by its MCP names. Groups "Repair (0.11.0): ..." and the
-// pictures "PanelSnapshot (0.11.0 repair): ...". The processors and editors live on the heap (MSVC Debug frames).
+// restored by restoreViewState. Groups "Repair (0.11.0): ...". The processors and editors live on the heap (MSVC Debug frames).
 
 #include <functional>
 #include <memory>
@@ -34,7 +32,6 @@
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
-#include "ui/kit/Skin.h"
 
 namespace
 {
@@ -93,26 +90,7 @@ namespace repairFaults
         return {};
     }
 
-    bool shownOn(const juce::Component* c, const juce::Component* top)
-    {
-        for (auto* at = c; at != nullptr && at != top; at = at->getParentComponent())
-            if (! at->isVisible())
-                return false;
-        return c != nullptr;
-    }
-
-    juce::Rectangle<int> areaOf(Board& board, const juce::String& part)
-    {
-        auto* c = board.map().find(part);
-        return shownOn(c, &board) ? board.getLocalArea(c, c->getLocalBounds()) : juce::Rectangle<int>();
-    }
-
     Knob* knobNamed(Board& board, const juce::String& part) { return dynamic_cast<Knob*>(board.map().find(part)); }
-
-    int distance(juce::Colour a, juce::Colour b)
-    {
-        return juce::jmax(std::abs(a.getRed() - b.getRed()), std::abs(a.getGreen() - b.getGreen()), std::abs(a.getBlue() - b.getBlue()));
-    }
 
     // ---- The MiniLab and the MCP ----------------------------------------------------------------------------------
 
@@ -222,77 +200,6 @@ namespace repairFaults
             if (all[static_cast<std::size_t>(i)].key == key)
                 return strip.used(i);
         return false;
-    }
-
-    // ---- The cards' colours ---------------------------------------------------------------------------------------------
-
-    /** A card's knobs shown on the board (its knob.1 to knob.16 that are knobs, not choosers). */
-    std::vector<Knob*> cardKnobs(Board& board, const juce::String& card)
-    {
-        std::vector<Knob*> out;
-        for (int k = 1; k <= 16; ++k)
-            if (auto* knob = knobNamed(board, card + ".knob." + juce::String(k)); knob != nullptr && shownOn(knob, &board))
-                out.push_back(knob);
-        return out;
-    }
-
-    /** The pixels of `image` within `tolerance` of `colour` in each channel, opaque ones only. */
-    int pixelsNear(const juce::Image& image, juce::Colour colour, int tolerance)
-    {
-        if (! image.isValid())
-            return 0;
-        const juce::Image::BitmapData data(image, juce::Image::BitmapData::readOnly);
-        int n = 0;
-        for (int y = 0; y < data.height; ++y)
-            for (int x = 0; x < data.width; ++x)
-                if (const auto c = data.getPixelColour(x, y); c.getAlpha() > 200 && distance(c, colour) <= tolerance)
-                    ++n;
-        return n;
-    }
-
-    /** Juno Pad's cards on layer A's tab and the master's first effect, each with its section's colour in a palette. */
-    struct CardHue
-    {
-        const char* card;
-        juce::Colour coolsynth::kit::Palette::* hue;
-    };
-    const CardHue junoCards[] { { "card.A.G1", &coolsynth::kit::Palette::source }, { "card.A.G2", &coolsynth::kit::Palette::source },
-                                { "card.A.P1", &coolsynth::kit::Palette::filter }, { "card.M.F1", &coolsynth::kit::Palette::effect } };
-
-    /** Juno Pad edited as the app had it (Brightness +39 %, Space +100 %), typed on the knobs through their MCP names. */
-    void editAsSeen(PanelEditor& panel)
-    {
-        (void) panel.clickForMcp("brightness", std::nullopt, "39");
-        (void) panel.clickForMcp("space", std::nullopt, "100");
-        panel.frameNow();
-    }
-
-    /** The look chosen on Preferences by its MCP names, as the coordinator did in the app ("prefs.theme.silver" is Ice). */
-    void chooseLook(PanelEditor& panel, int theme)
-    {
-        panel.showPreferences();
-        panel.frameNow();
-        (void) panel.clickForMcp(theme == 1 ? "prefs.theme.silver" : "prefs.theme.graphite");
-        (void) panel.clickForMcp("prefs.close");
-        panel.frameNow();
-        panel.frameNow();
-    }
-
-    // ---- Pictures ---------------------------------------------------------------------------------------------------------
-
-    bool shoot(PanelEditor& panel, const juce::String& name, int theme)
-    {
-        panel.frameNow();
-        auto& board = panel.board();
-        const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        const auto file = folder.getChildFile("panel-layout-" + name + (theme == 0 ? juce::String("-fresh") : juce::String()) + ".png");
-        file.deleteFile();
-        juce::FileOutputStream out(file);
-        if (! out.openedOk())
-            return false;
-        juce::PNGImageFormat().writeImageToStream(image, out);
-        return image.isValid();
     }
 }
 }
@@ -497,190 +404,3 @@ private:
 };
 
 static RepairModLaneStartTests repairModLaneStartTests;
-
-// ---- Fault 3: the cards' colours after the look changes ----------------------------------------------------------------
-
-class RepairCardLookTests final : public juce::UnitTest
-{
-public:
-    RepairCardLookTests() : juce::UnitTest("Repair (0.11.0): the cards take the look chosen while a sound shows", "CoolSynth") {}
-
-    void runTest() override
-    {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        openedIn(1);
-        switched(0, 1);
-        switched(1, 0);
-    }
-
-private:
-    /** Each card's knobs' bands are the palette's section colour; with `old`, no pixel of the old look's colour is left
-        on the card (its knobs' bands and its screen's line). */
-    void expectCardsIn(PanelEditor& panel, int theme, std::optional<int> old, const juce::String& when)
-    {
-        using namespace repairFaults;
-        auto& board = panel.board();
-        const auto palette = coolsynth::kit::paletteFor(theme);
-        for (const auto& c : junoCards)
-        {
-            const juce::String card(c.card);
-            const auto knobs = cardKnobs(board, card);
-            expect(! knobs.empty(), when + ": " + card + " shows knobs");
-            const auto want = palette.*(c.hue);
-            int wrong = 0;
-            juce::String seen;
-            for (auto* k : knobs)
-                if (k->band != want)
-                {
-                    ++wrong;
-                    seen = k->band.toDisplayString(false);
-                }
-            expectEquals(wrong, 0, when + ": " + card + "'s knob bands in " + want.toDisplayString(false) + (wrong > 0 ? ", one is " + seen : juce::String()));
-            if (! old.has_value())
-                continue;
-            const auto area = areaOf(board, card);
-            expect(! area.isEmpty(), when + ": " + card + " on the board");
-            if (area.isEmpty())
-                continue;
-            const auto oldHue = coolsynth::kit::paletteFor(*old).*(c.hue);
-            if (oldHue == want) // 0.13.0 (D560): the two looks share the designer's section colours; nothing to tell apart
-                continue;
-            const auto picture = board.createComponentSnapshot(area, true, 1.0f);
-            const int left = pixelsNear(picture, oldHue, 6);
-            expectEquals(left, 0, when + ": " + card + " keeps no pixel of the last look's " + oldHue.toDisplayString(false));
-        }
-    }
-
-    /** 0.32.0 (D647): the load lays the rows out once and may fold the master's first effect; its Open opens it at
-        four knobs, so its knobs show for the colours. */
-    static void openMasterEffect(PanelEditor& panel)
-    {
-        if (repairFaults::cardKnobs(panel.board(), "card.M.F1").empty())
-            (void) panel.clickForMcp("card.M.F1.open");
-        panel.frameNow();
-    }
-
-    /** The baseline: Juno Pad edited as seen, the editor opened in the look: the cards in its colours. */
-    void openedIn(int theme)
-    {
-        using namespace repairFaults;
-        beginTest("Juno Pad, Brightness +39 % and Space +100 %, the editor opened in Ice: the cards in Ice's colours (no rule of Brightness)");
-        auto o = openOn("Juno Pad", [theme](SynthAudioProcessor& s) { s.choosePanelTheme(theme); });
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        editAsSeen(*o.panel);
-        expect(o.synth->getValueTreeState().getParameter(ids::brightness)->getCurrentValueAsText().contains("39"),
-               "Brightness +39 %: " + o.synth->getValueTreeState().getParameter(ids::brightness)->getCurrentValueAsText());
-        openLidOnA(*o.panel, *o.synth);
-        openMasterEffect(*o.panel);
-        expectCardsIn(*o.panel, theme, std::nullopt, "opened in Ice");
-    }
-
-    /** The app's case: Juno Pad shows in one look, the look is switched on Preferences: every card in the new colours. */
-    void switched(int from, int to)
-    {
-        using namespace repairFaults;
-        const juce::String names[] { "Fresh", "Ice" };
-        const auto when = "switched " + names[from] + " to " + names[to];
-        beginTest("Juno Pad, Brightness +39 %, the lid open on layer A in " + names[from] + ", then " + names[to] + " chosen on Preferences: the cards follow");
-        auto o = openOn("Juno Pad", [from](SynthAudioProcessor& s) { s.choosePanelTheme(from); });
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& panel = *o.panel;
-        editAsSeen(panel);
-        openLidOnA(panel, *o.synth);
-        openMasterEffect(panel);
-        expectCardsIn(panel, from, std::nullopt, names[from] + " before the switch");
-        // the measure finds the old colour before the switch, so its zero after means something
-        if (const auto area = areaOf(panel.board(), "card.A.G1"); ! area.isEmpty())
-        {
-            const auto picture = panel.board().createComponentSnapshot(area, true, 1.0f);
-            const int before = pixelsNear(picture, coolsynth::kit::paletteFor(from).source, 6);
-            logMessage(names[from] + "'s source colour on card.A.G1 before the switch: " + juce::String(before) + " pixels");
-            expect(before > 0, "the measure sees " + names[from] + "'s source colour on the card before the switch");
-        }
-        chooseLook(panel, to);
-        expectEquals(o.synth->panelTheme(), to, "the look chosen");
-        expectCardsIn(panel, to, from, when);
-        panel.board().setSkin(o.synth->panelTheme(), o.synth->panelValueMarks());
-    }
-};
-
-static RepairCardLookTests repairCardLookTests;
-
-// ---- The pictures -------------------------------------------------------------------------------------------------------
-
-class RepairFaultsSnapshotTests final : public juce::UnitTest
-{
-public:
-    RepairFaultsSnapshotTests() : juce::UnitTest("PanelSnapshot (0.11.0 repair): the three faults", "CoolSynth") {}
-
-    void runTest() override
-    {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("The repair's pictures, Ice and Fresh, beside the test program");
-        coolsynth::midi::ControllerSetup::instance().useForTesting({});
-        for (int t = 1; t >= 0; --t) // Ice first, the plain name (D521)
-        {
-            faderVolume(t);
-            modLaneStart(t);
-            junoColours(t);
-        }
-        coolsynth::midi::ControllerSetup::instance().useForTesting({});
-    }
-
-private:
-    /** The top strip in the fault's condition: Juno Pad, the MiniLab connected, its fader 4 at the top. */
-    void faderVolume(int t)
-    {
-        using namespace repairFaults;
-        auto o = openOn("Juno Pad");
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& board = o.panel->board();
-        auto& synth = *o.synth;
-        board.setSkin(t, true);
-        synth.getInterfaceModel().setHardwareConnected(true);
-        miniLabFader(synth, 3, 127);
-        expect(shoot(*o.panel, "fader-volume", t), "fader-volume");
-        synth.getInterfaceModel().setHardwareConnected(false);
-        board.setSkin(synth.panelTheme(), synth.panelValueMarks());
-    }
-
-    /** The lid open on Juno Pad with "env3" restored from the options, as the app starts: where the lane starts. */
-    void modLaneStart(int t)
-    {
-        using namespace repairFaults;
-        auto o = openOn("Juno Pad", [](SynthAudioProcessor& s) { restoreChosenSource(s, "env3"); });
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& board = o.panel->board();
-        auto& synth = *o.synth;
-        board.setSkin(t, true);
-        openLidOnA(*o.panel, synth);
-        expect(shoot(*o.panel, "modlane-start", t), "modlane-start");
-        board.setSkin(synth.panelTheme(), synth.panelValueMarks());
-    }
-
-    /** Juno Pad, Brightness +39 %, the lid open, the look switched to `t` on Preferences from the other one. */
-    void junoColours(int t)
-    {
-        using namespace repairFaults;
-        auto o = openOn("Juno Pad", [t](SynthAudioProcessor& s) { s.choosePanelTheme(1 - t); });
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& synth = *o.synth;
-        editAsSeen(*o.panel);
-        openLidOnA(*o.panel, synth);
-        chooseLook(*o.panel, t);
-        expect(shoot(*o.panel, "juno-colours", t), "juno-colours");
-        o.panel->board().setSkin(synth.panelTheme(), synth.panelValueMarks());
-    }
-};
-
-static RepairFaultsSnapshotTests repairFaultsSnapshotTests;

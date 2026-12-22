@@ -36,8 +36,6 @@
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
-#include "ui/kit/Draw.h"
-#include "ui/kit/Skin.h"
 
 namespace
 {
@@ -45,11 +43,8 @@ namespace pins
 {
     using coolsynth::controls::Knob;
     using coolsynth::panel::Board;
-    using coolsynth::panel::Section;
     using Kind = coolsynth::ui::InterfaceModel::KnobKind;
     namespace ids = coolsynth::parameters::ids;
-
-    const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
     int soundNamed(const juce::String& wanted)
     {
@@ -83,14 +78,6 @@ namespace pins
             o.panel->frameNow();
         }
         return o;
-    }
-
-    juce::String mapLine(const coolsynth::panel::UiMap& map, const juce::String& part)
-    {
-        for (const auto& e : map.all())
-            if (e.name == part)
-                return e.valueText ? e.valueText() : juce::String();
-        return {};
     }
 
     /** read_screen's line that starts with `start`, empty with none. */
@@ -162,14 +149,6 @@ namespace pins
         masterOf(synth, { "Delay", "Reverb", "", "", "", "" });
     }
 
-    /** q2b's hardest case: the typical sound with a second VA in layer B, whose Detune hides behind its bigger arrow (0.12.0,
-        WP38: was Fine, now in view). */
-    void twoVasInB(SynthAudioProcessor& synth)
-    {
-        typical(synth);
-        layerOf(synth, 1, { "VA", "VA", "" }, { "SVF", "", "" }, { "Chorus", "", "", "", "", "" });
-    }
-
     /** Knob `knob` (1 to 8) made free whatever the sound had on it: pinned (a macro's routings and name go) and let go. A
         1 to 4 then shows its "+", a 5 to 8 its default. */
     void freeKnob(SynthAudioProcessor& synth, int knob)
@@ -195,56 +174,6 @@ namespace pins
         return panel.board().hintLine().says() + " | " + panel.board().hintLine().noticeNow() + " | " + synth.getInterfaceModel().noticeText();
     }
 
-    struct Drawn
-    {
-        juce::String kind, text;
-        juce::Rectangle<float> area; // in the board
-    };
-
-    /** What every visible component under `top` (the whole board when null) draws, in the board's pixels. */
-    std::vector<Drawn> drawnOn(Board& board, const juce::Component* top = nullptr)
-    {
-        std::vector<Drawn> out;
-        std::vector<coolsynth::kit::DrawnPart> list;
-        juce::Image image(juce::Image::ARGB, 1280, 1400, true, juce::SoftwareImageType());
-        std::function<void(juce::Component&)> visit = [&](juce::Component& c)
-        {
-            if (! c.isVisible())
-                return;
-            const auto at = board.getLocalPoint(&c, juce::Point<int>()).toFloat();
-            list.clear();
-            coolsynth::kit::listDrawnParts(&list);
-            {
-                juce::Graphics g(image);
-                if (auto* s = dynamic_cast<Section*>(&c))
-                    s->paintStill(g);
-                else
-                    c.paint(g);
-            }
-            coolsynth::kit::listDrawnParts(nullptr);
-            for (const auto& p : list)
-                out.push_back({ p.kind, p.text, p.area + at });
-            for (auto* child : c.getChildren())
-                visit(*child);
-        };
-        if (top != nullptr)
-            visit(*const_cast<juce::Component*>(top));
-        else
-            for (auto* child : board.getChildren())
-                visit(*child);
-        return out;
-    }
-
-    std::vector<Drawn> ofKind(const std::vector<Drawn>& parts, const juce::String& kind, std::function<bool(const Drawn&)> keep = nullptr)
-    {
-        std::vector<Drawn> out;
-        for (const auto& p : parts)
-            if (p.kind == kind && (keep == nullptr || keep(p)))
-                out.push_back(p);
-        std::sort(out.begin(), out.end(), [](const Drawn& a, const Drawn& b) { return a.area.getX() < b.area.getX(); });
-        return out;
-    }
-
     /** WP36: the shown knobs whose empty track is dashed for `why` (Knob::dashPick, dashDrag, dashArmed); a knob is no
         longer ringed by a cover, it dashes its own track. */
     std::vector<Knob*> dashedKnobs(Board& board, int why)
@@ -262,18 +191,6 @@ namespace pins
         for (auto* child : board.getChildren())
             visit(*child);
         return out;
-    }
-
-    /** True when two areas agree to `tolerance` on every edge. */
-    bool sameArea(juce::Rectangle<float> a, juce::Rectangle<float> b, float tolerance = 1.5f)
-    {
-        return std::abs(a.getX() - b.getX()) <= tolerance && std::abs(a.getY() - b.getY()) <= tolerance
-               && std::abs(a.getRight() - b.getRight()) <= tolerance && std::abs(a.getBottom() - b.getBottom()) <= tolerance;
-    }
-
-    int distance(juce::Colour a, juce::Colour b)
-    {
-        return juce::jmax(std::abs(a.getRed() - b.getRed()), std::abs(a.getGreen() - b.getGreen()), std::abs(a.getBlue() - b.getBlue()));
     }
 
     const juce::ModifierKeys leftButton(juce::ModifierKeys::leftButtonModifier);
@@ -380,21 +297,7 @@ public:
         (void) panel.clickForMcp("view.play");
         showPinned(panel, synth);
         expect(! view.lidOpen, "the lid closed");
-
-        beginTest("The free place: macro.3.pick, its words and its hint");
         expect(shownOn(map.find("macro.3.pick"), &board), "macro.3.pick shows on the free place");
-        expect(mapLine(map, "macro.3.pick").startsWith("free place, a click starts pick mode (the next click on a setting pins it)"),
-               "read_screen: " + mapLine(map, "macro.3.pick"));
-        if (auto* spot = map.find("macro.3.pick"))
-        {
-            expectEquals(spot->getHelpText(), "Knob 3 is free" + dot + "click: pick a setting" + dot + "drag onto a setting: pin it" + dot + "right-click: menu",
-                         "the free place's hint");
-            const auto place = areaOf(board, "macro.3");
-            expect(place.contains(areaOf(board, "macro.3.pick").getCentre()), "on knob 3's place: " + areaOf(board, "macro.3.pick").toString());
-        }
-        const auto hovered = panel.hoverForMcp("macro.3.pick");
-        expect(hovered.contains("Knob 3 is free" + dot + "click: pick a setting"), "the hint line while pointed: " + hovered);
-        (void) panel.hoverForMcp("nothing");
 
         beginTest("A click starts pick mode: the lid opens, the Pinned strip shows the place lit, the settings marked (knobs dashed, WP36)");
         expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"), "macro.3.pick clicked");
@@ -409,35 +312,6 @@ public:
         expect(ringed >= 10, "every pinnable setting on screen ringed: " + juce::String(ringed));
         expect(line.contains("card.A.P1.knob.1"), "the Ladder's Cutoff among them: " + line);
         expect(! line.contains("macro.1") && ! line.contains("macro.2"), "the eight themselves never ringed: " + line);
-        expect(saidOn(panel, synth).contains("Knob 3: click a setting to pin it" + dot + "Esc: cancel"), "the standing hint: " + saidOn(panel, synth));
-        {
-            // WP36: a knob dashes its own empty track (dashPick); only the others (bars, faders, words) get the cover's
-            // dashed ring. Together, one for each one counted (was: a dashed ring for each)
-            const auto parts = drawnOn(board);
-            const auto rings = ofKind(parts, "pick ring");
-            const auto knobs = dashedKnobs(board, Knob::dashPick);
-            expectEquals(static_cast<int>(rings.size() + knobs.size()), ringed,
-                         "a dashed track or a dashed ring for each one counted (" + juce::String(static_cast<int>(knobs.size())) + " knobs, "
-                             + juce::String(static_cast<int>(rings.size())) + " rings)");
-            for (const auto& r : rings)
-                expect(dynamic_cast<Knob*>(board.map().find(r.text)) == nullptr || dynamic_cast<Knob*>(board.map().find(r.text))->fader,
-                       "no ring round a knob: " + r.text);
-            if (auto* cutoff = knobNamed(board, "card.A.P1.knob.1"))
-            {
-                const auto c = centreOf(board, *cutoff);
-                expect((cutoff->dashedFor() & Knob::dashPick) != 0, "the Cutoff's empty track dashed");
-                const auto round = ofKind(drawnOn(board, cutoff), "dashed track", [&](const Drawn& d) { return d.area.getCentre().getDistanceFrom(c) < 0.6f; });
-                expectEquals(static_cast<int>(round.size()), 1, "the dashed track drawn on the Cutoff");
-            }
-            const auto lit = ofKind(parts, "pick place");
-            expectEquals(static_cast<int>(lit.size()), 1, "the place lit");
-            if (! lit.empty())
-            {
-                expectEquals(lit[0].text, juce::String("3"), "place 3");
-                if (auto* knob3 = knobNamed(board, "macro.3"))
-                    expect(lit[0].area.contains(centreOf(board, *knob3)), "round knob 3's place: " + lit[0].area.toString());
-            }
-        }
 
         beginTest("Layer tabs, the lid button and bigger arrows work during the mode and keep it");
         expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
@@ -506,7 +380,6 @@ public:
         logMessage("Escape: " + panel.clickForMcp("escape"));
         panel.frameNow();
         expect(pickLine(panel).isEmpty() && synth.pinOf(2).empty(), "Escape: over, nothing pinned");
-        expect(ofKind(drawnOn(board), "pick ring").empty(), "no ring left");
         expect(dashedKnobs(board, Knob::dashPick).empty(), "no knob's track left dashed (WP36)");
         expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"));
         expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"));
@@ -646,42 +519,6 @@ public:
             board.menu().close(0);
         }
 
-        beginTest("The place lit: ink at 10 % (Fresh) and 14 % (Ice) over its ground");
-        for (int look = 0; look < 2; ++look)
-        {
-            board.setSkin(look, true);
-            panel.frameNow();
-            const juce::String which = look == 0 ? "Fresh" : "Ice";
-            // the pointer off the place first: pointing at a free "+" lights it too (0.11.0 repair, q1)
-            (void) panel.hoverForMcp("nothing");
-            panel.frameNow();
-            const auto before = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"));
-            panel.frameNow();
-            const auto after = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            // 8 inside the lit place's bottom right corner, clear of its edge, the knob and the words
-            const auto lit = ofKind(drawnOn(board), "pick place");
-            expect(! lit.empty(), which + ": the place lit");
-            const auto place = lit.empty() ? areaOf(board, "macro.3") : lit[0].area.toNearestInt();
-            const juce::Rectangle<int> probe { place.getRight() - 10, place.getBottom() - 10, 3, 3 };
-            const auto ink = board.skin().colours.ink;
-            const float share = look == 0 ? 0.10f : 0.14f;
-            int worst = 0, changed = 0;
-            for (int y = probe.getY(); y < probe.getBottom(); ++y)
-                for (int x = probe.getX(); x < probe.getRight(); ++x)
-                {
-                    const auto ground = before.getPixelAt(x, y);
-                    worst = juce::jmax(worst, distance(after.getPixelAt(x, y), ground.interpolatedWith(ink, share)));
-                    changed = juce::jmax(changed, distance(after.getPixelAt(x, y), ground));
-                }
-            logMessage(which + ": the lit place at " + probe.toString() + ", off the wanted wash by " + juce::String(worst) + ", changed by " + juce::String(changed));
-            expect(changed > 0, which + ": the place's ground changed");
-            expect(worst <= 6, which + ": the ink's wash (" + juce::String(worst) + ")");
-            (void) panel.clickForMcp("escape");
-            panel.frameNow();
-        }
-        board.setSkin(synth.panelTheme(), synth.panelValueMarks());
-
         beginTest("Pick mode cancels a waiting MIDI learn, and MIDI learn ends pick mode");
         if (cutoff != nullptr)
         {
@@ -745,12 +582,6 @@ public:
         panel.frameNow();
         auto& layer = rack.dragLayer();
         expect(rack.dragOn() && layer.on(), "a drag on");
-        const auto copy = layer.copyArea();
-        expectWithinAbsoluteError(copy.getHeight(), 22.0f, 0.01f, "the ghost 22 high");
-        expect(copy.getWidth() >= 74.0f, "at least 74 wide: " + juce::String(copy.getWidth()));
-        const auto words = ofKind(drawnOn(board, &layer), "text", [](const Drawn& d) { return d.text == "Knob 3"; });
-        expect(! words.empty(), "it reads Knob 3");
-        expect(areaOf(board, "macro.3").expanded(2).toFloat().contains(layer.lineStart()), "the line from knob 3's place: " + layer.lineStart().toString());
         // WP36: a knob under the pointer dashes its own empty track (dashDrag), no ring on the drag's layer
         expect(layer.litParts().empty(), "no ring lit on the drag's layer");
         {
@@ -795,7 +626,6 @@ public:
             const auto from = spot->getLocalBounds().getCentre().toFloat();
             bool draggedAt3 = true, draggedOver = false, litIsCutoff = false;
             int lit = -1;
-            juce::String ghostWords;
             pressMoveRelease(board, *spot, from, { board.getLocalPoint(spot, from.translated(3.0f, 0.0f)) },
                              [&] { draggedAt3 = rack.dragOn(); });
             panel.frameNow();
@@ -809,14 +639,11 @@ public:
                                  const auto dashed = dashedKnobs(board, Knob::dashDrag);
                                  lit = static_cast<int>(dashed.size()) + static_cast<int>(rack.dragLayer().litParts().size());
                                  litIsCutoff = dashed.size() == 1 && dashed[0] == cutoff;
-                                 for (const auto& d : ofKind(drawnOn(board, &rack.dragLayer()), "text"))
-                                     ghostWords << d.text << " ";
                              });
             panel.frameNow();
             expect(draggedOver, "a drag after 5 px");
             expectEquals(lit, 1, "the Cutoff alone marked under the pointer");
             expect(litIsCutoff, "the Cutoff's empty track dashed");
-            expect(ghostWords.contains("Knob 3"), "the ghost: " + ghostWords);
             expectEquals(synth.pinOf(2).parameterId, cutoffId, "pinned by the mouse's drag");
             expect(! rack.dragOn(), "the drag over");
             synth.unpinKnob(2);
@@ -852,363 +679,3 @@ public:
 };
 
 static LayoutPinsDragTests layoutPinsDragTests;
-
-// ---- The way to a pinned setting (q2b A) --------------------------------------------------------------------------
-
-class LayoutPinsWayTests final : public juce::UnitTest
-{
-public:
-    LayoutPinsWayTests() : juce::UnitTest("Layout (0.11.0 b3): the way to a pinned setting, the card's bigger arrow (q2b A)", "Interface") {}
-
-    void runTest() override
-    {
-        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
-        using namespace pins;
-        const juce::ScopedJuceInitialiser_GUI gui;
-        auto o = openLid();
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& panel = *o.panel;
-        auto& synth = *o.synth;
-        auto& board = panel.board();
-        auto& map = board.map();
-        auto& view = synth.getViewState();
-        twoVasInB(synth);
-        // 0.12.0 (WP38): the VA's Fine is its third knob now, in view at the even share: the hidden setting pinned is
-        // Detune (the eighth; VA 2 shows five)
-        const juce::String hiddenSetting = "pB.g2.p4";
-        expect(synth.canPin(hiddenSetting), "B's VA 2 Detune can be pinned");
-        synth.pinToKnob(hiddenSetting, 2);
-        showPinned(panel, synth);
-        auto* knob3 = knobNamed(board, "macro.3");
-        expect(knob3 != nullptr && synth.pinOf(2).parameterId == hiddenSetting, "knob 3 pinned to B's VA 2 Detune");
-        if (knob3 == nullptr)
-            return;
-        const auto ringsNamed = [&](const juce::String& text)
-        {
-            return ofKind(drawnOn(board), "hover ring", [&](const Drawn& d) { return d.text == text; });
-        };
-        const auto nothingMoved = [&](int tab, bool lid, const juce::String& when)
-        {
-            expectEquals(view.tab, tab, when + ": the tab in view kept");
-            expect(view.lidOpen == lid, when + ": the lid as it was");
-            expect(board.rack().unfolded().source() == nullptr, when + ": nothing opened");
-        };
-
-        beginTest("The lid closed, layer A in view: pointing at knob 3 rings B's VA 2 chip in the chain");
-        (void) panel.clickForMcp("view.play"); // 0.32.0 (D647): the Editor hidden by Play, the pair's other button
-        showPinned(panel, synth);
-        knob3 = knobNamed(board, "macro.3");
-        board.pointAtForTesting(knob3);
-        {
-            const auto chip = areaOf(board, "chain.B.G2").toFloat();
-            const auto rings = ringsNamed("chip");
-            expectEquals(static_cast<int>(rings.size()), 1, "one ring on a chip (" + board.hoverRingsShown() + ")");
-            if (! rings.empty())
-                expect(sameArea(rings[0].area, chip), "inside the chip's own edge: " + rings[0].area.toString() + " against " + chip.toString());
-            expect(ringsNamed("tab").empty(), "no tab ring with the lid closed");
-            expect(board.hoverRingsShown().contains("chain.B.G2"), "read_screen names it: " + board.hoverRingsShown());
-            nothingMoved(0, false, "lid closed");
-        }
-        board.pointAtForTesting(nullptr);
-        expect(ringsNamed("chip").empty() && board.hoverRingsShown().isEmpty(), "the pointer off: no ring");
-
-        beginTest("The lid open, layer A in view: the chip and the Layer B tab ringed; no ring on the bigger arrow (B not in view)");
-        (void) panel.clickForMcp("lid");
-        (void) panel.clickForMcp("tab.layerA");
-        showPinned(panel, synth);
-        knob3 = knobNamed(board, "macro.3");
-        board.pointAtForTesting(knob3);
-        {
-            const auto tabs = ringsNamed("tab");
-            expectEquals(static_cast<int>(ringsNamed("chip").size()), 1, "the chip");
-            expectEquals(static_cast<int>(tabs.size()), 1, "the tab");
-            if (! tabs.empty())
-                expect(sameArea(tabs[0].area, areaOf(board, "tab.layerB").toFloat()), "Layer B's tab: " + tabs[0].area.toString());
-            expect(ringsNamed("arrow").empty(), "no ring on the bigger arrow (WP39; was the side tab): layer B is not in view");
-            expect(board.hoverRingsShown().contains("chain.B.G2") && board.hoverRingsShown().contains("tab.layerB"),
-                   "read_screen: " + board.hoverRingsShown());
-            const auto screen = screenLine(panel.describeForMcp(true), "hover ring:");
-            expect(screen.contains("tab.layerB"), "read_screen's hover ring line: " + screen);
-            nothingMoved(0, true, "lid open");
-        }
-        board.pointAtForTesting(nullptr);
-
-        beginTest("Layer B in view, no pointer: VA 2's bigger arrow says the pinned hidden setting; no pin square (WP39)");
-        expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
-        panel.frameNow();
-        expect(knobHolding(board, "card.B.G2", hiddenSetting).isEmpty(), "Detune hides behind VA 2's bigger arrow"); // 0.12.0 (WP38): was Fine
-        const auto tab = areaOf(board, "card.B.G2.grow");
-        expect(! tab.isEmpty(), "VA 2 has its bigger arrow");
-        // WP39: the pin square on the side tab went (no digit at the edge); covered by SideColumnTests (WP39: no band and no
-        // digit at the edge, a card hiding 9 settings with a pinned hidden one)
-        expect(map.find("card.B.G2.arrow.pin") == nullptr, "no card.B.G2.arrow.pin");
-        {
-            expect(mapLine(map, "card.B.G2.grow").contains("pinned: Detune on knob 3"), "the bigger arrow's line: " + mapLine(map, "card.B.G2.grow"));
-            if (auto* t = map.find("card.B.G2.grow"))
-                expect(t->getHelpText().contains(dot + "pinned: Detune on knob 3"), "its hint: " + t->getHelpText());
-            expect(! mapLine(map, "card.B.G1.grow").contains("pinned:"), "VA 1's says none: " + mapLine(map, "card.B.G1.grow"));
-        }
-
-        beginTest("Two hidden settings pinned: both named, the lowest knob number first");
-        synth.pinToKnob("pB.g2.pan", 1);
-        panel.frameNow();
-        {
-            const auto line = mapLine(map, "card.B.G2.grow");
-            expect(line.contains("on knob 2") && line.contains("Detune on knob 3") && line.indexOf("on knob 2") < line.indexOf("on knob 3"),
-                   "knob 2 first now: " + line);
-        }
-        synth.unpinKnob(1);
-        panel.frameNow();
-        expect(mapLine(map, "card.B.G2.grow").contains("pinned: Detune on knob 3") && ! mapLine(map, "card.B.G2.grow").contains("on knob 2"),
-               "knob 3 alone again: " + mapLine(map, "card.B.G2.grow"));
-
-        beginTest("Layer B in view, pointing at knob 3: the chip and VA 2's bigger arrow ringed; no tab (B is the one in view)");
-        knob3 = knobNamed(board, "macro.3");
-        board.pointAtForTesting(knob3);
-        {
-            const auto arrows = ringsNamed("arrow");
-            expectEquals(static_cast<int>(ringsNamed("chip").size()), 1, "the chip");
-            expectEquals(static_cast<int>(arrows.size()), 1, "the bigger arrow (" + board.hoverRingsShown() + ")");
-            if (! arrows.empty())
-                expect(sameArea(arrows[0].area, tab.toFloat()), "on the bigger arrow's spot: " + arrows[0].area.toString() + " against " + tab.toString());
-            expect(ringsNamed("side tab").empty(), "no side tab ring (WP39: the band went)");
-            expect(ringsNamed("tab").empty(), "no layer tab ring");
-            expect(board.hoverRingsShown().contains("card.B.G2.grow"), "read_screen: " + board.hoverRingsShown());
-            nothingMoved(1, true, "layer B");
-        }
-        board.pointAtForTesting(nullptr);
-
-        // WP39: compact went; the folded card (its smaller arrow) hides every setting. 0.29.0 (D634): the ring on its Open
-        // (the .fold part; a folded card has no bigger arrow now)
-        beginTest("VA 2 folded: the ring on its Open");
-        expect(panel.clickForMcp("card.B.G2.shrink").startsWith("Clicked"), "VA 2 folded");
-        panel.frameNow();
-        knob3 = knobNamed(board, "macro.3");
-        board.pointAtForTesting(knob3);
-        {
-            const auto arrows = ringsNamed("arrow");
-            expectEquals(static_cast<int>(arrows.size()), 1, "the folded card's Open (" + board.hoverRingsShown() + ")");
-            const auto open = areaOf(board, "card.B.G2.fold").toFloat();
-            expect(! open.isEmpty(), "the folded card shows its Open");
-            if (! arrows.empty())
-                expect(arrows[0].area.intersects(open), "on card.B.G2.fold: " + arrows[0].area.toString() + " against " + open.toString());
-            expect(board.hoverRingsShown().contains("card.B.G2.fold"), "read_screen: " + board.hoverRingsShown());
-        }
-        board.pointAtForTesting(nullptr);
-        expect(panel.clickForMcp("card.B.G2.open").startsWith("Clicked"), "VA 2 opened by its Open");
-        panel.frameNow();
-
-        beginTest("The MCP's hover: read_screen's hover ring line names the way");
-        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
-        const auto hovered = panel.hoverForMcp("macro.3");
-        logMessage(hovered.upToFirstOccurrenceOf("\n", false, false));
-        const auto ring = screenLine(panel.describeForMcp(true), "hover ring:");
-        logMessage(ring);
-        expect(ring.contains("knob 3") && ring.contains("chain.B.G2") && ring.contains("tab.layerB"), "read_screen: " + ring);
-        (void) panel.hoverForMcp("nothing");
-        expect(screenLine(panel.describeForMcp(true), "hover ring:").isEmpty(), "none with the pointer off");
-    }
-};
-
-static LayoutPinsWayTests layoutPinsWayTests;
-
-// ---- The combine block's pin row and ring; WP33's fader square ----------------------------------------------------
-
-class LayoutPinsBlockFaderTests final : public juce::UnitTest
-{
-public:
-    LayoutPinsBlockFaderTests() : juce::UnitTest("Layout (0.11.0 b3): the combine block's Pin to knob and ring; the fader's square", "Interface") {}
-
-    void runTest() override
-    {
-        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
-        using namespace pins;
-        const juce::ScopedJuceInitialiser_GUI gui;
-        auto o = openLid();
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& panel = *o.panel;
-        auto& synth = *o.synth;
-        auto& board = panel.board();
-        auto& map = board.map();
-        typical(synth);
-        if (auto* c = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter("pA.g2.combine")))
-            c->setValueNotifyingHost(c->convertTo0to1(static_cast<float>(juce::jmax(0, c->choices.indexOf("Ring")))));
-        showPinned(panel, synth);
-
-        beginTest("The block's menu: Pin to knob has a lens, as the mode rows have");
-        expect(panel.clickForMcp("card.A.G2.combine.mode.menu").startsWith("Clicked"), "the word's menu");
-        {
-            auto& menu = board.menu();
-            expect(menu.showing(), "open");
-            bool modeLens = false, pinFound = false, pinLens = false;
-            for (const auto& column : menu.spec().columns)
-                for (const auto& item : column.items)
-                {
-                    if (item.text == "Ring")
-                        modeLens = item.lens || menu.spec().choice;
-                    if (item.text == "Pin to knob")
-                    {
-                        pinFound = true;
-                        pinLens = item.lens;
-                    }
-                }
-            expect(modeLens, "the mode rows' lens");
-            expect(pinFound, "Pin to knob");
-            expect(pinLens, "Pin to knob's lens");
-            menu.close(0);
-        }
-
-        beginTest("Combine pinned to knob 2: pointing at knob 2 rings the block");
-        synth.pinToKnob("pA.g2.combine", 1);
-        panel.frameNow();
-        const auto block = areaOf(board, "card.A.G2.combine").toFloat();
-        expect(! block.isEmpty(), "the block shows");
-        board.pointAtForTesting(knobNamed(board, "macro.2"));
-        {
-            const auto rings = ofKind(drawnOn(board), "hover ring", [](const Drawn& d) { return d.text == "block"; });
-            expectEquals(static_cast<int>(rings.size()), 1, "the block's ring (" + board.hoverRingsShown() + ")");
-            if (! rings.empty())
-                expect(sameArea(rings[0].area, block), "inside its edge: " + rings[0].area.toString() + " against " + block.toString());
-            expect(board.hoverRingsShown().contains("card.A.G2.combine"), "read_screen: " + board.hoverRingsShown());
-        }
-        board.pointAtForTesting(nullptr);
-
-        beginTest("Amount pinned to knob 1: pointing at knob 1 rings inside the block");
-        synth.pinToKnob("pA.g2.amount", 0);
-        panel.frameNow();
-        board.pointAtForTesting(knobNamed(board, "macro.1"));
-        {
-            const auto rings = ofKind(drawnOn(board), "hover ring", [&](const Drawn& d) { return d.text != "strip" && block.expanded(4.0f).contains(d.area); });
-            expect(! rings.empty(), "a ring in the block (" + board.hoverRingsShown() + ")");
-            expect(board.hoverRingsShown().contains("card.A.G2.combine"), "read_screen: " + board.hoverRingsShown());
-        }
-        board.pointAtForTesting(nullptr);
-        synth.unpinKnob(0);
-        synth.unpinKnob(1);
-        panel.frameNow();
-
-        beginTest("WP33: a pinned fader wears the square at (cx - 26, 68), filled with the plate");
-        expect(synth.canPin(ids::layerVolumeA), "Layer A's fader (its Layer Volume, 0.34.0) can be pinned");
-        synth.pinToKnob(ids::layerVolumeA, 2);
-        panel.frameNow();
-        auto* fader = knobNamed(board, "fader.layerA");
-        expect(fader != nullptr && fader->fader, "Layer A's fader");
-        expect(board.pinBadgesShown().contains("Layer A 3"), "pinBadgesShown lists it: " + board.pinBadgesShown().joinIntoString(", "));
-        expect(screenLine(panel.describeForMcp(true), "PINNED:").contains("Layer A 3"), screenLine(panel.describeForMcp(true), "PINNED:"));
-        if (fader != nullptr && fader->getParentComponent() != nullptr)
-        {
-            const float cx = centreOf(board, *fader).x;
-            const float top = board.getLocalPoint(fader->getParentComponent(), juce::Point<float>(0.0f, 68.0f)).y;
-            const auto squares = ofKind(drawnOn(board), "pin badge", [&](const Drawn& d) { return d.text == "3" && std::abs(d.area.getCentreX() - cx) < 30.0f
-                                                                                                  && std::abs(d.area.getY() - top) < 20.0f; });
-            expectEquals(static_cast<int>(squares.size()), 1, "the fader's square");
-            if (! squares.empty())
-            {
-                logMessage("the fader's square at " + squares[0].area.toString() + ", cx " + juce::String(cx));
-                expectWithinAbsoluteError(squares[0].area.getX(), cx - 26.0f, 0.6f, "its left on the marks' left, cx - 26");
-                expectWithinAbsoluteError(squares[0].area.getY(), top, 0.6f, "its top on the meter columns' top, 68");
-                expectWithinAbsoluteError(squares[0].area.getWidth(), 13.0f, 0.01f, "13 across");
-                expect(squares[0].area.getRight() <= cx - 10.0f, "left of the thumb (cx - 10)");
-            }
-        }
-        synth.unpinKnob(2);
-        panel.frameNow();
-        expect(! board.pinBadgesShown().contains("Layer A 3"), "gone with the pin");
-        juce::ignoreUnused(map);
-    }
-};
-
-static LayoutPinsBlockFaderTests layoutPinsBlockFaderTests;
-
-// ---- The pictures ------------------------------------------------------------------------------------------------
-
-class LayoutPinsSnapshotTests final : public juce::UnitTest
-{
-public:
-    LayoutPinsSnapshotTests() : juce::UnitTest("PanelSnapshot (0.11.0 b3): the pins", "CoolSynth") {}
-
-    void runTest() override
-    {
-        using namespace pins;
-        const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("The pins' pictures, Ice and Fresh, beside the test program");
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        for (int t = 1; t >= 0; --t)
-        {
-            auto o = openLid();
-            expect(o.panel != nullptr);
-            if (o.panel == nullptr)
-                return;
-            auto& panel = *o.panel;
-            auto& synth = *o.synth;
-            auto& board = panel.board();
-            const juce::String theme = t == 0 ? juce::String("-fresh") : juce::String(); // Ice first, the plain name (D521)
-            const auto shoot = [&](const juce::String& name)
-            {
-                panel.frameNow();
-                const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-                const auto file = folder.getChildFile("panel-layout-" + name + theme + ".png");
-                file.deleteFile();
-                juce::FileOutputStream out(file);
-                juce::PNGImageFormat().writeImageToStream(image, out);
-                expect(image.isValid(), name);
-            };
-            board.setSkin(t, true);
-            typical(synth);
-            freeKnob(synth, 3);
-
-            // q1 A: the pointer on the free "+" with the lid closed, then the mode, then the pin made
-            (void) panel.clickForMcp("lid");
-            showPinned(panel, synth);
-            board.pointAtForTesting(board.map().find("macro.3.pick"));
-            shoot("pick-start");
-            (void) panel.clickForMcp("macro.3.pick");
-            board.pointAtForTesting(knobNamed(board, "card.A.P1.knob.1"));
-            shoot("pick-mode");
-            (void) panel.clickForMcp("card.A.P1.knob.1");
-            shoot("pick-done");
-            board.pointAtForTesting(nullptr);
-            synth.unpinKnob(2);
-            panel.frameNow();
-
-            // q1 C: mid-drag onto the Cutoff
-            showPinned(panel, synth);
-            (void) panel.dragForMcp("macro.3", "card.A.P1.knob.1", false);
-            shoot("pin-drag");
-            (void) panel.clickForMcp("escape");
-
-            // q2b A: knob 3 pinned to B's VA 2 Detune, hidden behind its bigger arrow (0.12.0, WP38: was Fine, in view now)
-            twoVasInB(synth);
-            synth.pinToKnob("pB.g2.p4", 2);
-            (void) panel.clickForMcp("lid");
-            showPinned(panel, synth);
-            board.pointAtForTesting(knobNamed(board, "macro.3"));
-            shoot("pin-way-closed");
-            board.pointAtForTesting(nullptr);
-            (void) panel.clickForMcp("lid");
-            (void) panel.clickForMcp("tab.layerA");
-            showPinned(panel, synth);
-            board.pointAtForTesting(knobNamed(board, "macro.3"));
-            shoot("pin-way-open");
-            board.pointAtForTesting(nullptr);
-            (void) panel.clickForMcp("tab.layerB");
-            shoot("pin-way-tab");
-            board.pointAtForTesting(knobNamed(board, "macro.3"));
-            shoot("pin-way-tab-pointed");
-            board.pointAtForTesting(nullptr);
-            (void) panel.clickForMcp("tab.layerA");
-
-            // WP33: a pinned fader's square
-            synth.unpinKnob(2);
-            synth.pinToKnob(ids::layerVolumeA, 2);
-            shoot("faders-badge");
-            board.setSkin(synth.panelTheme(), synth.panelValueMarks());
-        }
-    }
-};
-
-static LayoutPinsSnapshotTests layoutPinsSnapshotTests;

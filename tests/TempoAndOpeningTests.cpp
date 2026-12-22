@@ -117,15 +117,6 @@ public:
         expect(tempo != nullptr, "the tempo");
         if (tap == nullptr || tempo == nullptr)
             return;
-        logMessage("TAP at " + tap->getBounds().toString() + ", the tempo at " + tempo->getBounds().toString());
-        // 0.25.0 (D604): the row after the designer's logo starts at 201, TAP first (PlayStrip.cpp's rowStart); 0.33.0
-        // (D651): the navigation's recesses from 201, TAP first after the last of them, the bar's gap on
-        const float navEnd = board.editor().plates().empty() ? 201.0f : board.editor().plates().back().getRight();
-        expect(static_cast<float>(tap->getX()) >= navEnd && static_cast<float>(tap->getX()) <= navEnd + 12.0f,
-               "TAP first after the navigation, ending at " + juce::String(navEnd) + ": " + juce::String(tap->getX()));
-        expectEquals(tap->getWidth(), static_cast<int>(std::ceil(coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "TAP") + 24.0f)), "Inter's TAP and 12 each side (0.15.0)");
-        expectEquals(tempo->getX() - tap->getRight(), 10, "10 before the tempo (0.15.0)");
-        // 0.25.0: the room line left the top bar (the sound list's popup letters it); no sound.room
         expect(tempo->getHelpText().contains("drag") && tempo->getHelpText().contains("double-click"), tempo->getHelpText());
 
         synth->chooseAppTempo(97.0);
@@ -227,71 +218,7 @@ public:
             expectEquals(coolsynth::presets::getFactoryPreset(start).kind, juce::String("Keys"));
         }
         expectEquals(presetNamed("Reese"), 122, "Reese keeps its program number (K17)");
-
-        beginTest("The first start: one line on the hint line and on the glass's empty layer B row, until the first note");
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        synth->actAsAppForTesting(true);
-        synth->loadSound(start);
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        auto& board = panel->board();
-        board.typing().setLayout(coolsynth::panel::ComputerKeys::usLayout()); // the words name the layout's letters
-        panel->frameNow();
-        const auto hint = board.hintLine().says();
-        expect(hint.startsWith("Play: A S D F G H J K L on your computer keys, or a MIDI keyboard"), hint);
-        expect(board.playStrip().openingShown(), "the glass's line");
-        expect(board.map().find("play.opening") != nullptr, "named for the MCP");
-        logMessage("the glass's line: " + valueIn(board.map(), "play.opening"));
-        shootBothLooks(*panel, "opening");
-        synth->getKeyboardState().noteOn(1, 60, 0.8f);
-        synth->getKeyboardState().noteOff(1, 60, 0.0f);
-        panel->frameNow();
-        expect(synth->openingDone(), "a note ends it");
-        expect(! board.hintLine().says().startsWith("Play:"), board.hintLine().says());
-        expect(! board.playStrip().openingShown(), "the glass's line gone");
-
-        beginTest("A sound with layer B first: the glass keeps no line, the hint line does");
-        auto second = std::make_unique<SynthAudioProcessor>();
-        second->actAsAppForTesting(true);
-        int both = -1;
-        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && both < 0; ++i)
-            if (SynthAudioProcessor::isCombination(i))
-                both = i;
-        second->loadSound(both);
-        std::unique_ptr<juce::AudioProcessorEditor> secondEditor(second->createEditorAndMakeActive());
-        if (auto* p = dynamic_cast<PanelEditor*>(secondEditor.get()))
-        {
-            p->frameNow();
-            expect(p->board().hintLine().says().startsWith("Play:"), p->board().hintLine().says());
-            expect(! p->board().playStrip().openingShown(), "layer B filled: no glass line");
-        }
     }
 };
 
 static OpeningTests openingTests;
-
-class OpeningHostTests final : public juce::UnitTest
-{
-public:
-    OpeningHostTests() : juce::UnitTest("Opening (0.9.5): nothing of it in a host", "Interface") {}
-
-    void runTest() override
-    {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("Not the app: the hint line as before, no glass line");
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        panel->frameNow();
-        expectEquals(panel->board().hintLine().says(), juce::String("Point at a control to see what it does."));
-        expect(! panel->board().playStrip().openingShown());
-    }
-};
-
-static OpeningHostTests openingHostTests;

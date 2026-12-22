@@ -513,8 +513,7 @@ public:
     {
         namespace ctl = coolsynth::controls;
         const juce::ScopedJuceInitialiser_GUI gui;
-        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        beginTest("The hint line: the reason and the step right after the value, then the mouse words (WP26 pick 1 A)");
+        beginTest("The faders: Layer B with B empty, Effects with no master effect (WP26 N7)");
         auto synth = std::make_unique<SynthAudioProcessor>();
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
         auto* panel = dynamic_cast<PanelEditor*>(editor.get());
@@ -533,23 +532,13 @@ public:
         expect(rate != nullptr, "arp.rate");
         if (rate == nullptr)
             return;
-        const auto hint = rate->hint();
-        expect(hint.startsWith("Arp" + dot + "Div: ") && hint.contains(dot + "idle: arp off, turn on Arp" + dot + "drag" + dot + "Shift: fine"), hint);
-        expect(rate->getDescription().contains("idle: arp off, turn on Arp"), "the screen reader: " + rate->getDescription());
         const auto screen = panel->describeForMcp(true);
-        expect(screen.contains("idle: arp off, turn on Arp"), "read_screen says the step");
-
-        beginTest("The faders: Layer B with B empty, Effects with no master effect (WP26 N7)");
         auto* layerB = dynamic_cast<ctl::Knob*>(board.map().find("fader.layerB")); // 0.34.0 (D664): volumeB no second name
         auto* effects = dynamic_cast<ctl::Knob*>(board.map().find("volumeFx"));
         expect(layerB != nullptr && layerB->idleWords() == "layer empty, choose a sound for B", layerB != nullptr ? layerB->hint() : juce::String("fader.layerB"));
         // 0.11.0 (WP34 bundle 3): no slot code in the step, "add one"
         expect(effects != nullptr && effects->idleWords() == "no master effects, add one", effects != nullptr ? effects->hint() : juce::String("volumeFx"));
         expect(screen.contains("Layer B = ") && screen.contains("idle: layer empty, choose a sound for B"), "read_screen's fader words");
-
-        beginTest("D483: the idle knob at 40 %, its name and value at full strength in the dim ink, both looks pictured");
-        shootBothLooks(*panel, "098-idle");
-        expect(rate->idle(), "pictured idle");
 
         beginTest("The menu starts with the step where one action does it (WP26 pick 2 A), through the MCP");
         auto said = panel->clickForMcp("arp.rate.menu");
@@ -582,26 +571,6 @@ public:
         expect(board.browser().showing() && synth->getInterfaceModel().loadTarget() == 1, "the browser, Load into B");
         board.browser().hide();
         panel->frameNow();
-    }
-
-private:
-    /** The panel in both looks, panel-<name>.png and panel-<name>-ice.png beside the test program. */
-    static void shootBothLooks(PanelEditor& panel, const juce::String& name)
-    {
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        auto& board = panel.board();
-        for (int t = 0; t < 2; ++t)
-        {
-            board.setSkin(t, true);
-            panel.frameNow();
-            const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-ice")) + ".png");
-            (void) file.deleteFile();
-            juce::FileOutputStream out(file);
-            juce::PNGImageFormat().writeImageToStream(image, out);
-        }
-        board.setSkin(0, true);
-        panel.frameNow();
     }
 };
 

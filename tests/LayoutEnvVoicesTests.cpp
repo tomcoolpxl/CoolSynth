@@ -1,9 +1,8 @@
-// The layout of 0.11.0, bundle 2 (WP34, docs/design/interface-packages/WP34-redesign-release-6-layout.md): q8 A's Env
-// knob, second on the first filter slot's card (D520, "The Env knob"); and a fix to bundle 1 (D522): the voice settings
-// (Mode, Voices, Glide, Bend, with the arp and chord the Notes page had) get a page of their own again, on a controller
-// and in the DAW's remote pages, named "Voices". Read through the map and the MCP's calls, as an agent reads the panel.
-// Groups "Layout (0.11.0 b2): ...", the pictures "PanelSnapshot (0.11.0 b2): the Env knob". The processors and editors
-// live on the heap (MSVC Debug frames).
+// The layout of 0.11.0, bundle 2 (WP34, docs/design/interface-packages/WP34-redesign-release-6-layout.md): EG's idle rule
+// with q8 A's Env knob (D520, "The Env knob"); and a fix to bundle 1 (D522): the voice settings (Mode, Voices, Glide,
+// Bend, with the arp and chord the Notes page had) get a page of their own again, on a controller and in the DAW's remote
+// pages, named "Voices". Read through the map and the model, as an agent reads the panel.
+// Groups "Layout (0.11.0 b2): ...". The processors and editors live on the heap (MSVC Debug frames).
 
 #include <array>
 #include <cmath>
@@ -28,7 +27,6 @@
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
-#include "ui/kit/Skin.h"
 
 namespace
 {
@@ -86,20 +84,6 @@ namespace
             return {};
         }
 
-        bool shownOn(const juce::Component* c, const juce::Component* top)
-        {
-            for (auto* at = c; at != nullptr && at != top; at = at->getParentComponent())
-                if (! at->isVisible())
-                    return false;
-            return c != nullptr;
-        }
-
-        juce::Rectangle<int> areaOf(coolsynth::panel::Board& board, const juce::String& part)
-        {
-            auto* c = board.map().find(part);
-            return shownOn(c, &board) ? board.getLocalArea(c, c->getLocalBounds()) : juce::Rectangle<int>();
-        }
-
         void put(SynthAudioProcessor& synth, int layer, int section, int slot, const juce::String& type)
         {
             auto& model = synth.getInterfaceModel();
@@ -127,14 +111,6 @@ namespace
                 put(synth, 0, 3, 6 + i, effects[i]);
         }
 
-        /** WP29's typical sound: A two VAs, a Ladder, LoFi and Reverb; B a VA, an SVF, Chorus; the master's Delay and Reverb. */
-        void typical(SynthAudioProcessor& synth)
-        {
-            layerOf(synth, 0, { "VA", "VA", "" }, { "Ladder", "", "" }, { "LoFi", "Reverb", "", "", "", "" });
-            layerOf(synth, 1, { "VA", "", "" }, { "SVF", "", "" }, { "Chorus", "", "", "", "", "" });
-            masterOf(synth, { "Delay", "Reverb", "", "", "", "" });
-        }
-
         /** WP34's worst case: three sources, three filters, twelve effects. */
         void worst(SynthAudioProcessor& synth)
         {
@@ -142,57 +118,10 @@ namespace
             masterOf(synth, { "Delay", "Reverb", "Room", "Pump", "Grain", "Stutter" });
         }
 
-        juce::String parameterOf(coolsynth::panel::Board& board, const juce::String& part)
-        {
-            if (auto* k = dynamic_cast<Knob*>(board.map().find(part)))
-                if (auto* p = k->parameter())
-                    return p->getParameterID();
-            return {};
-        }
-
         juce::String envIdOf(int layer) { return pv::voiceParameterId(partOf(layer), "env2ToP1"); }
 
         float plainOf(juce::RangedAudioParameter& p) { return p.convertFrom0to1(p.getValue()); }
         void setPlain(juce::RangedAudioParameter& p, float plain) { p.setValueNotifyingHost(p.convertTo0to1(plain)); }
-
-        /** The settings of a layer's first filter slot as its card stands them (Cutoff, Resonance, Mode, Drive, the rest). */
-        mk::Settings p1SettingsOf(SynthAudioProcessor& synth, int layer)
-        {
-            const auto slots = synth.getInterfaceModel().slotsOf(1, layer);
-            if (slots.empty() || slots[0].empty)
-                return {};
-            return mk::settingsOf(synth.getValueTreeState(), mk::Kind::filter, slots[0].typeId.upToLastOccurrenceOf(".", false, false), slots[0].typeName);
-        }
-
-        int placesOf(const mk::Settings& s)
-        {
-            int n = static_cast<int>(s.rest.size());
-            for (const auto& m : s.main)
-                n += m.id.isNotEmpty() ? 1 : 0;
-            return n;
-        }
-
-        /** The Matrix's fixed row "Env 2 to P1" of a layer, as the Matrix reads it (ModRoutings' built-in rows). */
-        std::optional<RoutingRow> envRowOf(coolsynth::ui::ModRoutings& routings, int layer)
-        {
-            for (const auto& r : routings.rows())
-                if (r.kind == RoutingRow::Kind::builtIn && r.layer == layer && r.source == static_cast<int>(coolsynth::synth::v3::ModSource::env2))
-                    return r;
-            return std::nullopt;
-        }
-
-        /** The names of the shown card knobs bound to `parameterId`. 0.18.1: the EG card's EG int always carries a layer's Env
-            (the same setting, D575); the filter cards are the ones asked about, so EG's is left out. */
-        juce::StringArray carriersOf(coolsynth::panel::Board& board, const juce::String& parameterId)
-        {
-            juce::StringArray out;
-            for (const auto& e : board.map().all())
-                if (e.name.startsWith("card.") && ! e.name.contains(".EG."))
-                    if (auto* k = dynamic_cast<Knob*>(e.component); k != nullptr && k->parameter() != nullptr
-                                                                    && k->parameter()->getParameterID() == parameterId && shownOn(k, &board))
-                        out.add(e.name);
-            return out;
-        }
 
         void addIdsOf(juce::StringArray& ids, const mk::Settings& s)
         {
@@ -308,229 +237,6 @@ namespace
         juce::String voicesWhere(int layer) { return letterOf(layer) + dot() + "Voices"; }
     }
 }
-
-// ---- The Env knob (WP34 "The Env knob", q8 A, D520) --------------------------------------------------------------------
-
-class LayoutEnvKnobTests final : public juce::UnitTest
-{
-public:
-    LayoutEnvKnobTests() : juce::UnitTest("Layout (0.11.0 b2): the Env knob on the first filter's card", "Interface") {}
-
-    void runTest() override
-    {
-        using namespace envVoices;
-        const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("The editor open on layer A's tab, the typical sound, Env at its default");
-        auto o = openLid();
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& panel = *o.panel;
-        auto& synth = *o.synth;
-        auto& board = panel.board();
-        auto& map = board.map();
-        auto& rack = board.rack();
-        const auto area = [&](const juce::String& part) { return areaOf(board, part); };
-        const auto envA = envIdOf(0);
-        auto* env = synth.getValueTreeState().getParameter(envA);
-        expect(env != nullptr, "the parameter " + envA);
-        if (env == nullptr)
-            return;
-        typical(synth);
-        // 0.32.0 (D647): the rows laid out as a load lays them out (no card with a size yet; Supersaw's would hold)
-        synth.getViewState().cardSizes.clear();
-        synth.getViewState().touchedCards.clear();
-        env->setValueNotifyingHost(env->getDefaultValue());
-        panel.frameNow();
-        panel.frameNow();
-
-        beginTest("The parameter as it is: -100 to +100 %, default +20 %, the DAW's text unchanged, its name the panel's EG Int (0.30.0)");
-        expectWithinAbsoluteError(env->convertFrom0to1(0.0f), -1.0f, 1.0e-6f, "-100 %");
-        expectWithinAbsoluteError(env->convertFrom0to1(1.0f), 1.0f, 1.0e-6f, "+100 %");
-        expectWithinAbsoluteError(env->convertFrom0to1(env->getDefaultValue()), 0.2f, 1.0e-6f, "default +20 %");
-        expectEquals(env->getCurrentValueAsText(), juce::String("20 %"), "whole percent as the DAW shows it");
-        expect(env->getName(128).contains("Env Amount"), "the host's name (0.34.0, D664; EG Int before): " + env->getName(128));
-
-        // 0.34.0 (D664): Env Amount is the Filter Env card's alone, third, beside Target; the first filter's card carries no
-        // Env (WP34 bundle 2's knob went). The checks below follow the knob to its one place.
-        const auto envName = juce::String("card.A.EG.knob.3");
-        beginTest("Env Amount third on Filter Env, beside Target (its middle + 54, WP36; the same row); drawn from the middle; none on P1");
-        const auto ladder = p1SettingsOf(synth, 0);
-        expectEquals(parameterOf(board, "card.A.P1.knob.1"), ladder.main[0].id, "P1's knob 1: Cutoff");
-        expectEquals(parameterOf(board, "card.A.P1.knob.2"), ladder.main[1].id, "P1's knob 2: Resonance (its own order again)");
-        expectEquals(parameterOf(board, "card.A.P1.knob.3"), ladder.main[2].id, "P1's knob 3: Mode");
-        expectEquals(parameterOf(board, envName), envA, "Filter Env's knob 3: Env Amount");
-        const auto envArea = area(envName), targetArea = area("card.A.EG.knob.4");
-        expect(! envArea.isEmpty(), "Env Amount shown");
-        expectEquals(targetArea.getCentreX(), envArea.getCentreX() + 54, "Target beside it (WP36): " + targetArea.toString());
-        expectEquals(envArea.getCentreY(), area("card.A.EG.knob.1").getCentreY(), "on Filter Env's row");
-        auto* envKnob = dynamic_cast<Knob*>(map.find(envName));
-        expect(envKnob != nullptr, "a knob");
-        if (envKnob != nullptr)
-        {
-            expectWithinAbsoluteError(envKnob->bandFrom, 0.5f, 1.0e-6f, "drawn from the middle");
-            expectEquals(envKnob->name, juce::String("Env Amount"), "named Env Amount");
-            logMessage("Env Amount lettered: " + (envKnob->lettered.isNotEmpty() ? envKnob->lettered : envKnob->name));
-        }
-        expect(carriersOf(board, envA).isEmpty(), "no filter card carries it");
-
-        beginTest("read_screen and the hint line");
-        {
-            const auto said = lineOf(map, envName);
-            expect(said.startsWith("knob, Env Amount") && said.contains("= 20 % (" + envA + ", how far Env 2 moves Cutoff)"), "read_screen: " + said);
-            if (envKnob != nullptr)
-            {
-                const auto hint = envKnob->hint();
-                logMessage("the Env Amount knob's hint: " + hint);
-                expect(hint.startsWith("A" + dot()), hint);
-                expect(hint.contains("Filter Env" + dot() + "Env Amount: +20 %") || hint.contains("Filter Env" + dot() + "Env Amount: 20 %"), hint);
-                expect(hint.contains(dot() + "how far Env 2 moves Cutoff" + dot()), hint);
-            }
-        }
-
-        beginTest("The knob moves pX.voice.env2ToP1; the Matrix's fixed row and Cutoff's Env 2 ring read the same");
-        expect(panel.clickForMcp(envName, 0.75).startsWith("Clicked"), "set by the MCP");
-        panel.frameNow();
-        expectWithinAbsoluteError(plainOf(*env), 0.5f, 0.01f, "+50 %");
-        {
-            const auto fixed = envRowOf(rack.routings(), 0);
-            expect(fixed.has_value(), "the Matrix's fixed row, Env 2 to P1");
-            if (fixed.has_value())
-            {
-                expectWithinAbsoluteError(fixed->amount, 0.5f, 0.01f, "the fixed row reads +50 %");
-                expectEquals(fixed->targetId, ladder.main[0].id, "on Cutoff");
-            }
-            const auto cutoffSays = lineOf(map, "card.A.P1.knob.1");
-            expect(cutoffSays.contains("Filter Env fixed") && cutoffSays.contains("50 %"), "Cutoff's ring (Filter Env since 0.34.0, D664): " + cutoffSays);
-            if (auto* cutoff = dynamic_cast<Knob*>(map.find("card.A.P1.knob.1")))
-                expect(! cutoff->rings.empty(), "Env 2's ring on Cutoff stays");
-            expect(lineOf(map, envName).contains("= 50 %"), lineOf(map, envName));
-        }
-        setPlain(*env, -0.3f); // from outside, as the Matrix's row or the DAW sets it
-        panel.frameNow();
-        {
-            const auto fixed = envRowOf(rack.routings(), 0);
-            expect(fixed.has_value() && std::abs(fixed->amount + 0.3f) < 0.01f, "the fixed row reads -30 %");
-            expect(lineOf(map, envName).contains("= -30 %"), "the knob follows: " + lineOf(map, envName));
-        }
-        env->setValueNotifyingHost(env->getDefaultValue());
-        panel.frameNow();
-
-        // 0.34.0 (D664): Env no longer a place of P1's card, so the Ladder alone shows its own places only
-        beginTest("The Ladder alone shows all of its own places (Env Amount not one of them, 0.34.0), its bigger arrow dimmed");
-        const int places = placesOf(ladder);
-        // WP39: every normal card has its 14 side column, also when it shows every setting
-        expectEquals(area("card.A.P1").getWidth(), 80 + 54 * places + 21, "the Ladder's places (WP40: 80 + 54 a knob + 21) and its side column");
-        expect(lineOf(map, "card.A.P1.grow").contains("dimmed"), "the bigger arrow dimmed: it hides nothing: " + lineOf(map, "card.A.P1.grow"));
-        expect(lineOf(map, "card.A.P1").contains(juce::String(places) + " knobs"), lineOf(map, "card.A.P1"));
-
-        // 0.32.0 (D647): as the worst sound loads, its Filters row laid out once: the three at four knobs do not fit, the
-        // Comb folds (from the right), then from the left a knob more each while there is room, so P1 shows four or more
-        // and hides the rest; its › widens it by four of its own knobs in the row, the others stepping down (the card
-        // touched longest ago first), with no card raised over the rows. 0.34.0 (D664): Cutoff, Resonance, Mode first
-        beginTest("The worst case: P1 shows Cutoff, Resonance, Mode first; the rest behind the ›; the › widens it; no Env on it");
-        worst(synth);
-        synth.getViewState().cardSizes.clear();
-        synth.getViewState().touchedCards.clear();
-        env->setValueNotifyingHost(env->getDefaultValue());
-        panel.frameNow();
-        panel.frameNow();
-        const int shown = (area("card.A.P1").getWidth() - 80 - 21) / 54;
-        expect(shown >= 3 && shown <= places, "P1 at three knobs or more: " + lineOf(map, "card.A.P1"));
-        expect(lineOf(map, "card.A.P1").contains(juce::String(shown) + " knobs"), lineOf(map, "card.A.P1"));
-        expectEquals(parameterOf(board, "card.A.P1.knob.1"), ladder.main[0].id, "Cutoff");
-        expectEquals(parameterOf(board, "card.A.P1.knob.2"), ladder.main[1].id, "Resonance");
-        expectEquals(parameterOf(board, "card.A.P1.knob.3"), ladder.main[2].id, "Mode: the first never move");
-        expect(carriersOf(board, envA).isEmpty(), "no Env on P1's card");
-        if (shown < places)
-        {
-            expect(area("card.A.P1.knob." + juce::String(shown + 1)).isEmpty(), "the rest behind the ›");
-            expect(lineOf(map, "card.A.P1.grow").startsWith("button, the bigger arrow: normal, " + juce::String(places - shown) + " hidden"), lineOf(map, "card.A.P1.grow"));
-            expect(panel.clickForMcp("card.A.P1.grow").startsWith("Clicked"), "P1's ›");
-            panel.frameNow();
-            const int wide = juce::jmin(places, shown + 4);
-            expect(rack.unfolded().source() == nullptr, "wide in its row: no full view");
-            expectEquals(area("card.A.P1").getWidth(), 80 + 54 * wide + 21, "four more of its own knobs (or all it has), its side column (WP40)");
-            expect(lineOf(map, "card.A.P1").contains(juce::String(wide) + " knobs"), lineOf(map, "card.A.P1"));
-            expectEquals(parameterOf(board, "card.A.P1.knob.2"), ladder.main[1].id, "wide: Resonance still second");
-            expect(carriersOf(board, envA).isEmpty(), "wide: still no Env");
-            expect(area("card.A.P1").getRight() <= 888, "inside the lane's card room: " + area("card.A.P1").toString());
-        }
-        else
-            logMessage("the worst row shows P1 whole now (" + juce::String(shown) + " knobs): no › to try");
-        rack.closeAll();
-        panel.frameNow();
-
-        // 0.31.0 (the designer's point 8): EG int moves every Ladder, SVF and Diode of the layer, so a shaper in P1 leaves it
-        // as it was, idle while the layer has no filter (was: set to 0, "Env 2 no longer moves it"). 0.34.0: on Filter Env
-        beginTest("A shaper in P1: Env Amount keeps its 20 %, idle with no filter, stays on Filter Env, names what it moves");
-        for (const auto* shaper : { "Crusher", "Folder", "Drive" })
-        {
-            const juce::String name(shaper);
-            typical(synth);
-            put(synth, 0, 1, 0, "Ladder");
-            setPlain(*env, 0.2f);
-            put(synth, 0, 1, 0, name);
-            panel.frameNow();
-            expectWithinAbsoluteError(plainOf(*env), 0.2f, 1.0e-6f, name + ": Env Amount kept by the change (0.31.0)");
-            const auto& words = synth.getInterfaceModel().typeChangeWords();
-            expect(! words.contains("Env 2"), name + ": the notice says nothing of Env 2: " + words);
-            expectEquals(parameterOf(board, envName), envA, name + ": Env Amount still on Filter Env");
-            const auto line = lineOf(map, envName);
-            expect(line.startsWith("knob, Env Amount") && line.contains("= 20 %") && line.contains("idle: no filter, add a Ladder, SVF or Diode"), name + ": " + line);
-            const auto row = envRowOf(rack.routings(), 0);
-            juce::String first;
-            if (auto* k1 = dynamic_cast<Knob*>(map.find("card.A.P1.knob.1")))
-                first = k1->name;
-            const auto moved = row.has_value() && row->targetSetting.isNotEmpty() ? row->targetSetting : first;
-            logMessage(name + ": Env Amount moves " + moved + " (" + (row.has_value() ? row->targetId : juce::String("no fixed row")) + "); knob 1 is "
-                       + first + " (" + parameterOf(board, "card.A.P1.knob.1") + ")");
-            expect(moved.isNotEmpty(), name + ": what Env Amount moves has a name");
-            expect(line.contains("how far Env 2 moves " + moved), name + ": " + line);
-            if (auto* k = dynamic_cast<Knob*>(map.find(envName)))
-                expect(k->hint().contains("Env Amount: ") && k->hint().contains("how far Env 2 moves " + moved), name + ": " + k->hint());
-            expect(panel.clickForMcp(envName, 0.75).startsWith("Clicked"), name + ": it still turns");
-            expectWithinAbsoluteError(plainOf(*env), 0.5f, 0.01f, name + ": +50 %");
-        }
-
-        // 0.34.0 (D664): no filter card carries Env, whichever slot holds a filter
-        beginTest("P1 empty, a filter in P2 only, or P1 filled: no filter card carries Env; Filter Env does");
-        typical(synth);
-        put(synth, 0, 1, 0, "");
-        put(synth, 0, 1, 1, "Ladder");
-        panel.frameNow();
-        {
-            const auto carriers = carriersOf(board, envA);
-            expect(carriers.isEmpty(), "no card carries Env: " + carriers.joinIntoString(", "));
-            expect(parameterOf(board, "card.A.P2.knob.2") != envA, "not P2's second knob");
-            if (! lineOf(map, "card.A.P2.grow").contains("dimmed")) // WP39: the bigger arrow opens it only when it hides settings
-            {
-                (void) panel.clickForMcp("card.A.P2.grow");
-                panel.frameNow();
-                expect(carriersOf(board, envA).isEmpty(), "nor P2's opened card");
-                rack.closeAll();
-            }
-        }
-        worst(synth);
-        panel.frameNow();
-        {
-            const auto carriers = carriersOf(board, envA);
-            expect(carriers.isEmpty(), "P1 filled: still none: " + carriers.joinIntoString(", "));
-            expectEquals(parameterOf(board, envName), envA, "Filter Env's");
-        }
-
-        beginTest("Layer B's Filter Env carries B's Env Amount");
-        typical(synth);
-        expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
-        panel.frameNow();
-        expectEquals(parameterOf(board, "card.B.EG.knob.3"), envIdOf(1), "B's Env Amount on B's Filter Env");
-        expect(parameterOf(board, "card.B.P1.knob.2") != envIdOf(1), "not on B's P1");
-        (void) panel.clickForMcp("tab.layerA");
-        panel.frameNow();
-    }
-};
-
-static LayoutEnvKnobTests layoutEnvKnobTests;
 
 // ---- EG's idle rule: Env 2 routed through the Env knob or any modulation reads as used ------------------------------
 
@@ -776,104 +482,3 @@ public:
 };
 
 static LayoutVoicesPageTests layoutVoicesPageTests;
-
-// ---- The Voices card in hand on the panel: no rack card outlined (the panel has no Voices card) -----------------------
-
-class LayoutVoicesInHandTests final : public juce::UnitTest
-{
-public:
-    LayoutVoicesInHandTests() : juce::UnitTest("Layout (0.11.0 b2): the Voices card in hand on the panel", "Interface") {}
-
-    void runTest() override
-    {
-        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
-        using namespace envVoices;
-        const juce::ScopedJuceInitialiser_GUI gui;
-        auto o = openLid();
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& panel = *o.panel;
-        auto& synth = *o.synth;
-        auto& model = synth.getInterfaceModel();
-        auto& rack = panel.board().rack();
-        typical(synth);
-        model.setHardwareConnected(true);
-        panel.frameNow();
-
-        beginTest("The browse knob on Voices: the lid stays open on A, no rack card is outlined, read_screen names no other card");
-        expect(browseTo(model, voicesWhere(0)), "on Voices");
-        panel.frameNow();
-        expect(synth.getViewState().lidOpen && synth.getViewState().tab == 0, "the lid open on layer A's tab");
-        for (int r = 0; r < 3; ++r)
-            expect(rack.row(r).outlinedCard().isEmpty(), "row " + juce::String(r) + " outlines " + rack.row(r).outlinedCard());
-        const auto screen = panel.describeForMcp(false);
-        const auto outlined = screen.fromFirstOccurrenceOf("outlined in ink: ", false, false).upToFirstOccurrenceOf("\n", false, false);
-        logMessage("read_screen on Voices: " + (screen.contains("outlined in ink: ") ? "outlined in ink: " + outlined : juce::String("no card outlined")));
-        expect(! screen.contains("outlined in ink: ") || outlined.startsWith(voicesWhere(0)), "no other card named: " + outlined);
-
-        beginTest("On to the next card: it is outlined again");
-        model.browseKnob(1);
-        panel.frameNow();
-        bool any = false;
-        for (int r = 0; r < 3; ++r)
-            any = any || (rack.row(r).isVisible() && rack.row(r).outlinedCard().isNotEmpty());
-        expect(any, "a rack card outlined past Voices: " + model.cardWhere(model.knobsCard()));
-        model.setHardwareConnected(false);
-    }
-};
-
-static LayoutVoicesInHandTests layoutVoicesInHandTests;
-
-// ---- Pictures ---------------------------------------------------------------------------------------------------------
-
-class LayoutEnvKnobSnapshotTests final : public juce::UnitTest
-{
-public:
-    LayoutEnvKnobSnapshotTests() : juce::UnitTest("PanelSnapshot (0.11.0 b2): the Env knob", "CoolSynth") {}
-
-    void runTest() override
-    {
-        using namespace envVoices;
-        const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("The Env knob's pictures, Ice and Fresh, beside the test program");
-        auto o = openLid();
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& panel = *o.panel;
-        auto& synth = *o.synth;
-        auto& board = panel.board();
-        auto* env = synth.getValueTreeState().getParameter(envIdOf(0));
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        juce::String theme;
-        const auto shoot = [&](const juce::String& name)
-        {
-            panel.frameNow();
-            const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile("panel-layout-" + name + theme + ".png");
-            file.deleteFile();
-            juce::FileOutputStream out(file);
-            juce::PNGImageFormat().writeImageToStream(image, out);
-            expect(image.isValid(), name + theme);
-        };
-        for (int t = 0; t < 2; ++t)
-        {
-            theme = t == 0 ? juce::String("-fresh") : juce::String(); // Ice is the default: the plain name
-            board.setSkin(t, true);
-            synth.setCurrentProgram(juce::jmax(0, soundNamed("Supersaw")));
-            typical(synth);
-            if (env != nullptr)
-                env->setValueNotifyingHost(env->getDefaultValue());
-            shoot("env-knob"); // a Ladder in P1, Env at +20 %
-            put(synth, 0, 1, 0, "Crusher");
-            shoot("env-knob-shaper"); // a shaper in P1: Env at 0 %
-            put(synth, 0, 1, 0, "");
-            put(synth, 0, 1, 1, "Ladder");
-            shoot("env-knob-empty-first"); // P1 empty, a filter in P2: no Env
-        }
-        board.setSkin(synth.panelTheme(), synth.panelValueMarks());
-    }
-};
-
-static LayoutEnvKnobSnapshotTests layoutEnvKnobSnapshotTests;

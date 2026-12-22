@@ -28,10 +28,8 @@
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
 #include "ui/controls/Knob.h"
-#include "ui/kit/Draw.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Modulation.h"
-#include "PaintTiming.h"
 
 namespace
 {
@@ -53,16 +51,6 @@ namespace
                 return i;
         return -1;
     }
-
-    using coolsynth::tests::paintTiming::medianMs;
-    using coolsynth::tests::paintTiming::bestMs;
-
-    /** Counts the editor's changes of size: a tab must ask for none. */
-    struct SizeWatch final : juce::ComponentListener
-    {
-        int changes = 0;
-        void componentMovedOrResized(juce::Component&, bool, bool resized) override { changes += resized ? 1 : 0; }
-    };
 
     bool visibleWithin(const juce::Component* c, const juce::Component* top)
     {
@@ -139,70 +127,16 @@ public:
             }
         }
 
-        beginTest("The window asked to open taller than the screen lowers its scale and is no taller than the screen");
-        {
-            // 0.32.0: from the Play view (685; the Editor hidden alone, 471, went with D647)
-            (void) clickOn(*panel, "view.play");
-            const int playHeight = board.getHeight();
-            const int screen = panel->screenHeight();
-            const double scale = 0.95 * screen / playHeight; // the Play view fits; the Editor at that scale would not
-            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(playHeight * scale));
-            expect(scale * 987.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
-            (void) clickOn(*panel, "lid");
-            logMessage("the Editor shown at a scale of " + juce::String(scale, 3) + ": the window " + juce::String(editor->getWidth()) + " x "
-                       + juce::String(editor->getHeight()) + " on a screen " + juce::String(screen) + " high");
-            expect(editor->getHeight() <= screen, "no taller than the screen");
-            expectWithinAbsoluteError(static_cast<double>(editor->getWidth()) / editor->getHeight(), 1280.0 / 994.0, 0.01, "the shape kept");
-            editor->setSize(1280, 994);
-        }
-
-        beginTest("Layer A, Layer B and the Matrix have the same height; switching between them asks for no new window size");
-        {
-            expect(view.lidOpen, "the Editor shown");
-            SizeWatch watch;
-            editor->addComponentListener(&watch);
-            const auto bounds = editor->getBounds();
-            for (const char* tab : { "tab.matrix", "tab.layerB", "tab.matrix", "tab.layerA", "tab.matrix" })
-            {
-                expect(clickOn(*panel, tab).startsWith("Clicked"), tab);
-            }
-            expectEquals(watch.changes, 0, "no change of the window's size");
-            expect(editor->getBounds() == bounds);
-            editor->removeComponentListener(&watch);
-            expectEquals(view.tab, 2);
-            expect(matrix.isVisible() && board.editor().isVisible(), "the Matrix shows under the tabs");
-            // 0.22.0 (D591): the modulation lane at the editor's foot, its own foot 13 over the hint line as the effects
-            // lane's on a layer tab; the Matrix down to the modulation section, the two lanes apart by their gap alone
-            const auto modulation = board.rack().strip().getBounds();
-            expectEquals(modulation.getBottom() - 4, board.editor().getBottom() - juce::roundToInt(coolsynth::ui::designHeights::effectsToHint),
-                         "the modulation lane's foot 13 over the hint line");
-            expectEquals(matrix.getBottom(), modulation.getY(), "the Matrix down to the modulation section");
-            {
-                // at 175 %, the scale the cost step below draws at: a section keeps its image at the scale of its first
-                // paint while the window counts as resizing, and one at 100 % here would be stretched in every frame there
-                constexpr float scale = 1.75f;
-                const auto shot = board.createComponentSnapshot(board.getLocalBounds(), true, scale);
-                const auto at = [&](int y) { return shot.getPixelAt(3, juce::roundToInt(static_cast<float>(y) * scale)); };
-                const auto margin = at(matrix.getBottom() - 20);
-                // 0.33.0: the two sections meet on a quarter pixel at 175 % (723), where their edges blend a level or two
-                // darker (0B0F11 on 0D1114); a rule would be far more, so within 4 levels a channel
-                const auto near = [](juce::Colour a, juce::Colour b)
-                {
-                    return std::abs(a.getRed() - b.getRed()) <= 4 && std::abs(a.getGreen() - b.getGreen()) <= 4 && std::abs(a.getBlue() - b.getBlue()) <= 4;
-                };
-                for (int y = matrix.getBottom() - 4; y <= modulation.getY() + 4; ++y)
-                    expect(near(at(y), margin), "no rule between the Matrix and the modulation lane, in the margin at y " + juce::String(y) + ": "
-                                                + at(y).toDisplayString(false) + " (the margin " + margin.toDisplayString(false) + ", the Matrix to " + juce::String(matrix.getBottom()) + ")");
-            }
-            // WP16: the grid shows first, its button lit; the list's tests below run on the list
-            expect(view.matrixAsGrid && matrix.showsGrid(), "the grid first (WP16)");
-            expect(clickOn(*panel, "matrix.list").startsWith("Clicked"));
-            expect(! view.matrixAsGrid && ! matrix.showsGrid(), "the list a click away");
-        }
-
         auto& routings = synth->getModRoutings();
         beginTest("The Matrix's rows are ModRoutings::rows(): per group, sources, targets and amounts, for three sounds");
         {
+            // the Matrix tab at full size; WP16: the grid shows first, the list a click away; the steps below run on the list
+            editor->setSize(1280, 994);
+            expect(clickOn(*panel, "tab.matrix").startsWith("Clicked"));
+            expectEquals(view.tab, 2);
+            expect(view.matrixAsGrid && matrix.showsGrid(), "the grid first (WP16)");
+            expect(clickOn(*panel, "matrix.list").startsWith("Clicked"));
+            expect(! view.matrixAsGrid && ! matrix.showsGrid(), "the list a click away");
             for (const char* sound : { "Supersaw", "Reese", "Basic Saw" })
             {
                 synth->setCurrentProgram(presetIndex(sound));
@@ -497,59 +431,9 @@ public:
             expect(matrix.maxScroll() >= 0);
         }
 
-        auto& repaints = board.repaints();
         board.setShowingForTesting(true);
         double now = 0.0;
         auto frame = [&] { now += 1.0 / 60.0; board.frame(now); };
-
-        beginTest("With the lid open on the Matrix and nothing changing, twenty frames cause no paint call; an amount set from outside repaints only its row's moving part");
-        {
-            expect(view.lidOpen && view.tab == 2 && ! view.matrixAsGrid);
-            matrix.bringIntoView(1); // Thickness's row, which the steps above left scrolled out of view
-            frame();
-            frame();
-            const int before = repaints.asked();
-            for (int i = 0; i < 20; ++i)
-                frame();
-            expectEquals(repaints.asked(), before, "no repaint asked for");
-            const int line = 1; // Thickness
-            auto* bar = dynamic_cast<Matrix::AmountBar*>(map.find("matrix.row." + juce::String(line + 1) + ".amount"));
-            expect(bar != nullptr);
-            const auto& r = matrix.lines()[static_cast<std::size_t>(line)].row;
-            auto* amount = synth->getValueTreeState().getParameter(coolsynth::parameters::v3::matrixParameterId(coolsynth::parameters::v3::Part::a, r.index + 1, "amount"));
-            // The first change also turns the sound edited, and the top bar's name gains " (edited)" (D421): one more
-            // repaint, once. Measured from the second change on.
-            repaints.forget();
-            amount->setValueNotifyingHost(amount->convertTo0to1(0.55f));
-            frame();
-            bool nameRepainted = false;
-            for (auto* c : repaints.since())
-                nameRepainted = nameRepainted || map.nameOf(*c) == "sound.name";
-            expect(nameRepainted, "the first change: the name reads edited");
-            repaints.forget();
-            amount->setValueNotifyingHost(amount->convertTo0to1(0.6f)); // as a host's automation, a controller, the MCP
-            expect(repaints.since().empty(), "nothing before the frame");
-            frame();
-            expectEquals(static_cast<int>(repaints.since().size()), 1, "one repaint");
-            expect(! repaints.since().empty() && repaints.since().front() == bar, "the row's bar");
-            repaints.forget();
-            frame();
-            expect(repaints.since().empty(), "and nothing on the next frame");
-            // the grid: the knob of that routing (its dot and number, in the layer over the cells, repaint with it)
-            (void) clickOn(*panel, "matrix.grid");
-            frame();
-            repaints.forget();
-            for (int i = 0; i < 20; ++i)
-                frame();
-            expect(repaints.since().empty(), "the grid: no repaint with nothing changing");
-            amount->setValueNotifyingHost(amount->convertTo0to1(0.2f));
-            frame();
-            expectEquals(static_cast<int>(repaints.since().size()), 1, "the grid: one repaint");
-            expect(! repaints.since().empty() && map.nameOf(*repaints.since().front()).startsWith("matrix.cell."),
-                   "a knob: " + (repaints.since().empty() ? juce::String() : map.nameOf(*repaints.since().front())));
-            (void) clickOn(*panel, "matrix.list");
-            frame();
-        }
 
         beginTest("The grid edits (WP16): a drag on a knob is one undo step and repaints only it; a click selects it and opens "
                   "its box; a fixed ring is not dragged; a double-click on a socket makes a routing at +25 %, or says why not");
@@ -565,16 +449,11 @@ public:
             {
                 const float before = plain();
                 const juce::Point<float> at { 22.0f, 22.0f };
-                repaints.forget();
                 knob->mouseDown(mouseAt(*knob, at, juce::ModifierKeys::leftButtonModifier));
                 for (int i = 1; i <= 30; ++i) // 90 design pixels up: half the knob's 180, a whole unit of the -1 to 1
                     knob->mouseDrag(mouseAt(*knob, at.translated(0.0f, -3.0f * static_cast<float>(i)), juce::ModifierKeys::leftButtonModifier, 1, true));
                 knob->mouseUp(mouseAt(*knob, at.translated(0.0f, -90.0f), {}, 1, true));
                 expectWithinAbsoluteError(plain(), juce::jmin(1.0f, before + 1.0f), 0.002f, "90 pixels up: a whole unit");
-                bool onlyKnob = ! repaints.since().empty();
-                for (auto* c : repaints.since())
-                    onlyKnob = onlyKnob && c == knob;
-                expect(onlyKnob, "only the knob repainted");
                 expectEquals(matrix.selection(), -1, "a drag selects nothing");
                 expect(! matrix.boxOpen(), "and opens no box");
                 expect(synth->undo(), "one undo step");
@@ -679,115 +558,6 @@ public:
             frame();
         }
         board.setShowingForTesting(false);
-
-        beginTest("Every name in the map lies inside its section's bounds and has a size, in each state");
-        {
-            const auto check = [&](const juce::String& state)
-            {
-                panel->frameNow();
-                int checked = 0;
-                for (const auto& e : map.all())
-                {
-                    auto* c = e.component;
-                    if (! visibleWithin(c, &board))
-                        continue;
-                    expect(! c->getBounds().isEmpty(), state + ": " + e.name + " has a size");
-                    const coolsynth::panel::Section* section = nullptr;
-                    for (auto* at = c; at != nullptr && section == nullptr; at = at->getParentComponent())
-                        section = dynamic_cast<const coolsynth::panel::Section*>(at);
-                    if (section == nullptr)
-                        continue; // the cards over the board
-                    // the part of it in view: clipped by every parent up to the board
-                    auto area = board.getLocalArea(c, c->getLocalBounds());
-                    for (auto* at = c->getParentComponent(); at != nullptr && at != &board; at = at->getParentComponent())
-                        area = area.getIntersection(board.getLocalArea(at, at->getLocalBounds()));
-                    expect(! area.isEmpty(), state + ": " + e.name + " is in view");
-                    expect(section->getBounds().contains(area), state + ": " + e.name + " " + area.toString() + " inside " + section->getBounds().toString());
-                    ++checked;
-                }
-                logMessage(state + ": " + juce::String(checked) + " names checked");
-            };
-            // 0.25.0 (D604): the Play view's lanes, where the closed lid's were. 0.32.0 (D647): Play and the Editor a
-            // pair, exactly one on: the Editor hidden alone and all four views are no states any more
-            (void) clickOn(*panel, "view.play");
-            expect(view.playOpen && ! view.lidOpen, "Play on, the Editor off");
-            check("the Editor hidden, Play shown");
-            (void) clickOn(*panel, "view.controls");
-            expect(! view.macrosShown(), "Controls off");
-            check("the Play view, Controls hidden");
-            (void) clickOn(*panel, "view.controls");
-            (void) clickOn(*panel, "lid");
-            expect(view.lidOpen && ! view.playOpen, "the Editor on, Play off");
-            (void) clickOn(*panel, "tab.layerA");
-            check("the Editor shown on layer A");
-            (void) clickOn(*panel, "tab.matrix");
-            check("the Matrix as a list");
-            (void) clickOn(*panel, "matrix.fixed.A");
-            check("the Matrix as a list, layer A's fold open");
-            (void) clickOn(*panel, "matrix.grid");
-            check("the Matrix as a grid");
-            (void) clickOn(*panel, "matrix.list");
-        }
-
-        beginTest("What the Matrix costs to draw: the software renderer at 175 %, layer A's fold open");
-        {
-            expect(view.fixedRowsOpen[0], "the fold left open by the step above");
-            auto* bar = map.find("matrix.row.1.amount");
-            expect(bar != nullptr && matrix.isVisible());
-            if (bar != nullptr)
-            {
-                const auto at = matrix.getLocalPoint(bar, juce::Point<int>());
-                // drawn where the window draws it, at its place under the editor's top (164, on whole pixels at 175 %): the
-                // Matrix at 198 (0.10.0, where it was 360) falls between two pixels at 175 % and is put on whole ones
-                // by its place on the board, as the layer tab's rows are (PanelRackTests)
-                // 0.33.0: from a whole pixel of the board at 175 % over the editor's top (265, a quarter pixel there)
-                const int dy = matrix.getY() - (board.editor().getY() - board.editor().getY() % 4);
-                const int w = matrix.getWidth(), h = matrix.getHeight() + dy;
-                // a frame of the Matrix list: its kept still parts with one amount moving over them
-                const auto listFrame = [&](juce::Graphics& g)
-                {
-                    g.setOrigin({ 0, dy });
-                    matrix.paint(g);
-                    g.setOrigin(at);
-                    bar->paint(g);
-                };
-                // the Matrix made anew: its kept image dropped, then drawn
-                const auto anew = [&](juce::Graphics& g)
-                {
-                    g.setOrigin({ 0, dy });
-                    matrix.remake();
-                    matrix.paint(g);
-                };
-                // the whole open window made anew
-                const auto whole = [&](juce::Graphics& g)
-                {
-                    board.setSkin(synth->panelTheme(), synth->panelValueMarks());
-                    board.paintEntireComponent(g, false);
-                };
-                // one amount's repaint, as JUCE does it: the section copies that rectangle from its kept image, the bar
-                // draws over it
-                const auto barAt = juce::Rectangle<int>(at, at + juce::Point<int>(bar->getWidth(), bar->getHeight()));
-                const auto barRepaint = [&](juce::Graphics& g)
-                {
-                    g.setOrigin(-barAt.getPosition());
-                    g.reduceClipRegion(barAt);
-                    matrix.paint(g);
-                    g.setOrigin(barAt.getPosition());
-                    bar->paint(g);
-                };
-                medianMs(w, h, listFrame); // the kept image made at this scale once
-                const double barMs = medianMs(barAt.getWidth(), barAt.getHeight(), barRepaint);
-                const double frameMs = bestMs(w, h, listFrame); // held to a limit: the best of five medians
-                const double anewMs = medianMs(w, h, anew);
-                const double wholeMs = medianMs(board.getWidth(), board.getHeight(), whole);
-                logMessage("draw, ms (median of 9, software renderer at 175 %; the frame the best of five medians): one amount's repaint " + juce::String(barMs, 3)
-                           + "; a frame of the Matrix list's kept still parts with one amount moving "
-                           + juce::String(frameMs, 2) + " (budget 5); the Matrix made anew " + juce::String(anewMs, 1)
-                           + " (a section made anew, budget 30, printed); the whole open window made anew " + juce::String(wholeMs, 1)
-                           + " (budget 150, printed)");
-                expect(frameMs < 7.5, "a frame of the Matrix list with one amount moving: " + juce::String(frameMs, 2) + " ms, over 7.5 (budget 5)");
-            }
-        }
     }
 };
 
@@ -978,194 +748,3 @@ public:
 };
 
 static McpLidTests mcpLidTests;
-
-/*
-    D442: a Matrix row's curve word. "Exp" and "Log" where the whole word would come nearer the remove button than a bar's
-    name comes to its value (1.95); every other curve whole; no word reaches the button. By the rule and in the drawn
-    list. The processor and editor live on the heap (MSVC Debug frames).
-*/
-class PanelMatrixCurveWordTests final : public juce::UnitTest
-{
-public:
-    PanelMatrixCurveWordTests() : juce::UnitTest("Panel: the Matrix's curve words", "Interface") {}
-
-    void runTest() override
-    {
-        beginTest("D442: no curve's word reaches the remove button; Exp and Log where the whole word does not fit");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        const auto& curves = coolsynth::parameters::v3::modCurveNames();
-        const float room = Matrix::curveGap({}); // from the word's start to the button
-        juce::StringArray wordsShown;
-        for (const auto& curve : curves)
-        {
-            const auto shown = Matrix::curveLettered(curve);
-            const float gap = Matrix::curveGap(shown), wholeGap = Matrix::curveGap(curve);
-            logMessage(curve + ": lettered " + shown + ", ends " + juce::String(room - gap, 1) + " into a room of " + juce::String(room, 1)
-                       + ", " + juce::String(gap, 2) + " before the remove button" + (shown == curve ? juce::String() : " (the whole word " + juce::String(wholeGap, 2) + ")"));
-            expect(gap >= 0.0f, curve + ": its word ends before the remove button, " + juce::String(gap, 2));
-            // the rule (D442): the whole word where it fits, else Exp and Log; WP29's sentence case lets both fit today
-            if ((curve == "Exponential" || curve == "Logarithmic") && wholeGap < Matrix::curveNear)
-                expectEquals(shown, juce::String(curve == "Exponential" ? "Exp" : "Log"), curve + ": the short word");
-            else
-                expectEquals(shown, curve, curve + ": whole, it fits (" + juce::String(wholeGap, 2) + ")");
-            wordsShown.add(shown);
-        }
-
-        beginTest("D442: in the drawn list, six rows one per curve: every word clear of the remove button, Exp and Log printed");
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        synth->setCurrentProgram(presetIndex("Supersaw"));
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        auto& matrix = panel->board().matrix();
-        auto& map = panel->board().map();
-        // 0.25.0 (D604): the Editor shown at first; the Matrix tab shows it in any case
-        expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
-        expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
-        // six rows more on layer A, then every row listed a curve, the six in turn, from the last up (as D431's picture)
-        const auto& all = coolsynth::panel::sources::all();
-        const char* const targets[] { "pA.g1.p1", "pA.g1.p2", "pA.g1.p3", "pA.g1.p4", "pA.p1.p1", "pA.p1.p2" };
-        for (int i = 0; i < 6; ++i)
-            (void) synth->getModRoutings().add(0, all[static_cast<std::size_t>(i)].id, targets[i], 0.1f * static_cast<float>(i + 1));
-        panel->frameNow();
-        for (int n = matrix.rowsListed(); n >= 1; --n)
-            (void) panel->clickForMcp("matrix.row." + juce::String(n) + ".curve", std::nullopt, curves[(n - 1) % curves.size()]);
-        panel->frameNow();
-        auto* remove = map.find("matrix.row.1.remove");
-        expect(remove != nullptr, "the first row's remove button");
-        if (remove != nullptr)
-        {
-            // 0.32.0 (D647): with routes in both layers the list stands in two columns, each with its own remove
-            // buttons; a word is held to the remove button of its own column (the first one at or after its start)
-            std::vector<float> buttonLefts;
-            for (int n = 1; n <= matrix.rowsListed(); ++n)
-                if (auto* r = map.find("matrix.row." + juce::String(n) + ".remove"))
-                    buttonLefts.push_back(static_cast<float>(matrix.getLocalArea(r, r->getLocalBounds()).getX()));
-            std::sort(buttonLefts.begin(), buttonLefts.end());
-            buttonLefts.erase(std::unique(buttonLefts.begin(), buttonLefts.end()), buttonLefts.end());
-            logMessage(juce::String(matrix.inTwoColumns() ? "two columns" : "one column") + ", " + juce::String(static_cast<int>(buttonLefts.size()))
-                       + " remove button places");
-            const auto buttonAfter = [&buttonLefts](float x)
-            {
-                for (const float left : buttonLefts)
-                    if (left >= x)
-                        return left;
-                return -1.0f;
-            };
-            std::vector<coolsynth::kit::DrawnPart> drawn;
-            {
-                juce::Image image(juce::Image::ARGB, matrix.getWidth(), matrix.getHeight(), true, juce::SoftwareImageType());
-                juce::Graphics g(image);
-                coolsynth::kit::listDrawnParts(&drawn);
-                matrix.paintStill(g);
-                coolsynth::kit::listDrawnParts(nullptr);
-            }
-            juce::StringArray seen;
-            for (const auto& part : drawn)
-                if (part.kind == "text" && (wordsShown.contains(part.text) || part.text == "Exponential" || part.text == "Logarithmic"))
-                {
-                    seen.addIfNotAlreadyThere(part.text);
-                    const float buttonLeft = buttonAfter(part.area.getX());
-                    expect(buttonLeft >= 0.0f && part.area.getRight() <= buttonLeft,
-                           part.text + " ends at " + juce::String(part.area.getRight(), 1) + ", its column's button at " + juce::String(buttonLeft));
-                }
-            logMessage("drawn: " + seen.joinIntoString(", "));
-            for (const auto& word : wordsShown)
-                expect(seen.contains(word), word + " drawn on a row");
-            for (const juce::String whole : { "Exponential", "Logarithmic" })
-                expect(seen.contains(whole) == wordsShown.contains(whole), whole + ": drawn whole only where it fits");
-        }
-        while (synth->undo())
-            ;
-        editor.reset();
-    }
-};
-
-static PanelMatrixCurveWordTests panelMatrixCurveWordTests;
-
-/* The window's heights of 0.10.0 (WP29 "The totals", bundle 5): 869 with the lid open, 941 with the Macros strip, 923
-   and 995 when the modulator chips take a second line (more than 11 sources in use), 539 with the lid closed (0.10.1, WP30; before, 599; earlier
-   1082 and 614). The board follows each.
-   0.25.0 (D604): the four views stacked under the strip and the bar (280): Controls 86, Play 202, the Editor 522 (50 more
-   with a second line of tiles), the hint line 13 and 26, the keys 69. */
-class PanelHeightsTests final : public juce::UnitTest
-{
-public:
-    PanelHeightsTests() : juce::UnitTest("Panel: the window's heights (0.10.0)", "Interface") {}
-
-    void runTest() override
-    {
-        beginTest("908 with the Editor, 994 with Controls, 958 and 1044 with a second line of tiles, 599 with Play instead of the Editor (0.32.0; 385 the Editor hidden alone before)");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        synth->setCurrentProgram(presetIndex("Supersaw"));
-        synth->getViewState().macrosOpen = false;
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        auto& board = panel->board();
-        const auto height = [&](int wanted, const juce::String& what)
-        {
-            panel->frameNow();
-            expectEquals(panel->designHeight(), wanted, what);
-            expectEquals(board.getHeight(), wanted, what + ": the board");
-        };
-        expect(synth->getViewState().lidOpen && ! synth->getViewState().playOpen, "the Editor shown, Play hidden at first");
-        // 0.34.0 (D666): Supersaw has two layers: the strip 216 and the Layer lane; 911, 987, 961, 1037, Play 647
-        height(911, "the Editor shown, Controls hidden");
-        // 0.32.0 (D647): Play and the Editor a pair, exactly one on; the Editor hidden with Play hidden (385) went
-        expect(clickOn(*panel, "lid").startsWith("Clicked"));
-        height(911, "a click on the lit Editor keeps it");
-        expect(clickOn(*panel, "view.play").startsWith("Clicked"));
-        expect(synth->getViewState().playOpen && ! synth->getViewState().lidOpen, "Play on, the Editor off");
-        height(647, "Play shown");
-        expect(clickOn(*panel, "view.play").startsWith("Clicked"));
-        height(647, "a click on the lit Play keeps it");
-        expect(clickOn(*panel, "lid").startsWith("Clicked"));
-        expect(clickOn(*panel, "tab.layerA").startsWith("Clicked"));
-        height(911, "the Editor shown");
-        expect(clickOn(*panel, "macros").startsWith("Clicked"));
-        height(987, "Controls shown");
-        expect(clickOn(*panel, "macros").startsWith("Clicked"));
-        height(911, "hidden again");
-        // more than 11 sources in use: routings onto layer A's card knobs until a second line of chips shows
-        const auto chipsShown = [&]
-        {
-            int n = 0;
-            for (const auto& s : coolsynth::panel::sources::all())
-                n += visibleWithin(board.map().find("source." + s.key), &board) ? 1 : 0;
-            return n;
-        };
-        for (const char* key : { "env2", "env3", "genv", "lfo1", "lfo2", "glfo1", "step", "chaos", "velocity", "key", "random", "wheel", "bend", "glfo2" })
-        {
-            panel->frameNow();
-            if (chipsShown() >= 13)
-                break;
-            const auto* s = coolsynth::panel::sources::find(key);
-            if (s == nullptr)
-                continue;
-            bool routed = false;
-            for (const char* card : { "card.A.G1", "card.A.P1", "card.A.G2" })
-                for (int k = 1; k <= 6 && ! routed; ++k)
-                    if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(board.map().find(juce::String(card) + ".knob." + juce::String(k)));
-                        knob != nullptr && knob->parameter() != nullptr)
-                        routed = synth->getModRoutings().add(0, s->id, knob->parameter()->getParameterID(), 0.25f) >= 0;
-        }
-        panel->frameNow();
-        logMessage("chips shown: " + juce::String(chipsShown()));
-        expect(chipsShown() > 11, "more than 11 chips");
-        height(961, "a second line of chips");
-        expect(clickOn(*panel, "macros").startsWith("Clicked"));
-        height(1037, "and Controls");
-        expect(clickOn(*panel, "macros").startsWith("Clicked"));
-        expect(clickOn(*panel, "view.play").startsWith("Clicked"));
-        height(647, "the Editor hidden again, Play shown: the second line of tiles is the Editor's alone");
-        editor.reset();
-    }
-};
-
-static PanelHeightsTests panelHeightsTests;

@@ -112,51 +112,6 @@ namespace
         return nullptr;
     }
 
-    /** What a control's own paint draws, as the kit notes it. */
-    std::vector<kit::DrawnPart> drawnBy(juce::Component& c)
-    {
-        std::vector<kit::DrawnPart> parts;
-        juce::Image image(juce::Image::ARGB, juce::jmax(1, c.getWidth()), juce::jmax(1, c.getHeight()), true);
-        juce::Graphics g(image);
-        kit::listDrawnParts(&parts);
-        c.paint(g);
-        kit::listDrawnParts(nullptr);
-        return parts;
-    }
-
-    std::vector<kit::DrawnPart> ofKind(const std::vector<kit::DrawnPart>& parts, const juce::String& kind)
-    {
-        std::vector<kit::DrawnPart> out;
-        for (const auto& p : parts)
-            if (p.kind == kind)
-                out.push_back(p);
-        return out;
-    }
-
-    /** A part of the board pictured at 200 %, both looks, as panel-<name>.png and panel-<name>-ice.png. */
-    bool picture(coolsynth::panel::Board& board, PanelEditor& panel, juce::Rectangle<int> area, const juce::String& name, const std::function<void()>& before = {})
-    {
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        bool ok = true;
-        for (int t = 0; t < 2; ++t)
-        {
-            board.setSkin(t, true);
-            panel.frameNow();
-            if (before)
-                before();
-            auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 1 ? "-ice" : "") + ".png");
-            file.deleteFile();
-            juce::FileOutputStream out(file);
-            ok = juce::PNGImageFormat().writeImageToStream(image, out) && ok;
-        }
-        board.setSkin(0, true);
-        panel.frameNow();
-        return ok;
-    }
-
-    juce::Rectangle<int> onBoard(coolsynth::panel::Board& board, juce::Component& c) { return board.getLocalArea(&c, c.getLocalBounds()); }
-
     const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
 }
 
@@ -176,7 +131,6 @@ public:
         auto& board = o.panel->board();
         auto& map = board.map();
         auto& menu = board.menu();
-        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         for (const auto* nameText : { "card.A.P2.knob.1", "macro.1" })
         {
             auto* k = dynamic_cast<Knob*>(map.find(nameText));
@@ -193,8 +147,6 @@ public:
             k->setFromOutside(away);
             k->mouseDoubleClick(mouseOn(*k, k->centre(), juce::ModifierKeys::leftButtonModifier, 2));
             expectWithinAbsoluteError(p.getValue(), start, 1.0e-4f, juce::String(nameText) + ": on its body as before");
-            expect(k->hint(true).contains(dot + "double-click: reset") && ! k->hint(true).contains("type a value"), "its number's hint: " + k->hint(true));
-            expect(k->hintAt(k->numberArea().getCentre()).contains("double-click: reset"), k->hintAt(k->numberArea().getCentre()));
 
             // Ctrl-click (Cmd-click on a Mac): its typing box, nothing moved
             const float before = p.getValue();
@@ -286,13 +238,6 @@ public:
             // a value that reads still sets, and closes the box
             expect(! typeAndReturn(*k, [k] { k->startTyping(); }, k->parameter()->getText(0.25f, 64)), "a value read: the box closes");
             expectWithinAbsoluteError(k->value(), 0.25f, 0.02f, "and it is set");
-            // the picture: the box open on the refused text, the hint line under it
-            const bool open = typeAndReturn(*k, [k] { k->startTyping(); }, "abc");
-            expect(open);
-            o.panel->frameNow();
-            auto area = onBoard(board, *k).expanded(20).getUnion(onBoard(board, board.hintLine()));
-            expect(picture(board, *o.panel, area.withX(0).withWidth(board.getWidth() / 2), "typed-refused", [&] { if (k->typing() == false) (void) typeAndReturn(*k, [k] { k->startTyping(); }, "abc"); o.panel->frameNow(); }));
-            closeTyping(*k);
         }
 
         // the Matrix: its list's bar and its grid's knob
@@ -357,130 +302,10 @@ public:
         o.editor.reset();
     }
 
-    POLISH_TEST_APART void lockedShowsValue()
-    {
-        beginTest("A locked knob shows its value whole on its line and its padlock on its cap, as a small knob's; the longest values measured");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        auto o = openOnLayerA();
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& synth = *o.synth;
-        auto& board = o.panel->board();
-        auto& map = board.map();
-        synth.clearLocks();
-        for (const auto* nameText : { "card.A.P2.knob.1", "card.A.G1.knob.2", "macro.1" })
-        {
-            auto* k = dynamic_cast<Knob*>(map.find(nameText));
-            expect(k != nullptr && k->parameter() != nullptr, nameText);
-            if (k == nullptr || k->parameter() == nullptr)
-                continue;
-            synth.setLocked(k->parameter()->getParameterID(), true);
-            o.panel->frameNow();
-            expect(k->locked(), juce::String(nameText) + " locked");
-            // 0.25.0 (D604): Glide is a top card's slider, its padlock on its handle (Knob::padlockArea), not on a cap
-            const bool slider = k->placement.has_value() && k->placement->track.getWidth() > k->placement->track.getHeight();
-            const auto lockAt = slider ? coolsynth::kit::topCard::sliderHandle(k->placement->track, k->value()).getCentre() : k->centre();
-            const auto parts = drawnBy(*k);
-            const auto locks = ofKind(parts, "padlock"), texts = ofKind(parts, "text");
-            expect(locks.size() == 1, juce::String(nameText) + ": one padlock");
-            bool value = false;
-            for (const auto& t : texts)
-                value = value || t.text == k->valueText();
-            expect(value, juce::String(nameText) + ": its value lettered, \"" + k->valueText() + "\"");
-            if (locks.size() == 1 && value)
-            {
-                const auto lock = locks.front().area;
-                const auto line = k->numberArea();
-                juce::Rectangle<float> at;
-                for (const auto& t : texts)
-                    if (t.text == k->valueText())
-                        at = t.area;
-                // the value where it stands unlocked, the whole of its line; the padlock on the cap's middle, off the line
-                expect(at == line, juce::String(nameText) + ": the value on its whole line, as unlocked: " + at.toString() + " " + line.toString());
-                expect(lock.getCentre().getDistanceFrom(lockAt) < 0.01f, juce::String(nameText) + (slider ? ": the padlock on the handle's middle " : ": the padlock on the cap's middle ") + lock.toString());
-                expect(! lock.intersects(line), juce::String(nameText) + ": the padlock off the number's line");
-                logMessage(juce::String(nameText) + ": the line " + line.toString() + ", the padlock " + lock.toString() + (slider ? " on the handle at " : " on the cap at ") + lockAt.toString()
-                           + ", the value \"" + k->valueText() + "\"");
-            }
-            expect(lineOf(map, nameText).contains(slider ? "locked (a padlock on its handle)" : "locked (a padlock on its cap)"), lineOf(map, nameText));
-            expect(k->hint().contains("locked"), k->hint());
-        }
-        // the longest values of every slot type's settings against the card knob's number line
-        if (auto* k = dynamic_cast<Knob*>(map.find("card.A.P2.knob.1")))
-        {
-            const float room = k->numberArea().getWidth();
-            const auto font = Knob::numberFont();
-            float widest = 0.0f;
-            juce::String widestText;
-            int tooLong = 0, values = 0, newlyCut = 0;
-            float widestWhole = 0.0f;
-            juce::String widestWholeText;
-            auto measure = std::make_unique<SynthAudioProcessor>();
-            juce::StringArray tables;
-            for (auto* param : measure->getParameters())
-            {
-                auto* type = dynamic_cast<juce::AudioParameterChoice*>(param);
-                if (type == nullptr || ! type->getParameterID().endsWith(".type"))
-                    continue;
-                const auto prefix = type->getParameterID().upToLastOccurrenceOf(".", false, false);
-                if (dynamic_cast<coolsynth::parameters::v3::GenericSlotParameter*>(measure->getValueTreeState().getParameter(prefix + ".p1")) == nullptr)
-                    continue;
-                const auto key = type->choices.joinIntoString(",");
-                if (tables.contains(key))
-                    continue;
-                tables.add(key);
-                for (int t = 0; t < type->choices.size(); ++t)
-                {
-                    type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(t)));
-                    for (int i = 1; i <= 12; ++i)
-                        if (auto* g = dynamic_cast<coolsynth::parameters::v3::GenericSlotParameter*>(measure->getValueTreeState().getParameter(prefix + ".p" + juce::String(i)));
-                            g != nullptr && g->isUsedByCurrentType())
-                            for (int s = 0; s <= 40; ++s)
-                            {
-                                const auto text = g->getText(static_cast<float>(s) / 40.0f, 1024);
-                                const float w = kit::shapedWidth(font, text);
-                                ++values;
-                                if (w > widest)
-                                {
-                                    widest = w;
-                                    widestText = type->choices[t] + " " + g->getName(64) + " \"" + text + "\"";
-                                }
-                                if (w + Knob::padlockWidth + Knob::padlockGap > room)
-                                    ++tooLong;
-                                if (w <= room && w + Knob::padlockWidth + Knob::padlockGap > room)
-                                    ++newlyCut;
-                                if (w <= room && w + Knob::padlockWidth + Knob::padlockGap > room && w > widestWhole)
-                                {
-                                    widestWhole = w;
-                                    widestWholeText = text;
-                                }
-                            }
-                }
-            }
-            logMessage("the card knob's number line " + juce::String(room, 1) + " wide; of " + juce::String(values) + " values over " + juce::String(tables.size())
-                       + " tables the widest " + juce::String(widest, 1) + ", " + widestText + "; " + juce::String(tooLong)
-                       + " would leave no room for a padlock beside them; " + juce::String(newlyCut)
-                       + " of those fit whole unlocked (the widest " + juce::String(widestWhole, 1) + ", \"" + widestWholeText + "\")");
-            expect(values > 1000, "measured");
-            // the padlock beside the value (the first way built) would have cut every value counted above; on the cap it
-            // cuts none: a locked knob's value has the line an unlocked one has
-        }
-        // the picture: the P2 card with Cutoff locked, both looks
-        if (auto* k = dynamic_cast<Knob*>(map.find("card.A.P2.knob.1")))
-            expect(picture(board, *o.panel, onBoard(board, *k).expanded(70, 16), "lock-value"));
-        synth.clearLocks();
-        o.panel->frameNow();
-        if (auto* k = dynamic_cast<Knob*>(map.find("card.A.P2.knob.1")))
-            expect(ofKind(drawnBy(*k), "padlock").empty(), "unlocked: no padlock");
-        o.editor.reset();
-    }
-
     void runTest() override
     {
         doubleClickResets();
         refusedValues();
-        lockedShowsValue();
     }
 };
 

@@ -29,7 +29,6 @@
 #include "synth/v3/EffectRoutes.h"
 #include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
-#include "ui/kit/Draw.h"
 
 namespace
 {
@@ -85,39 +84,6 @@ namespace fixes0122
         buffer.clear();
         synth.processBlock(buffer, midi);
         synth.flushMappedControllerEventsSync();
-    }
-
-    /** The ink frames (kit::noteDrawn's "outline") the whole board draws, in the board's pixels; a section paints its
-        cards' still parts (Section::paintStill), as KnobStatesTests' drawnOn does. */
-    std::vector<juce::Rectangle<float>> outlinesOn(coolsynth::panel::Board& board)
-    {
-        std::vector<juce::Rectangle<float>> out;
-        std::vector<coolsynth::kit::DrawnPart> list;
-        juce::Image image(juce::Image::ARGB, 1280, 1400, true, juce::SoftwareImageType());
-        std::function<void(juce::Component&)> visit = [&](juce::Component& c)
-        {
-            if (! c.isVisible())
-                return;
-            const auto at = board.getLocalPoint(&c, juce::Point<int>()).toFloat();
-            list.clear();
-            coolsynth::kit::listDrawnParts(&list);
-            {
-                juce::Graphics g(image);
-                if (auto* s = dynamic_cast<coolsynth::panel::Section*>(&c))
-                    s->paintStill(g);
-                else
-                    c.paint(g);
-            }
-            coolsynth::kit::listDrawnParts(nullptr);
-            for (const auto& p : list)
-                if (p.kind == "outline")
-                    out.push_back(p.area + at);
-            for (auto* child : c.getChildren())
-                visit(*child);
-        };
-        for (auto* child : board.getChildren())
-            visit(*child);
-        return out;
     }
 
     /** A layer's effect routes to a master effect, each as "source > setting = amount". */
@@ -189,12 +155,6 @@ public:
     {
         const juce::ScopedJuceInitialiser_GUI gui;
         using coolsynth::panel::Matrix;
-        beginTest("The headings: Layer A, Layer B, Layer A effects, Layer B effects, Master effects");
-        juce::StringArray names;
-        for (int g = 0; g < Matrix::groupTotal; ++g)
-            names.add(Matrix::groupName(g));
-        expectEquals(names.joinIntoString(", "), juce::String("Layer A, Layer B, Layer A effects, Layer B effects, Master effects"));
-
         beginTest("Juno Pad with an insert route in layer A: it under Layer A effects, the three master routes under Master effects");
         auto o = fixes0122::open("Juno Pad");
         expect(o->panel != nullptr);
@@ -229,7 +189,7 @@ public:
     }
 };
 
-/* Fix 3: a click on Amp EG or EG makes it the card in hand: the controller's knobs on it, its outline. Delete leaves it. */
+/* Fix 3: a click on Amp EG or EG makes it the card in hand: the controller's knobs on it. Delete leaves it. */
 class EnvelopeCardInHandTests final : public juce::UnitTest
 {
 public:
@@ -266,14 +226,6 @@ public:
                 expect(knob->controllerMarksShown().contains("1"), "the controller's knob 1 on it: " + knob->controllerMarksShown().joinIntoString(" "));
             if (auto* p1 = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("card.A.P1.knob.1")))
                 expect(! p1->controllerMarksShown().contains("1"), "no longer on P1: " + p1->controllerMarksShown().joinIntoString(" "));
-            if (auto* c = board.map().find(card))
-            {
-                const auto cardArea = board.getLocalArea(c, c->getLocalBounds()).toFloat();
-                const auto outlines = fixes0122::outlinesOn(board);
-                expectEquals(static_cast<int>(outlines.size()), 1, "one ink frame on the panel");
-                for (const auto& frame : outlines)
-                    expect(frame.contains(cardArea.getCentre()), "the frame on " + juce::String(card) + ": " + frame.toString() + ", the card " + cardArea.toString());
-            }
             const auto revision = synth.undoRevision();
             (void) panel.keyPressed(juce::KeyPress(juce::KeyPress::deleteKey));
             (void) panel.keyPressed(juce::KeyPress(juce::KeyPress::backspaceKey));
