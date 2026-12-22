@@ -13289,3 +13289,15 @@ The owner found 0.31.0's three stacked buttons for A, B, A+B "a little bit ugly"
 
 - The same switch part as EG Target's, with the words A, B, A+B and the caption "Plays", in one row with the On and Hold switches. Made only of a part the panel has.
 - The card's left part becomes 38 px wider. In 0.32.0.
+
+## D651: 0.33.0's list, named by the owner (2026-12-22)
+
+0.31.0 was published on 22 December (tag on c2e09573, 19 files, the Scoop bucket at 0.31.0). 0.32.0, the new panel, is being built. For 0.33.0 the owner named the title bar work himself and ticked all four further candidates.
+
+- The title bar: the navigation (Layer A, Layer B, Matrix, Play, Editor, Controls, Keys) next to the logo in a dark style; the sound's name, Save and Revert straight up into the sliders' line, the six sliders closing up to the left; the picked layer highly visible in the bar, its colour tried in candidates since the owner is not convinced of the blue. It frees the navigation row's height.
+- The designer's corrections to the 0.32.0 panel, as far as they have come in.
+- Copy and paste on a card's head as Bitwig has it (Cut, Copy, Paste, Duplicate, Delete; Paste only where it fits), and a Tremolo effect.
+- The arp's enhanced view: a tall card in its row with the notes and lanes for steps, velocity and length, in colours, small step marks; velocity and length per step are new in the engine.
+- Editing on the picture: envelopes' points, a filter's cutoff and resonance, the EQ's bands, and the drawable LFO working as Serum's editor (D648), each with its big screen.
+- With Tremolo, the lanes and the drawable LFO it is a sound release: the full sound runs on GitHub.
+- Each of the three design parts (title bar, arp, picture editing) is drawn and shown before it is built. The details are in `TODO.md`.
