@@ -298,6 +298,8 @@ public:
             expectEquals(hostName(*synth, "arpEnabled", 8), juce::String("Arp On"));
             expectEquals(hostName(*synth, "chord.on", 8), juce::String("Chord On"));
             expectEquals(hostName(*synth, "arpLatch", 8), juce::String("Arp Hold"));
+            expectEquals(hostName(*synth, "arpStepOn12", 12), juce::String("Step 12 On"), "0.33.0: an arp step's switch");
+            expectEquals(hostName(*synth, "arpStepOn12", 8), juce::String("S12 On"));
             expectEquals(hostName(*synth, "pA.g2.norm", 8), juce::String("Src 2"), "whole words only, never \"Normaliz\"");
             expectEquals(hostName(*synth, "pA.g2.norm", 18), juce::String("Source 2 Normalize"));
             int cut = 0;
@@ -310,7 +312,8 @@ public:
                         const auto wholeWords = juce::StringArray::fromTokens(whole, " ", "");
                         bool wordsOfIt = shortName.isNotEmpty() && shortName.length() <= room;
                         for (const auto& word : juce::StringArray::fromTokens(shortName, " ", ""))
-                            wordsOfIt = wordsOfIt && (wholeWords.contains(word) || juce::StringArray { "Src", "Flt", "FX", "MFX" }.contains(word));
+                            wordsOfIt = wordsOfIt && (wholeWords.contains(word) || juce::StringArray { "Src", "Flt", "FX", "MFX" }.contains(word)
+                                                      || (whole.startsWith("Arp Step ") && word == "S" + wholeWords[2])); // 0.33.0: "S12 On"
                         if (! wordsOfIt && ++cut <= 10)
                             expect(false, "\"" + shortName + "\" for \"" + whole + "\" in " + juce::String(room));
                         if (whole.endsWith(" On") && room >= 8 && ! shortName.endsWith("On") && ++cut <= 10)

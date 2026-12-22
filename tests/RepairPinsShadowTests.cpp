@@ -1226,9 +1226,11 @@ private:
         std::sort(boxes.begin(), boxes.end(), byX);
         std::sort(wells.begin(), wells.end(), byX);
         // 0.17.0: Copy to B (0.16.0) counted, which this check had missed since then; 0.32.0: Copy to B gone, 12
+        // 0.33.0 (D651): the navigation in the title bar, the sound in the strip's bar: the row is the title bar's, its
+        // seven navigation buttons, Undo, Redo, Arp, Panic and the gear, and its one well the tempo
         expectEquals(static_cast<int>(boxes.size()), 12,
-                     when + ": Layer A, Layer B, Matrix, Play, Editor, Controls, Keys; previous, the name, next, Save, Revert");
-        expectEquals(static_cast<int>(wells.size()), 0, when + ": no well on the bar (D604: Balance, Detune and Spread left it)");
+                     when + ": Layer A, Layer B, Matrix, Play, Editor, Controls, Keys; Undo, Redo, Arp, Panic, the gear");
+        expectEquals(static_cast<int>(wells.size()), 1, when + ": the tempo's well alone on the bar (D604: Balance, Detune and Spread left it)");
         juce::StringArray lines;
         for (const auto& b : boxes)
         {
@@ -1268,6 +1270,7 @@ private:
             expect(std::abs(w.area.getCentreY() - middle) <= 0.5f, when + ": a well on the row's middle: " + w.area.toString());
         }
         for (const auto& t : texts)
+            if (t.text != "COOLSYNTH" && t.text != "BPM") // 0.33.0: the title bar's logo and the tempo's unit on lines of their own
             expect(std::abs(t.area.getCentreY() - middle) <= 0.5f, when + ": \"" + t.text + "\" on the row's middle " + juce::String(middle) + ": " + t.area.toString());
         // in order, none over the next, the last (0.32.0: the sound plate's Revert; the view switch's Keys before) ending 5
         // inside its plate, whose edge is the panel's right line, 1260 (D604: his face's content, 10 in and 10 of padding),
@@ -1280,8 +1283,8 @@ private:
                    when + ": " + all[i - 1].kind + " " + all[i - 1].area.toString() + " before " + all[i].kind + " " + all[i].area.toString());
         namespace tl = coolsynth::panel::topLayout;
         if (! boxes.empty())
-            expect(std::abs(boxes.back().area.getRight() - (tl::right - tl::barPad)) < 0.01f,
-                   when + ": Revert ends at " + juce::String(tl::right - tl::barPad) + ": " + boxes.back().area.toString());
+            expect(std::abs(boxes.back().area.getRight() - 1264.0f) < 0.01f, // 0.33.0: the title bar's gear, 6 inside the face's 1270
+                   when + ": the gear ends at 1264: " + boxes.back().area.toString());
         for (const auto& t : texts)
         {
             expect(t.area.getRight() <= 1260.0f, when + ": \"" + t.text + "\" inside 1260");
@@ -1959,8 +1962,8 @@ private:
         else
             logMessage("no effect card with an x in view: the effect's x not checked here");
         expect(panel.clickForMcp("card.A.P1.menu").startsWith("Clicked"));
-        expect(panel.clickForMcp("card.A.P1.menu.Clear").startsWith("Clicked"), "the slot menu's Clear");
-        shownAfter("the slot menu's Clear");
+        expect(panel.clickForMcp("card.A.P1.menu.Delete").startsWith("Clicked"), "the slot menu's Delete (0.33.0: Clear's heir)");
+        shownAfter("the slot menu's Delete");
         (void) synth.undo();
         twoOnCutoff();
         expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));

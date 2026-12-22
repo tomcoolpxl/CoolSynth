@@ -25,6 +25,58 @@ namespace coolsynth::kit::bar
         inline juce::Colour crossInk(const Palette& p) { return p.light ? juce::Colour(0xff3f4d57) : p.dim; }
         /** A pinned place's tag ground: his #141b20 in both looks. */
         inline juce::Colour tagGround() { return juce::Colour(0xff141b20); }
+        /** 0.33.0 (D653, the drawing title-bar-2026-12-22): the navigation's buttons in the top bar, a step lighter than
+            their recess (the bar's well tone): the track tone #2b3740, both looks. */
+        inline juce::Colour navButton() { return juce::Colour(0xff2b3740); }
+        /** The words on the picked layer's pale half: Ice #0d1114 on #aedcf2, Fresh the bar's ink on #2c4554. */
+        inline juce::Colour pickedInk(const Palette& p) { return p.light ? juce::Colour(0xff0d1114) : p.topInk; }
+        /** The words on the chosen view's half, filled in the bar's light ink: #0d1114. */
+        inline juce::Colour chosenInk() { return juce::Colour(0xff0d1114); }
+        /** The lamps of Matrix, Controls, Keys and the bar's Arp (the owner's pick, D653): a soft cyan-white #b8ecff lit,
+            a dim dot #3a4852 off. */
+        inline juce::Colour navLamp(bool on) { return on ? juce::Colour(0xffb8ecff) : juce::Colour(0xff3a4852); }
+    }
+
+    /** 0.33.0 (D653): a lamp of the top bar, 7 across, lit with a small glow (his 0 0 5px at 70 %). */
+    inline void navLamp(juce::Graphics& g, juce::Point<float> centre, bool on)
+    {
+        const auto dot = juce::Rectangle<float>(7.0f, 7.0f).withCentre(centre);
+        if (on)
+        {
+            juce::Path round;
+            round.addEllipse(dot);
+            drawPathShadow(g, colour::navLamp(true).withAlpha(0.7f), 5, round);
+        }
+        g.setColour(colour::navLamp(on));
+        g.fillEllipse(dot);
+        noteDrawn("lamp", dot, on ? "on" : "off");
+    }
+
+    /** 0.33.0 (D653): a recess of the top bar's navigation, the bar's well tone, 8 round, the dark look's inset shadow
+        (0 1px 2px at .5). */
+    inline void navRecess(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area)
+    {
+        noteDrawn("plate", area, "recess");
+        juce::Path plate;
+        plate.addRoundedRectangle(area, 8.0f);
+        g.setColour(skin.colours.topButton);
+        g.fillPath(plate);
+        juce::Graphics::ScopedSaveState s(g);
+        g.reduceClipRegion(plate);
+        juce::Path outside;
+        outside.addRectangle(area.expanded(8.0f));
+        outside.addRoundedRectangle(area, 8.0f);
+        outside.setUsingNonZeroWinding(false);
+        outside.applyTransform(juce::AffineTransform::translation(0.0f, 1.0f));
+        drawPathShadow(g, juce::Colours::black.withAlpha(0.5f), 2, outside);
+    }
+
+    /** 0.33.0: a navigation button's shadow (his 0 1px 2px rgba(0,0,0,.45)), drawn under it. */
+    inline void navShadow(juce::Graphics& g, juce::Rectangle<float> area, bool first, bool last)
+    {
+        juce::Path outline;
+        outline.addRoundedRectangle(area.getX(), area.getY() + 1.0f, area.getWidth(), area.getHeight(), 6.0f, 6.0f, first, last, first, last);
+        drawPathShadow(g, juce::Colours::black.withAlpha(0.45f), 2, outline);
     }
 
     /** One part of a joined group: `area` with its left corners round (`first`), its right ones (`last`), or both. */

@@ -889,7 +889,9 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
     // Ctrl+C and Ctrl+V (WP11, WP12): the slot or modulator with the keyboard focus first, only while its mark shows and
     // it is in view (WP27 repair: a knob turned with the mouse, or a card the lid hid, is not the target), as Space does;
     // else the one under the pointer
-    if (const bool copy = key == juce::KeyPress('c', juce::ModifierKeys::commandModifier, 0); copy || key == juce::KeyPress('v', juce::ModifierKeys::commandModifier, 0))
+    // 0.33.0: Ctrl+X and Ctrl+D, Cut and Duplicate of the card, as Bitwig's
+    const bool cut = key == juce::KeyPress('x', juce::ModifierKeys::commandModifier, 0), twin = key == juce::KeyPress('d', juce::ModifierKeys::commandModifier, 0);
+    if (const bool copy = key == juce::KeyPress('c', juce::ModifierKeys::commandModifier, 0); copy || cut || twin || key == juce::KeyPress('v', juce::ModifierKeys::commandModifier, 0))
     {
         if (! copy && synth.gestureHeld())
         {
@@ -901,7 +903,7 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
         if (focused != nullptr && ! (focus::cameByKeys() && focus::shownWithin(focused, panelBoard.get())))
             focused = nullptr;
         for (auto* at : { focused, panelBoard->pointedAt() })
-            if (at != nullptr && panelBoard->isParentOf(at) && (copy ? rack.copyAt(at) : rack.pasteAt(at)))
+            if (at != nullptr && panelBoard->isParentOf(at) && (copy ? rack.copyAt(at) : cut ? rack.cutAt(at) : twin ? rack.duplicateAt(at) : rack.pasteAt(at)))
             {
                 panelBoard->catchUp();
                 return true;

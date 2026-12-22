@@ -221,10 +221,11 @@ public:
         // 0.11.2 (WP37): the strips joined to their lanes, from the lanes' tops
         // 0.14.0 (WP40, D566): the designer's rows, here with the Pinned bar hidden: the tab row 38 and 10, lanes of 109
         // 0.25.0 (D604): the first lane 10 under the bar (232 + 48): 289, every lane 58 lower than in 0.15.0
-        expectEquals(area("rack.A.sources").getY(), 289, "Sources at 289 (0.25.1)");
-        expectEquals(area("rack.A.filters").getY(), 406, "Filters 117 lower (289 + 117)");
-        expectEquals(area("source.add").getY(), 531, "the Modulation lane 9 under the Filters (525), its tiles 6 in");
-        expectEquals(area("rack.A.effects").getY(), 693, "the effects lane 10 under the Modulation lane's 158 (525 + 158 + 10)");
+        // 0.33.0 (D656): the navigation in the title bar, 14 freed; the lanes 4, 4, 3 and 3 taller, their cards centred
+        expectEquals(area("rack.A.sources").getY(), 275, "Sources at 275 (0.33.0)");
+        expectEquals(area("rack.A.filters").getY(), 396, "Filters 121 lower (275 + 121)");
+        expectEquals(area("source.add").getY(), 526, "the Modulation lane under the Filters, its tiles in");
+        expectEquals(area("rack.A.effects").getY(), 690, "the effects lane 10 under the Modulation lane");
         expectEquals(panel.designHeight(), 908, "Editor and Keys shown, Controls hidden: 908 (0.25.1)");
         expect(area("card.A.I1").getBottom() <= hintTop(panel) - 8, "the effects' cards above the hint line");
 
@@ -233,9 +234,9 @@ public:
         const auto ampEg = area("card.A.AMPEG"), eg = area("card.A.EG");
         expectEquals(ampEg.getX(), 930, "Amp EG at 930");
         expectEquals(ampEg.getWidth(), 316, "the designer's 316");
-        expectEquals(ampEg.getY(), 295, "on the Sources' top (0.25.0: 289 + 6)");
+        expectEquals(ampEg.getY(), 283, "on the Sources' card line (0.33.0: 275 + 8)");
         expectEquals(eg.getX(), 930, "EG at 930");
-        expectEquals(eg.getY(), 412, "on the Filters' top (0.25.0: 406 + 6)");
+        expectEquals(eg.getY(), 404, "on the Filters' card line (0.33.0: 396 + 8)");
         expectEquals(eg.getWidth(), 316, "the designer's 316");
         expect(map.find("card.A.NOTES") == nullptr, "the Notes card has gone from the open lid");
         expect(map.find("card.A.AMP") != nullptr && map.find("card.A.AMP") == map.find("card.A.AMPEG"), "card.A.AMP answers as Amp EG");
@@ -424,7 +425,7 @@ public:
         const int across = full.knobsAcrossNow(), rows = full.rowsNow(), knobs = static_cast<int>(full.knobs().size());
         logMessage("VA 1's full view: " + lineOf(map, "card.A.G1.opened"));
         expectEquals(opened.getX(), 48, "at the card's x");
-        expectEquals(opened.getY(), 295, "on the card's top (0.25.1: the Sources' lane at 289)");
+        expectEquals(opened.getY(), 283, "on the card's top (0.33.0: the Sources' lane at 275)");
         expect(opened.getRight() <= 888, "inside the left lane's card room: " + opened.toString());
         expectEquals(knobs + full.headWords().size(), 14, "VA's 14 places: knobs below, switches and choices in the head");
         expect(rows == (knobs + 11) / 12 && across == (knobs + rows - 1) / rows, "rows of at most 12, balanced: " + juce::String(across) + " across, " + juce::String(rows));
@@ -564,7 +565,7 @@ public:
         panel.frameNow();
         const auto amp = area("card.A.AMPEG.opened");
         expectEquals(amp.getX(), 1246 - 590, "grown left, ending at 1246");
-        expectEquals(amp.getY(), 295, "on the card's top");
+        expectEquals(amp.getY(), 283, "on the card's top");
         expectEquals(amp.getWidth(), 80 + 54 * 8 + 66 + 12, "80 + 54 x 8 + the picture's 66 + 12");
         expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 208, "two rows of knobs under the head line (its component 12 more, for the shadow)");
         const juce::StringArray ampIds {
@@ -595,7 +596,7 @@ public:
         panel.frameNow();
         const auto eg = area("card.A.EG.opened");
         expectEquals(eg.getX(), 1246 - 536, "grown left, ending at 1246");
-        expectEquals(eg.getY(), 412, "on the card's top (0.25.0: 406 + 6)");
+        expectEquals(eg.getY(), 404, "on the card's top (0.33.0: 396 + 8)");
         expectEquals(eg.getWidth(), 80 + 54 * 7 + 66 + 12, "80 + 54 x 7 + the picture's 66 + 12");
         expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 208, "two rows of knobs under the head line (its component 12 more, for the shadow)");
         const juce::StringArray egFields { "attack", "decay", "EG int", "sustain", "release", "velocity", "times", "delay", "hold", "attackCurve", "decayCurve",
@@ -874,7 +875,11 @@ private:
         if (knob != nullptr)
         {
             std::vector<coolsynth::panel::Section*> parts { &board.editor(), &rack.row(0), &rack.row(1), &rack.row(2) };
-            const auto editorArea = board.editor().getBounds().getUnion(rack.row(2).getBounds());
+            // the picture's top on a whole pixel of the board at 1.75 (a multiple of 4: 0.33.0's editor starts at 265, on
+            // a quarter pixel there), so each section lands where it would on the screen and its kept image is copied,
+            // not resampled
+            auto editorArea = board.editor().getBounds().getUnion(rack.row(2).getBounds());
+            editorArea = editorArea.withTop(editorArea.getY() - editorArea.getY() % 4);
             const auto knobAt = board.getLocalPoint(knob, juce::Point<int>()) - editorArea.getPosition();
             const auto frame = [&](juce::Graphics& g)
             {

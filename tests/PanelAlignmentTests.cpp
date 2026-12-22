@@ -287,7 +287,9 @@ public:
             if (std::abs(p.area.getRight() - top::right) < 1.0f)
                 rightSeen = true; // 0.32.0 (D647): the sound's plate at the row's right end
         }
-        expect(middleSeen && rightSeen, "the sound's plate at the row's right end");
+        // 0.33.0 (D651): the sound left the title bar for the strip's bar (Release0330Tests measures both)
+        juce::ignoreUnused(middleSeen);
+        expect(! rightSeen, "no sound's plate at the title bar's right end (0.33.0)");
         const auto inBarRow = [](const Part& p) { return p.area.getY() > top::barTop && p.area.getBottom() < top::barTop + top::barPlateHeight; };
         const auto rowCaps = ofKind(parts, { "cap" }, inBarRow);
         for (const auto& p : rowCaps)
@@ -303,7 +305,7 @@ public:
             return std::optional<Part>();
         };
         const auto nameCap = capNamed("sound name"), saveCap = capNamed("Save"), revertCap = capNamed("Revert");
-        expect(nameCap.has_value() && saveCap.has_value() && revertCap.has_value(), "the name, Save and Revert in the bar");
+        expect(! nameCap.has_value() && ! saveCap.has_value() && ! revertCap.has_value(), "the name, Save and Revert out of the title bar (0.33.0)");
         if (nameCap && saveCap && revertCap)
         {
             const auto middleCaps = ofKind(rowCaps, { "cap" }, [&](const Part& p) { return p.area.getX() >= top::middlePlate().getX() && p.area.getRight() <= top::middlePlate().getRight(); });
@@ -650,14 +652,14 @@ public:
         {
             const auto letter = printed(r == 0 ? "A" : "B", juce::Rectangle<float>(chainPlate.getX(), rowTops[static_cast<std::size_t>(r)], 28.0f, 42.0f) + at);
             expect(letter.has_value(), juce::String(r == 0 ? "A" : "B") + " printed");
-            const float below = r == 0 ? 4.0f : 0.0f;
+            const float below = 0.0f; // 0.33.0: plain letters, the picked one on its plate
             if (letter.has_value())
             {
                 same(letter->area.getCentreY() - at.y, rowTops[static_cast<std::size_t>(r)] + 21.0f + below,
-                     juce::String(r == 0 ? "A, lit, 4 under" : "B on") + " its row's middle");
+                     juce::String(r == 0 ? "A on" : "B on") + " its row's middle");
                 note(juce::String(r == 0 ? "A" : "B") + "'s middle less its row's", letter->area.getCentreY() - at.y - rowTops[static_cast<std::size_t>(r)] - 21.0f);
             }
-            const auto button = ofKind(parts, { "button" }, [&](const Part& p) { return p.text.startsWith(r == 0 ? "A" : "B") && p.area.getWidth() < 21.0f; });
+            const auto button = ofKind(parts, { "letter" }, [&](const Part& p) { return p.text.startsWith(r == 0 ? "A" : "B") && p.area.getWidth() < 21.0f; });
             expectEquals(static_cast<int>(button.size()), 1, juce::String(r == 0 ? "A" : "B") + "'s letter button");
             if (button.size() == 1)
             {
@@ -665,7 +667,7 @@ public:
                 same(button[0].area.getY() - at.y, rowTops[static_cast<std::size_t>(r)], juce::String(r == 0 ? "A" : "B") + "'s button on its row");
             }
         }
-        expect(! ofKind(parts, { "lamp" }, [](const Part& p) { return p.text == "picked"; }).empty(), "the picked row's letter lit");
+        expect(! ofKind(parts, { "letter" }, [](const Part& p) { return p.text.endsWith("picked"); }).empty(), "the picked row's letter on its plate");
         // the chain's end at the scope (D604: the last chevron reaches the scope's edge); the scope 180 by 94 on A's row,
         // 12 inside the chain plate's right end (804 since the frame of 20 to 1260)
         const auto scopeBox = PlayStrip::scopeBoxArea();
@@ -769,7 +771,7 @@ public:
             {
                 const auto origin = board.getLocalPoint(k, juce::Point<int>()).toFloat();
                 const auto r = k->placement.has_value() ? k->placement->hit + origin : k->getLocalBounds().toFloat() + origin;
-                expect(r.getY() >= top::slidersTop - 0.5f && r.getBottom() <= top::slidersTop + top::slidersHeight + 0.5f,
+                expect(r.getY() >= top::stripBarTop - 0.5f && r.getBottom() <= top::stripBarTop + top::stripBarHeight + 0.5f,
                        what + ": " + n + " within the sliders' row, 197 to 225: " + r.toString());
             }
         lines({ "fader.layerA", "fader.layerB", "fader.effects", "fader.volume" }, "the faders");
@@ -917,7 +919,7 @@ public:
         };
         // 0.11.0 (WP34, q4 C): the Sources and Filters lanes so; the effects lane follows the Modulation lane (below)
         if (! rows[0].empty() && ! rows[1].empty())
-            same(rows[1].front().area.getY() - bottomOf(rows[0]), 20.0f, what + ": lanes 1 and 2 apart (WP40: 8 between, 6 of padding in each)");
+            same(rows[1].front().area.getY() - bottomOf(rows[0]), 24.0f, what + ": lanes 1 and 2 apart (0.33.0: the lanes 4 taller, their cards centred)");
         // the modulation lane (0.15.0, the designer's): the tiles in use on one line from 44, 6 apart; the settings card 6 under them from
         // 44, as wide as its parts (0.11.0, WP34: no Env 1 chip); 0.25.0 (D604): from 48 on his 20 to 1260, the room 1208
         // (the chain's chips in the top strip are chips too: only those under the tab row, 0.10.0)
@@ -934,13 +936,13 @@ public:
             // 0.11.0 (WP34, q4 C): the Modulation lane 8 under the Filters lane, the effects lane 8 under the Modulation
             // lane's foot (its cards 4 in)
             if (! rows[1].empty())
-                same(chips.front().area.getY() - bottomOf(rows[1]), 22.0f, // 0.15.0: 6, 9 and the tiles' 6; 0.25.1: his 10
+                same(chips.front().area.getY() - bottomOf(rows[1]), 25.0f, // 0.15.0: 6, 9 and the tiles' 6; 0.25.1: his 10; 0.33.0: 3 more
                       what + ": the modulation lane 10 under the Filters lane (the cards and tiles 6 in)");
             const auto& effects = rack.row(2).isVisible() ? rows[2] : std::vector<Part> {};
             const auto modLane = ofKind(parts, { "lane" }, [&chips](const Part& p) { return p.area.contains(chips.front().area.getTopLeft()); });
             expectEquals(static_cast<int>(modLane.size()), 1, what + ": the modulation lane drawn round its chips");
             if (! effects.empty() && ! modLane.empty())
-                same(effects.front().area.getY() - modLane.front().area.getBottom(), 16.0f, what + ": the effects lane 10 under the modulation lane (its cards 6 in; WP40)");
+                same(effects.front().area.getY() - modLane.front().area.getBottom(), 17.0f, what + ": the effects lane 10 under the modulation lane (its cards 7 in since 0.33.0)");
             const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getX() == 48.0f && p.area.getWidth() <= 1208.0f && p.area.getHeight() == 96.0f; });
             expect(! plates.empty() || rack.view().modulatorRowFolded, what + ": the modulator row's panel");
             for (const auto& p : plates)
@@ -1077,7 +1079,7 @@ public:
             if (tabs.size() == 7)
             {
                 const float plateToPlate = top::barPad + top::navGroupGap + top::barPad; // 5, 12 and 5
-                same(tabs[0].area.getX(), top::left + top::barPad, "Layer A 5 in from the first plate");
+                same(tabs[0].area.getX(), top::navLeft + top::barPad, "Layer A 5 in from the first group (0.33.0: in the title bar)");
                 same(tabs[1].area.getX() - tabs[0].area.getRight(), 1.0f, "Layer A and Layer B joined, 1 apart");
                 same(tabs[2].area.getX() - tabs[1].area.getRight(), plateToPlate, "the Matrix on the next plate, 22 after Layer B");
                 same(tabs[3].area.getX() - tabs[2].area.getRight(), plateToPlate, "Play on the next plate, 22 after the Matrix");
@@ -1090,7 +1092,7 @@ public:
             for (const auto& t : ofKind(parts, { "text" }, [&tabs](const Part& p) { return ! tabs.empty() && p.area.getCentreY() > tabs.front().area.getY() && p.area.getCentreY() < tabs.front().area.getBottom()
                                                                                          && p.area.getRight() < top::middlePlate().getX(); }))
                 same(t.area.getCentreY(), tabs.front().area.getCentreY(), "the tab row: \"" + t.text + "\" on its middle");
-            const auto plate = ofKind(parts, { "plate" }, [](const Part& p) { return p.text == "sunken" && std::abs(p.area.getX() - top::left) < 0.5f; });
+            const auto plate = ofKind(parts, { "plate" }, [](const Part& p) { return p.text == "recess" && std::abs(p.area.getX() - top::navLeft) < 0.5f; }); // 0.33.0: the title bar's recessed groups
             expectEquals(static_cast<int>(plate.size()), 1, "the bar's left plate");
             if (plate.size() == 1)
             {

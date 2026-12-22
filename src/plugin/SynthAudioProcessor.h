@@ -409,6 +409,12 @@ public:
     /** 0.32.0 (D647): the sound list's Init: every setting at its default (layer A one VA, layer B empty), named "Init",
         locks let go, one undo step. No bank holds it, so no host program number moves (K17). */
     void loadInit();
+    /** 0.33.0 (D655): the Arp card's state, kept with the sound (its ARP_CARD child of the state, saved and loaded with
+        it): "normal", "enhanced" or "folded", and the state a fold left (normal or enhanced, what Open goes back to).
+        A sound saved before has none: normal. Not an undo step, not an edit of the sound. */
+    [[nodiscard]] juce::String arpCardView() const;
+    [[nodiscard]] juce::String arpCardBeforeFold() const;
+    void setArpCardView(const juce::String& view, const juce::String& beforeFold);
     /** A factory sound loaded whole from the panel (WP14): one undo step, as a host's program change on the message
         thread (setCurrentProgram). */
     void loadSound(int program);

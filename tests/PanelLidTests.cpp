@@ -840,10 +840,10 @@ public:
         expect(firstLine().contains("Editor shown on Layer A"), firstLine());
         expect(click(R"({"name":"view.play"})").startsWith("Clicked view.play"));
         expect(firstLine().contains("Play shown") && firstLine().contains("Editor hidden"), firstLine());
-        expect(readScreen().contains("view.editor: button, Editor, its light dark (off)"), "the Editor's state in its value");
+        expect(readScreen().contains("view.editor: button, Editor in the title bar, not chosen"), "the Editor's state in its value"); // 0.33.0
         expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
         expect(firstLine().contains("Editor shown on Layer A"), firstLine());
-        expect(readScreen().contains("view.editor: button, Editor, its light lit (on)"), "the Editor's state in its value");
+        expect(readScreen().contains("view.editor: button, Editor in the title bar, chosen: filled light"), "the Editor's state in its value");
         expect(readScreen().contains("  search: text field, empty (not shown now)"), "a name whose part is hidden says so: the sound list's popup closed");
         {
             // a click answers with what the panel says, not with the list of every name (some 4000 tokens with the Matrix)

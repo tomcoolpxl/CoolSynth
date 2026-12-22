@@ -552,7 +552,7 @@ private:
         // 0.25.0 (D604): on his content from 20: the strips at 20 and 902, the cards at 48 and 930
         beginTest(which + "the alignment: the cards 6 after the strips; the right lane where WP40 puts it");
         const auto sourcesStrip = areaOf(board, "rack.A.sources");
-        expect(sourcesStrip.getX() == 20 && sourcesStrip.getWidth() == 22 && sourcesStrip.getHeight() == 109, which + "the Sources strip 20 to 42, 109 high: " + sourcesStrip.toString());
+        expect(sourcesStrip.getX() == 20 && sourcesStrip.getWidth() == 22 && sourcesStrip.getHeight() == 113, which + "the Sources strip 20 to 42, 113 high (0.33.0): " + sourcesStrip.toString());
         expectEquals(areaOf(board, "card.A.G1").getX(), 48, which + "the first source card at 48");
         expectEquals(areaOf(board, "card.A.P1").getX(), 48, which + "the first filter card at 48");
         expectEquals(areaOf(board, "card.A.I1").getX(), 48, which + "the first effect card at 48");

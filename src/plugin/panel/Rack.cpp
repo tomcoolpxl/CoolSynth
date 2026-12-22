@@ -3870,6 +3870,9 @@ namespace coolsynth::panel
         // WP29: the lane from the row's top, `height` high; its cards (`top`) 4 under it; its label 16 wide at x 20.
         // WP39: compact went; a lane keeps its height whatever its cards' sizes. 0.22.0: the effects row's fold to a
         // line, unreachable since WP39, went
+        // 0.33.0 (D656): a row taller than its cards' lane holds them on its middle (whole pixels, the odd one under)
+        laneTopY = top - lanePad;
+        top += std::floor((height - (cardHeight + 2.0f * lanePad)) * 0.5f);
         rowTop = top;
         rowHeight = height;
         bool changed = false;
@@ -3883,13 +3886,13 @@ namespace coolsynth::panel
         if (which == 2)
         {
             // WP37: the strip joined to the lane, its whole height, is the label's click spot
-            label->setBounds(whole({ laneLeft, top - lanePad, stripWidth, height }));
+            label->setBounds(whole({ laneLeft, laneTopY, stripWidth, height }));
             label->setHelpText("Layer " + l + " effects" + dot + laneHint(false));
             masterLabel->setHelpText("Master effects: shared by both layers" + dot + laneHint(true));
         }
         else
         {
-            label->setBounds(whole({ laneLeft, top - lanePad, stripWidth, height }));
+            label->setBounds(whole({ laneLeft, laneTopY, stripWidth, height }));
             label->setHelpText(juce::String(which == 0 ? "Sources" : "Filters") + dot + laneHint(false));
         }
         const auto names = juce::StringArray { "sources", "filters", "effects" };
@@ -4110,7 +4113,7 @@ namespace coolsynth::panel
                 placeAdd(0, { x, top, inserts > 0 ? plusWidth : wideAddWidth, cardHeight }, inserts > 0 ? juce::String() : juce::String("+ Add an effect"),
                          "add." + l + ".effects");
             // the Master effects lane's strip (WP38): joined at its left edge, the lane's height, its hint's spot
-            masterLabel->setBounds(whole({ lanes.rightX, top - lanePad, stripWidth, height }));
+            masterLabel->setBounds(whole({ lanes.rightX, laneTopY, stripWidth, height }));
             masterLabel->setVisible(true);
             x = lanes.rightCardX;
             const int masters = placeGroup(6, 12);
@@ -4250,7 +4253,7 @@ namespace coolsynth::panel
         const auto& skin = this->skin();
         const auto& p = skin.colours;
         paintPanel(g);
-        const float laneTop = rowTop - lanePad;
+        const float laneTop = laneTopY;
         const auto hue = which == 0 ? p.source : which == 1 ? p.filter : p.effect;
         const auto tint = which == 0 ? p.laneSources : which == 1 ? p.laneFilters : p.laneEffects;
         // WP38: the layer's effects in the left lane as the Sources and Filters, the master's in the right column; 0.31.0:
@@ -5828,23 +5831,26 @@ namespace coolsynth::panel
         constexpr float lane = cardHeight + 2.0f * lanePad;
         // 0.25.0 (D604): the board's editor top is the foot of the last view over the Editor (the bar, the pinned row or
         // the Play lanes), so the first lane lies 10 under it whatever shows
+        // 0.33.0 (D656): each row taller by its share of the navigation row's freed height, its cards centred in it
         m.sourcesTop = static_cast<float>(h::underTabs);
-        m.sourcesHeight = lane;
+        m.sourcesHeight = lane + static_cast<float>(h::sourcesExtra);
         m.filtersTop = m.sourcesTop + m.sourcesHeight + static_cast<float>(h::sourcesToFilters);
-        m.filtersHeight = lane;
+        m.filtersHeight = lane + static_cast<float>(h::filtersExtra);
         // the modulation lane (0.15.0, WP40, the designer's board): its tiles 6 in, 44 high, a second line 50 lower past
         // 11 sources; the settings card 6 under them, 96 high or its line of 24, and 6 under it: 158
         constexpr float modPad = SourceStrip::chipPad;
         m.stripTop = m.filtersTop + m.filtersHeight + static_cast<float>(h::filtersToModulation);
         const float lines = viewState.modulatorLines >= 2 ? 2.0f : 1.0f;
-        m.modulatorTop = m.stripTop + modPad + SourceStrip::chipHeight + (lines - 1.0f) * SourceStrip::lineStep + modPad;
+        // 0.33.0 (D656): the lane 3 taller, its tiles and card 1 lower, 2 more under the card
+        const float modExtra = static_cast<float>(h::modulationExtra), modDown = std::floor(modExtra * 0.5f);
+        m.modulatorTop = m.stripTop + modPad + SourceStrip::chipHeight + (lines - 1.0f) * SourceStrip::lineStep + modPad + modDown;
         // 0.29.0 (the designer's note of 20 December, item 11): the card hidden by the Mods eye, only the tile row: the
         // lane 56 (was the card's line of 24, 86)
         const bool hidden = viewState.modulatorRowFolded;
         m.modulatorHeight = hidden ? 0.0f : ModulatorRow::plateHeight;
-        m.laneHeight = m.modulatorTop - m.stripTop + (hidden ? 0.0f : m.modulatorHeight + modPad);
+        m.laneHeight = m.modulatorTop - m.stripTop + (hidden ? 0.0f : m.modulatorHeight + modPad) + (modExtra - modDown);
         m.effectsTop = m.stripTop + m.laneHeight + static_cast<float>(h::modulationToEffects);
-        m.effectsHeight = lane; // WP39: the effects row no longer folds to a line (0.16.1: its height taken off went)
+        m.effectsHeight = lane + static_cast<float>(h::effectsExtra); // WP39: the effects row no longer folds to a line (0.16.1: its height taken off went)
         return m;
     }
 
@@ -7066,6 +7072,7 @@ namespace coolsynth::panel
 
         /** The slot menu's and the modulator menu's row ids. */
         enum SlotRow { slotCopy = 1, slotCopyWithModulation, slotPaste, slotReset, slotClear, slotChangeType, slotSwapWith, slotKeep, slotCopyAcross,
+                       slotCut, slotDuplicate,
                        slotTypeFirst = 100, slotSwapFirst = 200 };
 
         Menu::Item menuRow(int id, const juce::String& text, const juce::String& right = {}, bool enabled = true)
@@ -7146,20 +7153,27 @@ namespace coolsynth::panel
                                                 {}, fits));
         }
         const bool pastes = clip::fits(synth, clip::text(), *spot);
+        const auto twin = filled ? duplicatePlace(*spot) : std::nullopt;
         Menu::Spec spec;
         spec.head = v.where().trimEnd();
         spec.mapName = v.nameBase() + ".menu"; // D443: read, clicked and pictured by name, its rows by their words
         spec.columns.push_back({});
-        spec.columns.front().items = { change, menuRule(),
-                                       menuRow(slotCopy, "Copy", "Ctrl+C", filled), menuRow(slotCopyWithModulation, "Copy with modulation", {}, filled),
-                                       menuRow(slotPaste, "Paste", "Ctrl+V", pastes), menuRule(),
-                                       swapWith, menuRule(),
-                                       menuRow(slotReset, "Reset", {}, filled), menuRow(slotClear, "Clear", {}, filled) };
-        // 0.16.1: "Copy to layer B" (or A), after Paste: the tab row's Copy menu's row for this card, the same step; not on
-        // a master effect, which has no other layer
+        // 0.33.0: Bitwig's five first; an idle Paste or Duplicate with its reason on the right, where the key stands
+        auto& items = spec.columns.front().items;
+        items = { menuRow(slotCut, "Cut", "Ctrl+X", filled), menuRow(slotCopy, "Copy", "Ctrl+C", filled),
+                  menuRow(slotPaste, "Paste", pastes ? juce::String("Ctrl+V") : clip::pasteRefusal(synth, clip::text(), *spot), pastes),
+                  menuRow(slotDuplicate, "Duplicate", twin.has_value() || ! filled ? juce::String("Ctrl+D") : juce::String("no empty slot"), twin.has_value()),
+                  menuRow(slotClear, "Delete", {}, filled), menuRule(),
+                  menuRow(slotCopyWithModulation, "Copy with modulation", {}, filled) };
+        // 0.16.1: "Copy to layer B" (or A): the tab row's Copy menu's row for this card, the same step; not on a master
+        // effect, which has no other layer
         if (spot->kind != clip::Spot::Kind::master)
-            spec.columns.front().items.insert(spec.columns.front().items.begin() + 5,
-                                              menuRow(slotCopyAcross, juce::String("Copy to layer ") + (v.layer == 1 ? "A" : "B"), {}, filled));
+            items.push_back(menuRow(slotCopyAcross, juce::String("Copy to layer ") + (v.layer == 1 ? "A" : "B"), {}, filled));
+        items.push_back(menuRule());
+        items.push_back(change);
+        items.push_back(swapWith);
+        items.push_back(menuRule());
+        items.push_back(menuRow(slotReset, "Reset", {}, filled));
         // Keep this size (WP29, the pin's heir): an effect's card keeps its knobs or very narrow
         std::optional<effectsRow::Fit> keepAt;
         if (filled && v.kind == mainKnobs::Kind::effect)
@@ -7170,11 +7184,11 @@ namespace coolsynth::panel
             auto keepRow = menuRow(slotKeep, "Keep this size");
             keepRow.lens = true;
             keepRow.ticked = kept(v);
-            spec.columns.front().items.insert(spec.columns.front().items.begin() + 1, keepRow);
+            items.push_back(keepRow);
         }
         juce::ignoreUnused(ellipsis);
         const auto slot = v;
-        Menu::showFor(near, std::move(spec), [this, slot, at = *spot, partners, keepAt, alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen)
+        Menu::showFor(near, std::move(spec), [this, slot, at = *spot, partners, keepAt, alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen) mutable
         {
             if (alive == nullptr || chosen == 0)
                 return;
@@ -7217,12 +7231,9 @@ namespace coolsynth::panel
                         break;
                     }
                     case slotReset: clip::reset(synth, at); said = "Reset " + slot.where().trimEnd(); break;
-                    case slotClear:
-                    {
-                        const auto also = clip::clear(synth, at); // the routings that went with it (WP15 E3)
-                        said = undoNotice::of("Cleared " + slot.where().trimEnd() + (also.isNotEmpty() ? ": " + also : juce::String())); // as the x's
-                        break;
-                    }
+                    case slotCut: cutSpot(at, slot.where().trimEnd(), said); break;
+                    case slotDuplicate: (void) duplicateSpot(at, said); break;
+                    case slotClear: deleteSpot(at, slot.where().trimEnd(), said); break;
                     default: return;
                 }
             if (said.isNotEmpty() && actions.notice)
@@ -7241,7 +7252,12 @@ namespace coolsynth::panel
         spec.head = spot->label();
         spec.mapName = "modrow.menu";
         spec.columns.push_back({});
-        spec.columns.front().items = { menuRow(slotCopy, "Copy", "Ctrl+C"), menuRow(slotPaste, "Paste", "Ctrl+V", clip::fits(synth, clip::text(), *spot)), menuRule(),
+        const bool pastes = clip::fits(synth, clip::text(), *spot);
+        const auto twin = duplicatePlace(*spot);
+        spec.columns.front().items = { menuRow(slotCut, "Cut", "Ctrl+X"), menuRow(slotCopy, "Copy", "Ctrl+C"),
+                                       menuRow(slotPaste, "Paste", pastes ? juce::String("Ctrl+V") : clip::pasteRefusal(synth, clip::text(), *spot), pastes),
+                                       menuRow(slotDuplicate, "Duplicate", twin.has_value() ? juce::String("Ctrl+D") : juce::String("none free"), twin.has_value()),
+                                       menuRow(slotClear, "Delete"), menuRule(),
                                        menuRow(slotReset, "Reset") };
         Menu::showFor(near, std::move(spec), [this, at = *spot, alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen)
         {
@@ -7253,6 +7269,9 @@ namespace coolsynth::panel
                 case slotCopy: clip::setText(clip::copy(synth, at, false)); said = "Copied " + at.label(); break;
                 case slotPaste: (void) clip::paste(synth, clip::text(), at, said); break;
                 case slotReset: clip::reset(synth, at); said = "Reset " + at.label(); break;
+                case slotCut: cutSpot(at, at.label(), said); break;
+                case slotDuplicate: (void) duplicateSpot(at, said); break;
+                case slotClear: deleteSpot(at, at.label(), said); break;
                 default: return;
             }
             if (said.isNotEmpty() && actions.notice)
@@ -7313,6 +7332,121 @@ namespace coolsynth::panel
     {
         const auto* card = floating->source();
         return card != nullptr ? card->getTitle() : juce::String();
+    }
+
+    void Rack::cutSpot(const clip::Spot& at, const juce::String& where, juce::String& said)
+    {
+        clip::setText(clip::copy(synth, at, false));
+        deleteSpot(at, where, said);
+        said = "Cut " + where + said.fromFirstOccurrenceOf(where, false, false);
+    }
+
+    std::optional<clip::Spot> Rack::duplicatePlace(const clip::Spot& at)
+    {
+        if (at.slot())
+            return clip::duplicateSlot(synth, at);
+        // a modulator: the next of its family on the layer with no tile (the Amp EG's and EG's envelopes never)
+        juce::StringArray family;
+        if (at.kind == clip::Spot::Kind::lfo || at.kind == clip::Spot::Kind::globalLfo)
+        {
+            for (int i = 1; i <= pv::partLocalLfos; ++i)
+                family.add("lfo" + juce::String(i));
+            for (int i = 1; i <= pv::partGlobalLfos; ++i)
+                family.add("glfo" + juce::String(i));
+        }
+        else if (at.kind == clip::Spot::Kind::envelope)
+            for (int i = 3; i <= pv::partEnvelopes; ++i)
+                family.add("env" + juce::String(i));
+        for (const auto& key : family)
+            if (const auto other = clip::Spot::ofSource(key, at.layer); other.has_value() && ! (*other == at) && ! sourceStrip->shows(key))
+                return other;
+        return std::nullopt;
+    }
+
+    bool Rack::duplicateSpot(const clip::Spot& at, juce::String& said)
+    {
+        const auto to = duplicatePlace(at);
+        if (! to.has_value())
+        {
+            said = "Duplicate: " + juce::String(at.slot() ? "no empty slot of its kind" : "none of its kind free");
+            return false;
+        }
+        if (! clip::duplicate(synth, at, *to, said))
+            return false;
+        if (! to->slot())
+            for (const auto& s : sources::all())
+                if (const auto spot = clip::Spot::ofSource(s.key, at.layer); spot.has_value() && *spot == *to)
+                {
+                    sourceStrip->addSource(s.key); // its tile shown and chosen
+                    break;
+                }
+        return true;
+    }
+
+    void Rack::deleteSpot(const clip::Spot& at, const juce::String& where, juce::String& said)
+    {
+        if (at.slot())
+        {
+            const auto also = clip::clear(synth, at); // the routings that went with it (WP15 E3)
+            said = undoNotice::of("Deleted " + where + (also.isNotEmpty() ? ": " + also : juce::String())); // as the x's
+            return;
+        }
+        // a modulator: its routings in this layer taken out, its settings back to the start, its tile gone
+        juce::String key;
+        int id = -1;
+        for (const auto& s : sources::all())
+            if (const auto spot = clip::Spot::ofSource(s.key, at.layer); spot.has_value() && *spot == at)
+            {
+                key = s.key;
+                id = s.id;
+            }
+        std::vector<coolsynth::ui::RoutingRow> going;
+        for (const auto& row : routings().rows())
+            if (row.layer == at.layer && row.source == id && row.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                going.push_back(row);
+        if (! going.empty())
+            routings().remove(going, "Delete " + where);
+        clip::reset(synth, at);
+        if (key.isNotEmpty())
+            sourceStrip->dropSource(key);
+        said = undoNotice::of("Deleted " + where + (going.empty() ? juce::String() : ": " + clip::removedWords(static_cast<int>(going.size()))));
+    }
+
+    bool Rack::cutAt(const juce::Component* c)
+    {
+        const auto found = spotAt(c);
+        if (! found.has_value())
+            return false;
+        juce::String said;
+        if (found->empty)
+            said = "Cut: " + found->where + " is empty";
+        else
+            cutSpot(found->spot, found->where, said);
+        if (actions.notice)
+            actions.notice(said);
+        if (actions.changed)
+            actions.changed();
+        return true;
+    }
+
+    bool Rack::duplicateAt(const juce::Component* c)
+    {
+        const auto found = spotAt(c);
+        if (! found.has_value())
+            return false;
+        juce::String said;
+        if (found->empty)
+            said = "Duplicate: " + found->where + " is empty";
+        else if (! duplicateSpot(found->spot, said) && actions.refused)
+        {
+            actions.refused(said);
+            return true;
+        }
+        if (actions.notice)
+            actions.notice(said);
+        if (actions.changed)
+            actions.changed();
+        return true;
     }
 
     bool Rack::pasteAt(const juce::Component* c)

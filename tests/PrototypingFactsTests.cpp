@@ -986,7 +986,6 @@ namespace prototypingFacts
         put("PlayStrip::height", coolsynth::panel::PlayStrip::height);
         put("PlayStrip::pinnedBarHeight", coolsynth::panel::PlayStrip::pinnedBarHeight);
         put("PlayStrip::chipFullWidth", coolsynth::panel::PlayStrip::chipFullWidth);
-        put("Editor::tabRowHeight", coolsynth::panel::Editor::tabRowHeight);
         put("HintLine::height", coolsynth::panel::HintLine::height);
         put("KeysRow::height", coolsynth::panel::KeysRow::height);
         // the top bar, the top card and the bar under it (TopLayout.h)
@@ -999,8 +998,9 @@ namespace prototypingFacts
         put("topLayout::platesBottom", top::platesBottom);
         put("topLayout::fadersWidth", top::fadersWidth);
         put("topLayout::platesGap", top::platesGap);
-        put("topLayout::slidersTop", top::slidersTop);
-        put("topLayout::slidersHeight", top::slidersHeight);
+        put("topLayout::stripBarTop", top::stripBarTop);
+        put("topLayout::stripBarHeight", top::stripBarHeight);
+        put("topLayout::navLeft", top::navLeft);
         put("topLayout::barTop", top::barTop);
         put("topLayout::barPlateHeight", top::barPlateHeight);
         put("topLayout::barPad", top::barPad);

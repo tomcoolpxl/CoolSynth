@@ -205,19 +205,20 @@ private:
         auto& board = panel.board();
         auto& box = board.arpBox();
         expect(box.isVisible(), "shown with the Play view");
-        // the lanes 10 under the pinned row (375), from the left line 20 to the right one 1260, both rows 204 high
-        const float top = 375.0f, left = 20.0f;
-        expectEquals(box.getBounds().toString(), juce::Rectangle<int>(20, 375, 1240, 204).toString(), "the box: the lanes' left to the right line, both rows");
+        // the lanes 10 under the pinned row (361 since 0.33.0's title bar took the navigation), from the left line 20 to
+        // the right one 1260, both rows 218 high (0.33.0: rows of 104, the cards 9 down)
+        const float top = 361.0f, left = 20.0f;
+        expectEquals(box.getBounds().toString(), juce::Rectangle<int>(20, 361, 1240, 218).toString(), "the box: the lanes' left to the right line, both rows");
         // 0.32.0 (D647): the Arp alone on the first row, 1000 wide (its Plays switch and its side column); the second row the
         // Voices 432 (no A | B) and 10 after it the Chord 293 (its side column)
         namespace cl = coolsynth::panel::closedLid;
-        expectEquals(box.arpLane().toString(), juce::Rectangle<float>(0.0f, 0.0f, cl::arpWidth, 97.0f).toString(), "the Arp lane 1000 by 97");
-        expectEquals(box.voicesLane().toString(), juce::Rectangle<float>(0.0f, 107.0f, cl::voicesWidth, 97.0f).toString(), "the Voices lane 432 wide, 10 under the first row");
-        expectEquals(box.chordLane().toString(), juce::Rectangle<float>(cl::voicesWidth + 10.0f, 107.0f, cl::chordWidth, 97.0f).toString(),
+        expectEquals(box.arpLane().toString(), juce::Rectangle<float>(0.0f, 0.0f, cl::arpWidth, 104.0f).toString(), "the Arp lane 1000 by 104");
+        expectEquals(box.voicesLane().toString(), juce::Rectangle<float>(0.0f, 114.0f, cl::voicesWidth, 104.0f).toString(), "the Voices lane 432 wide, 10 under the first row");
+        expectEquals(box.chordLane().toString(), juce::Rectangle<float>(cl::voicesWidth + 10.0f, 114.0f, cl::chordWidth, 104.0f).toString(),
                      "the Chord lane 293 wide, 10 after the Voices'");
-        expectEquals(box.arpCard().toString(), juce::Rectangle<float>(28.0f, 6.0f, cl::arpWidth - 34.0f, 85.0f).toString(), "the Arp card 966 by 85, 28 in");
-        expectEquals(box.voicesCard().toString(), juce::Rectangle<float>(28.0f, 113.0f, cl::voicesWidth - 34.0f, 85.0f).toString(), "the Voices card 398 by 85");
-        expectEquals(box.chordCard().toString(), juce::Rectangle<float>(cl::voicesWidth + 38.0f, 113.0f, cl::chordWidth - 34.0f, 85.0f).toString(), "the Chord card 259 by 85");
+        expectEquals(box.arpCard().toString(), juce::Rectangle<float>(28.0f, 9.0f, cl::arpWidth - 34.0f, 85.0f).toString(), "the Arp card 966 by 85, 28 in");
+        expectEquals(box.voicesCard().toString(), juce::Rectangle<float>(28.0f, 123.0f, cl::voicesWidth - 34.0f, 85.0f).toString(), "the Voices card 398 by 85");
+        expectEquals(box.chordCard().toString(), juce::Rectangle<float>(cl::voicesWidth + 38.0f, 123.0f, cl::chordWidth - 34.0f, 85.0f).toString(), "the Chord card 259 by 85");
         // only the lanes take the mouse
         expect(box.hitTest(400, 50) && box.hitTest(990, 50) && box.hitTest(300, 150) && box.hitTest(600, 150) && ! box.hitTest(1100, 50)
                    && ! box.hitTest(437, 150) && ! box.hitTest(800, 150) && ! box.hitTest(1230, 150),
@@ -233,7 +234,7 @@ private:
         for (std::size_t i = 0; i < arpbox::arpNames().size(); ++i)
             if (auto* k = knobOf(arpbox::arpNames()[i].first))
             {
-                near(board.getLocalPoint(k, k->centre()), { left + 28.0f + arpX[i], top + 6.0f + 27.0f }, arpbox::arpNames()[i].first);
+                near(board.getLocalPoint(k, k->centre()), { left + 28.0f + arpX[i], top + 9.0f + 27.0f }, arpbox::arpNames()[i].first);
                 expect(arpbox::shownOn(k, &board), juce::String(arpbox::arpNames()[i].first) + " shown");
             }
             else
@@ -247,7 +248,7 @@ private:
                                                        "closed.voices.accent", "closed.voices.threshold", "closed.voices.slide" };
         for (std::size_t i = 0; i < voicesNames.size(); ++i)
             if (auto* k = knobOf(voicesNames[i]))
-                near(board.getLocalPoint(k, k->centre()), { left + 28.0f + 34.0f + 54.0f * static_cast<float>(i), top + 113.0f + 27.0f }, voicesNames[i]);
+                near(board.getLocalPoint(k, k->centre()), { left + 28.0f + 34.0f + 54.0f * static_cast<float>(i), top + 123.0f + 27.0f }, voicesNames[i]);
             else
                 expect(false, juce::String(voicesNames[i]) + " is a knob");
 
@@ -265,9 +266,9 @@ private:
             expect(std::abs(pill.getCentreY() - (cardY + 35.0f)) < 0.01f, juce::String(what) + "'s pill 8 under the knobs' middle: " + pill.toString());
             expect(b->getBounds().toFloat().contains(pill), juce::String(what) + "'s pill in its room");
         };
-        pillAt("arp.on", 28.0f, 6.0f, 27.0f);
-        pillAt("arp.latch", 28.0f, 6.0f, 149.0f); // 0.32.0: Hold's room its whole 44 again, 74 on for the Plays switch
-        pillAt("arp.rhythm", 28.0f, 6.0f, 617.0f);
+        pillAt("arp.on", 28.0f, 9.0f, 27.0f);
+        pillAt("arp.latch", 28.0f, 9.0f, 149.0f); // 0.32.0: Hold's room its whole 44 again, 74 on for the Plays switch
+        pillAt("arp.rhythm", 28.0f, 9.0f, 617.0f);
         pillAt("chord.on", chordAt.x, chordAt.y, 27.0f);
         expect(board.map().find("closed.voices.arp") == nullptr, "the Voices' Arp switch gone (0.31.0)");
         // 0.32.0 (the owner's pick A of 22 December): the layers the arp plays a three-stop Plays switch, the EG card's
@@ -275,7 +276,7 @@ private:
         // a band across the pill and its word
         const auto plays = box.playsTrack();
         expect(std::abs(plays.getWidth() - 14.0f) < 0.01f && std::abs(plays.getHeight() - 38.0f) < 0.01f, "the Plays pill 14 by 38: " + plays.toString());
-        expect(std::abs(plays.getCentreY() - (6.0f + 35.0f)) < 0.01f, "the Plays pill on the Arp's pills' line: " + plays.toString());
+        expect(std::abs(plays.getCentreY() - (9.0f + 35.0f)) < 0.01f, "the Plays pill on the Arp's pills' line: " + plays.toString());
         if (auto* on = dynamic_cast<CapButton*>(board.map().find("arp.on")); on != nullptr)
             expect(plays.getX() > static_cast<float>(on->getRight()) - 0.5f, "the Plays switch after the Arp switch's room");
         if (auto* hold = board.map().find("arp.latch"); hold != nullptr)
@@ -302,12 +303,12 @@ private:
         {
             const std::array<float, 4> arpLines { 183.5f, 582.5f, 651.5f, 795.5f };
             for (std::size_t i = 0; i < 4; ++i)
-                expectEquals(lines[i].toString(), juce::Rectangle<float>(28.0f + arpLines[i] - 0.5f, 15.0f, 1.0f, 68.0f).toString(), "the Arp's line " + juce::String(static_cast<int>(i) + 1));
+                expectEquals(lines[i].toString(), juce::Rectangle<float>(28.0f + arpLines[i] - 0.5f, 18.0f, 1.0f, 68.0f).toString(), "the Arp's line " + juce::String(static_cast<int>(i) + 1));
             expectEquals(lines[4].toString(), juce::Rectangle<float>(chordAt.x + 61.0f, chordAt.y + 9.0f, 1.0f, 68.0f).toString(), "the Chord's line, Learn in its room");
         }
         // the upright captions in the loops' separators: 11 by 69 from the card's y 8
-        expectEquals(box.captionArea(0).toString(), juce::Rectangle<float>(28.0f + 667.0f, 14.0f, 11.0f, 69.0f).toString(), "\"Trigger loop\" at 667");
-        expectEquals(box.captionArea(1).toString(), juce::Rectangle<float>(28.0f + 811.0f, 14.0f, 11.0f, 69.0f).toString(), "\"Note loop\" at 811");
+        expectEquals(box.captionArea(0).toString(), juce::Rectangle<float>(28.0f + 667.0f, 17.0f, 11.0f, 69.0f).toString(), "\"Trigger loop\" at 667");
+        expectEquals(box.captionArea(1).toString(), juce::Rectangle<float>(28.0f + 811.0f, 17.0f, 11.0f, 69.0f).toString(), "\"Note loop\" at 811");
         // Learn: its lamp 22 round in a column 34 wide at the card's (77, 16); the line from it to the Chord knob
         expectEquals(box.learnLamp().toString(), juce::Rectangle<float>(chordAt.x + 83.0f, chordAt.y + 16.0f, 22.0f, 22.0f).toString(), "Learn's lamp");
         expectEquals(box.learnLine().toString(), juce::Rectangle<float>(chordAt.x + 105.0f, chordAt.y + 27.0f, 19.0f, 1.0f).toString(), "the line from 105 to 124 at the knobs' middle");
@@ -723,15 +724,15 @@ private:
         // 279 (the strip and the bar), the pinned row 86, the lanes 214 (10 and two rows of 97 with 10 between), the hint
         // line 12 and 26, the keys 68
         expectEquals(board.getHeight(), 685, "Controls, Play and Keys shown, the Editor hidden");
-        expectEquals(box.getY(), 375, "the lanes 10 under the pinned row");
-        expectEquals(box.getHeight(), 204, "two rows of 97, 10 apart");
+        expectEquals(box.getY(), 361, "the lanes 10 under the pinned row");
+        expectEquals(box.getHeight(), 218, "two rows of 104, 10 apart (0.33.0)");
         expectEquals(board.hintLine().getY(), 591, "the hint line 12 under the lanes");
         insideSections(panel, "Play shown");
 
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
         expectEquals(board.getHeight(), 599, "Controls hidden");
-        expectEquals(box.getY(), 289, "the lanes 10 under the bar");
+        expectEquals(box.getY(), 275, "the lanes 10 under the bar");
         expectEquals(board.hintLine().getY(), 505, "the hint line 12 under the lanes, from 289 to 493");
         board.toggleKeys();
         panel.frameNow();
@@ -760,13 +761,13 @@ private:
         panel.frameNow();
         expect(view.playOpen && ! view.lidOpen, "Play again, the Editor off");
         expectEquals(board.getHeight(), 685, "the Play view again");
-        expect(box.isVisible() && box.getY() == 375, "the lanes under the pinned row again: " + box.getBounds().toString());
+        expect(box.isVisible() && box.getY() == 361, "the lanes under the pinned row again: " + box.getBounds().toString());
 
         beginTest("The regions with Play shown and the Editor hidden: the Voices lane's controls in the Arp's region");
         juce::StringArray regionNames;
         for (const auto& r : board.regions())
             regionNames.add(r.name);
-        expectEquals(regionNames.joinIntoString(", "), juce::String("Top bar, Picture, Global, Tabs, Pinned, Arp, Chord, Keys"));
+        expectEquals(regionNames.joinIntoString(", "), juce::String("Top bar, Picture, Global, Pinned, Arp, Chord, Keys"));
     }
 
     /** Every name of the lanes and the cap inside its section's bounds and in view. */
@@ -1113,7 +1114,7 @@ private:
         arpbox::setPlain(*o->synth, ids::arpEnabled, 1.0f);
         arpbox::setPlain(*o->synth, ids::arpRhythm, 1.0f);
         panel.frameNow();
-        expectEquals(board.getHeight(), 1208, "all four views");
+        expectEquals(board.getHeight(), 1222, "all four views (0.33.0: the rows 7 taller each, the navigation row gone)");
         save(shot(panel, board.getLocalBounds(), 1.0f), "play-editor", look);
         board.setSkin(o->synth->panelTheme(), o->synth->panelValueMarks());
     }

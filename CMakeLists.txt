@@ -148,6 +148,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/ArpBox.cpp
     src/plugin/panel/ArpPattern.cpp
     src/plugin/panel/ArpScreen.cpp
+    src/plugin/panel/ArpStepGrid.cpp
     src/plugin/panel/ChordKeys.cpp
     src/plugin/panel/SmallBox.cpp
     src/plugin/panel/Browser.cpp
@@ -245,6 +246,8 @@ if(BUILD_TESTING)
             tests/V3PitchTests.cpp
             tests/V3StutterTests.cpp
             tests/V3VintageChorusTests.cpp
+            tests/V3TremoloTests.cpp
+            tests/ArpStepLanesTests.cpp
             tests/OwnRecordingsTests.cpp
             tests/QualityFollowerTests.cpp
             tests/SampleEndTests.cpp
@@ -336,6 +339,7 @@ if(BUILD_TESTING)
             tests/Release0290ArpTests.cpp
             tests/Release0310Tests.cpp
             tests/Release0320Tests.cpp
+            tests/Release0330Tests.cpp
             tests/TempoClockSaveTests.cpp
             tests/GraphicsDeviceLoss.cpp
             ${COOLSYNTH_SHARED_SOURCES})

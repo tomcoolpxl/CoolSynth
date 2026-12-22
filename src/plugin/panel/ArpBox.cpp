@@ -9,6 +9,8 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/ArpPattern.h"
 #include "plugin/panel/ArpScreen.h"
+#include "plugin/panel/ArpStepGrid.h"
+#include "synth/v3/LiveTap.h"
 #include "plugin/panel/ChordKeys.h"
 #include "plugin/panel/ClosedLid.h"
 #include "plugin/panel/Menu.h"
@@ -79,6 +81,28 @@ namespace coolsynth::panel
         // an upright switch: its room 44 wide (his), the pill 14 by 38, its words 4 right of it; its name 8 under a knob's.
         // 0.31.0 (the designer's point 1): the pill and its words 8 lower than 0.29.0's, its name where it was
         constexpr float pillRoom = 44.0f, pillW = 14.0f, pillH = 38.0f, pillWordsGap = 4.0f, pillNameDrop = 8.0f, pillDrop = 8.0f;
+
+        // 0.33.0 (D655, D658): the enhanced card, the drawing arp-enhanced-2 of 22 December (its card 966 by 192, the
+        // app's 199: the second row, its captions and hair lines 4 lower, the grid 7 taller, ‹ Fold 7 lower). The
+        // controls' middles: the first row at 30 (Arp 30, Plays 88, Hold 146, Div 222, Pattern 276, Oct 330, Steps 384),
+        // the second at 126 (Gate 30, Swing 84, Chance 138, Offset 192, Euclid 262, the trigger loop's Length 322 and
+        // Triggers 376, the note loop's 444 and 498), each loop's caption over its two at 92; the hair lines at x 180
+        // (10 to 78), 232 and 410 (106 to 174), and across at 88 from 8, 516 long; the grid's well at 538, 8.
+        constexpr float enhancedRowY = 30.0f, enhancedRowTwoY = 126.0f, enhancedCaptionY = 92.0f;
+        constexpr float enhancedPillX[] { 30.0f, 146.0f, 262.0f }; // Arp, Hold, Euclid
+        // the eleven arp knobs' middles, in arpSettings' order, and Steps'
+        constexpr std::array<juce::Point<float>, ArpBox::arpKnobCount> enhancedKnobAt {{
+            { 222.0f, enhancedRowY }, { 276.0f, enhancedRowY }, { 330.0f, enhancedRowY }, { 30.0f, enhancedRowTwoY },
+            { 84.0f, enhancedRowTwoY }, { 138.0f, enhancedRowTwoY }, { 192.0f, enhancedRowTwoY }, { 322.0f, enhancedRowTwoY },
+            { 376.0f, enhancedRowTwoY }, { 444.0f, enhancedRowTwoY }, { 498.0f, enhancedRowTwoY } }};
+        constexpr juce::Point<float> enhancedStepsAt { 384.0f, enhancedRowY };
+        constexpr std::array<float, 2> enhancedCaptionMiddle { 349.0f, 471.0f };
+        constexpr float gridX = 538.0f, gridY = 8.0f, gridW = 392.0f;
+        constexpr float foldX = 8.0f, smallButtonH = 16.0f, foldUp = 2.0f, openUp = 8.0f;
+        // the edge tab: 30 wide, ⌄ 10 high and ⌃ 12, centred on the card's bottom edge left of the › column
+        constexpr float edgeW = 30.0f, edgeDownH = 10.0f, edgeUpH = 12.0f;
+        // folded: the lane 102 wide (its card 68), the Arp switch in the card's middle, Open › 8 over its foot
+        constexpr float foldedLaneWidth = 102.0f;
 
         const char* const voicesNames[] { "Mode", "Voices", "Glide", "Bend", "Accent", "Threshold", "Slide" };
         const char* const voicesWhole[] { "Mode", "Voices", "Glide", "Bend", "Accent", "Accent Threshold", "Slide" };
@@ -666,7 +690,9 @@ namespace coolsynth::panel
     };
 
     ArpBox::ArpBox(Context c, SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m, UiMap& names, Actions a)
-        : Section(std::move(c)), synth(s), model(m), map(names), actions(std::move(a)),
+        : Section(std::move(c)), fold(skin(), repaints(), juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9 Fold")), false),
+          reopen(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Open \xe2\x80\xba")), false),
+          synth(s), model(m), map(names), actions(std::move(a)),
           onSwitch(skin(), repaints(), "Arp", false),
           arpOnA(skin(), repaints(), "A", false),
           arpOnB(skin(), repaints(), "B", false),
@@ -826,6 +852,51 @@ namespace coolsynth::panel
             full = std::make_unique<FullView>(*this);
             addChildComponent(*full);
         }
+        // 0.33.0 (D655, D658): the Arp card's edge tab (⌄ normal: enhanced; ⌃ enhanced: back), ‹ Fold, Open ›, Steps
+        // and the step grid
+        {
+            auto tab = std::make_unique<SideClick>();
+            tab->onClick = [this] { setArpView(arpView == ArpView::enhanced ? ArpView::normal : ArpView::enhanced); };
+            tab->setTitle("Arp enhanced view");
+            edgeTab = std::move(tab);
+            addAndMakeVisible(*edgeTab);
+            for (auto* b : { &fold, &reopen })
+            {
+                b->small = true;
+                addChildComponent(*b);
+            }
+            fold.speakAs("Fold the Arp");
+            fold.onClick = [this] { setArpView(ArpView::folded); };
+            fold.setHelpText("Arp" + dot + "click: folded, the Arp switch alone (Open brings it back as it was)");
+            reopen.speakAs("Open the Arp");
+            reopen.onClick = [this] { setArpView(synth.arpCardBeforeFold() == "enhanced" ? ArpView::enhanced : ArpView::normal); };
+            reopen.setHelpText("Arp" + dot + "click: open again, as it was left");
+            auto knob = std::make_unique<Knob>(skin(), model, repaints(), knobSize, false);
+            knob->showsIdle = true;
+            knob->name = "Steps";
+            auto* p = parameter(ids::arpSteps);
+            knob->steps = p != nullptr ? stopsOf(*p) : 0;
+            knob->band = skin().colours.arp;
+            knob->bind(p);
+            knob->setTitle("Steps");
+            knob->describe = [k = knob.get()] { return "Arp" + dot + "Steps: " + k->valueText(); };
+            knob->onMenu = [this]
+            {
+                if (actions.learnSettingMenu && steps->parameter() != nullptr)
+                    actions.learnSettingMenu(steps->parameter()->getParameterID(), "Arp" + dot + "Steps", *steps);
+            };
+            knob->setHelpText(knob->hint());
+            addChildComponent(*knob);
+            steps = std::move(knob);
+            grid = std::make_unique<ArpStepGrid>(skin(), synth);
+            grid->patternName = [this]
+            {
+                auto* pattern = parameter(ids::arpPattern);
+                return pattern != nullptr ? pattern->getCurrentValueAsText() : juce::String();
+            };
+            addChildComponent(*grid);
+            readArpView();
+        }
         seenTabLayer = juce::jlimit(0, 1, model.loadLayer());
         voicesShown = seenTabLayer;
         bindVoices();
@@ -861,7 +932,35 @@ namespace coolsynth::panel
                        + (k.idle() ? " (idle: " + k.idleWords() + ")" : juce::String());
             });
         }
-        map.add("arp.more", *arpMore, [] { return juce::String("button, the Arp's side column (its arrow): opens its full view"); });
+        map.add("arp.more", *arpMore, [this]
+        {
+            return arpView == ArpView::folded ? juce::String("button, hidden (the Arp is folded)")
+                                              : juce::String("button, the Arp's side column (its arrow): opens its full view");
+        });
+        // 0.33.0: the card's states
+        map.add("arp.edge", *edgeTab, [this]
+        {
+            return arpView == ArpView::enhanced ? juce::String("button, the Arp's edge tab: up arrow, back to the normal card")
+                   : arpView == ArpView::normal ? juce::String("button, the Arp's edge tab: down arrow, the enhanced view (two rows, the step grid)")
+                                                : juce::String("button, hidden (the Arp is folded)");
+        });
+        map.add("arp.fold", fold, [this]
+        {
+            return arpView == ArpView::enhanced ? juce::String("button, Fold: the Arp folded, its switch alone") : juce::String("button, hidden (Fold is on the enhanced card)");
+        });
+        map.add("arp.open", reopen, [this]
+        {
+            return arpView == ArpView::folded ? "button, Open: the Arp back " + synth.arpCardBeforeFold() : juce::String("button, hidden (the Arp is not folded)");
+        });
+        map.add("arp.stepCount", *steps, [this]
+        {
+            return "knob, Steps = " + steps->valueText() + (steps->idle() ? " (idle: " + steps->idleWords() + ")" : juce::String())
+                   + (arpView == ArpView::enhanced ? juce::String() : juce::String(" (hidden: on the enhanced card)"));
+        });
+        map.add("arp.grid", *grid, [this]
+        {
+            return arpView == ArpView::enhanced ? "grid, the Arp's steps: " + grid->says() : juce::String("grid, hidden (on the enhanced card)");
+        });
         map.add("chord.more", *chordMore, [this]
         {
             return chordWide ? juce::String("button, the wide Chord's side column, its lower arrow: opens its full view")
@@ -940,7 +1039,8 @@ namespace coolsynth::panel
         map.remove(*voicesLaneSpot);
         for (auto* b : { &onSwitch, &arpOnA, &arpOnB, &arpOnBoth, &hold, &euclid, &chordOn, &learn })
             map.remove(*b);
-        for (auto* spot : { arpMore.get(), chordMore.get(), chordLess.get(), wideKeys.get() })
+        for (auto* spot : { arpMore.get(), chordMore.get(), chordLess.get(), wideKeys.get(), edgeTab.get(), static_cast<juce::Component*>(grid.get()),
+                            static_cast<juce::Component*>(steps.get()), static_cast<juce::Component*>(&fold), static_cast<juce::Component*>(&reopen) })
             map.remove(*spot);
         full.reset();
         map.remove(*this);
@@ -948,8 +1048,10 @@ namespace coolsynth::panel
 
     juce::Rectangle<int> ArpBox::boundsOnBoard() const
     {
-        return whole({ closedLid::left, lanesTop, closedLid::right - closedLid::left, closedLid::laneHeight });
+        return whole({ closedLid::left, lanesTop, closedLid::right - closedLid::left, closedLid::laneHeight + (arpView == ArpView::enhanced ? enhancedExtra() : 0.0f) });
     }
+
+    float ArpBox::enhancedExtra() { return closedLid::rowHeight + closedLid::gap; }
 
     void ArpBox::setLanesTop(int top)
     {
@@ -960,10 +1062,33 @@ namespace coolsynth::panel
     }
 
     juce::Point<float> ArpBox::origin() const { return boundsOnBoard().getPosition().toFloat(); }
-    juce::Rectangle<float> ArpBox::arpLane() const { return closedLid::arpLane(lanesTop) - origin(); }
-    juce::Rectangle<float> ArpBox::voicesLane() const { return closedLid::voicesLane(lanesTop) - origin(); }
-    juce::Rectangle<float> ArpBox::chordLane() const { return closedLid::chordLane(lanesTop, chordWide) - origin(); }
-    juce::Rectangle<float> ArpBox::arpCard() const { return closedLid::cardOf(arpLane()); }
+    juce::Rectangle<float> ArpBox::arpLane() const
+    {
+        // 0.33.0: enhanced, the row a row and a gap taller; folded, 102 wide
+        auto lane = closedLid::arpLane(lanesTop);
+        if (arpView == ArpView::enhanced)
+            lane.setHeight(lane.getHeight() + enhancedExtra());
+        else if (arpView == ArpView::folded)
+            lane.setWidth(foldedLaneWidth);
+        return lane - origin();
+    }
+    juce::Rectangle<float> ArpBox::voicesLane() const
+    {
+        return closedLid::voicesLane(lanesTop + (arpView == ArpView::enhanced ? enhancedExtra() : 0.0f)) - origin();
+    }
+    juce::Rectangle<float> ArpBox::chordLane() const
+    {
+        return closedLid::chordLane(lanesTop + (arpView == ArpView::enhanced ? enhancedExtra() : 0.0f), chordWide) - origin();
+    }
+    juce::Rectangle<float> ArpBox::arpCard() const
+    {
+        // enhanced: 9 under the lane's top and 10 over its foot, as a normal card (199 high)
+        const auto lane = arpLane();
+        if (arpView == ArpView::enhanced)
+            return { lane.getX() + closedLid::cardInset, lane.getY() + closedLid::cardDown, lane.getWidth() - closedLid::cardInset - closedLid::pad,
+                     lane.getHeight() - closedLid::cardDown - (closedLid::rowHeight - closedLid::cardDown - closedLid::cardHeight) };
+        return closedLid::cardOf(lane);
+    }
     juce::Rectangle<float> ArpBox::voicesCard() const { return closedLid::cardOf(voicesLane()); }
     juce::Rectangle<float> ArpBox::chordCard() const { return closedLid::cardOf(chordLane()); }
 
@@ -992,8 +1117,18 @@ namespace coolsynth::panel
         {
             lines.push_back({ card.getX() + x - 0.5f, card.getY() + separatorTop, 1.0f, separatorBottom - separatorTop });
         };
-        for (const float x : arpSeparatorX)
-            line(arpCard(), x);
+        if (arpView == ArpView::normal)
+            for (const float x : arpSeparatorX)
+                line(arpCard(), x);
+        else if (arpView == ArpView::enhanced)
+        {
+            // 0.33.0: the enhanced card's: upright at 180 (10 to 78), 232 and 410 (106 to 174), across at 88
+            const auto card = arpCard();
+            lines.push_back({ card.getX() + 180.0f, card.getY() + 10.0f, 1.0f, 68.0f });
+            lines.push_back({ card.getX() + 232.0f, card.getY() + 106.0f, 1.0f, 68.0f });
+            lines.push_back({ card.getX() + 410.0f, card.getY() + 106.0f, 1.0f, 68.0f });
+            lines.push_back({ card.getX() + 8.0f, card.getY() + 88.0f, 516.0f, 1.0f });
+        }
         line(chordCard(), chordSeparatorX);
         return lines;
     }
@@ -1045,14 +1180,7 @@ namespace coolsynth::panel
         const auto boxAt = [](juce::Point<float> centre) { return whole(Knob::boxOf(centre - juce::Point<float>(knobSize, knobSize) * 0.5f, knobSize)); };
         // an upright switch's room: 44 wide on its middle, from the knobs' top (5) to their value line's foot
         const auto pillRoomAt = [](juce::Rectangle<float> card, float x) { return juce::Rectangle<float>(card.getX() + x - pillRoom * 0.5f, card.getY() + knobY - 22.0f, pillRoom, 70.0f); };
-        const auto card = arpCard();
-        for (int i = 0; i < arpKnobCount; ++i)
-        {
-            auto& k = *pool[static_cast<std::size_t>(i)];
-            k.setBounds(boxAt({ card.getX() + arpKnobX[static_cast<std::size_t>(i)], card.getY() + knobY }));
-            k.ground = Knob::Ground::plate;
-        }
-        onSwitch.setBounds(whole(pillRoomAt(card, arpPillX)));
+        placeArpCard();
         // 0.32.0: the Plays switch; its three stops' clicks each a band across the pill and its word (a click on a
         // stop's word or beside it on the pill takes that stop)
         {
@@ -1065,9 +1193,6 @@ namespace coolsynth::panel
                 layerChoice()[static_cast<std::size_t>(i)]->setBounds(whole({ t.getX() - 4.0f, top, playsWordsRight() - t.getX() + 8.0f, bottom - top }));
             }
         }
-        // 0.32.0: Hold's room its whole 44 again (0.31.0's stacked buttons took 8 of it)
-        hold.setBounds(whole(pillRoomAt(card, holdPillX)));
-        euclid.setBounds(whole(pillRoomAt(card, euclidPillX)));
         const auto chord = chordCard();
         for (int i = 0; i < chordKnobCount; ++i)
         {
@@ -1081,8 +1206,6 @@ namespace coolsynth::panel
         lampDot->setBounds(whole(learnLamp().expanded(6.0f)));
         const auto vc = voicesCard();
         // 0.32.0: the side columns, the wide Chord's keys, the full view over everything
-        const auto arpColumn = arpCard().withTrimmedLeft(arpCard().getWidth() - sideColumn);
-        arpMore->setBounds(whole(arpColumn));
         const auto chordColumn = chord.withTrimmedLeft(chord.getWidth() - sideColumn);
         if (chordWide)
         {
@@ -1103,6 +1226,124 @@ namespace coolsynth::panel
         }
         showSwitchWords();
         remake();
+    }
+
+    void ArpBox::placeArpCard()
+    {
+        // 0.33.0 (D655): the Arp card's settings at their places for its state
+        const auto card = arpCard();
+        const auto boxAt = [](juce::Point<float> centre) { return whole(Knob::boxOf(centre - juce::Point<float>(knobSize, knobSize) * 0.5f, knobSize)); };
+        const auto pillRoomAt = [&card](float x, float y) { return whole({ card.getX() + x - pillRoom * 0.5f, card.getY() + y - 22.0f, pillRoom, 70.0f }); };
+        const bool enhanced = arpView == ArpView::enhanced, folded = arpView == ArpView::folded;
+        for (int i = 0; i < arpKnobCount; ++i)
+        {
+            auto& k = *pool[static_cast<std::size_t>(i)];
+            const auto at = static_cast<std::size_t>(i);
+            k.setBounds(boxAt(card.getPosition() + (enhanced ? enhancedKnobAt[at] : juce::Point<float>(arpKnobX[at], knobY))));
+            k.ground = Knob::Ground::plate;
+            k.setVisible(! folded);
+        }
+        steps->setBounds(boxAt(card.getPosition() + enhancedStepsAt));
+        steps->ground = Knob::Ground::plate;
+        steps->setVisible(enhanced);
+        if (folded)
+            onSwitch.setBounds(pillRoomAt(card.getWidth() * 0.5f, knobY));
+        else
+            onSwitch.setBounds(pillRoomAt(enhanced ? enhancedPillX[0] : arpPillX, enhanced ? enhancedRowY : knobY));
+        // 0.32.0: the Plays switch; its three stops' clicks each a band across the pill and its word (a click on a
+        // stop's word or beside it on the pill takes that stop)
+        {
+            const auto t = playsTrack();
+            const float step = (t.getHeight() - playsLineHeight) / 2.0f;
+            for (int i = 0; i < ids::arpLayerChoice::count; ++i)
+            {
+                const float top = i == 0 ? t.getY() - 4.0f : t.getY() + step * static_cast<float>(i) + playsLineHeight * 0.5f - step * 0.5f;
+                const float bottom = i == 2 ? t.getBottom() + 4.0f : t.getY() + step * static_cast<float>(i + 1) + playsLineHeight * 0.5f - step * 0.5f;
+                layerChoice()[static_cast<std::size_t>(i)]->setBounds(whole({ t.getX() - 4.0f, top, playsWordsRight() - t.getX() + 8.0f, bottom - top }));
+                layerChoice()[static_cast<std::size_t>(i)]->setVisible(! folded);
+            }
+        }
+        // 0.32.0: Hold's room its whole 44 again (0.31.0's stacked buttons took 8 of it)
+        hold.setBounds(pillRoomAt(enhanced ? enhancedPillX[1] : holdPillX, enhanced ? enhancedRowY : knobY));
+        euclid.setBounds(pillRoomAt(enhanced ? enhancedPillX[2] : euclidPillX, enhanced ? enhancedRowTwoY : knobY));
+        hold.setVisible(! folded);
+        euclid.setVisible(! folded);
+        // the › column (normal and enhanced), the edge tab (⌄ normal, ⌃ enhanced), ‹ Fold (enhanced), Open › (folded)
+        arpMore->setBounds(whole(card.withTrimmedLeft(card.getWidth() - sideColumn)));
+        arpMore->setVisible(! folded);
+        edgeTab->setBounds(whole(edgeTabArea()));
+        edgeTab->setVisible(! folded);
+        edgeTab->setTitle(enhanced ? "Arp normal card" : "Arp enhanced view");
+        edgeTab->setHelpText("Arp" + dot + (enhanced ? "click: back to the normal card" : "click: the enhanced view, its steps drawn in a grid"));
+        const float foldW = CapButton::plainWidth(fold.text()), openW = CapButton::plainWidth(reopen.text());
+        fold.setBounds(whole({ card.getX() + foldX, card.getBottom() - foldUp - smallButtonH, foldW, smallButtonH }));
+        fold.setVisible(enhanced);
+        reopen.setBounds(whole({ card.getCentreX() - openW * 0.5f, card.getBottom() - openUp - smallButtonH, openW, smallButtonH }));
+        reopen.setVisible(folded);
+        grid->setBounds(whole(stepGridArea()));
+        grid->setVisible(enhanced);
+    }
+
+    juce::Rectangle<float> ArpBox::stepGridArea() const
+    {
+        if (arpView != ArpView::enhanced)
+            return {};
+        const auto card = arpCard();
+        return { card.getX() + gridX, card.getY() + gridY, gridW, card.getHeight() - 2.0f * gridY };
+    }
+
+    juce::Rectangle<float> ArpBox::edgeTabArea() const
+    {
+        if (arpView == ArpView::folded)
+            return {};
+        const auto card = arpCard();
+        const float h = arpView == ArpView::enhanced ? edgeUpH : edgeDownH;
+        return { card.getX() + (card.getWidth() - sideColumn) * 0.5f - edgeW * 0.5f, card.getBottom() - h, edgeW, h };
+    }
+
+    bool ArpBox::readArpView()
+    {
+        const auto words = synth.arpCardView();
+        const auto now = words == "enhanced" ? ArpView::enhanced : words == "folded" ? ArpView::folded : ArpView::normal;
+        if (now == arpView)
+            return false;
+        arpView = now;
+        if (fullNow != Full::none && now == ArpView::folded)
+            closeFull();
+        placeAll();
+        return true;
+    }
+
+    void ArpBox::setArpView(ArpView now)
+    {
+        if (now == arpView)
+            return;
+        const auto wordsOf = [](ArpView v) { return v == ArpView::enhanced ? juce::String("enhanced") : v == ArpView::folded ? juce::String("folded") : juce::String("normal"); };
+        // the state a fold leaves is what Open goes back to; otherwise kept as it was
+        const auto before = now == ArpView::folded ? wordsOf(arpView) : synth.arpCardBeforeFold();
+        synth.setArpCardView(wordsOf(now), before);
+        arpView = now;
+        placeAll();
+        if (actions.arpViewMoved)
+            actions.arpViewMoved(now == ArpView::enhanced ? "Arp enhanced" : now == ArpView::folded ? "Arp folded" : "Arp normal");
+    }
+
+    void ArpBox::showLive(const coolsynth::synth::v3::LiveFrame& frame)
+    {
+        if (arpView != ArpView::enhanced)
+            return;
+        // the layer the arp plays: B alone when it plays B, else A
+        const auto& record = frame.arpSteps[layersNow() == ids::arpLayerChoice::b ? 1u : 0u];
+        std::array<int, ArpStepGrid::stepCount> notes {};
+        for (std::size_t i = 0; i < notes.size(); ++i)
+            notes[i] = record.notes[i];
+        const int slotBefore = grid->playingStep();
+        bool moved = false;
+        for (int i = 0; i < ArpStepGrid::stepCount && ! moved; ++i)
+            moved = grid->stepNote(i) != notes[static_cast<std::size_t>(i)];
+        grid->showLive(record.slot, notes);
+        if (moved || grid->playingStep() != slotBefore)
+            repaints().ask(*grid);
     }
 
     void ArpBox::bindVoices()
@@ -1246,6 +1487,9 @@ namespace coolsynth::panel
         std::vector<Knob*> all = knobs();
         for (auto* k : voicesKnobs())
             all.push_back(k);
+        all.push_back(steps.get()); // 0.33.0
+        if (grid->readValues())
+            repaints().ask(*grid);
         for (auto* k : all)
         {
             if (k->refresh())
@@ -1277,6 +1521,12 @@ namespace coolsynth::panel
         // the arp on or off, Euclid, the Chord switch, Learn (a click, a load, the host, the processor's learned chord):
         // the lanes' tags, the pale parts and the lamp are in the kept image
         again = readStates() || again;
+        if (grid->isVisible() && again)
+        {
+            grid->setArpOn(shownOn);
+            repaints().ask(*grid);
+        }
+        grid->setArpOn(shownOn);
         for (auto* b : { &onSwitch, &arpOnA, &arpOnB, &arpOnBoth, &hold, &euclid, &chordOn, &learn })
             again = b->refresh() || again;
         // the lamp blinks while it listens: lit 0.4 s, dark 0.4 s (his steps(1, end) over 0.8 s)
@@ -1358,7 +1608,8 @@ namespace coolsynth::panel
         // the EG card's Target as Knob::makeUpright places it: the pill and its widest word ("A+B") centred on its room's
         // middle, on the line of the Arp's and Hold's pills
         const auto card = arpCard();
-        const juce::Rectangle<float> room { card.getX() + playsPillX - pillRoom * 0.5f, card.getY() + knobY - 22.0f, pillRoom, 70.0f };
+        const float rowY = arpView == ArpView::enhanced ? enhancedRowY : knobY; // 0.33.0: the enhanced card's first row
+        const juce::Rectangle<float> room { card.getX() + playsPillX - pillRoom * 0.5f, card.getY() + rowY - 22.0f, pillRoom, 70.0f };
         const float words = std::ceil(juce::GlyphArrangement::getStringWidth(Knob::pillFont(), "A+B"));
         const float across = pillW + pillWordsGap + words;
         const auto arpPill = pillTrackIn(room);
@@ -1482,7 +1733,22 @@ namespace coolsynth::panel
         }
 
         // the Arp card: Arp, Hold, the seven knobs, Euclid, the two loops with their upright captions
+        // 0.33.0 (D655): folded, the Arp switch alone (its name hidden) and Open ›
+        if (arpView == ArpView::folded)
+        {
+            paintPill(g, onSwitch, {}, onSwitch.isLit(), onSwitch.isLit(), false);
+            reopen.paintStill(g, reopen.getBounds().toFloat());
+        }
+        else
+            paintArpCard(g);
+        paintChordAndVoices(g);
+    }
+
+    void ArpBox::paintArpCard(juce::Graphics& g) const
+    {
+        const auto& p = skin().colours;
         const bool arpOn = shownOn;
+        const bool enhanced = arpView == ArpView::enhanced;
         paintPill(g, onSwitch, "Arp", onSwitch.isLit(), onSwitch.isLit(), false);
         // the layers it plays (0.31.0): pale with the arp's other settings while it is off
         if (! arpOn)
@@ -1504,6 +1770,27 @@ namespace coolsynth::panel
         paintPill(g, euclid, "Euclid", euclid.isLit(), euclid.isLit() && arpOn, ! arpOn);
         for (int i = 0; i < arpKnobCount; ++i)
             paintKnob(g, *pool[static_cast<std::size_t>(i)]);
+        if (enhanced)
+        {
+            // 0.33.0: Steps; each loop's caption across over its two knobs (his .gcap: 600 10 px, the dim ink, the
+            // switches' off ink while the loops do nothing)
+            paintKnob(g, *steps);
+            const auto card = arpCard();
+            g.setFont(kit::cssFont(kit::Face::labelBold, 10.0f));
+            for (int loop = 0; loop < 2; ++loop)
+            {
+                const juce::String words = loop == 0 ? "Trigger loop" : "Note loop";
+                const auto area = juce::Rectangle<float>(card.getX() + enhancedCaptionMiddle[static_cast<std::size_t>(loop)] - 40.0f, card.getY() + enhancedCaptionY, 80.0f, 12.0f);
+                kit::noteDrawn("caption", area, words);
+                kit::wordInk(g, shownLoops ? p.dim : p.optionOffInk);
+                kit::shapedText(g, words, area, juce::Justification::centred, false);
+            }
+            // ⌃ on the bottom edge, › at the right, ‹ Fold at the foot's left
+            paintEdgeTab(g);
+            fold.paintStill(g, fold.getBounds().toFloat());
+            Rack::paintSideColumnOf(g, skin(), arpMore->getBounds().toFloat(), false);
+            return;
+        }
         for (int loop = 0; loop < 2; ++loop)
         {
             // his .cap: 600 9 px, upright (read from the foot up), in the ink, greyed (#7d8c96, the switches' off ink)
@@ -1517,7 +1804,40 @@ namespace coolsynth::panel
             g.setFont(Knob::pillFont());
             kit::shapedText(g, words, area.withSizeKeepingCentre(area.getHeight(), area.getWidth()), juce::Justification::centred, false);
         }
+        paintEdgeTab(g);
+        Rack::paintSideColumnOf(g, skin(), arpMore->getBounds().toFloat(), false);
+    }
 
+    void ArpBox::paintEdgeTab(juce::Graphics& g) const
+    {
+        // 0.33.0 (the drawing's .edge): 30 wide, its top corners 5 round, the card's plate with a hair line along its top
+        // and sides, ⌄ (10 high) or ⌃ (12), 700 11 px in the ink
+        const auto& p = skin().colours;
+        const auto tab = edgeTabArea();
+        if (tab.isEmpty())
+            return;
+        const bool up = arpView == ArpView::enhanced;
+        kit::noteDrawn("edge tab", tab, up ? "up" : "down");
+        juce::Path shape;
+        shape.addRoundedRectangle(tab.getX(), tab.getY(), tab.getWidth(), tab.getHeight(), 5.0f, 5.0f, true, true, false, false);
+        g.setColour(p.plate);
+        g.fillPath(shape);
+        g.setColour(p.hair);
+        g.strokePath(shape, juce::PathStrokeType(1.0f));
+        g.setColour(p.plate);
+        g.fillRect(tab.withTop(tab.getBottom() - 1.0f).reduced(1.0f, 0.0f));
+        // the arrow: a chevron 8 wide, 4 high, in the tab's middle
+        const auto c = tab.getCentre().translated(0.0f, up ? 0.5f : -0.5f);
+        juce::Path chevron;
+        chevron.startNewSubPath(c.x - 4.0f, c.y + (up ? 2.0f : -2.0f));
+        chevron.lineTo(c.x, c.y + (up ? -2.0f : 2.0f));
+        chevron.lineTo(c.x + 4.0f, c.y + (up ? 2.0f : -2.0f));
+        g.setColour(p.ink);
+        g.strokePath(chevron, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
+
+    void ArpBox::paintChordAndVoices(juce::Graphics& g) const
+    {
         // the Chord card: the Chord switch, Learn and its line, Chord and Strum
         paintPill(g, chordOn, "Chord", chordOn.isLit(), chordOn.isLit(), false);
         paintLearn(g);
@@ -1528,9 +1848,8 @@ namespace coolsynth::panel
         for (const auto& k : voices)
             paintKnob(g, *k);
 
-        // 0.32.0 (D647): the side columns: the Arp's ›; the Chord's › while normal, ‹ over › while wide, its keys
-        // on a screen beside its settings
-        Rack::paintSideColumnOf(g, skin(), arpMore->getBounds().toFloat(), false);
+        // 0.32.0 (D647): the side columns: the Arp's › (with its card); the Chord's › while normal, ‹ over › while wide,
+        // its keys on a screen beside its settings
         if (chordWide)
         {
             Rack::paintSideColumnOf(g, skin(), chordLess->getBounds().toFloat(), true);

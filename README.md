@@ -2,7 +2,7 @@
 
 A bi-timbral, multi-engine synthesizer for Windows, Mac and Linux: virtual analog, FM, wavetable, granular, physical modelling, samples and sound chips, with an arpeggiator and chords, as a VST3, CLAP and Audio Unit plugin and a standalone app. Free and open source.
 
-![CoolSynth in the Ice look: the navigation row with the sound's name, the top card with the chain of both layers, the scope, the faders and six sliders, the eight Pinned knobs, and layer A's source, filter, envelope, modulation and effect cards](screenshot.png)
+![CoolSynth in the Ice look: the title bar with the navigation, the top card with the chain of both layers, the scope, the faders, the sound's name and six sliders, the eight Pinned knobs, and layer A's source, filter, envelope, modulation and effect cards](screenshot.png)
 
 Two layers play at once, stacked, split or by velocity.
 
@@ -65,6 +65,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
   - one arpeggiator for the sound, playing layer A, B or both
   - 11 patterns, 13 divisions with triplets and dotted, swing, chance
   - Euclidean rhythms on two loops, one for the triggers and one for the notes, with offset
+  - step lanes: up to 16 steps, each on or off with its own velocity and length, drawn with the mouse
   - Hold, for sequences of up to 64 steps
   - chord memory: 12 chords and 3 custom chords you learn from the keys
   - the app follows a MIDI clock, and a sound can keep its own tempo
@@ -73,7 +74,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
   - oversampled; a High quality setting doubles it for cleaner highs
 - Effects
   - distortion, lo-fi, compressor, EQ, tempo-synced ducking
-  - phaser, flanger, chorus, vintage chorus
+  - phaser, flanger, chorus, vintage chorus, tremolo
   - tape and ping-pong delay, plate reverb with shimmer, room reverb
   - granular, pitch shifter, stutter
 - Sounds
@@ -89,7 +90,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
 
 ## Interface
 
-The navigation row under the top bar holds Layer A and Layer B, Matrix, Play and Editor, Controls and Keys, and the sound's name with Save and Revert.
+The top bar holds the navigation: Layer A and Layer B, Matrix, Play and Editor, Controls and Keys. The sound's name with Save and Revert sits under the faders.
 - Layer B: + Layer B adds a second layer; a layer's right-click menu copies it to the other layer or deletes it.
 - Play or Editor, one at a time. Play: the arpeggiator, the chord mode and the voice settings. Editor: the whole sound, one layer at a time, as rows of cards in four sizes, each with a full view of all its settings, with the modulators and the Matrix.
 - Controls: the eight Pinned knobs, saved with the sound. Each is a macro, or any setting you pin to it.
@@ -106,7 +107,7 @@ A dot under a knob shows that it is modulated; hover over the knob or select the
 
 Two themes are in Preferences: Ice (light, the default) and Fresh (dark).
 
-![The Fresh theme: the navigation row, the top card, the Pinned knobs and layer A's cards](screenshot-fresh.png)
+![The Fresh theme: the title bar, the top card, the Pinned knobs and layer A's cards](screenshot-fresh.png)
 
 ## Documentation
 

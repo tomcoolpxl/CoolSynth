@@ -16,10 +16,10 @@
   // the designer's short names (his note of 20 December); names not in it are short already
   const SHORT = { Wavetable: 'Wave', String: 'Str', Sample: 'Smpl', Ladder: 'Ldr', Crusher: 'Crush', Folder: 'Fold', Saturator: 'Sat',
     Formant: 'Form', Distortion: 'Dist', Phaser: 'Phsr', Flanger: 'Flngr', Chorus: 'Cho', 'Vintage Chorus': 'V Cho', Delay: 'Dly',
-    Reverb: 'Rev', Compressor: 'Comp', Stutter: 'Stut' };
+    Reverb: 'Rev', Compressor: 'Comp', Stutter: 'Stut', Tremolo: 'Trem' };
   const SOURCES = /^(VA|Noise|FM2|FM4|Wavetable|Sample|String|Grain|Chip|Modal|TB-303)\b/;
   const PIC = { VA: 'wave', Noise: 'noise', Ladder: 'lowpass', SVF: 'lowpass', Comb: 'comb', Amp: 'env', LoFi: 'lofi', Chorus: 'chorus',
-    Phaser: 'chorus', Flanger: 'chorus', Delay: 'delay', Reverb: 'reverb', Compressor: 'compressor', EQ: 'eq', Pump: 'pump' };
+    Phaser: 'chorus', Flanger: 'chorus', Delay: 'delay', Reverb: 'reverb', Compressor: 'compressor', EQ: 'eq', Pump: 'pump', Tremolo: 'tremolo' };
   // the main value a tile shows at its largest
   const MAIN = { source: ['Level', '80 %'], filter: ['Cutoff', '1.69 kHz'], amp: ['Level', '0.0 dB'], effect: ['Mix', '25 %'] };
   // the app's measures: the letter's button 20 and 6 to the first tile; links 20 or 10, a flag's 16; the bracket 3 and 9,

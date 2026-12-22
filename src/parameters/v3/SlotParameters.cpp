@@ -134,6 +134,13 @@ namespace coolsynth::parameters::v3
             owner = brief + " " + setting;
         }
         tries.add(setting);
+        // 0.33.0: the arp's step switches, "Arp Step 12 On": "Step 12 On", then "S12 On" (VST3's 8), never without On
+        if (parameterId.startsWith("arpStepOn"))
+        {
+            const auto number = parameterId.fromFirstOccurrenceOf("arpStepOn", false, false);
+            tries.add("Step " + number + " On");
+            tries.add("S" + number + " On");
+        }
         for (const auto& t : tries)
             if (t.length() <= maximumStringLength)
                 return t;
@@ -204,6 +211,8 @@ namespace coolsynth::parameters::v3
                 return juce::String(static_cast<int>(std::round(units * 100.0f))) + " %";
             case Unit::choice:
                 return juce::String(static_cast<int>(std::round(units)));
+            case Unit::degrees:
+                return juce::String(static_cast<int>(std::round(units))) + juce::String(juce::CharPointer_UTF8("\xc2\xb0"));
             case Unit::generic:
                 break;
         }

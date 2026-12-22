@@ -765,6 +765,7 @@ namespace coolsynth::controls
             const auto bounds = getLocalBounds().toFloat();
             const auto outline = lying(placement) ? juce::Rectangle<float>(placement->track.getCentreX() - (placement->track.getWidth() + 18.0f) * 0.5f, bounds.getY() + 1.0f,
                                                                            placement->track.getWidth() + 18.0f, bounds.getHeight() - 2.0f)
+                                                        .getIntersection(bounds.reduced(1.0f, 0.0f)) // 0.33.0: the strip bar's longer sliders
                                                   : placement->track.withSizeKeepingCentre(30.0f, placement->track.getHeight() + 18.0f);
             g.setColour(learningNow ? skin.colours.amber : skin.colours.ink);
             g.drawRoundedRectangle(outline.reduced(markRingWidth * 0.5f), 4.0f, markRingWidth);

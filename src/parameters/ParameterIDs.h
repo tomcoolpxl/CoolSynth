@@ -39,6 +39,22 @@ namespace coolsynth::parameters::ids
     inline constexpr char arpNoteSteps[] = "arpNoteSteps";             // the note loop's Length
     inline constexpr char arpNotePulses[] = "arpNotePulses";           // the note loop's Triggers
     inline constexpr char arpLatch[] = "arpLatch";                     // Hold
+    // The step lanes (0.33.0, D658): Steps, the pattern's length (1 to 16), and each step's on or off, velocity and
+    // length, 1 to 16. A sound saved before has none: all on, at full velocity and length, as it played.
+    inline constexpr char arpSteps[] = "arpSteps";
+    inline constexpr int arpStepCount = 16;
+    inline constexpr std::array<const char*, arpStepCount> arpStepOnIds {
+        "arpStepOn1", "arpStepOn2", "arpStepOn3", "arpStepOn4", "arpStepOn5", "arpStepOn6", "arpStepOn7", "arpStepOn8",
+        "arpStepOn9", "arpStepOn10", "arpStepOn11", "arpStepOn12", "arpStepOn13", "arpStepOn14", "arpStepOn15", "arpStepOn16",
+    };
+    inline constexpr std::array<const char*, arpStepCount> arpStepVelocityIds {
+        "arpStepVelocity1", "arpStepVelocity2", "arpStepVelocity3", "arpStepVelocity4", "arpStepVelocity5", "arpStepVelocity6", "arpStepVelocity7", "arpStepVelocity8",
+        "arpStepVelocity9", "arpStepVelocity10", "arpStepVelocity11", "arpStepVelocity12", "arpStepVelocity13", "arpStepVelocity14", "arpStepVelocity15", "arpStepVelocity16",
+    };
+    inline constexpr std::array<const char*, arpStepCount> arpStepLengthIds {
+        "arpStepLength1", "arpStepLength2", "arpStepLength3", "arpStepLength4", "arpStepLength5", "arpStepLength6", "arpStepLength7", "arpStepLength8",
+        "arpStepLength9", "arpStepLength10", "arpStepLength11", "arpStepLength12", "arpStepLength13", "arpStepLength14", "arpStepLength15", "arpStepLength16",
+    };
     // Which layers the arp plays (0.31.0, D640; 0.29.0's two per-layer switches before): A, B or A+B. A layer it plays
     // has its keys go through the arp; the other plays them as they are.
     inline constexpr char arpLayers[] = "arpLayers";
@@ -97,6 +113,14 @@ namespace coolsynth::parameters
         // the sound's arp (ids::arpIds) and its chord (ids::soundChordIds)
         "arpEnabled", "arpLayers", "arpLatch", "arpRateDivision", "arpPattern", "arpOctaveRange", "arpGate", "arpSwing", "arpChance",
         "arpOffset", "arpRhythm", "arpEuclideanSteps", "arpEuclideanPulses", "arpNoteSteps", "arpNotePulses",
+        // 0.33.0: the step lanes (ids::arpSteps, arpStepOnIds, arpStepVelocityIds, arpStepLengthIds)
+        "arpSteps",
+        "arpStepOn1", "arpStepOn2", "arpStepOn3", "arpStepOn4", "arpStepOn5", "arpStepOn6", "arpStepOn7", "arpStepOn8",
+        "arpStepOn9", "arpStepOn10", "arpStepOn11", "arpStepOn12", "arpStepOn13", "arpStepOn14", "arpStepOn15", "arpStepOn16",
+        "arpStepVelocity1", "arpStepVelocity2", "arpStepVelocity3", "arpStepVelocity4", "arpStepVelocity5", "arpStepVelocity6", "arpStepVelocity7", "arpStepVelocity8",
+        "arpStepVelocity9", "arpStepVelocity10", "arpStepVelocity11", "arpStepVelocity12", "arpStepVelocity13", "arpStepVelocity14", "arpStepVelocity15", "arpStepVelocity16",
+        "arpStepLength1", "arpStepLength2", "arpStepLength3", "arpStepLength4", "arpStepLength5", "arpStepLength6", "arpStepLength7", "arpStepLength8",
+        "arpStepLength9", "arpStepLength10", "arpStepLength11", "arpStepLength12", "arpStepLength13", "arpStepLength14", "arpStepLength15", "arpStepLength16",
         "chord.on", "chord.type", "chord.strum", "chord.n1", "chord.n2", "chord.n3", "chord.n4", "chord.n5",
         "chord.c2.n1", "chord.c2.n2", "chord.c2.n3", "chord.c2.n4", "chord.c2.n5",
         "chord.c3.n1", "chord.c3.n2", "chord.c3.n3", "chord.c3.n4", "chord.c3.n5", "chord.learn",

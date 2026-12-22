@@ -20,8 +20,11 @@ namespace coolsynth::panel::closedLid
     inline constexpr float gap = static_cast<float>(topLayout::sectionGap);
     inline constexpr float pad = 6.0f, labelWidth = 22.0f, labelGap = 6.0f, cardInset = labelWidth + labelGap; // 28
     inline constexpr float cardHeight = 85.0f;                        // his cards, one knob row
-    inline constexpr float rowHeight = cardHeight + 2.0f * pad;       // 97
-    /** Both rows and the gap between them: 204 (topLayout::playLanesHeight). */
+    /** 0.33.0 (D656): each row 7 taller than its card and padding (the navigation row's freed height), its card 9 under
+        the row's top and 10 over its foot. */
+    inline constexpr float rowExtra = static_cast<float>(topLayout::playRowExtra), cardDown = pad + 3.0f; // 9
+    inline constexpr float rowHeight = cardHeight + 2.0f * pad + rowExtra; // 104 (97 before)
+    /** Both rows and the gap between them: 218 (topLayout::playLanesHeight; 204 before). */
     inline constexpr float laneHeight = static_cast<float>(topLayout::playLanesHeight);
     static_assert(2.0f * rowHeight + gap == laneHeight, "the Play view's height is its two rows of lanes");
     inline constexpr float corner = 10.0f;
@@ -54,10 +57,10 @@ namespace coolsynth::panel::closedLid
         return { voicesLane(top).getRight() + gap, top + rowHeight + gap, chordWidth + (wide ? chordKeysRoom : 0.0f), rowHeight };
     }
 
-    /** A lane's card: 28 in from its left, 6 from the other edges. */
+    /** A lane's card: 28 in from its left, 6 from its right, 85 high, 9 under the lane's top (0.33.0). */
     [[nodiscard]] inline juce::Rectangle<float> cardOf(juce::Rectangle<float> lane)
     {
-        return { lane.getX() + cardInset, lane.getY() + pad, lane.getWidth() - cardInset - pad, lane.getHeight() - 2.0f * pad };
+        return { lane.getX() + cardInset, lane.getY() + cardDown, lane.getWidth() - cardInset - pad, cardHeight };
     }
 
     /** A lane's name tag: 22 wide, joined at its left, the lane's whole height. */

@@ -11,10 +11,12 @@
 #include "ui/kit/BarDraw.h"
 
 /*
-    Layout (0.32.0, D647; the drawing docs/design/mockups/direction-2026-12-21, its .bar and .withlamp): the section starts
-    at the top bar's foot (topLayout::navTop, 48); the plates 10 under it (topLayout::barTop), 38 high, the first from
-    20 (topLayout::left), 12 apart; in each the buttons 5 in, 28 high. A button with a light: 10 in, the lamp (the Arp
-    button's, 7 across on an 8 place), 6, its words, 12. "+ Layer B": its words and 12 each side, no light.
+    Layout (0.33.0, D652, D653; the drawing docs/design/mockups/title-bar-2026-12-22, its .tbnav): the buttons stand in
+    the top bar (the Play strip hosts them, hostIn), after the logo: each group in a recess 38 high (topLayout::barTop, 5
+    to 43), the first from 201 (topLayout::navLeft), 12 apart; in each the buttons 5 in, 28 high, in Inter SemiBold 12.
+    A joined pair's half (Layer A | Layer B, Play | Editor): its words and 12 each side, no lamp; Layer B's half as wide
+    as "+ Layer B" in either state. A button with a lamp (Matrix, Controls, Keys): 9 in, the lamp 7 across, 6, its
+    words, 11.
 */
 namespace coolsynth::panel
 {
@@ -22,9 +24,10 @@ namespace coolsynth::panel
     {
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         namespace tl = topLayout;
-        constexpr float plateTop = tl::barTop - static_cast<float>(tl::navTop), buttonTop = plateTop + tl::barPad;
+        constexpr float plateTop = tl::barTop, buttonTop = tl::buttonTop;
         constexpr float rowHeight = tl::buttonHeight, pairGap = 1.0f, apartGap = 8.0f;
-        constexpr float lampLeft = 10.0f, lampRoom = 8.0f, lampGap = 6.0f, wordsRight = 12.0f, plainPad = 12.0f;
+        constexpr float lampLeft = 9.0f, lampRoom = 7.0f, lampGap = 6.0f, wordsRight = 11.0f, plainPad = 12.0f;
+        juce::Font navWords() { return type::capBig(); }
         const char* const buttonWords[] { "Layer A", "Layer B", "Matrix", "Play", "Editor", "Controls", "Keys" };
         const char* const buttonNames[] { "tab.layerA", "tab.layerB", "tab.matrix", "view.play", "view.editor", "view.controls", "view.keys" };
         const juce::String addWords("+ Layer B");
@@ -86,32 +89,44 @@ namespace coolsynth::panel
 
         void paint(juce::Graphics& g) override
         {
+            // 0.33.0 (D652, D653): the top bar's dark buttons; the picked layer's half filled pale blue (the strip's plate's
+            // colour), the chosen view's in the bar's light ink, "+ Layer B" paler; the lamps cyan-white when lit
             const auto& skin = owner.skin();
             const auto& p = skin.colours;
             const auto area = getLocalBounds().toFloat();
             const auto shape = kit::bar::part(area, first, last);
             const auto words = owner.wordsOf(which);
             kit::noteDrawn("cap", area, words);
-            g.setColour(p.button);
-            g.fillPath(shape);
-            if (! p.plateLine.isTransparent())
+            const bool pair = which <= layerB || which == play || which == editor;
+            const bool on = owner.lampOn(which);
+            auto fill = kit::bar::colour::navButton(), ink = p.topInk;
+            if (pair && on && which <= layerB)
             {
-                juce::Graphics::ScopedSaveState s(g);
-                g.reduceClipRegion(shape);
-                g.setColour(p.plateLine);
-                g.fillRect(area.withHeight(1.0f));
+                fill = p.picked;
+                ink = kit::bar::colour::pickedInk(p);
             }
+            else if (pair && on)
+            {
+                fill = p.topInk;
+                ink = kit::bar::colour::chosenInk();
+            }
+            else if (which == layerB && ! owner.hasLayerB())
+                ink = p.topDim;
+            g.setColour(fill);
+            g.fillPath(shape);
             const float middle = area.getHeight() * 0.5f;
             float x = plainPad;
             if (owner.hasLamp(which))
             {
-                kit::bar::lampDot(g, { lampLeft + lampRoom * 0.5f, middle }, owner.lampOn(which));
+                kit::bar::navLamp(g, { lampLeft + lampRoom * 0.5f, middle }, on);
                 x = lampLeft + lampRoom + lampGap;
             }
-            letterCaps(g, type::cap(), p.buttonInk, words, x, middle);
+            if (pair)
+                x = std::round((area.getWidth() - widthOf(navWords(), words) - (tag.isEmpty() ? 0.0f : tagAfter + tagWidth(tag))) * 0.5f);
+            letterCaps(g, navWords(), ink, words, x, middle);
             if (tag.isNotEmpty())
             {
-                const juce::Rectangle<float> tagArea { std::round(x + widthOf(type::cap(), words) + tagAfter), std::round(middle - tagHeight * 0.5f),
+                const juce::Rectangle<float> tagArea { std::round(x + widthOf(navWords(), words) + tagAfter), std::round(middle - tagHeight * 0.5f),
                                                        tagWidth(tag), tagHeight };
                 kit::noteDrawn("tag", tagArea, tag);
                 const bool isSolo = tag == "Solo";
@@ -122,10 +137,10 @@ namespace coolsynth::panel
                 }
                 else
                 {
-                    g.setColour(p.dash);
+                    g.setColour(ink.withMultipliedAlpha(0.6f));
                     g.drawRoundedRectangle(tagArea.reduced(0.5f), 1.5f, 1.0f);
                 }
-                letterCaps(g, tagWords(), isSolo ? soloWord(p, false) : p.dim, tag, tagArea.getX() + tagPad, tagArea.getCentreY());
+                letterCaps(g, tagWords(), isSolo ? soloWord(p, false) : ink, tag, tagArea.getX() + tagPad, tagArea.getCentreY());
             }
         }
 
@@ -192,8 +207,6 @@ namespace coolsynth::panel
                    std::function<void(int)> show, Views viewActions, std::function<void()> onChange)
         : Section(std::move(c)), view(v), model(m), state(s), map(names), showTab(std::move(show)), views(std::move(viewActions)), changed(std::move(onChange))
     {
-        // 0.32.0: it starts at the top bar's foot and the strip's top card shows through it (stripShows)
-        makeSeeThrough();
         for (int i = 0; i < buttonCount; ++i)
         {
             auto button = std::make_unique<NavButton>(*this, static_cast<Button>(i));
@@ -203,13 +216,15 @@ namespace coolsynth::panel
             map.add(buttonNames[i], b, [this, which]
             {
                 const auto words = wordsOf(which);
-                if (! hasLamp(which))
-                    return "button, " + words + " (no layer B: a click adds an empty one and shows it)";
-                juce::String said = "button, " + words + (lampOn(which) ? ", its light lit (on)" : ", its light dark (off)");
+                if (which == layerB && ! hasLayerB())
+                    return "button, " + words + " in the title bar, paler (no layer B: a click adds an empty one and shows it)";
+                juce::String said = "button, " + words + " in the title bar";
                 if (which <= layerB)
-                    said << " (a right click opens its menu, " << buttonNames[which] << ".menu)";
-                if (which == play || which == editor)
-                    said << " (Play and Editor are a pair: exactly one is on)";
+                    said << (lampOn(which) ? ", picked: filled pale blue" : ", not picked") << " (a right click opens its menu, " << buttonNames[which] << ".menu)";
+                else if (which == play || which == editor)
+                    said << (lampOn(which) ? ", chosen: filled light" : ", not chosen") << " (Play and Editor are a pair: exactly one is on)";
+                else
+                    said << (lampOn(which) ? ", its lamp lit (on)" : ", its lamp dark (off)");
                 return said;
             });
             buttons[static_cast<std::size_t>(i)] = std::move(button);
@@ -241,7 +256,7 @@ namespace coolsynth::panel
         return buttonWords[b];
     }
 
-    bool Editor::hasLamp(Button b) const { return ! (b == layerB && ! shownB); }
+    bool Editor::hasLamp(Button b) const { return b == matrix || b == controls || b == keys; }
 
     bool Editor::lampOn(Button b) const
     {
@@ -273,7 +288,7 @@ namespace coolsynth::panel
         shownSolo = model.soloLayer();
         shownB = hasLayerB();
         plateList.clear();
-        float plateX = tl::left;
+        float plateX = tl::navLeft;
         for (const auto& group : groups)
         {
             float x = plateX + tl::barPad;
@@ -283,7 +298,9 @@ namespace coolsynth::panel
                 auto& b = *buttons[static_cast<std::size_t>(which)];
                 b.tag = which <= layerB && (which == layerA || shownB) ? tagOf(which) : juce::String();
                 const auto words = wordsOf(which);
-                const float width = std::ceil(widthOf(type::cap(), words) + (hasLamp(which) ? lampLeft + lampRoom + lampGap + wordsRight : 2.0f * plainPad)
+                // Layer B's half as wide as "+ Layer B" whichever it reads, so the bar's parts after it keep their places
+                const float wordsWidth = which == layerB ? std::max(widthOf(navWords(), buttonWords[layerB]), widthOf(navWords(), addWords)) : widthOf(navWords(), words);
+                const float width = std::ceil(wordsWidth + (hasLamp(which) ? lampLeft + lampRoom + lampGap + wordsRight : 2.0f * plainPad)
                                               + (b.tag.isEmpty() ? 0.0f : tagAfter + tagWidth(b.tag)));
                 b.first = ! group.joined || k == 0;
                 b.last = ! group.joined || k + 1 == group.buttons.size();
@@ -295,9 +312,16 @@ namespace coolsynth::panel
             plateList.push_back({ plateX, plateTop, x + tl::barPad - plateX, tl::barPlateHeight });
             plateX = x + tl::barPad + tl::navGroupGap;
         }
+        if (laidOut)
+        {
+            std::vector<juce::Rectangle<float>> areas;
+            for (const auto& b : buttons)
+                areas.push_back(b->getBounds().toFloat());
+            laidOut(plateList, areas);
+        }
         for (int i = 0; i < buttonCount; ++i)
             buttons[static_cast<std::size_t>(i)]->setHelpText(juce::String(wordsOf(static_cast<Button>(i))) + dot + "click"
-                                                              + (i <= layerB && hasLamp(static_cast<Button>(i)) ? dot + "right-click: menu" : juce::String()));
+                                                              + (i == layerA || (i == layerB && shownB) ? dot + "right-click: menu" : juce::String()));
     }
 
     void Editor::showLayerMenu(int layer)
@@ -426,31 +450,30 @@ namespace coolsynth::panel
         for (int i = 0; i < buttonCount; ++i)
         {
             const auto b = static_cast<Button>(i);
-            parts.add(wordsOf(b) + (hasLamp(b) ? (lampOn(b) ? " (lit)" : "") : juce::String()));
+            parts.add(wordsOf(b) + (lampOn(b) ? (hasLamp(b) ? " (lit)" : b <= layerB ? " (picked)" : " (chosen)") : juce::String()));
         }
         return juce::String(buttonWords[juce::jlimit(0, 2, view.tab)]) + (view.lidOpen ? juce::String() : juce::String(" (the Editor view hidden)"))
-               + "; the row: " + parts.joinIntoString(", ");
+               + "; the title bar: " + parts.joinIntoString(", ");
     }
 
     void Editor::lookAgain() { poll(); }
 
-    juce::String Editor::stillLook() const
+    void Editor::hostIn(juce::Component& bar, std::function<void(const std::vector<juce::Rectangle<float>>&, const std::vector<juce::Rectangle<float>>&)> onLaidOut)
     {
-        juce::String key;
-        for (const auto& p : plateList)
-            key << p.toString() << ";";
-        return key;
+        for (auto& b : buttons)
+            bar.addAndMakeVisible(*b);
+        laidOut = std::move(onLaidOut);
+        layOutRow();
     }
-
-    void Editor::showLook() { showLayout(stillLook(), 6); }
 
     void Editor::poll()
     {
         if (model.soloLayer() != shownSolo || hasLayerB() != shownB)
         {
-            // a tag came or went (D406), or layer B came or went ("+ Layer B"): the buttons move, the plates follow
+            // a tag came or went (D406), or layer B came or went ("+ Layer B"): the buttons move, the recesses follow
             layOutRow();
-            showLook();
+            for (auto& b : buttons)
+                repaints().ask(*b);
         }
         for (int i = 0; i < buttonCount; ++i)
         {
@@ -467,22 +490,7 @@ namespace coolsynth::panel
 
     void Editor::paintStill(juce::Graphics& g)
     {
+        // 0.33.0: the ground from the strip's foot to the hint line; the navigation's recesses are the top bar's
         paintPanel(g);
-        // the plates, sunken; under each group of buttons one shadow (his .b: 0 1px 2px), Controls and Keys each their own
-        for (const auto& plate : plateList)
-            kit::bar::sunkenPlate(g, skin(), plate);
-        for (const auto& group : groups)
-        {
-            if (group.joined)
-            {
-                auto area = buttonArea(group.buttons.front());
-                for (const auto b : group.buttons)
-                    area = area.getUnion(buttonArea(b));
-                kit::bar::groupShadow(g, skin(), area);
-            }
-            else
-                for (const auto b : group.buttons)
-                    kit::bar::groupShadow(g, skin(), buttonArea(b));
-        }
     }
 }

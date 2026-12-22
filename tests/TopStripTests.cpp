@@ -313,7 +313,7 @@ public:
         auto& board = panel.board();
         auto& map = board.map();
 
-        const float shift = coolsynth::panel::topLayout::navShift; // 0.32.0 (D647): what the top card moved down, 48
+        const float shift = 0.0f; // 0.33.0: the top card back at 58 (0.32.0's navigation row moved it 48 down)
         const char* const faders[] { "fader.layerA", "fader.layerB", "fader.effects", "fader.volume" };
         const char* const oldNames[] { "volumeA", "volumeB", "volumeFx", "volume" };
         for (int i = 0; i < 4; ++i)
@@ -438,7 +438,7 @@ public:
         const auto vc = board.getLocalPoint(volume, volume->centre());
         const auto meterAt = board.getLocalArea(meter, meter->getLocalBounds());
         expectWithinAbsoluteError(static_cast<float>(meterAt.getX()), vc.x + 18.0f, 1.0f, "the meter's first column 18 after Volume's groove");
-        expectEquals(meterAt.getY(), 76 + static_cast<int>(coolsynth::panel::topLayout::navShift), "2 inside the window's top at 74 (122 since 0.32.0)");
+        expectEquals(meterAt.getY(), 76, "2 inside the window's top at 74 (0.33.0: the card back at 58)");
         expectEquals(meterAt.getHeight(), 87, "the window's 91 less 2 each end");
         sv3::LiveFrame f {};
         f.outputPeakLeft = f.outputPeakRight = 1.1f;
@@ -509,13 +509,14 @@ public:
         const int groupStep = static_cast<int>(2.0f * tl::barPad + tl::navGroupGap); // a plate's padding, the gap, the next plate's padding
         expectEquals(areaOf("view.controls").getX(), editorView.getRight() + groupStep, "Controls on its own plate after the pair's");
         expectEquals(areaOf("view.keys").getX(), areaOf("view.controls").getRight() + 8, "Keys 8 after Controls");
-        expect(areaOf("view.keys").getRight() + static_cast<int>(tl::barPad) <= juce::roundToInt(tl::soundPlate().getX()),
+        expect(areaOf("view.keys").getRight() + static_cast<int>(tl::barPad) <= juce::roundToInt(tl::soundBlock().getX()),
                "Keys' plate ends before the sound's plate: " + areaOf("view.keys").toString());
         expect(map.find("view.eye") == nullptr, "the eye went (0.32.0)");
         expect(areaOf("lid") == editorView, "lid names view.editor");
         expect(areaOf("macros") == areaOf("view.controls") && areaOf("pinned") == areaOf("view.controls"), "macros and pinned name view.controls");
-        expect(lineOf(map, "view.editor").contains("its light dark (off)") && lineOf(map, "view.editor").contains("exactly one is on"), lineOf(map, "view.editor"));
-        expect(lineOf(map, "view.play").contains("its light lit (on)"), lineOf(map, "view.play"));
+        // 0.33.0: in the title bar, the pair's chosen one filled light
+        expect(lineOf(map, "view.editor").contains("not chosen") && lineOf(map, "view.editor").contains("exactly one is on"), lineOf(map, "view.editor"));
+        expect(lineOf(map, "view.play").contains("chosen: filled light"), lineOf(map, "view.play"));
         expect(panel.clickForMcp("view.play").startsWith("Clicked"), "a click on the lit Play");
         panel.frameNow();
         expect(synth.getViewState().playOpen && ! synth.getViewState().lidOpen, "keeps it: one of the pair is always on");
@@ -526,7 +527,7 @@ public:
             // 6 of padding); the knob 36 in, on the place's middle
             const auto c = board.getLocalPoint(m1, m1->centre());
             expectWithinAbsoluteError(c.x, 26.0f + 36.0f, 0.51f, "macro 1's knob 36 into its place at 26");
-            expectWithinAbsoluteError(c.y, 279.0f + 16.0f + 32.0f, 0.51f, "the place 16 down the row at 279, the knob on its middle 32 down");
+            expectWithinAbsoluteError(c.y, 265.0f + 16.0f + 32.0f, 0.51f, "the place 16 down the row at 265 (0.33.0), the knob on its middle 32 down");
         }
 
         beginTest("Editor shown: 994; the layer tabs in the bar's left plate, clear of the middle plate; the pinned row shown");
@@ -537,11 +538,11 @@ public:
         expectEquals(panel.designHeight(), 994, "Controls, Editor and Keys, nothing folded: 994 (0.25.1)");
         // 0.32.0 (D647): the layer buttons first in the navigation row; Copy to B went (into the layer button's menu)
         expectEquals(areaOf("tab.layerA").getY(), static_cast<int>(tl::buttonTop), "the layer buttons in the row, from 63");
-        expectEquals(areaOf("tab.layerA").getX(), 25, "5 inside the first plate at 20");
+        expectEquals(areaOf("tab.layerA").getX(), static_cast<int>(tl::navLeft + tl::barPad), "5 inside the first group at 201 (0.33.0: in the title bar)");
         expectEquals(areaOf("tab.layerB").getX(), areaOf("tab.layerA").getRight() + 1, "Layer B joined to Layer A");
         expect(areaOf("view.editor") == editorView, "the view buttons where they were");
-        expect(lineOf(map, "view.editor").contains("its light lit (on)"), lineOf(map, "view.editor"));
-        expect(lineOf(map, "view.play").contains("its light dark (off)"), lineOf(map, "view.play"));
+        expect(lineOf(map, "view.editor").contains("chosen: filled light"), lineOf(map, "view.editor"));
+        expect(lineOf(map, "view.play").contains("not chosen"), lineOf(map, "view.play"));
         expect(map.find("tab.copy") == nullptr, "Copy to B went from the row (0.32.0)");
         expect(areaOf("view.keys").getRight() < areaOf("sound.previous").getX(), "the view buttons end before the sound's plate's first button");
         expect(shownOn(map.find("macro.1"), &board), "the pinned row shown (by default)");
@@ -549,13 +550,13 @@ public:
         logMessage("the sources row's component at " + juce::String(rowTop));
 
         beginTest("Controls off hides the pinned row, the lanes 86 up; again shows it (0.25.0; was Hide pinned)");
-        expect(lineOf(map, "view.controls").contains("its light lit (on)"), lineOf(map, "view.controls")); // 0.32.0: a button with its light
+        expect(lineOf(map, "view.controls").contains("its lamp lit (on)"), lineOf(map, "view.controls")); // 0.32.0: a button with its light
         expect(panel.clickForMcp("macros").startsWith("Clicked")); // its old name
         panel.frameNow();
         expect(! shownOn(map.find("macro.1"), &board), "macro.1 hidden");
         expectEquals(panel.designHeight(), 994 - 86, "86 lower");
         expectEquals(board.rack().row(0).getY(), rowTop - 86, "the lanes 86 up");
-        expect(lineOf(map, "view.controls").contains("its light dark (off)"), lineOf(map, "view.controls"));
+        expect(lineOf(map, "view.controls").contains("its lamp dark (off)"), lineOf(map, "view.controls"));
         expect(panel.clickForMcp("view.controls").startsWith("Clicked"));
         panel.frameNow();
         expect(panel.designHeight() == 994 && shownOn(map.find("macro.1"), &board), "shown again");

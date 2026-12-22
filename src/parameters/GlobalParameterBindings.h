@@ -48,6 +48,13 @@ namespace coolsynth::synth
         p.notePulses = get(ids::arpNotePulses);
         p.noteSteps = get(ids::arpNoteSteps);
         p.latch = get(ids::arpLatch);
+        p.steps = get(ids::arpSteps); // 0.33.0: the step lanes
+        for (std::size_t i = 0; i < p.stepOn.size(); ++i)
+        {
+            p.stepOn[i] = get(ids::arpStepOnIds[i]);
+            p.stepVelocity[i] = get(ids::arpStepVelocityIds[i]);
+            p.stepLength[i] = get(ids::arpStepLengthIds[i]);
+        }
         return p;
     }
 }

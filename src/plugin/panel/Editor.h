@@ -13,12 +13,12 @@
 namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
 
 /*
-    The Editor view's section (D375, WP05; 0.25.0, D604). From the strip's foot to the hint line: its top 48 are the bar.
-    0.32.0 (D647, docs/design/panel-direction-2026-12-22.md): the bar is the navigation row. From the left, each group on a
-    sunken plate of its own, 12 apart: Layer A and Layer B joined ("+ Layer B" without a light while the sound has no
-    layer B), Matrix, Play and Editor joined as a pair with exactly one on, then Controls and Keys, two on/off buttons 8
-    apart. Each button carries a small light, the Arp button's lamp, lit while it is on. The sound's name group with Save
-    and Revert stands at the row's right end (the Play strip's lidRow(), laid over it). A right click on a layer's button
+    The Editor view's section (D375, WP05; 0.25.0, D604): the ground from the strip's foot to the hint line, and the
+    navigation's buttons, which stand in the top bar (0.33.0, D652, D653: hostIn hands them to the Play strip, which
+    draws their recesses). From the logo, each group in a recess of its own, 12 apart: Layer A | Layer B joined, the
+    picked one filled pale blue ("+ Layer B", paler, while the sound has no layer B), Matrix, Play | Editor joined as a
+    pair with exactly one on, the chosen one filled light, then Controls and Keys, 8 apart. Lamps only on Matrix,
+    Controls and Keys. A right click on a layer's button
     opens its menu: Copy to the other layer (the whole layer or one card), Delete layer, and the layer actions of D404.
     Solo or Muted is a small tag on a layer's button (D406). The painted eye and the Copy to B button went (0.32.0).
 */
@@ -45,27 +45,23 @@ namespace coolsynth::panel
         void lookAgain() override;
         void poll() override;
 
-        /** The navigation row (0.32.0, topLayout::navHeight): its 10 of ground and the plates' 38, from the top bar's foot. */
-        static constexpr int tabRowHeight = topLayout::navHeight;
-
-        /** 0.32.0: the strip's top card, in its coordinates: the section lies under it there (left out of its paint, as
-            `covered`) and takes no click. */
-        juce::Rectangle<int> stripShows;
-        bool hitTest(int x, int y) override { return ! stripShows.contains(x, y); }
+        /** 0.33.0: its buttons into the top bar (`bar`, at the board's top left); `onLaidOut` hears the recesses and the
+            buttons' places, in the bar's coordinates, now and each time they move. */
+        void hostIn(juce::Component& bar, std::function<void(const std::vector<juce::Rectangle<float>>& recesses, const std::vector<juce::Rectangle<float>>& buttons)> onLaidOut);
 
         /** "Layer A", "Layer B" or "Matrix", the tab shown. */
         [[nodiscard]] juce::String says() const;
 
         /** The navigation row's buttons, left to right. */
         enum Button { layerA, layerB, matrix, play, editor, controls, keys, buttonCount };
-        /** A button's place in the section's coordinates. */
+        /** A button's place in the top bar's (the board's) coordinates. */
         [[nodiscard]] juce::Rectangle<float> buttonArea(Button) const;
         /** Its words as drawn: "+ Layer B" while the sound has no layer B. */
         [[nodiscard]] juce::String wordsOf(Button) const;
-        /** Its light lit: the layer or the Matrix shown, the view on. Layer B while it is "+ Layer B" has none. */
+        /** On: the layer picked or the Matrix shown, the view chosen or shown. Layer B while it is "+ Layer B" is not. */
         [[nodiscard]] bool lampOn(Button) const;
         [[nodiscard]] bool hasLamp(Button) const;
-        /** The plates as drawn, left to right: the layers, the Matrix, the pair, Controls and Keys. */
+        /** The recesses as drawn, left to right: the layers, the Matrix, the pair, Controls and Keys (the bar's coordinates). */
         [[nodiscard]] const std::vector<juce::Rectangle<float>>& plates() const noexcept { return plateList; }
         /** The row's left plates as one area (from the first plate's left to the last one's right). */
         [[nodiscard]] juce::Rectangle<float> plateArea() const;
@@ -90,10 +86,9 @@ namespace coolsynth::panel
         [[nodiscard]] bool hasLayerB() const;
 
     private:
-        [[nodiscard]] juce::String stillLook() const;
-        void showLook();
-        /** The row's plates and buttons on whole pixels: each plate 5 round its buttons, a joined pair 1 apart, Controls and
-            Keys 8 apart, the plates 12 apart. */
+        std::function<void(const std::vector<juce::Rectangle<float>>&, const std::vector<juce::Rectangle<float>>&)> laidOut;
+        /** The recesses and buttons on whole pixels: each recess 5 round its buttons, a joined pair 1 apart, Controls and
+            Keys 8 apart, the recesses 12 apart. */
         void layOutRow();
 
         coolsynth::ui::ViewState& view;

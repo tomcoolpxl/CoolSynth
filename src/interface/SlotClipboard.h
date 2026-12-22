@@ -78,6 +78,9 @@ namespace coolsynth::ui::clip
     [[nodiscard]] juce::String familyOf(const juce::String& text);
     /** Whether the text pastes into the spot: the same family, and a slot's type is one the spot takes. */
     [[nodiscard]] bool fits(SynthAudioProcessor&, const juce::String& text, const Spot&);
+    /** Why the text does not paste into the spot, in a few words for the card menu's idle Paste (0.33.0): "nothing
+        copied", "an effect copied", "takes no Ladder"; empty when it fits. */
+    [[nodiscard]] juce::String pasteRefusal(SynthAudioProcessor&, const juce::String& text, const Spot&);
     /** Pastes it, one undo step; `said` the notice's words, as "Pasted A · P2 Ladder into B · P1" or why not. Modulations
         go into the layer's free rows; any left over for want of a row, or whose source means another thing in this
         layer, are counted in `said`. A slot of another type than the one pasted loses the routings that ended in it,
@@ -92,6 +95,14 @@ namespace coolsynth::ui::clip
         held that place is replaced as Paste replaces it: another type's routings go, counted in `said`
         ("Copied A · Ladder into B · Filter 1"). One undo step. False, with `said`, for a master effect or a modulator. */
     bool copyAcross(SynthAudioProcessor&, const Spot& from, juce::String& said);
+
+    /** Duplicate's place (0.33.0, the card menu as Bitwig's): the first empty slot of the same kind on the same layer (a
+        master effect's among the master's) after it, else before it; none when every one is taken, or for a modulator
+        (the modulator row picks its own). */
+    [[nodiscard]] std::optional<Spot> duplicateSlot(SynthAudioProcessor&, const Spot&);
+    /** The spot's copy pasted into `to` as Paste does it, the clipboard left as it is; one undo step; `said`
+        "Duplicated A · Ladder into A · Filter 2" or why not. */
+    bool duplicate(SynthAudioProcessor&, const Spot& from, const Spot& to, juce::String& said);
 
     /** The slots a slot may swap with (D448): the same kind in both layers, sources with sources, filters and shapers
         with theirs, effects with effects (a layer's and the master's), itself left out; none for a modulator. */

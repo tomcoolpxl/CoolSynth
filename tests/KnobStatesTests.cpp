@@ -454,9 +454,11 @@ public:
             // 0.32.0 (D647): the navigation row: Layer A and Layer B joined (1 apart) on the first plate, Matrix on its own
             // plate 12 after it; Copy to B went into the layer button's menu
             const auto a = area("tab.layerA"), b = area("tab.layerB"), m = area("tab.matrix");
-            const auto plate = board.getLocalArea(&board.editor(), board.editor().plates().front());
+            // 0.33.0 (D651): the plates in the title bar, placed where the layer buttons are drawn
+            const auto plate = board.editor().plates().front()
+                               + (a.getPosition() - board.editor().buttonArea(coolsynth::panel::Editor::layerA).getPosition());
             logMessage(when + ": tabs " + a.toString() + ", " + b.toString() + ", " + m.toString() + ", the first plate " + plate.toString());
-            expectEquals(a.getX(), tl::left + tl::barPad, when + ": Layer A 5 into the row");
+            expectEquals(a.getX(), tl::navLeft + tl::barPad, when + ": Layer A 5 into the row");
             for (const auto& t : { a, b, m })
             {
                 expectEquals(t.getY(), tl::buttonTop, when + ": a button on the button line");
@@ -465,7 +467,7 @@ public:
             expectEquals(b.getX(), a.getRight() + 1.0f, when + ": Layer B joined to A, 1 after");
             expectEquals(m.getX(), b.getRight() + tl::barPad + tl::navGroupGap + tl::barPad, when + ": Matrix on the next plate");
             expect(map.find("tab.copy") == nullptr, when + ": no Copy to B button");
-            expectEquals(plate.getX(), tl::left, when + ": the plate from the left line");
+            expectEquals(plate.getX(), tl::navLeft, when + ": the plate from the title bar's 201 (0.33.0)");
             expectEquals(plate.getY(), tl::barTop, when + ": the plate on the bar's top");
             expectEquals(plate.getHeight(), tl::barPlateHeight, when + ": 38 high");
             expectWithinAbsoluteError(plate.getRight(), b.getRight() + tl::barPad, 0.51f, when + ": the plate 5 after Layer B");
@@ -477,9 +479,9 @@ public:
         measure("as it opens");
         const float openedWidth = board.editor().plates().front().getWidth();
 
-        // 0.32.0 (D647): the navigation row's buttons are all filled in the button's colour; the chosen one says so by
-        // its light (lit in the lamp's pink, the others dark), 7 across, its centre 14 in on the button's middle
-        beginTest("The chosen layer's light lit, the other's dark; both filled in the button's colour, lettered in its ink; both looks");
+        // 0.33.0 (D652, D653): in the title bar the picked layer's button filled pale blue (the strip's plate's colour),
+        // the other in the bar's dark button colour; no light on a layer's button
+        beginTest("The picked layer filled pale blue, the other dark; lettered in their inks; both looks");
         for (int look = 0; look < 2; ++look)
         {
             board.setSkin(look, true);
@@ -488,11 +490,9 @@ public:
             const juce::String which = look == 0 ? "Fresh" : "Ice";
             const auto a = area("tab.layerA").toNearestInt(), b = area("tab.layerB").toNearestInt();
             namespace bar = coolsynth::kit::bar;
-            expect(distance(image.getPixelAt(a.getX() + 4, a.getCentreY()), p.button) <= 4, which + ": Layer A filled in the button's colour");
-            expect(distance(image.getPixelAt(b.getRight() - 4, b.getCentreY()), p.button) <= 4, which + ": Layer B filled in the button's colour");
-            expect(distance(image.getPixelAt(a.getX() + 14, a.getY() + 14), bar::colour::lamp(true)) <= 12, which + ": Layer A's light lit");
-            expect(distance(image.getPixelAt(b.getX() + 14, b.getY() + 14), bar::colour::lamp(false)) <= 12, which + ": Layer B's light dark");
-            expect(nearestIn(image, a.withTrimmedLeft(22).reduced(0, 7), p.buttonInk) <= 40, which + ": Layer A lettered in the button's ink");
+            expect(distance(image.getPixelAt(a.getX() + 4, a.getCentreY()), p.picked) <= 4, which + ": Layer A filled pale blue");
+            expect(distance(image.getPixelAt(b.getRight() - 4, b.getCentreY()), bar::colour::navButton()) <= 4, which + ": Layer B in the bar's button colour");
+            expect(nearestIn(image, a.reduced(4, 7), bar::colour::pickedInk(p)) <= 40, which + ": Layer A lettered in the picked ink");
         }
         board.setSkin(0, true);
 
@@ -500,7 +500,7 @@ public:
         {
             model.doLayerAction(6, 0);
             panel.frameNow();
-            const auto parts = drawnOn(board, &board.editor());
+            const auto parts = drawnOn(board);
             expect(! ofKind(parts, "tag", [](const Drawn& d) { return d.text == "Solo"; }).empty(), "Solo on Layer A");
             expect(! ofKind(parts, "tag", [](const Drawn& d) { return d.text == "Muted"; }).empty(), "Muted on Layer B");
             measure("Solo on A");
