@@ -560,29 +560,33 @@ public:
         // 0.32.0 (D647): Amp EG's › opens its full view at once (its lane cannot widen it): Loop and One Shot in its head
         // line, its 15 knobs in two rows of 8 and 7 after the picture, 80 + 54 x 8 + 66 + 12 = 590 by 208 (97 + 76 + 8 and
         // the head's 27), grown left to end at its card's 1246: 656
-        beginTest("Amp EG's full view: Loop and One Shot in its head, 15 knobs in two rows of 8 and 7, 590 by 208 at 656, 295");
+        // 0.33.0 (D661): the full view is the big screen, 1040 by 316 from the cards' left (206): the picture 592 by 250 with
+        // its handles at the left, the knobs at the right in two rows 96 apart, columns 64 apart; the three Curve knobs left
+        // it (the picture's bend handles set them)
+        beginTest("Amp EG's big screen: Loop and One Shot in its head, 12 knobs in two rows of 6, 1040 by 316 at 206, 283");
         expect(panel.clickForMcp("card.A.AMPEG.grow").startsWith("Clicked"));
         panel.frameNow();
         const auto amp = area("card.A.AMPEG.opened");
-        expectEquals(amp.getX(), 1246 - 590, "grown left, ending at 1246");
+        expectEquals(amp.getX(), 206, "from the cards' left");
         expectEquals(amp.getY(), 283, "on the card's top");
-        expectEquals(amp.getWidth(), 80 + 54 * 8 + 66 + 12, "80 + 54 x 8 + the picture's 66 + 12");
-        expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 208, "two rows of knobs under the head line (its component 12 more, for the shadow)");
+        expectEquals(amp.getWidth(), 1040, "the big screen's 1040");
+        expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 316, "316 high");
         const juce::StringArray ampIds {
-            pv::envelopeParameterId(part, 1, "attack"), pv::envelopeParameterId(part, 1, "decay"), pv::envelopeParameterId(part, 1, "sustain"),
-            pv::envelopeParameterId(part, 1, "release"), pv::mixParameterId(part, "level"), pv::mixParameterId(part, "pan"), pv::mixParameterId(part, "transpose"),
-            pv::envelopeParameterId(part, 1, "velocity"), pv::envelopeParameterId(part, 1, "times"), pv::envelopeParameterId(part, 1, "delay"),
-            pv::envelopeParameterId(part, 1, "hold"), pv::envelopeParameterId(part, 1, "attackCurve"), pv::envelopeParameterId(part, 1, "decayCurve"),
-            pv::envelopeParameterId(part, 1, "releaseCurve"), pv::envelopeParameterId(part, 1, "keyTime") };
+            pv::envelopeParameterId(part, 1, "delay"), pv::envelopeParameterId(part, 1, "attack"), pv::envelopeParameterId(part, 1, "hold"),
+            pv::envelopeParameterId(part, 1, "decay"), pv::envelopeParameterId(part, 1, "sustain"), pv::envelopeParameterId(part, 1, "release"),
+            pv::envelopeParameterId(part, 1, "times"), pv::envelopeParameterId(part, 1, "keyTime"), pv::envelopeParameterId(part, 1, "velocity"),
+            pv::mixParameterId(part, "level"), pv::mixParameterId(part, "pan"), pv::mixParameterId(part, "transpose") };
         for (int k = 0; k < ampIds.size(); ++k)
             expectEquals(parameterOf(board, "card.A.AMPEG.opened.knob." + juce::String(k + 1)), ampIds[k], "Amp EG's place " + juce::String(k + 1));
-        expect(map.find("card.A.AMPEG.opened.knob.16") == nullptr, "fifteen knobs, no more");
+        expect(map.find("card.A.AMPEG.opened.knob.13") == nullptr, "twelve knobs, no more");
         expect(! area("card.A.AMPEG.opened.head.Loop").isEmpty() && ! area("card.A.AMPEG.opened.head.OneShot").isEmpty(), "Loop and One Shot in the head line");
         expect(rack.unfolded().headWords().joinIntoString(", ").contains("Loop: ") && rack.unfolded().headWords().joinIntoString(", ").contains("One Shot: "),
                rack.unfolded().headWords().joinIntoString(", "));
-        const auto ninth = area("card.A.AMPEG.opened.knob.9");
-        expectEquals(ninth.getCentreY() - area("card.A.AMPEG.opened.knob.1").getCentreY(), 76 + 8, "the second row 76 + 8 under the first");
-        expectEquals(ninth.getCentreX(), area("card.A.AMPEG.opened.knob.1").getCentreX(), "under the first column");
+        expect(map.find("card.A.AMPEG.opened.picture") != nullptr, "its picture edits");
+        const auto seventh = area("card.A.AMPEG.opened.knob.7");
+        expectEquals(seventh.getCentreY() - area("card.A.AMPEG.opened.knob.1").getCentreY(), 96, "the second row 96 under the first");
+        expectEquals(seventh.getCentreX(), area("card.A.AMPEG.opened.knob.1").getCentreX(), "under the first column");
+        expectEquals(area("card.A.AMPEG.opened.knob.2").getCentreX() - area("card.A.AMPEG.opened.knob.1").getCentreX(), 64, "columns 64 apart");
         o.panel->board().rack().closeAll();
 
         // WP36: 84 + 54 x 14 + 14 = 854 (was 826), from 1260 - 854 = 406
@@ -591,25 +595,25 @@ public:
         // 0.19.0 (D582): Target fourth makes 16, two rows of 8, the same size; 0.25.0 (D604): from 1246 - 533 = 713
         // 0.32.0 (D647): EG's full view: Target, Loop and One Shot in its head line; its 13 knobs in two rows of 7 and 6,
         // 80 + 54 x 7 + 66 + 12 = 536 by 208, grown left to end at 1246: 710
-        beginTest("EG's full view: Target, Loop and One Shot in its head, 13 knobs with EG int third, 536 by 208 at 710, 412");
+        // 0.33.0 (D661): EG's big screen, its ten knobs: the stages, then Times, Key Time, Velocity and EG int under them
+        beginTest("EG's big screen: Target, Loop and One Shot in its head, 10 knobs with EG int last, 1040 by 316 at 206, 404");
         expect(panel.clickForMcp("card.A.EG.grow").startsWith("Clicked"));
         panel.frameNow();
         const auto eg = area("card.A.EG.opened");
-        expectEquals(eg.getX(), 1246 - 536, "grown left, ending at 1246");
+        expectEquals(eg.getX(), 206, "from the cards' left");
         expectEquals(eg.getY(), 404, "on the card's top (0.33.0: 396 + 8)");
-        expectEquals(eg.getWidth(), 80 + 54 * 7 + 66 + 12, "80 + 54 x 7 + the picture's 66 + 12");
-        expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 208, "two rows of knobs under the head line (its component 12 more, for the shadow)");
-        const juce::StringArray egFields { "attack", "decay", "EG int", "sustain", "release", "velocity", "times", "delay", "hold", "attackCurve", "decayCurve",
-                                           "releaseCurve", "keyTime" };
+        expectEquals(eg.getWidth(), 1040, "the big screen's 1040");
+        expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 316, "316 high");
+        const juce::StringArray egFields { "delay", "attack", "hold", "decay", "sustain", "release", "times", "keyTime", "velocity", "EG int" };
         for (int k = 0; k < egFields.size(); ++k)
             expectEquals(parameterOf(board, "card.A.EG.opened.knob." + juce::String(k + 1)),
                          egFields[k] == "EG int" ? pv::voiceParameterId(part, "env2ToP1") : pv::envelopeParameterId(part, 2, egFields[k].toRawUTF8()),
                          "EG's place " + juce::String(k + 1));
-        expect(map.find("card.A.EG.opened.knob.14") == nullptr, "thirteen knobs, no more");
+        expect(map.find("card.A.EG.opened.knob.11") == nullptr, "ten knobs, no more");
         const auto head = rack.unfolded().headWords().joinIntoString(", ");
         expect(head.contains("Target: ") && head.contains("Loop: ") && head.contains("One Shot: "), "its head: " + head);
         expect(! area("card.A.EG.opened.head.Target").isEmpty(), "Target in the head line");
-        expect(lineOf(map, "card.A.EG.opened").contains("7 across, 2 rows"), lineOf(map, "card.A.EG.opened"));
+        expect(lineOf(map, "card.A.EG.opened").contains("6 across, 2 rows"), lineOf(map, "card.A.EG.opened"));
         board.rack().closeAll();
 
         beginTest("read_screen: the Amp env and Filter env lines");

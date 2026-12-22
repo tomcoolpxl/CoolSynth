@@ -13,6 +13,7 @@
 #include "plugin/panel/Drag.h"
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Parts.h"
+#include "plugin/panel/PictureEdit.h"
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/Knob.h"
@@ -286,6 +287,84 @@ namespace coolsynth::panel
         [[nodiscard]] juce::Rectangle<int> dimmedArea() const;
         /** 0.32.0: the full view's measures: its head line 34 high, the picture 120 by 88 at 12, 42, the knobs from 148. */
         static constexpr float headLine = 34.0f, pictureX = 12.0f, pictureY = 42.0f, pictureW = 120.0f, pictureH = 88.0f, knobsShift = 66.0f, knobsDown = 27.0f; // the first knobs ring level with the picture's top, under the head line
+
+        /** 0.33.0 (D661, the drawing edit-on-picture-2026-12-22): the big screen of Amp EG, EG and every filter with a
+            cutoff: 1040 by 316, the picture 592 by 250 at 16, 50 with its handles (an envelope's points and bends, a
+            filter's handle on frequency and level rulers), the knobs on the drawing's grid (their dials' middles 64 apart
+            from x 650, rows 96 apart from y 98) under their groups' captions. The Curve knobs (an envelope's) and Cutoff
+            and Resonance (a filter's) leave it: their handles set them. */
+        [[nodiscard]] bool isBig() const noexcept { return big; }
+        [[nodiscard]] pictureEdit::Editor* bigEditor() const noexcept { return bigPicture.get(); }
+        [[nodiscard]] const pictureEdit::FollowRings* followRings() const noexcept { return rings.get(); }
+        struct Caption
+        {
+            juce::String words;
+            juce::Rectangle<float> at;
+        };
+        [[nodiscard]] const std::vector<Caption>& captionsShown() const noexcept { return captions; }
+        static constexpr float bigWidth = 1040.0f, bigHeight = 316.0f, bigPictureX = 16.0f, bigPictureY = 50.0f, bigPictureW = 592.0f, bigPictureH = 250.0f;
+        static constexpr float bigKnobX = 650.0f, bigKnobY = 98.0f, bigPitch = 64.0f, bigRowPitch = 96.0f;
+
+    private:
+        bool big = false;
+        std::unique_ptr<pictureEdit::Editor> bigPicture;
+        std::unique_ptr<pictureEdit::FollowRings> rings;
+        std::vector<Caption> captions;
+        void follow(const juce::StringArray& ids);
+    };
+
+    /** 0.33.0 (D661, D648; the drawing edit-on-picture-2026-12-22): an LFO's big screen, the drawn shape's editor. 1040 by
+        316 over the rows, the rows dimmed; its head line the name and the grid typed (its steps a cycle, 1 to 16), x
+        closing it; the starting shapes as buttons at 16, 50 (Sine, Triangle, Saw, Square, Random steps, each a small
+        picture and its name, filling the points); the picture 592 by 216 at 16, 84 (the grid, the line, every point and
+        bend handle); Sync, Rate, Division, Phase, Smooth, Delay, Fade, Retrigger and One shot on the drawing's grid.
+        Named lfo.* for the MCP. */
+    class LfoScreen final : public Section
+    {
+    public:
+        LfoScreen(Context, Rack&);
+        ~LfoScreen() override;
+
+        void paintStill(juce::Graphics&) override;
+        void lookAgain() override;
+        void readValues() override;
+        bool hitTest(int x, int y) override;
+
+        /** Opens it for the LFO `key` ("lfo1", "glfo2") of `layer`; an empty key closes it. */
+        void show(const juce::String& key, int layer);
+        [[nodiscard]] bool isOpen() const noexcept { return key.isNotEmpty(); }
+        [[nodiscard]] const juce::String& lfoKey() const noexcept { return key; }
+        [[nodiscard]] int layerShown() const noexcept { return layer; }
+        [[nodiscard]] juce::String says() const;
+        [[nodiscard]] pictureEdit::LfoEditor* editor() const noexcept { return edit.get(); }
+        [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
+        /** The grid typed (1 to 16). */
+        void setGrid(int steps);
+        [[nodiscard]] int grid() const;
+        /** A starting shape's button: its points filled in, the Shape set to Drawn, one undo step. */
+        void startFrom(const juce::String& name);
+        [[nodiscard]] juce::Rectangle<int> dimmedArea() const;
+        [[nodiscard]] const std::vector<Unfolded::Caption>& captionsShown() const noexcept { return captions; }
+
+        static constexpr float width = 1040.0f, height = 316.0f, pictureX = 16.0f, pictureY = 84.0f, pictureW = 592.0f, pictureH = 216.0f;
+        static constexpr float shapesY = 50.0f, shapeButtonHeight = 26.0f;
+
+    private:
+        void setUp();
+        void follow(const juce::StringArray& ids);
+        Rack& rack;
+        juce::String key;
+        int layer = 0;
+        int skinShown = -1;
+        juce::String name;
+        std::unique_ptr<pictureEdit::LfoEditor> edit;
+        std::unique_ptr<pictureEdit::FollowRings> rings;
+        std::vector<std::unique_ptr<coolsynth::controls::Knob>> pool;
+        std::vector<std::unique_ptr<juce::Component>> names;
+        std::vector<std::unique_ptr<juce::Component>> shapeButtons;
+        std::unique_ptr<juce::Component> gridField, close, dimmer, shadow;
+        std::vector<Unfolded::Caption> captions;
+        float gridLabelX = 0.0f, gridAfterX = 0.0f;
     };
 
     /** A knob's box (state "A card unfolded, a knob's box"): the setting's name and slot, its value, a row per routing
@@ -569,7 +648,21 @@ namespace coolsynth::panel
         /** The effects row was placed: the order of touching it used is the one it keeps while held. */
         void noteEffectsLaidOut();
         void unfold(RackRow::Card&);
+        /** Closes the full view and the LFO editor (0.33.0). */
         void fold();
+        /** 0.33.0 (D661): the LFO editor of `key` ("lfo1", "glfo2") of `layer` opened over the rows; the full view closes. */
+        void openLfoScreen(const juce::String& key, int layer);
+        [[nodiscard]] LfoScreen& lfoScreen() { return *lfoEditor; }
+        /** The grid of an LFO editor (its steps a cycle, 1 to 16; 8 at first): a view setting, kept while the window is open. */
+        [[nodiscard]] int lfoGrid(int layer, const juce::String& key) const;
+        void setLfoGrid(int layer, const juce::String& key, int steps);
+        /** Whether a full view or the LFO editor is open (Escape closes it). */
+        [[nodiscard]] bool bigScreenOpen() const;
+        /** The MCP's click on Amp EG's or EG's card picture (`card` its name, "card.A.AMP"): its big screen opens; false for
+            another card. */
+        bool clickEnvelopePicture(const juce::String& card);
+        /** A shown card's full view opened by its name ("card.A.P1"), for tests; false when it is not shown. */
+        bool openFullView(const juce::String& card);
         void openBox(const Place&, juce::Component& at);
         /** A setting that reads a file or a sample in (Setting::chooser): its list, and one chosen by name, one undo step. */
         void showChooser(const Place&, juce::Component& near);
@@ -831,6 +924,8 @@ namespace coolsynth::panel
         std::unique_ptr<SourceStrip> sourceStrip;
         std::unique_ptr<ModulatorRow> modRow;
         std::unique_ptr<Unfolded> floating;
+        std::unique_ptr<LfoScreen> lfoEditor;
+        std::map<juce::String, int> lfoGrids; // "A lfo1": its editor's grid
         std::unique_ptr<KnobBox> knobBox;
         std::unique_ptr<DragLayer> dragging;
         RackRow::Card* dragCard = nullptr; // a card held by its head (WP29)

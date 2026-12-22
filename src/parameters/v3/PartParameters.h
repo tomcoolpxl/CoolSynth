@@ -273,6 +273,11 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* delay = nullptr;
         std::atomic<float>* fade = nullptr;
         std::atomic<float>* oneShot = nullptr;
+        // 0.33.0: the Drawn shape
+        std::atomic<float>* smooth = nullptr;
+        std::atomic<float>* points = nullptr;
+        std::array<std::atomic<float>*, coolsynth::synth::v3::LfoDrawnShape::mostPoints> pointX {}, pointLevel {};
+        std::array<std::atomic<float>*, coolsynth::synth::v3::LfoDrawnShape::mostPoints - 1> lineBend {}, lineStep {};
     };
 
     struct MatrixSlotPointers

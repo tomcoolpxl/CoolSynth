@@ -9,9 +9,11 @@
 #include "interface/ModRoutings.h"
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Parts.h"
+#include "plugin/panel/PictureEdit.h"
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/TopLayout.h"
 #include "synth/v3/LiveTap.h"
+#include "synth/v3/Lfo.h"
 #include "ui/controls/Knob.h"
 
 /*
@@ -105,6 +107,7 @@ namespace coolsynth::panel
             // tempo), its One Shot (0.9.7, WP24's marks)
             float lfoDelay = 0.0f, lfoFade = 0.0f, lfoCycle = 1.0f;
             bool lfoOneShot = false;
+            coolsynth::synth::v3::LfoDrawnShape lfoDrawn; // 0.33.0: the drawn shape, prepared, read while the Shape is Drawn
             std::array<float, 16> steps {};
             int stepLength = 16;
             bool operator==(const Settings&) const = default;
@@ -373,7 +376,15 @@ namespace coolsynth::panel
         std::vector<int> countShown;
         bool placeCounts();
 
+        // 0.33.0 (D661): an LFO's drawn shape edited on its picture while its handles are 8 px apart, else a click
+        // opens its big screen
+        std::unique_ptr<pictureEdit::LfoEditor> lfoEdit;
+        juce::String lfoEditPrefix;
+        void placeLfoEditor(bool on);
+
     public:
+        /** 0.33.0: the LFO picture's editor (modrow.picture), none for another source. */
+        [[nodiscard]] pictureEdit::LfoEditor* lfoPicture() const noexcept { return lfoEdit.get(); }
         /** The live pass on its knobs (WP09): LFO 1 and 2 Rate's value in use, from the frame. */
         void showKnobsLive(const coolsynth::synth::v3::LiveFrame&);
     };

@@ -179,7 +179,7 @@ namespace coolsynth::parameters::v3
 
             auto group = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + "." + lfo, title, "|");
             group->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(id("shape")), n + "Shape",
-                juce::StringArray { "Sine", "Triangle", "Saw Up", "Saw Down", "Square", "S&H", "Smooth Random", "Steps" }, 0));
+                juce::StringArray { "Sine", "Triangle", "Saw Up", "Saw Down", "Square", "S&H", "Smooth Random", "Steps", "Drawn" }, 0));
             group->addChild(floatParameter(id("rate"), n + "Rate", logRange(0.01f, 50.0f), 2.0f, hzAttributes()));
             group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(id("sync")), n + "Sync", global));
             group->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(id("division")), n + "Division", divisions,
@@ -189,6 +189,30 @@ namespace coolsynth::parameters::v3
             group->addChild(floatParameter(id("delay"), n + "Delay", squaredRange(0.0f, 10000.0f), 0.0f, msAttributes()));
             group->addChild(floatParameter(id("fade"), n + "Fade", squaredRange(0.0f, 10000.0f), 0.0f, msAttributes()));
             group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(id("oneShot")), n + "One Shot", false));
+            // 0.33.0 (D661): the Drawn shape. Smooth a setting as the others; the points and lines are drawn on the
+            // picture, not automated: a host lists them but offers no automation lane for them
+            group->addChild(floatParameter(id("smooth"), n + "Smooth", { 0.0f, 1.0f }, 0.0f, percentAttributes()));
+            const sv3::LfoDrawnShape start;
+            const auto drawnId = [&](const juce::String& field) { return lfoParameterId(part, lfo, field.toRawUTF8()); };
+            group->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(drawnId("points")), n + "Points", 2, sv3::LfoDrawnShape::mostPoints, start.points,
+                                                                               juce::AudioParameterIntAttributes().withAutomatable(false)));
+            for (int i = 1; i <= sv3::LfoDrawnShape::mostPoints; ++i)
+            {
+                const auto at = static_cast<std::size_t>(i - 1);
+                const juce::String k(i);
+                group->addChild(floatParameter(drawnId("point" + k + "X"), n + "Point " + k + " Phase", { 0.0f, 1.0f }, start.x[at],
+                                               percentAttributes().withAutomatable(false)));
+                group->addChild(floatParameter(drawnId("point" + k + "Level"), n + "Point " + k + " Level", { 0.0f, 1.0f }, start.level[at],
+                                               percentAttributes().withAutomatable(false)));
+            }
+            for (int i = 1; i < sv3::LfoDrawnShape::mostPoints; ++i)
+            {
+                const juce::String k(i);
+                group->addChild(floatParameter(drawnId("line" + k + "Bend"), n + "Line " + k + " Curve", { -1.0f, 1.0f }, 0.0f,
+                                               curveAttributes().withAutomatable(false)));
+                group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(drawnId("line" + k + "Step")), n + "Line " + k + " Step", false,
+                                                                                    juce::AudioParameterBoolAttributes().withAutomatable(false)));
+            }
             return group;
         }
 
@@ -334,6 +358,19 @@ namespace coolsynth::parameters::v3
             p.delay = get("delay");
             p.fade = get("fade");
             p.oneShot = get("oneShot");
+            p.smooth = get("smooth");
+            p.points = get("points");
+            for (int i = 0; i < sv3::LfoDrawnShape::mostPoints; ++i)
+            {
+                const juce::String k(i + 1);
+                p.pointX[static_cast<std::size_t>(i)] = get(("point" + k + "X").toRawUTF8());
+                p.pointLevel[static_cast<std::size_t>(i)] = get(("point" + k + "Level").toRawUTF8());
+                if (i + 1 < sv3::LfoDrawnShape::mostPoints)
+                {
+                    p.lineBend[static_cast<std::size_t>(i)] = get(("line" + k + "Bend").toRawUTF8());
+                    p.lineStep[static_cast<std::size_t>(i)] = get(("line" + k + "Step").toRawUTF8());
+                }
+            }
             return p;
         }
 
@@ -1204,6 +1241,23 @@ namespace coolsynth::parameters::v3
             s.delaySeconds = 0.001f * load(l.delay, 0.0f);
             s.fadeSeconds = 0.001f * load(l.fade, 0.0f);
             s.oneShot = load(l.oneShot, 0.0f) >= 0.5f;
+            if (s.shape == sv3::LfoShape::drawn) // 0.33.0: its points, read only while drawn
+            {
+                auto& d = s.drawn;
+                d.points = loadInt(l.points, d.points);
+                d.smooth = load(l.smooth, 0.0f);
+                for (std::size_t i = 0; i < d.x.size(); ++i)
+                {
+                    d.x[i] = load(l.pointX[i], d.x[i]);
+                    d.level[i] = load(l.pointLevel[i], d.level[i]);
+                }
+                for (std::size_t i = 0; i < d.bend.size(); ++i)
+                {
+                    d.bend[i] = load(l.lineBend[i], 0.0f);
+                    d.step[i] = load(l.lineStep[i], 0.0f) >= 0.5f;
+                }
+                sv3::prepareDrawn(d);
+            }
             return s;
         };
         for (std::size_t i = 0; i < settings.voice.lfos.size(); ++i)

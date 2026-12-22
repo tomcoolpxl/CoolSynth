@@ -411,6 +411,12 @@ Three things drive the same model and read it back:
   stepping down first, `ViewState::touchedCards`); a card's full view (`Unfolded`) lies over the dimmed rows, and the
   Arp's and the Chord's full views are `ArpBox::FullView`. The Matrix list goes to two columns when a busy sound has
   routes in both layers. Views shown or hidden slide the sections that move (`Board::viewsMoved`).
+  In 0.33.0 (D661) the pictures edit: `src/plugin/panel/PictureEdit.h` holds the geometry (values to handle places and
+  back) and the editors, `EnvelopeEditor`, `FilterEditor` and `LfoEditor`, each drag one gesture on the parameters it
+  touches. The envelopes' and filters' full views become big screens (`Unfolded::isBig`), and `LfoScreen` in
+  `Rack.cpp` is the LFO editor. The drawn LFO shape is the engine's `LfoDrawnShape` (`synth/v3/Lfo.h`): up to 17
+  points with a bend or a step per line, read per sample with Smooth's box average from prepared areas; the panel keeps
+  it as non-automatable parameters per LFO, so it saves, undoes and copies with the sound.
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and

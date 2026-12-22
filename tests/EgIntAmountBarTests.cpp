@@ -357,8 +357,11 @@ private:
             // stand in the head line, so Target is there and the knobs below are Attack, Decay, EG int, Sustain, Release
             expect(panel.board().rack().unfolded().source() != nullptr, "EG's full view open");
             expect(egint181::areaOf(panel.board(), base + ".opened.head.Target").getWidth() > 0, "full view: Target in the head line");
-            auto* release = egint181::knobAt(panel, base + ".opened.knob.5");
-            expect(release != nullptr && release->name == "Release", "full view: Release fifth, after Sustain (Target in the head)");
+            // 0.33.0 (D661): the big screen: Delay, Attack, Hold, Decay, Sustain, Release, then Times, Key Time, Velocity, EG int
+            auto* release = egint181::knobAt(panel, base + ".opened.knob.6");
+            expect(release != nullptr && release->name == "Release", "full view: Release sixth, after Sustain (Target in the head)");
+            auto* egInt = egint181::knobAt(panel, base + ".opened.knob.10");
+            expect(egInt != nullptr && egInt->parameter() != nullptr && egInt->parameter()->getParameterID().endsWith("env2ToP1"), "full view: EG int last");
             panel.board().rack().closeAll();
             panel.frameNow();
         }
