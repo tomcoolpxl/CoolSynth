@@ -320,7 +320,7 @@ private:
 
         // the same state as 0.26.0 wrote it: version 27, no follower
         auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-        expectEquals(root->getIntAttribute("formatVersion"), 31, "this version's (0.31.0's)");
+        expectEquals(root->getIntAttribute("formatVersion"), 32, "this version's (0.33.0's)");
         root->setAttribute("formatVersion", 27);
         if (auto* parameters = root->getChildByName(source->getParameterStateTypeName()))
         {

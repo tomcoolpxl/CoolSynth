@@ -371,10 +371,11 @@ public:
         const auto m = rack.measures();
         // 0.15.0 (the designer's): two lanes of 109 8 apart, the modulation lane 9 under the Filters lane, the effects 10
         // under it. 0.25.0 (D604): no tab row; the first lane 10 under the editor's top (the foot of the views over it)
-        expectWithinAbsoluteError(m.stripTop, 246.0f, 0.01f, "the modulation lane 10 under the Filters lane (two lanes of 109 from 10), as the lanes (D406; 0.25.1 his 10)");
-        expectWithinAbsoluteError(m.modulatorTop, 302.0f, 0.01f, "the settings card 6 under the tiles' 44, 6 in the lane (0.15.0)");
-        expectWithinAbsoluteError(m.effectsTop, 414.0f, 0.01f, "the effects lane 10 under the modulation lane's 158");
-        expectWithinAbsoluteError(m.laneHeight, 158.0f, 0.01f, "the lane 158 high: 6, the tiles' 44, 6, the card's 96 and 6");
+        // 0.33.0: the lanes taller, their cards centred: Sources and Filters 113, the modulation lane 161 (7 in)
+        expectWithinAbsoluteError(m.stripTop, 254.0f, 0.01f, "the modulation lane 10 under the Filters lane (two lanes of 113 from 10), as the lanes (D406; 0.25.1 his 10)");
+        expectWithinAbsoluteError(m.modulatorTop, 311.0f, 0.01f, "the settings card under the tiles' 44, 7 in the lane (0.33.0)");
+        expectWithinAbsoluteError(m.effectsTop, 425.0f, 0.01f, "the effects lane 10 under the modulation lane's 161");
+        expectWithinAbsoluteError(m.laneHeight, 161.0f, 0.01f, "the lane 161 high: 7, the tiles' 44, 6, the card's 96 and 8");
         // 0.25.0 (D604): the start's views, Controls, Editor and Keys shown, Play hidden: 996 (was the open lid's 950)
         auto& view = synth.getViewState();
         if (view.playOpen)
@@ -388,7 +389,7 @@ public:
         expectEquals(board.getHeight(), whole, "Controls, Editor and Keys shown (0.25.1)");
         // the editor's top: the bar's foot (279 since 0.25.1) and the pinned row's 10 and 76 (his card)
         const int editorTop = rack.editorTop();
-        expectEquals(editorTop, 279 + 86, "the editor's top under the pinned row");
+        expectEquals(editorTop, 265 + 86, "the editor's top under the pinned row (0.33.0: the strip's foot at 265)");
         auto& strip = rack.strip();
         expectEquals(strip.chipCount(), 20, "twenty chips, those shown in the lane (0.27.0: the Env follower)");
         int column = 0;
@@ -399,7 +400,7 @@ public:
             auto& chip = strip.chip(i);
             const auto inBoard = board.getLocalArea(&chip, chip.getLocalBounds());
             expectEquals(inBoard.getX(), 98 + 110 * column, "tile " + juce::String(i) + "'s place across (0.15.0: 104 wide, 6 apart; 0.29.0: from 98, after the eye)");
-            expectEquals(inBoard.getY(), editorTop + 246 + 6, "chip " + juce::String(i) + "'s line");
+            expectEquals(inBoard.getY(), editorTop + 254 + 7, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
             ++column;
         }
@@ -2623,11 +2624,11 @@ public:
 
         // 0.25.0 (D604): the designer's box, 180 by 94 at the chain plate's right (996, his card 20 to 1260), 12 in (804,
         // 80); the columns over its 176 from 2 in; no line under it (scopeLineArea went). 0.32.0 (D647): the top card 48
-        // lower under the navigation row, the box at 804, 128
+        // lower under the navigation row, the box at 804, 128; 0.33.0 (D651): the row in the title bar, the box at 804, 80 again
         beginTest("192 columns over the box's 176 from its left + 2 (the box 180 by 94 at 804, 80), each the record's min and max over the swing");
         {
             expectEquals(static_cast<int>(PlayStrip::scopeBoxArea().getWidth() - 2.0f * PlayStrip::scopeColumnsFrom), 176, "180 less 2 each side");
-            expect(PlayStrip::scopeBoxArea() == juce::Rectangle<float>(804.0f, 128.0f, 180.0f, 94.0f), PlayStrip::scopeBoxArea().toString());
+            expect(PlayStrip::scopeBoxArea() == juce::Rectangle<float>(804.0f, 80.0f, 180.0f, 94.0f), PlayStrip::scopeBoxArea().toString());
             sv3::LiveFrame f {};
             f.scope = scopeOf(3, 1, 64, 329.63f, 127);
             board.showLive(f, 400.0);
@@ -2643,7 +2644,7 @@ public:
                 const auto at = board.getLocalArea(scope, scope->getLocalBounds());
                 // 0.25.0 (D604): the chain plate's right (the face's content edge less the faders' plate and the gaps)
                 // less its 12 and the scope's 180: 804 with the face 10 in
-                expect(at == juce::Rectangle<int>(804, 128, 180, 94), "the scope's box alone (no head, no line under it): " + at.toString());
+                expect(at == juce::Rectangle<int>(804, 80, 180, 94), "the scope's box alone (no head, no line under it): " + at.toString());
             }
         }
 
@@ -2672,7 +2673,7 @@ public:
             auto areas = scopeAreas();
             expectEquals(areas.size(), 1, "the trace moved: one repaint");
             if (scope != nullptr && areas.size() == 1)
-                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(804, 128, 180, 94), "the box only: " + board.getLocalArea(scope, areas[0]).toString());
+                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(804, 80, 180, 94), "the box only: " + board.getLocalArea(scope, areas[0]).toString());
             repaints.forget();
             f.scope.note = 67;
             f.scope.hz = 392.0f;

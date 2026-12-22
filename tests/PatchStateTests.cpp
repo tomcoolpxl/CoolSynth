@@ -618,7 +618,7 @@ public:
             auto source = makeSource();
             const auto block = stateOf(*source, 0);
             auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            expectEquals(root->getIntAttribute("formatVersion"), 31); // 0.31.0
+            expectEquals(root->getIntAttribute("formatVersion"), 32); // 0.33.0: the arp's step lanes and card view
             auto* parameters = root->getChildByName(source->getParameterStateTypeName());
             int named = 0;
             for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
@@ -653,7 +653,7 @@ public:
         beginTest("a_state_of_version_20_is_refused_and_changes_nothing");
         {
             auto source = makeSource();
-            for (const int version : { 20, 9, 32 }) // 0.31.0 writes 31: 32 is newer
+            for (const int version : { 20, 9, 33 }) // 0.33.0 writes 32: 33 is newer
             {
                 const auto old = stateOf(*source, version);
                 auto target = std::make_unique<SynthAudioProcessor>();
@@ -677,7 +677,7 @@ public:
             auto source = makeSource();
             auto stateXml = source->createParameterStateXml();
             auto patchXml = coolsynth::presets::createWrappedPatchXml(*stateXml, source->getParameterStateTypeName());
-            expectEquals(patchXml->getIntAttribute("formatVersion"), 30); // 0.31.0
+            expectEquals(patchXml->getIntAttribute("formatVersion"), 31); // 0.33.0
             juce::StringArray names;
             for (const auto& n : source->macroNames())
                 names.add(n);

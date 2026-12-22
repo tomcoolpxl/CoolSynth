@@ -1248,7 +1248,8 @@ private:
             editorGround.paintEntireComponent(g, false);
         }
         expectEquals(coolsynth::kit::KeptImages::madeForTesting - made0, 0, "back on layer A: no picture made for the editor's ground");
-        expect(kept0 >= 2, "both layers' pictures kept: " + juce::String(kept0));
+        // 0.33.0: the navigation left the editor's section for the title bar, so both layers' ground is one picture
+        expect(kept0 >= 1, "the layers' picture kept: " + juce::String(kept0));
         // the same pixels as a picture made anew
         const auto kept = picture();
         editorGround.remake();

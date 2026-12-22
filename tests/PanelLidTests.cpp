@@ -192,9 +192,15 @@ public:
                 const auto shot = board.createComponentSnapshot(board.getLocalBounds(), true, scale);
                 const auto at = [&](int y) { return shot.getPixelAt(3, juce::roundToInt(static_cast<float>(y) * scale)); };
                 const auto margin = at(matrix.getBottom() - 20);
+                // 0.33.0: the two sections meet on a quarter pixel at 175 % (723), where their edges blend a level or two
+                // darker (0B0F11 on 0D1114); a rule would be far more, so within 4 levels a channel
+                const auto near = [](juce::Colour a, juce::Colour b)
+                {
+                    return std::abs(a.getRed() - b.getRed()) <= 4 && std::abs(a.getGreen() - b.getGreen()) <= 4 && std::abs(a.getBlue() - b.getBlue()) <= 4;
+                };
                 for (int y = matrix.getBottom() - 4; y <= modulation.getY() + 4; ++y)
-                    expect(at(y) == margin, "no rule between the Matrix and the modulation lane, in the margin at y " + juce::String(y) + ": "
-                                                + at(y).toDisplayString(false));
+                    expect(near(at(y), margin), "no rule between the Matrix and the modulation lane, in the margin at y " + juce::String(y) + ": "
+                                                + at(y).toDisplayString(false) + " (the margin " + margin.toDisplayString(false) + ", the Matrix to " + juce::String(matrix.getBottom()) + ")");
             }
             // WP16: the grid shows first, its button lit; the list's tests below run on the list
             expect(view.matrixAsGrid && matrix.showsGrid(), "the grid first (WP16)");
@@ -741,7 +747,8 @@ public:
                 // drawn where the window draws it, at its place under the editor's top (164, on whole pixels at 175 %): the
                 // Matrix at 198 (0.10.0, where it was 360) falls between two pixels at 175 % and is put on whole ones
                 // by its place on the board, as the layer tab's rows are (PanelRackTests)
-                const int dy = matrix.getY() - board.editor().getY();
+                // 0.33.0: from a whole pixel of the board at 175 % over the editor's top (265, a quarter pixel there)
+                const int dy = matrix.getY() - (board.editor().getY() - board.editor().getY() % 4);
                 const int w = matrix.getWidth(), h = matrix.getHeight() + dy;
                 // a frame of the Matrix list: its kept still parts with one amount moving over them
                 const auto listFrame = [&](juce::Graphics& g)

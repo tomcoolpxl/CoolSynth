@@ -672,7 +672,7 @@ private:
         if (o->panel == nullptr)
             return;
         expect(r330::setType(*o->synth, "pA.i1", "Tremolo"), "A's first effect a Tremolo");
-        // its defaults (Rate 4 Hz, Depth 50 %, Mix 100 %) with Shape 30 % and Stereo Phase 90°: both sides drawn
+        // its defaults (Rate 4 Hz, Depth 50 %, Mix 100 %) with Shape 30 % and Phase 90°: both sides drawn
         const float plain[] { 4.0f, 0.5f, 0.3f, 90.0f, 1.0f };
         for (int i = 0; i < 5; ++i)
             r330::setPlain(*o->synth, "pA.i1.p" + juce::String(i + 1), plain[i]);
