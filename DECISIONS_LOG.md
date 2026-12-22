@@ -13542,3 +13542,21 @@ For 0.35.0 (D671), the last two drawings:
 - The step modulator's big screen as drawn: drag a bar, draw across bars, Shift for a straight line, Length at the lane's end.
 - The panel's loose ends, `loose-ends-2026-12-23/`, taken as drawn by the lead: cards dragged to reorder within their lane; nothing added for the envelope's "more", the arrow already opens the big screen; a Scaled by column in the two-column Matrix; every card opens a big screen with group headings; the window moves up only as far as needed when the panel grows.
 - The builder starts with the test clean-up (D672).
+
+## D675: 0.35.0 built (2026-12-23)
+
+All of D671's parts, app `1fc565b6`, engine `be07597`. 0.34.0 was published before it, with the Scoop bucket at 0.34.0.
+
+- The test clean-up: the source's test sections went from 2017 to 1325; a local run with the skip value (now in GEMINI.md) takes about 800 s where it took about 45 minutes.
+- The builder's whole local run: 1495 sections; the groups that failed were run again after five faults were fixed, 178 sections, 0 failed; the whole program was not run a second time. The engine's tests: 403 sections, 0 failed. No factory sound changed level.
+- The lead read `panel-0350-sample-big.png`, `-eq-big.png` and `-hints-knob.png`: as drawn, but for the hint's missing line on what a control does (parked in TODO.md).
+- The builder's calls:
+  - The eight new arp orders follow the old eleven, so saved patterns keep their number. An edited arp step plays one note even under Chord; note edits are saved in the sound.
+  - The EQ's band types are Low cut, Low shelf, Bell, Notch, High shelf and High cut; gain ±18 dB, Q 0.1 to 18. The old Tilt becomes two bands at 1 kHz, and Matrix routes to the old gains are rescaled to the same swing.
+  - State format 34, saved sound 33.
+  - A MIDI mapping's range is two values, written only when not the full range; "Remove all" keeps the guided setup's mappings.
+  - A card dropped on another's middle takes its place; Matrix routes follow a moved card, slot-numbered settings stay by number.
+  - The other modulators open their big screen from an arrow on the settings card.
+  - A pop-up hint stays while the pointer is on its control and shows nothing while a menu or a drag is open.
+- Where the build differs from the drawings: the MIDI card is narrower, so long names are cut; the hint's place tag reads "A · Ladder"; the Sample screen's chooser is a value in a Sample group and Key Track is in the head line; FM4's Algorithm and Waves are knobs; the EQ's Width shows no "Q".
+- Not checked: the real window, a DAW, hardware, anything by ear.
