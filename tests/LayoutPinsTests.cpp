@@ -1092,8 +1092,8 @@ public:
         panel.frameNow();
 
         beginTest("WP33: a pinned fader wears the square at (cx - 26, 68), filled with the plate");
-        expect(synth.canPin(ids::volumeA), "Layer A's fader can be pinned");
-        synth.pinToKnob(ids::volumeA, 2);
+        expect(synth.canPin(ids::layerVolumeA), "Layer A's fader (its Layer Volume, 0.34.0) can be pinned");
+        synth.pinToKnob(ids::layerVolumeA, 2);
         panel.frameNow();
         auto* fader = knobNamed(board, "fader.layerA");
         expect(fader != nullptr && fader->fader, "Layer A's fader");
@@ -1204,7 +1204,7 @@ public:
 
             // WP33: a pinned fader's square
             synth.unpinKnob(2);
-            synth.pinToKnob(ids::volumeA, 2);
+            synth.pinToKnob(ids::layerVolumeA, 2);
             shoot("faders-badge");
             board.setSkin(synth.panelTheme(), synth.panelValueMarks());
         }

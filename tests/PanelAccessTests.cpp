@@ -16,6 +16,7 @@
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/KeyRouter.h"
 #include "plugin/panel/Menu.h"
+#include "plugin/panel/PlayStrip.h"
 #include "presets/FactoryPresets.h"
 
 #if JUCE_MSVC
@@ -169,7 +170,10 @@ private:
         // 0.25.0 (D604, Board::regions): top to bottom; the sound list only while its popup is open
         // 0.25.0: check on the first run
         // 0.33.0 (D651): the navigation row went into the top bar, its "Tabs" region with it
-        expect(names.joinIntoString(", ") == "Top bar, Picture, Global, Pinned, Arp, Chord, Keys", names.joinIntoString(", "));
+        // 0.34.0 (D665): with two layers the Play view's Layer lane a region after the Chord
+        const juce::String wanted = board.playStrip().twoLayerForm() ? "Top bar, Picture, Global, Pinned, Arp, Chord, Layer, Keys"
+                                                                     : "Top bar, Picture, Global, Pinned, Arp, Chord, Keys";
+        expect(names.joinIntoString(", ") == wanted, names.joinIntoString(", "));
         // Tab: every control once, in the regions' order, round to the first
         std::vector<juce::Component*> order;
         for (const auto& r : regions)

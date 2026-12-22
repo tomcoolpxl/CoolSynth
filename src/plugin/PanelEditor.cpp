@@ -1613,7 +1613,12 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     if (view.playOpen)
     {
         out.add("PLAY: " + board.arpBox().says()); // the Arp and Chord lanes (WP30, D604)
-        out.add("VOICES: " + board.arpBox().voicesSays()); // WP38: the Voices lane at the right
+        // 0.34.0 (D665): the Layer lane under the Play lanes (the Voices lane's heir), with two layers; one layer's settings
+        // are the strip's low row
+        if (board.rack().layerLane().isVisible())
+            out.add("LAYER: " + board.rack().layerLane().says());
+        else
+            out.add("LAYER: one layer, its settings in the strip's low row (row.*; row.more opens them all)");
     }
     if (view.lidOpen)
     {
@@ -1698,8 +1703,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
             "their text as a choice, saveSound.kind a kind by name, and the rest of browser.* and saveSound.* are clicked)");
     out.add("SECOND NAMES: layer.A, layer.B: Home on that layer, its rooms and sounds in the sound list; chain.A.<code>, "
             "chain.B.<code> (G1, P2, E1, L1, I3, F2) not on the chain (a slot switched off or empty): that slot of the sound for "
-            "the MiniLab's knobs and the panel tool; volumeA, volumeB, volumeFx, volume: the faders fader.layerA, fader.layerB, "
-            "fader.effects, fader.volume");
+            "the MiniLab's knobs and the panel tool; volumeFx, volume: the faders fader.effects (FX Mix), fader.volume (the layers' "
+            "faders fader.layerA, fader.layerB are each layer's Level, pA.mix.level and pB.mix.level)");
     const auto device = model.deviceScreen();
     out.add("MINILAB DISPLAY: \"" + device.line1 + "\" / \"" + device.line2 + "\"");
     {
@@ -1722,9 +1727,10 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         }
         // the faders only where the controller has them (WP26 C19), each with its idle reason
         juce::StringArray faders;
-        static const char* const faderWords[] { "Layer A", "Layer B", "FX send", "Volume" }; // WP37
+        static const char* const faderWords[] { "Layer A", "Layer B", "FX Mix", "Volume" }; // WP37; 0.34.0 (D664): FX Mix
         namespace pids = coolsynth::parameters::ids;
-        static const char* const faderIds[] { pids::volumeA, pids::volumeB, pids::volumeFx, pids::volumeMaster };
+        // 0.34.0 (D664): the layers' faders are each layer's Level
+        static const char* const faderIds[] { pids::layerVolumeA, pids::layerVolumeB, pids::volumeFx, pids::volumeMaster };
         for (int f = 0; f < 4; ++f)
             if (model.controllerHasFader(f + 1))
             {
@@ -2332,8 +2338,8 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     {
         // WP34 (q6 A): Env 1 and Env 2 left the Modulation lane for the Amp EG and EG cards
         const auto layer = juce::String(panelBoard->rack().layer() == 1 ? "B" : "A");
-        return name == "source.env1" ? "Not clicked: Env 1 is on the Amp EG card (card." + layer + ".AMPEG); a knob menu's Modulate with still picks it."
-                                     : "Not clicked: Env 2 is on the EG card (card." + layer + ".EG); a knob menu's Modulate with still picks it.";
+        return name == "source.env1" ? "Not clicked: Env 1 is on the Amp Env card (card." + layer + ".AMPEG); a knob menu's Modulate with still picks it."
+                                     : "Not clicked: Env 2 is on the Filter Env card (card." + layer + ".EG); a knob menu's Modulate with still picks it.";
     }
     if (c == nullptr && name.startsWith("source."))
         if (const auto* s = coolsynth::panel::sources::find(name.fromFirstOccurrenceOf("source.", false, false)))

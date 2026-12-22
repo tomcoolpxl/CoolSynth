@@ -67,22 +67,15 @@ namespace coolsynth::panel
         void setLanesTop(int top);
         /** The lanes and their cards, in its own coordinates. */
         [[nodiscard]] juce::Rectangle<float> arpLane() const;
-        [[nodiscard]] juce::Rectangle<float> voicesLane() const;
         [[nodiscard]] juce::Rectangle<float> chordLane() const;
         [[nodiscard]] juce::Rectangle<float> arpCard() const;
-        [[nodiscard]] juce::Rectangle<float> voicesCard() const;
         [[nodiscard]] juce::Rectangle<float> chordCard() const;
 
         /** The arp plays (everything but its switch pale while it does not). */
         [[nodiscard]] bool arpOnShown() const noexcept { return shownOn; }
         /** Arp and Euclid both on: Offset, both loops and their captions take part (page.js's "loops"). */
         [[nodiscard]] bool loopsShown() const noexcept { return shownLoops; }
-        /** The Voices lane's layer: 0 A, 1 B (WP38). */
-        [[nodiscard]] int voicesLayer() const noexcept { return voicesShown; }
-        /** Its seven knobs: Mode, Voices, Glide, Bend, Accent, Threshold, Slide of that layer. */
-        [[nodiscard]] std::vector<coolsynth::controls::Knob*> voicesKnobs() const;
-        /** The Voices lane as text, for read_screen. */
-        [[nodiscard]] juce::String voicesSays() const;
+        // 0.34.0 (D665): the Voices lane went to the Layer lane (Rack::layerLane, lane.layer), its card layer.voices
 
         /** Its knobs: the Arp's eleven left to right (Div, Pattern, Oct, Gate, Swing, Chance, Offset, the trigger loop's
             Length and Triggers, the note loop's Length and Triggers), then Chord and Strum. */
@@ -118,7 +111,7 @@ namespace coolsynth::panel
             own coordinates. */
         [[nodiscard]] juce::Rectangle<float> pillTrack(const CapButton&) const;
 
-        static constexpr int arpKnobCount = 11, chordKnobCount = 2, voicesKnobCount = 7;
+        static constexpr int arpKnobCount = 11, chordKnobCount = 2;
 
         // 0.32.0 (D647): the card states here. The Arp's › (its side column) opens its full view: the pattern screen
         // (ArpScreen) large at the left, its knobs in groups, its switches and choices on the head line. The Chord's ›
@@ -186,8 +179,6 @@ namespace coolsynth::panel
         void bindKnobs();
         /** Everything placed: its bounds, the lanes' spots, the knobs, the switches. One pass, no frame between. */
         void placeAll();
-        /** The Voices lane's seven bound to its layer's settings (WP38). */
-        void bindVoices();
         /** The board's point at its own (0, 0). */
         [[nodiscard]] juce::Point<float> origin() const;
         void paintKnob(juce::Graphics&, const coolsynth::controls::Knob&) const;
@@ -223,10 +214,8 @@ namespace coolsynth::panel
         [[nodiscard]] int layersNow() const;
         /** A click on one of the three: the arp plays that choice; one undo step. */
         void chooseLayers(int choice);
-        std::unique_ptr<Spot> arpSpot, chordSpot, voicesSpot, arpLaneSpot, chordLaneSpot, voicesLaneSpot;
+        std::unique_ptr<Spot> arpSpot, chordSpot, arpLaneSpot, chordLaneSpot;
         std::unique_ptr<LampDot> lampDot;
-        std::array<std::unique_ptr<coolsynth::controls::Knob>, voicesKnobCount> voices;
-        int voicesShown = 0, seenTabLayer = -1;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, arpKnobCount + chordKnobCount> pool;
         bool shownOn = false, shownLoops = false, shownChordOn = false, shownLampLit = false;
         Learn shownLearn = Learn::dimmed;

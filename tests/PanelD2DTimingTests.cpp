@@ -1296,10 +1296,9 @@ private:
         beginTest("A drag step: the linked knob and an idle state follow in the same frame");
         auto& board = panel->board();
         auto* egInt = dynamic_cast<Knob*>(board.map().find("card.A.EG.knob.3"));
-        auto* env = dynamic_cast<Knob*>(board.map().find("card.A.P1.knob.2"));
         auto* on = synth->getValueTreeState().getParameter("pA.p1.on");
-        expect(egInt != nullptr && env != nullptr && on != nullptr, "EG int, the filter's Env and its switch");
-        if (egInt == nullptr || env == nullptr || on == nullptr)
+        expect(egInt != nullptr && on != nullptr, "Env Amount and the filter's switch"); // 0.34.0: the filter's Env view went
+        if (egInt == nullptr || on == nullptr)
             return;
         const auto down = egInt->centre();
         egInt->mouseDown(mouseAt(*egInt, down, down, false));
@@ -1309,7 +1308,6 @@ private:
             egInt->mouseDrag(e);
             static_cast<juce::Component&>(board).mouseDrag(e);
             panel->frameNow();
-            expectEquals(env->valueText(), egInt->valueText(), "the filter's Env follows in the same frame");
         }
         on->setValueNotifyingHost(0.0f);
         {

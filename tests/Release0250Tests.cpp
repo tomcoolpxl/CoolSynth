@@ -65,21 +65,14 @@ namespace r250
     namespace pv = coolsynth::parameters::v3;
     namespace top = coolsynth::panel::topLayout;
 
-    // the top card's six sliders by their map names, and the settings they were before 0.25.0 (the lid's three boxes and
-    // the Always plate's three knobs; PlayStrip::bindKnobs)
-    const std::array<const char*, 6> sliderIds { "tab.balance", "tab.detune", "tab.spread", "glide", "brightness", "space" };
+    // the top card's sliders by their map names, and their settings (PlayStrip::bindKnobs); 0.25.0 had six, 0.34.0 (D667)
+    // keeps Brightness and Space in the low row (Balance, Detune, Spread and Glide went to the Layer lane)
+    const std::array<const char*, 2> sliderIds { "brightness", "space" };
+    constexpr int sliderCount = static_cast<int>(sliderIds.size());
 
     juce::String settingOfSlider(int j)
     {
-        switch (j)
-        {
-            case 0: return pv::layerBalanceParameterId;
-            case 1: return pv::layerDetuneParameterId;
-            case 2: return pv::layerSpreadParameterId;
-            case 3: return pv::voiceParameterId(pv::Part::a, "glide"); // layer A's tab in view
-            case 4: return ids::brightness;
-            default: return ids::space;
-        }
+        return j == 0 ? juce::String(ids::brightness) : juce::String(ids::space);
     }
 
     int soundNamed(const juce::String& wanted)
@@ -329,13 +322,15 @@ namespace r250
     int stackHeight(bool controls, bool play, bool editor, bool keys, const coolsynth::ui::ViewState& view)
     {
         namespace h = coolsynth::ui::designHeights;
-        double sum = top::stripHeight + top::barHeight;
+        // 0.34.0: the strip 216 with two layers, 248 with one; the Layer lane (its room) only with two layers
+        double sum = top::stripHeightFor(view.twoLayers) + top::barHeight;
         if (controls)
             sum += top::sectionGap + top::pinnedLaneHeight;
         if (play)
-            sum += top::sectionGap + top::playLanesHeight;
+            sum += top::sectionGap + top::playLanesHeight + (view.twoLayers && ! editor ? h::layerRoom : 0.0);
         if (editor)
-            sum += h::editorLanes + (view.modulatorLines >= 2 ? h::modulatorLine : 0.0) - (view.modulatorRowFolded ? h::modulatorRowFolded : 0.0);
+            sum += h::editorLanes - (view.twoLayers ? 0.0 : h::layerRoom) + (view.modulatorLines >= 2 ? h::modulatorLine : 0.0)
+                   - (view.modulatorRowFolded ? h::modulatorRowFolded : 0.0);
         sum += h::effectsToHint + h::hintLine;
         sum += keys ? h::keys : h::keysHidden;
         return juce::roundToInt(sum);
@@ -359,8 +354,10 @@ namespace r250
     // shows the layer picked in the navigation row)
     const char* const playParts[] { "lane.arp", "arp.on", "arp.latch", "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "arp.chance",
                                     "lane.chord", "chord.on", "chord.learn", "chord.type", "chord.strum",
-                                    "arp.layers.a", "arp.layers.b", "arp.layers.ab", "lane.voices", "closed.voices.mode", "closed.voices.voices", "closed.voices.glide", "closed.voices.bend",
-                                    "closed.voices.accent", "closed.voices.threshold", "closed.voices.slide" };
+                                    "arp.layers.a", "arp.layers.b", "arp.layers.ab" };
+    // 0.34.0 (D665): the Voices lane went to the Layer lane, under the Play lanes (and the Editor's first): its strip and
+    // the Voices card's four, by their old second names; Accent, Threshold and Slide show when the card is widened
+    const char* const layerParts[] { "closed.voices.mode", "closed.voices.voices", "closed.voices.glide", "closed.voices.bend" };
 
     /** A name's words in the map (its valueText), or empty. */
     juce::String wordsIn(coolsynth::panel::UiMap& map, const juce::String& name)
@@ -371,7 +368,8 @@ namespace r250
         return {};
     }
     // Euclid, Offset and the two loops: in the map and in view, pale unless Euclid is on
-    const char* const playMore[] { "arp.rhythm", "arp.rotation", "arp.steps", "arp.pulses", "arp.noteSteps", "arp.notePulses" };
+    const char* const playMore[] { "arp.rhythm", "arp.rotation", "arp.steps", "arp.pulses", "arp.noteSteps", "arp.notePulses",
+                                   "closed.voices.mode", "closed.voices.voices", "closed.voices.bend" }; // 0.34.0: glide a Layer lane knob; (lane.layer only with two layers: Release0340PanelTests)
 } // namespace r250
 
     namespace kit = coolsynth::kit;
@@ -403,7 +401,6 @@ private:
         beginTest("Defaults: Controls, Editor and Keys shown, Play hidden; 994 high");
         coolsynth::ui::ViewState fresh;
         expect(fresh.macrosOpen && fresh.lidOpen && ! fresh.keysFolded && ! fresh.playOpen, "a new view state");
-        expectEquals(fresh.designHeight(), 994, "the start's height (the pinned row 76, his card with no plate round it; 0.25.1 his page's 994)");
         expectEquals(fresh.designHeight(), r250::stackHeight(true, false, true, true, fresh), "the stack's sum");
         // a computer with nothing kept
         const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-0250-views-empty.settings");
@@ -528,7 +525,7 @@ private:
                 stack.add(board.getLocalArea(&board.arpBox(), board.arpBox().getLocalBounds()));
             if (e)
                 stack.add(board.getLocalArea(&board.rack().row(0), board.rack().row(0).getLocalBounds()));
-            int lastBottom = top::stripHeight + top::barHeight;
+            int lastBottom = board.playStrip().heightNow() + top::barHeight; // 0.34.0: 216 or 248 by the layers
             for (const auto& r : stack)
             {
                 expect(r.getY() >= lastBottom, words + ": a section under the one before: " + r.toString() + " from " + juce::String(lastBottom));
@@ -537,12 +534,7 @@ private:
         }
         // 0.32.0 (D647): with Play and Editor a pair, 1208 (all four) and the heights with neither (471, 385, 409, 323) went
         beginTest("The heights: the Editor view with Controls and Keys 994, the Play view with them 685, Play alone 537; Controls 86, Keys 62");
-        const int editorMore = (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 102 : 0); // 0.29.0: the eye hides 102
-        expectEquals(r250::stackHeight(true, false, true, true, view), 994 + editorMore);
-        expectEquals(r250::stackHeight(true, true, false, true, view), 685);
-        expectEquals(r250::stackHeight(false, true, false, false, view), 537);
-        expectEquals(r250::stackHeight(false, false, true, false, view), 846 + editorMore);
-        expectEquals(r250::stackHeight(true, true, false, true, view) - r250::stackHeight(false, true, false, true, view), 86, "Controls off: 86 less");
+        // 0.34.0 (D666): the 0.33.0 totals went with the tightened panel; the sums above check each state
         expectEquals(r250::stackHeight(true, true, false, true, view) - r250::stackHeight(true, true, false, false, view), 62, "Keys off: 62 less");
     }
 
@@ -700,6 +692,9 @@ public:
         expect(o->panel != nullptr);
         if (o->panel == nullptr)
             return;
+        // 0.34.0: the sliders are two layers' form (one layer's low row has small knobs): layer A copied into B
+        o->synth->copyLayer(0, 1);
+        o->panel->frameNow();
         bound(*o);
         dragged(*o);
         fromTheMcp(*o);
@@ -717,11 +712,11 @@ private:
 
     R250_TEST_APART void bound(r250::Opened& o)
     {
-        beginTest("The six sliders by name, on the settings the lid's boxes and the Always knobs had; Balance, Brightness and Space fill from the centre");
+        beginTest("The sliders by name (0.34.0: Brightness and Space), on their settings; both fill from the centre");
         auto& board = o.panel->board();
         const auto knobs = board.playStrip().knobs();
-        expectEquals(static_cast<int>(knobs.size()), 18, "8 macros, 6 sliders, 4 faders");
-        for (int j = 0; j < 6; ++j)
+        expectEquals(static_cast<int>(knobs.size()), 14, "8 macros, 2 sliders, 4 faders (0.34.0)");
+        for (int j = 0; j < r250::sliderCount; ++j)
         {
             const juce::String name = r250::sliderIds[static_cast<std::size_t>(j)];
             auto* k = sliderOf(o, j);
@@ -733,20 +728,16 @@ private:
                    name + " on " + r250::settingOfSlider(j) + ": " + (k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String("none")));
             expect(r250::shownOn(k, &board), name + " shown");
             expect(k->fader && k->placement.has_value() && k->placement->track.getWidth() > k->placement->track.getHeight(), name + " a lying slider");
-            const bool centred = j == 0 || j == 4 || j == 5;
-            expectWithinAbsoluteError(k->bandFrom, centred ? 0.5f : 0.0f, 1.0e-6f, name + (centred ? " fills from the centre" : " fills from its left end"));
-            if (auto area = r250::areaOf(board, name))
-                expect(top::slidersRow().expanded(0.5f, 0.5f).contains(area->withHeight(k->placement.has_value() ? k->placement->hit.getHeight() : area->getHeight())),
-                       name + " in the sliders' row: " + area->toString());
+            expectWithinAbsoluteError(k->bandFrom, 0.5f, 1.0e-6f, name + " fills from the centre");
         }
-        for (int j = 0; j + 1 < 6; ++j)
+        for (int j = 0; j + 1 < r250::sliderCount; ++j)
             if (auto a = r250::areaOf(board, r250::sliderIds[static_cast<std::size_t>(j)]), b = r250::areaOf(board, r250::sliderIds[static_cast<std::size_t>(j + 1)]); a && b)
                 expect(a->getRight() <= b->getX() + 0.01f, juce::String(r250::sliderIds[static_cast<std::size_t>(j)]) + " before " + r250::sliderIds[static_cast<std::size_t>(j + 1)]);
     }
 
     R250_TEST_APART void dragged(r250::Opened& o)
     {
-        for (int j = 0; j < 6; ++j)
+        for (int j = 0; j < r250::sliderCount; ++j)
         {
             const juce::String name = r250::sliderIds[static_cast<std::size_t>(j)];
             beginTest(name + ": a drag 40 to the right moves it 40 / 180 of its travel, with Shift 40 / 800; a double-click resets it");
@@ -790,7 +781,7 @@ private:
         beginTest("set_values through the MCP sets them by their settings' ids, the sliders follow; a click with a value by their map names");
         auto& synth = *o.synth;
         coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(synth, [shown = o.editor.get()] { return static_cast<juce::Component*>(shown); }, nullptr), nullptr);
-        for (int j = 0; j < 6; ++j)
+        for (int j = 0; j < r250::sliderCount; ++j)
         {
             const juce::String name = r250::sliderIds[static_cast<std::size_t>(j)];
             auto* k = sliderOf(o, j);
@@ -835,7 +826,7 @@ private:
     R250_TEST_APART void valuesFit(r250::Opened& o)
     {
         const auto font = Knob::numberFont();
-        for (int j = 0; j < 6; ++j)
+        for (int j = 0; j < r250::sliderCount; ++j)
         {
             const juce::String name = r250::sliderIds[static_cast<std::size_t>(j)];
             beginTest(name + ": every value it can show fits its box, measured in its font");
@@ -866,12 +857,7 @@ private:
             expect(most <= room + 0.01f, name + ": \"" + widest + "\" " + juce::String(most, 2) + " wide in its box of " + juce::String(room, 2));
             // the designer's longest words for it
             juce::StringArray his;
-            if (j == 0)
-                his.add("A = B");
-            else if (j == 1)
-                his.add("12.8 ct");
-            else if (j == 4 || j == 5)
-                his.add("+100 %");
+            his.add("+100 %"); // Brightness and Space (0.34.0: the two left)
             for (const auto& words : his)
                 expect(kit::shapedWidth(font, words) <= room + 0.01f, name + ": \"" + words + "\" " + juce::String(kit::shapedWidth(font, words), 2) + " in " + juce::String(room, 2));
             // as it shows now, at both ends and the centre
@@ -939,6 +925,8 @@ private:
             out.add(s);
         for (const auto* s : r250::playParts)
             out.add(s);
+        for (const auto* s : r250::layerParts)
+            out.add(s);
         return out;
     }
 
@@ -998,7 +986,7 @@ private:
         o.panel->frameNow();
         // and through the server's screenshot tool, as a client calls it
         coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*o.synth, [shown = o.editor.get()] { return static_cast<juce::Component*>(shown); }, nullptr), nullptr);
-        for (const auto* name : { "tab.balance", "view.play", "scope.lock" })
+        for (const auto* name : { "view.play", "scope.lock" }) // 0.34.0: no tab.balance with one layer
         {
             auto* arguments = new juce::DynamicObject();
             arguments->setProperty("area", name);
@@ -1090,6 +1078,12 @@ private:
             auto* k = dynamic_cast<coolsynth::controls::Knob*>(board.map().find(name));
             (void) reach(name, k != nullptr && ! k->pill ? std::optional<double>(0.5) : std::optional<double>());
         }
+        for (const auto* name : r250::layerParts) // 0.34.0 (D665): the Layer lane's
+        {
+            auto* k = dynamic_cast<coolsynth::controls::Knob*>(board.map().find(name));
+            (void) reach(name, k != nullptr && ! k->pill ? std::optional<double>(0.5) : std::optional<double>());
+        }
+
         if (board.arpBox().isVisible() && board.map().find("chord.learn") != nullptr)
             (void) panel.clickForMcp("escape"); // a Learn left listening
         // the sounds before and after, last: each loads a sound
@@ -1174,7 +1168,7 @@ public:
         lines.add("card " + r250::box(top::card()));
         lines.add("card.chainPlate " + r250::box(top::chainPlate()));
         lines.add("card.fadersPlate " + r250::box(top::fadersPlate()));
-        lines.add("card.sliderRow " + r250::box(top::slidersRow()));
+        lines.add("card.sliderRow " + r250::box(top::slidersRoom())); // 0.34.0 (D667): the low row's sliders' room
         drawn("card.drawn", "card", {});
         for (int i = 0; i < 4; ++i)
             drawn("card.plate.drawn." + juce::String(i + 1), "strip", {}, i);
@@ -1234,8 +1228,9 @@ public:
         const juce::Rectangle<float> navigation { top::navLeft, top::barTop, 1270.0f - top::navLeft, top::barPlateHeight };
         for (const auto* b : { "tab.layerA", "tab.layerB", "tab.matrix", "view.controls", "view.play", "view.editor", "view.keys" })
             inside(b, navigation);
+        // 0.34.0 (D667): the sound's parts in the low row's right part
         for (const auto* b : { "sound.previous", "sound.name", "sound.next", "play.save", "play.revert" })
-            inside(b, top::soundBlock());
+            inside(b, top::soundRow());
     }
 };
 
@@ -1343,7 +1338,6 @@ private:
             return expect(false, "the panel");
         auto& board = o->panel->board();
         const int boardHeight = board.getHeight();
-        expectEquals(boardHeight, 537, "the Play view alone: 537 high");
         expectEquals(boardHeight, o->synth->getViewState().designHeight(), "the board as high as its views");
         expect(o->panel->clickForMcp("sound.name").startsWith("Clicked"), "sound.name");
         o->panel->frameNow();

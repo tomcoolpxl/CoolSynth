@@ -3,8 +3,8 @@
 
 #include <map>
 
-#include "BuildInfo.h"
 #include "interface/InterfaceModel.h"
+#include "plugin/panel/AboutBox.h"
 #include "midi/ControllerSetup.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/KeysRow.h"
@@ -36,7 +36,7 @@ namespace coolsynth::panel
         constexpr float rowWithoutSays = capsDown + capHeight, rowWithSays = saysDown + 15.0f, rowGap = 16.0f;
         constexpr float moreDown = 16.0f; // a row's second line of words (WP30 prefs-size)
         constexpr float footGap = 16.0f, footLabelDown = 11.0f, footLine1 = 26.0f, footLine2 = 42.0f, footHeight = 54.0f, lineHeight = 11.5f;
-        constexpr float versionGap = 12.0f;
+        constexpr float versionGap = 12.0f, versionLineWidth = 200.0f, versionLineHeight = 14.0f;
         constexpr float contentX = edge + padSide, contentTop = edge + padTop;
 
         juce::Font titleFont() { return screen::title(); }
@@ -68,7 +68,15 @@ namespace coolsynth::panel
               cpuLoad(repaints(), [this] { return owner.words.cpuLoad ? owner.words.cpuLoad() : juce::String(); },
                       [this](juce::Graphics& g, const juce::String& t) { letter(g, controls::Knob::numberFont(), skin().colours.number, t, 0.0f, lineHeight * 0.5f, 2000.0f); }),
               cpuCores(repaints(), [this] { return owner.words.cpuCores ? owner.words.cpuCores() : juce::String(); },
-                       [this](juce::Graphics& g, const juce::String& t) { letter(g, controls::Knob::numberFont(), skin().colours.number, t, 0.0f, lineHeight * 0.5f, 2000.0f); })
+                       [this](juce::Graphics& g, const juce::String& t) { letter(g, controls::Knob::numberFont(), skin().colours.number, t, 0.0f, lineHeight * 0.5f, 2000.0f); }),
+              // 0.34.0 (D662): the About box's version line, at the foot's right on "CPU"'s line (in three columns, with no
+              // foot, in the head before the x as before)
+              versionLine(repaints(), [] { return AboutBox::versionWords(); },
+                          [this](juce::Graphics& g, const juce::String& t)
+                          {
+                              letter(g, type::silk(), skin().colours.dim, t, 0.0f, versionLineHeight * 0.5f, static_cast<float>(versionLine.getWidth()),
+                                     juce::Justification::centredRight);
+                          })
         {
             makeSeeThrough();
             close.square = true;
@@ -201,6 +209,8 @@ namespace coolsynth::panel
                 addChildComponent(*r);
             addAndMakeVisible(cpuLoad);
             addAndMakeVisible(cpuCores);
+            addAndMakeVisible(versionLine);
+            versionLine.refresh();
         }
 
         std::vector<CapButton*> allCaps()
@@ -367,6 +377,8 @@ namespace coolsynth::panel
                 const float linesX = cpuX + std::ceil(widthOf(type::silk(), "CPU")) + 10.0f;
                 cpuLoad.setBounds(whole({ linesX, contentTop + 1.5f, 718.0f, lineHeight }));
                 cpuCores.setBounds(whole({ linesX, contentTop + 13.5f, 718.0f, lineHeight }));
+                versionLine.setBounds(whole({ closeArea.getX() - versionGap - versionLineWidth, contentTop + headHeight * 0.5f - versionLineHeight * 0.5f,
+                                              versionLineWidth, versionLineHeight }));
             }
             else
             {
@@ -374,6 +386,9 @@ namespace coolsynth::panel
                 height = footTop + footHeight + padBottom + edge;
                 cpuLoad.setBounds(whole({ contentX, footTop + footLine1, 718.0f, lineHeight }));
                 cpuCores.setBounds(whole({ contentX, footTop + footLine2, 718.0f, lineHeight }));
+                // 0.34.0 (D662): the version at the foot's right, on "CPU"'s line
+                versionLine.setBounds(whole({ contentX + innerWidth() - versionLineWidth, footTop + footLabelDown + 4.75f - versionLineHeight * 0.5f,
+                                              versionLineWidth, versionLineHeight }));
             }
             remake();
         }
@@ -408,9 +423,7 @@ namespace coolsynth::panel
             // the head
             const float middle = contentTop + headHeight * 0.5f;
             letter(g, titleFont(), p.ink, "Preferences", contentX, middle);
-            const auto version = "CoolSynth " + coolsynth::build::getVersion();
-            letter(g, type::silk(), p.dim, version, closeArea.getX() - versionGap - widthOf(type::silk(), version), middle);
-            close.paintStill(g, closeArea);
+            close.paintStill(g, closeArea); // 0.34.0 (D662): the version is versionLine's, at the foot
             // the rows
             for (const auto& item : shown)
             {
@@ -439,6 +452,7 @@ namespace coolsynth::panel
         std::vector<std::unique_ptr<CapButton>> keySize, multi, quality, curve, theme, arcs, size, mcp, clock;
         std::unique_ptr<Readout> audioSays, controllerSays, keysSays, resetSays, multiSays, qualitySays, curveSays, mcpSays, sizeSays, sizeMore, clockSays;
         Readout cpuLoad, cpuCores;
+        Readout versionLine; // 0.34.0 (D662): "Version 0.34.0", prefs.version
         std::map<const CapButton*, juce::Rectangle<float>> capAreas;
         std::vector<Item> shown;
         std::vector<std::unique_ptr<RowGroup>> groups; // the rows to a screen reader, pooled
@@ -500,6 +514,7 @@ namespace coolsynth::panel
             map.remove(*group);
         map.remove(*plate->audioSays);
         map.remove(*plate->sizeSays);
+        map.remove(plate->versionLine);
     }
 
     Section& Prefs::plateSection() noexcept { return *plate; }
@@ -554,6 +569,8 @@ namespace coolsynth::panel
             auto& line = *plate->audioSays;
             map.add("prefs.audio", line, [&line] { return "display, " + line.text(); });
         }
+        // 0.34.0 (D662): the version line at the foot, as the About box says it
+        map.add("prefs.version", plate->versionLine, [this] { return "text, " + plate->versionLine.text() + " (the build's version, as the About box says it)"; });
         // WINDOW SIZE's two lines, read as one (0.10.1)
         map.add("prefs.windowSize.says", *plate->sizeSays, [this]
         {
@@ -582,6 +599,7 @@ namespace coolsynth::panel
             map.remove(*group);
         map.remove(*plate->audioSays);
         map.remove(*plate->sizeSays);
+        map.remove(plate->versionLine);
     }
 
     void Prefs::resized()
@@ -648,6 +666,10 @@ namespace coolsynth::panel
     }
 
     juce::StringArray Prefs::footLines() const { return { plate->cpuLoad.text(), plate->cpuCores.text() }; }
+
+    juce::String Prefs::versionShown() const { return plate->versionLine.text(); }
+
+    juce::Rectangle<float> Prefs::versionArea() const { return plate->versionLine.getBounds().toFloat() + plateArea().getPosition(); }
 
     bool Prefs::confirmingReset() const noexcept { return plate->confirming; }
 }

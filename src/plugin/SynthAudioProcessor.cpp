@@ -167,7 +167,10 @@ namespace
     // 31 (0.31.0): the arp's Layers (A, B, A+B) for the two layer switches, Chord On beside a Chord with no Off, the EG
     // Target's three choices (Cutoff, Pitch, Cutoff + Pitch); an older state converted on load so it plays as it did
     // (the switches to Layers, Off to the switch off, Pitch 2 to Pitch, Cutoff + Pitch 2 to Cutoff + Pitch).
-    inline constexpr int processorStateFormatVersion = 32; // 0.33.0: the arp's step lanes and its card's state, each LFO's drawn shape and Smooth (D661)
+    // 32 (0.33.0): the arp's step lanes and its card's state, each LFO's drawn shape and Smooth (D661).
+    // 33 (0.34.0): one volume per layer (D664): the layer faders `volumeA` and `volumeB` gone, each layer's Layer Volume
+    // (`mix.level`) the one, on the fader's feel; an older state's fader added into its level on load.
+    inline constexpr int processorStateFormatVersion = 33;
     inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
     int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
@@ -416,7 +419,7 @@ SynthAudioProcessor::SynthAudioProcessor()
             namespace ids = coolsynth::parameters::ids;
             const juce::String id = withId != nullptr ? withId->paramID : juce::String();
             unsigned char part = editedGlobal;
-            if (id == ids::volumeA || id == ids::volumeB || id == ids::volumeFx || id == ids::volumeMaster || id == ids::masterBoost)
+            if (id == ids::volumeFx || id == ids::volumeMaster || id == ids::masterBoost)
                 part = 0;
             else if (id.startsWith("pA."))
                 part = editedA;
@@ -2518,7 +2521,7 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
         {
             // the other layer stays as it is
         }
-        else if (id == ids::volumeA || id == ids::volumeB || id == ids::volumeFx || id == ids::volumeMaster || id == ids::masterBoost)
+        else if (id == ids::volumeFx || id == ids::volumeMaster || id == ids::masterBoost)
             t = before[static_cast<std::size_t>(i)]; // the player's faders stay (D184)
         else if (takeGlobals || (id == ids::arpInternalTempoBpm && newArpOn))
             t = after[static_cast<std::size_t>(i)]; // the sound's global settings, or its tempo for its arp
@@ -3223,8 +3226,7 @@ void SynthAudioProcessor::resetSound()
     if (const int start = startSoundIndex(); start >= 0)
         applyProgram(start); // every parameter to its default first, then the sound: layer B empty, all centred
     const BulkEdit whole(*this);
-    for (const char* id : { coolsynth::parameters::ids::volumeA, coolsynth::parameters::ids::volumeB,
-                            coolsynth::parameters::ids::volumeFx, coolsynth::parameters::ids::volumeMaster })
+    for (const char* id : { coolsynth::parameters::ids::volumeFx, coolsynth::parameters::ids::volumeMaster })
         if (auto* fader = parameters.getParameter(id); fader != nullptr && fader->getValue() != 1.0f)
             fader->setValueNotifyingHost(1.0f); // at the top: the sound as designed (D184)
     if (auto* boost = parameters.getParameter(coolsynth::parameters::ids::masterBoost); boost != nullptr && boost->getValue() != 0.0f)
@@ -3810,8 +3812,8 @@ juce::String SynthAudioProcessor::knobName(int knob) const
         if (auto* p = parameters.getParameter(pinTable[static_cast<std::size_t>(knob)].parameterId))
         {
             auto name = coolsynth::parameters::v3::settingNameOf(*p);
-            for (const auto* lead : { "Amp EG ", "EG ", "Env 3 ", "Voice LFO 1 ", "Voice LFO 2 " }) // its slot is in its tag
-                if (name.startsWith(lead) && name != "EG Int") // EG Int is the setting's whole name
+            for (const auto* lead : { "Amp Env ", "Filter Env ", "Env 3 ", "Voice LFO 1 ", "Voice LFO 2 " }) // its slot is in its tag (0.34.0's names)
+                if (name.startsWith(lead))
                 {
                     name = name.substring(static_cast<int>(std::strlen(lead)));
                     break;
@@ -4511,9 +4513,9 @@ bool SynthAudioProcessor::loadMySoundWhole(const juce::File& file)
         return false;
     const auto root = juce::parseXML(file);
     // The faders stay where the player has them (D184): a saved sound brings its own levels, not the player's volumes.
+    // The layers' volumes are the sound's own since 0.34.0 (D664): a load sets them.
     std::vector<std::pair<juce::RangedAudioParameter*, float>> faders;
-    for (const char* id : { coolsynth::parameters::ids::volumeA, coolsynth::parameters::ids::volumeB,
-                            coolsynth::parameters::ids::volumeFx, coolsynth::parameters::ids::volumeMaster,
+    for (const char* id : { coolsynth::parameters::ids::volumeFx, coolsynth::parameters::ids::volumeMaster,
                             coolsynth::parameters::ids::masterBoost })
         if (auto* p = parameters.getParameter(id))
             faders.emplace_back(p, p->getValue());
@@ -4947,6 +4949,28 @@ bool SynthAudioProcessor::buildSanitizedParameterStateTree(const juce::ValueTree
             const auto id = pv3::voiceParameterId(part, "env2Target");
             const int target = juce::roundToInt(now(id));
             set(id, target == 2 ? sv3::env2Target::pitch : target == 3 ? sv3::env2Target::cutoffPitch : juce::jlimit(0, sv3::env2Target::count - 1, target));
+        }
+    }
+
+    // 0.34.0 (D664): one volume per layer. A state or saved sound before it names the layer faders `volumeA` and `volumeB`
+    // beside each layer's level: the two added into the level, the fader's dB (its cube taper) on top of the level, within
+    // -60 (off) and +6 dB. A fader at the top changes nothing, bit for bit; a fader at the bottom, or a level off, is off.
+    // In memory only.
+    if (missingAtDefault)
+    {
+        namespace ids = coolsynth::parameters::ids;
+        for (const auto& [fader, level] : { std::pair { ids::volumeABefore0340, ids::layerVolumeA }, std::pair { ids::volumeBBefore0340, ids::layerVolumeB } })
+        {
+            const auto saved = incomingState.getChildWithProperty(apvtsParameterIdProperty, juce::String(fader));
+            const auto child = sanitizedChildById.find(level);
+            if (! saved.isValid() || child == sanitizedChildById.end())
+                continue;
+            const float gain = coolsynth::synth::faderGain(static_cast<float>(static_cast<double>(saved.getProperty(apvtsParameterValueProperty))));
+            if (gain >= 1.0f)
+                continue;
+            const double before = static_cast<double>(child->second.getProperty(apvtsParameterValueProperty));
+            const double now = gain <= 0.0f || before <= -60.0 ? -60.0 : juce::jlimit(-60.0, 6.0, before + 20.0 * std::log10(static_cast<double>(gain)));
+            child->second.setProperty(apvtsParameterValueProperty, now, nullptr);
         }
     }
 
@@ -5715,15 +5739,9 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
         }
 
     settings.masterGainLinear = juce::Decibels::decibelsToGain(v.masterGainDb->load());
-    // The four faders (D184), volumes over the sound as designed: a part's level, the share through the effects and
-    // the master, each times its fader's taper. At the top, the sound as designed, bit for bit.
-    const auto partVolume = [](float levelDb, float position)
-    {
-        const float gain = coolsynth::synth::faderGain(position);
-        return gain >= 1.0f ? levelDb : (gain <= 1.0e-6f ? -1000.0f : levelDb + juce::Decibels::gainToDecibels(gain));
-    };
-    settings.mix[0].levelDb = partVolume(settings.mix[0].levelDb, v.volumeA->load());
-    settings.mix[1].levelDb = partVolume(settings.mix[1].levelDb, v.volumeB->load());
+    // The faders (D184), volumes over the sound as designed: the share through the effects and the master, each times
+    // its fader's taper. At the top, the sound as designed, bit for bit. A layer's volume is its Layer Volume
+    // (`mix.level`, 0.34.0, D664), the sound's own; the layer faders show it.
     for (auto& mix : settings.mix)
         mix.fx *= coolsynth::synth::faderGain(v.volumeFx->load());
     settings.masterGainLinear *= coolsynth::synth::faderGain(v.volumeMaster->load());

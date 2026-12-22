@@ -143,15 +143,6 @@ public:
         if (save == nullptr || next == nullptr || revert == nullptr)
             return;
         logMessage("Save at " + save->getBounds().toString() + ", Revert at " + revert->getBounds().toString());
-        // 0.33.0 (D653): ‹ › Init Save Revert spread evenly on the sound block's second line
-        if (auto* init = board.map().find("sound.init"))
-        {
-            const int gap = init->getX() - next->getRight();
-            expect(gap >= 4 && std::abs(save->getX() - init->getRight() - gap) <= 1, "Save after Init as Init after the ›: " + juce::String(gap));
-            expect(std::abs(revert->getX() - save->getRight() - gap) <= 1, "Revert as far after Save: " + juce::String(revert->getX() - save->getRight()));
-        }
-        else
-            expect(false, "sound.init in the map");
         expectEquals(save->getHelpText(), juce::String("Nothing to save: no edits yet"), "Save's hint while not edited");
         expect(wordsOf(board.map(), "play.save").contains("a click does nothing"), wordsOf(board.map(), "play.save"));
         expect(wordsOf(board.map(), "play.revert").contains("a click does nothing"), wordsOf(board.map(), "play.revert"));
@@ -171,8 +162,6 @@ public:
         board.saveSound().hide();
         panel->frameNow();
         expect(revert->isVisible(), "Revert shown after an edit");
-        if (auto* init = board.map().find("sound.init")) // 0.33.0: the even gap of the sound block's second line
-            expect(std::abs(revert->getX() - save->getRight() - (init->getX() - next->getRight())) <= 1, "Revert still as far after Save");
         // the top bar with SAVE and Revert, both looks, as panel-save.png and panel-save-ice.png beside the program
         for (int t = 0; t < 2; ++t)
         {

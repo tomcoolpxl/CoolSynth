@@ -183,7 +183,7 @@ namespace coolsynth::panel
         static constexpr float laneX = topLayout::left, laneWidth = topLayout::right - topLayout::left, labelX = laneX + 4.0f, labelWidth = 16.0f;
         static constexpr float stripWidth = 22.0f; // WP37: the name strip joined to the lane, 20 to 42, the lane's height
         static constexpr float chipsX = laneX + 28.0f, room = laneWidth - 32.0f, chipWidth = 104.0f, chipMin = 88.0f, chipGap = 6.0f, chipHeight = 44.0f;
-        static constexpr float addWidth = 150.0f, lineStep = 50.0f, chipPad = 6.0f;
+        static constexpr float addWidth = 150.0f, lineStep = 50.0f, chipPad = 4.0f; // 0.34.0 (D666): 4 (6 before)
         // 0.29.0 (the designer's note of 20 December, item 11): the eye button, a square as high as the tiles at the
         // start of their row (his 44 by 44); the tiles 6 after it, their room 50 less
         static constexpr float eyeSize = chipHeight, tilesX = chipsX + eyeSize + chipGap, tilesRoom = room - eyeSize - chipGap;
@@ -272,7 +272,8 @@ namespace coolsynth::panel
         // with their numbers. A switch (Sync, Retrigger, One shot) a pill 14 by 38 in a knob's place.
         // 0.25.0 (D604): the section from 42 and the card at the tiles' 48, at most 1208 wide (the lane's room)
         static constexpr float boardX = SourceStrip::laneX + SourceStrip::stripWidth; // the section's left on the board (WP37: from the joined strip's right, 42)
-        static constexpr float plateHeight = 96.0f, foldHeight = 24.0f, plateX = SourceStrip::chipsX - boardX, plateWidth = SourceStrip::room;
+        // 0.34.0 (D666): the card 94 (96 before)
+        static constexpr float plateHeight = 94.0f, foldHeight = 24.0f, plateX = SourceStrip::chipsX - boardX, plateWidth = SourceStrip::room;
         static constexpr float contentX = plateX + 9.0f, headMiddle = 14.0f, whoWidth = 104.0f;
         static constexpr float pictureX = 0.0f, pictureTop = 26.0f, pictureWidth = 104.0f, pictureHeight = 44.0f;
         static constexpr float knobsX = 127.0f - 9.0f, knobStep = 54.0f, sepShift = 15.0f, knobTop = 10.0f, rightPad = 9.0f;

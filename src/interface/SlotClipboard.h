@@ -31,7 +31,7 @@ namespace coolsynth::ui::clip
 
         /** Its parameters' common start: "pA.g1", "f2", "pA.env1", "pA.genv", "pA.lfo2", "pA.glfo1", "pA.step". */
         [[nodiscard]] juce::String prefix() const;
-        /** As the cards and the chips name it: "G1", "F2", "Env 1", "Global Env", "LFO 2", "Layer LFO 1", "Step Seq". */
+        /** As the cards and the chips name it: "G1", "F2", "Amp Env", "Layer Env", "Voice LFO 2", "Layer LFO 1", "Step Seq". */
         [[nodiscard]] juce::String code() const;
         /** With its owner: "A · P2", "Master · F2", "B · LFO 1". */
         [[nodiscard]] juce::String label() const;
@@ -54,9 +54,9 @@ namespace coolsynth::ui::clip
         inside performUndoableEdit; how many (WP15 E3: a row's destination is a number, so a new type would take it on
         its own setting of that number). */
     int removeRoutingsEndingIn(SynthAudioProcessor&, const Spot&);
-    /** A layer's P1 that is no filter now (Ladder, SVF, Formant, Comb are): the engine's fixed Env 2 and Velocity to
-        P1 set to 0, inside performUndoableEdit, so the filter envelope does not sweep a Drive (WP15 E3). The words of
-        what went ("Env 2 and Velocity no longer move it"), or nothing. */
+    /** A layer's P1 that is no filter now: the engine's fixed connections to it set to 0 (WP15 E3), and the words of
+        what went, or nothing. Nothing since 0.34.0 (D664): Env Amount and Velocity to Cutoff pass a slot without a
+        cutoff by. */
     juce::String letFixedConnectionsGo(SynthAudioProcessor&, const Spot&);
     /** "1 modulation removed", "3 modulations removed", or nothing. */
     [[nodiscard]] juce::String removedWords(int count);

@@ -185,9 +185,10 @@ namespace
             0.0f,
             percentAttributes()));
         group->addChild(makePercentParameter(arpChance, parameterVersionHintV4, "Arp Chance", 1.0f));
-        // Offset: whole steps, 8 earlier to 8 later, both loops (his note item 7), shown "−3", "0", "+2" with a real minus
+        // Offset: whole steps, 8 earlier to 8 later, both loops (his note item 7), shown "−3", "0", "+2" with a real minus;
+        // "Arp Rotate" since 0.34.0 (D664), in the Euclid group on the panel, as it acts only with Euclid on
         group->addChild(std::make_unique<juce::AudioParameterInt>(
-            makeV2ParameterId(arpOffset), "Arp Offset", -8, 8, 0,
+            makeV2ParameterId(arpOffset), "Arp Rotate", -8, 8, 0,
             juce::AudioParameterIntAttributes()
                 .withStringFromValueFunction([](int value, int)
                 {
@@ -262,10 +263,9 @@ namespace
             -6.0f,
             dbAttributes()));
 
-        // The four faders (D184); the master volume is in the Controls group, first in the list (D216).
-        for (const auto& [id, name] : { std::pair { volumeA, "Layer A Volume" }, std::pair { volumeB, "Layer B Volume" },
-                                        std::pair { volumeFx, "FX Send" } })
-            group->addChild(makeVolume(id, name));
+        // The FX fader (D184; "FX Mix" since 0.34.0, a dry/wet balance, D664); the master volume is in the Controls group,
+        // first in the list (D216). The layers' faders move each layer's Layer Volume (0.34.0, D664).
+        group->addChild(makeVolume(volumeFx, "FX Mix"));
         // Above the Master fader's top (D225): every preset is levelled to -20 LUFS, as gain staging advises; the
         // player can go up to 12 dB louder here, and nothing changes while it is at 0.
         group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(

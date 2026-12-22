@@ -492,7 +492,7 @@ private:
         auto& box = panel.board().arpBox();
         const auto arpArea = (box.arpLane().getSmallestIntegerContainer() + box.getPosition()).expanded(6);
         const auto chordArea = (box.chordLane().getSmallestIntegerContainer() + box.getPosition()).expanded(6);
-        const auto voicesArea = (box.voicesLane().getSmallestIntegerContainer() + box.getPosition()).expanded(6);
+        const auto voicesArea = panel.board().rack().layerLane().getBounds().expanded(6); // 0.34.0 (D665): the Voices lane's heir, the Layer lane
         r310::setPlain(synth, ids::arpEnabled, 1.0f);
         for (const auto& [layers, name] : { std::pair { 0.0f, "arp-a" }, std::pair { 1.0f, "arp-b" }, std::pair { 2.0f, "arp-ab" } })
         {

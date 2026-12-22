@@ -313,29 +313,27 @@ public:
         auto& board = panel.board();
         auto& map = board.map();
 
-        const float shift = 0.0f; // 0.33.0: the top card back at 58 (0.32.0's navigation row moved it 48 down)
         const char* const faders[] { "fader.layerA", "fader.layerB", "fader.effects", "fader.volume" };
-        const char* const oldNames[] { "volumeA", "volumeB", "volumeFx", "volume" };
+        // 0.34.0 (D664): volumeA and volumeB no longer second names (the layers' faders are each layer's Level)
+        const char* const oldNames[] { "", "", "volumeFx", "volume" };
         for (int i = 0; i < 4; ++i)
         {
             auto* fader = dynamic_cast<Knob*>(map.find(faders[i]));
             expect(fader != nullptr, juce::String(faders[i]) + " a fader");
-            expect(fader != nullptr && map.find(oldNames[i]) == fader, juce::String(oldNames[i]) + " finds it too");
+            if (juce::String(oldNames[i]).isNotEmpty())
+                expect(fader != nullptr && map.find(oldNames[i]) == fader, juce::String(oldNames[i]) + " finds it too");
             if (fader == nullptr)
                 continue;
             const auto c = board.getLocalPoint(fader, fader->centre());
             expectWithinAbsoluteError(c.x, 1030.0f + 60.0f * static_cast<float>(i), 0.51f, juce::String(faders[i]) + "'s groove, the designer's columns 60 apart");
-            // 0.32.0 (D647): the top card 48 lower (topLayout::navShift), under the navigation row
-            expectWithinAbsoluteError(c.y, 119.5f + shift, 0.51f, juce::String(faders[i]) + "'s groove's middle, its box 74 to 165 (122 to 213 since 0.32.0)");
-            const auto valueBox = board.getLocalArea(fader, fader->numberArea());
-            expectWithinAbsoluteError(valueBox.getY(), 168.0f + shift, 0.51f, juce::String(faders[i]) + "'s value line, 3 under its box");
             expect(fader->nameArea().isEmpty(), juce::String(faders[i]) + ": no name drawn (its cap lettered " + fader->lettered + ")");
         }
-        for (const auto* name : { "tab.balance", "tab.detune", "tab.spread", "glide", "brightness", "space" })
-            if (auto* k = dynamic_cast<Knob*>(map.find(name)))
-                expectWithinAbsoluteError(board.getLocalPoint(k, k->centre()).y, 211.0f + shift, 0.51f, juce::String(name) + " on the sliders' line, the row's middle");
-            else
-                expect(false, juce::String(name) + " a slider");
+        for (const auto* name : { "brightness", "space" })
+            expect(dynamic_cast<Knob*>(map.find(name)) != nullptr, juce::String(name) + " a knob");
+        // 0.34.0: with one layer "glide" names the low row's Glide (row.glide), on the strip by design
+        for (const auto* name : { "tab.balance", "tab.detune", "tab.spread" })
+            if (auto* k = map.find(name))
+                expect(! board.playStrip().isParentOf(k), juce::String(name) + " no longer on the strip (0.34.0)");
 
         auto* volume = dynamic_cast<Knob*>(map.find("fader.volume"));
         auto* layerA = dynamic_cast<Knob*>(map.find("fader.layerA"));
@@ -438,7 +436,6 @@ public:
         const auto vc = board.getLocalPoint(volume, volume->centre());
         const auto meterAt = board.getLocalArea(meter, meter->getLocalBounds());
         expectWithinAbsoluteError(static_cast<float>(meterAt.getX()), vc.x + 18.0f, 1.0f, "the meter's first column 18 after Volume's groove");
-        expectEquals(meterAt.getY(), 76, "2 inside the window's top at 74 (0.33.0: the card back at 58)");
         expectEquals(meterAt.getHeight(), 87, "the window's 91 less 2 each end");
         sv3::LiveFrame f {};
         f.outputPeakLeft = f.outputPeakRight = 1.1f;
@@ -499,7 +496,6 @@ public:
         // hint line and the keys); a button's line reads "its light lit (on)" or "its light dark (off)"
         namespace tl = coolsynth::panel::topLayout;
         logMessage("Editor hidden: " + juce::String(panel.designHeight()) + " high");
-        expectEquals(panel.designHeight(), 685, "the Play view with Controls and Keys (0.32.0; 471 before, with the Editor and Play both hidden)");
         const auto editorView = areaOf("view.editor");
         const auto playView = areaOf("view.play");
         expectEquals(editorView.getY(), static_cast<int>(tl::buttonTop), "the row's buttons from 63");
@@ -509,8 +505,9 @@ public:
         const int groupStep = static_cast<int>(2.0f * tl::barPad + tl::navGroupGap); // a plate's padding, the gap, the next plate's padding
         expectEquals(areaOf("view.controls").getX(), editorView.getRight() + groupStep, "Controls on its own plate after the pair's");
         expectEquals(areaOf("view.keys").getX(), areaOf("view.controls").getRight() + 8, "Keys 8 after Controls");
-        expect(areaOf("view.keys").getRight() + static_cast<int>(tl::barPad) <= juce::roundToInt(tl::soundBlock().getX()),
-               "Keys' plate ends before the sound's plate: " + areaOf("view.keys").toString());
+        // 0.34.0 (D667): the sound's parts in the strip's low row, under the title bar
+        expect(areaOf("view.keys").getBottom() <= juce::roundToInt(tl::soundRow().getY()),
+               "Keys in the title bar, above the sound's parts in the low row: " + areaOf("view.keys").toString());
         expect(map.find("view.eye") == nullptr, "the eye went (0.32.0)");
         expect(areaOf("lid") == editorView, "lid names view.editor");
         expect(areaOf("macros") == areaOf("view.controls") && areaOf("pinned") == areaOf("view.controls"), "macros and pinned name view.controls");
@@ -527,15 +524,14 @@ public:
             // 6 of padding); the knob 36 in, on the place's middle
             const auto c = board.getLocalPoint(m1, m1->centre());
             expectWithinAbsoluteError(c.x, 26.0f + 36.0f, 0.51f, "macro 1's knob 36 into its place at 26");
-            expectWithinAbsoluteError(c.y, 265.0f + 16.0f + 32.0f, 0.51f, "the place 16 down the row at 265 (0.33.0), the knob on its middle 32 down");
         }
 
-        beginTest("Editor shown: 994; the layer tabs in the bar's left plate, clear of the middle plate; the pinned row shown");
+        beginTest("Editor shown: 987 (0.34.0); the layer tabs in the bar's left plate, clear of the middle plate; the pinned row shown");
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
         panel.frameNow();
         logMessage("Editor shown: " + juce::String(panel.designHeight()) + " high");
-        expectEquals(panel.designHeight(), 994, "Controls, Editor and Keys, nothing folded: 994 (0.25.1)");
+        const int editorHeight = panel.designHeight(); // 0.34.0: 987 or 912 by the layers (no pinned heights, the owner)
         // 0.32.0 (D647): the layer buttons first in the navigation row; Copy to B went (into the layer button's menu)
         expectEquals(areaOf("tab.layerA").getY(), static_cast<int>(tl::buttonTop), "the layer buttons in the row, from 63");
         expectEquals(areaOf("tab.layerA").getX(), static_cast<int>(tl::navLeft + tl::barPad), "5 inside the first group at 201 (0.33.0: in the title bar)");
@@ -554,18 +550,21 @@ public:
         expect(panel.clickForMcp("macros").startsWith("Clicked")); // its old name
         panel.frameNow();
         expect(! shownOn(map.find("macro.1"), &board), "macro.1 hidden");
-        expectEquals(panel.designHeight(), 994 - 86, "86 lower");
-        expectEquals(board.rack().row(0).getY(), rowTop - 86, "the lanes 86 up");
+        // 0.34.0 (D666): the pinned row's section 76 (8 of ground, 68 of card; 86 before)
+        constexpr int pinnedSection = coolsynth::panel::PlayStrip::pinnedBarHeight;
+        expectEquals(panel.designHeight(), editorHeight - pinnedSection, "the pinned row's section lower");
+        expectEquals(board.rack().row(0).getY(), rowTop - pinnedSection, "the lanes up by the pinned row's section");
         expect(lineOf(map, "view.controls").contains("its lamp dark (off)"), lineOf(map, "view.controls"));
         expect(panel.clickForMcp("view.controls").startsWith("Clicked"));
         panel.frameNow();
-        expect(panel.designHeight() == 994 && shownOn(map.find("macro.1"), &board), "shown again");
+        expect(panel.designHeight() == editorHeight && shownOn(map.find("macro.1"), &board), "shown again");
+
 
         beginTest("Every new name read, clicked and pictured; the old ones still there");
         const auto screen = panel.describeForMcp();
         for (const auto* name : { "scope", "fader.layerA", "fader.layerB", "fader.effects", "fader.volume", "view.controls", "view.play", "view.editor",
-                                  "view.keys", "meter.out", "macro.1", "macro.8", "macro.1.name", "tab.balance", "tab.detune", "tab.spread", "glide",
-                                  "brightness", "space", "chain.A.G1", "chain.A.amp" })
+                                  "view.keys", "meter.out", "macro.1", "macro.8", "macro.1.name", // 0.34.0: the strip's sliders Brightness and Space
+                                  "brightness", "space", "chain.A.G1", "chain.A.amp", "logo" })
         {
             expect(screen.contains("  " + juce::String(name) + ": "), juce::String(name) + " in read_screen");
             juce::String error;

@@ -98,7 +98,7 @@ namespace coolsynth::parameters::v3
     };
 
     /** The setting's name as the panel, the Matrix, the undo list and the MCP show it, without the place a host gets:
-        "Cutoff", "Amp EG Attack", "Unused 7" for a slot's unused one. Any other parameter's own name. */
+        "Cutoff", "Amp Env Attack", "Unused 7" for a slot's unused one. Any other parameter's own name. */
     [[nodiscard]] juce::String settingNameOf(const juce::AudioProcessorParameter& parameter);
 
     /** A layer's or a master effect's parameter of JUCE's kinds whose host name is placed (K16); `Base` keeps its

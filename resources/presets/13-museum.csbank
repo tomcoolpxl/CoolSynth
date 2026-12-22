@@ -763,7 +763,7 @@ voice = env2ToP1=0 velToP1=0.08
 play = mode=poly voices=6 bendRange=5
 i1 = VintageChorus rate=2.85 depth=0.6 mix=0.5 width=0.25 lowcut=120
 mix = level=-9.8
-master = -4
+master = -3.5
 # Macros (drafted 2026-12-19 for the user's review, D177): Bright, Swirl, Dive, Chorus
 macros = names=Bright,Swirl,Dive,Chorus
 mod = src=macro1 dst=p1.cutoff amount=0.1

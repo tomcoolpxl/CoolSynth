@@ -1,5 +1,5 @@
 {
-  "version": "0.33.0",
+  "version": "0.34.0",
   "unitNotes": [
     "%: stored 0 to 1 and shown times 100 (0.25 is 25 %)",
     "Hz: shown as kHz from 1000; ms: shown as s from 1000",
@@ -70,14 +70,14 @@
           "index": 3,
           "knobs": [
             { "slot": "p1", "id": "ratio", "name": "Ratio", "min": 0.25, "max": 16, "default": 1, "unit": "", "skew": "logarithmic" },
-            { "slot": "p2", "id": "fine", "name": "Fine", "min": -100, "max": 100, "default": 0, "unit": "ct", "skew": "linear" },
+            { "slot": "p2", "id": "fine", "name": "Ratio Fine", "min": -100, "max": 100, "default": 0, "unit": "ct", "skew": "linear" },
             { "slot": "p3", "id": "index", "name": "Index", "min": 0, "max": 10, "default": 1, "unit": "", "skew": "squared" },
             { "slot": "p4", "id": "feedback", "name": "Feedback", "min": 0, "max": 1, "default": 0, "unit": "%", "skew": "linear" },
             { "slot": "p5", "id": "carrier", "name": "Carrier", "min": 0.25, "max": 8, "default": 1, "unit": "", "skew": "logarithmic" },
             { "slot": "p6", "id": "mix", "name": "Mix", "min": 0, "max": 1, "default": 0, "unit": "%", "skew": "linear" }
           ],
           "cardKnobs": [ "Ratio", "Index", "Feedback", "Level" ],
-          "restKnobs": [ "Fine", "Carrier", "Mix", "Pan", "Octave", "Fine", "Semitone", "Key Track" ]
+          "restKnobs": [ "Ratio Fine", "Carrier", "Mix", "Pan", "Octave", "Fine", "Semitone", "Key Track" ]
         },
         {
           "type": "FM4",
@@ -474,8 +474,8 @@
           ],
           "cardKnobs": [ "Cutoff", "Resonance", "Mode", "Drive" ],
           "restKnobs": [ "Key Track", "Bass", "Source 3 To Cutoff", "Leak" ],
-          "firstSlotCardKnobs": [ "Cutoff", "Env", "Resonance", "Mode" ],
-          "firstSlotEnv": "pA.voice.env2ToP1"
+          "firstSlotCardKnobs": [ "Cutoff", "Resonance", "Mode", "Drive" ],
+          "firstSlotEnv": ""
         },
         {
           "type": "SVF",
@@ -513,8 +513,8 @@
           ],
           "cardKnobs": [ "Cutoff", "Resonance", "Mode", "Drive" ],
           "restKnobs": [ "Key Track", "Morph", "Character", "Curve" ],
-          "firstSlotCardKnobs": [ "Cutoff", "Env", "Resonance", "Mode" ],
-          "firstSlotEnv": "pA.voice.env2ToP1"
+          "firstSlotCardKnobs": [ "Cutoff", "Resonance", "Mode", "Drive" ],
+          "firstSlotEnv": ""
         },
         {
           "type": "Crusher",
@@ -526,8 +526,8 @@
             { "slot": "p3", "id": "mix", "name": "Mix", "min": 0, "max": 1, "default": 1, "unit": "%", "skew": "linear" }
           ],
           "cardKnobs": [ "Bits", "Rate", "Mix" ],
-          "firstSlotCardKnobs": [ "Bits", "Env", "Rate", "Mix" ],
-          "firstSlotEnv": "pA.voice.env2ToP1"
+          "firstSlotCardKnobs": [ "Bits", "Rate", "Mix" ],
+          "firstSlotEnv": ""
         },
         {
           "type": "Folder",
@@ -539,8 +539,8 @@
             { "slot": "p3", "id": "mix", "name": "Mix", "min": 0, "max": 1, "default": 1, "unit": "%", "skew": "linear" }
           ],
           "cardKnobs": [ "Drive", "Symmetry", "Mix" ],
-          "firstSlotCardKnobs": [ "Drive", "Env", "Symmetry", "Mix" ],
-          "firstSlotEnv": "pA.voice.env2ToP1"
+          "firstSlotCardKnobs": [ "Drive", "Symmetry", "Mix" ],
+          "firstSlotEnv": ""
         },
         {
           "type": "Drive",
@@ -564,8 +564,8 @@
             { "slot": "p4", "id": "mix", "name": "Mix", "min": 0, "max": 1, "default": 1, "unit": "%", "skew": "linear" }
           ],
           "cardKnobs": [ "Drive", "Curve", "Tone", "Mix" ],
-          "firstSlotCardKnobs": [ "Drive", "Env", "Curve", "Tone" ],
-          "firstSlotEnv": "pA.voice.env2ToP1"
+          "firstSlotCardKnobs": [ "Drive", "Curve", "Tone", "Mix" ],
+          "firstSlotEnv": ""
         },
         {
           "type": "Formant",
@@ -588,8 +588,8 @@
             { "slot": "p4", "id": "mix", "name": "Mix", "min": 0, "max": 1, "default": 1, "unit": "%", "skew": "linear" }
           ],
           "cardKnobs": [ "Vowel", "Size", "Resonance", "Mix" ],
-          "firstSlotCardKnobs": [ "Vowel", "Env", "Size", "Resonance" ],
-          "firstSlotEnv": "pA.voice.env2ToP1"
+          "firstSlotCardKnobs": [ "Vowel", "Size", "Resonance", "Mix" ],
+          "firstSlotEnv": ""
         },
         {
           "type": "Comb",
@@ -615,8 +615,8 @@
           ],
           "cardKnobs": [ "Tune", "Feedback", "Damping", "Mix" ],
           "restKnobs": [ "Key Track", "Polarity" ],
-          "firstSlotCardKnobs": [ "Tune", "Env", "Feedback", "Damping" ],
-          "firstSlotEnv": "pA.voice.env2ToP1"
+          "firstSlotCardKnobs": [ "Tune", "Feedback", "Damping", "Mix" ],
+          "firstSlotEnv": ""
         },
         {
           "type": "Diode",
@@ -631,8 +631,8 @@
           ],
           "cardKnobs": [ "Cutoff", "Resonance", "Mode", "Drive" ],
           "restKnobs": [ "Key Track" ],
-          "firstSlotCardKnobs": [ "Cutoff", "Env", "Resonance", "Mode" ],
-          "firstSlotEnv": "pA.voice.env2ToP1"
+          "firstSlotCardKnobs": [ "Cutoff", "Resonance", "Mode", "Drive" ],
+          "firstSlotEnv": ""
         }
       ]
     },

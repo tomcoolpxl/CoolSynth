@@ -129,18 +129,20 @@ public:
         expectEquals(rowsOn(*synth, "pA.p1."), 1, "Undo brings the routing back with the Ladder");
         expectEquals(parameterOf(*synth, "pA.p1.type")->getCurrentValueAsText(), juce::String("Ladder"));
 
-        beginTest("E3: the fixed Env 2 and Velocity to P1 follow the first filter only while it is a filter");
+        beginTest("E3: the fixed Env Amount and Velocity to Cutoff stay when the first filter becomes no filter (0.34.0, D664)");
         setPlain(*synth, pv::voiceParameterId(pv::Part::a, "env2ToP1"), 0.3f);
         setPlain(*synth, pv::voiceParameterId(pv::Part::a, "velToP1"), 0.2f);
         model.setSlotType(0, 1, 0, svf);
         expectWithinAbsoluteError(plainOf(*synth, pv::voiceParameterId(pv::Part::a, "env2ToP1")), 0.3f, 1.0e-4f, "Ladder to SVF: still a cutoff");
         model.setSlotType(0, 1, 0, drive);
-        // 0.31.0 (the designer's point 8): EG int moves every Ladder, SVF and Diode of the layer and passes the Drive by: it stays
-        expectWithinAbsoluteError(plainOf(*synth, pv::voiceParameterId(pv::Part::a, "env2ToP1")), 0.3f, 1.0e-4f, "0.31.0: EG int stays, for the layer's other filters");
-        expectWithinAbsoluteError(plainOf(*synth, pv::voiceParameterId(pv::Part::a, "velToP1")), 0.0f, 1.0e-4f, "E3: nor does Velocity");
-        expect(model.typeChangeWords().contains("Velocity no longer moves it"), "E3: the notice says the fixed connection went: " + model.typeChangeWords());
+        // 0.31.0 (the designer's point 8): Env Amount moves every Ladder, SVF and Diode of the layer and passes the Drive by:
+        // it stays; 0.34.0 (D664): Velocity to Cutoff too (it was set to 0 here before)
+        expectWithinAbsoluteError(plainOf(*synth, pv::voiceParameterId(pv::Part::a, "env2ToP1")), 0.3f, 1.0e-4f, "0.31.0: Env Amount stays, for the layer's other filters");
+        expectWithinAbsoluteError(plainOf(*synth, pv::voiceParameterId(pv::Part::a, "velToP1")), 0.2f, 1.0e-4f, "0.34.0: Velocity to Cutoff stays too");
+        expect(! model.typeChangeWords().contains("no longer move"), "0.34.0: no fixed connection goes, so the notice names none: " + model.typeChangeWords());
         expect(synth->undo(), "one undo step");
-        expectWithinAbsoluteError(plainOf(*synth, pv::voiceParameterId(pv::Part::a, "velToP1")), 0.2f, 1.0e-4f, "Undo brings it back");
+        expectEquals(parameterOf(*synth, "pA.p1.type")->getCurrentValueAsText(), juce::String("SVF"), "Undo brings the SVF back");
+        expectWithinAbsoluteError(plainOf(*synth, pv::voiceParameterId(pv::Part::a, "velToP1")), 0.2f, 1.0e-4f, "Velocity to Cutoff as it was");
     }
 
     MODULATION_TEST_APART void pasteAndClearTakeTheRowsAway()

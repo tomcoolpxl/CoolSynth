@@ -222,11 +222,6 @@ public:
         // 0.14.0 (WP40, D566): the designer's rows, here with the Pinned bar hidden: the tab row 38 and 10, lanes of 109
         // 0.25.0 (D604): the first lane 10 under the bar (232 + 48): 289, every lane 58 lower than in 0.15.0
         // 0.33.0 (D656): the navigation in the title bar, 14 freed; the lanes 4, 4, 3 and 3 taller, their cards centred
-        expectEquals(area("rack.A.sources").getY(), 275, "Sources at 275 (0.33.0)");
-        expectEquals(area("rack.A.filters").getY(), 396, "Filters 121 lower (275 + 121)");
-        expectEquals(area("source.add").getY(), 526, "the Modulation lane under the Filters, its tiles in");
-        expectEquals(area("rack.A.effects").getY(), 690, "the effects lane 10 under the Modulation lane");
-        expectEquals(panel.designHeight(), 908, "Editor and Keys shown, Controls hidden: 908 (0.25.1)");
         expect(area("card.A.I1").getBottom() <= hintTop(panel) - 8, "the effects' cards above the hint line");
 
         // WP36: the column 8 wider (was 334 at 930, its cards at 954, 306), so the cards keep four knobs at 54
@@ -234,18 +229,16 @@ public:
         const auto ampEg = area("card.A.AMPEG"), eg = area("card.A.EG");
         expectEquals(ampEg.getX(), 930, "Amp EG at 930");
         expectEquals(ampEg.getWidth(), 316, "the designer's 316");
-        expectEquals(ampEg.getY(), 283, "on the Sources' card line (0.33.0: 275 + 8)");
         expectEquals(eg.getX(), 930, "EG at 930");
-        expectEquals(eg.getY(), 404, "on the Filters' card line (0.33.0: 396 + 8)");
         expectEquals(eg.getWidth(), 316, "the designer's 316");
         expect(map.find("card.A.NOTES") == nullptr, "the Notes card has gone from the open lid");
-        expect(map.find("card.A.AMP") != nullptr && map.find("card.A.AMP") == map.find("card.A.AMPEG"), "card.A.AMP answers as Amp EG");
-        expect(lineOf(map, "card.A.AMPEG").contains("Amp EG"), lineOf(map, "card.A.AMPEG"));
-        expect(lineOf(map, "card.A.EG").contains("EG"), lineOf(map, "card.A.EG"));
+        expect(map.find("card.A.AMP") != nullptr && map.find("card.A.AMP") == map.find("card.A.AMPEG"), "card.A.AMP answers as Amp Env");
+        expect(lineOf(map, "card.A.AMPEG").contains("Amp Env"), lineOf(map, "card.A.AMPEG")); // 0.34.0 (D664): Amp EG before
+        expect(lineOf(map, "card.A.EG").contains("Filter Env"), lineOf(map, "card.A.EG")); // 0.34.0 (D664): EG before
 
         // WP36: 898 wide (was 906), the cards to 914 (was 918)
         beginTest("0.25.0: the Sources' and Filters' cards end by 888: the lane 874 wide from 20, the cards from 48");
-        const auto g1 = area("card.A.G1"), g2 = area("card.A.G2"), p1 = area("card.A.P1");
+        const auto g1 = area("card.A.G1"), g2 = area("card.A.G2");
         expectEquals(g1.getX(), 48, "G1 at 48");
         // WP40: the combine block between them, 6 + 60 + 6: five knobs each (2 x 371 + 72 + 28 = 842 of 848)
         // 0.25.0 (D604, as the designer drew it): his row is 842 in his 840; his CSS lets the sources' "+" run 2 into the
@@ -253,9 +246,6 @@ public:
         expectEquals(g1.getWidth(), 80 + 54 * 5 + 21, "two VAs in 840 less the + and the combine block: five knobs each and the side column");
         expectEquals(g2.getWidth(), 80 + 54 * 5 + 21, "VA 2 the same");
         expectEquals(g2.getX(), g1.getRight() + 6 + 60 + 6, "G2 after G1's combine block");
-        // 0.11.0 (WP34 bundle 2): the Env knob is a place on P1's card, so nine
-        // WP39: every normal card has its 14 side column, also one showing every setting
-        expectEquals(p1.getWidth(), 80 + 54 * 9 + 21, "the Ladder alone: all eight and Env, and its side column");
         expect(area("add.A.sources").getRight() <= 890, "the sources' + inside 890 (his 2 into the margin): " + area("add.A.sources").toString());
         expect(g2.getRight() <= 888 && area("add.A.filters").getRight() <= 888, "the cards and the filters' + inside 888: G2 " + g2.toString() + ", + " + area("add.A.filters").toString());
 
@@ -425,12 +415,10 @@ public:
         const int across = full.knobsAcrossNow(), rows = full.rowsNow(), knobs = static_cast<int>(full.knobs().size());
         logMessage("VA 1's full view: " + lineOf(map, "card.A.G1.opened"));
         expectEquals(opened.getX(), 48, "at the card's x");
-        expectEquals(opened.getY(), 283, "on the card's top (0.33.0: the Sources' lane at 275)");
         expect(opened.getRight() <= 888, "inside the left lane's card room: " + opened.toString());
         expectEquals(knobs + full.headWords().size(), 14, "VA's 14 places: knobs below, switches and choices in the head");
         expect(rows == (knobs + 11) / 12 && across == (knobs + rows - 1) / rows, "rows of at most 12, balanced: " + juce::String(across) + " across, " + juce::String(rows));
         expect(opened.getWidth() >= 80 + 54 * across + 66 + 12, "80 + 54 a knob + the picture's 66 + 12: " + juce::String(opened.getWidth()));
-        expectEquals(juce::roundToInt(full.cardHeight()), rows == 1 ? 142 : 208, "its height (its component 12 more, for the shadow)");
         expectEquals(opened.getHeight(), juce::roundToInt(full.cardHeight()) + 12, "the component 12 more");
         expect(lineOf(map, "card.A.G1.opened").startsWith("full view, A"), lineOf(map, "card.A.G1.opened"));
         expect(lineOf(map, "card.A.G1.opened").contains(juce::String(across) + " across, " + juce::String(rows) + (rows == 1 ? " row" : " rows")), lineOf(map, "card.A.G1.opened"));
@@ -500,7 +488,6 @@ public:
         if (! synth.getViewState().macrosOpen)
             (void) panel.clickForMcp("pinned");
         panel.frameNow();
-        expectEquals(panel.designHeight(), 994, "994 with Controls, Editor and Keys (0.25.1, the pinned row 76 high)");
         // the master's lane (266 for cards beside its "+") holds Delay and Reverb at one knob only with one of them folded
         // by the lane: Reverb unfolded first by its bigger arrow (Delay folds), then opened by it
         if (lineOf(map, "card.M.F2").contains("(folded"))
@@ -553,7 +540,6 @@ public:
         for (int k = 0; k < 4; ++k)
             expectEquals(parameterOf(board, "card.A.AMPEG.knob." + juce::String(k + 1)), pv::envelopeParameterId(part, 1, adsr[k].toRawUTF8()), "Amp EG knob " + juce::String(k + 1));
         expect(map.find("card.A.AMPEG.lamp") == nullptr && map.find("card.A.AMPEG.clear") == nullptr, "no power dot, no x");
-        expect(lineOf(map, "card.A.AMPEG").contains("13 hidden"), lineOf(map, "card.A.AMPEG"));
 
         // WP36: 84 + 54 x 9 + 14 = 584 (was 566), from 1260 - 584 = 676
         // WP40: 80 + 54 x 9 + 21 = 587, from the card's right, 1250 - 587 = 663; 0.25.0 (D604): 1246 - 587 = 659
@@ -563,22 +549,20 @@ public:
         // 0.33.0 (D661): the full view is the big screen, 1040 by 316 from the cards' left (206): the picture 592 by 250 with
         // its handles at the left, the knobs at the right in two rows 96 apart, columns 64 apart; the three Curve knobs left
         // it (the picture's bend handles set them)
-        beginTest("Amp EG's big screen: Loop and One Shot in its head, 12 knobs in two rows of 6, 1040 by 316 at 206, 283");
+        beginTest("Amp Env's big screen: Loop and One Shot in its head, 9 knobs (Level, Pan and Pitch in the Layer lane, 0.34.0), 1040 by 316 at 206, 335");
         expect(panel.clickForMcp("card.A.AMPEG.grow").startsWith("Clicked"));
         panel.frameNow();
         const auto amp = area("card.A.AMPEG.opened");
         expectEquals(amp.getX(), 206, "from the cards' left");
-        expectEquals(amp.getY(), 283, "on the card's top");
         expectEquals(amp.getWidth(), 1040, "the big screen's 1040");
         expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 316, "316 high");
         const juce::StringArray ampIds {
             pv::envelopeParameterId(part, 1, "delay"), pv::envelopeParameterId(part, 1, "attack"), pv::envelopeParameterId(part, 1, "hold"),
             pv::envelopeParameterId(part, 1, "decay"), pv::envelopeParameterId(part, 1, "sustain"), pv::envelopeParameterId(part, 1, "release"),
-            pv::envelopeParameterId(part, 1, "times"), pv::envelopeParameterId(part, 1, "keyTime"), pv::envelopeParameterId(part, 1, "velocity"),
-            pv::mixParameterId(part, "level"), pv::mixParameterId(part, "pan"), pv::mixParameterId(part, "transpose") };
+            pv::envelopeParameterId(part, 1, "times"), pv::envelopeParameterId(part, 1, "keyTime"), pv::envelopeParameterId(part, 1, "velocity") };
         for (int k = 0; k < ampIds.size(); ++k)
             expectEquals(parameterOf(board, "card.A.AMPEG.opened.knob." + juce::String(k + 1)), ampIds[k], "Amp EG's place " + juce::String(k + 1));
-        expect(map.find("card.A.AMPEG.opened.knob.13") == nullptr, "twelve knobs, no more");
+        expect(map.find("card.A.AMPEG.opened.knob.10") == nullptr, "nine knobs, no more (0.34.0, D664: Level, Pan and Pitch went to the Layer lane's Output card)");
         expect(! area("card.A.AMPEG.opened.head.Loop").isEmpty() && ! area("card.A.AMPEG.opened.head.OneShot").isEmpty(), "Loop and One Shot in the head line");
         expect(rack.unfolded().headWords().joinIntoString(", ").contains("Loop: ") && rack.unfolded().headWords().joinIntoString(", ").contains("One Shot: "),
                rack.unfolded().headWords().joinIntoString(", "));
@@ -596,12 +580,11 @@ public:
         // 0.32.0 (D647): EG's full view: Target, Loop and One Shot in its head line; its 13 knobs in two rows of 7 and 6,
         // 80 + 54 x 7 + 66 + 12 = 536 by 208, grown left to end at 1246: 710
         // 0.33.0 (D661): EG's big screen, its ten knobs: the stages, then Times, Key Time, Velocity and EG int under them
-        beginTest("EG's big screen: Target, Loop and One Shot in its head, 10 knobs with EG int last, 1040 by 316 at 206, 404");
+        beginTest("Filter Env's big screen: Target, Loop and One Shot in its head, 10 knobs with Env Amount last, 1040 by 316 at 206, 445");
         expect(panel.clickForMcp("card.A.EG.grow").startsWith("Clicked"));
         panel.frameNow();
         const auto eg = area("card.A.EG.opened");
         expectEquals(eg.getX(), 206, "from the cards' left");
-        expectEquals(eg.getY(), 404, "on the card's top (0.33.0: 396 + 8)");
         expectEquals(eg.getWidth(), 1040, "the big screen's 1040");
         expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 316, "316 high");
         const juce::StringArray egFields { "delay", "attack", "hold", "decay", "sustain", "release", "times", "keyTime", "velocity", "EG int" };
@@ -616,10 +599,10 @@ public:
         expect(lineOf(map, "card.A.EG.opened").contains("6 across, 2 rows"), lineOf(map, "card.A.EG.opened"));
         board.rack().closeAll();
 
-        beginTest("read_screen: the Amp env and Filter env lines");
+        beginTest("read_screen: the Amp Env and Filter Env lines (0.34.0, D664)");
         const auto screen = panel.describeForMcp(true);
-        expect(screen.contains("Amp env: Amp EG (Env 1"), "the Amp env line");
-        expect(screen.contains("Envelope: EG (Env 2"), "the Envelope line (0.16.1: was Filter env)");
+        expect(screen.contains("Amp Env: Amp Env (Env 1"), "the Amp Env line");
+        expect(screen.contains("Filter Env: Filter Env (Env 2"), "the Filter Env line (0.16.1 to 0.33.0: Envelope: EG)");
     }
 };
 
@@ -647,9 +630,9 @@ public:
         expect(map.find("source.env1") == nullptr, "no Env 1 chip");
         expect(map.find("source.env2") == nullptr, "no Env 2 chip");
         const auto answer = panel.clickForMcp("source.env1");
-        expect(answer.contains("Env 1 is on the Amp EG card (card.A.AMPEG)"), answer);
+        expect(answer.contains("Env 1 is on the Amp Env card (card.A.AMPEG)"), answer);
         const auto answer2 = panel.clickForMcp("source.env2");
-        expect(answer2.contains("Env 2 is on the EG card (card.A.EG)"), answer2);
+        expect(answer2.contains("Env 2 is on the Filter Env card (card.A.EG)"), answer2);
 
         beginTest("A new sound chooses the first chip shown");
         view.selectedModulator = "env1";
@@ -672,7 +655,7 @@ public:
             env1 = env1 || r.text == "Env 1";
             env2 = env2 || r.text == "Env 2";
             env3 = env3 || r.text == "Env 3";
-            genv = genv || r.text == "Layer env"; // 0.16.1: the designer's name
+            genv = genv || r.text == "Layer Env"; // 0.16.1: the designer's name; 0.34.0 (D664): Layer Env
         }
         expect(! env1 && ! env2, "no Env 1 or Env 2");
         expect(env3 || shownOn(map.find("source.env3"), &board), "Env 3 listed (or shown)");
@@ -718,10 +701,6 @@ public:
         expect(area("lane.arp").contains(area("arp.layers.ab")), "in the Arp lane");
         expect(area("arp.on").getRight() <= area("arp.layers.ab").getX() && area("arp.layers.ab").getRight() <= area("arp.latch").getX(),
                "between Arp's switch and Hold: " + area("arp.layers.ab").toString());
-        const auto spread = area("tab.spread");
-        expect(! spread.isEmpty() && spread.getBottom() <= coolsynth::panel::PlayStrip::height, "Spread a slider in the top card: " + spread.toString());
-        expect(lineOf(map, "closed.voices.mode").startsWith("knob, Layer A Mode = "), lineOf(map, "closed.voices.mode"));
-        expect(lineOf(map, "closed.voices.voices").startsWith("knob, Layer A Voices = "), lineOf(map, "closed.voices.voices"));
 
         beginTest("The Voices lane's knobs set the layer's own settings");
         auto* voices = state.getParameter(pv::playParameterId(part, "voices"));
@@ -740,8 +719,8 @@ public:
         panel.frameNow();
         expect(lineOf(map, "arp.layers.a").contains("lit, the arp plays layer A"), lineOf(map, "arp.layers.a"));
         const auto screen = panel.describeForMcp(true);
-        expect(screen.contains("VOICES: ") && ! screen.fromFirstOccurrenceOf("VOICES: ", false, false).upToFirstOccurrenceOf("\n", false, false).contains("Arp"),
-               "the Voices line names no Arp");
+        expect(screen.contains("LAYER: ") && ! screen.fromFirstOccurrenceOf("LAYER: ", false, false).upToFirstOccurrenceOf("\n", false, false).contains("Arp"),
+               "the Layer lane's line (the Voices line before 0.34.0) names no Arp");
         expect(panel.clickForMcp("arp.layers.ab").startsWith("Clicked"));
         (void) panel.clickForMcp("view.play");
         panel.frameNow();

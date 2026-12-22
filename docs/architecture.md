@@ -35,7 +35,7 @@ presets keep their effects in layer A and leave the master slots empty.
 
 The layer mode decides which layer the keys reach (`PartMode` in `src/synth/v3/Part.h`):
 
-- **Stack** plays both layers on every key.
+- **Layer** plays both layers on every key ("Stack" before 0.34.0; a bank file still writes `stack`).
 - **Split** gives each layer its own key range.
 - **Velocity** chooses by how hard a key is struck: from the split velocity up (64 by default) layer B plays,
   with a fade between the two over a range of velocities (16 by default).
@@ -130,7 +130,8 @@ the cell's values and its ramps run on, so a sound is the same at any block the 
 part's global LFOs, chaos, step and macros lie on the same kind of 32-sample grid.
 
 Per layer, after the voices: the six insert slots, then the mix. Each layer has a level, a balance and an
-effects share: that share passes through the master slots F1 to F6, and the rest joins after them, before the
+effects share. The level is the layer's one volume, Layer Volume (`pX.mix.level`), which the layer's fader moves
+and the sound saves (0.34.0, D664; an older state's or sound's fader is added into it on load). The effects share: that share passes through the master slots F1 to F6, and the rest joins after them, before the
 master gain. The mix's gains move over 20 ms, a layer left with no slot runs its inserts on until their tails are
 quiet, and Stop, All Sound Off, a host's bypass and a sound cut to make room fade over 10 ms.
 
@@ -171,8 +172,8 @@ combine amount, the LFO rates and the envelope times. Some connections are alway
 envelope 1 to the amplifier, envelope 2 to the cutoffs, velocity to both, the wheel to LFO 1's depth, bend to
 pitch, and key tracking per slot.
 Envelope 2's Target (`envTarget` in `Voice.h`, three stops since 0.31.0) sends it to the cutoff of every Ladder, SVF
-and Diode slot, to every generator's pitch, or to both, with P1's Env as its amount; velocity's cutoff connection stays on
-slot 1. The wheel can open the layer's Layer LFO 1 too (in the part, for its voices and effect routes alike).
+and Diode slot, to every generator's pitch, or to both, with Env Amount as its amount; since 0.34.0 (D664) velocity's
+cutoff connection opens every Ladder, SVF and Diode too (it moved slot 1's first setting, whatever its type, before). The wheel can open the layer's Layer LFO 1 too (in the part, for its voices and effect routes alike).
 
 MPE, each note with its own bend, pressure and slide, is planned and not built.
 
@@ -417,6 +418,14 @@ Three things drive the same model and read it back:
   `Rack.cpp` is the LFO editor. The drawn LFO shape is the engine's `LfoDrawnShape` (`synth/v3/Lfo.h`): up to 17
   points with a bend or a step per line, read per sample with Smooth's box average from prepared areas; the panel keeps
   it as non-automatable parameters per LFO, so it saves, undoes and copies with the sound.
+  In 0.34.0 (D664 to D670) the layer's own settings get one place. With two layers the Rack's fourth row is the Layer
+  lane (`Rack::layerLane`, `mainKnobs::layerSettings`): Output, Range, Voices and the sound's Layers card, at the
+  editor's top and under the Play view's Arp and Chord lanes; the Play view's Voices lane is gone. With one layer
+  there is no Layer lane: the strip's low row is two lines of eight small knobs (`topLayout::gridCell`,
+  `PlayStrip::placeRow`), and More opens the layer's big screen (`Rack::openLayerMore`). The strip's bar became one
+  low row of 28 (`topLayout::lowRow`): Brightness and Space, the sound's unit, the Init | Save | Revert block; the
+  panel is tightened (`TopLayout.h`, 987 high at its fullest with two layers, 912 with one). The logo opens
+  `AboutBox.h`. The Amp EG and EG cards are Amp Env and Filter Env, Env Amount on Filter Env alone.
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and
@@ -436,7 +445,9 @@ Three things drive the same model and read it back:
   host names follow what each one moves, as "1 Cutoff" (`MacroParameter`, D248; pins and defaults since 0.10.3); since 0.10.4 a pinned or default lane's default is its setting's, so a host's reset puts the setting at its own default, and the host is told when the target changes. Every other setting's host name puts its place first in the panel's words,
   "A Filter 2 Cutoff", "A Voice LFO 1 Rate", the slot by its place and number and the setting by the slot's type (0.30.0, D638); the list is held in `tests/data/host-parameters-0.9.5.txt`. IDs and order
   stayed 0.9.5's until 0.29.0, which deleted the arp settings that lost their use and put Div's and Chord's choices in the
-  panel's order (D635); an older project's automation on CoolSynth may then point at another setting.
+  panel's order (D635); an older project's automation on CoolSynth may then point at another setting. 0.34.0 (D664)
+  took out Layer A Volume and Layer B Volume (the faders move each layer's Layer Volume) and renamed the envelopes
+  and the layer's settings (Amp Env, Filter Env, Env Amount, Layer Volume, Layer Pan, Layer Transpose, FX Mix, Arp Rotate).
 
 The panel as a player sees it is described in [interface-v3.md](interface-v3.md), and the MiniLab 3 protocol, as tested on the
 device, in [minilab3-screen.md](minilab3-screen.md).
@@ -446,11 +457,11 @@ device, in [minilab3-screen.md](minilab3-screen.md).
 - **Parameters** are a JUCE `AudioProcessorValueTreeState`, laid out in `src/parameters`
   (`ParameterLayout`, and in `src/parameters/v3` the per-layer and per-slot parameters).
 - **The processor state**, which a host saves in its project, is XML with the root `COOLSYNTH_PROCESSOR_STATE`,
-  at format version 30 (0.29.0). It holds the parameters, the sound's name, kind and file, each layer's sound, the macros' 8
+  at format version 33 (0.34.0). It holds the parameters, the sound's name, kind and file, each layer's sound, the macros' 8
   names, the pins (`pin1` to `pin8`, 0.10.3) and the player's files a slot uses with their levelling gains. The controller setup is not in it: it is the
   computer's (D211).
-- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 29 (0.29.0), with its 8
-  macro names, its pins and its kind. The player's own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
+- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 32 (0.34.0), with its 8
+  macro names, its pins, its kind and its layers' volumes (the layer faders' since 0.34.0). The player's own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
 - **The factory presets** are text bank files, `resources/presets/*.csbank`, one per room, read by
   `src/presets/BankFile` and compiled into the binary. 0.9.0's 209 sounds keep their places in the list, which are the
   host's program numbers (`src/presets/ProgramOrder090.inc`, K17); a sound added later goes after them. A sound that

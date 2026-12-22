@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "CoolSynth builds for Apple Silicon only (D234)")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "The oldest macOS CoolSynth runs on (D234)")
 
-project(CoolSynth VERSION 0.33.0 LANGUAGES C CXX) # C as well: JUCE 9 builds zlib, libpng, libjpeg and libflac as C
+project(CoolSynth VERSION 0.34.0 LANGUAGES C CXX) # C as well: JUCE 9 builds zlib, libpng, libjpeg and libflac as C
 
 # The build settings every CoolSynth program shares come with the engine (D265).
 include(external/coolsynth-engine/cmake/CoolSynthFlags.cmake)
@@ -152,6 +152,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/ArpStepGrid.cpp
     src/plugin/panel/ChordKeys.cpp
     src/plugin/panel/SmallBox.cpp
+    src/plugin/panel/AboutBox.cpp
     src/plugin/panel/Browser.cpp
     src/plugin/panel/SaveSound.cpp
     src/plugin/panel/Focus.cpp
@@ -342,6 +343,9 @@ if(BUILD_TESTING)
             tests/Release0320Tests.cpp
             tests/Release0330Tests.cpp
             tests/Release0330EditTests.cpp
+            tests/Release0340SoundTests.cpp
+            tests/Release0340StripTests.cpp
+            tests/Release0340PanelTests.cpp
             tests/TempoClockSaveTests.cpp
             tests/GraphicsDeviceLoss.cpp
             ${COOLSYNTH_SHARED_SOURCES})

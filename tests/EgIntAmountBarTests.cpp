@@ -333,7 +333,7 @@ private:
             panel.frameNow();
             const auto part = layer == 0 ? pv::Part::a : pv::Part::b;
             const auto base = juce::String(layer == 0 ? "card.A.EG" : "card.B.EG");
-            const juce::StringArray names { "Attack", "Decay", "EG int", "Target" };
+            const juce::StringArray names { "Attack", "Decay", "Env Amount", "Target" }; // 0.34.0 (D664): EG int before
             const juce::StringArray ids { pv::envelopeParameterId(part, 2, "attack"), pv::envelopeParameterId(part, 2, "decay"), pv::voiceParameterId(part, "env2ToP1"),
                                           pv::voiceParameterId(part, "env2Target") };
             for (int k = 0; k < 4; ++k)
@@ -369,32 +369,32 @@ private:
 
     void bothWays()
     {
-        beginTest("EG int and the filter's Env are one setting: each follows the other, the same range and words; one undo step");
+        // 0.34.0 (D664): Env Amount (EG int before) is on the Filter Env card alone; the first filter's card no longer
+        // carries it as "Env"
+        beginTest("Env Amount on Filter Env alone (0.34.0; EG int and the filter's Env before): set from outside, one undo step, its words");
         auto o = egint181::open(1);
         if (o->panel == nullptr)
             return;
         auto& panel = *o->panel;
         auto* egInt = egint181::knobAt(panel, "card.A.EG.knob.3");
-        auto* env = egint181::knobAt(panel, "card.A.P1.knob.2");
-        expect(egInt != nullptr && env != nullptr, "both knobs");
-        if (egInt == nullptr || env == nullptr)
+        expect(egInt != nullptr && egInt->parameter() != nullptr && egInt->parameter()->getParameterID().endsWith("env2ToP1"), "Filter Env's knob 3: Env Amount");
+        if (egInt == nullptr)
             return;
-        expect(egInt->parameter() == env->parameter() && egInt->parameter() != nullptr, "the same setting, so the same menu, pin, learn and undo");
-        expect(panel.clickForMcp("card.A.EG.knob.3", 0.75).startsWith("Clicked"), "EG int set from outside");
+        for (int k = 1; k <= 4; ++k)
+            if (auto* p1 = egint181::knobAt(panel, "card.A.P1.knob." + juce::String(k)); p1 != nullptr && p1->parameter() != nullptr)
+                expect(! p1->parameter()->getParameterID().endsWith("env2ToP1"), "no Env on the first filter's card: knob " + juce::String(k));
+        expect(panel.clickForMcp("card.A.EG.knob.3", 0.75).startsWith("Clicked"), "Env Amount set from outside");
         panel.frameNow();
-        expectEquals(env->valueText(), egInt->valueText(), "the filter's Env follows EG int");
-        expect(env->valueText().contains("50"), "+50 %: " + env->valueText());
-        expect(panel.clickForMcp("card.A.P1.knob.2", 0.25).startsWith("Clicked"), "Env set from outside");
+        expect(egInt->valueText().contains("50"), "+50 %: " + egInt->valueText());
+        expect(panel.clickForMcp("card.A.EG.knob.3", 0.25).startsWith("Clicked"), "and again");
         panel.frameNow();
-        expectEquals(egInt->valueText(), env->valueText(), "EG int follows the filter's Env");
         expect(o->synth->undo(), "one undo step");
         panel.frameNow();
-        expectEquals(egInt->valueText(), env->valueText(), "undone on both");
         expect(egInt->valueText().contains("50"), "back to +50 %: " + egInt->valueText());
         const auto line = egint181::lineOf(panel, "card.A.EG.knob.3");
-        expect(line.contains("how far Env 2 moves") && line.contains("the first filter's Env ("), "what it does and whose it is: " + line);
-        const auto hint = panel.board().rack().describe({ { egint181::pv::voiceParameterId(egint181::pv::Part::a, "env2ToP1"), "EG int" }, "A · EG" });
-        expect(hint.contains("EG int") && hint.contains("the first filter's Env"), "its hint: " + hint);
+        expect(line.contains("how far Env 2 moves") && ! line.contains("the first filter's Env"), "what it does: " + line);
+        const auto hint = panel.board().rack().describe({ { egint181::pv::voiceParameterId(egint181::pv::Part::a, "env2ToP1"), "Env Amount" }, "A · Filter Env" });
+        expect(hint.contains("Env Amount") && hint.contains("how far Env 2 moves"), "its hint: " + hint);
     }
 
     void idle()

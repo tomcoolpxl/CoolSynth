@@ -762,7 +762,15 @@ namespace coolsynth::panel
             close.setHelpText("Close" + dot + "click" + dot + "Esc");
             undo.onClick = [this]
             {
+                // an audition of an edited sound kept that edit as Undo's: the audition's end is that Undo, and the
+                // edit kept before the audition stays kept, not loaded too
+                const bool auditionOfEdit = previewing >= 0 && synth.previewKeeps() && synth.dirtyInWork();
                 endPreview();
+                if (auditionOfEdit && ! forCard.has_value())
+                {
+                    changed();
+                    return;
+                }
                 if (forCard.has_value())
                 {
                     // opened from a card: the slot's sample as it was when the browser became the card's (D442)
@@ -2678,7 +2686,12 @@ namespace coolsynth::panel
             return;
         plate->height = h;
         plate->setBounds(whole({ x, y, w, h + 12.0f }));
+        // 0.34.0: a load that changes the layers changes the window's height, and lays the foot out here; Undo or Clear
+        // shown or hidden by it is named again, or poll() finds nothing changed and the map keeps a hidden Undo
+        const bool undoWas = plate->undoShown, clearWas = plate->clearShown;
         plate->layOut();
+        if (plate->undoShown != undoWas || plate->clearShown != clearWas)
+            plate->namePartsIfShown();
     }
 
     void Browser::poll()

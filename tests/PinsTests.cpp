@@ -224,9 +224,9 @@ public:
         if (before == nullptr || pinned == nullptr)
             return;
 
-        expectEquals(pinned->getIntAttribute("formatVersion"), 32, "the state's version (0.33.0)");
-        expectEquals(SynthAudioProcessor::stateFormatVersion(), 32);
-        expectEquals(coolsynth::presets::patchFormatVersion, 31);
+        expectEquals(pinned->getIntAttribute("formatVersion"), 33, "the state's version (0.34.0)");
+        expectEquals(SynthAudioProcessor::stateFormatVersion(), 33);
+        expectEquals(coolsynth::presets::patchFormatVersion, 32);
         juce::StringArray tagsBefore, tagsPinned;
         for (auto* child : before->getChildIterator())
             tagsBefore.add(child->getTagName());
@@ -629,8 +629,9 @@ public:
         expect(model.pinTagOf(cutoff).section == coolsynth::ui::InterfaceModel::Section::filters, "in the Filters' colour");
         expect(model.pinTagOf("pA.g1.p1").section == coolsynth::ui::InterfaceModel::Section::sources, "a source's");
         expectEquals(model.pinTagOf(ids::space).words, juce::String("Always"));
-        expectEquals(model.pinTagOf(ids::volumeA).words, juce::String("Faders"));
-        expectEquals(model.pinTagOf("pA.env2.attack").words, "A" + dot + "EG", "the card's word (0.30.0)");
+        expectEquals(model.pinTagOf(ids::layerVolumeA).words, juce::String("Faders"), "the layer fader's Layer Volume (0.34.0)");
+        expectEquals(model.pinTagOf(ids::volumeFx).words, juce::String("Faders"));
+        expectEquals(model.pinTagOf("pA.env2.attack").words, "A" + dot + "Filter Env", "the card's word (0.30.0; Filter Env since 0.34.0, D664)");
         if (model.knobKind(5) == Kind::defaultPin)
             expectEquals(model.knobTag(5), juce::String("Default"), "a default's tag");
         int count = 0;

@@ -329,13 +329,13 @@ namespace prototypingFacts
             "pX.step: the step sequencer (group stepSequencer); pX.chaos: the chaos source (group chaos)",
             "pX.follow: the layer's envelope follower, Input, Attack, Release and Gain (group follower)",
             "pX.voice: glide, drift and the like (group voice); pX.play: mode, voices, unison, bend (group play)",
-            "pX.mix: the layer's level, pan, pitch, key and velocity range, effects share (group mix)",
+            "pX.mix: the layer's volume (the layer fader moves mix.level), pan, transpose, fine, key and velocity range, effects share (group mix)",
             "pX.mod1-mod24: the modulation matrix's rows; pX.fx1-fx8: the effect routes (both group matrix)",
             "chord: the sound's chord, chord.on its switch, chord.type its choice, Custom 1 to 3's notes chord.n1-n5, chord.c2.n1-n5, chord.c3.n1-n5 (group chord)",
             "arp*: the sound's arpeggiator; arpLayers: the layers it plays, A, B or A+B (group arp)",
             "macro1-macro8: the sound's macros (group macro)",
             "part.*: between the layers: mode, velocity split, balance, detune, spread (group mix, layer null)",
-            "masterGainDb, brightness, space, volumeA, volumeB, volumeFx, volumeMaster, masterBoost and arpInternalTempoBpm "
+            "masterGainDb, brightness, space, volumeFx, volumeMaster, masterBoost and arpInternalTempoBpm "
             "(the tempo while no host plays): the sound's master settings (group master)",
             "anything else: group other"
         };
@@ -618,10 +618,10 @@ namespace prototypingFacts
                                 type.restKnobs.add(one.name);
                     if (type.hasCard && spec.cardKind == mk::Kind::filter)
                     {
-                        for (const auto& one : mk::withEnvKnob(shown, 0).main)
+                        for (const auto& one : shown.main) // 0.34.0 (D664): no Env on the first filter's card (Env Amount is Filter Env's)
                             if (one.id.isNotEmpty())
                                 type.firstSlotCardKnobs.add(one.name);
-                        type.firstSlotEnvId = mk::egIntId(0);
+                        type.firstSlotEnvId = {}; // 0.34.0 (D664): none; Env Amount (mk::egIntId) is on Filter Env
                     }
                 }
                 for (int k = 0; k < d.usedParams; ++k)
@@ -998,8 +998,8 @@ namespace prototypingFacts
         put("topLayout::platesBottom", top::platesBottom);
         put("topLayout::fadersWidth", top::fadersWidth);
         put("topLayout::platesGap", top::platesGap);
-        put("topLayout::stripBarTop", top::stripBarTop);
-        put("topLayout::stripBarHeight", top::stripBarHeight);
+        put("topLayout::lowRowTop", top::lowRowTop);       // 0.34.0 (D667): the low row (0.33.0's stripBarTop)
+        put("topLayout::lowRowHeight", top::lowRowHeight); // (0.33.0's stripBarHeight)
         put("topLayout::navLeft", top::navLeft);
         put("topLayout::barTop", top::barTop);
         put("topLayout::barPlateHeight", top::barPlateHeight);
@@ -1024,7 +1024,6 @@ namespace prototypingFacts
         put("closedLid::cardInset", lid::cardInset);
         put("closedLid::cardHeight", lid::cardHeight);
         put("closedLid::chordWidth", lid::chordWidth);
-        put("closedLid::voicesWidth", lid::voicesWidth);
         put("effectsRow::base (a card's width without knobs)", row::base);
         put("effectsRow::pitch (a card's width per knob)", row::pitch);
         put("effectsRow::gap", row::gap);

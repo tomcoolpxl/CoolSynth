@@ -122,27 +122,20 @@ public:
                 expect(board.rack().row(0).isVisible(), "the rack's rows shown");
                 lid->click();
                 expect(view.lidOpen && ! view.playOpen, "a click on the lit Editor keeps it");
-                expectEquals(board.getHeight(), 994);
                 play->click();
                 expect(! view.lidOpen && view.playOpen, "Play on, the Editor hidden");
-                expectEquals(board.getHeight(), 685);
-                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 685), "the window keeps its scale");
+                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * board.getHeight()), "the window keeps its scale");
                 expect(! nav.lampOn(Nav::editor) && nav.lampOn(Nav::play), "the Editor's light dark, Play's lit");
                 expect(! board.rack().row(0).isVisible() && board.editor().isVisible(), "the rack's rows gone, the navigation row kept");
                 lid->click();
                 expect(view.lidOpen && ! view.playOpen);
                 expectEquals(view.tab, 0, "on the tab it had");
-                expectEquals(board.getHeight(), 994);
-                expectEquals(editor->getHeight(), 497);
+                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * board.getHeight()), "the Editor again at its scale");
                 board.toggleKeys();
-                expectEquals(board.getHeight(), 932);
                 play->click();
-                expectEquals(board.getHeight(), 623, "the Play view with the keys hidden");
-                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 623)); // the player's scale kept: a fitted size's whole pixels do not change it (0.10.0)
+                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * board.getHeight())); // the player's scale kept: a fitted size's whole pixels do not change it (0.10.0)
                 lid->click();
-                expectEquals(board.getHeight(), 932);
                 board.toggleKeys();
-                expectEquals(board.getHeight(), 994);
             }
         }
 
@@ -150,11 +143,11 @@ public:
         {
             // 0.32.0: from the Play view (685; the Editor hidden alone, 471, went with D647)
             (void) clickOn(*panel, "view.play");
-            expectEquals(board.getHeight(), 685, "the Play view");
+            const int playHeight = board.getHeight();
             const int screen = panel->screenHeight();
-            const double scale = 0.95 * screen / 685.0; // the Play view fits; the Editor at that scale would not
-            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(685.0 * scale));
-            expect(scale * 994.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
+            const double scale = 0.95 * screen / playHeight; // the Play view fits; the Editor at that scale would not
+            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(playHeight * scale));
+            expect(scale * 987.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
             (void) clickOn(*panel, "lid");
             logMessage("the Editor shown at a scale of " + juce::String(scale, 3) + ": the window " + juce::String(editor->getWidth()) + " x "
                        + juce::String(editor->getHeight()) + " on a screen " + juce::String(screen) + " high");
@@ -172,7 +165,6 @@ public:
             for (const char* tab : { "tab.matrix", "tab.layerB", "tab.matrix", "tab.layerA", "tab.matrix" })
             {
                 expect(clickOn(*panel, tab).startsWith("Clicked"), tab);
-                expectEquals(board.getHeight(), 994, tab);
             }
             expectEquals(watch.changes, 0, "no change of the window's size");
             expect(editor->getBounds() == bounds);
@@ -358,8 +350,8 @@ public:
         beginTest("The connections the engine always makes fold to one line per layer, folded at first; a click opens them (D378)");
         {
             const int folded = matrix.rowsListed();
-            // 0.31.0: Env 2 to the cutoff of each of Supersaw's two filters, a row each
-            expectEquals(matrix.fixedCount(0), 8, "layer A: eight (0.22.0: the wheel to Layer LFO 1 at 0 too; 0.31.0: EG int on both filters)");
+            // 0.31.0: Env 2 to the cutoff of each of Supersaw's two filters, a row each; 0.34.0 (D664): Velocity too
+            expectEquals(matrix.fixedCount(0), 9, "layer A: nine (0.22.0: the wheel to Layer LFO 1 at 0 too; 0.31.0: Env Amount on both filters; 0.34.0: Velocity to Cutoff on both)");
             expectEquals(matrix.fixedCount(1), 5, "layer B, whose P1 is Off: five");
             auto* foldA = map.find("matrix.fixed.A");
             auto* foldB = map.find("matrix.fixed.B");
@@ -371,21 +363,22 @@ public:
                         return e.valueText ? e.valueText() : juce::String();
                 return juce::String();
             };
-            expect(valueOf("matrix.fixed.A").contains("folded: 8 fixed"), valueOf("matrix.fixed.A"));
+            expect(valueOf("matrix.fixed.A").contains("folded: 9 fixed"), valueOf("matrix.fixed.A"));
             auto screen = panel->describeForMcp();
-            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 8 fixed (matrix.fixed.A, folded)"))), "read_screen prints the fold's line");
+            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 9 fixed (matrix.fixed.A, folded)"))), "read_screen prints the fold's line");
             expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 5 fixed (matrix.fixed.B, folded)"))));
-            expect(! screen.contains(juce::String(juce::CharPointer_UTF8("Env 1 \xe2\x86\x92 A \xc2\xb7 Amp \xc2\xb7 Level   always made"))), "and not its rows");
+            // 0.34.0 (D664): Env 1 is "Amp Env" in the Matrix
+            expect(! screen.contains(juce::String(juce::CharPointer_UTF8("Amp Env \xe2\x86\x92 A \xc2\xb7 Amp \xc2\xb7 Level   always made"))), "and not its rows");
             expect(clickOn(*panel, "matrix.fixed.A").startsWith("Clicked"));
             expect(view.fixedRowsOpen[0] && ! view.fixedRowsOpen[1], "layer A's open, B's folded");
-            expectEquals(matrix.rowsListed(), folded + 8, "eight rows more");
-            expect(valueOf("matrix.fixed.A").contains("open: 8"), valueOf("matrix.fixed.A"));
+            expectEquals(matrix.rowsListed(), folded + 9, "nine rows more");
+            expect(valueOf("matrix.fixed.A").contains("open: 9"), valueOf("matrix.fixed.A"));
             screen = panel->describeForMcp();
-            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xbe 8 fixed (matrix.fixed.A, open)"))));
-            expect(screen.contains(juce::String(juce::CharPointer_UTF8("Env 1 \xe2\x86\x92 A \xc2\xb7 Amp \xc2\xb7 Level   fixed"))), "its rows");
-            // the rows numbered as shown: layer A's eight follow its own five
+            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xbe 9 fixed (matrix.fixed.A, open)"))));
+            expect(screen.contains(juce::String(juce::CharPointer_UTF8("Amp Env \xe2\x86\x92 A \xc2\xb7 Amp \xc2\xb7 Level   fixed"))), "its rows");
+            // the rows numbered as shown: layer A's nine follow its own five
             for (int n = 0; n < matrix.rowsListed(); ++n)
-                expect(matrix.lines()[static_cast<std::size_t>(matrix.lineAt(n))].fixed == (n >= 5 && n < 13), "row " + juce::String(n + 1));
+                expect(matrix.lines()[static_cast<std::size_t>(matrix.lineAt(n))].fixed == (n >= 5 && n < 14), "row " + juce::String(n + 1));
             // kept per computer with the other folds
             const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-wp05-folds.settings");
             file.deleteFile();
@@ -603,7 +596,7 @@ public:
             // a ring: a connection the engine always makes, in the grid while its fold is open, has nothing to drag
             matrix.toggleFixed(0);
             panel->frameNow();
-            if (auto* ring = map.find("matrix.cell.Env1.A.AMP.Level"); ring != nullptr)
+            if (auto* ring = map.find("matrix.cell.AmpEnv.A.AMP.Level"); ring != nullptr) // 0.34.0 (D664): Env1 before
             {
                 std::vector<float> values;
                 for (auto* p : synth->getParameters())
@@ -906,9 +899,10 @@ public:
         panel->frameNow();
         expectEquals(matrix.lines().front().source, juce::String("Warmth"));
         // the connections the engine always makes: folded, opened by name
-        expect(readScreen().contains("matrix.fixed.A: fold, folded: 8 fixed")); // 0.31.0: EG int on both of Supersaw's filters
+        // 0.31.0: Env Amount on both of Supersaw's filters; 0.34.0 (D664): Velocity to Cutoff on both too
+        expect(readScreen().contains("matrix.fixed.A: fold, folded: 9 fixed"));
         expect(click(R"({"name":"matrix.fixed.A"})").startsWith("Clicked matrix.fixed.A"));
-        expect(readScreen().contains("matrix.fixed.A: fold, open: 8"));
+        expect(readScreen().contains("matrix.fixed.A: fold, open: 9"));
         expect(click(R"({"name":"matrix.fixed.A"})").startsWith("Clicked"));
         // a grid knob takes a value as its row's amount does
         expect(click(R"({"name":"matrix.cell.Warmth.A.P2.Ladder.Cutoff","value":0.75})").startsWith("Clicked matrix.cell.Warmth.A.P2.Ladder.Cutoff to 0.750 (50 %)"));
@@ -1121,22 +1115,23 @@ public:
             expectEquals(board.getHeight(), wanted, what + ": the board");
         };
         expect(synth->getViewState().lidOpen && ! synth->getViewState().playOpen, "the Editor shown, Play hidden at first");
-        height(908, "the Editor shown, Controls hidden");
+        // 0.34.0 (D666): Supersaw has two layers: the strip 216 and the Layer lane; 911, 987, 961, 1037, Play 647
+        height(911, "the Editor shown, Controls hidden");
         // 0.32.0 (D647): Play and the Editor a pair, exactly one on; the Editor hidden with Play hidden (385) went
         expect(clickOn(*panel, "lid").startsWith("Clicked"));
-        height(908, "a click on the lit Editor keeps it");
+        height(911, "a click on the lit Editor keeps it");
         expect(clickOn(*panel, "view.play").startsWith("Clicked"));
         expect(synth->getViewState().playOpen && ! synth->getViewState().lidOpen, "Play on, the Editor off");
-        height(599, "Play shown");
+        height(647, "Play shown");
         expect(clickOn(*panel, "view.play").startsWith("Clicked"));
-        height(599, "a click on the lit Play keeps it");
+        height(647, "a click on the lit Play keeps it");
         expect(clickOn(*panel, "lid").startsWith("Clicked"));
         expect(clickOn(*panel, "tab.layerA").startsWith("Clicked"));
-        height(908, "the Editor shown");
+        height(911, "the Editor shown");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
-        height(994, "Controls shown");
+        height(987, "Controls shown");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
-        height(908, "hidden again");
+        height(911, "hidden again");
         // more than 11 sources in use: routings onto layer A's card knobs until a second line of chips shows
         const auto chipsShown = [&]
         {
@@ -1163,12 +1158,12 @@ public:
         panel->frameNow();
         logMessage("chips shown: " + juce::String(chipsShown()));
         expect(chipsShown() > 11, "more than 11 chips");
-        height(958, "a second line of chips");
+        height(961, "a second line of chips");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
-        height(1044, "and Controls");
+        height(1037, "and Controls");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
         expect(clickOn(*panel, "view.play").startsWith("Clicked"));
-        height(599, "the Editor hidden again, Play shown: the second line of tiles is the Editor's alone");
+        height(647, "the Editor hidden again, Play shown: the second line of tiles is the Editor's alone");
         editor.reset();
     }
 };

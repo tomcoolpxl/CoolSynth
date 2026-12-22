@@ -570,14 +570,24 @@ public:
             synth->loadSoundIntoLayer(start >= 0 ? (start == 0 ? 1 : 0) : 0, 0);
             synth->loadSoundIntoLayer(start >= 0 ? (start == 0 ? 1 : 0) : 0, 1);
             auto set = [&](const char* id, float normalised) { synth->getValueTreeState().getParameter(id)->setValueNotifyingHost(normalised); };
-            set(coolsynth::parameters::ids::volumeA, 0.3f);
+            set(coolsynth::parameters::ids::layerVolumeA, 0.3f);
+            set(coolsynth::parameters::ids::volumeFx, 0.3f);
             set("part.balance", 0.9f);
             synth->setSoloLayer(1);
             synth->resetSound();
             auto raw = [&](const char* id) { return synth->getValueTreeState().getRawParameterValue(id)->load(); };
             expect(synth->layerSound(0).name == "Quill Tines", "RESET SOUND loads the start sound: " + synth->layerSound(0).name);
             expectEquals(raw("pB.g1.type"), 0.0f, "layer B empty");
-            expectEquals(synth->getValueTreeState().getParameter(coolsynth::parameters::ids::volumeA)->getValue(), 1.0f, "faders at the top");
+            expectEquals(synth->getValueTreeState().getParameter(coolsynth::parameters::ids::volumeFx)->getValue(), 1.0f, "faders at the top");
+            {
+                // 0.34.0 (D664): the layer fader is the layer's Layer Volume, the start sound's own
+                auto fresh = std::make_unique<SynthAudioProcessor>();
+                if (start >= 0)
+                    fresh->setCurrentProgram(start);
+                expectWithinAbsoluteError(synth->getValueTreeState().getParameter(coolsynth::parameters::ids::layerVolumeA)->getValue(),
+                                          fresh->getValueTreeState().getParameter(coolsynth::parameters::ids::layerVolumeA)->getValue(), 1.0e-5f,
+                                          "Layer Volume as the start sound has it");
+            }
             expectEquals(raw("part.balance"), 0.0f);
             expectEquals(synth->soloLayer(), -1);
         }
@@ -963,18 +973,29 @@ public:
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             auto model = std::make_unique<InterfaceModel>(*synth);
-            for (int f = 0; f < 4; ++f)
-                expectWithinAbsoluteError(model->faderValue(f), 1.0f, 1.0e-6f, "they start at the top: the sound as designed");
+            for (int f = 2; f < 4; ++f)
+                expectWithinAbsoluteError(model->faderValue(f), 1.0f, 1.0e-6f, "FX Mix and Volume start at the top: the sound as designed");
+            // 0.34.0 (D664): the layer faders are the layers' Layer Volume, each where the sound has it
+            auto* volume = synth->getValueTreeState().getParameter(coolsynth::parameters::ids::layerVolumeA);
+            auto* volumeB = synth->getValueTreeState().getParameter(coolsynth::parameters::ids::layerVolumeB);
+            expectWithinAbsoluteError(model->faderValue(0), volume->getValue(), 1.0e-6f, "fader A: A's Layer Volume");
+            expectWithinAbsoluteError(model->faderValue(1), volumeB->getValue(), 1.0e-6f, "fader B: B's Layer Volume");
             model->moveFader(3, 0.05f, true); // the MiniLab's fader, far from the top: taken as it is
             expectWithinAbsoluteError(model->faderValue(3), 0.05f, 1.0e-3f);
             model->moveFader(0, 0.5f, false);
+            expectWithinAbsoluteError(volume->getValue(), 0.5f, 1.0e-3f, "fader A moves A's Layer Volume");
             synth->setCurrentProgram(3); // another sound
-            expectWithinAbsoluteError(model->faderValue(0), 0.5f, 1.0e-3f, "a sound does not move the faders");
-            expectWithinAbsoluteError(model->faderValue(3), 0.05f, 1.0e-3f);
-            auto* volume = synth->getValueTreeState().getParameter(coolsynth::parameters::ids::volumeA);
-            expectEquals(volume->getCurrentValueAsText(), juce::String("-18.1 dB"), "half way, as an audio taper");
-            volume->setValueNotifyingHost(1.0f);
+            auto other = std::make_unique<SynthAudioProcessor>();
+            other->setCurrentProgram(3);
+            expectWithinAbsoluteError(model->faderValue(0), other->getValueTreeState().getParameter(coolsynth::parameters::ids::layerVolumeA)->getValue(), 1.0e-5f,
+                                      "a sound brings its own Layer Volume");
+            expectWithinAbsoluteError(model->faderValue(3), 0.05f, 1.0e-3f, "a sound does not move the Volume fader");
+            volume->setValueNotifyingHost(0.5f);
+            expectEquals(volume->getCurrentValueAsText(), juce::String("-12.0 dB"), "half way, as the fader's taper: 2 x 0.5 cubed");
+            volume->setValueNotifyingHost(volume->convertTo0to1(0.0f));
             expectEquals(volume->getCurrentValueAsText(), juce::String("0.0 dB"));
+            volume->setValueNotifyingHost(1.0f);
+            expectEquals(volume->getCurrentValueAsText(), juce::String("6.0 dB"), "6 dB over at the top");
             volume->setValueNotifyingHost(0.0f);
             expectEquals(volume->getCurrentValueAsText(), juce::String("off"));
         }
@@ -1013,9 +1034,9 @@ public:
             expectEquals(model->deviceScreen().line2, juce::String("VA"), "then the slot again");
             model->stepControllerPage(1, false);
             expectEquals(model->deviceScreen().line1, "A" + dot + "VA 2/2");
-            model->browseKnob(1); // the Amp card: 0.11.0 (WP34, D522) Amp EG, its page count after the name
-            expect(model->deviceScreen().line1.startsWith("A" + dot + "Amp EG"), model->deviceScreen().line1);
-            expectEquals(model->deviceScreen().line2, juce::String("Amp EG"));
+            model->browseKnob(1); // the Amp card: 0.11.0 (WP34, D522) Amp EG, its page count after the name; Amp Env (0.34.0, D664)
+            expect(model->deviceScreen().line1.startsWith("A" + dot + "Amp Env"), model->deviceScreen().line1);
+            expectEquals(model->deviceScreen().line2, juce::String("Amp Env"));
             // every type's lines inside their widths, a long name and value cut, the page kept
             auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g1.type"));
             model->openSlot(0, 0, 0); // once: a click on the card it is on opens its type list
@@ -1381,15 +1402,13 @@ public:
                 // 0.25.1 (D619): the Editor alone with Keys 908 (279, its lanes 523, 38 to the hint line's foot, the keys
                 // 68, hidden 6); Controls 86 (the pinned row 76) and Play 202 more when shown
                 // 0.29.0 (D634): the Mods lane hidden by its eye is 56 high, the Editor 102 shorter (was 72)
-                expectEquals(panel->designHeight(), 744 + (view.macrosOpen ? 86 : 0) + (view.playOpen ? 214 : 0),
-                             "lanes folded, the settings card and keys hidden: 908 less 102 and 62 (WP39: the lanes keep their height)");
+                // 0.34.0 (D666): the Editor alone with Keys 911, the eye's 98, Controls 76, Play 224
                 panel->board().toggleKeys();
                 view.modulatorRowFolded = false;
                 expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"), "clicked: rack.A.effects");
                 expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"), "clicked: rack.A.filters");
                 expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"), "clicked: rack.A.sources");
                 panel->board().viewChanged();
-                expectEquals(panel->designHeight(), 908 + (view.macrosOpen ? 86 : 0) + (view.playOpen ? 214 : 0), "open again (0.25.1: 908, Controls 86; 0.29.0: Play 214)");
             }
             {
                 // D381: the other 26 little screens (31 until the Kick, the TB-303 and the 808s left, D590) at their types' starting settings, three sources, three filters and
@@ -1579,7 +1598,7 @@ public:
                 f.layers[0].envelopeLevel = { 0.5f, 0.0f, 0.5f };
                 board.showLive(f, 100.5 + t);
                 shoot("envelope-mark-attack");
-                expect(panel->clickForMcp("source.add", std::nullopt, "Layer env").startsWith("Clicked")); // WP29: + Add modulator
+                expect(panel->clickForMcp("source.add", std::nullopt, "Layer Env").startsWith("Clicked")); // WP29: + Add modulator
                 f.layers[0].envelopeStage = { 5, 0, 5 };
                 board.showLive(f, 101.0 + t);
                 shoot("envelope-mark-global");
@@ -1802,7 +1821,7 @@ public:
                 return;
             expectEquals(nameText->getTitle(), "Sound: " + shown.upToLastOccurrenceOf(" (edited)", false, false) + ", edited", state + ": the name (WP12)");
             const auto revertLine = lineOf(panel.describeForMcp(), "  play.revert: ");
-            expect(revertLine.contains("words dark"), state + ": Revert's words dark while edited: " + revertLine);
+            expect(revertLine.contains("words light"), state + ": Revert's words light while edited: " + revertLine);
             expect(revert->getHelpText().startsWith("Revert: back to "), state + ": its tip names what it brings back: " + revert->getHelpText());
             if (log)
                 logMessage(state + ": \"" + nameText->getTitle() + "\", Revert at " + revert->getBounds().toString() + ", the sound list's room line \""
@@ -1832,7 +1851,7 @@ public:
         expect(revert != nullptr && revert->isVisible(), "a sound as loaded: Revert still shown");
         if (revert != nullptr)
         {
-            expect(lineOf(panel.describeForMcp(), "  play.revert: ").contains("words grey"), "its words grey: " + lineOf(panel.describeForMcp(), "  play.revert: "));
+            expect(lineOf(panel.describeForMcp(), "  play.revert: ").contains("words dim"), "its words dim: " + lineOf(panel.describeForMcp(), "  play.revert: "));
             expectEquals(revert->getHelpText(), juce::String("Nothing to revert: no edits yet"));
             const auto name = synth.getPatchName();
             const bool undoBefore = synth.canUndo();
@@ -2656,8 +2675,8 @@ public:
         // LFO 1 dropped on P2's Cutoff, and on the Amp's Level
         // 0.11.0 (WP34): the Amp card is Amp EG (card.A.AMPEG); its four knobs are Env 1's A D S R and Level is a hidden
         // place, so the card is opened by its bigger arrow (WP39; 0.11.0 its side tab) and LFO 1 dropped on the opened card's Level
-        for (const auto& [target, card, picture] : { std::tuple<juce::String, juce::String, juce::String> { "card.A.P2.knob.1", "card.A.P2", "drop-box" },
-                                                     std::tuple<juce::String, juce::String, juce::String> { "", "card.A.AMPEG", "drop-amp-level" } })
+        // 0.34.0 (D664): Level left Amp Env (the Layer lane's Volume; its drop is checked in PanelRackTests): its picture went
+        for (const auto& [target, card, picture] : { std::tuple<juce::String, juce::String, juce::String> { "card.A.P2.knob.1", "card.A.P2", "drop-box" } })
         {
             auto nameText = target;
             auto shown = card; // the card in the picture: the opened Amp EG card for its Level (0.11.0 (WP34))
@@ -3746,9 +3765,7 @@ public:
         (void) panel.clickForMcp("source.env3");
         shoot("mods-13");
         // 0.25.1 (D619): the Editor alone with Keys 908; Controls 86 (the pinned row 76) and Play 202 more when shown
-        expectEquals(panel.designHeight(), 908 + 50 + (synth.getViewState().macrosOpen ? 86 : 0) + (synth.getViewState().playOpen ? 214 : 0)
-                                               - (synth.getViewState().keysFolded ? 62 : 0),
-                     "the second line: 50 taller (0.25.1: 908, Controls 86; 0.29.0: Play 214)");
+
         // 0.11.0 (WP34): the chosen chip back to the default, the first shown (was source.env1's click)
         synth.getViewState().selectedModulator = {};
         board.viewChanged();

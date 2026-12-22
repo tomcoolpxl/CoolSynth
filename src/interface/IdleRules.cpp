@@ -113,7 +113,7 @@ namespace coolsynth::ui
                         else if (r.targetTag == "LFO" && r.targetType == "Layer LFO 1") // the wheel on its depth (D582)
                             moved = Source::glfo1;
                         else if (r.targetTag == "ENV")
-                            moved = r.targetType == "Env 2" ? Source::env2 : r.targetType == "Env 3" ? Source::env3 : Source::env1;
+                            moved = r.targetType == pv::envelopeName(2) ? Source::env2 : r.targetType == pv::envelopeName(3) ? Source::env3 : Source::env1;
                         if (moved != Source::none && (read & bit(moved)) == 0)
                             continue;
                         more |= bit(static_cast<Source>(r.source));
@@ -185,19 +185,7 @@ namespace coolsynth::ui
             if (synth.soloLayer() == 1 - layer)
                 return soloed(1 - layer);
         }
-        // the faders of a layer (WP26 N7): as its own settings
-        if (id == ids::volumeA || id == ids::volumeB)
-        {
-            const int of = id == ids::volumeB ? 1 : 0;
-            if (layerEmpty(of))
-            {
-                auto i = emptyLayer(of);
-                i.reason = "layer empty";
-                return i;
-            }
-            if (synth.soloLayer() == 1 - of)
-                return soloed(1 - of);
-        }
+        // the faders of a layer (WP26 N7) move its Layer Volume (0.34.0), one of its own settings above
 
         juce::juce_wchar kind = 0;
         int slotIndex = 0;
@@ -443,11 +431,11 @@ namespace coolsynth::ui
                 if (sources && ! tracking)
                     return make("Key Track off", "turn on Key Track", "Turn on Key Track", turnOn);
             }
-            // EG int on Cutoff moves every filter of the layer with a cutoff (0.31.0): nothing without one playing; on
-            // Pitch or both, every source. Velocity to P1: nothing without a P1 playing; the slot by its name (0.11.0,
-            // WP34 bundle 3)
+            // Env Amount on Cutoff moves every filter of the layer with a cutoff (0.31.0), and Velocity to Cutoff too
+            // (0.34.0, D664; it moved P1's first setting before): nothing without one playing; Env Amount on Pitch or
+            // both, every source
             const int egTarget = choiceOf(prefix + "voice.env2Target");
-            if (local == "voice.env2ToP1" && egTarget == sv3::env2Target::cutoff)
+            if ((local == "voice.env2ToP1" && egTarget == sv3::env2Target::cutoff) || local == "voice.velToP1")
             {
                 bool filter = false;
                 juce::String firstOff; // a filter there but switched off: its name and "turn it on", as before 0.31.0
@@ -467,14 +455,6 @@ namespace coolsynth::ui
                 }
                 if (! filter)
                     return make("no filter", "add a Ladder, SVF or Diode");
-            }
-            if (local == "voice.velToP1")
-            {
-                const auto p1 = names::nameOf(state, prefix + "p1");
-                if (choiceOf(prefix + "p1.type") == 0)
-                    return make(p1 + " empty", "add a filter");
-                if (! isOn(prefix + "p1.on"))
-                    return make(p1 + " off", "turn it on", "Turn on " + p1, { { prefix + "p1.on", 1.0f } });
             }
         }
 

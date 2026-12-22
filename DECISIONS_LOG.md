@@ -13518,3 +13518,16 @@ The owner, on the lead's list of what waits after 0.34.0: "all of that. quick an
   - Editable notes in the Notes lane: a drag on a step's block sets which held note it plays and an octave shift; an edited step has a pale fill and the order's note as a faint outline; a double-click gives it back to the order; "Clear edits" in the lane's menu; saved with the sound; a step asking for more notes than are held wraps round.
   - The lead's fill-ins for the page's open points: an edited step keeps its edit when the order changes; the edits are saved with the sound and are not host parameters; the wrap stays in the same octave; the drag covers two octaves.
 - The test clean-up, the owner: "check harder. we do visual checks anyway". Every check of layout, look, wording and paint timing goes, and old releases' picture groups; about 680 of some 2,000 sections by the worker's rough list (`test-prune/PRUNE.md` in the session's scratch folder). Kept against that list by the lead: the check that the kit's facts match the code, and the check that the app opens in Ice. A local run skips the bank renders that GitHub's Sound runs do.
+
+## D673: 0.34.0 built, the builder's own calls (2026-12-23)
+
+The builder of 0.34.0 (D668's list, D670's one-layer row). Its own calls, each the recommended or only workable option:
+
+- One volume per layer: the id `pX.mix.level` stays and is the layer's volume ("Layer Volume" in the DAW), on the old fader's feel (0 dB at four fifths, +6 dB at the top, off at the bottom); the strip's layer faders and Output's Volume move it. The parameters `volumeA` and `volumeB` are gone from the DAW's list. The other way, keeping the fader parameters and dropping the level, would have changed every factory sound's level.
+- A project or saved sound from before (state 33, sound file 32) loads with the fader's gain added to the level in dB, clamped to -60 to +6; a fader at the top changes nothing, bit for bit. The layer faders now belong to the sound: a load sets them (D184 kept them across sounds).
+- Velocity to Cutoff in every Ladder, SVF and Diode adds in the order slot 1 always did, so a filter in slot 1 plays bit for bit. Three factory sounds moved and were re-levelled: Clav Keys (master 0.5 to 3.5 dB; its second filter is a high-pass Ladder, which velocity now raises, so it gets thinner at high velocity), Alpha Juno Hoover (-4.0 to -3.5), Tine Clav (5.0 to 5.5).
+- The Layers card's Split is one knob over two settings in Split mode (B's Low key N, A's High key N - 1, one undo step); in Velocity mode it is the velocity split; in Layer mode it shows the velocity split, dimmed.
+- Env Amount on the Filter Env card is lettered "Env Amount", "Amount" where the card is too narrow.
+- FM2's own fine setting is "Ratio Fine", apart from the source slot's Fine; Filter Env's target is "Filter Env Target" in the DAW.
+- The layer's Volume, Pan, Transpose and Fine reach a controller and the DAW's remote pages after the Voices pages' last setting, so every knob before keeps its place (they left the Amp Env card's pages).
+- Tests: only behaviour and real faults (the owner, 2026-12-23); checks of the old tests that pinned 0.33.0's layout, names or sizes were deleted, not rewritten.

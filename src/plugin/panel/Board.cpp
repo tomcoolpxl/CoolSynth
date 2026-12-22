@@ -597,6 +597,18 @@ namespace coolsynth::panel
         stripActions.stepWords = [this](bool redo) { return stepWords(redo); };
         play = std::make_unique<PlayStrip>(context, synth, model, names, std::move(stripActions));
         play->onSave = [this] { saveSound().show(); }; // the top bar's Save (K12, 0.9.5): the box Prefs' row opens
+        // 0.34.0 (the owner's correction): the one-layer low row's › More opens the layer's whole big screen under the strip
+        play->onLayerMore = [this] { if (cards != nullptr) (void) cards->openLayerMore(); };
+        // 0.34.0: the strip took one layer's form or two layers' (216 or 248 high): the panel laid out again, the window
+        // its new height, the Layer lane with it
+        play->onFormChanged = [this]
+        {
+            if (cards != nullptr)
+            {
+                (void) designHeight(); // the view's twoLayers from the strip's form
+                viewChanged();
+            }
+        };
         // a free knob's "+" (0.11.0, WP34 bundle 4): its click pick mode, its drag the rack's pin drag
         play->onPick = [this](int knob) { startPick(knob); };
         // 0.16.1: a pinned place's x in the open Pinned bar unpins, as the knob menu's Unpin: one undo step, the same notice
@@ -894,7 +906,14 @@ namespace coolsynth::panel
         preferences = nullptr; // its names leave the map first
     }
 
-    int Board::designHeight() const { return synth.getViewState().designHeight(); }
+    int Board::designHeight() const
+    {
+        // 0.34.0 (D665, the owner's correction): the sound's layers decide the strip's height and the Layer lane
+        auto& view = synth.getViewState();
+        // (the strip's form, so the strip, the stack and the Layer lane change together: PlayStrip::onFormChanged)
+        view.twoLayers = play != nullptr ? play->twoLayerForm() : ! model.layerEmpty(1);
+        return view.designHeight();
+    }
 
     std::vector<Section*> Board::sections() const
     {
@@ -928,10 +947,13 @@ namespace coolsynth::panel
         // 0.25.1: the hint line 12 under the last section, the keys 68 (56 and 12) or, hidden, the band's 6 under the line
         const int hintTop = designHeight() - HintLine::height - (folded ? HintLine::bandBelow : KeysRow::height);
         int y = 0;
-        play->setBounds(0, y, designWidth, topLayout::stripHeight);
-        y += topLayout::stripHeight;
+        // 0.34.0 (the owner's correction): the strip 216 with two layers, 248 with one (its low row holds the layer's
+        // settings, TopLayout::stripHeightFor)
+        const int stripHeight = play->heightNow();
+        play->setBounds(0, y, designWidth, stripHeight);
+        y += stripHeight;
         // 0.33.0 (D653): the editor's section from the strip's foot to the hint line (the navigation is in the top bar)
-        const int groundTop = topLayout::stripHeight;
+        const int groundTop = stripHeight;
         auto& lidRow = play->lidRow();
         auto& macroStrip = play->macroStrip();
         const bool macrosShown = view.macrosShown();
@@ -957,15 +979,22 @@ namespace coolsynth::panel
         const int editorTop = y;
         lidFace->setBounds(0, groundTop, designWidth, hintTop - groundTop);
         cards->setEditorBottom(hintTop);
-        cards->layOut(editorTop, open && view.tab < 2, open && view.tab == 2);
+        cards->setBodyTop(groundTop); // 0.34.0: a big screen raised over the hint line stops at the strip's foot
+        // 0.34.0 (D665): the Layer lane first, with the layer tabs' lanes or under the Play view's lanes
+        cards->layOut(editorTop, open && view.tab < 2, open && view.tab == 2, view.playOpen);
         // 0.22.0 (D591): on the Matrix tab the modulation lane lies at the editor's foot; the Matrix takes the height over
-        // it, its lane's foot 13 in, so 9 of ground between the two lanes as between the layer tab's
+        // it, its lane's foot 13 in, so 9 of ground between the two lanes as between the layer tab's; 0.34.0: under the
+        // Layer lane while the Play view shows it
         const int matrixBottom = open && view.tab == 2 ? cards->strip().getY() : hintTop;
-        routings->setBounds(0, editorTop, designWidth, std::max(0, matrixBottom - editorTop));
+        auto& layerLane = cards->layerLane();
+        const int matrixTop = layerLane.isVisible() ? layerLane.getBottom() : editorTop;
+        routings->setBounds(0, matrixTop, designWidth, std::max(0, matrixBottom - matrixTop));
         routings->setFootRule(! (open && view.tab == 2)); // the lanes apart by their gap alone, no rule between them
         lidFace->covered.clear();
         if (macrosShown)
             lidFace->covered.add(macroStrip.getBounds().translated(0, -groundTop));
+        if (layerLane.isVisible()) // 0.34.0: the Layer lane over the ground, the lid open or not
+            lidFace->covered.add(layerLane.getBounds().translated(0, -groundTop));
         if (open)
         {
             for (int r = 0; r < 3; ++r)
@@ -1531,7 +1560,7 @@ namespace coolsynth::panel
                 focus::collect(play->lidRow(), all);
             if (focus::shownWithin(&play->macroStrip(), this))
                 focus::collect(play->macroStrip(), all);
-            static const juce::StringArray global { "tab.balance", "tab.detune", "tab.spread", "glide", "brightness", "space" }; // the top card's six sliders (0.25.0, D604)
+            static const juce::StringArray global { "brightness", "space" }; // the low row's sliders (0.34.0, D667; six in 0.25.0, D604)
             const auto regionOf = [&](juce::Component* c)
             {
                 const auto name = names.nameOf(*c);
@@ -1573,6 +1602,10 @@ namespace coolsynth::panel
                 if (! region.controls.empty())
                     out.push_back(std::move(region));
             }
+            // 0.34.0 (D665): with two layers the Play view's Layer lane under its lanes, a region of its own (the Editor's
+            // lanes add theirs below)
+            if (! synth.getViewState().lidOpen)
+                add("Layer", { &cards->layerLane() });
         }
         const auto& view = synth.getViewState();
         if (view.lidOpen)

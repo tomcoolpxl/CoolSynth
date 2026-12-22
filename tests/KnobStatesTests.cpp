@@ -513,88 +513,11 @@ public:
     }
 };
 
-/* 0.10.1, TODO 66's loose ends of 0.10.0: Balance, Detune and Spread show MIDI learn (the amber ring round the well,
-   which WP36 keeps there though a knob has none now, and the Learn tag, "learning" on read_screen; 0.25.0, D604: they
-   are the top card's sliders, the amber outline round the groove, the tag in the value's place); a modulated knob beside a long neighbour (Cutoff beside Resonance): WP36
+/* 0.10.1, TODO 66's loose ends of 0.10.0 (Balance, Detune and Spread's MIDI learn test went in 0.34.0: they are the
+   Layer lane's knobs now): a modulated knob beside a long neighbour (Cutoff beside Resonance): WP36
    has no "+N" count (0.10.1 moved the name left for it), so the rest dot shows and both names stand whole; the type
    list's head names the module; an off card's screen glass at 0.4 over the card (WP36: the glass a gradient, so
    compared with the lit glass at the same spot), so Ice's turns grey; a level source's words in the name column's type. */
-class LayerSettingLearnTests final : public juce::UnitTest
-{
-public:
-    LayerSettingLearnTests() : juce::UnitTest("Knob states (0.10.1): MIDI learn on Balance, Detune and Spread", "Interface") {}
-
-    void runTest() override
-    {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("Balance, Detune and Spread waiting for MIDI learn: the amber ring, the Learn tag, \"learning\"; Escape ends it");
-        auto rig = openOnLayerA();
-        expect(rig.panel != nullptr);
-        if (rig.panel == nullptr)
-            return;
-        auto& panel = *rig.panel;
-        auto& board = panel.board();
-        for (const char* name : { "tab.balance", "tab.detune", "tab.spread" })
-        {
-            const juce::String n(name);
-            auto* setting = board.map().find(n);
-            expect(shownOn(setting, &board), n + " shown");
-            if (setting == nullptr)
-                continue;
-            expect(! lineOf(panel.describeForMcp(true), "  " + n + ":").contains("learning"), n + ": not learning before");
-            expect(panel.clickForMcp(n + ".menu").startsWith("Clicked"), n + ": its menu");
-            expect(panel.clickForMcp(n + ".menu.MIDI learn").startsWith("Clicked"), n + ": MIDI learn");
-            panel.frameNow();
-            const auto line = lineOf(panel.describeForMcp(true), "  " + n + ":");
-            logMessage(line);
-            expect(line.contains("learning"), n + ": read_screen says learning: " + line);
-            // 0.25.0 (D604): a slider on the top card (was a well in the lid's tab row): the amber outline round its
-            // groove, the Learn tag in its value's place
-            auto* slider = dynamic_cast<Knob*>(setting);
-            expect(slider != nullptr && slider->placement.has_value(), n + ": a placed slider");
-            if (slider == nullptr || ! slider->placement.has_value())
-                continue;
-            const auto parts = drawnOn(board, setting);
-            const auto rings = ofKind(parts, "learn ring");
-            const auto tags = ofKind(parts, "tag", [](const Drawn& d) { return d.text == "Learn"; });
-            expectEquals(static_cast<int>(rings.size()), 1, n + ": one learn ring");
-            expectEquals(static_cast<int>(tags.size()), 1, n + ": the Learn tag");
-            const auto whole = boardArea(board, setting);
-            const auto groove = board.getLocalArea(slider, slider->placement->track);
-            const auto number = board.getLocalArea(slider, slider->numberArea());
-            if (! rings.empty())
-            {
-                expect(whole.contains(rings[0].area.expanded(0.99f)), n + ": the ring and its 2 px stroke inside the setting: " + rings[0].area.toString() + " in " + whole.toString());
-                expectWithinAbsoluteError(rings[0].area.getCentreX(), groove.getCentreX(), 0.1f, n + ": round the groove");
-            }
-            if (! tags.empty())
-            {
-                expectWithinAbsoluteError(tags[0].area.getWidth(), 34.0f, 0.1f, n + ": the tag 34 wide, as a knob's");
-                expectWithinAbsoluteError(tags[0].area.getCentreX(), number.getCentreX(), 0.6f, n + ": in the value's place");
-            }
-            for (int look = 0; look < 2 && ! rings.empty() && ! tags.empty(); ++look)
-            {
-                board.setSkin(look, true);
-                const auto& p = board.skin().colours;
-                const auto image = snapshotOf(panel);
-                const juce::String which = look == 0 ? "Fresh" : "Ice";
-                const auto r = rings[0].area;
-                const int ring = nearestIn(image, juce::Rectangle<float>(r.getCentreX() - 3.0f, r.getY() - 1.0f, 6.0f, 2.0f).toNearestInt(), p.amber);
-                expect(ring <= 12, which + " " + n + ": the ring's top in the amber (" + juce::String(ring) + ")");
-                const auto t = tags[0].area.toNearestInt();
-                expect(nearestIn(image, { t.getX() + 1, t.getCentreY() - 1, 3, 3 }, p.amber) <= 6, which + " " + n + ": the tag's ground in the amber");
-                expect(nearestIn(image, t.reduced(4, 2), p.amberInk) <= 40, which + " " + n + ": its word in the amber's ink");
-            }
-            board.setSkin(0, true);
-            (void) panel.clickForMcp("escape");
-            panel.frameNow();
-            expect(! lineOf(panel.describeForMcp(true), "  " + n + ":").contains("learning"), n + ": Escape, no longer learning");
-            expect(ofKind(drawnOn(board, setting), "learn ring").empty(), n + ": the ring gone");
-        }
-        rig.editor.reset();
-    }
-};
-
 class CountBesideNeighbourTests final : public juce::UnitTest
 {
 public:
@@ -942,7 +865,6 @@ public:
 };
 
 static PinHoverRingTests pinHoverRingTests;
-static LayerSettingLearnTests layerSettingLearnTests;
 static CountBesideNeighbourTests countBesideNeighbourTests;
 static LevelSourceWordsTests levelSourceWordsTests;
 

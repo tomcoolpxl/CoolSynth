@@ -14,7 +14,8 @@
 */
 namespace coolsynth::panel::mainKnobs
 {
-    enum class Kind { source, filter, effect, amp, notes, eg }; // eg: the Filter env lane's card (WP34), Env 2
+    // eg: the Filter Env lane's card (WP34), Env 2; layer: a card of the Layer lane (0.34.0, D665)
+    enum class Kind { source, filter, effect, amp, notes, eg, layer };
 
     struct Line
     {
@@ -85,23 +86,32 @@ namespace coolsynth::panel::mainKnobs
     [[nodiscard]] Settings ampSettings(int layer);
     /** The Notes card: under "more", the sound's arp and chord (0.29.0: a layer has none of its own). */
     [[nodiscard]] Settings notesSettings(int layer);
-    /** The Amp EG card (WP34, q6 A): Env 1's Attack, Decay, Sustain and Release, then Level, Pan, Pitch, Velocity, Times,
-        Delay, Hold, the three curves, Key Time, Loop and One Shot (17). */
+    /** The Amp Env card (WP34, q6 A; 0.34.0, D665: the envelope alone, the layer's Level, Pan and Pitch on the Layer
+        lane's Output card): Env 1's Attack, Decay, Sustain and Release, then Velocity, Times, Delay, Hold, the three
+        curves, Key Time, Loop and One Shot (14). */
     [[nodiscard]] Settings ampEgSettings(int layer);
-    /** The EG card (WP34; 0.18.1, the designer's four; 0.19.0, D582, his Target): Env 2's Attack, Decay, EG int (the
-        first filter's Env, egIntId), Target (egTargetId, an upright switch), then Sustain, Release, Velocity, Times,
-        Delay, Hold, the curves, Key Time, Loop and One Shot (16). */
+    /** The Filter Env card (WP34; 0.18.1, the designer's four; 0.19.0, D582, his Target): Env 2's Attack, Decay, Env
+        Amount (egIntId; "EG int" before 0.34.0), Target (egTargetId, an upright switch), then Sustain, Release, Velocity,
+        Times, Delay, Hold, the curves, Key Time, Loop and One Shot (16). */
     [[nodiscard]] Settings egSettings(int layer);
-    /** EG int's setting, the first filter's Env: how far Env 2 moves the cutoff of every filter of the layer
-        (`pX.voice.env2ToP1`), or the pitch, by Target. */
+    /** Env Amount's setting: how far Env 2 moves the cutoff of every filter of the layer (`pX.voice.env2ToP1`), or the
+        pitch, by Target. Since 0.34.0 (D665) only the Filter Env card has it (P1's card had it second before). */
     [[nodiscard]] juce::String egIntId(int layer);
-    /** EG int's Target (D582; 0.31.0): what it moves, Cutoff (every filter), Pitch (every source) or both, "C + P"
+    /** Env Amount's Target (D582; 0.31.0): what it moves, Cutoff (every filter), Pitch (every source) or both, "C + P"
         (`pX.voice.env2Target`). */
     [[nodiscard]] juce::String egTargetId(int layer);
-    /** WP34 bundle 2 (q8 A, D520): a first filter slot's settings with the layer's Env 2 amount to P1
-        (`pX.voice.env2ToP1`, "Env") second, whatever type P1 holds, the other places one on; a place the type leaves
-        empty among its four gives Env its room. The card and the controller's and the DAW's pages of P1 use it. */
-    [[nodiscard]] Settings withEnvKnob(Settings, int layer);
+
+    /** The Layer lane's cards (0.34.0, D665), in the lane's order. */
+    enum class LayerCard { output, range, voices, layers, more }; // more: one layer's all (0.34.0, the strip's low row's ›)
+    /** A Layer lane card's settings for layer 0 or 1. Output: Volume (`mix.level`, the layer fader's), Pan, Transpose,
+        Fine. Range: Low key, High key, Low vel, High vel. Voices: Mode, Voices, Glide, Bend; while `unison` the
+        Unison's Voices, Detune and Spread; then Accent, Threshold, Slide, Glide Mode, Priority. Layers (the sound's,
+        both layers'): Mode (`part.mode`), Split (`splitId`: the split note in Split, else `part.velSplit`), Balance,
+        then Fade, Detune, Spread. */
+    [[nodiscard]] Settings layerSettings(LayerCard, int layer, bool unison = false, bool splitByKey = false);
+    /** The Layers card's Split knob's setting: B's Key Low in Split (its travel moves A's Key High with it), else the
+        velocity split. */
+    [[nodiscard]] juce::String splitId(bool splitByKey);
 
     /** What is wrong with the table, one line each: a type of the engine with no line, a line for no type, a name its
         type does not have. Empty when the table is whole (the package's check). */

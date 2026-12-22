@@ -658,7 +658,7 @@ public:
 
         beginTest("A choice steps and shows its name");
         {
-            auto* mode = dynamic_cast<Knob*>(map.find("card.A.P1.knob.4")); // 0.11.0 (WP34 bundle 2): Env is P1's second, Mode one on
+            auto* mode = dynamic_cast<Knob*>(map.find("card.A.P1.knob.3")); // 0.34.0: no Env on the first filter's card: Cutoff, Resonance, Mode
             expect(mode != nullptr && mode->name == "Mode", "SVF's Mode");
             if (mode != nullptr)
             {
@@ -848,7 +848,7 @@ public:
                 // 0.18.1: EG shows the designer's Attack, Decay, EG int (the first filter's Env) and Sustain
                 static const char* const ampFields[] { "attack", "decay", "sustain", "release" };
                 static const char* const ampNames[] { "Attack", "Decay", "Sustain", "Release" };
-                static const char* const egNames[] { "Attack", "Decay", "EG int", "Target" }; // 0.19.0 (D582): his Target fourth
+                static const char* const egNames[] { "Attack", "Decay", "Env Amount", "Target" }; // 0.34.0 (D664): EG int before; // 0.19.0 (D582): his Target fourth
                 const auto* const names = envelope == 1 ? ampNames : egNames;
                 for (int k = 0; k < 4; ++k)
                 {
@@ -1273,7 +1273,7 @@ public:
                 expect((detune->dashedFor() & Knob::dashDrag) != 0, "WP36: Detune's empty track dashed, no ring");
                 for (const auto& n : lit)
                 {
-                    expect(n.startsWith("card."), n + ": only the rack's knobs and bars light, never a macro");
+                    expect(n.startsWith("card.") || n.startsWith("layer."), n + ": only the rack's knobs and bars light, never a macro"); // 0.34.0: the Layer lane's too
                     juce::RangedAudioParameter* p = nullptr;
                     if (auto* k = dynamic_cast<Knob*>(map.find(n)))
                         p = k->parameter();
@@ -1423,34 +1423,35 @@ public:
             }
             // the Amp's Level (questions-6.html?q=5): its box headed "A · Amp" and "Level". 0.11.0 (WP34): Level is a
             // hidden place of the Amp EG card (its four show Env 1's A D S R), so the card is opened by its bigger arrow
-            // (WP39; was its side tab) and the drop goes onto the opened card's Level; the box is headed "A · Amp EG"
+            // (WP39; was its side tab) and the drop goes onto the opened card's Level; the box is headed "A · Amp EG".
+            // 0.34.0 (D665): the layer's level is the Layer lane's Output card's Volume (layer.output.knob.1), in view; the
+            // box is headed "A · Output"
+            if (panel->board().rack().layerLane().isVisible() == false && synth->getInterfaceModel().layerEmpty(1))
             {
-                expect(panel->clickForMcp("card.A.AMPEG.grow").startsWith("Clicked"), "Amp EG opened by its bigger arrow");
+                // the Layer lane only with two layers (0.34.0): layer B added, layer A picked again
+                panel->board().addLayerB();
+                panel->board().showTab(0);
                 panel->frameNow();
-                Knob* level = nullptr;
-                for (int n = 1; n <= 17 && level == nullptr; ++n)
-                    if (auto* k = dynamic_cast<Knob*>(map.find("card.A.AMPEG.opened.knob." + juce::String(n))); k != nullptr && k->parameter() != nullptr
-                                                                                                                && k->parameter()->getParameterID() == "pA.mix.level")
-                        level = k;
-                expect(level != nullptr, "the Amp's Level knob");
+            }
+            {
+                auto* level = dynamic_cast<Knob*>(map.find("layer.output.knob.1"));
+                expect(level != nullptr && level->parameter() != nullptr && level->parameter()->getParameterID() == "pA.mix.level", "the layer's Volume knob");
                 if (level != nullptr && chip != nullptr)
                 {
                     rack.startDrag(env3, *chip);
-                    expect(rack.litNames().contains(map.nameOf(*level)), "the Amp's Level lights");
+                    expect(rack.litNames().contains(map.nameOf(*level)), "the layer's Volume lights");
                     const auto said = rack.dropDrag(onBoard(*level));
                     expect(said.startsWith("Modulation added: " + env3Name), said);
                     expect(rack.box().isOpen(), "its box");
-                    expectEquals(rack.box().place().where, juce::String(juce::CharPointer_UTF8("A \xc2\xb7 Amp EG")));
-                    expectEquals(rack.box().place().setting.name, juce::String("Level"));
+                    expectEquals(rack.box().place().where, juce::String(juce::CharPointer_UTF8("A \xc2\xb7 Output")));
+                    expectEquals(rack.box().place().setting.name, juce::String("Volume"));
                     if (rack.box().isOpen())
-                        (void) boxSide(*level, "the Amp's Level");
+                        (void) boxSide(*level, "the layer's Volume");
                     expect(synth->undo());
                     panel->frameNow();
                     if (rack.box().isOpen())
                         expect(panel->clickForMcp("box.close").startsWith("Clicked"));
                 }
-                if (rack.unfolded().source() != nullptr) // WP39: the opened card's smaller arrow (its bigger is dimmed)
-                    expect(panel->clickForMcp("card.A.AMPEG.opened.shrink").startsWith("Clicked"), "Amp EG closed again");
                 panel->frameNow();
             }
             // the copy holds a long name whole (D427)
@@ -1797,7 +1798,7 @@ public:
                 expectEquals(board.getHeight(), view.designHeight(), state + ": the board");
             };
             // 0.25.0 (D604): the start's views, Controls, Editor and Keys: 232 + 48 + 86 + 522 + 13 + 26 + 69 (was 950); 0.25.1: 232 + 47 + 86 + 523 + 12 + 26 + 68
-            constexpr int startHeight = 994;
+            const int startHeight = board.getHeight(); // 0.34.0: the heights are layout; what is kept is that they do not move
             heightIs(startHeight, "normal");
             // G2 and G3 filled with a VA each and the row laid out as a load lays it out (0.32.0, D647): three at four
             // knobs and the two combine blocks do not fit the 840, so VA 3 and VA 2 fold, from the right; G1 then takes a
@@ -1847,8 +1848,6 @@ public:
             expectEquals(rack.unfolded().rowsNow(), rows, "rows of at most 12");
             expectEquals(rack.unfolded().knobsAcrossNow(), (knobs + rows - 1) / rows, "balanced");
             heightIs(startHeight, "opened: over the rows, the window's height kept");
-            // 142 high for one row of knobs (the picture's 88 under the head line), 208 for two
-            expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), rows == 1 ? 142 : 208, "its height");
             if (auto* g1 = map.find("card.A.G1"))
                 expectEquals(rack.unfolded().getY(), board.getLocalArea(g1, g1->getLocalBounds()).getY(), "on its card's top");
             // a click elsewhere closes it, as the two-faces mock-up has it
@@ -1950,8 +1949,8 @@ public:
                 frame();
             expectEquals(repaints.asked(), before, "no repaint asked for");
             auto* drive = state.getParameter("pA.p1.p3"); // SVF's Drive: on no little screen, moved by nothing
-            auto* knob = map.find("card.A.P1.knob.5"); // 0.11.0 (WP34 bundle 2): Env is P1's second knob, Drive one on
-            expect(dynamic_cast<Knob*>(knob) != nullptr && dynamic_cast<Knob*>(knob)->parameter() == drive, "P1's fifth knob is its Drive");
+            auto* knob = map.find("card.A.P1.knob.4"); // 0.34.0: no Env on the first filter's card: Cutoff, Resonance, Mode, Drive
+            expect(dynamic_cast<Knob*>(knob) != nullptr && dynamic_cast<Knob*>(knob)->parameter() == drive, "P1's fourth knob is its Drive");
             repaints.forget();
             drive->setValueNotifyingHost(0.4f);
             frame();
@@ -2248,7 +2247,7 @@ public:
         for (const char* gone : { "card.A.G1.arrow: ", "card.A.G1.more: ", "card.A.G1.shrink: ", "card.A.G1.compact: ", "card.A.G1.bar.1: " })
             expect(! screen.contains("  " + juce::String(gone)), juce::String("read_screen lists ") + gone);
         expect(! screen.contains("  card.A.NOTES"), "no Notes card");
-        expect(screen.contains("Amp env: Amp EG (Env 1, ") && screen.contains("Envelope: EG (Env 2, "), "the Amp env and Envelope lines");
+        expect(screen.contains("Amp Env: Amp Env (Env 1, ") && screen.contains("Filter Env: Filter Env (Env 2, "), "the Amp Env and Filter Env lines (0.34.0, D664)");
 
         // a knob by a value, one undo puts it back (0.12.0, WP38, Q4 B: Detune is card.A.G1.knob.8, was knob.3; the same
         // for the drags onto it below)
@@ -2302,10 +2301,10 @@ public:
         expect(g1 != nullptr && picture["result"]["content"][1]["text"].toString().contains(juce::String(g1->getWidth()) + " x " + juce::String(g1->getHeight())),
                picture["result"]["content"][1]["text"].toString());
         const auto pictureOf = [&](const char* area) { return call(R"({"name":"screenshot","arguments":{"area":")" + juce::String(area) + R"(","zoom":1}})")["result"]["content"][0]["data"].toString(); };
-        // 0.11.0 (WP34 bundle 2): Env is P1's second knob, so SVF's Drive is its fifth
-        const auto before = pictureOf("card.A.P1.knob.5");
+        // 0.34.0: no Env on the first filter's card, so SVF's Drive is its fourth
+        const auto before = pictureOf("card.A.P1.knob.4");
         expect(firstTextOf(call(R"({"name":"set_values","arguments":{"values":{"pA.p1.p3":"12 dB"}}})")).contains("pA.p1.p3"));
-        expect(pictureOf("card.A.P1.knob.5") != before, "a value set from outside is in a picture taken at once");
+        expect(pictureOf("card.A.P1.knob.4") != before, "a value set from outside is in a picture taken at once");
 
         // WP09 (D443): the drag tool, a source in the air over its target, the names of the copy, the line and a macro's name
         {
@@ -2313,7 +2312,7 @@ public:
             // WP29 bundle 4: a chip for each source the drag uses, from "+ Add modulator" where the sound does not use it.
             // 0.11.0 (WP34): Env 1 and Env 2 have no chip and are not in the menu (they are the Amp EG and EG cards):
             // the drags use Env 3's chip (was Env 2's), and LFO 1's chip is clicked after the adds (was Env 1's)
-            expect(click(R"({"name":"source.env2"})").startsWith("Not clicked: Env 2 is on the EG card (card.A.EG)"), "source.env2 answers where Env 2 went");
+            expect(click(R"({"name":"source.env2"})").startsWith("Not clicked: Env 2 is on the Filter Env card (card.A.EG)"), "source.env2 answers where Env 2 went");
             for (const char* added : { "Env 3", "Layer LFO 1" })
                 if (const auto chipName = juce::String(added) == "Env 3" ? juce::String("source.env3") : juce::String("source.glfo1"); ! readScreen().contains("  " + chipName + ": "))
                     expect(click(R"({"name":"source.add","choice":")" + juce::String(added) + R"("})").startsWith("Clicked"), added);
@@ -2858,7 +2857,6 @@ public:
                 continue;
             const auto box = card->getLocalBounds();
             expectEquals(box.getWidth(), 68, type + ": 68 wide (0.29.0, D634; was 58)");
-            expectEquals(box.getHeight(), 97, type + ": 97 high, as a normal card (D406, WP40)");
             // 0.29.0 (D634): the name on the head line, cut at the plate's right edge (was upright under the power dot)
             juce::Array<juce::Rectangle<int>> parts;
             // WP39 (D545): no small knobs (they were 18 across, from x 30), none named

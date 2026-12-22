@@ -34,9 +34,9 @@ namespace coolsynth::ui
 
         juce::String withoutPrefix(juce::String name)
         {
-            // "Amp EG Attack" -> "Attack": the slot is shown elsewhere
-            for (const auto* prefix : { "Amp EG ", "EG ", "Env 3 ", "Voice LFO 1 ", "Voice LFO 2 " })
-                if (name.startsWith(prefix) && name != "EG Int") // EG Int is the setting's whole name
+            // "Amp Env Attack" -> "Attack": the slot is shown elsewhere (0.34.0's names, D664)
+            for (const auto* prefix : { "Amp Env ", "Filter Env ", "Env 3 ", "Voice LFO 1 ", "Voice LFO 2 " })
+                if (name.startsWith(prefix))
                     return name.substring(static_cast<int>(std::strlen(prefix)));
             return name;
         }
@@ -105,7 +105,7 @@ namespace coolsynth::ui
         juce::StringArray parts;
         if (mode != "B")
             parts.add("pA");
-        if (mode == "B" || mode == "Stack" || mode == "Split")
+        if (mode == "B" || mode == "Layer" || mode == "Split") // "Layer" the stack since 0.34.0 (D664; "Stack" before)
             parts.add("pB");
 
         juce::StringArray pills;
@@ -848,12 +848,12 @@ namespace coolsynth::ui
                 break;
             case 2:
             {
-                // 0.22.0: the panel's words, the cards Amp EG and EG and the chip Env 3 (were Amp env, Filter env, Mod env)
-                static const juce::StringArray envelopeNames { "Amp EG", "EG", "Env 3" };
+                // 0.22.0: the panel's words (were Amp env, Filter env, Mod env); 0.34.0 (D664): Amp Env, Filter Env, Env 3
+                // (Amp EG and EG before)
                 for (int i = 1; i <= pv::partEnvelopes; ++i)
                 {
                     auto id = [&](const char* field) { return pv::envelopeParameterId(part, i, field); };
-                    slots.push_back({ "E" + juce::String(i), envelopeNames[i - 1], {}, "Env", false,
+                    slots.push_back({ "E" + juce::String(i), pv::envelopeName(i), {}, "Env", false,
                                       { { "Envelope", { id("attack"), id("decay"), id("sustain"), id("release") },
                                                       { "Attack", "Decay", "Sustain", "Release" } },
                                         { "Timing", { id("delay"), id("hold"), id("velocity"), id("keyTime") },
@@ -1421,9 +1421,10 @@ namespace coolsynth::ui
     {
         switch (fader)
         {
-            // Volumes over the sound as designed (D184), not the sound's own levels.
-            case 0: return { coolsynth::parameters::ids::volumeA };
-            case 1: return { coolsynth::parameters::ids::volumeB };
+            // The layers' Layer Volume, the sound's own (0.34.0, D664); FX Mix and Master volumes over the sound as
+            // designed (D184).
+            case 0: return { coolsynth::parameters::ids::layerVolumeA };
+            case 1: return { coolsynth::parameters::ids::layerVolumeB };
             case 2: return { coolsynth::parameters::ids::volumeFx };
             default: return { coolsynth::parameters::ids::volumeMaster };
         }
@@ -1431,7 +1432,8 @@ namespace coolsynth::ui
 
     juce::String InterfaceModel::faderName(int fader) const
     {
-        static const juce::StringArray names { "Layer A", "Layer B", "FX send", "Volume" }; // 0.22.0: the faders' own words
+        // 0.22.0: the faders' own words; "FX Mix" since 0.34.0 (D664, "FX send" before)
+        static const juce::StringArray names { "Layer A", "Layer B", "FX Mix", "Volume" };
         return names[clampInt(fader, 0, 3)];
     }
 
@@ -2116,8 +2118,8 @@ namespace coolsynth::ui
                 if (controllerHasKnob(k) && controllerKnobParameter(k) != nullptr)
                     knobIds[static_cast<std::size_t>(k - 1)] = page.ids[static_cast<std::size_t>(k - 1)];
         }
-        // its faders: the three volumes and the Master's (D184, D228)
-        static const char* const faderIds[] { coolsynth::parameters::ids::volumeA, coolsynth::parameters::ids::volumeB,
+        // its faders: the layers' volumes (0.34.0), FX Mix and the Master's (D184, D228)
+        static const char* const faderIds[] { coolsynth::parameters::ids::layerVolumeA, coolsynth::parameters::ids::layerVolumeB,
                                               coolsynth::parameters::ids::volumeFx, coolsynth::parameters::ids::volumeMaster };
         const auto& map = cm::ControllerSetup::instance().map();
         for (int i = 0; i < parameterIds.size(); ++i)
@@ -2194,11 +2196,11 @@ namespace coolsynth::ui
             return (layered ? layer : juce::String("Master")) + " " + names::nameOf(state, slotPrefix);
         const auto number = slot.retainCharacters("0123456789");
         if (slot.startsWith("genv"))
-            return (layer + " Layer env").trim(); // 0.16.1: the designer's name; the DAW's too since 0.30.0
+            return (layer + " " + pv::layerEnvelopeName).trim(); // 0.16.1: the designer's name; the DAW's too since 0.30.0
         if (slot.startsWith("glfo"))
             return (layer + " Layer LFO " + number).trim();
-        if (slot.startsWith("env")) // the panel's words (0.30.0): "A Amp EG", "A EG", "A Env 3"
-            return (layer + " " + (number == "1" ? juce::String("Amp EG") : number == "2" ? juce::String("EG") : "Env " + number)).trim();
+        if (slot.startsWith("env")) // the panel's words (0.34.0, D664): "A Amp Env", "A Filter Env", "A Env 3"
+            return (layer + " " + pv::envelopeName(number.getIntValue())).trim();
         if (slot.startsWith("lfo"))
             return (layer + " Voice LFO " + number).trim();
         return layer;
@@ -2218,7 +2220,8 @@ namespace coolsynth::ui
         namespace pids = coolsynth::parameters::ids;
         if (id == pids::brightness || id == pids::space)
             return { "Always", Section::amp };
-        if (id.startsWith("volume") || id == pids::masterBoost)
+        // a layer fader's setting is its layer's Layer Volume since 0.34.0 (D664): still the faders' tag
+        if (id.startsWith("volume") || id == pids::masterBoost || id == pids::layerVolumeA || id == pids::layerVolumeB)
             return { "Faders", Section::amp };
         if (id.startsWith("part."))
             return { "Layers", Section::amp };
@@ -2236,11 +2239,11 @@ namespace coolsynth::ui
         }
         const auto number = slot.retainCharacters("0123456789");
         if (slot.startsWith("genv"))
-            return { layer + dot + "Layer env", Section::modulation };
+            return { layer + dot + pv::layerEnvelopeName, Section::modulation };
         if (slot.startsWith("glfo"))
             return { layer + dot + "Layer LFO " + number, Section::modulation };
-        if (slot.startsWith("env")) // the cards' words (0.30.0): "A · Amp EG", "A · EG", "A · Env 3"
-            return { layer + dot + (number == "1" ? juce::String("Amp EG") : number == "2" ? juce::String("EG") : "Env " + number), Section::modulation };
+        if (slot.startsWith("env")) // the cards' words (0.34.0, D664): "A · Amp Env", "A · Filter Env", "A · Env 3"
+            return { layer + dot + pv::envelopeName(number.getIntValue()), Section::modulation };
         if (slot.startsWith("lfo"))
             return { layer + dot + "Voice LFO " + number, Section::modulation }; // 0.22.0 (D597)
         if (! layered)
@@ -2390,7 +2393,7 @@ namespace coolsynth::ui
             return "Macros";
         const juce::String layer = card.layer == 1 ? "B" : "A";
         if (card.amp || card.notes || card.voices)
-            return layer + dot + (card.amp ? "Amp EG" : card.notes ? "EG" : "Voices"); // WP34, D522 (the Amp and Notes cards before)
+            return layer + dot + (card.amp ? pv::envelopeName(1) : card.notes ? pv::envelopeName(2) : juce::String("Voices")); // WP34, D522, D664
         const auto slots = slotsOf(card.section, card.layer);
         if (card.slot < 0 || card.slot >= static_cast<int>(slots.size()))
             return layer;
@@ -2433,18 +2436,25 @@ namespace coolsynth::ui
         juce::String title;
         if (card.amp)
         {
-            settings = mk::ampEgSettings(card.layer); // WP34: the Amp EG card, Env 1 first
-            title = "Amp EG";
+            settings = mk::ampEgSettings(card.layer); // WP34: the Amp Env card, Env 1 first
+            title = pv::envelopeName(1);
         }
         else if (card.notes)
         {
-            settings = mk::egSettings(card.layer); // WP34: the EG card (Env 2) in the Notes card's place
-            title = "EG";
+            settings = mk::egSettings(card.layer); // WP34: the Filter Env card (Env 2, with Env Amount) in the Notes card's place
+            title = pv::envelopeName(2);
         }
         else if (card.voices)
         {
             // D522: 0.10.3's Notes page whole: Mode, Voices, Glide, Bend, then the sound's arp and chord
             settings = mk::notesSettings(card.layer);
+            // 0.34.0 (D665): the layer's Volume, Pan, Transpose and Fine left Amp Env for the Layer lane's Output card;
+            // on a controller and in the DAW they follow the Voices pages' last, so every knob before keeps its place
+            const auto output = mk::layerSettings(mk::LayerCard::output, card.layer);
+            for (const auto& one : output.main)
+                if (one.id.isNotEmpty())
+                    settings.rest.push_back(one);
+            settings.rest.insert(settings.rest.end(), output.rest.begin(), output.rest.end());
             title = "Voices";
         }
         else
@@ -2455,9 +2465,9 @@ namespace coolsynth::ui
             const auto& slot = slots[static_cast<std::size_t>(card.slot)];
             const auto prefix = slot.typeId.upToLastOccurrenceOf(".", false, false);
             const auto kind = card.section == 0 ? mk::Kind::source : card.section == 1 ? mk::Kind::filter : mk::Kind::effect;
+            // 0.34.0 (D664): Filter 1's pages as its card, without Env Amount, which is the Filter Env card's alone (WP34
+            // bundle 2 had it second on P1's)
             settings = mk::settingsOf(state, kind, prefix, slot.typeName);
-            if (card.section == 1 && card.slot == 0)
-                settings = mk::withEnvKnob(std::move(settings), card.layer); // WP34 bundle 2: P1's pages as its card, Env second
             title = slot.typeName;
         }
         // the card's own order (WP06, D379): its four main knobs on knobs 1-4, a place it leaves empty left still, then
@@ -3035,7 +3045,7 @@ namespace coolsynth::ui
         {
             const juce::String layer = card.layer == 1 ? "B" : "A";
             if (card.amp || card.notes || card.voices)
-                where = slotWords = card.amp ? "Amp EG" : card.notes ? "EG" : "Voices"; // WP34, D522
+                where = slotWords = card.amp ? pv::envelopeName(1) : card.notes ? pv::envelopeName(2) : juce::String("Voices"); // WP34, D522, D664
             else if (const auto slots = slotsOf(card.section, card.layer); card.slot >= 0 && card.slot < static_cast<int>(slots.size()))
             {
                 const auto& slot = slots[static_cast<std::size_t>(card.slot)];

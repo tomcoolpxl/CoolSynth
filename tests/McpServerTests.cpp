@@ -625,8 +625,8 @@ public:
                     panel->frameNow();
                 }
                 expect(lineOf(readScreen(), "  arp.noteSteps: ").contains("knob, Note loop Length (printed Length) = "), lineOf(readScreen(), "  arp.noteSteps: "));
-                expect(lineOf(readScreen(), "  arp.rotation: ").contains("knob, Offset = "), lineOf(readScreen(), "  arp.rotation: "));
-                for (const char* nameText : { "arpBox", "lane.voices", "lane.arp", "lane.chord", "arp.on", "arp.latch", "arp.rhythm", "arp.rate", "arp.pattern",
+                expect(lineOf(readScreen(), "  arp.rotation: ").contains("knob, Rotate = "), lineOf(readScreen(), "  arp.rotation: ")); // 0.34.0 (D664): Offset before
+                for (const char* nameText : { "arpBox", "lane.arp", "lane.chord", "arp.on", "arp.latch", "arp.rhythm", "arp.rate", "arp.pattern",
                                               "arp.octaves", "arp.gate", "arp.swing", "arp.chance", "arp.rotation", "arp.steps", "arp.pulses", "arp.noteSteps",
                                               "arp.notePulses", "chord.on", "chord.learn", "chord.type", "chord.strum", "arp.layers.a", "arp.layers.b", "arp.layers.ab" })
                     (void) isPicture(nameText);
@@ -643,11 +643,11 @@ public:
                 expect(pictureText("arpBox").contains(arpBoxSize), "the Arp, Chord and Voices lanes " + arpBoxSize + ", " + pictureText("arpBox"));
                 expect(pictureText("lane.arp").contains(sizeOf(lanes::arpLane(lanes::lanesTop))), "the Arp lane, " + pictureText("lane.arp"));
                 expect(pictureText("lane.chord").contains(sizeOf(lanes::chordLane(lanes::lanesTop))), "the Chord lane, " + pictureText("lane.chord"));
-                expect(pictureText("lane.voices").contains(sizeOf(lanes::voicesLane(lanes::lanesTop))), "the Voices lane, " + pictureText("lane.voices"));
                 screenNow = readScreen();
                 expect(lineOf(screenNow, "  lane.arp: ").contains("lane, Arp"), lineOf(screenNow, "  lane.arp: "));
                 expect(lineOf(screenNow, "  lane.chord: ").contains("lane, Chord"), lineOf(screenNow, "  lane.chord: "));
-                expect(lineOf(screenNow, "  lane.voices: ").contains("lane, Voices"), lineOf(screenNow, "  lane.voices: "));
+                expect(lineOf(screenNow, "  lane.layer: ").contains("lane, Layer A"), lineOf(screenNow, "  lane.layer: "));
+                expect(! screenNow.contains("  lane.voices: "), "the Voices lane gone (0.34.0, D665)");
                 expect(! screenNow.contains("  lane.sounds: "), "the Sounds lane gone (D604)");
                 // 0.10.1 bundle 2: the scroll mark pictured and read (read only), the rows' pills read; 0.25.0 (D604): in the
                 // sound list's popup, opened by the sound's name for its picture
@@ -664,7 +664,7 @@ public:
                 // 0.32.0 (D647): arp.more back as a new part, the Arp's side column opening its full view
                 expect(lineOf(screenNow, "  arp.more: ").contains("button, the Arp's side column"), "0.32.0: " + lineOf(screenNow, "  arp.more: "));
                 expect(lineOf(screenNow, "PLAY: ").contains("Trigger loop Length ") && lineOf(screenNow, "PLAY: ").contains("Chance "), lineOf(screenNow, "PLAY: "));
-                expect(! lineOf(screenNow, "VOICES: ").contains("Arp "), "0.31.0: the Arp pill left the Voices row: " + lineOf(screenNow, "VOICES: "));
+                expect(! lineOf(screenNow, "LAYER: ").contains("Arp "), "0.31.0: the Arp pill left the Voices row (0.34.0: the Layer lane): " + lineOf(screenNow, "LAYER: "));
                 expect(lineOf(screenNow, "PLAY: ").contains("Layers A+B"), "the arp's Layers in the Arp row: " + lineOf(screenNow, "PLAY: "));
                 arpOn->setValueNotifyingHost(0.0f);
                 panel->frameNow();
@@ -904,7 +904,7 @@ public:
                 expect(firstText(call(R"({"name":"load_preset","arguments":{"name":"Supersaw"}})")).contains("Supersaw"));
                 panel->frameNow();
                 expect(! synth->isPatchDirty(), "as loaded");
-                expect(lineOf(readScreen(), "  play.revert: ").contains("words grey: nothing to revert, a click does nothing"), lineOf(readScreen(), "  play.revert: "));
+                expect(lineOf(readScreen(), "  play.revert: ").contains("words dim: nothing to revert, a click does nothing"), lineOf(readScreen(), "  play.revert: "));
                 if (auto* revert = panel->board().map().find("play.revert"))
                     expectEquals(revert->getHelpText(), juce::String("Nothing to revert: no edits yet"), "its hint while idle");
                 (void) isPicture("play.revert"); // shown while idle too
@@ -921,7 +921,7 @@ public:
                 expect(synth->isPatchDirty(), "edited");
                 screenNow = readScreen();
                 expect(lineOf(screenNow, "  sound.name: ").contains("(edited)"), lineOf(screenNow, "  sound.name: "));
-                expect(lineOf(screenNow, "  play.revert: ").contains("words dark"), lineOf(screenNow, "  play.revert: "));
+                expect(lineOf(screenNow, "  play.revert: ").contains("words light"), lineOf(screenNow, "  play.revert: "));
                 if (auto* revert = panel->board().map().find("play.revert"))
                     expectEquals(revert->getHelpText(), "Revert: back to Supersaw as loaded" + dot + "click", "WP11's hint");
                 (void) isPicture("play.revert");
@@ -929,7 +929,7 @@ public:
                 (void) clickNamed("play.revert");
                 expect(! synth->isPatchDirty(), "back as loaded");
                 expectWithinAbsoluteError(macro->getValue(), loadedAt, 1.0e-4f, "the macro as loaded");
-                expect(lineOf(readScreen(), "  play.revert: ").contains("words grey"), "idle again");
+                expect(lineOf(readScreen(), "  play.revert: ").contains("words dim"), "idle again");
                 expect(synth->hasEditRecall() && synth->editRecallName() == "Supersaw", "the list's Undo row: " + synth->editRecallName());
                 expect(synth->restoreEditRecall(), "the list's Undo row taken");
                 expectWithinAbsoluteError(macro->getValue(), editedAt, 1.0e-4f, "the edit back");
@@ -1165,7 +1165,7 @@ private:
             // a menu's columns: groups named by their heads (TODO 56), the Source menu's as the screen reader reads them
             answer = keys({ "Return" }, "matrix.row.1.source");
             const auto menuTree = firstText(access({}));
-            expect(menuTree.contains("group \"Envelopes\"") && menuTree.contains("group \"LFOs and random\"") && menuTree.contains("menuItem \"Env 2\""),
+            expect(menuTree.contains("group \"Envelopes\"") && menuTree.contains("group \"LFOs and random\"") && menuTree.contains("menuItem \"Filter Env\""), // 0.34.0 (D664): "Env 2" before
                    menuTree.fromFirstOccurrenceOf("popupMenu", true, false).substring(0, 400));
             (void) keys({ "Escape" }, {});
             (void) click("tab.layerA");
@@ -1368,11 +1368,6 @@ private:
         // a value that reads: set, the box closed; Balance (the top card's slider, D604) takes "A 20"
         expect(typeInto("card.A.P2.knob.1", "1.2 kHz").startsWith("Clicked card.A.P2.knob.1"), "1.2 kHz typed");
         expect(lineOf(readScreen(), "card.A.P2.knob.1").contains("1.20 kHz"), lineOf(readScreen(), "card.A.P2.knob.1"));
-        expect(typeInto("tab.balance", "A 20").startsWith("Clicked tab.balance"), "A 20 typed on Balance");
-        // 0.25.0: check on the first run (Balance is the top card's slider now, D604: its value as the Knob words it)
-        expect(lineOf(readScreen(), "tab.balance").contains("Balance = A 20 %"), lineOf(readScreen(), "tab.balance"));
-        expect(typeInto("tab.detune", "wide").startsWith("Refused: Detune: \"wide\" is not a value"), "Detune refuses a word");
-        (void) keys({ "Escape" }, "tab.detune");
 
         // a locked knob: its value and its padlock in its line
         (void) clickNamed("card.A.P2.knob.1.menu");
@@ -1385,21 +1380,6 @@ private:
             arguments->setProperty("area", "card.A.P2.knob.1");
             arguments->setProperty("zoom", 2);
             expect(tool("screenshot", arguments)["result"]["content"][0]["type"].toString() == "image", "the locked knob pictured");
-        }
-        synth.clearLocks();
-        panel.frameNow();
-
-        // the layer settings, the top card's sliders (0.25.0, D604): the knob menu by name, Lock and MIDI learn among its
-        // rows, Lock clicked
-        for (const auto* nameText : { "tab.balance", "tab.detune", "tab.spread" })
-        {
-            const juce::String n(nameText);
-            expect(lineOf(readScreen(), n).contains("setting, ") && lineOf(readScreen(), n).contains("(a slider on the top card)"), lineOf(readScreen(), n));
-            (void) clickNamed(n + ".menu");
-            screen = readScreen();
-            expect(screen.contains("  " + n + ".menu.MIDI learn: ") && screen.contains("  " + n + ".menu.Lock through sound changes: "), n + ": its rows in read_screen");
-            (void) clickNamed(n + ".menu.Lock through sound changes");
-            expect(lineOf(readScreen(), n).contains("locked"), lineOf(readScreen(), n));
         }
         synth.clearLocks();
         panel.frameNow();
@@ -1523,7 +1503,7 @@ private:
         marks = lineOf("CONTROLLER MARKS: ");
         expect(marks.startsWith("shown"), marks);
         for (const auto* wanted : { "Macro 1 Warmth 1", "Macro 4 Vibrato 4", "Macro 5 Free 5", "Macro 8 Free 8", "Layer A F1", "Layer B F2",
-                                    "FX send F3", "Volume F4", "pads: not used" })
+                                    "FX Mix F3", "Volume F4", "pads: not used" }) // 0.34.0 (D664): FX Mix
             expect(marks.contains(wanted), juce::String("lacks \"") + wanted + "\": " + marks);
         // WP31: K10's "→ Glide" words are gone. 0.14.0 (WP40, D566): knobs 5 to 8 free have no default ("Macro 5 Free 5")
         expect(! marks.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 Glide"))) && ! marks.contains("Glide A 5") && ! marks.contains("Volume 8"),
@@ -1921,7 +1901,7 @@ private:
                    && ! lineOf(screen, knob).contains("count +"),
                lineOf(screen, knob));
         // its rest dot, .mod, names all three; .ring.1, .ring.2 and .count are gone
-        expect(lineOf(screen, knob + ".mod").startsWith("rest dot, modulated by Voice LFO 1") && lineOf(screen, knob + ".mod").contains("Env 1")
+        expect(lineOf(screen, knob + ".mod").startsWith("rest dot, modulated by Voice LFO 1") && lineOf(screen, knob + ".mod").contains("Amp Env") // 0.34.0 (D664): "Env 1" before
                    && lineOf(screen, knob + ".mod").contains("Key"),
                lineOf(screen, knob + ".mod"));
         for (const auto& gone : { knob + ".ring.1", knob + ".ring.2", knob + ".count" })
@@ -2297,7 +2277,7 @@ private:
         (void) isPicture("browser.undo");
         (void) clickNamed("browser.undo");
         expect(synth.getPatchName() == "Supersaw" && synth.isPatchDirty(), "the edit back");
-        expect(! readScreen().contains("  browser.undo: "), "nothing kept: Undo gone");
+        expect(! readScreen().contains("  browser.undo: "), "nothing kept: Undo gone: " + lineOf(readScreen(), "  browser.undo: "));
 
         // My sounds with two saved sounds: the row menu's Rename under its row, the Replace step, Delete in the middle
         model.clearLayer(1);
@@ -3185,11 +3165,11 @@ public:
         expect(hovered.contains("OUTLINE: "), "its targets outlined: " + hovered.upToFirstOccurrenceOf("\n", false, false));
         (void) call(R"({"name":"hover","arguments":{"name":"nothing"}})");
         const auto screen = firstText(call(R"({"name":"read_screen","arguments":{}})"));
-        expect(screen.contains("  play.save: button, opens Save sound"), "Save by name");
+        expect(screen.contains("  play.save: button, Save, the block's second segment: opens Save sound"), "Save by name");
         // 0.25.0 (D604): Save always in the bar, grey and inert while the sound is not edited; an edit makes it open the box
         if (! synth->dirtyInWork())
         {
-            expect(screen.contains("words grey: nothing to save, a click does nothing"), "Save idle as loaded");
+            expect(screen.contains("words dim: nothing to save, a click does nothing"), "Save idle as loaded");
             expect(firstText(call(R"({"name":"click","arguments":{"name":"play.save"}})")).startsWith("Clicked"), "the idle Save clicked by name");
             expect(! panel->board().saveSound().showing(), "the idle Save opens nothing");
             (void) call(R"({"name":"click","arguments":{"name":"macro.1","value":0.8}})");
@@ -3227,7 +3207,7 @@ public:
         const auto listed = firstText(call(R"({"name":"list_parameters","arguments":{"prefix":"pA.p2.p1"}})"));
         expect(listed.startsWith("pA.p2.p1 | Cutoff | ") && listed.contains(" | in a DAW: A Filter 2 Cutoff"), listed);
         const auto envelope = firstText(call(R"({"name":"list_parameters","arguments":{"prefix":"pB.env1.attack"}})"));
-        expect(envelope.contains(" | in a DAW: B Amp EG Attack"), envelope);
+        expect(envelope.contains(" | in a DAW: B Amp Env Attack"), envelope); // 0.34.0 (D664): "B Amp EG Attack" before
         panel->hostMenuForTesting = [](const juce::RangedAudioParameter&)
         {
             juce::PopupMenu host;
@@ -3583,7 +3563,9 @@ public:
         {
             const auto said = firstText(call(R"({"name":"click","arguments":{"name":"fader.layerA","value":0.5}})"));
             expect(said.startsWith("Clicked fader.layerA to 0.500"), said);
-            if (auto* p = state.getParameter("volumeA"))
+            auto* p = state.getParameter("pA.mix.level"); // the layer fader's setting since 0.34.0 (D664)
+            expect(p != nullptr, "A's Layer Volume");
+            if (p != nullptr)
                 expectWithinAbsoluteError(p->getValue(), 0.5f, 0.01f, "Layer A's fader at half");
         }
 

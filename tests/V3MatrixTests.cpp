@@ -202,12 +202,19 @@ public:
             expectEquals(pv3::modDestinationNames()[dst::pitch], juce::String("Amp Pitch"));
             expectEquals(pv3::modDestinationNames()[dst::vca], juce::String("Amp Level"));
             expectEquals(pv3::modDestinationNames()[dst::lfo1Rate], juce::String("Voice LFO 1 Rate"));
-            expectEquals(pv3::modDestinationNames()[dst::envelopeTimeBase], juce::String("Env 1 Times"));
+            // 0.34.0 (D664): the envelopes by their cards' names ("Env 1 Times", "Env 1", "Layer env" before)
+            expectEquals(pv3::modDestinationNames()[dst::envelopeTimeBase], juce::String("Amp Env Times"));
+            expectEquals(pv3::modDestinationNames()[dst::envelopeTimeBase + 1], juce::String("Filter Env Times"));
+            expectEquals(pv3::modDestinationNames()[dst::envelopeTimeBase + 2], juce::String("Env 3 Times"));
             expectEquals(pv3::modDestinationNames()[dst::generator(0, dst::generatorField::level)], juce::String("Source 1 Level"));
             expectEquals(pv3::effectDestinationNames()[coolsynth::synth::v3::effectDestination::master(1, 2)], juce::String("Master Effect 2 Param 3"));
             expectEquals(pv3::effectDestinationNames()[coolsynth::synth::v3::effectDestination::insert(0, 0)], juce::String("Effect 1 Param 1"));
             expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::lfo1)], juce::String("Voice LFO 1"));
-            expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::genv)], juce::String("Layer env"));
+            expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::genv)], juce::String("Layer Env"));
+            expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::env1)], juce::String("Amp Env"));
+            expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::env2)], juce::String("Filter Env"));
+            expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::env3)], juce::String("Env 3"));
+            expectEquals(pv3::modSourceCodes()[static_cast<int>(ModSource::env2)], juce::String("Env 2"), "the code kept");
             expectEquals(pv3::modSourceCodes()[static_cast<int>(ModSource::glfo1)], juce::String("GLFO 1"));
 
             // Saved patches hold destination numbers: what existed keeps its number, the values a slot

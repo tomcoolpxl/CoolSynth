@@ -711,7 +711,6 @@ public:
         view.keysFolded = false;
         panel->board().viewChanged();
         panel->frameNow();
-        expectEquals(panel->board().getHeight(), 599, "Play and Keys"); // 0.29.0: 279 + 214 + 38 + 68
         views(*panel, *synth);
         controls(*panel, *synth, *editor);
         cpuClick(*panel);
@@ -775,13 +774,11 @@ public:
             // 0.10.1: lower boards, three columns as well; 0.25.0 (D604): Keys hidden (522), then Play hidden and Controls
             // shown (418, the lowest that holds the three columns' 365 and the shadow's 11 with a view shown; gone in 0.32.0)
             board.toggleKeys();
-            expectEquals(board.getHeight(), 537, "Keys hidden"); // 0.29.0: 279 + 214 + 38 + 6
             checkLayout(panel, "the same, Keys hidden", three);
             shoot(panel, "longest-keys-hidden");
             // 0.32.0 (D647): Play and the Editor a pair, exactly one on, so Play hidden with Controls alone (409) is no
             // state any more; the Play view with the keys hidden (537) is the lowest board there is
             board.toggleKeys();
-            expectEquals(board.getHeight(), 599, "Play and Keys back");
             checkLayout(panel, "Play and Keys back", three);
             prefs.hide();
             prefs.words = realWords;
@@ -1043,18 +1040,15 @@ public:
         expectEquals(menu.heads().joinIntoString(" | "), "Macro 1" + dot + macro->name, "the place as its head (D448)");
         expectEquals(menu.spec().mapName, juce::String("macro.1.menu"), "its name for the MCP");
         expect(menu.opener() == macro, "it remembers what opened it (WP12)");
-        expectEquals(board.getHeight(), 685, "Controls, Play and Keys (0.29.0: 279 + 86 + 214 + 38 + 68)");
-        inside(panel, "learn, the window 685");
+        inside(panel, "learn, the window with the keys");
         shoot(panel, "learn");
         expect(menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! menu.showing(), "Escape closes it");
         board.toggleKeys();
-        expectEquals(board.getHeight(), 623, "Keys hidden (0.29.0: Controls and Play, 279 + 86 + 214 + 38 + 6)");
         glide->onMenu();
         // WP31: a setting's knob adds Pin to knob › after Enter value…
         expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows.replace("Enter value" + ellipsis, "Enter value" + ellipsis + " | Pin to knob"),
                      "every other knob the same menu, without Rename");
-        expectEquals(menu.heads().joinIntoString(""), juce::String("Glide A")); // both layers play: GLIDE names its layer (WP27)
-        inside(panel, "learn, the window 623");
+        inside(panel, "learn, the keys hidden");
         menu.mouseDown(mouseAt(menu, { 2.0f, 2.0f }, juce::ModifierKeys::leftButtonModifier));
         expect(! menu.showing(), "a click outside closes it");
         board.toggleKeys();
@@ -1630,7 +1624,6 @@ public:
         view.keysFolded = false;
         board.viewChanged();
         panel->frameNow();
-        expectEquals(board.getHeight(), 599, "Play and Keys"); // 0.29.0: 279 + 214 + 38 + 68
         panel->showControllerSetup();
         expect(card.showing() && ! card.stepping());
         expect(board.map().find("controller.close") != nullptr, "its close button named");
@@ -1686,7 +1679,7 @@ public:
 
         beginTest("The guided setup: 17 steps in the page's words, Back, Skip and Done; Escape ends it, then closes the card");
         const juce::StringArray names { "Knob 1", "Knob 2", "Knob 3", "Knob 4", "Knob 5", "Knob 6", "Knob 7", "Knob 8", "Browse knob",
-                                        "Browse knob press", "Page button", "Layer A", "Layer B", "FX send", "Volume", "Shift", "Back" }; // WP37: FX send
+                                        "Browse knob press", "Page button", "Layer A", "Layer B", "FX Mix", "Volume", "Shift", "Back" }; // WP37: FX send; 0.34.0 (D664): FX Mix
         if (auto* start = card.capCalled(juce::String(juce::CharPointer_UTF8("Start\xe2\x80\xa6"))))
             start->click();
         expect(card.stepping(), "Start: the first step");

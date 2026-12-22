@@ -81,6 +81,10 @@ namespace coolsynth::panel
         [[nodiscard]] juce::Rectangle<float> plateArea() const;      // in the board
         [[nodiscard]] juce::Rectangle<float> columnArea(int c) const; // in the board
         [[nodiscard]] juce::StringArray footLines() const;
+        /** 0.34.0 (D662): the version line as shown ("Version 0.34.0", the About box's), and its place in the board: at
+            the foot's right in two columns, in the head before the x in three. */
+        [[nodiscard]] juce::String versionShown() const;
+        [[nodiscard]] juce::Rectangle<float> versionArea() const;
         [[nodiscard]] bool confirmingReset() const noexcept;
         /** A line as it is lettered in its room (the room's width, cut with "…" only past it). */
         [[nodiscard]] static juce::Font saysFont();

@@ -482,7 +482,7 @@ private:
         target->setValueNotifyingHost(target->convertTo0to1(2.0f));
         wheel->setValueNotifyingHost(0.6f);
         const auto saved = egtw::stateOf(*source);
-        expectEquals(egtw::xmlOf(saved)->getIntAttribute("formatVersion"), 32, "this version's (0.33.0)");
+        expectEquals(egtw::xmlOf(saved)->getIntAttribute("formatVersion"), 33, "this version's (0.34.0)");
         auto opened = std::make_unique<SynthAudioProcessor>();
         opened->setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
         expect(opened->takeStateNotice().isEmpty(), "no notice");
@@ -490,7 +490,7 @@ private:
         expectWithinAbsoluteError(egtw::wheelOf(*opened)->getValue(), 0.6f, 1.0e-5f, "A's Wheel: 60 %");
         expectEquals(egtw::targetOf(*opened)->getIndex(), 0, "A's Target: Cutoff");
         auto patch = coolsynth::presets::createWrappedPatchXml(*source->createParameterStateXml(), source->getParameterStateTypeName());
-        expectEquals(patch->getIntAttribute("formatVersion"), 31, "a saved sound: version 31 (0.33.0)");
+        expectEquals(patch->getIntAttribute("formatVersion"), 32, "a saved sound: version 32 (0.34.0)");
         const auto parsed = coolsynth::presets::parseWrappedPatchXml(*patch, source->getParameterStateTypeName());
         expect(parsed.succeeded() && parsed.parameterStateXml != nullptr, "read back");
         auto reader = std::make_unique<SynthAudioProcessor>();

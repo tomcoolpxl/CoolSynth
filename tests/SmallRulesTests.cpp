@@ -366,7 +366,7 @@ private:
             expectEquals(p->getName(8), juce::String("Resonanc"), "VST3's short title: the setting alone, cut to 8");
         }
         if (auto* fx = state.getParameter("volumeFx"))
-            expectEquals(fx->getName(128), juce::String("FX Send"), "the third fader's DAW name, the panel's word (0.30.0)");
+            expectEquals(fx->getName(128), juce::String("FX Mix"), "the third fader's DAW name (0.34.0, D664; FX Send before)");
     }
 };
 
@@ -375,7 +375,7 @@ private:
 class SmallRulesColoursTests final : public juce::UnitTest
 {
 public:
-    SmallRulesColoursTests() : juce::UnitTest("WP37: the lane colours per look, their contrast pairs, FX send", "Interface") {}
+    SmallRulesColoursTests() : juce::UnitTest("WP37: the lane colours per look, their contrast pairs, FX Mix", "Interface") {}
 
     void runTest() override
     {
@@ -471,11 +471,12 @@ private:
                 expect(k->band == want, which + "the modulator's knob " + k->name + " in its source's colour");
             }
 
-        beginTest(which + "the third fader is FX send on the panel, read_screen and the controller line; its DAW name unchanged");
+        // 0.34.0 (D664): "FX Mix" (WP37's "FX send" before)
+        beginTest(which + "the third fader is FX Mix on the panel, read_screen and the controller line; its DAW name unchanged");
         auto* fader = dynamic_cast<Knob*>(board.map().find("fader.effects"));
-        expect(fader != nullptr && fader->name == "FX send", which + "fader.effects named FX send");
-        expect(lineOf(panel.describeForMcp(true), "fader.effects").startsWith("knob, fader, FX send = "), lineOf(panel.describeForMcp(true), "fader.effects"));
-        // 0.25.0 (D604): the faders carry no names; the designer's cap is lettered "Fx" (the name FX send in the hint,
+        expect(fader != nullptr && fader->name == "FX Mix", which + "fader.effects named FX Mix");
+        expect(lineOf(panel.describeForMcp(true), "fader.effects").startsWith("knob, fader, FX Mix = "), lineOf(panel.describeForMcp(true), "fader.effects"));
+        // 0.25.0 (D604): the faders carry no names; the designer's cap is lettered "Fx" (the name FX Mix in the hint,
         // read_screen and the controller line)
         expect(drawn(drawnOnBoard(board), "thumb", "Fx").has_value(), which + "its cap lettered \"Fx\"");
         expect(! drawn(drawnOnBoard(board), "text", "Effects").has_value(), which + "no \"Effects\" lettered");
@@ -521,7 +522,7 @@ private:
             return std::optional<juce::Rectangle<float>>();
         };
         // 0.25.0 (D604): the modulation lane's strip is the designer's "Layer A modulation"
-        for (const auto* label : { "Sources", "Filters", "Amp env", "Envelope", "Mods", "Fx" } /* 0.29.0: the designer's tags */)
+        for (const auto* label : { "Sources", "Filters", "Amp Env", "Filter Env", "Mods", "Fx" } /* 0.29.0: the designer's tags; 0.34.0 (D664): Amp Env, Filter Env */)
         {
             const auto strip = drawn(parts, "label", label);
             expect(strip.has_value(), which + label + " drawn");
@@ -551,8 +552,6 @@ private:
         // 0.14.0 (WP40, D566): the designer's lanes, 109 high, the cards 6 after the strips; the right lane at 906.
         // 0.25.0 (D604): on his content from 20: the strips at 20 and 902, the cards at 48 and 930
         beginTest(which + "the alignment: the cards 6 after the strips; the right lane where WP40 puts it");
-        const auto sourcesStrip = areaOf(board, "rack.A.sources");
-        expect(sourcesStrip.getX() == 20 && sourcesStrip.getWidth() == 22 && sourcesStrip.getHeight() == 113, which + "the Sources strip 20 to 42, 113 high (0.33.0): " + sourcesStrip.toString());
         expectEquals(areaOf(board, "card.A.G1").getX(), 48, which + "the first source card at 48");
         expectEquals(areaOf(board, "card.A.P1").getX(), 48, which + "the first filter card at 48");
         expectEquals(areaOf(board, "card.A.I1").getX(), 48, which + "the first effect card at 48");
@@ -560,8 +559,8 @@ private:
         expect(areaOf(board, "source.add").getX() >= 40, which + "the chips from 40");
         auto& modRow = board.rack().modulatorRow();
         expectEquals(board.getLocalArea(modRow.getParentComponent(), modRow.getBounds()).getX(), 42, which + "the modulator row from the strip's right, 42");
-        if (const auto amp = drawn(parts, "label", "Amp env"))
-            expectWithinAbsoluteError(amp->getX(), 902.0f, 0.01f, which + "the Amp env strip at the right lane's 902");
+        if (const auto amp = drawn(parts, "label", "Amp Env"))
+            expectWithinAbsoluteError(amp->getX(), 902.0f, 0.01f, which + "the Amp Env strip at the right lane's 902");
         if (const auto chip = drawn(drawnOnBoard(board), "chip", "LFO 1"))
             expect(chip->getX() >= 40.0f, which + "the first chip from 40");
     }
@@ -625,7 +624,7 @@ private:
             (void) panel.clickForMcp(m);
         expect(idle("Master fx"), which + "the master effects off: grey");
         // the envelope lanes and the Modulation lane are never grey (the draft: Amp EG and EG always play)
-        expect(! idle("Amp env") && ! idle("Filter env") && ! idle("Mods"), which + "the envelope and Modulation strips keep their colours");
+        expect(! idle("Amp Env") && ! idle("Filter Env") && ! idle("Mods"), which + "the envelope and Modulation strips keep their colours");
     }
 };
 

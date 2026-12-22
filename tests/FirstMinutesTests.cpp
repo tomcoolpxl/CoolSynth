@@ -252,13 +252,13 @@ public:
             auto synth = std::make_unique<SynthAudioProcessor>();
             synth->getViewState().lidOpen = false;
             synth->getViewState().playOpen = true;
-            const int closed = synth->getViewState().designHeight();
-            expectEquals(closed, 685, "the Play view with Controls and Keys");
             std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
             auto* panel = dynamic_cast<PanelEditor*>(editor.get());
             expect(panel != nullptr);
             if (panel == nullptr)
                 return;
+            // 0.34.0: read once the board exists; it sets the view's twoLayers from the sound (the strip 216 or 248)
+            const int closed = panel->designHeight();
             auto& board = panel->board();
             panel->screenForTesting = 700;
             panel->frameForTesting = 0;
@@ -440,7 +440,7 @@ public:
         onScreen(785, "Too large here: 125, 150, 200. The open lid is fitted.");
         beginTest("At 100 % Windows scaling (1001): the Play view to 125 % fits; the Editor view fits too (994)");
         PanelEditor::screenForEveryEditorForTesting = 1001;
-        onScreen(1001, "Too large here: 150, 200.");
+        onScreen(1001, "Too large here: 200."); // 0.34.0: the one-layer Play view 648, so 150 % (972) fits
         PanelEditor::screenForEveryEditorForTesting = screenWas;
     }
 
@@ -461,18 +461,18 @@ private:
         synth->getViewState().keysFolded = false;
         synth->getViewState().macrosOpen = true; // 0.25.0: the Controls view (was the closed lid's Macros strip)
         synth->getViewState().playOpen = true;   // 0.32.0 (D647): the pair's Play
-        const int closed = synth->getViewState().designHeight(); // 685
-        const juce::String closedSize = "1280 x " + juce::String(closed);
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
         auto* panel = dynamic_cast<PanelEditor*>(editor.get());
         expect(panel != nullptr);
         if (panel == nullptr)
             return;
+        // 0.34.0: read once the board exists; it sets the view's twoLayers from the sound (the strip 216 or 248)
+        const int closed = panel->designHeight();
+        const juce::String closedSize = "1280 x " + juce::String(closed);
         panel->frameForTesting = 0;
         auto& board = panel->board();
         const auto size = [&editor] { return juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()); };
         logMessage(juce::String(room) + " of room, opened: " + size());
-        expectEquals(closed, 685, "the Play view, Controls and Keys shown: 685");
         expectEquals(size(), closedSize, "opens closed at full size");
         board.toggleLid();
         const int open = synth->getViewState().designHeight();

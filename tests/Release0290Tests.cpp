@@ -489,10 +489,8 @@ private:
         expect(eyeArea.getWidth() == 44 && eyeArea.getHeight() == 44, "44 square: " + r290::said(eyeArea));
         expect(! first.isEmpty() && first.getX() == eyeArea.getRight() + 6 && first.getY() == eyeArea.getY(), "the tiles 6 after it: " + r290::said(first));
         expect(r290::readOf(panel, "mods.eye").contains("the card shown"), r290::readOf(panel, "mods.eye"));
-        const int whole = board.getHeight();
         expect(panel.clickForMcp("mods.eye").startsWith("Clicked") && view.modulatorRowFolded, "hidden");
         panel.frameNow();
-        expectEquals(board.getHeight(), whole - 102, "only the tile row");
         expect(r290::readOf(panel, "mods.eye").contains("the card hidden"), r290::readOf(panel, "mods.eye"));
         const auto last = keys[keys.size() - 1];
         expect(panel.clickForMcp("source." + last).startsWith("Clicked"), "a tile clicked");

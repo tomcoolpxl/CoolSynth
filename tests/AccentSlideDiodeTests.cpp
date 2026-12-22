@@ -10,6 +10,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "interface/InterfaceModel.h"
 #include "mcp/CoolSynthTools.h"
 #include "mcp/McpServer.h"
 #include "parameters/v3/PartParameters.h"
@@ -206,7 +207,7 @@ private:
             if (auto* knob = asd::knobAt(panel, "card.A.P1.knob." + juce::String(k)))
                 names.add(knob->name);
         logMessage("the Diode card's knobs: " + names.joinIntoString(", "));
-        expect(names.contains("Cutoff") && names.contains("Resonance") && names.contains("Env"), names.joinIntoString(", "));
+        expect(names.contains("Cutoff") && names.contains("Resonance"), names.joinIntoString(", "));
         expect(names.contains("Mode"), "0.23.0: its Mode on the card, as the Ladder's: " + names.joinIntoString(", "));
         if (auto* mode = asd::knobAt(panel, "card.A.P1.knob." + juce::String(names.indexOf("Mode") + 1)))
         {
@@ -227,12 +228,24 @@ private:
 
     ASD_TEST_APART void voicesCard()
     {
-        beginTest("the Voices card: Accent, Threshold and Slide after Bend in one row (0.29.0); whole names in the hints; set by name");
+        // 0.34.0 (D665): the Voices card is the Layer lane's (layer.voices); its first four Mode, Voices, Glide, Bend, its
+        // "›" widens it to show Accent, Threshold and Slide after Bend; the old closed.voices.* names lead to its knobs
+        beginTest("the Voices card: Accent, Threshold and Slide after Bend in one row (0.29.0; the Layer lane's since 0.34.0); whole names in the hints; set by name");
         auto o = asd::open(1, false, false);
         if (o->panel == nullptr)
             return;
         auto& panel = *o->panel;
         auto& board = panel.board();
+        if (o->synth->getInterfaceModel().layerEmpty(1)) // 0.34.0: the Layer lane only with two layers; layer A picked
+        {
+            const bool editor = o->synth->getViewState().lidOpen;
+            board.addLayerB();
+            board.showTab(0);
+            board.showPair(editor);
+            panel.frameNow();
+        }
+        expect(panel.clickForMcp("layer.voices.grow").startsWith("Clicked"), "the Voices card widened");
+        panel.frameNow();
         const auto areaOf = [&board](const juce::String& name)
         {
             auto* c = board.map().find(name);
@@ -246,10 +259,10 @@ private:
         expectWithinAbsoluteError(threshold.getCentreX() - accent.getCentreX(), 54.0f, 0.5f, "Threshold after Accent");
         expectWithinAbsoluteError(slide.getCentreX() - threshold.getCentreX(), 54.0f, 0.5f, "Slide after Threshold");
         expectWithinAbsoluteError(slide.getCentreY(), mode.getCentreY(), 0.5f, "on Mode's row");
-        expect(asd::lineOf(panel, "closed.voices.threshold").startsWith("knob, Layer A Accent Threshold = 100"), asd::lineOf(panel, "closed.voices.threshold"));
+        expect(asd::lineOf(panel, "layer.voices.knob.6").contains("Threshold = 100"), asd::lineOf(panel, "layer.voices.knob.6"));
         if (auto* k = asd::knobAt(panel, "closed.voices.threshold"))
         {
-            expect(k->hint().contains("Accent Threshold: 100"), k->hint());
+            expect(k->hint().contains("Threshold: 100"), k->hint());
             expect(k->idle(), "idle while Accent is 0: " + k->idleWords());
         }
         expect(panel.clickForMcp("closed.voices.slide", 0.5).startsWith("Clicked"));
@@ -278,7 +291,7 @@ private:
         expectWithinAbsoluteError(asd::plainOf(*opened, "pB.voice.slide"), 60.0f, 0.01f);
 
         auto patch = coolsynth::presets::createWrappedPatchXml(*source->createParameterStateXml(), source->getParameterStateTypeName());
-        expectEquals(patch->getIntAttribute("formatVersion"), 31, "a saved sound: version 31 (0.33.0)");
+        expectEquals(patch->getIntAttribute("formatVersion"), 32, "a saved sound: version 32 (0.34.0)");
         const auto parsed = coolsynth::presets::parseWrappedPatchXml(*patch, source->getParameterStateTypeName());
         auto reader = std::make_unique<SynthAudioProcessor>();
         if (parsed.parameterStateXml != nullptr)

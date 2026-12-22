@@ -45,8 +45,9 @@ namespace coolsynth::ui
         // it shows; Sources and Filters 109 each, 8 apart; the modulation lane 9 under Filters; the effects 10 under it,
         // 109; the hint line 13 under the effects, 26; the keys 69. 0.15.0: the top 184 and the modulation lane 158
         // (its tiles 44 and the settings card 96, 6 round each): 852, 950 with the Pinned bar.
-        inline constexpr double tabRow = 38.0, underTabs = 10.0, lane = 109.0, sourcesToFilters = 8.0, filtersToModulation = 10.0,
-                                modulationLane = 158.0, modulationToEffects = 10.0, effectsToHint = 12.0, pinnedBar = 98.0;
+        // 0.34.0 (D666): underTabs, filtersToModulation and modulationToEffects 8, effectsToHint 6 (the tightened panel)
+        inline constexpr double tabRow = 38.0, underTabs = 8.0, lane = 109.0, sourcesToFilters = 8.0, filtersToModulation = 8.0,
+                                modulationLane = 158.0, modulationToEffects = 8.0, effectsToHint = 6.0, pinnedBar = 98.0;
         // 0.25.1 (the designer's page): the modulation lane 10 under Filters (was 9) and the hint line 12 under the
         // effects (was 13), as the bar went 1 up (10 under the card): the lanes from the modulation lane down keep their
         // places, everything from the bar to Filters is 1 higher
@@ -64,7 +65,7 @@ namespace coolsynth::ui
         inline constexpr double keysFolded = 68.0;
         // Taken off, layer tabs only: the settings card hidden by the Mods eye, its 96 and the 6 under it (0.29.0, the
         // designer's note of 20 December, item 11; 0.15.0 to 0.28.0 folded to its line of 24, 72).
-        inline constexpr double modulatorRowFolded = 102.0;
+        inline constexpr double modulatorRowFolded = 98.0; // 0.34.0 (D666): the card 94 and the 4 under it (102 before)
         // WP39 (0.12.0): compact cards went, and with them the lower Sources and Filters lanes; a lane keeps its
         // height whatever its cards' sizes (folded, normal).
 
@@ -82,12 +83,25 @@ namespace coolsynth::ui
         // 0.33.0 (D651, D656): the navigation row (48) went into the top bar; the strip's bar took 34 of it (the top card
         // to 265: 232 and 33), the rows below the other 14 with their gaps unchanged: Sources and Filters 4 each, the
         // Mods and Fx lanes 3 each; the Play view's two rows 7 each (218). The window keeps its heights.
-        inline constexpr double sourcesExtra = 4.0, filtersExtra = 4.0, modulationExtra = 3.0, effectsExtra = 3.0;
-        inline constexpr double stripTop = 232.0, bar = 33.0, sectionGap = 10.0, controls = 76.0, play = 218.0;
-        inline constexpr double arpEnhancedExtra = 114.0; // 0.33.0 (D655): the enhanced Arp row, one row (104) and a gap more
-        inline constexpr double editorLanes = underTabs + lane + sourcesToFilters + lane + filtersToModulation + modulationLane
-                                              + modulationToEffects + lane + sourcesExtra + filtersExtra + modulationExtra + effectsExtra;
+        // 0.34.0 (D666, the drawing low-row-2-2026-12-23's tightened panel): the strip 216 (the top bar 48 and its card
+        // 56 to 216, the bar in the card's low row); every row 8 from the next, the rows' extras gone; a lane 102 (its
+        // cards 94, 4 over and under), the Mods lane 150 (4, the tiles 44, 4, the card 94, 4); the Layer lane (D665) the
+        // editor's first, 99 (its cards 91: no Fold); the pinned row 68; the hint line 6 under the last lane (the face's
+        // 8 and the hint's 6 and 10 of padding where they were 10, 8 and 12: 6 less), 26; the keys 68.
+        // The fullest two-layer panel (Controls, Editor and Keys, both layers, every lane): 216 + 76 + 595 + 32 + 68 = 987.
+        inline constexpr double sourcesExtra = 0.0, filtersExtra = 0.0, modulationExtra = 0.0, effectsExtra = 0.0;
+        inline constexpr double stripTop = 216.0, bar = 0.0, sectionGap = 8.0, controls = 68.0, play = 216.0;
+        inline constexpr double arpEnhancedExtra = 112.0; // 0.33.0 (D655): the enhanced Arp row, one row (104) and a gap more
+        inline constexpr double tightLane = 102.0, layerLane = 99.0, tightModulationLane = 150.0, tightGap = 8.0;
+        /** The Layer lane and the gap over it: shown with the Editor's layer tabs, or with the Play view alone. */
+        inline constexpr double layerRoom = tightGap + layerLane;
+        inline constexpr double editorLanes = layerRoom + tightGap + tightLane + tightGap + tightLane + tightGap + tightModulationLane + tightGap + tightLane; // 595
         inline constexpr double hintLine = 26.0, keys = 68.0, keysHidden = 6.0;
+        static_assert(stripTop + sectionGap + controls + editorLanes + 6.0 + hintLine + keys == 987.0, "the fullest two-layer panel");
+        // 0.34.0 (the owner's correction, D665): one layer, no Layer lane; the layer's settings in the strip's 60 px low
+        // row (variant K of one-layer-row-2-2026-12-23, TopLayout::stripHeightFor): the strip 248, the editor 488
+        inline constexpr double stripTopOneLayer = 248.0;
+        static_assert(stripTopOneLayer + sectionGap + controls + editorLanes - layerRoom + 6.0 + hintLine + keys == 912.0, "the fullest one-layer panel");
     }
 
     struct ViewState
@@ -106,6 +120,9 @@ namespace coolsynth::ui
         // 0.33.0 (D655): the Arp card enhanced in the Play view (its row two rows and their gap high); the board copies it
         // from the sound (SynthAudioProcessor::arpCardView), never kept here
         bool arpEnhanced = false;
+        // 0.34.0 (D665, the owner's correction): whether the sound has layer B: the Layer lane and the strip's 216, or
+        // no lane and the strip's 248 with the layer's low row; the board copies it from the sound, never kept here
+        bool twoLayers = true;
         juce::String selectedModulator { "env1" };
         // 0.18.1: which of a modulator's modulations its settings card's amount bar shows, by "A glfo1" (the layer and
         // the source's key) to "m3" or "e2" (a matrix row or an effect route, from 1); a view setting, never saved
@@ -189,7 +206,7 @@ namespace coolsynth::ui
         {
             namespace h = designHeights;
             // 0.25.0 (D604): the stack under the bar, each section shown 10 under the one before (see designHeights)
-            double height = h::stripTop + h::bar;
+            double height = (twoLayers ? h::stripTop : h::stripTopOneLayer) + h::bar; // 0.34.0: one layer, the low row's 32 more
             if (macrosOpen)
                 height += h::sectionGap + h::controls;   // 86
             if (playOpen)
@@ -200,11 +217,15 @@ namespace coolsynth::ui
             {
                 // the Matrix is as tall as the layer tab last in view, so a change of tab never resizes the window (D377)
                 height += h::editorLanes;                // 523: its first lane 10 under the section above
+                if (! twoLayers)
+                    height -= h::layerRoom;              // 0.34.0: one layer, no Layer lane
                 if (modulatorLines >= 2)
                     height += h::modulatorLine;
                 if (modulatorRowFolded)
                     height -= h::modulatorRowFolded;
             }
+            else if (playOpen && twoLayers)
+                height += h::layerRoom; // 0.34.0 (D665): the Layer lane under the Play view's lanes
             height += h::effectsToHint + h::hintLine;    // 12 and 26
             height += keysFolded ? h::keysHidden : h::keys;
             // 0.25.1: all four shown 1196; Controls, Editor and Keys (the start) 994, the designer's page; Controls and

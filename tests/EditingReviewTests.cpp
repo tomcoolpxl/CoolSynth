@@ -172,7 +172,7 @@ public:
         expect(std::abs(cutoff->getValue() - cutoffBefore) > 1.0e-3f, "the setting moved");
         expect(synth->undo(), "an undo step");
         expectWithinAbsoluteError(cutoff->getValue(), cutoffBefore, 1.0e-5f, "E8: one undo takes a controller's sweep of one setting back");
-        auto* fader = parameterOf(*synth, coolsynth::parameters::ids::volumeA);
+        auto* fader = parameterOf(*synth, coolsynth::parameters::ids::layerVolumeA);
         const float faderBefore = fader->getValue();
         for (int i = 1; i <= 20; ++i)
             model.moveFader(0, faderBefore * (1.0f - 0.02f * static_cast<float>(i)), false);

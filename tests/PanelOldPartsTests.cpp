@@ -69,24 +69,26 @@ public:
     void alwaysKnobs(coolsynth::panel::Board& board, SynthAudioProcessor& synth)
     {
         using Knob = coolsynth::controls::Knob;
-        beginTest("Glide, Brightness, Space and the four faders (Always's seven, D604: on the top card); Volume runs on past 0 dB into the boost, 0 dB at four fifths, one undo step a drag (D406)");
+        // 0.34.0 (D667): Glide left the strip for the Layer lane; the layers' faders by their fader names (volumeA and
+        // volumeB no longer second names, D664)
+        beginTest("Brightness, Space and the four faders (on the top card); Volume runs on past 0 dB into the boost, 0 dB at four fifths, one undo step a drag (D406)");
         auto& map = board.map();
         auto& state = synth.getValueTreeState();
         namespace ids = coolsynth::parameters::ids;
-        const std::array<std::pair<const char*, const char*>, 7> always { std::pair { "glide", "Glide" }, { "brightness", "Brightness" }, { "space", "Space" },
-                                                                          { "volumeA", "Layer A" }, { "volumeB", "Layer B" }, { "volumeFx", "FX send" }, // WP37
+        const std::array<std::pair<const char*, const char*>, 6> always { std::pair { "brightness", "Brightness" }, { "space", "Space" },
+                                                                          { "fader.layerA", "Layer A" }, { "fader.layerB", "Layer B" }, { "volumeFx", "FX Mix" }, // WP37; D664
                                                                           { "volume", "Volume" } };
         for (const auto& [nameText, words] : always)
         {
             auto* k = dynamic_cast<Knob*>(map.find(nameText));
-            // GLIDE names its layer while both play, "Glide A" (WP27, 0.9.8)
-            expect(k != nullptr && (k->name == words || k->name == juce::String(words) + " A") && k->hasSetting(), juce::String(nameText) + ": " + words);
+            expect(k != nullptr && k->name == words && k->hasSetting(), juce::String(nameText) + ": " + words);
             if (k != nullptr)
                 expect(k->onMenu != nullptr && k->hint().contains("right-click: menu"), juce::String(nameText) + " has its menu");
         }
+        expect(map.find("volumeA") == nullptr && map.find("volumeB") == nullptr, "volumeA and volumeB gone (0.34.0; glide names the Layer lane's knob now)");
         const auto boundTo = [&map](const char* nameText) { auto* k = dynamic_cast<Knob*>(map.find(nameText)); return k != nullptr && k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String(); };
-        expectEquals(boundTo("volumeA"), juce::String(ids::volumeA));
-        expectEquals(boundTo("volumeB"), juce::String(ids::volumeB));
+        expectEquals(boundTo("fader.layerA"), juce::String(ids::layerVolumeA), "the layer's Layer Volume (0.34.0, D664)");
+        expectEquals(boundTo("fader.layerB"), juce::String(ids::layerVolumeB));
         expectEquals(boundTo("volumeFx"), juce::String(ids::volumeFx));
         expectEquals(boundTo("volume"), juce::String(ids::volumeMaster));
         auto* volume = dynamic_cast<Knob*>(map.find("volume"));
@@ -112,7 +114,7 @@ public:
         expectWithinAbsoluteError(boost->convertFrom0to1(boost->getValue()), 3.0f, 0.06f, "+3 dB of boost");
         volume->setFromOutside(0.8f); // as the sound had it
         // the three volumes' MIDI learn: faders 1 to 3, as Volume's is fader 4
-        if (auto* k = dynamic_cast<Knob*>(map.find("volumeA")); k != nullptr && k->onMenu)
+        if (auto* k = dynamic_cast<Knob*>(map.find("fader.layerA")); k != nullptr && k->onMenu)
         {
             k->onMenu();
             expect(board.menu().showing() && board.menu().spec().head.startsWith("Layer A"), "Layer A's learn menu: " + board.menu().spec().head);
@@ -244,18 +246,18 @@ public:
 
         alwaysKnobs(board, *synth);
 
-        // 0.25.0 (D604): Balance, Detune and Spread left the tab row for the top card's sliders (tab.balance, tab.detune,
-        // tab.spread still), in its slider row (197 to 225); the tabs on the bar's left plate, shown in every view
-        beginTest("Balance, Detune and Spread as the top card's sliders, set and undone; Solo and Muted as tags on the tabs (D406, D604)");
+        // 0.25.0 (D604): Balance, Detune and Spread left the tab row for the top card's sliders; 0.34.0 (D667): they left
+        // the strip for the Layer lane, Brightness and Space the low row's sliders (182 to 210); the tabs on the bar's
+        // left plate, shown in every view
+        beginTest("Brightness and Space as the low row's sliders, set and undone; Solo and Muted as tags on the tabs (D406, D604, D667)");
         {
             panel->frameNow();
             auto& map = board.map();
             auto& panelEditor = board.editor();
-            const std::array<std::pair<const char*, const char*>, 3> settings { std::pair { "tab.balance", coolsynth::parameters::v3::layerBalanceParameterId },
-                                                                                { "tab.detune", coolsynth::parameters::v3::layerDetuneParameterId },
-                                                                                { "tab.spread", coolsynth::parameters::v3::layerSpreadParameterId } };
+            const std::array<std::pair<const char*, const char*>, 2> settings { std::pair { "brightness", coolsynth::parameters::ids::brightness },
+                                                                                { "space", coolsynth::parameters::ids::space } };
             const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-            const auto sliderRow = coolsynth::panel::topLayout::slidersRow().getSmallestIntegerContainer();
+            const auto sliderRow = coolsynth::panel::topLayout::lowRow().getSmallestIntegerContainer();
             for (const auto& [nameText, id] : settings)
             {
                 auto* k = dynamic_cast<coolsynth::controls::Knob*>(map.find(nameText));
@@ -263,9 +265,10 @@ public:
                 expect(k != nullptr && p != nullptr && k->parameter() == p, juce::String(nameText) + " in the map, a slider bound to its setting");
                 if (k == nullptr || p == nullptr)
                     continue;
-                // its item (name, slider, value) in the row; the component 8 taller for the handle's shadows (placeSliders)
+                // its item (name, slider, value) in the low row
                 const auto at = board.getLocalArea(k, k->getLocalBounds());
-                expect(at.getY() >= sliderRow.getY() && at.getY() + 22 <= sliderRow.getBottom(), juce::String(nameText) + " in the slider row: " + at.toString());
+                expect(at.getY() >= sliderRow.getY() && at.getBottom() <= sliderRow.getBottom(), juce::String(nameText) + " in the low row: " + at.toString());
+                const float before = p->getValue();
                 k->setFromOutside(0.75f);
                 expect(std::abs(p->getValue() - 0.75f) < 1.0e-4f, juce::String(nameText) + " set from outside");
                 panel->frameNow();
@@ -273,7 +276,7 @@ public:
                 expect(k->hint() == k->name + ": " + k->shownValue() + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu",
                        k->hint());
                 expect(synth->undo(), "one undo step");
-                expect(std::abs(p->getValue() - p->getDefaultValue()) < 1.0e-4f, juce::String(nameText) + " back");
+                expect(std::abs(p->getValue() - before) < 1.0e-4f, juce::String(nameText) + " back");
             }
             auto* layerA = map.find("tab.layerA");
             auto* layerB = map.find("tab.layerB");
@@ -535,7 +538,8 @@ public:
             if (voices != nullptr)
             {
                 const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-                expect(board.roomLine().endsWith(dot + "Stack"), "Supersaw's two layers stacked: " + board.roomLine());
+                // 0.34.0 (D664): the layer mode's choice "Layer" ("Stack" before), from InterfaceModel::layerModeText
+                expect(board.roomLine().endsWith(dot + "Layer"), "Supersaw's two layers stacked: " + board.roomLine());
                 // a sound of one layer: the line ends after its kind (D414)
                 synth->setCurrentProgram(presetNamed("Glass Bell"));
                 panel->frameNow();
@@ -840,7 +844,6 @@ public:
 
         beginTest("A knob that does nothing now is drawn pale, still turns, and says why (D404)");
         {
-            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
             board.setShowingForTesting(true);
             synth->setCurrentProgram(presetNamed("Moog Bass")); // one layer: B empty
             synth->setSoloLayer(-1);
@@ -860,22 +863,6 @@ public:
             expectEquals(model.idleReason("part.spread"), juce::String("solo"));
             synth->setSoloLayer(-1);
 
-            // the Play strip's Glide, on the empty layer B
-            auto* glide = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("glide"));
-            expect(glide != nullptr);
-            if (glide == nullptr)
-                return;
-            expect(! glide->idle(), "layer A's Glide acts");
-            model.openHomeFor(1); // a controller's knobs, and Glide, on layer B
-            panel->frameNow();
-            expect(glide->idle() && glide->idleReason() == "layer empty", glide->idleReason());
-            expect(glide->hint().contains(dot + "idle: layer empty, choose a sound for B" + dot + "drag"), glide->hint()); // the step after the value (0.9.8)
-            const float before = glide->value();
-            glide->setFromOutside(juce::jlimit(0.0f, 1.0f, before + 0.3f));
-            expect(std::abs(glide->value() - before) > 0.1f, "still turns");
-            model.openHomeFor(0);
-            panel->frameNow();
-            expect(! glide->idle() && ! glide->hint().contains("idle:"), glide->hint());
 
             // 0.11.0 (WP34): the Notes card is gone; 0.12.0 (WP38): its Mode and Voices are the closed lid's Voices lane
             // (closed.voices.*, the layer tab last in view's); its arp and chord knobs are on the lid closed's Arp and
@@ -889,7 +876,7 @@ public:
                 expect(panel->clickForMcp("view.play").startsWith("Clicked"), "Play shown: the Arp, Voices and Chord lanes");
             panel->frameNow();
             if (auto* mode = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("closed.voices.mode")))
-                expect(mode->hint().startsWith("Layer A") && ! mode->idle(), "Mode acts with the arp off: " + mode->hint());
+                expect(! mode->idle(), "Mode acts with the arp off: " + mode->hint());
             else
                 expect(false, "closed.voices.mode on the Voices lane");
             auto* rate = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("arp.rate"));
@@ -929,7 +916,7 @@ public:
             panel->frameNow();
             panel->frameNow();
             if (auto* voices = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("closed.voices.voices")))
-                expect(voices->hint().startsWith("Layer A") && voices->idle() && voices->idleReason().contains("solo"), voices->hint() + " / " + voices->idleReason());
+                expect(voices->idle() && voices->idleReason().contains("solo"), voices->hint() + " / " + voices->idleReason());
             else
                 expect(false, "closed.voices.voices on the Voices lane");
             // 0.32.0 (D647): Play and the Editor a pair, exactly one on: the Editor hides Play
