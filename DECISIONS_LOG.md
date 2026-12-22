@@ -13276,3 +13276,9 @@ The owner, after a look at how Bitwig 5 (Curves, Segments), Serum and Phase Plan
 - The guides found disagree on Serum's own key for steps (Shift, or Alt with Shift); ours is Shift.
 - Where it lives: a small picture on the modulator's card, the editor as the card's full view (D646).
 - Not designed and not built; the design job after 0.32.0, in `TODO.md`.
+
+## D649: 0.32.0, two small additions; the arp's enhanced view parked (2026-12-22)
+
+- The Chord card's wide state shows the chord's keys kept since 0.29.0, with Learn: the owner, "the wide view of chord is the old little chord screen".
+- The Voices card loses its own A and B and shows the layer picked in the navigation row; taken by the lead after the owner asked what the card's A and B were for: they repeat the layer buttons and mean nothing with one layer. No A+B there, since each layer has its own play settings.
+- Not in 0.32.0: the owner's "enhanced view", a taller card in its own row that is there all the time, different from the full view; for the arp, the notes and lanes for steps, velocity and length on one grid with its controls inside, after Bitwig's arp. A first drawing exists; the design job after 0.32.0, in `TODO.md`. The options page for the Play view (step lights, the two screens) was not taken.
