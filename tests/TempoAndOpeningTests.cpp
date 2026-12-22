@@ -13,6 +13,7 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Editor.h"
 #include "plugin/panel/ComputerKeys.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Parts.h"
@@ -117,8 +118,11 @@ public:
         if (tap == nullptr || tempo == nullptr)
             return;
         logMessage("TAP at " + tap->getBounds().toString() + ", the tempo at " + tempo->getBounds().toString());
-        // 0.25.0 (D604): the row after the designer's logo starts at 201, TAP first (PlayStrip.cpp's rowStart)
-        expectEquals(tap->getX(), 201, "TAP first after the logo, at 201: " + juce::String(tap->getX()));
+        // 0.25.0 (D604): the row after the designer's logo starts at 201, TAP first (PlayStrip.cpp's rowStart); 0.33.0
+        // (D651): the navigation's recesses from 201, TAP first after the last of them, the bar's gap on
+        const float navEnd = board.editor().plates().empty() ? 201.0f : board.editor().plates().back().getRight();
+        expect(static_cast<float>(tap->getX()) >= navEnd && static_cast<float>(tap->getX()) <= navEnd + 12.0f,
+               "TAP first after the navigation, ending at " + juce::String(navEnd) + ": " + juce::String(tap->getX()));
         expectEquals(tap->getWidth(), static_cast<int>(std::ceil(coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "TAP") + 24.0f)), "Inter's TAP and 12 each side (0.15.0)");
         expectEquals(tempo->getX() - tap->getRight(), 10, "10 before the tempo (0.15.0)");
         // 0.25.0: the room line left the top bar (the sound list's popup letters it); no sound.room
