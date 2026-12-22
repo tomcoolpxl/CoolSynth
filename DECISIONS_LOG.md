@@ -13472,3 +13472,14 @@ The owner: "lets build 0.34 with what we have no[w], without sampler". This repl
 - In 0.34.0: the Layer lane and the Amp Env card with the envelope alone (D665); one volume per layer, velocity to every cutoff, the layer's unison knobs, the envelopes' names and the audit's naming fixes (D664); the low row and the tightened spacing (D666, D667); pictures in the strip's narrow tall tiles; the version number behind the logo and in the settings dialog.
 - Left for a later release, the lead's reading of "what we have now" as what is decided and drawn: the sample's big screen (decided as drawn, D667, and named by the owner as out), the pop-up hints, the MIDI learn list, the arp's editable notes and 17 note orders, editing on the EQ's and the step modulator's pictures, the panel's loose ends.
 - The builder commits locally and pushes nothing until 0.33.0 is published.
+
+## D669: the pop-up hints and the MIDI learn list, the owner's remarks (2026-12-23)
+
+The owner on `docs/design/mockups/hints-midi-2026-12-23/` (not committed), by message; for the release after 0.34.0 (D668).
+
+- The plain hint on a knob: "very good", as drawn.
+- A hint carries a picture only "if the picture says enough"; Unison's is clear. Where a picture needs explaining, words alone.
+- A hint always shows the shortcut where one exists; no shortcuts are added for it ("we are not a shortcut machine").
+- The hint's layout is to be corrected: the title starts on the same left line as the text under it, and the place tag at the right (as "A · P1 Ladder") is right-aligned to the hint's edge. He called the Save hint and the others ugly for this.
+- The MIDI learn list: accepted as drawn, on the MIDI controller card, no further remarks.
+- Taken by the lead as drawn, open to him: the first hint after 500 ms and the next at once; the "?" button with its lamp at the hint line's right end; the range fields with a bar in the list.
