@@ -52,7 +52,7 @@ Units:
 
 ## Counts
 
-- 1339 settings.
+- 1883 settings.
   - arp: 64
   - chaos: 2
   - chord: 19
@@ -61,8 +61,8 @@ Units:
   - filter: 84
   - follower: 8
   - layerEnvelope: 26
-  - layerLfo: 36
-  - lfo: 36
+  - layerLfo: 308
+  - lfo: 308
   - macro: 8
   - master: 10
   - masterEffect: 84
@@ -76,10 +76,10 @@ Units:
 - filter slots (p1, p2, p3): 9 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 17 types, Off included.
 - masterEffect slots (f1, f2, f3, f4, f5, f6): 17 types, Off included.
-- Parts: 297 names in all.
+- Parts: 302 names in all.
   - play: 111
-  - layerA: 225
-  - matrix: 143
+  - layerA: 230
+  - matrix: 144
 - Panel: 1280 wide, 685 high in the play state, 994 as it first opens.
 
 ## Module types and their knobs
@@ -417,7 +417,7 @@ have the same fields as the first.
 
 ### lfo
 
-- pA.lfo1.shape: A Voice LFO 1 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
+- pA.lfo1.shape: A Voice LFO 1 Shape, choice of 9: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps, Drawn; default Sine
 - pA.lfo1.rate: A Voice LFO 1 Rate, 0.01 to 50 Hz, default 2
 - pA.lfo1.sync: A Voice LFO 1 Sync, off or on, default off
 - pA.lfo1.division: A Voice LFO 1 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
@@ -426,7 +426,75 @@ have the same fields as the first.
 - pA.lfo1.delay: A Voice LFO 1 Delay, 0 to 10000 ms, default 0
 - pA.lfo1.fade: A Voice LFO 1 Fade, 0 to 10000 ms, default 0
 - pA.lfo1.oneShot: A Voice LFO 1 One Shot, off or on, default off
-- pA.lfo2.shape: A Voice LFO 2 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
+- pA.lfo1.smooth: A Voice LFO 1 Smooth, 0 to 1 %, default 0
+- pA.lfo1.points: A Voice LFO 1 Points, 2 to 17, default 4
+- pA.lfo1.point1X: A Voice LFO 1 Point 1 Phase, 0 to 1 %, default 0
+- pA.lfo1.point1Level: A Voice LFO 1 Point 1 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point2X: A Voice LFO 1 Point 2 Phase, 0 to 1 %, default 0.25
+- pA.lfo1.point2Level: A Voice LFO 1 Point 2 Level, 0 to 1 %, default 1
+- pA.lfo1.point3X: A Voice LFO 1 Point 3 Phase, 0 to 1 %, default 0.75
+- pA.lfo1.point3Level: A Voice LFO 1 Point 3 Level, 0 to 1 %, default 0
+- pA.lfo1.point4X: A Voice LFO 1 Point 4 Phase, 0 to 1 %, default 1
+- pA.lfo1.point4Level: A Voice LFO 1 Point 4 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point5X: A Voice LFO 1 Point 5 Phase, 0 to 1 %, default 1
+- pA.lfo1.point5Level: A Voice LFO 1 Point 5 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point6X: A Voice LFO 1 Point 6 Phase, 0 to 1 %, default 1
+- pA.lfo1.point6Level: A Voice LFO 1 Point 6 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point7X: A Voice LFO 1 Point 7 Phase, 0 to 1 %, default 1
+- pA.lfo1.point7Level: A Voice LFO 1 Point 7 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point8X: A Voice LFO 1 Point 8 Phase, 0 to 1 %, default 1
+- pA.lfo1.point8Level: A Voice LFO 1 Point 8 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point9X: A Voice LFO 1 Point 9 Phase, 0 to 1 %, default 1
+- pA.lfo1.point9Level: A Voice LFO 1 Point 9 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point10X: A Voice LFO 1 Point 10 Phase, 0 to 1 %, default 1
+- pA.lfo1.point10Level: A Voice LFO 1 Point 10 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point11X: A Voice LFO 1 Point 11 Phase, 0 to 1 %, default 1
+- pA.lfo1.point11Level: A Voice LFO 1 Point 11 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point12X: A Voice LFO 1 Point 12 Phase, 0 to 1 %, default 1
+- pA.lfo1.point12Level: A Voice LFO 1 Point 12 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point13X: A Voice LFO 1 Point 13 Phase, 0 to 1 %, default 1
+- pA.lfo1.point13Level: A Voice LFO 1 Point 13 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point14X: A Voice LFO 1 Point 14 Phase, 0 to 1 %, default 1
+- pA.lfo1.point14Level: A Voice LFO 1 Point 14 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point15X: A Voice LFO 1 Point 15 Phase, 0 to 1 %, default 1
+- pA.lfo1.point15Level: A Voice LFO 1 Point 15 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point16X: A Voice LFO 1 Point 16 Phase, 0 to 1 %, default 1
+- pA.lfo1.point16Level: A Voice LFO 1 Point 16 Level, 0 to 1 %, default 0.5
+- pA.lfo1.point17X: A Voice LFO 1 Point 17 Phase, 0 to 1 %, default 1
+- pA.lfo1.point17Level: A Voice LFO 1 Point 17 Level, 0 to 1 %, default 0.5
+- pA.lfo1.line1Bend: A Voice LFO 1 Line 1 Curve, -1 to 1, default 0
+- pA.lfo1.line1Step: A Voice LFO 1 Line 1 Step, off or on, default off
+- pA.lfo1.line2Bend: A Voice LFO 1 Line 2 Curve, -1 to 1, default 0
+- pA.lfo1.line2Step: A Voice LFO 1 Line 2 Step, off or on, default off
+- pA.lfo1.line3Bend: A Voice LFO 1 Line 3 Curve, -1 to 1, default 0
+- pA.lfo1.line3Step: A Voice LFO 1 Line 3 Step, off or on, default off
+- pA.lfo1.line4Bend: A Voice LFO 1 Line 4 Curve, -1 to 1, default 0
+- pA.lfo1.line4Step: A Voice LFO 1 Line 4 Step, off or on, default off
+- pA.lfo1.line5Bend: A Voice LFO 1 Line 5 Curve, -1 to 1, default 0
+- pA.lfo1.line5Step: A Voice LFO 1 Line 5 Step, off or on, default off
+- pA.lfo1.line6Bend: A Voice LFO 1 Line 6 Curve, -1 to 1, default 0
+- pA.lfo1.line6Step: A Voice LFO 1 Line 6 Step, off or on, default off
+- pA.lfo1.line7Bend: A Voice LFO 1 Line 7 Curve, -1 to 1, default 0
+- pA.lfo1.line7Step: A Voice LFO 1 Line 7 Step, off or on, default off
+- pA.lfo1.line8Bend: A Voice LFO 1 Line 8 Curve, -1 to 1, default 0
+- pA.lfo1.line8Step: A Voice LFO 1 Line 8 Step, off or on, default off
+- pA.lfo1.line9Bend: A Voice LFO 1 Line 9 Curve, -1 to 1, default 0
+- pA.lfo1.line9Step: A Voice LFO 1 Line 9 Step, off or on, default off
+- pA.lfo1.line10Bend: A Voice LFO 1 Line 10 Curve, -1 to 1, default 0
+- pA.lfo1.line10Step: A Voice LFO 1 Line 10 Step, off or on, default off
+- pA.lfo1.line11Bend: A Voice LFO 1 Line 11 Curve, -1 to 1, default 0
+- pA.lfo1.line11Step: A Voice LFO 1 Line 11 Step, off or on, default off
+- pA.lfo1.line12Bend: A Voice LFO 1 Line 12 Curve, -1 to 1, default 0
+- pA.lfo1.line12Step: A Voice LFO 1 Line 12 Step, off or on, default off
+- pA.lfo1.line13Bend: A Voice LFO 1 Line 13 Curve, -1 to 1, default 0
+- pA.lfo1.line13Step: A Voice LFO 1 Line 13 Step, off or on, default off
+- pA.lfo1.line14Bend: A Voice LFO 1 Line 14 Curve, -1 to 1, default 0
+- pA.lfo1.line14Step: A Voice LFO 1 Line 14 Step, off or on, default off
+- pA.lfo1.line15Bend: A Voice LFO 1 Line 15 Curve, -1 to 1, default 0
+- pA.lfo1.line15Step: A Voice LFO 1 Line 15 Step, off or on, default off
+- pA.lfo1.line16Bend: A Voice LFO 1 Line 16 Curve, -1 to 1, default 0
+- pA.lfo1.line16Step: A Voice LFO 1 Line 16 Step, off or on, default off
+- pA.lfo2.shape: A Voice LFO 2 Shape, choice of 9: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps, Drawn; default Sine
 - pA.lfo2.rate: A Voice LFO 2 Rate, 0.01 to 50 Hz, default 2
 - pA.lfo2.sync: A Voice LFO 2 Sync, off or on, default off
 - pA.lfo2.division: A Voice LFO 2 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
@@ -435,10 +503,78 @@ have the same fields as the first.
 - pA.lfo2.delay: A Voice LFO 2 Delay, 0 to 10000 ms, default 0
 - pA.lfo2.fade: A Voice LFO 2 Fade, 0 to 10000 ms, default 0
 - pA.lfo2.oneShot: A Voice LFO 2 One Shot, off or on, default off
+- pA.lfo2.smooth: A Voice LFO 2 Smooth, 0 to 1 %, default 0
+- pA.lfo2.points: A Voice LFO 2 Points, 2 to 17, default 4
+- pA.lfo2.point1X: A Voice LFO 2 Point 1 Phase, 0 to 1 %, default 0
+- pA.lfo2.point1Level: A Voice LFO 2 Point 1 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point2X: A Voice LFO 2 Point 2 Phase, 0 to 1 %, default 0.25
+- pA.lfo2.point2Level: A Voice LFO 2 Point 2 Level, 0 to 1 %, default 1
+- pA.lfo2.point3X: A Voice LFO 2 Point 3 Phase, 0 to 1 %, default 0.75
+- pA.lfo2.point3Level: A Voice LFO 2 Point 3 Level, 0 to 1 %, default 0
+- pA.lfo2.point4X: A Voice LFO 2 Point 4 Phase, 0 to 1 %, default 1
+- pA.lfo2.point4Level: A Voice LFO 2 Point 4 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point5X: A Voice LFO 2 Point 5 Phase, 0 to 1 %, default 1
+- pA.lfo2.point5Level: A Voice LFO 2 Point 5 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point6X: A Voice LFO 2 Point 6 Phase, 0 to 1 %, default 1
+- pA.lfo2.point6Level: A Voice LFO 2 Point 6 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point7X: A Voice LFO 2 Point 7 Phase, 0 to 1 %, default 1
+- pA.lfo2.point7Level: A Voice LFO 2 Point 7 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point8X: A Voice LFO 2 Point 8 Phase, 0 to 1 %, default 1
+- pA.lfo2.point8Level: A Voice LFO 2 Point 8 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point9X: A Voice LFO 2 Point 9 Phase, 0 to 1 %, default 1
+- pA.lfo2.point9Level: A Voice LFO 2 Point 9 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point10X: A Voice LFO 2 Point 10 Phase, 0 to 1 %, default 1
+- pA.lfo2.point10Level: A Voice LFO 2 Point 10 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point11X: A Voice LFO 2 Point 11 Phase, 0 to 1 %, default 1
+- pA.lfo2.point11Level: A Voice LFO 2 Point 11 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point12X: A Voice LFO 2 Point 12 Phase, 0 to 1 %, default 1
+- pA.lfo2.point12Level: A Voice LFO 2 Point 12 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point13X: A Voice LFO 2 Point 13 Phase, 0 to 1 %, default 1
+- pA.lfo2.point13Level: A Voice LFO 2 Point 13 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point14X: A Voice LFO 2 Point 14 Phase, 0 to 1 %, default 1
+- pA.lfo2.point14Level: A Voice LFO 2 Point 14 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point15X: A Voice LFO 2 Point 15 Phase, 0 to 1 %, default 1
+- pA.lfo2.point15Level: A Voice LFO 2 Point 15 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point16X: A Voice LFO 2 Point 16 Phase, 0 to 1 %, default 1
+- pA.lfo2.point16Level: A Voice LFO 2 Point 16 Level, 0 to 1 %, default 0.5
+- pA.lfo2.point17X: A Voice LFO 2 Point 17 Phase, 0 to 1 %, default 1
+- pA.lfo2.point17Level: A Voice LFO 2 Point 17 Level, 0 to 1 %, default 0.5
+- pA.lfo2.line1Bend: A Voice LFO 2 Line 1 Curve, -1 to 1, default 0
+- pA.lfo2.line1Step: A Voice LFO 2 Line 1 Step, off or on, default off
+- pA.lfo2.line2Bend: A Voice LFO 2 Line 2 Curve, -1 to 1, default 0
+- pA.lfo2.line2Step: A Voice LFO 2 Line 2 Step, off or on, default off
+- pA.lfo2.line3Bend: A Voice LFO 2 Line 3 Curve, -1 to 1, default 0
+- pA.lfo2.line3Step: A Voice LFO 2 Line 3 Step, off or on, default off
+- pA.lfo2.line4Bend: A Voice LFO 2 Line 4 Curve, -1 to 1, default 0
+- pA.lfo2.line4Step: A Voice LFO 2 Line 4 Step, off or on, default off
+- pA.lfo2.line5Bend: A Voice LFO 2 Line 5 Curve, -1 to 1, default 0
+- pA.lfo2.line5Step: A Voice LFO 2 Line 5 Step, off or on, default off
+- pA.lfo2.line6Bend: A Voice LFO 2 Line 6 Curve, -1 to 1, default 0
+- pA.lfo2.line6Step: A Voice LFO 2 Line 6 Step, off or on, default off
+- pA.lfo2.line7Bend: A Voice LFO 2 Line 7 Curve, -1 to 1, default 0
+- pA.lfo2.line7Step: A Voice LFO 2 Line 7 Step, off or on, default off
+- pA.lfo2.line8Bend: A Voice LFO 2 Line 8 Curve, -1 to 1, default 0
+- pA.lfo2.line8Step: A Voice LFO 2 Line 8 Step, off or on, default off
+- pA.lfo2.line9Bend: A Voice LFO 2 Line 9 Curve, -1 to 1, default 0
+- pA.lfo2.line9Step: A Voice LFO 2 Line 9 Step, off or on, default off
+- pA.lfo2.line10Bend: A Voice LFO 2 Line 10 Curve, -1 to 1, default 0
+- pA.lfo2.line10Step: A Voice LFO 2 Line 10 Step, off or on, default off
+- pA.lfo2.line11Bend: A Voice LFO 2 Line 11 Curve, -1 to 1, default 0
+- pA.lfo2.line11Step: A Voice LFO 2 Line 11 Step, off or on, default off
+- pA.lfo2.line12Bend: A Voice LFO 2 Line 12 Curve, -1 to 1, default 0
+- pA.lfo2.line12Step: A Voice LFO 2 Line 12 Step, off or on, default off
+- pA.lfo2.line13Bend: A Voice LFO 2 Line 13 Curve, -1 to 1, default 0
+- pA.lfo2.line13Step: A Voice LFO 2 Line 13 Step, off or on, default off
+- pA.lfo2.line14Bend: A Voice LFO 2 Line 14 Curve, -1 to 1, default 0
+- pA.lfo2.line14Step: A Voice LFO 2 Line 14 Step, off or on, default off
+- pA.lfo2.line15Bend: A Voice LFO 2 Line 15 Curve, -1 to 1, default 0
+- pA.lfo2.line15Step: A Voice LFO 2 Line 15 Step, off or on, default off
+- pA.lfo2.line16Bend: A Voice LFO 2 Line 16 Curve, -1 to 1, default 0
+- pA.lfo2.line16Step: A Voice LFO 2 Line 16 Step, off or on, default off
 
 ### layerLfo
 
-- pA.glfo1.shape: A Layer LFO 1 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
+- pA.glfo1.shape: A Layer LFO 1 Shape, choice of 9: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps, Drawn; default Sine
 - pA.glfo1.rate: A Layer LFO 1 Rate, 0.01 to 50 Hz, default 2
 - pA.glfo1.sync: A Layer LFO 1 Sync, off or on, default on
 - pA.glfo1.division: A Layer LFO 1 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
@@ -447,7 +583,75 @@ have the same fields as the first.
 - pA.glfo1.delay: A Layer LFO 1 Delay, 0 to 10000 ms, default 0
 - pA.glfo1.fade: A Layer LFO 1 Fade, 0 to 10000 ms, default 0
 - pA.glfo1.oneShot: A Layer LFO 1 One Shot, off or on, default off
-- pA.glfo2.shape: A Layer LFO 2 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
+- pA.glfo1.smooth: A Layer LFO 1 Smooth, 0 to 1 %, default 0
+- pA.glfo1.points: A Layer LFO 1 Points, 2 to 17, default 4
+- pA.glfo1.point1X: A Layer LFO 1 Point 1 Phase, 0 to 1 %, default 0
+- pA.glfo1.point1Level: A Layer LFO 1 Point 1 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point2X: A Layer LFO 1 Point 2 Phase, 0 to 1 %, default 0.25
+- pA.glfo1.point2Level: A Layer LFO 1 Point 2 Level, 0 to 1 %, default 1
+- pA.glfo1.point3X: A Layer LFO 1 Point 3 Phase, 0 to 1 %, default 0.75
+- pA.glfo1.point3Level: A Layer LFO 1 Point 3 Level, 0 to 1 %, default 0
+- pA.glfo1.point4X: A Layer LFO 1 Point 4 Phase, 0 to 1 %, default 1
+- pA.glfo1.point4Level: A Layer LFO 1 Point 4 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point5X: A Layer LFO 1 Point 5 Phase, 0 to 1 %, default 1
+- pA.glfo1.point5Level: A Layer LFO 1 Point 5 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point6X: A Layer LFO 1 Point 6 Phase, 0 to 1 %, default 1
+- pA.glfo1.point6Level: A Layer LFO 1 Point 6 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point7X: A Layer LFO 1 Point 7 Phase, 0 to 1 %, default 1
+- pA.glfo1.point7Level: A Layer LFO 1 Point 7 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point8X: A Layer LFO 1 Point 8 Phase, 0 to 1 %, default 1
+- pA.glfo1.point8Level: A Layer LFO 1 Point 8 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point9X: A Layer LFO 1 Point 9 Phase, 0 to 1 %, default 1
+- pA.glfo1.point9Level: A Layer LFO 1 Point 9 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point10X: A Layer LFO 1 Point 10 Phase, 0 to 1 %, default 1
+- pA.glfo1.point10Level: A Layer LFO 1 Point 10 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point11X: A Layer LFO 1 Point 11 Phase, 0 to 1 %, default 1
+- pA.glfo1.point11Level: A Layer LFO 1 Point 11 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point12X: A Layer LFO 1 Point 12 Phase, 0 to 1 %, default 1
+- pA.glfo1.point12Level: A Layer LFO 1 Point 12 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point13X: A Layer LFO 1 Point 13 Phase, 0 to 1 %, default 1
+- pA.glfo1.point13Level: A Layer LFO 1 Point 13 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point14X: A Layer LFO 1 Point 14 Phase, 0 to 1 %, default 1
+- pA.glfo1.point14Level: A Layer LFO 1 Point 14 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point15X: A Layer LFO 1 Point 15 Phase, 0 to 1 %, default 1
+- pA.glfo1.point15Level: A Layer LFO 1 Point 15 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point16X: A Layer LFO 1 Point 16 Phase, 0 to 1 %, default 1
+- pA.glfo1.point16Level: A Layer LFO 1 Point 16 Level, 0 to 1 %, default 0.5
+- pA.glfo1.point17X: A Layer LFO 1 Point 17 Phase, 0 to 1 %, default 1
+- pA.glfo1.point17Level: A Layer LFO 1 Point 17 Level, 0 to 1 %, default 0.5
+- pA.glfo1.line1Bend: A Layer LFO 1 Line 1 Curve, -1 to 1, default 0
+- pA.glfo1.line1Step: A Layer LFO 1 Line 1 Step, off or on, default off
+- pA.glfo1.line2Bend: A Layer LFO 1 Line 2 Curve, -1 to 1, default 0
+- pA.glfo1.line2Step: A Layer LFO 1 Line 2 Step, off or on, default off
+- pA.glfo1.line3Bend: A Layer LFO 1 Line 3 Curve, -1 to 1, default 0
+- pA.glfo1.line3Step: A Layer LFO 1 Line 3 Step, off or on, default off
+- pA.glfo1.line4Bend: A Layer LFO 1 Line 4 Curve, -1 to 1, default 0
+- pA.glfo1.line4Step: A Layer LFO 1 Line 4 Step, off or on, default off
+- pA.glfo1.line5Bend: A Layer LFO 1 Line 5 Curve, -1 to 1, default 0
+- pA.glfo1.line5Step: A Layer LFO 1 Line 5 Step, off or on, default off
+- pA.glfo1.line6Bend: A Layer LFO 1 Line 6 Curve, -1 to 1, default 0
+- pA.glfo1.line6Step: A Layer LFO 1 Line 6 Step, off or on, default off
+- pA.glfo1.line7Bend: A Layer LFO 1 Line 7 Curve, -1 to 1, default 0
+- pA.glfo1.line7Step: A Layer LFO 1 Line 7 Step, off or on, default off
+- pA.glfo1.line8Bend: A Layer LFO 1 Line 8 Curve, -1 to 1, default 0
+- pA.glfo1.line8Step: A Layer LFO 1 Line 8 Step, off or on, default off
+- pA.glfo1.line9Bend: A Layer LFO 1 Line 9 Curve, -1 to 1, default 0
+- pA.glfo1.line9Step: A Layer LFO 1 Line 9 Step, off or on, default off
+- pA.glfo1.line10Bend: A Layer LFO 1 Line 10 Curve, -1 to 1, default 0
+- pA.glfo1.line10Step: A Layer LFO 1 Line 10 Step, off or on, default off
+- pA.glfo1.line11Bend: A Layer LFO 1 Line 11 Curve, -1 to 1, default 0
+- pA.glfo1.line11Step: A Layer LFO 1 Line 11 Step, off or on, default off
+- pA.glfo1.line12Bend: A Layer LFO 1 Line 12 Curve, -1 to 1, default 0
+- pA.glfo1.line12Step: A Layer LFO 1 Line 12 Step, off or on, default off
+- pA.glfo1.line13Bend: A Layer LFO 1 Line 13 Curve, -1 to 1, default 0
+- pA.glfo1.line13Step: A Layer LFO 1 Line 13 Step, off or on, default off
+- pA.glfo1.line14Bend: A Layer LFO 1 Line 14 Curve, -1 to 1, default 0
+- pA.glfo1.line14Step: A Layer LFO 1 Line 14 Step, off or on, default off
+- pA.glfo1.line15Bend: A Layer LFO 1 Line 15 Curve, -1 to 1, default 0
+- pA.glfo1.line15Step: A Layer LFO 1 Line 15 Step, off or on, default off
+- pA.glfo1.line16Bend: A Layer LFO 1 Line 16 Curve, -1 to 1, default 0
+- pA.glfo1.line16Step: A Layer LFO 1 Line 16 Step, off or on, default off
+- pA.glfo2.shape: A Layer LFO 2 Shape, choice of 9: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps, Drawn; default Sine
 - pA.glfo2.rate: A Layer LFO 2 Rate, 0.01 to 50 Hz, default 2
 - pA.glfo2.sync: A Layer LFO 2 Sync, off or on, default on
 - pA.glfo2.division: A Layer LFO 2 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
@@ -456,6 +660,74 @@ have the same fields as the first.
 - pA.glfo2.delay: A Layer LFO 2 Delay, 0 to 10000 ms, default 0
 - pA.glfo2.fade: A Layer LFO 2 Fade, 0 to 10000 ms, default 0
 - pA.glfo2.oneShot: A Layer LFO 2 One Shot, off or on, default off
+- pA.glfo2.smooth: A Layer LFO 2 Smooth, 0 to 1 %, default 0
+- pA.glfo2.points: A Layer LFO 2 Points, 2 to 17, default 4
+- pA.glfo2.point1X: A Layer LFO 2 Point 1 Phase, 0 to 1 %, default 0
+- pA.glfo2.point1Level: A Layer LFO 2 Point 1 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point2X: A Layer LFO 2 Point 2 Phase, 0 to 1 %, default 0.25
+- pA.glfo2.point2Level: A Layer LFO 2 Point 2 Level, 0 to 1 %, default 1
+- pA.glfo2.point3X: A Layer LFO 2 Point 3 Phase, 0 to 1 %, default 0.75
+- pA.glfo2.point3Level: A Layer LFO 2 Point 3 Level, 0 to 1 %, default 0
+- pA.glfo2.point4X: A Layer LFO 2 Point 4 Phase, 0 to 1 %, default 1
+- pA.glfo2.point4Level: A Layer LFO 2 Point 4 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point5X: A Layer LFO 2 Point 5 Phase, 0 to 1 %, default 1
+- pA.glfo2.point5Level: A Layer LFO 2 Point 5 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point6X: A Layer LFO 2 Point 6 Phase, 0 to 1 %, default 1
+- pA.glfo2.point6Level: A Layer LFO 2 Point 6 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point7X: A Layer LFO 2 Point 7 Phase, 0 to 1 %, default 1
+- pA.glfo2.point7Level: A Layer LFO 2 Point 7 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point8X: A Layer LFO 2 Point 8 Phase, 0 to 1 %, default 1
+- pA.glfo2.point8Level: A Layer LFO 2 Point 8 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point9X: A Layer LFO 2 Point 9 Phase, 0 to 1 %, default 1
+- pA.glfo2.point9Level: A Layer LFO 2 Point 9 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point10X: A Layer LFO 2 Point 10 Phase, 0 to 1 %, default 1
+- pA.glfo2.point10Level: A Layer LFO 2 Point 10 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point11X: A Layer LFO 2 Point 11 Phase, 0 to 1 %, default 1
+- pA.glfo2.point11Level: A Layer LFO 2 Point 11 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point12X: A Layer LFO 2 Point 12 Phase, 0 to 1 %, default 1
+- pA.glfo2.point12Level: A Layer LFO 2 Point 12 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point13X: A Layer LFO 2 Point 13 Phase, 0 to 1 %, default 1
+- pA.glfo2.point13Level: A Layer LFO 2 Point 13 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point14X: A Layer LFO 2 Point 14 Phase, 0 to 1 %, default 1
+- pA.glfo2.point14Level: A Layer LFO 2 Point 14 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point15X: A Layer LFO 2 Point 15 Phase, 0 to 1 %, default 1
+- pA.glfo2.point15Level: A Layer LFO 2 Point 15 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point16X: A Layer LFO 2 Point 16 Phase, 0 to 1 %, default 1
+- pA.glfo2.point16Level: A Layer LFO 2 Point 16 Level, 0 to 1 %, default 0.5
+- pA.glfo2.point17X: A Layer LFO 2 Point 17 Phase, 0 to 1 %, default 1
+- pA.glfo2.point17Level: A Layer LFO 2 Point 17 Level, 0 to 1 %, default 0.5
+- pA.glfo2.line1Bend: A Layer LFO 2 Line 1 Curve, -1 to 1, default 0
+- pA.glfo2.line1Step: A Layer LFO 2 Line 1 Step, off or on, default off
+- pA.glfo2.line2Bend: A Layer LFO 2 Line 2 Curve, -1 to 1, default 0
+- pA.glfo2.line2Step: A Layer LFO 2 Line 2 Step, off or on, default off
+- pA.glfo2.line3Bend: A Layer LFO 2 Line 3 Curve, -1 to 1, default 0
+- pA.glfo2.line3Step: A Layer LFO 2 Line 3 Step, off or on, default off
+- pA.glfo2.line4Bend: A Layer LFO 2 Line 4 Curve, -1 to 1, default 0
+- pA.glfo2.line4Step: A Layer LFO 2 Line 4 Step, off or on, default off
+- pA.glfo2.line5Bend: A Layer LFO 2 Line 5 Curve, -1 to 1, default 0
+- pA.glfo2.line5Step: A Layer LFO 2 Line 5 Step, off or on, default off
+- pA.glfo2.line6Bend: A Layer LFO 2 Line 6 Curve, -1 to 1, default 0
+- pA.glfo2.line6Step: A Layer LFO 2 Line 6 Step, off or on, default off
+- pA.glfo2.line7Bend: A Layer LFO 2 Line 7 Curve, -1 to 1, default 0
+- pA.glfo2.line7Step: A Layer LFO 2 Line 7 Step, off or on, default off
+- pA.glfo2.line8Bend: A Layer LFO 2 Line 8 Curve, -1 to 1, default 0
+- pA.glfo2.line8Step: A Layer LFO 2 Line 8 Step, off or on, default off
+- pA.glfo2.line9Bend: A Layer LFO 2 Line 9 Curve, -1 to 1, default 0
+- pA.glfo2.line9Step: A Layer LFO 2 Line 9 Step, off or on, default off
+- pA.glfo2.line10Bend: A Layer LFO 2 Line 10 Curve, -1 to 1, default 0
+- pA.glfo2.line10Step: A Layer LFO 2 Line 10 Step, off or on, default off
+- pA.glfo2.line11Bend: A Layer LFO 2 Line 11 Curve, -1 to 1, default 0
+- pA.glfo2.line11Step: A Layer LFO 2 Line 11 Step, off or on, default off
+- pA.glfo2.line12Bend: A Layer LFO 2 Line 12 Curve, -1 to 1, default 0
+- pA.glfo2.line12Step: A Layer LFO 2 Line 12 Step, off or on, default off
+- pA.glfo2.line13Bend: A Layer LFO 2 Line 13 Curve, -1 to 1, default 0
+- pA.glfo2.line13Step: A Layer LFO 2 Line 13 Step, off or on, default off
+- pA.glfo2.line14Bend: A Layer LFO 2 Line 14 Curve, -1 to 1, default 0
+- pA.glfo2.line14Step: A Layer LFO 2 Line 14 Step, off or on, default off
+- pA.glfo2.line15Bend: A Layer LFO 2 Line 15 Curve, -1 to 1, default 0
+- pA.glfo2.line15Step: A Layer LFO 2 Line 15 Step, off or on, default off
+- pA.glfo2.line16Bend: A Layer LFO 2 Line 16 Curve, -1 to 1, default 0
+- pA.glfo2.line16Step: A Layer LFO 2 Line 16 Step, off or on, default off
 
 ### matrix
 
@@ -594,7 +866,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 
 - add: add.A.effects, add.A.filters, add.A.sources, add.master
 - brightness: brightness
-- card: card.A.AMPEG, card.A.AMPEG.grow, card.A.AMPEG.knob.1, card.A.AMPEG.knob.1.name, card.A.AMPEG.knob.2, card.A.AMPEG.knob.2.name, card.A.AMPEG.knob.3, card.A.AMPEG.knob.3.name, card.A.AMPEG.knob.4, card.A.AMPEG.knob.4.name, card.A.EG, card.A.EG.grow, card.A.EG.knob.1, card.A.EG.knob.1.name, card.A.EG.knob.2, card.A.EG.knob.2.name, card.A.EG.knob.3, card.A.EG.knob.3.name, card.A.EG.knob.4, card.A.EG.knob.4.name, card.A.G1, card.A.G1.clear, card.A.G1.drag, card.A.G1.fold, card.A.G1.grow, card.A.G1.knob.1, card.A.G1.knob.1.name, card.A.G1.knob.2, card.A.G1.knob.2.name, card.A.G1.knob.3, card.A.G1.knob.3.name, card.A.G1.knob.4, card.A.G1.knob.4.name, card.A.G1.knob.5, card.A.G1.knob.5.name, card.A.G1.knob.6, card.A.G1.knob.6.name, card.A.G1.knob.7, card.A.G1.knob.7.name, card.A.G1.knob.8, card.A.G1.knob.8.mod, card.A.G1.knob.8.name, card.A.G1.knob.9, card.A.G1.knob.9.name, card.A.G1.knob.10, card.A.G1.knob.10.name, card.A.G1.knob.11, card.A.G1.knob.11.name, card.A.G1.knob.12, card.A.G1.knob.12.name, card.A.G1.knob.13, card.A.G1.knob.13.name, card.A.G1.lamp, card.A.G1.type, card.A.P1, card.A.P1.clear, card.A.P1.drag, card.A.P1.fold, card.A.P1.grow, card.A.P1.knob.1, card.A.P1.knob.1.name, card.A.P1.knob.2, card.A.P1.knob.2.name, card.A.P1.knob.3, card.A.P1.knob.3.name, card.A.P1.knob.4, card.A.P1.knob.4.name, card.A.P1.knob.5, card.A.P1.knob.5.name, card.A.P1.knob.6, card.A.P1.knob.6.name, card.A.P1.lamp, card.A.P1.type, card.A.P2, card.A.P2.clear, card.A.P2.drag, card.A.P2.fold, card.A.P2.grow, card.A.P2.knob.1, card.A.P2.knob.1.mod, card.A.P2.knob.1.name, card.A.P2.knob.2, card.A.P2.knob.2.name, card.A.P2.knob.3, card.A.P2.knob.3.name, card.A.P2.knob.4, card.A.P2.knob.4.name, card.A.P2.knob.5, card.A.P2.knob.5.name, card.A.P2.lamp, card.A.P2.type, card.M.F1, card.M.F1.clear, card.M.F1.drag, card.M.F1.fold, card.M.F1.grow, card.M.F1.keep, card.M.F1.knob.1, card.M.F1.knob.1.name, card.M.F1.knob.2, card.M.F1.knob.2.mod, card.M.F1.knob.2.name, card.M.F1.lamp, card.M.F1.type, card.M.F2, card.M.F2.drag, card.M.F2.fold, card.M.F2.grow.dot, card.M.F2.keep, card.M.F2.lamp
+- card: card.A.AMPEG, card.A.AMPEG.grow, card.A.AMPEG.knob.1, card.A.AMPEG.knob.1.name, card.A.AMPEG.knob.2, card.A.AMPEG.knob.2.name, card.A.AMPEG.knob.3, card.A.AMPEG.knob.3.name, card.A.AMPEG.knob.4, card.A.AMPEG.knob.4.name, card.A.AMPEG.picture, card.A.EG, card.A.EG.grow, card.A.EG.knob.1, card.A.EG.knob.1.name, card.A.EG.knob.2, card.A.EG.knob.2.name, card.A.EG.knob.3, card.A.EG.knob.3.name, card.A.EG.knob.4, card.A.EG.knob.4.name, card.A.EG.picture, card.A.G1, card.A.G1.clear, card.A.G1.drag, card.A.G1.fold, card.A.G1.grow, card.A.G1.knob.1, card.A.G1.knob.1.name, card.A.G1.knob.2, card.A.G1.knob.2.name, card.A.G1.knob.3, card.A.G1.knob.3.name, card.A.G1.knob.4, card.A.G1.knob.4.name, card.A.G1.knob.5, card.A.G1.knob.5.name, card.A.G1.knob.6, card.A.G1.knob.6.name, card.A.G1.knob.7, card.A.G1.knob.7.name, card.A.G1.knob.8, card.A.G1.knob.8.mod, card.A.G1.knob.8.name, card.A.G1.knob.9, card.A.G1.knob.9.name, card.A.G1.knob.10, card.A.G1.knob.10.name, card.A.G1.knob.11, card.A.G1.knob.11.name, card.A.G1.knob.12, card.A.G1.knob.12.name, card.A.G1.knob.13, card.A.G1.knob.13.name, card.A.G1.lamp, card.A.G1.type, card.A.P1, card.A.P1.clear, card.A.P1.drag, card.A.P1.fold, card.A.P1.grow, card.A.P1.knob.1, card.A.P1.knob.1.name, card.A.P1.knob.2, card.A.P1.knob.2.name, card.A.P1.knob.3, card.A.P1.knob.3.name, card.A.P1.knob.4, card.A.P1.knob.4.name, card.A.P1.knob.5, card.A.P1.knob.5.name, card.A.P1.knob.6, card.A.P1.knob.6.name, card.A.P1.lamp, card.A.P1.picture, card.A.P1.type, card.A.P2, card.A.P2.clear, card.A.P2.drag, card.A.P2.fold, card.A.P2.grow, card.A.P2.knob.1, card.A.P2.knob.1.mod, card.A.P2.knob.1.name, card.A.P2.knob.2, card.A.P2.knob.2.name, card.A.P2.knob.3, card.A.P2.knob.3.name, card.A.P2.knob.4, card.A.P2.knob.4.name, card.A.P2.knob.5, card.A.P2.knob.5.name, card.A.P2.lamp, card.A.P2.picture, card.A.P2.type, card.M.F1, card.M.F1.clear, card.M.F1.drag, card.M.F1.fold, card.M.F1.grow, card.M.F1.keep, card.M.F1.knob.1, card.M.F1.knob.1.name, card.M.F1.knob.2, card.M.F1.knob.2.mod, card.M.F1.knob.2.name, card.M.F1.lamp, card.M.F1.type, card.M.F2, card.M.F2.drag, card.M.F2.fold, card.M.F2.grow.dot, card.M.F2.keep, card.M.F2.lamp
 - chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2
 - editor: editor
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
@@ -607,7 +879,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - load: load
 - macro: macro.1, macro.1.handle, macro.1.name, macro.1.unpin, macro.2, macro.2.handle, macro.2.name, macro.2.unpin, macro.3, macro.3.handle, macro.3.name, macro.3.unpin, macro.4, macro.4.handle, macro.4.name, macro.4.unpin, macro.5, macro.5.pick, macro.6, macro.6.pick, macro.7, macro.7.pick, macro.8, macro.8.pick
 - meter: meter.out
-- modrow: modrow, modrow.amount, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.dot, modrow.fade, modrow.fade.name, modrow.matrix, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
+- modrow: modrow, modrow.amount, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.dot, modrow.fade, modrow.fade.name, modrow.matrix, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.picture, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
 - mods: mods.eye
 - picture: picture.A, picture.B
 - play: play.arp, play.panic, play.revert, play.save
@@ -641,7 +913,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - macro: macro.1, macro.1.handle, macro.1.name, macro.1.unpin, macro.2, macro.2.handle, macro.2.name, macro.2.unpin, macro.3, macro.3.handle, macro.3.name, macro.3.unpin, macro.4, macro.4.handle, macro.4.name, macro.4.unpin, macro.5, macro.5.pick, macro.6, macro.6.pick, macro.7, macro.7.pick, macro.8, macro.8.pick
 - matrix: matrix, matrix.cell.Tail.A.AMP.Pitch, matrix.cell.Tail.A.ENV.Env1.Times, matrix.cell.Tail.A.G1.VA.Detune, matrix.cell.Tail.A.LFO.VoiceLFO1.Rate, matrix.cell.Tail.A.P2.Ladder.Cutoff, matrix.cell.Tail.B.G1.VA.Shape, matrix.cell.Thickness.A.AMP.Pitch, matrix.cell.Thickness.A.ENV.Env1.Times, matrix.cell.Thickness.A.G1.VA.Detune, matrix.cell.Thickness.A.LFO.VoiceLFO1.Rate, matrix.cell.Thickness.A.P2.Ladder.Cutoff, matrix.cell.Thickness.B.G1.VA.Shape, matrix.cell.Vibrato.A.AMP.Pitch, matrix.cell.Vibrato.A.ENV.Env1.Times, matrix.cell.Vibrato.A.G1.VA.Detune, matrix.cell.Vibrato.A.LFO.VoiceLFO1.Rate, matrix.cell.Vibrato.A.P2.Ladder.Cutoff, matrix.cell.Vibrato.B.G1.VA.Shape, matrix.cell.VoiceLFO1.A.AMP.Pitch, matrix.cell.VoiceLFO1.A.ENV.Env1.Times, matrix.cell.VoiceLFO1.A.G1.VA.Detune, matrix.cell.VoiceLFO1.A.LFO.VoiceLFO1.Rate, matrix.cell.VoiceLFO1.A.P2.Ladder.Cutoff, matrix.cell.VoiceLFO1.B.G1.VA.Shape, matrix.cell.Warmth.A.AMP.Pitch, matrix.cell.Warmth.A.ENV.Env1.Times, matrix.cell.Warmth.A.G1.VA.Detune, matrix.cell.Warmth.A.LFO.VoiceLFO1.Rate, matrix.cell.Warmth.A.P2.Ladder.Cutoff, matrix.cell.Warmth.B.G1.VA.Shape, matrix.cells, matrix.fixed.A, matrix.fixed.B, matrix.grid, matrix.list, matrix.rows
 - meter: meter.out
-- modrow: modrow, modrow.amount, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.dot, modrow.fade, modrow.fade.name, modrow.matrix, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
+- modrow: modrow, modrow.amount, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.dot, modrow.fade, modrow.fade.name, modrow.matrix, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.picture, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
 - mods: mods.eye
 - picture: picture.A, picture.B
 - play: play.arp, play.panic, play.revert, play.save

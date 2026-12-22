@@ -1056,6 +1056,31 @@ namespace prototypingFacts
         put("Matrix::Grid::socketRadius", Matrix::Grid::socketRadius);
         put("Matrix::Grid::ringRadius", Matrix::Grid::ringRadius);
         put("Menu::rowHeight", coolsynth::panel::Menu::rowHeight);
+        // 0.33.0 (D661): the big screens and the LFO editor, and the handles' 8 px rule (PictureEdit.h)
+        {
+            using coolsynth::panel::Unfolded;
+            using coolsynth::panel::LfoScreen;
+            namespace pe = coolsynth::panel::pictureEdit;
+            put("Unfolded::bigWidth", Unfolded::bigWidth);
+            put("Unfolded::bigHeight", Unfolded::bigHeight);
+            put("Unfolded::bigPictureX", Unfolded::bigPictureX);
+            put("Unfolded::bigPictureY", Unfolded::bigPictureY);
+            put("Unfolded::bigPictureW", Unfolded::bigPictureW);
+            put("Unfolded::bigPictureH", Unfolded::bigPictureH);
+            put("Unfolded::bigKnobX (the first knob's centre)", Unfolded::bigKnobX);
+            put("Unfolded::bigKnobY", Unfolded::bigKnobY);
+            put("Unfolded::bigPitch", Unfolded::bigPitch);
+            put("Unfolded::bigRowPitch", Unfolded::bigRowPitch);
+            put("LfoScreen::pictureX", LfoScreen::pictureX);
+            put("LfoScreen::pictureY", LfoScreen::pictureY);
+            put("LfoScreen::pictureW", LfoScreen::pictureW);
+            put("LfoScreen::pictureH", LfoScreen::pictureH);
+            put("LfoScreen::shapesY", LfoScreen::shapesY);
+            put("LfoScreen::shapeButtonHeight", LfoScreen::shapeButtonHeight);
+            put("pictureEdit::handleGap (a card's picture edits at this gap or more)", pe::handleGap);
+            put("pictureEdit::mostGrid", pe::mostGrid);
+            put("LfoDrawnShape::mostPoints", coolsynth::synth::v3::LfoDrawnShape::mostPoints);
+        }
         put("Knob::nameSize", coolsynth::controls::Knob::nameSize);
         put("Knob::numberSize", coolsynth::controls::Knob::numberSize);
         put("Knob::markRingWidth", coolsynth::controls::Knob::markRingWidth);

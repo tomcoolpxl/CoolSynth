@@ -167,7 +167,7 @@ namespace
     // 31 (0.31.0): the arp's Layers (A, B, A+B) for the two layer switches, Chord On beside a Chord with no Off, the EG
     // Target's three choices (Cutoff, Pitch, Cutoff + Pitch); an older state converted on load so it plays as it did
     // (the switches to Layers, Off to the switch off, Pitch 2 to Pitch, Cutoff + Pitch 2 to Cutoff + Pitch).
-    inline constexpr int processorStateFormatVersion = 32; // 0.33.0: the arp's step lanes and its card's state
+    inline constexpr int processorStateFormatVersion = 32; // 0.33.0: the arp's step lanes and its card's state, each LFO's drawn shape and Smooth (D661)
     inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
     int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known

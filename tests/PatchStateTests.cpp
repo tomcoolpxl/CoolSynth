@@ -70,7 +70,9 @@ public:
             // (D194), 8 effect routes x 5 (D179); no chord of its own since 0.29.0; the macros, the sound's arp, the layers'
             // Arp switches and the sound's chord are in allParameterIds;
             // then the layer mode with its velocity split and fade (D190), and the six master effect slots x 13
-            constexpr int onePart = 3 * 21 + 3 * 13 + 3 * 14 + 4 * 9 + 24 * 5 + 13 + 36 + 1 + 7 + 9 + 9 + 6 * 13 + 8 * 5;
+            // 0.33.0 (D661): each LFO's Smooth, its drawn shape's point count, 17 points' place and level, 16 lines' bend and
+            // step: 68 more an LFO
+            constexpr int onePart = 3 * 21 + 3 * 13 + 3 * 14 + 4 * (9 + 68) + 24 * 5 + 13 + 36 + 1 + 7 + 9 + 9 + 6 * 13 + 8 * 5;
             constexpr int partParameterCount = 2 * onePart + 6; // mode, velocity split and fade; balance, detune, spread (D196)
             constexpr int masterSlotParameterCount = 6 * 13;
             constexpr int slotSwitchCount = 2 * (3 + 3 + 6) + 6; // every slot's on and off (WP10), last in the list

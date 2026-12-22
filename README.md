@@ -58,7 +58,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
   - ladder, diode ladder (LP, BP, HP), and state-variable with the Oberheim SEM's morph and the SID's 6581 and 8580
   - bit crusher, wavefolder, saturator, formant, comb
 - Modulation
-  - envelopes, LFOs, an envelope follower and a 16-step sequencer with slide and accent per step
+  - envelopes, LFOs with a drawn shape, an envelope follower and a 16-step sequencer with slide and accent per step
   - a 24-slot matrix per layer
   - in a CLAP host, the host's modulators move any continuous setting, a voice's own settings per note
 - Arpeggiator and chords
@@ -100,6 +100,8 @@ The top card shows the signal chain of each layer and the master effects as tile
 - Each module has a level bar that turns amber when it drives the next module hard.
 - Click a module to see its output on the scope, synced to the note's pitch; the padlock holds the picture.
 - Beside it are faders with meters for Layer A, Layer B, the FX send and the volume; under them, sliders for Balance, Detune, Spread, Glide, Brightness and Space.
+
+Envelopes, filters and the LFOs are edited by dragging handles on their pictures.
 
 A dot under a knob shows that it is modulated; hover over the knob or select the source to see the range.
 

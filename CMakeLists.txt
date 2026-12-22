@@ -141,6 +141,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/Rack.cpp
     src/plugin/panel/Screens.cpp
     src/plugin/panel/Sources.cpp
+    src/plugin/panel/PictureEdit.cpp
     src/plugin/panel/Drag.cpp
     src/plugin/panel/Prefs.cpp
     src/plugin/panel/Controller.cpp
@@ -340,6 +341,7 @@ if(BUILD_TESTING)
             tests/Release0310Tests.cpp
             tests/Release0320Tests.cpp
             tests/Release0330Tests.cpp
+            tests/Release0330EditTests.cpp
             tests/TempoClockSaveTests.cpp
             tests/GraphicsDeviceLoss.cpp
             ${COOLSYNTH_SHARED_SOURCES})

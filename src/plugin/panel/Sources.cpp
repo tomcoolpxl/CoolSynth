@@ -95,6 +95,14 @@ namespace coolsynth::panel
             }
         }
 
+        /** An LFO's wave at a phase, its drawn shape (0.33.0) as the engine reads it, Smooth and all. */
+        float waveOf(const sources::Settings& s, float p)
+        {
+            if (static_cast<sv3::LfoShape>(s.lfoShape) == sv3::LfoShape::drawn)
+                return sv3::drawnValueAt(s.lfoDrawn, static_cast<double>(p));
+            return waveAt(s.lfoShape, p);
+        }
+
         bool fixedShape(int shape)
         {
             const auto s = static_cast<sv3::LfoShape>(shape);
@@ -217,11 +225,11 @@ namespace coolsynth::panel
             if (s.lfoOneShot)
             {
                 // one cycle (its last point the value it holds), then held as the fade still grows, to the stop bar
-                const float held = waveAt(s.lfoShape, 1.0f - 1.0e-6f);
+                const float held = waveOf(s, 1.0f - 1.0e-6f);
                 for (int i = 1; i <= 96; ++i)
                 {
                     const float u = static_cast<float>(i) / 96.0f, time = delay + cycle * u;
-                    p.lineTo(t.x(time, x0), y(depthAt(time) * (i == 96 ? held : waveAt(s.lfoShape, u))));
+                    p.lineTo(t.x(time, x0), y(depthAt(time) * (i == 96 ? held : waveOf(s, u))));
                 }
                 for (int i = 1; i <= 24 && fade > cycle; ++i)
                 {
@@ -241,11 +249,11 @@ namespace coolsynth::panel
                 p.lineTo(b, y(1.0f));
                 p.startNewSubPath(a, middle);
                 p.lineTo(b, y(-1.0f));
-                p.startNewSubPath(b, y(waveAt(s.lfoShape, 0.0f)));
+                p.startNewSubPath(b, y(waveOf(s, 0.0f)));
                 for (int i = 1; i <= 48; ++i)
                 {
                     const float u = static_cast<float>(i) / 48.0f;
-                    p.lineTo(t.x(delay + fade + cycle * u, x0), y(waveAt(s.lfoShape, u)));
+                    p.lineTo(t.x(delay + fade + cycle * u, x0), y(waveOf(s, u)));
                 }
                 return p;
             }
@@ -255,7 +263,7 @@ namespace coolsynth::panel
             for (int i = 1; i <= pieces; ++i)
             {
                 const float time = delay + (fade + cycle) * static_cast<float>(i) / static_cast<float>(pieces), phase = (time - delay) / cycle;
-                p.lineTo(t.x(time, x0), y(depthAt(time) * waveAt(s.lfoShape, phase - std::floor(phase))));
+                p.lineTo(t.x(time, x0), y(depthAt(time) * waveOf(s, phase - std::floor(phase))));
             }
             return p;
         }
@@ -285,6 +293,26 @@ namespace coolsynth::panel
             {
                 const auto u = [&](const char* field) { return unitsOf(state, pv::lfoParameterId(part, lfoName(s), field)); };
                 out.lfoShape = juce::roundToInt(u("shape"));
+                if (static_cast<sv3::LfoShape>(out.lfoShape) == sv3::LfoShape::drawn)
+                {
+                    // 0.33.0: its points, lines and Smooth, prepared as the engine reads them
+                    const auto f = [&](const juce::String& field) { return unitsOf(state, pv::lfoParameterId(part, lfoName(s), field.toRawUTF8())); };
+                    auto& d = out.lfoDrawn;
+                    d.points = juce::roundToInt(u("points"));
+                    d.smooth = u("smooth");
+                    for (int i = 0; i < sv3::LfoDrawnShape::mostPoints; ++i)
+                    {
+                        const juce::String k(i + 1);
+                        d.x[static_cast<std::size_t>(i)] = f("point" + k + "X");
+                        d.level[static_cast<std::size_t>(i)] = f("point" + k + "Level");
+                        if (i + 1 < sv3::LfoDrawnShape::mostPoints)
+                        {
+                            d.bend[static_cast<std::size_t>(i)] = f("line" + k + "Bend");
+                            d.step[static_cast<std::size_t>(i)] = f("line" + k + "Step") >= 0.5f;
+                        }
+                    }
+                    sv3::prepareDrawn(d);
+                }
                 // Delay, Fade In, One Shot and the cycle's length, for WP24's marks (0.9.7), the rate as Lfo::cyclesPerSecond
                 out.lfoDelay = u("delay") / 1000.0f;
                 out.lfoFade = u("fade") / 1000.0f;
@@ -356,7 +384,7 @@ namespace coolsynth::panel
                         // the engine's staircase of 16 levels over a cycle (Lfo.h), drawn as it is
                         for (int i = 0; i < 16; ++i)
                         {
-                            const float v = waveAt(settings.lfoShape, (static_cast<float>(i) + 0.5f) / 16.0f);
+                            const float v = waveOf(settings, (static_cast<float>(i) + 0.5f) / 16.0f);
                             const float a = x0 + (x1 - x0) * static_cast<float>(i) / 16.0f, b = x0 + (x1 - x0) * static_cast<float>(i + 1) / 16.0f;
                             if (i == 0)
                                 shape.line.startNewSubPath(a, y(v));
@@ -366,14 +394,19 @@ namespace coolsynth::panel
                         }
                     }
                     else
-                        for (int i = 0; i <= 48; ++i)
+                    {
+                        // 0.33.0: a drawn shape in finer pieces, its steps upright
+                        const int pieces = static_cast<sv3::LfoShape>(settings.lfoShape) == sv3::LfoShape::drawn ? 416 : 48;
+                        for (int i = 0; i <= pieces; ++i)
                         {
-                            const auto at = juce::Point<float>(x0 + (x1 - x0) * static_cast<float>(i) / 48.0f, y(waveAt(settings.lfoShape, static_cast<float>(i) / 48.0f)));
+                            const auto at = juce::Point<float>(x0 + (x1 - x0) * static_cast<float>(i) / static_cast<float>(pieces),
+                                                               y(waveOf(settings, static_cast<float>(i) / static_cast<float>(pieces))));
                             if (i == 0)
                                 shape.line.startNewSubPath(at);
                             else
                                 shape.line.lineTo(at);
                         }
+                    }
                     break;
                 }
                 case Kind::step:
@@ -441,7 +474,7 @@ namespace coolsynth::panel
                     m.type = Mark::Type::dot;
                     // on the whole cycle the picture ends with (a delay, a fade or One Shot before it: 0.9.7)
                     const auto time = lfoTimeOf(settings, x0, x1);
-                    m.at = { time.cycleX0 + (time.cycleX1 - time.cycleX0) * phase, middle - waveAt(settings.lfoShape, phase) * 14.0f };
+                    m.at = { time.cycleX0 + (time.cycleX1 - time.cycleX0) * phase, middle - waveOf(settings, phase) * 14.0f };
                     return m;
                 }
                 case Kind::step:
@@ -2348,8 +2381,49 @@ namespace coolsynth::panel
         return juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9 Back to Layer ")) + (rack.view().lastLayerTab == 1 ? "B" : "A");
     }
 
+    void ModulatorRow::placeLfoEditor(bool on)
+    {
+        // 0.33.0 (D661): the LFO's picture: a drawn shape edited on it while every two handles are 8 px or more apart
+        // (and it shows one plain cycle); else, or with another shape, a click opens the big screen
+        if (lfoEdit != nullptr)
+            rack.map().remove(*lfoEdit);
+        if (! on || shown == nullptr)
+        {
+            if (lfoEdit != nullptr)
+            {
+                removeChildComponent(lfoEdit.get());
+                lfoEdit.reset();
+            }
+            lfoEditPrefix.clear();
+            return;
+        }
+        const auto key = lfoName(*shown);
+        const int layer = shownLayer;
+        const auto prefix = pv::lfoParameterId(layer == 1 ? pv::Part::b : pv::Part::a, key, "");
+        if (lfoEdit == nullptr || lfoEditPrefix != prefix)
+        {
+            if (lfoEdit != nullptr)
+                removeChildComponent(lfoEdit.get());
+            pictureEdit::Context c;
+            c.parameter = [this](const juce::String& id) { return rack.parameter(id); };
+            c.skin = [this]() -> const kit::Skin& { return skin(); };
+            c.open = [this, key, layer] { rack.openLfoScreen(key, layer); };
+            c.where = juce::String(layer == 1 ? "B" : "A") + dot + shown->name;
+            lfoEdit = std::make_unique<pictureEdit::LfoEditor>(std::move(c), false, prefix, [this, key, layer] { return rack.lfoGrid(layer, key); });
+            lfoEdit->cycleShown = [this] { return ! sources::lfoTimeOf(picture->settings, 4.0f, static_cast<float>(picture->getWidth()) - 4.0f).marked; };
+            addAndMakeVisible(*lfoEdit);
+            lfoEditPrefix = prefix;
+        }
+        lfoEdit->setPicture(picture->getBounds());
+        lfoEdit->toFront(false);
+        auto* editor = lfoEdit.get();
+        rack.map().add("modrow.picture", *editor, [editor] { return editor->says(); });
+    }
+
     ModulatorRow::~ModulatorRow()
     {
+        if (lfoEdit != nullptr)
+            rack.map().remove(*lfoEdit);
         rack.map().remove(*this);
         rack.map().remove(*arrow);
         rack.map().remove(*foldLine);
@@ -2455,6 +2529,8 @@ namespace coolsynth::panel
             // the same source: its picture and its knobs' values
             if (picture->isVisible())
                 (void) picture->refresh(rack.processor().getValueTreeState(), layer);
+            if (lfoEdit != nullptr) // 0.33.0: its handles follow the drawn shape
+                (void) lfoEdit->readValues();
             if (steps->isVisible())
                 steps->refresh();
             return false;
@@ -2695,6 +2771,7 @@ namespace coolsynth::panel
         (void) picture->refresh(rack.processor().getValueTreeState(), shownLayer);
         picture->marker.mark = {};
         picture->showLive(lastLive, lastFollower);
+        placeLfoEditor(open && shown != nullptr && (shown->kind == sources::Kind::lfo || shown->kind == sources::Kind::globalLfo));
         steps->setVisible(open && isStep);
         // the bars and their numbers (70) under the head line, in the picture's place
         steps->setBounds(whole({ contentX, top + stepsTop, stepsWidth, stepsHeight }));

@@ -762,7 +762,7 @@ bool PanelEditor::closeCards()
         box.close();
         return true;
     }
-    if (auto& rack = panelBoard->rack(); rack.unfolded().source() != nullptr) // the opened card (WP34), after the knob's box
+    if (auto& rack = panelBoard->rack(); rack.bigScreenOpen()) // the opened card (WP34) or the LFO editor (0.33.0), after the knob's box
     {
         rack.fold();
         return true;
@@ -2184,6 +2184,32 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         if (auto* part = panelBoard->map().find(name);
             (part != nullptr && ! panelBoard->playStrip().isMacroPart(part)) || (part == nullptr && name.startsWith("chain.")))
             (void) panelBoard->endMacroSelection();
+    // 0.33.0 (D661): a picture that edits (card.A.AMP.opened.picture, card.A.P1.picture, modrow.picture, lfo.picture) or
+    // one of its parts (".point.attack", ".bend.2", ".handle", ".add", ".step"): its handle moved as one drag, one undo
+    // step; the picture alone opens a card's big screen as the mouse's click; Amp EG's and EG's card pictures too
+    {
+        juce::String at = name.trim(), partName;
+        for (int i = 0; i < 4 && at.isNotEmpty(); ++i)
+        {
+            if (auto* editor = dynamic_cast<coolsynth::panel::pictureEdit::Editor*>(panelBoard->map().find(at)))
+            {
+                const auto said = editor->actForMcp(partName, value, choice);
+                panelBoard->catchUp();
+                return clicked(" (" + said + ")");
+            }
+            if (! at.containsChar('.'))
+                break;
+            partName = at.fromLastOccurrenceOf(".", false, false) + (partName.isEmpty() ? juce::String() : "." + partName);
+            at = at.upToLastOccurrenceOf(".", false, false);
+        }
+        if (name.endsWith(".picture") && panelBoard->rack().clickEnvelopePicture(name.upToLastOccurrenceOf(".", false, false)))
+            return clicked(" (its big screen opened)");
+        if (auto& lfo = panelBoard->rack().lfoScreen(); name == "lfo.grid" && lfo.isOpen() && (value.has_value() || choice.isNotEmpty()))
+        {
+            lfo.setGrid(value.has_value() ? juce::roundToInt(*value) : choice.getIntValue());
+            return clicked(" (the grid " + juce::String(lfo.grid()) + " steps a cycle)");
+        }
+    }
     // WP16: a knob or a ring of the grid clicked selects its routing (the knob's box opens); the box's Scaled by and
     // Curve take a choice by name as a row's do
     if (name.startsWith("matrix.cell.") && ! value.has_value())

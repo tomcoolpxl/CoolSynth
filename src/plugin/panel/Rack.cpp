@@ -2584,6 +2584,7 @@ namespace coolsynth::panel
             const float sideRoom = slim ? juce::jmin(screenArea.getWidth(), w - 2.0f * screenArea.getX()) : screenArea.getWidth();
             screen->setBounds(whole(screenArea.withWidth(sideRoom) + o));
             screen->setVisible(open || slim);
+            placeFilterHandle(open && ! slim);
             // the side column (WP39): on every filled card, 14 wide at its right; the head and knobs in the plate before it
             shownTabbed = open && n < Rack::placesOf(view);
             const float plateW = open ? w - sideTabWidth : w;
@@ -2837,6 +2838,8 @@ namespace coolsynth::panel
             }
             if (screen->isVisible())
                 (void) screen->refresh();
+            if (filterEdit != nullptr) // 0.33.0: the handle on the curve follows Cutoff and Resonance
+                (void) filterEdit->readValues();
             // a knob that went idle or came back (D404): its still part, pale or not, is in the row's kept image; so is
             // a knob's count (WP09) and "N more"'s dot (WP15 E15)
             const bool hiddenMoved = readHidden();
@@ -2924,6 +2927,11 @@ namespace coolsynth::panel
                     rack.openWhole(view);
                 }
             }
+            else if (e.eventComponent == this && envelopeCard(view) && screen->isVisible() && screen->getBounds().toFloat().contains(e.position))
+            {
+                rack.touchCard(view); // 0.33.0 (D661): a click on Amp EG's or EG's picture opens its big screen
+                rack.unfold(*this);
+            }
             else if (e.eventComponent == this && canShrink() && screen->isVisible() && screen->getBounds().toFloat().contains(e.position))
                 rack.stepDown(view); // 0.31.0 (the designer's point 6): a click on an open card's picture folds it, as its Fold
         }
@@ -2993,6 +3001,10 @@ namespace coolsynth::panel
             // and EG; ".compact" went with compact (0.12.0)
             if (view.typeId.isNotEmpty())
                 map.add(base + ".type", *type, [this] { return "button, the type " + coolsynth::ui::names::shownType(view.section, view.typeName) + " (a click opens the list; or a choice by name)"; });
+            if (auto* editor = filterEdit.get()) // 0.33.0: the filter's handle on its picture
+                map.add(base + ".picture", *editor, [editor] { return editor->says(); });
+            else if (envelopeCard(view)) // 0.33.0 (D661): Amp EG's and EG's picture opens the big screen
+                map.add(base + ".picture", *screen, [] { return juce::String("picture, the envelope's curve (a click opens its big screen, where its points and bends edit)"); });
             // the side column's "›" (WP39, D545, D546; 0.25.0, D604: the designer's strip, the whole column): what it
             // hides, the settings modulated, with the dot, and those moved from the type's start; ".arrow" and ".more"
             // answer as it (the side tab's names)
@@ -3114,6 +3126,9 @@ namespace coolsynth::panel
                 map.remove(*s);
             map.remove(*grip);
             map.remove(*dotPart);
+            map.remove(*screen);
+            if (filterEdit != nullptr)
+                map.remove(*filterEdit);
         }
 
         [[nodiscard]] RackSpot& typeSpot() { return *type; }
@@ -3209,6 +3224,82 @@ namespace coolsynth::panel
         std::unique_ptr<juce::Component> dotPart; // "N more"'s dot, for the map (WP15 E15): drawn in the kept image, no mouse
         bool named = false;
         int skinShown = -1; // the skin's revision its knobs were bound and its screen set up under
+        // 0.33.0 (D661): a filter's handle on its picture's curve, and its knobs outlined while it is dragged
+        std::unique_ptr<pictureEdit::FilterEditor> filterEdit;
+        std::unique_ptr<pictureEdit::FollowRings> rings;
+        juce::String filterIds;
+
+    public:
+        [[nodiscard]] pictureEdit::FilterEditor* filterHandle() const noexcept { return filterEdit.get(); }
+        [[nodiscard]] const pictureEdit::FollowRings* filterRings() const noexcept { return rings.get(); }
+
+    private:
+        /** The filter's handle over its picture while the card is open and its type has a cutoff (Ladder, SVF, Diode). */
+        void placeFilterHandle(bool open)
+        {
+            juce::String cutoff, resonance;
+            if (open && ! view.empty && view.kind == mainKnobs::Kind::filter && (view.typeName == "Ladder" || view.typeName == "SVF" || view.typeName == "Diode"))
+                for (int i = 0; i < Rack::placesOf(view); ++i)
+                {
+                    const auto s = settingAt(static_cast<std::size_t>(i));
+                    if (s.name == "Cutoff")
+                        cutoff = s.id;
+                    else if (s.name == "Resonance" || s.name == "Res")
+                        resonance = s.id;
+                }
+            if (cutoff.isEmpty() || resonance.isEmpty())
+            {
+                if (filterEdit != nullptr)
+                {
+                    rack.map().remove(*filterEdit);
+                    filterEdit.reset();
+                }
+                filterIds.clear();
+                if (rings != nullptr)
+                    rings->show({}, {});
+                return;
+            }
+            if (rings == nullptr)
+            {
+                rings = std::make_unique<pictureEdit::FollowRings>();
+                addChildComponent(*rings);
+            }
+            if (filterEdit == nullptr || filterIds != cutoff + "|" + resonance)
+            {
+                if (filterEdit != nullptr)
+                    rack.map().remove(*filterEdit);
+                pictureEdit::Context c;
+                c.parameter = [this](const juce::String& id) { return rack.parameter(id); };
+                c.skin = [this]() -> const kit::Skin& { return rack.skin(); };
+                c.follow = [this](const juce::StringArray& ids)
+                {
+                    const auto dialOf = [](const juce::Component& k)
+                    {
+                        const auto& knob = static_cast<const Knob&>(k);
+                        const auto geo = kit::knobGeometry(knob.look());
+                        return juce::Rectangle<float>(2.0f * geo.outer, 2.0f * geo.outer).withCentre(knob.centre());
+                    };
+                    std::vector<Knob*> shownKnobs;
+                    for (auto& k : knobs)
+                        shownKnobs.push_back(k.get());
+                    rings->show(pictureEdit::dialsOf(shownKnobs, ids, *this, dialOf), rack.skin().colours.filter);
+                };
+                c.where = view.where();
+                filterEdit = std::make_unique<pictureEdit::FilterEditor>(std::move(c), false, cutoff, resonance, [this] { return screen->shown().line; });
+                filterEdit->addMouseListener(&watch, false);
+                addAndMakeVisible(*filterEdit);
+                filterIds = cutoff + "|" + resonance;
+            }
+            filterEdit->setPicture(screen->getBounds());
+            filterEdit->setVisible(true);
+            filterEdit->toFront(false);
+            rings->toFront(false);
+            if (named)
+            {
+                auto* editor = filterEdit.get();
+                rack.map().add(view.nameBase() + ".picture", *editor, [editor] { return editor->says(); });
+            }
+        }
     };
 
     /** A lane's name strip (WP29's lane()): a click folds every card of its lane, or unfolds them all when all are
@@ -4369,6 +4460,97 @@ namespace coolsynth::panel
         private:
             Rack& rack;
         };
+
+        /** 0.33.0 (D661): the cards whose full view is a big screen with editing on its picture: Amp EG, EG and every
+            filter with a cutoff. */
+        bool bigCard(const CardView& v)
+        {
+            if (v.empty)
+                return false;
+            return envelopeCard(v) || (v.kind == mainKnobs::Kind::filter && (v.typeName == "Ladder" || v.typeName == "SVF" || v.typeName == "Diode"));
+        }
+
+        /** A big screen's knobs on the drawing's grid: each named one in its row and column under its group, the rest after
+            them (an envelope's on its second row, a filter's sound on its own), six across; their dials' middles and the
+            groups' captions. */
+        std::vector<Place> bigGrid(const CardView& v, const std::vector<Place>& in, std::vector<juce::Point<float>>& centres, std::vector<Unfolded::Caption>& captions)
+        {
+            struct Slot
+            {
+                const char* name;
+                int row, column;
+                const char* group;
+            };
+            static const std::vector<Slot> envelope { { "Delay", 0, 0, "Stages" }, { "Attack", 0, 1, nullptr }, { "Hold", 0, 2, nullptr }, { "Decay", 0, 3, nullptr },
+                                                      { "Sustain", 0, 4, nullptr }, { "Release", 0, 5, nullptr }, { "Times", 1, 0, "Scaling" }, { "Key Time", 1, 1, nullptr },
+                                                      { "Velocity", 1, 2, nullptr }, { "Level", 1, 3, "Output" }, { "Pan", 1, 4, nullptr }, { "Pitch", 1, 5, nullptr },
+                                                      { "EG int", 1, 3, "Filter" } };
+            static const std::vector<Slot> filter { { "Key Track", 0, 0, "Beside the curve" }, { "Env", 0, 1, nullptr } };
+            const bool env = envelopeCard(v);
+            const auto& table = env ? envelope : filter;
+            struct At
+            {
+                int row, column;
+                Place place;
+                juce::String group;
+            };
+            std::vector<At> placed;
+            std::set<std::pair<int, int>> taken;
+            std::vector<Place> rest;
+            for (const auto& p : in)
+            {
+                const auto it = std::find_if(table.begin(), table.end(), [&p](const Slot& s) { return p.setting.name == s.name; });
+                if (it != table.end() && taken.count({ it->row, it->column }) == 0)
+                {
+                    placed.push_back({ it->row, it->column, p, it->group != nullptr ? juce::String(it->group) : juce::String() });
+                    taken.insert({ it->row, it->column });
+                }
+                else
+                    rest.push_back(p);
+            }
+            // the rest: an envelope's after its second row's last, a filter's from its second row's start, "The filter's sound"
+            int row = 1, column = 0;
+            if (env)
+                for (const auto& [r, c] : taken)
+                    if (r == 1)
+                        column = std::max(column, c + 1);
+            bool first = true;
+            for (const auto& p : rest)
+            {
+                while (taken.count({ row, column }) != 0 || column > 5)
+                {
+                    if (++column > 5)
+                    {
+                        column = 0;
+                        ++row;
+                    }
+                }
+                placed.push_back({ row, column, p, first && ! env ? juce::String("The filter's sound") : juce::String() });
+                taken.insert({ row, column });
+                first = false;
+            }
+            std::sort(placed.begin(), placed.end(), [](const At& a, const At& b) { return a.row != b.row ? a.row < b.row : a.column < b.column; });
+            std::vector<Place> out;
+            centres.clear();
+            captions.clear();
+            const auto centreOf = [](int r, int c) { return juce::Point<float>(Unfolded::bigKnobX + Unfolded::bigPitch * static_cast<float>(c), Unfolded::bigKnobY + Unfolded::bigRowPitch * static_cast<float>(r)); };
+            for (std::size_t i = 0; i < placed.size(); ++i)
+            {
+                out.push_back(placed[i].place);
+                centres.push_back(centreOf(placed[i].row, placed[i].column));
+                if (placed[i].group.isNotEmpty())
+                {
+                    // its caption 4 in from its group's left (the first dial's middle less half the pitch), 14 over the dials' top
+                    std::size_t last = i;
+                    while (last + 1 < placed.size() && placed[last + 1].row == placed[i].row && placed[last + 1].group.isEmpty())
+                        ++last;
+                    const auto a = centreOf(placed[i].row, placed[i].column), b = centreOf(placed[last].row, placed[last].column);
+                    const float left = a.x - Unfolded::bigPitch * 0.5f + 4.0f;
+                    captions.push_back({ placed[i].group, { left, a.y - 22.0f - 14.0f, b.x + Unfolded::bigPitch * 0.5f - left, 12.0f } });
+                }
+            }
+            return out;
+        }
     }
 
     juce::Rectangle<int> Unfolded::dimmedArea() const { return dimmer != nullptr && dimmer->isVisible() ? dimmer->getBounds() : juce::Rectangle<int>(); }
@@ -4441,6 +4623,8 @@ namespace coolsynth::panel
         shadow = std::make_unique<FloatShadow>(skin(), *this, 12.0f); // q12's soft shadow, behind it on the board
         screen = std::make_unique<RackScreen>(rack);
         addAndMakeVisible(*screen);
+        rings = std::make_unique<pictureEdit::FollowRings>(); // 0.33.0: the knobs a picture's drag moves, outlined
+        addChildComponent(*rings);
         for (auto& h : header)
         {
             auto spot = std::make_unique<RackSpot>();
@@ -4505,7 +4689,24 @@ namespace coolsynth::panel
                 rack.map().remove(*item.button);
         if (dimmer != nullptr)
             rack.map().remove(*dimmer);
+        if (bigPicture != nullptr)
+            rack.map().remove(*bigPicture);
         rack.map().remove(*this);
+    }
+
+    void Unfolded::follow(const juce::StringArray& ids)
+    {
+        // 0.33.0: the knobs of what the picture's drag moves, outlined in the card's colour
+        const auto dialOf = [](const juce::Component& c)
+        {
+            const auto& k = static_cast<const Knob&>(c);
+            const auto geo = kit::knobGeometry(k.look());
+            return juce::Rectangle<float>(2.0f * geo.outer, 2.0f * geo.outer).withCentre(k.centre());
+        };
+        std::vector<Knob*> shownKnobs;
+        for (int i = 0; i < used; ++i)
+            shownKnobs.push_back(pool[static_cast<std::size_t>(i)].get());
+        rings->show(pictureEdit::dialsOf(shownKnobs, ids, *this, dialOf), envelopeCard(shown) ? skin().colours.envelopeArc : skin().colours.filter);
     }
 
     std::vector<Knob*> Unfolded::knobs() const
@@ -4538,6 +4739,12 @@ namespace coolsynth::panel
         for (auto& k : pool)
             for (auto& part : k->parts)
                 rack.map().remove(*part);
+        if (bigPicture != nullptr)
+        {
+            rack.map().remove(*bigPicture);
+            bigPicture.reset(); // its drag's gestures end with it
+        }
+        rings->show({}, {});
         if (from != nullptr && from != card)
         {
             auto* was = from;
@@ -4614,6 +4821,35 @@ namespace coolsynth::panel
             item.button->setHelpText(shown.where() + dot + item.name + rack.headStateWords({ { item.id, item.name }, shown.where() }) + dot
                                      + (item.choice ? "click: its list" : "click: on or off"));
         }
+        // 0.33.0 (D661): Amp EG, EG and a filter with a cutoff open as a big screen: the picture edits, its Curve knobs (an
+        // envelope's) or Cutoff and Resonance (a filter's) leave, the rest on the drawing's grid
+        big = bigCard(shown);
+        std::vector<juce::Point<float>> bigCentres;
+        juce::String cutoffId, resonanceId;
+        if (big)
+        {
+            std::vector<Place> kept;
+            for (const auto& place : places)
+            {
+                const auto& n = place.setting.name;
+                if (envelopeCard(shown) && place.setting.id.endsWith("Curve"))
+                    continue;
+                if (! envelopeCard(shown) && n == "Cutoff")
+                {
+                    cutoffId = place.setting.id;
+                    continue;
+                }
+                if (! envelopeCard(shown) && (n == "Resonance" || n == "Res"))
+                {
+                    resonanceId = place.setting.id;
+                    continue;
+                }
+                kept.push_back(place);
+            }
+            places = bigGrid(shown, kept, bigCentres, captions);
+        }
+        else
+            captions.clear();
         // its knobs in rows of at most 12 (the picture's room taken from the left lane's 840), the rows balanced
         constexpr int fullMost = static_cast<int>((leftCardsRoom - effectsRow::base - knobsShift - 12.0f) / effectsRow::pitch);
         OpenedShape shape;
@@ -4640,6 +4876,15 @@ namespace coolsynth::panel
             }
             plateWidth = juce::jmin(effectsRight - cardsX, juce::jmax(plateWidth, std::ceil(need)));
             width = plateWidth;
+        }
+        if (big)
+        {
+            // the drawing's big screen: 1040 by 316 (narrower only where the board is), the picture 592 by 250 at 16, 50
+            plateWidth = width = juce::jmin(bigWidth, effectsRight - cardsX);
+            height = bigHeight;
+            knobsAcross = 6;
+            rows = bigCentres.empty() ? 1 : juce::roundToInt((bigCentres.back().y - bigKnobY) / bigRowPitch) + 1;
+            pictureArea = { bigPictureX, bigPictureY, bigPictureW, bigPictureH };
         }
         // over its card, in the board
         auto* row = from->getParentComponent();
@@ -4721,7 +4966,8 @@ namespace coolsynth::panel
             spot.setVisible(on);
             if (! on)
                 continue;
-            const auto topLeft = shape.knobAt(static_cast<int>(i)) + juce::Point<float>(knobsShift, knobsDown); // after the picture, under the head line
+            const auto topLeft = big ? bigCentres[i] - juce::Point<float>(22.0f, 22.0f) // 0.33.0: the big screen's grid
+                                     : shape.knobAt(static_cast<int>(i)) + juce::Point<float>(knobsShift, knobsDown); // after the picture, under the head line
             k.pill = false;
             k.placement.reset();
             k.place(whole(cardKnobBox(topLeft)));
@@ -4744,6 +4990,29 @@ namespace coolsynth::panel
         }
         screen->setBounds(whole(pictureArea)); // 0.32.0: the picture large at the left
         static_cast<RackScreen&>(*screen).setUp(shown);
+        screen->setVisible(! big); // 0.33.0: a big screen's picture is its editor's; the screen still reads the filter's line
+        if (bigPicture != nullptr)
+            rack.map().remove(*bigPicture);
+        bigPicture.reset();
+        if (big)
+        {
+            countWords.clear(); // what it moves stays in the head's words
+            pictureEdit::Context c;
+            c.parameter = [this](const juce::String& id) { return rack.parameter(id); };
+            c.skin = [this]() -> const kit::Skin& { return skin(); };
+            c.follow = [this](const juce::StringArray& ids) { follow(ids); };
+            c.where = shown.where();
+            if (envelopeCard(shown))
+                bigPicture = std::make_unique<pictureEdit::EnvelopeEditor>(std::move(c), shown.layer, shown.kind == mainKnobs::Kind::eg ? 2 : 1);
+            else
+                bigPicture = std::make_unique<pictureEdit::FilterEditor>(std::move(c), true, cutoffId, resonanceId,
+                                                                         [this] { return static_cast<RackScreen&>(*screen).shown().line; });
+            addAndMakeVisible(*bigPicture);
+            bigPicture->setPicture(whole(pictureArea));
+            auto* editor = bigPicture.get();
+            rack.map().add(base + ".opened.picture", *editor, [editor] { return editor->says(); });
+            rings->toFront(false);
+        }
         // its head as the card's (WP29): the light and the name; then (0.32.0, D647) its switches and choices, × at the
         // right closing it (Clear stays in the card's menu), a hair line under
         lampParameter = rack.lampOf(shown);
@@ -4758,7 +5027,7 @@ namespace coolsynth::panel
         hasClear = false;
         header[3]->setBounds(whole({ width - 26.0f, headLine * 0.5f - 11.0f, 22.0f, 22.0f }));
         header[3]->setVisible(true);
-        placeHead(h.nameX + h.nameWidth + 16.0f, width - 32.0f);
+        placeHead(h.nameX + h.nameWidth + (h.detail.isNotEmpty() ? widthOf(moreFont(), h.detail) + 6.0f : 0.0f) + 16.0f, width - 32.0f); // 0.33.0: after a big screen's words
         // its head's spots as a card's
         setHelpText(shown.where());
         header[1]->setHelpText(shown.where() + dot + "click: change type");
@@ -4845,6 +5114,8 @@ namespace coolsynth::panel
                 rack.repaints().ask(k);
         }
         (void) static_cast<RackScreen&>(*screen).refresh();
+        if (bigPicture != nullptr) // 0.33.0: the big screen's picture and its handles follow the settings
+            (void) bigPicture->readValues();
         bool idleMoved = readLamp(); // WP10: the dot and the name, in the kept image; D404: an idle knob's still part is pale, there too
         idleMoved = readNumbers() || idleMoved; // WP11 bundle 4: the controller's knob numbers, 1 to 8, in the kept image
         for (auto& k : pool)
@@ -4864,7 +5135,7 @@ namespace coolsynth::panel
         {
             headShown = headNow;
             const auto h = headOf(shown, plateWidth, knobsAcross, countWords.isNotEmpty() ? juce::String() : detailWords);
-            placeHead(h.nameX + h.nameWidth + 16.0f, width - 32.0f);
+            placeHead(h.nameX + h.nameWidth + (h.detail.isNotEmpty() ? widthOf(moreFont(), h.detail) + 6.0f : 0.0f) + 16.0f, width - 32.0f); // 0.33.0: after a big screen's words
             idleMoved = true;
         }
         if (idleMoved)
@@ -4967,10 +5238,16 @@ namespace coolsynth::panel
                 kit::noteDrawn("button", item.button->getBounds().toFloat(), item.name);
                 item.button->paintStill(g, item.button->getBounds().toFloat());
             }
-        kit::drawScreen(g, skin, pictureArea, lampOff ? offScreenOpacity : 1.0f);
+        if (! big) // 0.33.0: a big screen's editor draws its own
+            kit::drawScreen(g, skin, pictureArea, lampOff ? offScreenOpacity : 1.0f);
+        for (const auto& c : captions) // 0.33.0: the big screen's groups, 10 semibold in the small lettering's ink
+        {
+            letter(g, kit::cssFont(kit::Face::labelBold, 10.0f), p.dim, c.words, c.at.getX(), c.at.getCentreY());
+            kit::noteDrawn("caption", c.at, c.words);
+        }
         if (countWords.isNotEmpty())
             letter(g, fittedTo(moreFont(), countWords, pictureArea.getWidth()), p.dim, countWords, pictureArea.getX(), pictureArea.getBottom() + 8.0f);
-        if (rows > 1)
+        if (rows > 1 && ! big)
         {
             g.setColour(p.hair);
             g.fillRect(pictureArea.getRight() + 12.0f, sepY + knobsDown, plateWidth - pictureArea.getRight() - 21.0f, 1.0f); // between the knob rows
@@ -5761,6 +6038,7 @@ namespace coolsynth::panel
         modRow = std::make_unique<ModulatorRow>(context, *this);
         floating = std::make_unique<Unfolded>(context, *this);
         floating->setVisible(false);
+        lfoEditor = std::make_unique<LfoScreen>(context, *this); // 0.33.0 (D661)
         knobBox = std::make_unique<KnobBox>(context, *this);
         dragging = std::make_unique<DragLayer>(context.skin, context.repaints);
         names.add("drag.copy", dragging->copyPart(), [this] { return dragOn() ? "the dragged source's copy, " + modRoutings.sourceName(dragLayerIndex, dragSource) : juce::String("no drag on"); });
@@ -5796,6 +6074,7 @@ namespace coolsynth::panel
         names.remove(dragging->linePart());
         dragging.reset();
         knobBox.reset();
+        lfoEditor.reset();
         floating.reset();
         modRow.reset();
         sourceStrip.reset();
@@ -5805,7 +6084,7 @@ namespace coolsynth::panel
 
     std::vector<Section*> Rack::sections() const
     {
-        return { rows[0].get(), rows[1].get(), rows[2].get(), sourceStrip.get(), modRow.get(), floating.get(), knobBox.get() };
+        return { rows[0].get(), rows[1].get(), rows[2].get(), sourceStrip.get(), modRow.get(), floating.get(), lfoEditor.get(), knobBox.get() };
     }
 
     juce::Rectangle<int> Rack::rowsArea() const
@@ -5943,6 +6222,8 @@ namespace coolsynth::panel
         if (knobBox->isOpen() && ! within(*knobBox))
             knobBox->close();
         if (floating->source() != nullptr && ! within(*floating) && ! within(*knobBox))
+            fold();
+        if (lfoEditor->isOpen() && ! within(*lfoEditor) && ! within(*knobBox)) // 0.33.0: the LFO editor as the full view
             fold();
     }
 
@@ -6151,8 +6432,11 @@ namespace coolsynth::panel
                 if (const int n = floating->controllerNumbers()[i]; n > 0)
                     numbers.add(".opened.knob." + juce::String(static_cast<int>(i) + 1) + " is the controller's knob " + juce::String(n));
             juce::ignoreUnused(card);
-            out.add("  opened: " + floating->says() + (numbers.isEmpty() ? juce::String() : "; " + numbers.joinIntoString(", ")));
+            out.add("  opened: " + floating->says() + (numbers.isEmpty() ? juce::String() : "; " + numbers.joinIntoString(", "))
+                    + (floating->bigEditor() != nullptr ? "; its picture (.opened.picture): " + floating->bigEditor()->says() : juce::String()));
         }
+        if (lfoEditor->isOpen()) // 0.33.0: the LFO editor (lfo.*)
+            out.add("  " + lfoEditor->says());
         out.add("  the knob's box: " + knobBox->says());
         out.add("  " + sourceStrip->says());
         out.add("  " + modRow->says());
@@ -7566,6 +7850,445 @@ namespace coolsynth::panel
     {
         if (floating->source() != nullptr)
             floating->show(nullptr);
+        if (lfoEditor != nullptr && lfoEditor->isOpen())
+            lfoEditor->show({}, 0);
+    }
+
+    void Rack::openLfoScreen(const juce::String& key, int layer)
+    {
+        knobBox->close();
+        if (floating->source() != nullptr)
+            floating->show(nullptr);
+        lfoEditor->show(key, layer);
+    }
+
+    int Rack::lfoGrid(int layer, const juce::String& key) const
+    {
+        const auto found = lfoGrids.find(juce::String(layer == 1 ? "B " : "A ") + key);
+        return found != lfoGrids.end() ? found->second : 8;
+    }
+
+    void Rack::setLfoGrid(int layer, const juce::String& key, int steps)
+    {
+        lfoGrids[juce::String(layer == 1 ? "B " : "A ") + key] = juce::jlimit(1, pictureEdit::mostGrid, steps);
+    }
+
+    bool Rack::bigScreenOpen() const { return floating->source() != nullptr || (lfoEditor != nullptr && lfoEditor->isOpen()); }
+
+    bool Rack::openFullView(const juce::String& cardName)
+    {
+        for (auto& r : rows)
+            for (int i = 0; r != nullptr && i < r->cardCount(); ++i)
+                if (auto& card = r->card(i); ! card.view.empty && card.view.nameBase() == cardName && card.isVisible())
+                {
+                    touchCard(card.view);
+                    unfold(card);
+                    return true;
+                }
+        return false;
+    }
+
+    bool Rack::clickEnvelopePicture(const juce::String& cardName)
+    {
+        for (auto& r : rows)
+            for (int i = 0; r != nullptr && i < r->cardCount(); ++i)
+                if (auto& card = r->card(i); ! card.view.empty && card.view.nameBase() == cardName && envelopeCard(card.view) && card.isVisible())
+                {
+                    touchCard(card.view);
+                    unfold(card);
+                    return true;
+                }
+        return false;
+    }
+
+    // ---- 0.33.0 (D661, D648): the LFO's big screen, the drawn shape's editor ----------------------------------------------
+
+    namespace
+    {
+        /** A starting shape's button (the drawing's .presets): a small picture of the shape 22 by 10 and its name, 26 high. */
+        void paintShapeButton(juce::Graphics& g, const kit::Skin& skin, juce::Rectangle<float> box, const juce::String& name)
+        {
+            kit::drawCap(g, skin, box, false, true);
+            const auto icon = juce::Rectangle<float>(box.getX() + 8.0f, box.getCentreY() - 5.0f, 22.0f, 10.0f);
+            const auto shape = pictureEdit::shapeOf(pictureEdit::startingShape(name, 7u), 0.0f);
+            g.setColour(skin.colours.buttonInk);
+            g.strokePath(pictureEdit::lfoLine(shape, icon, false), juce::PathStrokeType(1.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            letter(g, kit::cssFont(kit::Face::labelBold, 11.0f, 0.0f), skin.colours.buttonInk, name, icon.getRight() + 5.0f, box.getCentreY());
+            kit::noteDrawn("button", box, name);
+        }
+
+        float shapeButtonWidth(const juce::String& name) { return std::ceil(8.0f + 22.0f + 5.0f + widthOf(kit::cssFont(kit::Face::labelBold, 11.0f, 0.0f), name) + 8.0f); }
+
+        /** The grid typed (the drawing's .typed): a field in the well's colours, its number in mono 12 semibold. */
+        class GridField final : public juce::TextEditor
+        {
+        public:
+            explicit GridField(const kit::Skin& s) : skin(s)
+            {
+                setJustification(juce::Justification::centred);
+                setInputRestrictions(2, "0123456789");
+                setSelectAllWhenFocused(true);
+                setIndents(2, 3);
+                setFont(kit::cssFont(kit::Face::monoBold, 12.0f));
+                lookAgain();
+            }
+            void lookAgain()
+            {
+                const auto& p = skin.colours;
+                setColour(juce::TextEditor::backgroundColourId, p.well);
+                setColour(juce::TextEditor::textColourId, p.wellInk);
+                setColour(juce::TextEditor::outlineColourId, p.hair);
+                setColour(juce::TextEditor::focusedOutlineColourId, p.lfo);
+                setColour(juce::TextEditor::highlightColourId, p.lfo.withAlpha(0.35f));
+                setColour(juce::CaretComponent::caretColourId, p.wellInk);
+                applyColourToAllText(p.wellInk);
+            }
+
+        private:
+            const kit::Skin& skin;
+        };
+    }
+
+    LfoScreen::LfoScreen(Context c, Rack& r) : Section(std::move(c)), rack(r)
+    {
+        nameRegion("LFO editor");
+        makeSeeThrough();
+        setVisible(false);
+        dimmer = std::make_unique<DimCover>(r);
+        dimmer->setVisible(false);
+        shadow = std::make_unique<FloatShadow>(skin(), *this, 12.0f);
+        auto x = std::make_unique<RackSpot>();
+        x->onClick = [this] { rack.fold(); };
+        x->setTitle("Close");
+        x->setHelpText("LFO editor" + dot + "Close (Escape or a click on the dimmed rows does the same)");
+        addAndMakeVisible(*x);
+        close = std::move(x);
+        auto field = std::make_unique<GridField>(skin());
+        field->setTitle("Grid");
+        field->setHelpText("LFO editor" + dot + "Grid: its steps a cycle, 1 to 16, typed; Return sets it");
+        auto* f = field.get();
+        f->onReturnKey = [this, f] { setGrid(f->getText().getIntValue()); };
+        f->onFocusLost = [this, f] { setGrid(f->getText().getIntValue()); };
+        f->onEscapeKey = [this, f] { f->setText(juce::String(grid()), false); };
+        addAndMakeVisible(*field);
+        gridField = std::move(field);
+        rings = std::make_unique<pictureEdit::FollowRings>();
+        addChildComponent(*rings);
+        for (const auto& name : pictureEdit::startingShapes())
+        {
+            auto b = std::make_unique<RackSpot>();
+            b->setTitle(name);
+            b->setHelpText("LFO editor" + dot + name + dot + "click: the drawn shape starts from it (one undo step)");
+            b->onClick = [this, name] { startFrom(name); };
+            auto* spot = b.get();
+            b->look = [this, spot, name](juce::Graphics& g) { paintShapeButton(g, skin(), spot->getLocalBounds().toFloat(), name); };
+            addAndMakeVisible(*b);
+            shapeButtons.push_back(std::move(b));
+        }
+    }
+
+    LfoScreen::~LfoScreen()
+    {
+        for (auto& k : pool)
+        {
+            rack.map().remove(*k);
+            for (auto& part : k->parts)
+                rack.map().remove(*part);
+        }
+        for (auto& n : names)
+            rack.map().remove(*n);
+        for (auto& b : shapeButtons)
+            rack.map().remove(*b);
+        for (auto* c : { gridField.get(), close.get(), dimmer.get() })
+            if (c != nullptr)
+                rack.map().remove(*c);
+        if (edit != nullptr)
+            rack.map().remove(*edit);
+        rack.map().remove(*this);
+    }
+
+    bool LfoScreen::hitTest(int x, int y) { return static_cast<float>(x) < static_cast<float>(getWidth()) && static_cast<float>(y) < height; }
+
+    int LfoScreen::grid() const { return rack.lfoGrid(layer, key); }
+
+    void LfoScreen::setGrid(int steps)
+    {
+        if (! isOpen())
+            return;
+        if (steps >= 1)
+            rack.setLfoGrid(layer, key, steps);
+        if (auto* f = dynamic_cast<GridField*>(gridField.get()))
+            f->setText(juce::String(grid()), false);
+        if (edit != nullptr)
+            edit->repaint();
+    }
+
+    void LfoScreen::startFrom(const juce::String& shapeName)
+    {
+        if (edit == nullptr)
+            return;
+        edit->write(pictureEdit::startingShape(shapeName, static_cast<std::uint32_t>(juce::Random::getSystemRandom().nextInt())), shapeName);
+    }
+
+    std::vector<Knob*> LfoScreen::knobs() const
+    {
+        std::vector<Knob*> out;
+        for (auto& k : pool)
+            if (k->isVisible())
+                out.push_back(k.get());
+        return out;
+    }
+
+    juce::Rectangle<int> LfoScreen::dimmedArea() const { return dimmer != nullptr && dimmer->isVisible() ? dimmer->getBounds() : juce::Rectangle<int>(); }
+
+    void LfoScreen::follow(const juce::StringArray&) { rings->show({}, {}); } // a point moves no knob
+
+    void LfoScreen::show(const juce::String& lfo, int onLayer)
+    {
+        // its names go; a closed screen hides and its dimmer with it
+        for (auto& k : pool)
+        {
+            rack.map().remove(*k);
+            for (auto& part : k->parts)
+                rack.map().remove(*part);
+        }
+        for (auto& n : names)
+            rack.map().remove(*n);
+        for (auto& b : shapeButtons)
+            rack.map().remove(*b);
+        for (auto* c : { gridField.get(), close.get(), dimmer.get() })
+            rack.map().remove(*c);
+        if (edit != nullptr)
+        {
+            rack.map().remove(*edit);
+            removeChildComponent(edit.get());
+            edit.reset();
+        }
+        rack.map().remove(*this);
+        key = lfo;
+        layer = onLayer;
+        if (key.isEmpty())
+        {
+            setVisible(false);
+            dimmer->setVisible(false);
+            return;
+        }
+        setUp();
+        setVisible(true);
+        toFront(false);
+    }
+
+    void LfoScreen::setUp()
+    {
+        skinShown = rack.skin().revision;
+        const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+        const int number = key.getLastCharacter() - '0';
+        name = (key.startsWith("glfo") ? "Layer LFO " : "Voice LFO ") + juce::String(number);
+        const auto where = juce::String(layer == 1 ? "B" : "A") + dot + name;
+        const auto prefix = pv::lfoParameterId(part, key, "");
+        // over the rows as a full view: its foot 4 over the rows' foot, from the left lane's cards
+        const float w = juce::jmin(width, effectsRight - cardsX);
+        const auto rowsNow = rack.rowsArea();
+        float y = static_cast<float>(rowsNow.getBottom()) - 4.0f - height;
+        y = juce::jmax(static_cast<float>(rowsNow.getY()) + 4.0f, y);
+        setBounds(whole({ cardsX, y, w, height + 12.0f }));
+        if (auto* board = getParentComponent())
+        {
+            if (dimmer->getParentComponent() != board)
+                board->addChildComponent(*dimmer);
+            dimmer->setBounds(rowsNow);
+            dimmer->setVisible(true);
+            dimmer->toBehind(this);
+            if (shadow != nullptr && shadow->getParentComponent() == board)
+                shadow->toBehind(this);
+        }
+        // the head line: the name 16 in, then "Grid [8] steps a cycle" 16 after it, x at the right
+        const float nameEnd = 16.0f + widthOf(typeFont(), name);
+        gridLabelX = nameEnd + 16.0f;
+        const float fieldX = gridLabelX + widthOf(kit::cssFont(kit::Face::label, 10.0f), "Grid") + 4.0f;
+        gridField->setBounds(whole({ fieldX, Unfolded::headLine * 0.5f - 11.0f, 28.0f, 22.0f }));
+        gridAfterX = fieldX + 28.0f + 4.0f;
+        static_cast<GridField&>(*gridField).lookAgain();
+        static_cast<GridField&>(*gridField).setText(juce::String(grid()), false);
+        close->setBounds(whole({ w - 26.0f, Unfolded::headLine * 0.5f - 11.0f, 22.0f, 22.0f }));
+        // the starting shapes 6 apart at 16, 50, 26 high
+        float bx = pictureX;
+        for (std::size_t i = 0; i < shapeButtons.size(); ++i)
+        {
+            const auto& shapeName = pictureEdit::startingShapes()[static_cast<int>(i)];
+            const float bw = shapeButtonWidth(shapeName);
+            shapeButtons[i]->setBounds(whole({ bx, shapesY, bw, shapeButtonHeight }));
+            bx += bw + 6.0f;
+        }
+        // the editor
+        pictureEdit::Context c;
+        c.parameter = [this](const juce::String& id) { return rack.parameter(id); };
+        c.skin = [this]() -> const kit::Skin& { return skin(); };
+        c.follow = [this](const juce::StringArray& ids) { follow(ids); };
+        c.where = where;
+        edit = std::make_unique<pictureEdit::LfoEditor>(std::move(c), true, prefix, [this] { return grid(); });
+        addAndMakeVisible(*edit);
+        edit->setPicture(whole({ pictureX, pictureY, pictureW, pictureH }));
+        // the knobs on the drawing's grid: Speed, Start, Shape on the first row; Fade in, Trigger on the second
+        struct Item
+        {
+            const char* field;
+            const char* label;
+            int row, column;
+            const char* group;
+        };
+        static const Item items[] { { "sync", "Sync", 0, 0, "Speed" }, { "rate", "Rate", 0, 1, nullptr }, { "division", "Division", 0, 2, nullptr },
+                                    { "phase", "Phase", 0, 3, "Start" }, { "smooth", "Smooth", 0, 4, "Shape" }, { "delay", "Delay", 1, 0, "Fade in" },
+                                    { "fade", "Fade", 1, 1, nullptr }, { "retrigger", "Retrigger", 1, 2, "Trigger" }, { "oneShot", "One Shot", 1, 3, nullptr } };
+        constexpr std::size_t count = std::size(items);
+        while (pool.size() < count)
+        {
+            pool.push_back(std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), knobSize, false));
+            pool.back()->showsIdle = true;
+            pool.back()->wearRings();
+            addChildComponent(*pool.back());
+            auto spot = std::make_unique<RackSpot>(false);
+            addChildComponent(*spot);
+            names.push_back(std::move(spot));
+        }
+        captions.clear();
+        const auto centreOf = [](int r, int col) { return juce::Point<float>(Unfolded::bigKnobX + Unfolded::bigPitch * static_cast<float>(col), Unfolded::bigKnobY + Unfolded::bigRowPitch * static_cast<float>(r)); };
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            const auto& it = items[i];
+            auto& k = *pool[i];
+            auto& spot = static_cast<RackSpot&>(*names[i]);
+            const auto centre = centreOf(it.row, it.column);
+            const Place place { mainKnobs::Setting { pv::lfoParameterId(part, key, it.field), it.label }, where };
+            k.pill = false;
+            k.placement.reset();
+            k.place(whole(cardKnobBox(centre - juce::Point<float>(22.0f, 22.0f))));
+            rack.bindKnob(k, place, rack.skin().colours.lfoOnPlate);
+            if (k.steps == 2) // Sync, Retrigger, One Shot: the upright pill in the knob's place, on its middle
+            {
+                const auto o = k.getPosition().toFloat();
+                const float dialTop = centre.y - 22.0f;
+                Knob::Placement at;
+                at.track = juce::Rectangle<float> { centre.x - 7.0f, dialTop + 3.0f, 14.0f, 38.0f } - o;
+                at.centre = at.track.getCentre();
+                at.name = juce::Rectangle<float> { centre.x - 28.0f, dialTop + 45.0f, 56.0f, 10.35f } - o;
+                at.number = juce::Rectangle<float> { centre.x - 28.0f, dialTop + 56.35f, 56.0f, 11.5f } - o;
+                at.hit = juce::Rectangle<float> { centre.x - 26.0f, dialTop, 52.0f, 67.85f } - o;
+                k.placement = at;
+                k.pill = true;
+            }
+            k.setVisible(true);
+            spot.setVisible(true);
+            spot.setBounds(whole(k.nameArea().translated(k.nameShift, 0.0f) + k.getPosition().toFloat()));
+            spot.onClick = [this, &k, place] { rack.openBox(place, k); };
+            spot.setHelpText(place.where + dot + place.setting.name + dot + "click: modulation");
+            rack.nameMarks("lfo." + juce::String(it.field), k, place, nullptr);
+            rack.map().add("lfo." + juce::String(it.field) + ".name", spot, [&k] { return "the name of " + k.name + " (a click opens its box)"; });
+            if (it.group != nullptr)
+            {
+                std::size_t last = i;
+                while (last + 1 < count && items[last + 1].row == it.row && items[last + 1].group == nullptr)
+                    ++last;
+                const auto b = centreOf(items[last].row, items[last].column);
+                const float left = centre.x - Unfolded::bigPitch * 0.5f + 4.0f;
+                captions.push_back({ it.group, { left, centre.y - 36.0f, b.x + Unfolded::bigPitch * 0.5f - left, 12.0f } });
+            }
+        }
+        for (std::size_t i = count; i < pool.size(); ++i)
+        {
+            pool[i]->setVisible(false);
+            names[i]->setVisible(false);
+        }
+        rings->setBounds(getLocalBounds());
+        rings->toFront(false);
+        // the MCP's names
+        auto& map = rack.map();
+        map.add("lfo", *this, [this] { return says(); });
+        map.add("lfo.close", *close, [] { return juce::String("button, x: closes the LFO editor"); });
+        map.add("lfo.dim", *dimmer, [this] { return "the rows dimmed under the LFO editor, " + juce::String(dimmer->getWidth()) + " by " + juce::String(dimmer->getHeight()) + " (a click closes it)"; });
+        map.add("lfo.grid", *gridField, [this] { return "field, Grid: " + juce::String(grid()) + " steps a cycle (a value 1 to 16 or a choice '8' types it)"; });
+        auto* editor = edit.get();
+        map.add("lfo.picture", *editor, [editor] { return editor->says(); });
+        for (std::size_t i = 0; i < shapeButtons.size(); ++i)
+        {
+            const auto shapeName = pictureEdit::startingShapes()[static_cast<int>(i)];
+            map.add("lfo.shape." + shapeName.removeCharacters(" "), *shapeButtons[i], [shapeName] { return "button, " + shapeName + ": the drawn shape starts from it"; });
+        }
+        remake();
+        readValues();
+    }
+
+    void LfoScreen::lookAgain()
+    {
+        if (! isOpen())
+            return;
+        if (skinShown != rack.skin().revision)
+            setUp();
+        readValues();
+    }
+
+    void LfoScreen::readValues()
+    {
+        if (! isOpen())
+            return;
+        for (auto& k : pool)
+            if (k->isVisible())
+            {
+                const bool moved = k->refresh();
+                if (rack.ringKnob(*k) && ! moved)
+                    rack.repaints().ask(*k);
+            }
+        if (edit != nullptr)
+            (void) edit->readValues();
+        bool idleMoved = false;
+        for (auto& k : pool)
+            idleMoved = k->takeIdleChange() || idleMoved;
+        if (idleMoved)
+            remake();
+    }
+
+    void LfoScreen::paintStill(juce::Graphics& g)
+    {
+        if (! isOpen())
+            return;
+        const auto& p = skin().colours;
+        const juce::Rectangle<float> all { 0.0f, 0.0f, static_cast<float>(getWidth()), height };
+        kit::noteDrawn("plate", all);
+        g.setColour(p.floatGround);
+        g.fillRoundedRectangle(all, 6.0f);
+        g.setColour(p.hair);
+        g.fillRect(9.0f, Unfolded::headLine - 1.0f, all.getWidth() - 18.0f, 1.0f);
+        kit::noteDrawn("rule", { 9.0f, Unfolded::headLine - 1.0f, all.getWidth() - 18.0f, 1.0f }, "head line");
+        // the name in the LFOs' colour, "Grid" and "steps a cycle" around the field
+        letter(g, typeFont(), p.lfoOnPlate, name, 16.0f, Unfolded::headLine * 0.5f);
+        kit::noteDrawn("name", { 16.0f, Unfolded::headLine * 0.5f - 7.0f, widthOf(typeFont(), name), 14.0f }, name);
+        const auto small = kit::cssFont(kit::Face::label, 10.0f);
+        letter(g, small, p.dim, "Grid", gridLabelX, Unfolded::headLine * 0.5f);
+        letter(g, small, p.dim, "steps a cycle", gridAfterX, Unfolded::headLine * 0.5f);
+        kit::noteDrawn("label", { gridLabelX, Unfolded::headLine * 0.5f - 6.0f, widthOf(small, "Grid"), 12.0f }, "Grid");
+        kit::noteDrawn("label", { gridAfterX, Unfolded::headLine * 0.5f - 6.0f, widthOf(small, "steps a cycle"), 12.0f }, "steps a cycle");
+        { const auto ink = crossInk(all.getWidth()); paintCross(g, p.dim, ink.withCentre({ ink.getCentreX(), Unfolded::headLine * 0.5f })); }
+        kit::noteDrawn("cross", close->getBounds().toFloat(), "close");
+        for (const auto& c : captions)
+        {
+            letter(g, kit::cssFont(kit::Face::labelBold, 10.0f), p.dim, c.words, c.at.getX(), c.at.getCentreY());
+            kit::noteDrawn("caption", c.at, c.words);
+        }
+        kit::drawRaisedEdge(g, skin(), all, 6.0f);
+        for (auto& k : pool)
+            if (k->isVisible())
+                RackRow::Card::paintKnobStill(g, rack, *k, {});
+    }
+
+    juce::String LfoScreen::says() const
+    {
+        if (! isOpen())
+            return "the LFO editor, closed";
+        const auto b = getBounds();
+        return "LFO editor, " + juce::String(layer == 1 ? "B" : "A") + dot + name + ", " + juce::String(getWidth()) + " by " + juce::String(juce::roundToInt(height)) + " at "
+               + juce::String(b.getX()) + ", " + juce::String(b.getY()) + ", the grid " + juce::String(grid()) + " steps a cycle, starting shapes "
+               + pictureEdit::startingShapes().joinIntoString(", ") + ", " + juce::String(knobs().size()) + " knobs, the rows dimmed (x, Escape or a click on the dimmed rows closes it); "
+               + (edit != nullptr ? edit->says() : juce::String());
     }
 
     juce::String Unfolded::says() const

@@ -27,7 +27,7 @@ namespace coolsynth::presets
     // chord not read.
     // 30 (0.31.0): the arp's Layers for the two layer switches, Chord On beside a Chord with no Off, the EG Target's three
     // choices; an older sound converted on load so it plays as it did.
-    inline constexpr int patchFormatVersion = 31; // 0.33.0: the arp's step lanes and its card's state
+    inline constexpr int patchFormatVersion = 31; // 0.33.0: the arp's step lanes and its card's state, each LFO's drawn shape and Smooth (D661)
     inline constexpr int oldestLoadablePatchVersion = 20; // 0.9.0's
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 
