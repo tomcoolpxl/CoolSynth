@@ -19,6 +19,8 @@ Found while 0.30.0 was made (D638), not built:
 - The engine map picture (`tools/site/build_engine_map.py`) does not show the host's modulation yet.
 
 Found while 0.35.0 was made, not built:
+- The pop-up hint lacks the line on what a control does ("Where the filter starts to cut the highs."), which the drawing the owner called "very good" had as its second line: the build reuses the existing help texts, which have no such sentence. It needs one written line per setting; seen by the lead on `panel-0350-hints-knob.png`.
+- The Voice LFO card's target reads "Amp Pitch": the Matrix's voice targets still carry the "Amp" names the audit (D663) marked as clashing with the layer's settings; seen on the same picture.
 - A source card moved by a drag takes its Matrix routes along, but slot-numbered settings stay by number: the Ladder's "Src 3 > Cut" still means source 3 after a move.
 - MIDI learn of Pitch bend and Aftertouch, drawn as new on `hints-midi-2026-12-23/` and marked "Not decided" there.
 - The Sample's big screen: no right-click "Type a value" on a flag; the loop flags and Set loop work on library samples only (a recording plays its own loop).
