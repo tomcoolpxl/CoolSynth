@@ -19,7 +19,6 @@ Found while 0.30.0 was made (D638), not built:
 - The engine map picture (`tools/site/build_engine_map.py`) does not show the host's modulation yet.
 
 Found while 0.31.0 was made, not built:
-- Acid and Clav Keys sound different since EG Target's Cutoff reaches every Ladder, SVF and Diode: Acid 2.2 dB quieter and brighter (centroid +8 %), Clav Keys 1.2 dB quieter and brighter (+20 %); Tine Clav unchanged. Level them again, or leave them, by the owner's word.
 - A retired Kick in source slot 2 beside another source loads with no pitch drop: Pitch 2, which reached slot 2 alone, is gone (`src/plugin/RetiredSources.cpp`).
 - The live tap's record grew by 32 bytes for the envelope peaks; the engine's "record costs little" timing check read 67 us a block here once against its 60, and passed on the next run (a local timing check; watch it on GitHub).
 - The kit's Mods card hair line is not checked against the app's 68 (the kit draws it from kit.css).

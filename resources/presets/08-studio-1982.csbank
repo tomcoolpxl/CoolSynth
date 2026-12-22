@@ -132,7 +132,7 @@ env2 = attack=0.5 decay=110 sustain=0 release=80 decayCurve=-0.8
 voice = env2ToP1=0.32 velToP1=0.2
 i1 = Drive amount=0.12 mix=0.6
 mix = level=-7
-master = -0.5
+master = 0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Treble, Quack, Decay, Wah
 macros = names=Treble,Quack,Decay,Wah
 mod = src=macro1 dst=p1.cutoff amount=0.12
