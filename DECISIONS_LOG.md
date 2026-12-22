@@ -13432,3 +13432,19 @@ The owner on `docs/design/mockups/layer-card-2026-12-23/` (not committed): optio
 - The Amp card is "Amp Env" with the envelope alone. Glide leaves the strip's bar.
 - Measured in the drawing: the cards 263, 317, 317 and 263 px wide; the panel grows from 1010 to 1139 px (+129), past a 1080 screen at full size. To look at when it is drawn in detail: a lower lane, to win height back.
 - Also the owner (2026-12-22): the fixed hint line stays; pop-up hints come in addition, switched by a small button in the hint line.
+
+## D666: 0.33.0's fifth part built; the low row and the panel's height for 0.34.0 (2026-12-23)
+
+Editing on the picture (D661) is built: app `8a81f34d`, engine `e888688`. The builder's whole local run: 2227 sections, 0 failed, no crash. The lead read `panel-0330-edit-lfo-big.png` and `panel-0330-edit-envelope-big.png`: as drawn.
+
+- The builder's calls: a drawn LFO shape has 17 points at most, the engine's number; it is saved with the sound as parameters the host cannot automate, only Smooth can; the grid is 1 to 16 steps, a view setting per LFO, default 8; Smooth is an average over up to half a cycle; the filter's handle sets Cutoff sideways and moves Resonance by the height dragged; no further format bump; the big screen's head line stays 34 px.
+- Not checked: the real window and a DAW; the drawn LFO and the Tremolo by ear.
+
+For 0.34.0, the owner by pick list and message on 23 December:
+
+- "Low row and tightened (Recommended)": the strip's bar becomes one row of 28 px and the slack listed on `layer-lane-height-2026-12-23/` goes; the fullest two-layer panel with the Layer lane (D665) is 987 px. Not taken: the low row with today's spacing (1105 px), tightening with the two-line bar, postponing.
+- The row, in his words: Brightness and Space at the left ("let's keep them there for now"); the sound's name box at the right, as wide as the faders' plate, previous and next glued to it in dark; Init, Save and Revert left of it in a recess. Balance, Layer Detune and Layer Spread go to the Layers card, Glide to the layer's Voices card.
+- "(a) Dark buttons in a recess (Recommended)" for Init, Save and Revert: the title bar's recessed group and dark buttons, Save's lamp lit while edited; and by message: "make it 3 buttons really close to each other", so the three stand joined, as the title bar's pairs. Not taken: flat words, icons, postponing.
+- With one layer the lane stays short, Output and Voices: the lead's fill-in, the question closed unanswered.
+- Found while drawing: with one layer and eight or more tiles on the strip, a tall tile under 76 px wide shows no picture, only its name and bar (`tileStep` in `PlayStrip.h`). To fix in 0.34.0 as `low-row-2026-12-23/` proposes: the picture on top, the name, the value where it fits.
+- The pages `layer-lane-height-2026-12-23/` (its one-layer tiles drawn wrong) and `sound-buttons-2026-12-23/` are marked not to build from. The owner: a drawing that does not match the build is dangerous, a builder may recreate it. A builder's brief says a drawing decides only its own part.
