@@ -13327,3 +13327,10 @@ The lead recorded the whole arrangement of the title bar drawing as settled. The
 - Still settled from D653: the navigation in the title bar in four recessed groups, Layer A | Layer B and Play | Editor as joined pairs without lights, the picked layer pale blue, the soft cyan-white light on Matrix, Controls and Keys.
 - Withdrawn: the six sliders in two rows, and with it the place of the sound's name, Save and Revert on the upper slider row's line, and the height figures that followed from it.
 - Open: where the sound's name, Save and Revert go without squeezing the sliders (one row at travel 40 was the weak point before) or stacking them. Alternatives are drawn and the owner picks.
+
+## D655: two picks for 0.33.0: no layer on/off, the arp's notes a display (2026-12-22)
+
+- A layer on/off: the owner's pick "No on/off", over a switch on the strip's letter (recommended by the lead), one in the right-click menu only, and postponing. Layers exist or not, and the fader silences one. The layer buttons' meaning stays "which layer you are on".
+- The arp's enhanced view: the notes at its top are "Display only (Recommended)", showing what the chosen note order plays; the lanes below (which steps play, velocity, note length) are where one draws. Not taken: clickable notes as an own pattern, as Serum 2 has.
+- Also from the owner on 0.33.0's title bar after D654: where the sliders do not fit, proper knobs with their name and value beside them, in a line made a little higher; Save and Revert must clearly read as buttons; the sound's name box keeps its width; the height the navigation row frees is spread over the rows, not left as a gap. A drawing is being made; his pick decides the place of the sound's name.
+- For 0.34.0: pop-up hints at the pointer after a short wait in place of the bottom hint line, more than one line, with small graphics where they help.
