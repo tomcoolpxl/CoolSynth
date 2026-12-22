@@ -394,6 +394,16 @@ Three things drive the same model and read it back:
   `ArpBox.h`: since 0.29.0 the Arp and the Chord on the first row, Voices as one row under them (since 0.31.0 the arp's
   Layers A, B and A+B beside the Arp switch, none in Voices), Learn's lamp beside the Chord knob; a click on a link in the chain takes its combine block in hand (D605).
   The title is the designer's picture, `resources/look/title.png` (D606).
+  In 0.32.0 (D647, `docs/design/panel-direction-2026-12-22.md`) the bar becomes the navigation row right under the top
+  bar (`Editor.cpp`, its section from the top bar's foot, see-through where the top card lies): Layer A and B, Matrix,
+  the Play | Editor pair (one of the two on; `ViewState::restoreViewState` opens a state with both in Editor), Controls
+  and Keys, and the sound's plate at its right end; the top card is 48 lower and what follows keeps its place.
+  Layer B comes on demand (`SynthAudioProcessor::addLayer`, `deleteLayer`; no layer B is an empty layer B, so no format
+  changes). The strip's tiles (`PlayStrip::layOutChain`) share one width from 34 to 140 in three steps. The rack's cards
+  are laid out once on a load and then change only by clicks (`Rack::loadLayout`, `widen`, the card touched longest ago
+  stepping down first, `ViewState::touchedCards`); a card's full view (`Unfolded`) lies over the dimmed rows, and the
+  Arp's and the Chord's full views are `ArpBox::FullView`. The Matrix list goes to two columns when a busy sound has
+  routes in both layers. Views shown or hidden slide the sections that move (`Board::viewsMoved`).
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and

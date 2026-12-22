@@ -59,7 +59,9 @@ namespace coolsynth::panel
         [[nodiscard]] int rowsShown() const noexcept { return shownRows; }
         /** The plate: 8 of padding, the room line 16, 6, the head 28, 4, the list's well 148 (five rows), 6, the foot 28, 8. */
         static constexpr float platePad = 8.0f, roomLineHeight = 16.0f, footHeight = 28.0f;
-        static constexpr float plateHeight = platePad + roomLineHeight + 6.0f + 28.0f + 4.0f + 148.0f + 6.0f + footHeight + platePad; // 252, five rows
+        /** 0.32.0 (D647): Init's heading 16, 4, its row 28, 12 with the hair line: 60 over the room line. */
+        static constexpr float initBlock = 60.0f;
+        static constexpr float plateHeight = platePad + initBlock + roomLineHeight + 6.0f + 28.0f + 4.0f + 148.0f + 6.0f + footHeight + platePad; // 312, five rows
         /** The soft shadow's room left of and over the plate (kit::softShadowArea: 40 round it, 8 down). */
         static constexpr float shadowLeft = 40.0f, shadowTop = 32.0f;
 
@@ -67,6 +69,8 @@ namespace coolsynth::panel
         std::function<juce::String()> roomLine;
         /** "Browse…" in its foot: the full browser ("list.browse"). */
         std::function<void()> onBrowse;
+        /** 0.32.0 (D647): Init at the top ("list.init"): the board loads the Init sound. */
+        std::function<void()> onInit;
         /** Escape in it, or in the empty search: the board closes it. */
         std::function<void()> onClose;
 
@@ -128,11 +132,12 @@ namespace coolsynth::panel
         std::function<void()> changed;
         std::unique_ptr<SearchField> search;
         CapButton byRoom, byKind, browse;
+        CapButton initRow; // 0.32.0 (D647): Init at the very top
         /** The head on whole pixels (D406): the search, By room and By kind 8 apart, By kind ending with the list. */
         void layOutHead();
         /** The head, the display and what lies on it, and the foot, placed in the plate. */
         void placeLane();
-        juce::Rectangle<float> searchArea, byRoomArea, byKindArea, browseArea;
+        juce::Rectangle<float> searchArea, byRoomArea, byKindArea, browseArea, initArea;
         juce::String shownRoom; // the room line as drawn in the kept image
         std::vector<std::unique_ptr<Row>> rows;
         std::unique_ptr<RowsBox> box; // the rows' parent, a list to a screen reader (WP12)

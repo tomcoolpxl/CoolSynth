@@ -38,18 +38,24 @@ namespace
     // the chain's measures (PlayStrip.cpp, 0.25.0): the chips 42 high from 54 (the chain plate's x, 26, its 12 of
     // padding, the row letter's 12 and 4), a link 4 + 12 + 4 at full size and 1 + 12 + 1 at its tightest, never under
     // 32; the scope's box from 804
-    constexpr float rowHeight = 42.0f, fullLink = 20.0f, tightestLink = 14.0f, leastChip = 32.0f;
-    constexpr float chipsFrom = coolsynth::panel::topLayout::left + coolsynth::panel::topLayout::cardPad + 12.0f + 12.0f + 4.0f;
+    // 0.32.0 (D647): the tiles from 64 (the row's letter a button 20 wide, then 6), never under 34 (PlayStrip::tileFloor);
+    // at the floor the links narrow from 20 to 10, a link with a mode flag stays 16; one layer's row the plate's full
+    // height, 94 (both rows' 42 and the 10 between)
+    constexpr float rowHeight = 42.0f, fullLink = 20.0f, narrowLink = 10.0f, flagLink = 16.0f, leastChip = PlayStrip::tileFloor;
+    constexpr float oneLayerHeight = 2.0f * rowHeight + 10.0f;
+    constexpr float chipsFrom = coolsynth::panel::topLayout::left + coolsynth::panel::topLayout::cardPad + 12.0f + 20.0f + 6.0f;
     constexpr float linkMark = 12.0f;
 
     /** A chip in full (D604), as the designer's page sizes it: his rows' column (the chain plate's inside, 12 of padding,
         less the scope's 180 and the 14 before it) holds a row's chips, each "flex: 1" with its 12 wide link mark and 4
-        before the chip, 4 between them; five a row: (column - 4 x 4) / 5 - 16, in whole pixels (131 on today's face, as on his page). */
+        before the chip, 4 between them; five a row: (column - 4 x 4) / 5 - 16, in whole pixels (131 on today's face, as on his page).
+        0.32.0 (D647): every tile one width, the row's room shared evenly up to 140 (PlayStrip::tileLargest): one row of
+        five with four links of 20 from the tiles' start (64): (column - 26 - 4 x 20) / 5, whole pixels (129). */
     float fixesFullChip()
     {
         const auto plate = coolsynth::panel::topLayout::chainPlate();
         const float column = (plate.getRight() - 12.0f - 180.0f - 14.0f) - (plate.getX() + 12.0f);
-        return std::floor((column - 4.0f * 4.0f) / 5.0f - 16.0f);
+        return std::min(PlayStrip::tileLargest, std::floor((column - 26.0f - 4.0f * fullLink) / 5.0f));
     }
     const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
@@ -395,10 +401,12 @@ public:
             expectWithinAbsoluteError(chain.link, fullLink, 0.01f, "links 4 + 12 + 4");
             expectEquals(static_cast<int>(chain.chips.size()), 5, "VA 1, VA 2, VA 3, Ladder, Amp");
             const auto* g1 = fixesChipOf(chain, "A.G1");
-            expect(g1 != nullptr && std::abs(g1->area.getX() - chipsFrom) < 0.5f, "the first chip at 54: " + (g1 != nullptr ? juce::String(g1->area.getX(), 1) : juce::String("none")));
+            expect(g1 != nullptr && std::abs(g1->area.getX() - chipsFrom) < 0.5f, "the first chip at 64 (54 before 0.32.0): " + (g1 != nullptr ? juce::String(g1->area.getX(), 1) : juce::String("none")));
+            // 0.32.0 (D647): layer B empty here, so one layer: its row the plate's full height
+            expect(chain.single, "one layer");
             for (const auto& c : chain.chips)
             {
-                expectWithinAbsoluteError(c.area.getHeight(), rowHeight, 0.01f, c.card + ": one line, 42 high");
+                expectWithinAbsoluteError(c.area.getHeight(), oneLayerHeight, 0.01f, c.card + ": one line, the one layer's full height, 94");
                 expect(! c.shown.containsChar('\n'), c.card + ": one line: " + c.shown);
                 expectEquals(c.row, 0, c.card + " on row A");
             }
@@ -571,13 +579,16 @@ public:
                "read_screen tells each link: " + strip.pictureSays());
         expect(panel.describeForMcp(true).contains("chain.A.G3.join: " + fixesLinkWords("FM", "VA 2", "VA 3", "A.G3")), "read_screen lists the link by its name");
 
-        beginTest("A click on the flag from layer B's tab with the Editor view hidden: layer A, Editor on, the FM block in hand, nothing set");
-        expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"), "layer B's tab");
+        beginTest("A click on the flag from the Matrix's tab (layer B's before 0.32.0) with the Editor view hidden: layer A, Editor on, the FM block in hand, nothing set");
+        // 0.32.0 (D647): layer B is empty in this sound, so its button reads "+ Layer B" and would add one; the click comes
+        // from the Matrix's tab instead, another tab than layer A's. Play and Editor are one pair: Play's click hides the
+        // Editor (a click on the lit Editor keeps it)
+        expect(panel.clickForMcp("tab.matrix").startsWith("Clicked"), "the Matrix's tab");
         panel.frameNow();
         if (view.lidOpen)
-            (void) panel.clickForMcp("view.editor");
+            (void) panel.clickForMcp("view.play");
         panel.frameNow();
-        expectEquals(view.tab, 1, "on layer B's tab");
+        expectEquals(view.tab, 2, "on the Matrix's tab");
         expect(! view.lidOpen, "the Editor view hidden");
         const auto chosenBefore = strip.chosenStage();
         const auto before = fixesValues(synth);
@@ -680,15 +691,17 @@ public:
             expectEquals(rowChips[0], 13, "row A's 13");
             expectEquals(rowChips[1], 13, "row B's 13");
             expectEquals(rowChips[2], 6, "six master effects");
+            // 0.32.0 (D647): the floor, 34 (the fullest chain spread over the strip), the links narrowed to 10, a flag's
+            // link 16
             expect(chain.crowded, "narrowed");
-            expect(chain.chipWidth >= leastChip, "chips at least 32: " + juce::String(chain.chipWidth, 1));
-            expect(chain.link >= tightestLink - 0.01f, "links at least 14: " + juce::String(chain.link, 1));
+            expect(chain.chipWidth >= leastChip, "chips at least 34: " + juce::String(chain.chipWidth, 1));
+            expectWithinAbsoluteError(chain.link, narrowLink, 0.01f, "links narrowed to 10");
             for (const auto* card : { "A.G2", "A.G3", "B.G2", "B.G3" })
             {
                 const auto* join = fixesJoinBefore(chain, card);
                 expect(join != nullptr && join->kind == 0 && join->text == "FM", juce::String(card) + ": the FM flag");
                 if (join != nullptr)
-                    expectWithinAbsoluteError(join->area.getWidth(), chain.link, 0.01f, juce::String(card) + ": the flag no wider than a link");
+                    expectWithinAbsoluteError(join->area.getWidth(), std::max(chain.link, flagLink), 0.01f, juce::String(card) + ": the flag's link 16");
                 expect(fixesLineOf(map, "chain." + juce::String(card) + ".join").startsWith("link between "), juce::String(card) + "'s link named");
             }
             float lastChip = 0.0f;
@@ -708,15 +721,17 @@ public:
             expect(chain.bracketX > std::max(chain.ends[0], chain.ends[1]) && chain.bracketX < scope.getX(), "the bracket between the rows and the scope");
             const auto overlaps = fixesOverlaps(chain);
             expect(overlaps.isEmpty(), overlaps.joinIntoString("; "));
-            expect(lastChip <= scope.getX() - tightestLink * 0.5f, "a link's room before the scope: the last chip ends " + juce::String(lastChip, 1));
+            expect(lastChip <= scope.getX() - narrowLink, "a link's room before the scope: the last chip ends " + juce::String(lastChip, 1));
             logMessage("the limit: chips " + juce::String(chain.chipWidth, 1) + ", links " + juce::String(chain.link, 1) + ", the rows end "
                        + juce::String(chain.ends[0], 1) + ", the bracket at " + juce::String(chain.bracketX, 1) + ", the last chip ends "
                        + juce::String(lastChip, 1) + ", the scope at " + juce::String(scope.getX(), 1));
             logMessage("the limit's chain: " + strip.pictureSays());
         }
 
+        // 0.32.0 (D647): at the floor a flag's link stays 16 while a plain link narrows to 10, so every mode's flag keeps
+        // the same room and the plain "+" takes the 6 less; the tiles keep their width (row B still holds its flags)
         beginTest("At the limit every VA mode's flag and the plain \"+\" keep the same room");
-        float rowsEnd = strip.chainShown().ends[0];
+        const float rowsEnd = strip.chainShown().ends[0], tilesWide = strip.chainShown().chipWidth;
         for (const auto& mode : juce::StringArray { "Off", "Sync", "Ring", "AM" })
         {
             fixesChoose(synth, "pA.g2.combine", mode);
@@ -726,9 +741,11 @@ public:
             const bool plain = mode == "Off";
             expect(join != nullptr && join->kind == (plain ? 2 : 0) && join->text == (plain ? juce::String("+") : fixesFlagWord(mode)),
                    mode + ": the link reads " + (join != nullptr ? join->text : juce::String("nothing")));
+            const float room = plain ? chain.link : std::max(chain.link, flagLink);
             if (join != nullptr)
-                expectWithinAbsoluteError(join->area.getWidth(), chain.link, 0.01f, mode + ": the link's room");
-            expectWithinAbsoluteError(chain.ends[0], rowsEnd, 0.01f, mode + ": row A ends where it did");
+                expectWithinAbsoluteError(join->area.getWidth(), room, 0.01f, mode + ": the link's room");
+            expectWithinAbsoluteError(chain.chipWidth, tilesWide, 0.01f, mode + ": the tiles keep their width");
+            expectWithinAbsoluteError(chain.ends[0], rowsEnd - (std::max(chain.link, flagLink) - room), 0.01f, mode + ": row A ends where it did, less a plain link's narrowing");
         }
     }
 };

@@ -312,7 +312,22 @@ namespace
                         // 0.25.0 (D604, PlayStrip::layOutChain's labelOf): narrowed, a chip reads its name and mode, else
                         // its name, where they fit; else its short word, else its first three letters ("Lo-Fi" lettered "LoFi")
                         const auto whole = word == "Lo-Fi" ? juce::String("LoFi") : word;
-                        if (chain.crowded && form != whole && form != whole + dot + c.block.mode && form != PlayStrip::shortNameOf(whole)
+                        // 0.32.0 (D647): the smallest step (a tile under 64) reads the designer's short name (his list:
+                        // "Phsr", "Flngr", "Wave 2"; a source's from its numbered name), else, never under three letters:
+                        // where its first word has three or more, that word or its first three letters; else the short
+                        // name with its spaces taken out ("V Cho" to "VCho") or that's first three letters ("VCh")
+                        if (chain.chipWidth < PlayStrip::tileMiddle)
+                        {
+                            const auto designer = PlayStrip::designerShort(c.block.colour == 0 && numbered.isNotEmpty() ? numbered : whole);
+                            const auto bare = designer.upToFirstOccurrenceOf(" ", false, false), joined = designer.removeCharacters(" ");
+                            const bool byRule = c.shown == designer
+                                                || (bare.length() >= 3 ? (c.shown == bare || c.shown == bare.substring(0, 3))
+                                                                       : (c.shown == joined || c.shown == joined.substring(0, 3)));
+                            if (! byRule)
+                                out.faults.add(c.card + " reads " + c.shown + ", not " + designer + ", "
+                                               + (bare.length() >= 3 ? bare + " or " + bare.substring(0, 3) : joined + " or " + joined.substring(0, 3)));
+                        }
+                        else if (chain.crowded && form != whole && form != whole + dot + c.block.mode && form != PlayStrip::shortNameOf(whole)
                             && form != whole.substring(0, 3)
                             && form != PlayStrip::shortNameOf(whole).substring(0, 3)) // 0.26.0: "VCh" of Vintage Chorus's "VCho"
                             out.faults.add(c.card + " reads " + c.shown + ", not " + whole + ", " + PlayStrip::shortNameOf(whole) + " or " + whole.substring(0, 3));
@@ -393,8 +408,15 @@ namespace
             panel.frameNow();
             if (auto onCard = knobTurning(map, "card.A.P1", false, id); onCard.knob != nullptr && onCard.knob->isVisible())
                 return onCard;
-            (void) panel.clickForMcp("card.A.P1.grow"); // WP39: the bigger arrow (.arrow its alias)
-            panel.frameNow();
+            // 0.32.0 (D647): the bigger arrow (.arrow its alias) widens the card in its row, four knobs a click, while the
+            // row has room, then opens its full view
+            for (int i = 0; i < 5 && panel.board().rack().unfolded().source() == nullptr; ++i)
+            {
+                (void) panel.clickForMcp("card.A.P1.grow");
+                panel.frameNow();
+                if (auto onCard = knobTurning(map, "card.A.P1", false, id); onCard.knob != nullptr && onCard.knob->isVisible())
+                    return onCard;
+            }
             return knobTurning(map, "card.A.P1", true, id);
         }
 
@@ -934,7 +956,7 @@ private:
 
     void somethingHidden(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("A card that hides settings still opens by its arrow");
+        beginTest("A card that hides settings still answers its arrow: wider in its row, then its full view (0.32.0)");
         auto& board = panel.board();
         auto& rack = board.rack();
         typical(synth);
@@ -952,10 +974,22 @@ private:
         }
         rack.closeAll();
         panel.frameNow();
+        const auto hiddenBefore = lineOf(board.map(), card + ".grow");
         const auto said = panel.clickForMcp(card + ".arrow");
         panel.frameNow();
         expect(said.startsWith("Clicked"), card + ".arrow (the bigger arrow's alias): " + said);
-        expect(rack.unfolded().source() != nullptr, card + ": opened");
+        // 0.32.0 (D647): the arrow widens the card in its row (four knobs a click) while the row has room, then opens its
+        // full view; either way the click did something: fewer hidden, or opened
+        expect(rack.unfolded().source() != nullptr || lineOf(board.map(), card + ".grow") != hiddenBefore,
+               card + ": wider or opened after one click: " + lineOf(board.map(), card + ".grow"));
+        for (int i = 0; i < 4 && rack.unfolded().source() == nullptr && lineOf(board.map(), card + ".grow").startsWith("button, the bigger arrow: normal, "); ++i)
+        {
+            expect(panel.clickForMcp(card + ".arrow").startsWith("Clicked"), card + ".arrow again");
+            panel.frameNow();
+        }
+        logMessage(card + " after its arrow: " + lineOf(board.map(), card) + (rack.unfolded().source() != nullptr ? juce::String(" (full view)") : juce::String()));
+        expect(rack.unfolded().source() != nullptr || ! lineOf(board.map(), card + ".grow").startsWith("button, the bigger arrow: normal, "),
+               card + ": opened, or widened to show every setting: " + lineOf(board.map(), card + ".grow"));
         rack.closeAll();
         panel.frameNow();
     }

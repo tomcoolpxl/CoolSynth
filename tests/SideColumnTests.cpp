@@ -8,6 +8,12 @@
 // its names); Fold under the picture folds (.shrink its second name, none on Amp EG and EG); the closed lid's Arp arrows
 // went with the closed lid (the Play view shows all fourteen). 0.29.0 (D634): folded is 68 wide, its name on the head
 // line, no side column, the button under its picture "Open ›" (.open) giving the normal card; the x's ink noted "cross".
+// 0.32.0 (D647): a row is laid out once as a sound loads (Rack's loadLayout), then only clicks change a card; the "›"
+// widens a card by four knobs while the row has room, else opens its FULL VIEW (card.X.Y.opened, its × .opened.close,
+// the dimmed rows .opened.dim), which replaced the raised "all settings" card; a card showing all its settings has its
+// "›" dimmed. The first card of a lane (or a half) never folds while one knob fits: a lone master effect loads normal at
+// fewer knobs (the master lane's 296 is under a four-knob card's 317), the cards after it fold from the right. The lane's
+// automatic folding and Keep this size went; the Play view's Arp has a side column again ("arp.more", its full view).
 
 #include <algorithm>
 #include <cmath>
@@ -91,7 +97,23 @@ namespace column
         effects(synth, true, 1);
     }
 
-    /** A sound in a panel of the look (1 Ice, 0 Fresh), the lid open on layer A's tab, nothing folded by hand. */
+    /** 0.32.0 (D647): the rows as a sound's load lays them out. Slot types set after a load keep the sizes held from it,
+        so, right after the types are set (before a frame lays the rows out), the held sizes and the touched cards are
+        forgotten; the next frames lay the rows out as a load does (the effects row when it comes into view). */
+    void loadLayout(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        auto& view = synth.getViewState();
+        view.cardSizes.clear();
+        view.pinnedCards.clear();
+        view.touchedCards.clear();
+        panel.frameNow();
+        panel.frameNow();
+    }
+
+    /** A sound in a panel of the look (1 Ice, 0 Fresh), the lid open on layer A's tab, nothing folded by hand; 0.32.0:
+        the rows as the load lays them out (VA 1 and VA 2 at five knobs in the Sources' 748 after the "+" and the combine
+        block, the Ladder at what fits, the layer's Reverb at six, the master's Reverb at three: the first card of its lane
+    never folds while a knob fits). */
     std::unique_ptr<Opened> open(int look, const juce::String& sound = "Supersaw", bool withTypical = true)
     {
         auto o = std::make_unique<Opened>();
@@ -109,6 +131,7 @@ namespace column
             o->panel->board().setSkin(look, true);
             if (withTypical)
                 typical(*o->synth);
+            loadLayout(*o->panel, *o->synth); // 0.32.0: the sizes the skin's layout kept from Supersaw forgotten
             if (! view.lidOpen)
                 (void) o->panel->clickForMcp("lid");
             (void) o->panel->clickForMcp("tab.layerA");
@@ -237,6 +260,42 @@ namespace column
         return cardLine(panel, card).fromFirstOccurrenceOf("card, ", false, false).upToFirstOccurrenceOf(" (", false, false);
     }
 
+    /** 0.32.0 (D647): a card's full view reached as a player does: a folded card opened by its Open, then its "›" clicked
+        (each click widens it by four knobs while the row has room) until the full view shows; stops where the "›" is
+        dimmed (the card shows all its settings: no full view). True when the full view shows. */
+    bool openFull(PanelEditor& panel, const juce::String& card)
+    {
+        auto& board = panel.board();
+        const auto shown = [&] { return ! areaOf(board, card + ".opened").isEmpty(); };
+        if (cardLine(panel, card).contains("(folded"))
+        {
+            (void) panel.clickForMcp(card + ".open");
+            panel.frameNow();
+        }
+        for (int i = 0; i < 8 && ! shown(); ++i)
+        {
+            if (lineOf(panel.describeForMcp(true), card + ".grow").contains("dimmed"))
+                break;
+            (void) panel.clickForMcp(card + ".grow");
+            panel.frameNow();
+        }
+        return shown();
+    }
+
+    /** What a section draws in its kept picture alone (not the parts under it), in its own pixels. */
+    std::vector<kit::DrawnPart> stillOf(coolsynth::panel::Section& s)
+    {
+        std::vector<kit::DrawnPart> list;
+        juce::Image image(juce::Image::ARGB, juce::jmax(1, s.getWidth()), juce::jmax(1, s.getHeight()), true, juce::SoftwareImageType());
+        kit::listDrawnParts(&list);
+        {
+            juce::Graphics g(image);
+            s.paintStill(g);
+        }
+        kit::listDrawnParts(nullptr);
+        return list;
+    }
+
     juce::MouseEvent mouseAt(juce::Component& target, juce::Point<float> at)
     {
         auto source = juce::Desktop::getInstance().getMainMouseSource();
@@ -297,6 +356,19 @@ private:
         // 0.25.0 (D604): the designer's strip, one "›" the whole column; Fold under the picture folds (the smaller arrow went)
         beginTest(card + " normal: 80 + 54 a knob + its column's 21 (WP40); one strip, dimmed only when nothing hides; Fold under the picture");
         panel.frameNow();
+        // 0.32.0 (D647): a lone master effect, the first card of its lane, never folds while it fits at fewer knobs: the
+        // master lane's 324 less its "+" is under a four-knob card's 317, so it loads normal at fewer than four (the
+        // Reverb at three)
+        if (card.startsWith("card.M."))
+        {
+            expect(cardLine(panel, card).contains("(normal, ") && knobsOf(panel, card) >= 1 && knobsOf(panel, card) < 4,
+                   "a lone master effect loads normal at fewer than four knobs: " + cardLine(panel, card));
+            if (cardLine(panel, card).contains("(folded")) // only a folded card is opened by its Open (on a normal one it is Fold)
+            {
+                expect(panel.clickForMcp(card + ".open").startsWith("Clicked"));
+                panel.frameNow();
+            }
+        }
         expectEquals(sizeOf(panel, card), juce::String("normal"));
         const int n = knobsOf(panel, card), hidden = hiddenOf(panel, card);
         const auto area = areaOf(board, card).toFloat();
@@ -385,52 +457,82 @@ private:
             expect(rack.unfolded().source() == nullptr, "nothing opened");
             return;
         }
-        beginTest(card + " all settings by the strip: raised, its strip's \"<\" inside its outline; it, Escape and a click outside close it");
-        const auto normalWidth = areaOf(board, card).getWidth();
+        // 0.32.0 (D647): the "›" widens the card by four knobs while its row has room (the others stepping down); where
+        // the row cannot, it opens the card's full view over the rows (the raised "all settings" card went)
+        beginTest(card + " wider by its side column: four knobs more while the row has room, else its full view");
+        const int before = knobsOf(panel, card);
         expect(panel.clickForMcp(card + ".grow").startsWith("Clicked"));
         panel.frameNow();
-        expect(rack.unfolded().source() != nullptr, "opened");
+        if (rack.unfolded().source() == nullptr)
+        {
+            const int after = knobsOf(panel, card);
+            expect(after > before && after <= before + 4, "wider: " + juce::String(before) + " to " + juce::String(after) + " knobs: " + cardLine(panel, card));
+            expectEquals(juce::roundToInt(areaOf(board, card).toFloat().getWidth()), 80 + 54 * after + 21, "80 + 54 a knob + its column's 21");
+        }
+
+        beginTest(card + " its full view by its side column: over the rows, which dim; its x, Escape and a click on the dimmed rows close it");
+        const bool opened = openFull(panel, card);
+        // the VA (14 settings) and the master Reverb (3 knobs in the master lane's room) cannot show all theirs in the
+        // row; a card the row widened to every setting it has shows its "›" dimmed and has no full view
+        if (card == "card.A.G1" || card == "card.M.F1")
+            expect(opened, card + "'s full view: " + cardLine(panel, card));
+        if (! opened)
+        {
+            logMessage(card + " widened to every setting, no full view: " + cardLine(panel, card));
+            expectEquals(hiddenOf(panel, card), 0, "every setting on the card: " + cardLine(panel, card));
+            expect(panel.clickForMcp(card + ".grow").startsWith("Not clicked"), "its side column's arrow dimmed and refused");
+            expect(rack.unfolded().source() == nullptr, "nothing opened");
+            return;
+        }
+        auto& full = rack.unfolded();
+        expect(full.source() != nullptr, "opened");
         expectEquals(sizeOf(panel, card), juce::String("all settings"));
         const auto plate = areaOf(board, card + ".opened");
-        logMessage(card + " opened: " + plate.toString() + ", normal " + juce::String(normalWidth) + " wide");
-        expect(plate.getWidth() > normalWidth, "wider than the normal card");
-        // 0.25.0 (D604): one strip, its "‹" the whole column; .opened.grow (the bigger arrow's old name) names it too
-        const auto smaller = areaOf(board, card + ".opened.shrink");
-        expect(plate.contains(smaller), "the strip inside its outline: " + smaller.toString());
-        expect(smaller.getWidth() >= 20 && smaller.getHeight() >= 20, "the strip's spot the column, 21 wide: " + smaller.toString());
-        expect(board.map().find(card + ".opened.grow") == board.map().find(card + ".opened.shrink"), ".opened.grow names the strip");
-        if (auto* s = board.map().find(card + ".opened.shrink"))
-            expect(s->getHelpText().contains("Fewer settings"), "the smaller's hint: " + s->getHelpText());
-        expect(panel.clickForMcp(card + ".opened.shrink").startsWith("Clicked"));
+        const auto words = lineOf(panel.describeForMcp(true), card + ".opened");
+        logMessage(card + " full view: " + words);
+        // read_screen puts the part's kind first: the full view is a section ("section, full view, ...")
+        expect(words.startsWith("section, full view, "), words);
+        const int across = full.knobsAcrossNow(), rows = full.rowsNow();
+        expect(rows >= 1 && across <= 12, "rows of at most 12: " + juce::String(across) + " across, " + juce::String(rows));
+        expect(plate.getWidth() >= 80 + 54 * across + 66 + 12, "80 + 54 a knob + the picture's 66 + 12: " + juce::String(plate.getWidth()));
+        expectEquals(juce::roundToInt(full.cardHeight()), rows == 1 ? 142 : 208, "142 high with one row of knobs, 208 with two");
+        // no side column of its own (its kept picture alone; the cards under it draw theirs); × at its head's right end
+        for (const auto& p : stillOf(full))
+            expect(p.kind != "side column" && p.kind != "bigger arrow" && p.kind != "smaller arrow", "no side column on the full view: " + p.kind);
+        const auto close = areaOf(board, card + ".opened.close");
+        expect(! close.isEmpty() && plate.contains(close) && plate.getRight() - close.getRight() <= 8, "its x at its right end: " + close.toString() + " in " + plate.toString());
+        for (const auto* old : { ".opened.shrink", ".opened.grow", ".opened.arrow" })
+            expect(board.map().find(card + old) == board.map().find(card + ".opened.close"), juce::String(old) + " answers as its x");
+        if (auto* s = board.map().find(card + ".opened.close"))
+            expect(s->getHelpText().contains("Close the full view"), "the x's hint: " + s->getHelpText());
+        expect(! areaOf(board, card + ".opened.dim").isEmpty(), "the rows dimmed");
+        expect(panel.clickForMcp(card + ".opened.close").startsWith("Clicked"));
         panel.frameNow();
-        expect(rack.unfolded().source() == nullptr, "the smaller closed it");
+        expect(rack.unfolded().source() == nullptr, "its x closed it");
         expectEquals(sizeOf(panel, card), juce::String("normal"));
 
-        (void) panel.clickForMcp(card + ".grow");
-        panel.frameNow();
+        expect(openFull(panel, card), "open again");
         (void) panel.clickForMcp("escape");
         panel.frameNow();
         expect(rack.unfolded().source() == nullptr, "Escape closed it");
 
-        (void) panel.clickForMcp(card + ".grow");
+        expect(openFull(panel, card), "open again");
+        expect(panel.clickForMcp(card + ".opened.dim").startsWith("Clicked"));
         panel.frameNow();
-        if (auto* outside = board.map().find("card.A.AMPEG.knob.1"); outside != nullptr && shownOn(outside, &board))
-            board.mouseDown(mouseAt(*outside, { 3.0f, 3.0f }));
-        panel.frameNow();
-        expect(rack.unfolded().source() == nullptr, "a click outside closed it");
+        expect(rack.unfolded().source() == nullptr, "a click on the dimmed rows closed it");
     }
 
     void oneAtATime(PanelEditor& panel)
     {
         using namespace column;
         auto& rack = panel.board().rack();
+        // 0.32.0 (D647): one full view at a time: VA 1's, then the master Reverb's (the Ladder and the layer's Reverb
+        // may show all theirs in their rows)
         beginTest("One card open at a time");
-        (void) panel.clickForMcp("card.A.G1.grow");
-        panel.frameNow();
-        (void) panel.clickForMcp("card.A.I1.grow"); // the Ladder hides nothing: the layer effect
-        panel.frameNow();
+        expect(openFull(panel, "card.A.G1"), "VA 1's full view");
+        expect(openFull(panel, "card.M.F1"), "the master Reverb's full view");
         expectEquals(sizeOf(panel, "card.A.G1"), juce::String("normal"), "VA back to normal");
-        expectEquals(sizeOf(panel, "card.A.I1"), juce::String("all settings"), "the effect open");
+        expectEquals(sizeOf(panel, "card.M.F1"), juce::String("all settings"), "the effect open");
         expect(rack.unfolded().source() != nullptr);
         (void) panel.clickForMcp("escape");
         panel.frameNow();
@@ -560,6 +662,15 @@ private:
         for (int i = 0; i < strips.size(); ++i)
         {
             beginTest(strips[i] + ": a click folds every card of the lane, again unfolds them; the lane and the window keep their height");
+            // 0.32.0 (D647): the master Reverb loads normal at fewer knobs (the first card of its lane); were it folded, it
+            // is opened first by its Open
+            const bool master = strips[i] == "rack.M.effects";
+            if (master && cardLine(panel, "card.M.F1").contains("(folded"))
+            {
+                (void) panel.clickForMcp("card.M.F1.open");
+                panel.frameNow();
+                expectEquals(sizeOf(panel, "card.M.F1"), juce::String("normal"), "the master Reverb opened");
+            }
             const auto lane = areaOf(board, strips[i]);
             const int height = synth.getViewState().designHeight();
             expect(! lane.isEmpty(), strips[i] + " shows");
@@ -574,8 +685,10 @@ private:
                 expectEquals(sizeOf(panel, i == 0 ? "card.A.AMPEG" : "card.A.EG"), juce::String("normal"), "the envelope card never folds");
             expect(panel.clickForMcp(strips[i]).startsWith("Clicked"));
             panel.frameNow();
+            // 0.32.0 (D647): unfolded, the lane's cards are laid out as a load lays them out: the master Reverb, the first
+            // card of its lane, normal at the knobs that fit (it folds only if one knob does not)
             for (const auto& c : cards[static_cast<std::size_t>(i)])
-                expect(sizeOf(panel, c) == "normal" || sizeOf(panel, c) == "folded by the lane", c + " unfolded: " + sizeOf(panel, c));
+                expect(sizeOf(panel, c) == "normal", c + " unfolded: " + cardLine(panel, c));
             expect(areaOf(board, strips[i]) == lane, "and again");
         }
         beginTest("One card folded by hand: the strip folds the rest; then all folded, it unfolds all");
@@ -620,12 +733,12 @@ private:
 
 static SideColumnLaneTests sideColumnLaneTests;
 
-// ---- The effects' own fold and Keep this size --------------------------------------------------------------------------
+// ---- A full effects row: the load's layout, then clicks (0.32.0; was the lane's own fold and Keep this size) -----------
 
 class SideColumnEffectsTests final : public juce::UnitTest
 {
 public:
-    SideColumnEffectsTests() : juce::UnitTest("WP39: a full effects lane folds its cards by itself; Keep this size holds", "Interface") {}
+    SideColumnEffectsTests() : juce::UnitTest("WP39: a full effects lane laid out as a sound loads; then only clicks change a card (0.32.0)", "Interface") {}
 
     void runTest() override
     {
@@ -637,49 +750,41 @@ public:
         auto& panel = *o->panel;
         auto& synth = *o->synth;
         effects(synth, false, 6);
-        panel.frameNow();
+        loadLayout(panel, synth); // the row as a load of these six lays it out
+        auto& board = panel.board();
+        const auto folded = [&](int i) { return cardLine(panel, "card.A.I" + juce::String(i)).contains("(folded"); };
 
-        beginTest("Six layer effects: the lane folds some by itself, said \"folded by the lane\"");
-        int byLane = 0;
-        juce::String laneFolded;
-        for (int i = 1; i <= 6; ++i)
-        {
-            const auto card = "card.A.I" + juce::String(i);
-            if (sizeOf(panel, card) == "folded by the lane")
-            {
-                ++byLane;
-                laneFolded = card;
-            }
-            expect(sizeOf(panel, card) != "folded", card + " not folded by hand");
-        }
-        logMessage(juce::String(byLane) + " folded by the lane");
-        expect(byLane > 0, "the full lane folded some");
-        if (laneFolded.isEmpty())
-            return;
-        const auto parts = within(drawnOnBoard(panel.board()), areaOf(panel.board(), laneFolded).toFloat());
-        expectEquals(juce::roundToInt(areaOf(panel.board(), laneFolded).toFloat().getWidth()) <= 68 ? 1 : 0, 1, "68 wide or less (0.29.0; was 58)");
-        // 0.29.0 (D634): no side column on a folded card; its button under the picture reads "Open ›" (was no Fold and
-        // the strip that unfolded it)
-        const auto open = areaOf(panel.board(), laneFolded + ".fold");
-        expect(! open.isEmpty() && areaOf(panel.board(), laneFolded).contains(open), "its Open on the lane-folded card: " + open.toString());
-        expect(! first(parts, "bigger arrow").has_value() && areaOf(panel.board(), laneFolded + ".grow").isEmpty(), "no strip on it");
+        // 0.32.0 (D647): laid out once: every card at four knobs, folded from the right while the row is over its 840,
+        // then from the left a knob more each round while it fits: Reverb at six, the five after it folded (68 each)
+        beginTest("Six layer effects loaded: the first at four knobs or more, the rest folded from the right, all within the lane");
+        expect(! folded(1), "I1 open: " + cardLine(panel, "card.A.I1"));
+        expect(knobsOf(panel, "card.A.I1") >= 4, "I1 at four knobs or more: " + cardLine(panel, "card.A.I1"));
+        for (int i = 2; i <= 6; ++i)
+            expect(folded(i), "I" + juce::String(i) + " folded: " + cardLine(panel, "card.A.I" + juce::String(i)));
+        expect(areaOf(board, "card.A.I6").getRight() <= 888, "the last card within the left lane's 888: " + areaOf(board, "card.A.I6").toString());
+        const juce::String laneFolded = "card.A.I2"; // the Delay: four settings on its card at least
+        const auto parts = within(drawnOnBoard(board), areaOf(board, laneFolded).toFloat());
+        expectEquals(juce::roundToInt(areaOf(board, laneFolded).toFloat().getWidth()), 68, "68 wide (0.29.0; was 58)");
+        // 0.29.0 (D634): no side column on a folded card; its button under the picture reads "Open ›"
+        const auto open = areaOf(board, laneFolded + ".fold");
+        expect(! open.isEmpty() && areaOf(board, laneFolded).contains(open), "its Open on the folded card: " + open.toString());
+        expect(! first(parts, "bigger arrow").has_value() && areaOf(board, laneFolded + ".grow").isEmpty(), "no strip on it");
 
-        beginTest("Keep this size: the card kept, the lane folds another; Open on a lane-folded card opens it");
-        juce::String kept;
-        for (int i = 1; i <= 6 && kept.isEmpty(); ++i)
-            if (sizeOf(panel, "card.A.I" + juce::String(i)) == "normal")
-                kept = "card.A.I" + juce::String(i);
-        expect(kept.isNotEmpty(), "a normal card to keep");
-        if (kept.isNotEmpty())
-        {
-            expect(panel.clickForMcp(kept + ".keep").startsWith("Clicked"));
-            panel.frameNow();
-            expect(cardLine(panel, kept).contains("size kept"), "kept: " + cardLine(panel, kept));
-        }
+        // 0.32.0 (D647): after the load only clicks change a card: one opened needs room, so the card touched longest ago
+        // steps down (wide to four knobs, then folded); the one clicked last gives way last (Keep this size went)
+        beginTest("Open on a folded card: it opens at four knobs; the card touched longest ago steps down to make room");
         expect(panel.clickForMcp(laneFolded + ".open").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(sizeOf(panel, laneFolded), juce::String("normal"), laneFolded + " unfolded, touched last");
-        expectEquals(sizeOf(panel, kept) == "normal" || cardLine(panel, kept).contains("size kept") ? 1 : 0, 1, "the kept card held: " + cardLine(panel, kept));
+        expectEquals(sizeOf(panel, laneFolded), juce::String("normal"), laneFolded + " opened");
+        expectEquals(knobsOf(panel, laneFolded), 4, "at four knobs: " + cardLine(panel, laneFolded));
+        expect(folded(1), "Reverb (I1), wide, stepped down to folded: " + cardLine(panel, "card.A.I1"));
+        for (const int i : { 3, 4, 5, 6 })
+            expect(folded(i), "I" + juce::String(i) + " still folded");
+        expect(panel.clickForMcp("card.A.I1.open").startsWith("Clicked"));
+        panel.frameNow();
+        expectEquals(sizeOf(panel, "card.A.I1"), juce::String("normal"), "I1 opened again, touched last");
+        expect(folded(2), "I2, touched before it, folded: " + cardLine(panel, laneFolded));
+        expect(areaOf(board, "card.A.I6").getRight() <= 888, "the row within its lane: " + areaOf(board, "card.A.I6").toString());
     }
 };
 
@@ -762,13 +867,18 @@ private:
         expect(! crossDrawn(panel, "card.A.AMPEG"), "Amp EG: none");
         board.pointAtForTesting(nullptr);
         (void) panel.clickForMcp("card.A.G2.open"); // 0.29.0: a folded card opens by its Open (was its bigger arrow)
-        (void) panel.clickForMcp("card.A.G1.grow");
         panel.frameNow();
+        // 0.32.0 (D647): the full view (was the raised card) by the side column's clicks; its x closes it
+        expect(openFull(panel, "card.A.G1"), "VA 1's full view");
         bool opened = false;
         for (const auto& p : drawnOnBoard(board))
             opened = opened || (isCross(p) && areaOf(board, "card.A.G1.opened").toFloat().contains(p.area.getCentre()));
         expect(opened, "the opened card's x");
         (void) panel.clickForMcp("escape");
+        panel.frameNow();
+        // VA 1 widened on the way, VA 2 stepped down: opened again for the keys below
+        if (cardLine(panel, "card.A.G2").contains("(folded"))
+            (void) panel.clickForMcp("card.A.G2.open");
         panel.frameNow();
     }
 
@@ -881,6 +991,7 @@ private:
             expect(board.map().find(card + ".shrink") == board.map().find(card + ".fold"), card + ".shrink is .fold (0.25.0)");
             expect(board.map().find(card + ".arrow") == board.map().find(card + ".grow"), card + ".arrow is .grow");
             expect(board.map().find(card + ".more") == board.map().find(card + ".grow"), card + ".more is .grow");
+            // 0.32.0 (D647): the master Reverb, the first card of its lane, loads normal at the knobs that fit
             expect(lineOf(screen, card).contains("(normal"), "read_screen's size: " + lineOf(screen, card));
         }
         expect(lineOf(screen, "card.A.G1.clear").contains("drawn while the pointer is on the card"), lineOf(screen, "card.A.G1.clear"));
@@ -909,7 +1020,7 @@ private:
             (void) panel.clickForMcp("view.play");
         panel.frameNow();
         auto& arps = board.arpBox();
-        beginTest("The Play view's Arp: no arrows, all fourteen settings shown (0.25.0; the closed lid's two arrows went)");
+        beginTest("The Play view's Arp: all fourteen settings shown; its side column's arrow opens its full view (0.32.0)");
         expect(arps.isVisible(), "the Play lanes shown");
         expect(arps.arpOnShown(), "the arp on");
         for (const auto* gone : { "closed.arp.grow", "closed.arp.more", "closed.arp.shrink" })
@@ -918,12 +1029,36 @@ private:
         expect(static_cast<int>(knobs.size()) >= coolsynth::panel::ArpBox::arpKnobCount, "its knobs");
         for (int i = 0; i < coolsynth::panel::ArpBox::arpKnobCount && i < static_cast<int>(knobs.size()); ++i)
             expect(shownOn(knobs[static_cast<std::size_t>(i)], &board), "the Arp's knob " + juce::String(i + 1) + " shown");
+        // 0.32.0 (D647): the Arp card has a card's side column again, 21 wide at its right, one "›" (not dimmed) that
+        // opens its full view ("arp.more", "arp.full"); ×, Escape or the dimmed rows close it
         const auto card = arps.arpCard() + arps.getPosition().toFloat();
-        const juce::Rectangle<float> edgeColumn { card.getRight() - 14.0f, card.getY(), 14.0f, card.getHeight() };
+        const juce::Rectangle<float> edgeColumn { card.getRight() - 21.0f, card.getY(), 21.0f, card.getHeight() };
+        int columns = 0, bigger = 0, smaller = 0;
         for (const auto& p : within(drawnOnBoard(board), edgeColumn))
-            expect(p.kind != "bigger arrow" && p.kind != "smaller arrow" && p.kind != "side column", "no arrow at the edge: " + p.kind + " " + p.text);
+        {
+            columns += p.kind == "side column" ? 1 : 0;
+            smaller += p.kind == "smaller arrow" ? 1 : 0;
+            if (p.kind == "bigger arrow")
+            {
+                ++bigger;
+                expect(p.text != "dimmed", "its arrow not dimmed");
+            }
+        }
+        expectEquals(columns, 1, "one side column at the Arp card's right edge");
+        expectEquals(bigger, 1, "one bigger arrow in it");
+        expectEquals(smaller, 0, "no smaller arrow");
+        const auto more = areaOf(board, "arp.more").toFloat();
+        expect(std::abs(more.getWidth() - 21.0f) <= 1.0f && std::abs(more.getRight() - card.getRight()) <= 1.0f,
+               "arp.more the column, 21 wide at the card's right: " + more.toString() + " on " + card.toString());
+        expect(panel.clickForMcp("arp.more").startsWith("Clicked"));
+        panel.frameNow();
+        expect(arps.fullShown() == coolsynth::panel::ArpBox::Full::arp, "the Arp's full view");
+        expect(! areaOf(board, "arp.full").isEmpty(), "arp.full shown");
+        (void) panel.clickForMcp("escape");
+        panel.frameNow();
+        expect(arps.fullShown() == coolsynth::panel::ArpBox::Full::none, "Escape closed it");
         if (! playWasShown)
-            (void) panel.clickForMcp("view.play"); // the computer's views as they were
+            (void) panel.clickForMcp("view.editor"); // the computer's views as they were (0.32.0: Play and Editor a pair)
     }
 };
 
@@ -965,13 +1100,16 @@ private:
         auto& board = panel.board();
         (void) panel.clickForMcp("card.A.G2.shrink");
         (void) panel.clickForMcp("card.A.I2.shrink");
-        (void) panel.clickForMcp("card.A.P1.grow");
+        panel.frameNow();
+        // 0.32.0 (D647): VA 1's full view over the dimmed rows (was the Ladder's raised card; the Ladder shows all it has)
+        expect(openFull(panel, "card.A.G1"), "VA 1's full view");
         savePicture(*this, whole(panel), "sizes", look);
         (void) panel.clickForMcp("escape");
         (void) panel.clickForMcp("card.A.G2.grow");
         (void) panel.clickForMcp("card.A.I2.grow");
         effects(*o->synth, false, 6);
         effects(*o->synth, true, 6);
+        loadLayout(panel, *o->synth); // 0.32.0: the rows as a load of these lays them out (the master's in halves)
         savePicture(*this, whole(panel), "effects", look);
         effects(*o->synth, false, 2);
         effects(*o->synth, true, 2);
@@ -999,7 +1137,7 @@ private:
             (void) panel.clickForMcp("view.play");
         savePicture(*this, whole(panel), "arp", look);
         if (! playWasShown)
-            (void) panel.clickForMcp("view.play"); // the computer's views as they were
+            (void) panel.clickForMcp("view.editor"); // the computer's views as they were (0.32.0: Play and Editor a pair)
     }
 };
 

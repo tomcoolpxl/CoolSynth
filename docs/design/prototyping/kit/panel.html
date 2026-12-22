@@ -2,21 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>CoolSynth, the panel of 0.31.0 (kit)</title>
-<!-- The panel as the app lays it out (0.25.0's layout, kept in step with the app through 0.31.0), drawn with the kit from the designer's newest page (Consolidate, his light board)
-     and the owner's picks of 2026-12-19: the short top bar with the Arp button and its lamp right of redo, the top card
-     (the chain in one line with the master effects after a bracket, the scope with its padlock, the lettered faders, six
-     sliders), the bar (Layer A and B, Matrix, Copy to B, the sound, Save and Revert, the view switch), the pinned row,
-     the Play view, the editor, the keys with the pitch and mod wheels. Ice by default; the switch under the panel or
-     ?look=panel-fresh for Fresh.
-     The view switch's four buttons are states, each on or off: ?controls=, ?play=, ?editor=, ?keys=; with ?tab=matrix,
-     ?layer=B and ?chain=master or ?chain=full (the master effects, the fullest chain) beside ?look=. An old address
-     opens its nearest: ?lid=closed the Play view without the editor, ?pinned=hidden the controls off, ?keys=hidden.
-     The Play view as 0.31.0 builds it from the designer's pages of 2026-12-20 and 21 (ArpBox.cpp, ClosedLid.h): ?arp=on,
-     ?euclid=on, ?chord=on. Opened straight from disk or from a server. -->
+<title>CoolSynth, the panel of 0.32.0 (kit)</title>
+<!-- The panel as the app lays it out in 0.32.0 (the owner's direction of 22 December, D647,
+     docs/design/panel-direction-2026-12-22.md), drawn with the kit: the short top bar with the Arp button and its lamp
+     right of redo; right under it the navigation row (Layer A and B or "+ Layer B", Matrix, the Play | Editor pair,
+     Controls, Keys, each with its light; the sound, Save and Revert at its right end); the top card (the strip's tiles,
+     strip.js, the scope with its padlock, the lettered faders, six sliders); the pinned row; the Play view or the editor;
+     the keys with the pitch and mod wheels. Ice by default; the switch under the panel or ?look=panel-fresh for Fresh.
+     The buttons are states: ?controls=, ?keys= on or off; ?play=on or ?editor=on (one of the two); with ?tab=matrix,
+     ?layer=B and ?chain=master, ?chain=full (the fullest chain) or ?chain=one (one layer) beside ?look=.
+     The Play view as 0.32.0 builds it (ArpBox.cpp, ClosedLid.h): ?arp=on, ?euclid=on, ?chord=on. Opened straight from
+     disk or from a server. -->
 <script src="facts.js"></script>
 <script src="kit.js"></script>
 <script src="panel-looks.js"></script>
+<script src="strip.js"></script>
 <style>
   body { margin: 0; background: #050708; }
   /* his band #0d1114 round the face and under the keys, its bottom corners rounded 12 on the window's #050708 */
@@ -37,13 +37,50 @@
   .chainplate { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 8px; }
   .faderplate { width: 252px; flex: none; min-height: 127px; padding: 0 12px; display: flex; align-items: center; border-radius: 8px; }
   .sliders { justify-content: space-between; align-items: center; min-height: 28px; padding: 0 6px; }
-  /* the bar: three inset plates, springs between them */
-  .bar { gap: 8px; align-items: center; min-height: 28px; }
+  /* the navigation row (Editor.cpp): plates 38 high, 12 apart, the buttons 5 in, 28 high; joined buttons 1 apart, the
+     others 8; a button with a light 10 in, the lamp (8), 6, its words, 12 */
+  .bar { gap: 12px; align-items: center; min-height: 28px; }
   .bar .spring { flex: 1; }
   .bar cs-tab, .bar cs-button { height: 28px; padding: 0 12px; }
-  .bar .tabs cs-tab + cs-tab { margin-left: 0; }
   .bar .cs-seg.raised { box-shadow: 0 1px 2px rgba(31,42,49,.3); }
-  .bar .views cs-button:not([chosen]) { background: var(--cs-button); color: var(--cs-button-ink); }
+  .nav .grp { gap: 8px; }
+  .nav .grp:first-child, .nav .grp.pair { gap: 1px; }
+  .nav .grp > cs-button { box-shadow: 0 1px 2px rgba(31,42,49,.3); }
+  .nav .grp > cs-button:not([chosen]) { background: var(--cs-button); color: var(--cs-button-ink); }
+  .bar cs-button.withlamp { padding: 0 12px 0 10px; gap: 6px; }
+  .lamp { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--cs-lamp-off, #53626c); flex: none; }
+  [chosen] > .lamp { background: var(--cs-lamp-on, #ff3d7a); box-shadow: 0 0 5px var(--cs-lamp-on, #ff3d7a); }
+  /* the strip's tiles (strip.js): the picked row on a pale plate (Skin's picked: Ice #aedcf2, Fresh #2c4554), its letter a
+     lit button; the other row at half strength */
+  .strip { position: relative; flex: 1; min-width: 0; height: 94px; align-self: center; }
+  .strip .srow { position: absolute; left: 0; border-radius: 8px; }
+  .strip .srow::before { content: ""; position: absolute; left: -6px; right: -4px; top: -4px; bottom: -4px; border-radius: 8px; }
+  .strip .srow.picked::before { background: #aedcf2; }
+  cs-panel[look="panel-fresh"] .strip .srow.picked::before { background: #2c4554; }
+  .strip .srow.dimmed > * { opacity: .5; }
+  .strip .letter { position: absolute; left: 0; top: 50%; translate: 0 -50%; width: 20px; height: 42px; border-radius: 5px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 4px; font: 600 12px/14px var(--cs-font-label); color: var(--cs-ink); }
+  .strip .letter.lit { background: var(--cs-tab-on, #1f2a31); color: #ffffff; }
+  .strip .letter .ldot { width: 6px; height: 6px; border-radius: 50%; background: var(--cs-lamp-on, #ff3d7a); }
+  .strip .chev { position: absolute; overflow: visible; }
+  .strip .chev path { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; stroke: var(--cs-chain-mark, var(--cs-ink)); }
+  .strip .plus { position: absolute; width: 10px; text-align: center; font: 700 13px/16px var(--cs-font-label); color: var(--cs-ink); }
+  .strip .flag { position: absolute; height: 18px; border-radius: 3px; background: var(--cs-well-source); color: #ffffff; display: flex; align-items: center; justify-content: center;
+    font: 700 7px/1 var(--cs-font-label); writing-mode: vertical-rl; transform: rotate(180deg); }
+  .strip .upright, .strip .bracket { position: absolute; border: 1.5px solid var(--cs-chain-mark, var(--cs-ink)); border-left: 0; }
+  .strip .upright { width: 0; border-top: 0; border-bottom: 0; }
+  .strip .bracket { border-radius: 0 3px 3px 0; }
+  .tile { position: absolute; top: 0; box-sizing: border-box; border-radius: var(--cs-button-radius, 6px); background: var(--cs-well); overflow: hidden; }
+  .tile .nm { position: absolute; left: 6px; right: 6px; top: 7px; font: 600 11px/12px var(--cs-font-label); color: var(--hue); white-space: nowrap; }
+  .tile .lamp-s { position: absolute; left: 6px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--cs-lamp-on, #ff3d7a); }
+  .tile.middle .nm, .tile.large .nm { left: 16px; }
+  .tile.small .nm { left: 2px; right: 2px; font-size: 10px; text-align: center; }
+  .tile .pic { position: absolute; left: 6px; right: 6px; top: 24px; height: 26px; }
+  .tile .vn { position: absolute; left: 6px; top: 54px; font: 500 9px/11px var(--cs-font-label); color: var(--cs-well-dim); }
+  .tile .vv { position: absolute; left: 6px; top: 65px; font: 500 10px/12px var(--cs-font-mono); color: var(--cs-well-ink); white-space: nowrap; }
+  .tile .tbar { position: absolute; left: 6px; right: 6px; bottom: 7px; height: 3px; background: var(--cs-bar-track); }
+  .tile.small .tbar { left: 3px; right: 3px; }
+  .tile .tbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--cs-chain-bar-fill, #9fb0ba); }
   /* the cards' side column as the app's: a hair line and 20 for the two arrows */
   cs-card:not([arrows]):not([size="folded"]) .cs-arrow { width: 20px; }
   cs-card:not([arrows]):not([size="folded"]) .cs-side-line { display: block !important; right: 20px; }
@@ -74,8 +111,9 @@
      the wheels as the app draws them, the keys from the app's 108 on, at his 24 a white key */
   cs-hint { padding: 8px 16px 12px; height: auto; line-height: normal; }
   cs-keys { margin: -6px 0 12px; }
-  /* the Play view as 0.31.0 draws it (ClosedLid.h): two rows of lanes 10 apart, 204 high in all; first the Arp 941 and the
-     Chord 272, then the Voices 518; a lane 97 high, its card 85, 6 after the 22-wide name tag and 6 from its other edges */
+  /* the Play view as 0.32.0 draws it (ClosedLid.h): two rows of lanes 10 apart, 204 high in all; first the Arp 1000, then
+     the Voices 432 and the Chord 293 (477 wide with its keys); a lane 97 high, its card 85, 6 after the 22-wide name tag
+     and 6 from its other edges; the Arp's and the Chord's side column 21 at the card's right, its › */
   cs-closed { height: auto; flex-wrap: wrap; gap: 0 10px; }
   cs-closed > .brk { flex: none; width: 100%; height: 0; }
   cs-closed > .brk + cs-lane { margin-top: 10px; }
@@ -86,10 +124,11 @@
   cs-closed cs-switch[variant="pill"] .cs-value { display: none; }
   cs-closed cs-switch[variant="pill"] .cs-pill-box { top: 8px; }
   cs-closed cs-sep { --cs-sep-h: 68px; }
-  /* the arp's Layers (0.31.0, D640): A, B and A+B stacked, 34 by 20 each, at the Arp card's 60, in its middle; one lit */
-  cs-closed .layers { position: absolute; z-index: 2; left: 52px; top: 12px; width: 34px; display: flex; flex-direction: column; }
-  cs-closed .layers cs-button { width: 34px; height: 20px; min-width: 0; padding: 0; font-size: 10px; }
-  cs-panel[arp="off"] cs-closed .layers { opacity: var(--cs-idle-opacity, .4); }
+  /* Plays (0.32.0, the owner's pick of 22 December): the arp's layers on the EG Target's three-stop switch, A, B, A+B,
+     its name under it on the line of Arp and Hold */
+  cs-closed cs-switch.plays .cs-name { top: calc(var(--cs-knob-name-y, 44px) + 8px); }
+  cs-closed .side { position: absolute; z-index: 2; top: 0; right: 0; width: 21px; height: 100%; border-left: 1px solid var(--cs-hair);
+    display: flex; align-items: center; justify-content: center; font: 600 14px var(--cs-font-label); color: var(--cs-ink); }
   cs-closed cs-switch[variant="pill"] .cs-name { top: calc(var(--cs-knob-name-y, 44px) + 8px); }
   cs-closed cs-switch[variant="pill"][value="Off"] .cs-pill i,
   cs-panel[arp="off"] cs-switch[state="arp"] .cs-pill i, cs-panel[euclid="off"] cs-switch[state="euclid"] .cs-pill i,
@@ -100,9 +139,6 @@
   cs-panel:not([arp="on"][euclid="on"]) cs-closed .cap { color: var(--cs-option-off-ink); }
   /* Learn, the round lamp joined to the Chord knob: its column at 77, 16 in the Chord card */
   cs-closed cs-switch[variant="lamp"] { position: absolute; z-index: 2; left: 77px; top: 16px; }
-  /* the Voices card: A | B 62 wide at 8, centred, then a hair line at 82, from 9 to 77 as the other lanes' (0.31.0) */
-  cs-closed cs-switch.ab { position: absolute; z-index: 2; left: 8px; top: 50%; translate: 0 -50%; }
-  cs-closed .abline { position: absolute; z-index: 2; left: 82px; top: 9px; height: 68px; width: 1px; background: var(--cs-hair); }
 
 </style>
 </head>
@@ -112,56 +148,39 @@
   <cs-topbar tempo="110.0" voices="14/16 voices" cpu="CPU 18%" items="logo tempo history arplamp | load panic gear"></cs-topbar>
 
   <cs-face>
-    <!-- the top card: the chain with the scope, the faders, then the six sliders -->
-    <cs-box class="topcard">
-      <cs-row>
-        <cs-plate class="chainplate">
-          <cs-chain variant="line" width="752" when="chain:plain" a="VA 1 FM VA 2 > Ladder:LP12 > Amp > LoFi" b="VA 1 + VA 2 > Ladder:LP24@0.92 > Amp > LoFi"></cs-chain>
-          <cs-chain variant="line" width="752" when="chain:master" a="VA 1 FM VA 2 > Ladder:LP12 > Amp > LoFi" b="VA 1 + VA 2 > Ladder:LP24@0.92 > Amp > LoFi" master="Reverb > Delay"></cs-chain>
-          <!-- layer B empty, as the app draws it (the designer did not draw it) -->
-          <cs-chain variant="line" width="752" when="chain:emptyb" a="VA 1 FM VA 2 > Ladder:LP24 > Amp > LoFi" b="" master="Reverb"></cs-chain>
-          <!-- the fullest chain the app takes: three sources, three filters, Amp and six effects a row, six master effects -->
-          <cs-chain variant="line" width="752" when="chain:full" a="VA 1 FM VA 2 + Noise > Ladder:LP24 > SVF:BP > Comb > Amp > LoFi > Chorus > Phaser > Flanger > Delay > Reverb"
-                    b="VA 1 + VA 2 > Ladder:LP24 > Amp > LoFi" master="Compressor > EQ > Delay > Reverb > Chorus > Pump"></cs-chain>
-          <cs-scope variant="lock" part="scope" stage="Output"></cs-scope>
-        </cs-plate>
-        <cs-plate class="faderplate">
-          <cs-faders variant="lettered">
-            <cs-fader variant="lettered" letter="A" setting="volumeA" name="Layer A" part="fader.layerA" value="-5.6" text="-5.6 dB" norm="0.85" level="0.52"></cs-fader>
-            <cs-fader variant="lettered" letter="B" setting="volumeB" name="Layer B" part="fader.layerB" value="0" text="0.0 dB" norm="1" level="0.70" idle-when="chain:emptyb" idle="Layer B is empty"></cs-fader>
-            <cs-fader variant="lettered" letter="Fx" setting="volumeFx" name="FX send" part="fader.effects" value="0" text="0.0 dB" norm="1" level="0" when="chain:plain" idle="No master effect is on, so FX send has nothing to feed" hint="FX send: no master effect is on, so it has nothing to feed"></cs-fader>
-            <cs-fader variant="lettered" letter="Fx" setting="volumeFx" name="FX send" part="fader.effects" value="0" text="0.0 dB" norm="1" level="0.58" when="chain:master|full|emptyb"></cs-fader>
-            <cs-fader variant="lettered" letter="Vol" setting="volumeMaster" name="Volume" part="fader.volume" value="0" text="0.0 dB" norm="0.8" level="0.62" boost hue="#19d3a2"></cs-fader>
-          </cs-faders>
-        </cs-plate>
-      </cs-row>
-      <cs-row class="sliders">
-        <cs-slider setting="part.balance" name="Balance" part="tab.balance" value="0" text="A = B" width="36"></cs-slider>
-        <cs-slider setting="part.detune" name="Detune" part="tab.detune" value="12.8" text="12.8 ct" width="46"></cs-slider>
-        <cs-slider setting="part.spread" name="Spread" part="tab.spread" value="0" text="0 %" width="30"></cs-slider>
-        <cs-slider setting="pA.voice.glide" name="Glide" part="glide" value="0" text="0.0 ms" width="40"></cs-slider>
-        <cs-slider setting="brightness" part="brightness" value="0" text="0 %" width="30"></cs-slider>
-        <cs-slider setting="space" part="space" value="1" text="+100 %" width="42"></cs-slider>
-      </cs-row>
-    </cs-box>
-
-    <!-- the bar: the layer tabs, Matrix and Copy to B; the sound with its arrows, Save and Revert; the eye and the view switch -->
-    <cs-row class="bar">
-      <cs-plate variant="inset" class="tabs">
-        <span class="cs-seg raised">
-          <cs-tab part="tab.layerA" sets="tab:layer layer:A">Layer A</cs-tab>
-          <cs-tab part="tab.layerB" sets="tab:layer layer:B">Layer B</cs-tab>
-        </span>
-        <cs-tab part="tab.matrix" sets="tab:matrix editor:on">Matrix</cs-tab>
-        <cs-button part="tab.copy" shows="#copy-menu" style="width:94px">
-          <svg class="cs-icon" width="11" height="12" viewBox="0 0 11 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
-            <rect x="3.5" y="3.75" width="6.75" height="7.5" rx="1.5"></rect><path d="M1 8.25 V2 a1.25 1.25 0 0 1 1.25 -1.25 H7.5"></path></svg>Copy to B</cs-button>
+    <!-- the navigation row (0.32.0, D647), right under the top bar: Layer A and Layer B ("+ Layer B" with no light while
+         there is no layer B), Matrix, the Play | Editor pair (exactly one on), Controls and Keys apart, each button with
+         its light; the sound with its arrows, Save and Revert at the row's right end. A layer button's right-click menu:
+         #layer-menu -->
+    <cs-row class="bar nav">
+      <cs-plate variant="inset" class="grp">
+        <cs-button class="withlamp" part="tab.layerA" sets="tab:layer layer:A" follows="tab:layer layer:A" hint="Layer A: its cards; right-click: Copy to Layer B, Delete layer">
+          <span class="lamp"></span>Layer A</cs-button>
+        <cs-button class="withlamp" part="tab.layerB" sets="tab:layer layer:B" follows="tab:layer layer:B" when="chain:plain|master|full" hint="Layer B: its cards; right-click: Copy to Layer A, Delete layer">
+          <span class="lamp"></span>Layer B</cs-button>
+        <cs-button part="tab.layerB" when="chain:emptyb|one" hint="+ Layer B: adds layer B and shows it">+ Layer B</cs-button>
+      </cs-plate>
+      <cs-plate variant="inset" class="grp">
+        <cs-button class="withlamp" part="tab.matrix" sets="tab:matrix editor:on play:off" follows="tab:matrix" hint="Matrix: every route of the sound">
+          <span class="lamp"></span>Matrix</cs-button>
+      </cs-plate>
+      <cs-plate variant="inset" class="grp pair">
+        <cs-button class="withlamp" part="view.play" sets="play:on editor:off" follows="play:on" hint="Play: the Arp, the Chord and the Voices">
+          <span class="lamp"></span>Play</cs-button>
+        <cs-button class="withlamp" part="view.editor" sets="editor:on play:off" follows="editor:on" hint="Editor: the layer's cards or the Matrix">
+          <span class="lamp"></span>Editor</cs-button>
+      </cs-plate>
+      <cs-plate variant="inset" class="grp">
+        <cs-button class="withlamp" part="view.controls" toggles="controls:on|off" follows="controls:on" hint="Controls: the pinned knobs, shown or hidden">
+          <span class="lamp"></span>Controls</cs-button>
+        <cs-button class="withlamp" part="view.keys" toggles="keys:on|off" follows="keys:on" hint="Keys: the keys and the wheels, shown or hidden">
+          <span class="lamp"></span>Keys</cs-button>
       </cs-plate>
       <span class="spring"></span>
       <cs-plate variant="inset">
         <span class="cs-seg">
           <cs-button part="sound.previous" class="cs-arrowkey" hint="The sound before">‹</cs-button>
-          <span class="cs-soundname" part="sound.name" shows="#sound-menu" hint="The sound: a click opens the sound list">Blanket Pad (edited)<i>▾</i></span>
+          <span class="cs-soundname" part="sound.name" shows="#sound-menu" hint="The sound: a click opens the sound list, Init at its top">Blanket Pad (edited)<i>▾</i></span>
           <cs-button part="sound.next" class="cs-arrowkey" hint="The sound after">›</cs-button>
         </span>
         <span class="cs-seg raised">
@@ -169,26 +188,59 @@
           <cs-button part="play.revert" class="cs-plain" hint="Revert: back to the sound as it was loaded">Revert</cs-button>
         </span>
       </cs-plate>
-      <span class="spring"></span>
-      <cs-plate variant="inset" class="views">
-        <svg class="cs-eye" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6 C4 1 14 1 17 6 C14 11 4 11 1 6 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><circle cx="9" cy="6" r="2.4" fill="currentColor"></circle></svg>
-        <span class="cs-seg raised">
-          <cs-button part="view.controls" toggles="controls:on|off" follows="controls:on" hint="Controls: the top card and the pinned row, shown or hidden">Controls</cs-button>
-          <cs-button part="view.play" toggles="play:on|off" follows="play:on" hint="Play: the arp, the chord and the voices, shown or hidden">Play</cs-button>
-          <cs-button part="view.editor" toggles="editor:on|off" follows="editor:on" hint="Editor: the layer's cards or the Matrix, shown or hidden">Editor</cs-button>
-          <cs-button part="view.keys" toggles="keys:on|off" follows="keys:on" hint="Keys: the keys and the wheels, shown or hidden">Keys</cs-button>
-        </span>
-      </cs-plate>
     </cs-row>
 
-    <cs-menu id="copy-menu" head="Copy into Layer B">
-      <cs-item key="over Layer B">Whole layer</cs-item>
-      <cs-item key="over VA 1">VA 1</cs-item>
-      <cs-item key="over VA 2">VA 2</cs-item>
-      <cs-item key="over Ladder">Ladder</cs-item>
+    <cs-menu id="layer-menu" head="Layer A">
+      <cs-item>Copy to Layer B</cs-item>
+      <cs-item>Delete layer</cs-item>
       <hr>
-      <cs-item dim>A card: only settings and on or off, not routes or pins</cs-item>
+      <cs-item>Swap A and B</cs-item>
+      <cs-item>Double</cs-item>
+      <cs-item>Other layer: octave down</cs-item>
+      <cs-item>Other layer: octave up</cs-item>
+      <hr>
+      <cs-item>Solo</cs-item>
+      <hr>
+      <cs-item>Copy layer</cs-item>
+      <cs-item dim>Paste into layer A</cs-item>
+      <cs-item dim>Paste into layer B</cs-item>
     </cs-menu>
+
+    <!-- the top card: the chain with the scope, the faders, then the six sliders -->
+    <cs-box class="topcard">
+      <cs-row>
+        <cs-plate class="chainplate">
+          <!-- the strip's tiles (strip.js): every tile one width, 34 to 140, in three steps; with one layer its row takes the
+               plate's full height and the master effects follow it after an upright -->
+          <div class="strip" when="chain:plain" data-a="VA 1 FM VA 2 > Ladder:LP12 > Amp > LoFi" data-b="VA 1 + VA 2 > Ladder:LP24 > Amp > LoFi" data-picked="A"></div>
+          <div class="strip" when="chain:master" data-a="VA 1 FM VA 2 > Ladder:LP12 > Amp > LoFi" data-b="VA 1 + VA 2 > Ladder:LP24 > Amp > LoFi" data-master="Reverb > Delay" data-picked="A"></div>
+          <!-- one layer: no layer B, nothing to pick -->
+          <div class="strip" when="chain:emptyb|one" data-a="VA 1 FM VA 2 > Ladder:LP24 > Amp > LoFi" data-master="Reverb"></div>
+          <!-- the fullest chain the app takes: three sources, three filters, Amp and six effects a row, six master effects -->
+          <div class="strip" when="chain:full" data-a="VA 1 FM VA 2 + Noise > Ladder:LP24 > SVF:BP > Comb > Amp > LoFi > Chorus > Phaser > Flanger > Delay > Reverb"
+               data-b="VA 1 + VA 2 > Ladder:LP24 > Amp > LoFi" data-master="Compressor > EQ > Delay > Reverb > Chorus > Pump" data-picked="A"></div>
+          <cs-scope variant="lock" part="scope" stage="Output"></cs-scope>
+        </cs-plate>
+        <cs-plate class="faderplate">
+          <cs-faders variant="lettered">
+            <cs-fader variant="lettered" letter="A" setting="volumeA" name="Layer A" part="fader.layerA" value="-5.6" text="-5.6 dB" norm="0.85" level="0.52"></cs-fader>
+            <cs-fader variant="lettered" letter="B" setting="volumeB" name="Layer B" part="fader.layerB" value="0" text="0.0 dB" norm="1" level="0.70" idle-when="chain:emptyb|one" idle="No layer B"></cs-fader>
+            <cs-fader variant="lettered" letter="Fx" setting="volumeFx" name="FX send" part="fader.effects" value="0" text="0.0 dB" norm="1" level="0" when="chain:plain" idle="No master effect is on, so FX send has nothing to feed" hint="FX send: no master effect is on, so it has nothing to feed"></cs-fader>
+            <cs-fader variant="lettered" letter="Fx" setting="volumeFx" name="FX send" part="fader.effects" value="0" text="0.0 dB" norm="1" level="0.58" when="chain:master|full|emptyb"></cs-fader>
+            <cs-fader variant="lettered" letter="Vol" setting="volumeMaster" name="Volume" part="fader.volume" value="0" text="0.0 dB" norm="0.8" level="0.62" boost hue="#19d3a2"></cs-fader>
+          </cs-faders>
+        </cs-plate>
+      </cs-row>
+      <cs-row class="sliders">
+        <cs-slider setting="part.balance" name="Balance" part="tab.balance" value="0" text="A = B" width="36" idle-when="chain:emptyb|one" idle="No layer B"></cs-slider>
+        <cs-slider setting="part.detune" name="Detune" part="tab.detune" value="12.8" text="12.8 ct" width="46" idle-when="chain:emptyb|one" idle="No layer B"></cs-slider>
+        <cs-slider setting="part.spread" name="Spread" part="tab.spread" value="0" text="0 %" width="30" idle-when="chain:emptyb|one" idle="No layer B"></cs-slider>
+        <cs-slider setting="pA.voice.glide" name="Glide" part="glide" value="0" text="0.0 ms" width="40"></cs-slider>
+        <cs-slider setting="brightness" part="brightness" value="0" text="0 %" width="30"></cs-slider>
+        <cs-slider setting="space" part="space" value="1" text="+100 %" width="42"></cs-slider>
+      </cs-row>
+    </cs-box>
+
     <cs-menu id="sound-menu" head="Bedroom · Pad · Stack">
       <cs-item key="Pad">Blanket Pad</cs-item>
       <cs-item key="Pad">Glass Pad</cs-item>
@@ -210,21 +262,18 @@
       </cs-box>
     </cs-pinned>
 
-    <!-- the Play view as 0.31.0 draws it (ArpBox.cpp, from the designer's pages of 2026-12-20 and 21): first row, one arp
-         for the sound (Arp, its Layers A, B and A+B, Hold, seven knobs, Euclid, the trigger loop and the note loop) and the chord (Chord, the round Learn
-         joined to the Chord knob, Strum); second row, the Voices of the layer shown. Everything of the
+    <!-- the Play view as 0.32.0 draws it (ArpBox.cpp): first row, one arp for the sound (Arp, Plays A, B or A+B, Hold,
+         seven knobs, Euclid, the trigger loop and the note loop, its › to the full view with the pattern screen); second
+         row, the Voices of the layer picked in the navigation row, and the chord (Chord, the round Learn joined to the
+         Chord knob, Strum; its › widens it with its keys, then opens its full view). Everything of the
          arp but its switch is pale while it is off; Offset and both loops unless Arp and Euclid are on; a lane's tag goes
          grey while it is off -->
     <cs-closed when="play:on">
-      <cs-lane kind="arp" part="lane.arp" idle-when="arp:off" style="width:941px">
-        <cs-card kind="arp" name=" " nodot noclose nochoose nofold picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="907" height="85">
+      <cs-lane kind="arp" part="lane.arp" idle-when="arp:off" style="width:1000px">
+        <cs-card kind="arp" name=" " nodot noclose nochoose nofold picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="966" height="85">
           <cs-switch variant="pill" span="0.8889" setting="arpEnabled" name="Arp" state="arp" options="on|off" labels="On|Off" part="arp.on" hint="Arp: on or off"></cs-switch>
-          <cs-sep width="36" style="--cs-sep-h:0"></cs-sep>
-          <span class="layers">
-            <cs-button small part="arp.layers.a" hint="Arp · Layers A: the arp plays layer A">A</cs-button>
-            <cs-button small part="arp.layers.b" hint="Arp · Layers B: the arp plays layer B">B</cs-button>
-            <cs-button small variant="ink" part="arp.layers.ab" hint="Arp · Layers A+B: chosen">A+B</cs-button>
-          </span>
+          <cs-switch variant="pill" class="plays with-arp" span="0.8889" setting="arpLayers" name="Plays" options="A|B|A+B" labels="A|B|A+B" value="A+B" part="arp.layers.ab" idle-when="arp:off"
+                     hint="Plays: the layers the arp plays, A, B or both"></cs-switch>
           <cs-switch variant="pill" class="with-arp" span="0.8889" setting="arpLatch" name="Hold" options="On|Off" value="Off" part="arp.latch" idle-when="arp:off" hint="Hold: the arp keeps playing after the keys are let go"></cs-switch>
           <cs-sep width="21" line="10.5"></cs-sep>
           <cs-knob setting="arpRateDivision" name="Div" part="arp.rate" idle-when="arp:off"></cs-knob>
@@ -244,23 +293,12 @@
           <cs-knob setting="arpNotePulses" name="Triggers" part="arp.notePulses" idle-when="arp:off or euclid:off" idle="Arp and Euclid are not both on"></cs-knob>
           <span class="cap" style="left:629px">Trigger loop</span>
           <span class="cap" style="left:773px">Note loop</span>
-        </cs-card>
-      </cs-lane>
-      <cs-lane kind="chord" part="lane.chord" idle-when="chord:off" style="width:272px">
-        <cs-card kind="chord" name=" " nodot noclose nochoose nofold picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="238" height="85">
-          <cs-switch variant="pill" span="0.8889" name="Chord" state="chord" options="on|off" labels="On|Off" part="chord.on" setting="chord.on" hint="Chord: on or off; the Chord knob keeps its chord"></cs-switch>
-          <cs-sep width="63" line="10.5"></cs-sep>
-          <cs-knob setting="chord.type" name="Chord" value="Custom 1" part="chord.type" idle-when="chord:off"></cs-knob>
-          <cs-knob setting="chord.strum" name="Strum" part="chord.strum" idle-when="chord:off"></cs-knob>
-          <cs-switch variant="lamp" setting="chord.learn" name="Learn" line="19" part="chord.learn" idle-when="chord:off" idle="Learn works on Custom 1, 2 and 3 only, with Chord on"
-                     hint="Learn: the next chord played goes into the custom chord the Chord knob is on; one undo step">Learn</cs-switch>
+          <span class="side" part="arp.more" hint="The Arp's full view: every setting and the pattern screen">›</span>
         </cs-card>
       </cs-lane>
       <span class="brk"></span>
-      <cs-lane kind="voices" name="Voices · Layer A" part="lane.voices" style="width:518px">
-        <cs-card kind="voices" name=" " nodot noclose nochoose nofold picture="none" arrows="none" knob-x="120" knob-y="27" pitch="54" width="484" height="85">
-          <cs-switch class="ab" variant="pair" options="A|B" value="A" part="closed.voices.layerA" style="width:62px"></cs-switch>
-          <span class="abline"></span>
+      <cs-lane kind="voices" name="Voices · Layer A" part="lane.voices" style="width:432px">
+        <cs-card kind="voices" name=" " nodot noclose nochoose nofold picture="none" arrows="none" knob-x="34" knob-y="27" pitch="54" width="398" height="85">
           <cs-knob setting="pA.play.mode" name="Mode" part="closed.voices.mode"></cs-knob>
           <cs-knob setting="pA.play.voices" name="Voices" part="closed.voices.voices" value="16"></cs-knob>
           <cs-knob setting="pA.voice.glide" name="Glide" part="closed.voices.glide"></cs-knob>
@@ -268,6 +306,17 @@
           <cs-knob setting="pA.voice.accent" name="Accent" part="closed.voices.accent" value="0" text="0 %"></cs-knob>
           <cs-knob setting="pA.voice.accentThreshold" name="Threshold" part="closed.voices.threshold" value="100" text="100" idle="Accent 0 %"></cs-knob>
           <cs-knob setting="pA.voice.slide" name="Slide" part="closed.voices.slide" value="0" text="0.0 ms"></cs-knob>
+        </cs-card>
+      </cs-lane>
+      <cs-lane kind="chord" part="lane.chord" idle-when="chord:off" style="width:293px">
+        <cs-card kind="chord" name=" " nodot noclose nochoose nofold picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="259" height="85">
+          <cs-switch variant="pill" span="0.8889" name="Chord" state="chord" options="on|off" labels="On|Off" part="chord.on" setting="chord.on" hint="Chord: on or off; the Chord knob keeps its chord"></cs-switch>
+          <cs-sep width="63" line="10.5"></cs-sep>
+          <cs-knob setting="chord.type" name="Chord" value="Custom 1" part="chord.type" idle-when="chord:off"></cs-knob>
+          <cs-knob setting="chord.strum" name="Strum" part="chord.strum" idle-when="chord:off"></cs-knob>
+          <cs-switch variant="lamp" setting="chord.learn" name="Learn" line="19" part="chord.learn" idle-when="chord:off" idle="Learn works on Custom 1, 2 and 3 only, with Chord on"
+                     hint="Learn: the next chord played goes into the custom chord the Chord knob is on; one undo step">Learn</cs-switch>
+          <span class="side" part="chord.more" hint="The Chord with its keys beside it; again, its full view">›</span>
         </cs-card>
       </cs-lane>
     </cs-closed>

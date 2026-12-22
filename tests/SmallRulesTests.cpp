@@ -288,8 +288,12 @@ private:
         }
 
         beginTest("The opened VA card letters Oct under Octave; read_screen says it");
-        (void) panel.clickForMcp("card.A.G1.grow");
-        panel.frameNow();
+        // 0.32.0 (D647): the › widens the card first and opens its full view once the row has no room
+        for (int i = 0; i < 6 && board.rack().unfolded().source() == nullptr; ++i)
+        {
+            (void) panel.clickForMcp("card.A.G1.grow");
+            panel.frameNow();
+        }
         Knob* oct = nullptr;
         for (auto* k : board.rack().unfolded().knobs())
             if (k != nullptr && k->isVisible() && k->parameter() != nullptr && k->name == "Octave")

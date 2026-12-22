@@ -33,6 +33,7 @@
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
+#include "ui/kit/BarDraw.h"
 #include "ui/kit/Draw.h"
 #include "ui/kit/Skin.h"
 
@@ -448,35 +449,37 @@ public:
         auto& map = board.map();
         auto& model = rig.synth->getInterfaceModel();
         const auto area = [&](const juce::String& n) { return boardArea(board, map.find(n)); };
-        const auto plateNow = [&] { return board.getLocalArea(&board.editor(), board.editor().plateArea()); };
         const auto measure = [&](const juce::String& when)
         {
-            const auto a = area("tab.layerA"), b = area("tab.layerB"), m = area("tab.matrix"), c = area("tab.copy");
-            const auto plate = plateNow();
-            logMessage(when + ": tabs " + a.toString() + ", " + b.toString() + ", " + m.toString() + ", Copy " + c.toString() + ", the plate " + plate.toString());
-            expectEquals(a.getX(), tl::left + tl::barPad, when + ": Layer A at x 21");
-            for (const auto& t : { a, b, m, c })
+            // 0.32.0 (D647): the navigation row: Layer A and Layer B joined (1 apart) on the first plate, Matrix on its own
+            // plate 12 after it; Copy to B went into the layer button's menu
+            const auto a = area("tab.layerA"), b = area("tab.layerB"), m = area("tab.matrix");
+            const auto plate = board.getLocalArea(&board.editor(), board.editor().plates().front());
+            logMessage(when + ": tabs " + a.toString() + ", " + b.toString() + ", " + m.toString() + ", the first plate " + plate.toString());
+            expectEquals(a.getX(), tl::left + tl::barPad, when + ": Layer A 5 into the row");
+            for (const auto& t : { a, b, m })
             {
-                expectEquals(t.getY(), tl::buttonTop, when + ": a button at 247");
+                expectEquals(t.getY(), tl::buttonTop, when + ": a button on the button line");
                 expectEquals(t.getHeight(), tl::buttonHeight, when + ": 28 high");
             }
             expectEquals(b.getX(), a.getRight() + 1.0f, when + ": Layer B joined to A, 1 after");
-            expectEquals(m.getX(), b.getRight() + 8.0f, when + ": Matrix 8 after");
-            expectEquals(c.getX(), m.getRight() + 8.0f, when + ": Copy 8 after");
-            expectEquals(c.getWidth(), 94.0f, when + ": Copy 94 wide");
-            expectEquals(plate.getX(), tl::left, when + ": the plate from 16");
-            expectEquals(plate.getY(), tl::barTop, when + ": the plate at 242");
+            expectEquals(m.getX(), b.getRight() + tl::barPad + tl::navGroupGap + tl::barPad, when + ": Matrix on the next plate");
+            expect(map.find("tab.copy") == nullptr, when + ": no Copy to B button");
+            expectEquals(plate.getX(), tl::left, when + ": the plate from the left line");
+            expectEquals(plate.getY(), tl::barTop, when + ": the plate on the bar's top");
             expectEquals(plate.getHeight(), tl::barPlateHeight, when + ": 38 high");
-            expectWithinAbsoluteError(plate.getRight(), c.getRight() + tl::barPad, 0.51f, when + ": the plate 5 after Copy");
+            expectWithinAbsoluteError(plate.getRight(), b.getRight() + tl::barPad, 0.51f, when + ": the plate 5 after Layer B");
             // nothing else of the old row on it: the layer settings are the top card's sliders, the other layer's box gone
             const auto parts = drawnOn(board, &board.editor());
             expect(ofKind(parts, "well").empty(), when + ": no wells on the bar's left plate");
             expect(map.find("tab.other") == nullptr, when + ": no other layer's box");
         };
         measure("as it opens");
-        expectEquals(plateNow().getWidth(), tl::leftPlateWidth, "as it opens: the plate 308 wide");
+        const float openedWidth = board.editor().plates().front().getWidth();
 
-        beginTest("The chosen tab filled in tabOn, its lettering in tabOnInk; the others in the cap's colour; both looks");
+        // 0.32.0 (D647): the navigation row's buttons are all filled in the button's colour; the chosen one says so by
+        // its light (lit in the lamp's pink, the others dark), 7 across, its centre 14 in on the button's middle
+        beginTest("The chosen layer's light lit, the other's dark; both filled in the button's colour, lettered in its ink; both looks");
         for (int look = 0; look < 2; ++look)
         {
             board.setSkin(look, true);
@@ -484,9 +487,12 @@ public:
             const auto& p = board.skin().colours;
             const juce::String which = look == 0 ? "Fresh" : "Ice";
             const auto a = area("tab.layerA").toNearestInt(), b = area("tab.layerB").toNearestInt();
-            expect(distance(image.getPixelAt(a.getX() + 4, a.getCentreY()), p.tabOn) <= 4, which + ": Layer A filled in tabOn");
-            expect(nearestIn(image, a.reduced(10, 7), p.tabOnInk) <= 40, which + ": its lettering in tabOnInk");
-            expect(distance(image.getPixelAt(b.getX() + 4, b.getCentreY()), p.capTop) <= 4, which + ": Layer B in the cap's colour");
+            namespace bar = coolsynth::kit::bar;
+            expect(distance(image.getPixelAt(a.getX() + 4, a.getCentreY()), p.button) <= 4, which + ": Layer A filled in the button's colour");
+            expect(distance(image.getPixelAt(b.getRight() - 4, b.getCentreY()), p.button) <= 4, which + ": Layer B filled in the button's colour");
+            expect(distance(image.getPixelAt(a.getX() + 14, a.getY() + 14), bar::colour::lamp(true)) <= 12, which + ": Layer A's light lit");
+            expect(distance(image.getPixelAt(b.getX() + 14, b.getY() + 14), bar::colour::lamp(false)) <= 12, which + ": Layer B's light dark");
+            expect(nearestIn(image, a.withTrimmedLeft(22).reduced(0, 7), p.buttonInk) <= 40, which + ": Layer A lettered in the button's ink");
         }
         board.setSkin(0, true);
 
@@ -498,8 +504,8 @@ public:
             expect(! ofKind(parts, "tag", [](const Drawn& d) { return d.text == "Solo"; }).empty(), "Solo on Layer A");
             expect(! ofKind(parts, "tag", [](const Drawn& d) { return d.text == "Muted"; }).empty(), "Muted on Layer B");
             measure("Solo on A");
-            const auto plate = plateNow();
-            expect(plate.getWidth() > tl::leftPlateWidth && plate.getWidth() <= 397.0f, "Solo on A: the plate wider, at most 397: " + plate.toString());
+            const auto plate = board.editor().plates().front();
+            expect(plate.getWidth() > openedWidth && plate.getWidth() <= openedWidth + 100.0f, "Solo on A: the layers' plate wider: " + plate.toString());
             model.doLayerAction(6, 0);
             panel.frameNow();
         }

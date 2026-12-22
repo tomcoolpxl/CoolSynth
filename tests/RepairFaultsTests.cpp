@@ -551,6 +551,15 @@ private:
         }
     }
 
+    /** 0.32.0 (D647): the load lays the rows out once and may fold the master's first effect; its Open opens it at
+        four knobs, so its knobs show for the colours. */
+    static void openMasterEffect(PanelEditor& panel)
+    {
+        if (repairFaults::cardKnobs(panel.board(), "card.M.F1").empty())
+            (void) panel.clickForMcp("card.M.F1.open");
+        panel.frameNow();
+    }
+
     /** The baseline: Juno Pad edited as seen, the editor opened in the look: the cards in its colours. */
     void openedIn(int theme)
     {
@@ -564,6 +573,7 @@ private:
         expect(o.synth->getValueTreeState().getParameter(ids::brightness)->getCurrentValueAsText().contains("39"),
                "Brightness +39 %: " + o.synth->getValueTreeState().getParameter(ids::brightness)->getCurrentValueAsText());
         openLidOnA(*o.panel, *o.synth);
+        openMasterEffect(*o.panel);
         expectCardsIn(*o.panel, theme, std::nullopt, "opened in Ice");
     }
 
@@ -581,6 +591,7 @@ private:
         auto& panel = *o.panel;
         editAsSeen(panel);
         openLidOnA(panel, *o.synth);
+        openMasterEffect(panel);
         expectCardsIn(panel, from, std::nullopt, names[from] + " before the switch");
         // the measure finds the old colour before the switch, so its zero after means something
         if (const auto area = areaOf(panel.board(), "card.A.G1"); ! area.isEmpty())

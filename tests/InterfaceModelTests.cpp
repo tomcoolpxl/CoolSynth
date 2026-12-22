@@ -52,6 +52,14 @@
 
 namespace
 {
+    /** 0.32.0 (D647): Play and Editor one pair, a click on the lit one keeps it; "lid" once hid or showed the Editor,
+        so these pictures switch the pair to its other view, as the board's own toggle does. */
+    juce::String pairClick(PanelEditor& panel)
+    {
+        panel.board().toggleLid();
+        return "Clicked";
+    }
+
     /** A section of the model, on its slot, as a click on a card puts it there (D406: no pad does); the section already
         open: its next slot. */
     void toSection(coolsynth::ui::InterfaceModel& model, int section)
@@ -1170,15 +1178,18 @@ public:
             shoot("play"); // as it opens (0.25.0, D604: Controls, Editor and Keys shown)
             // 0.25.0 (D604): the closed lid became the Editor view hidden; hidden here, as the lid was closed before
             if (synth->getViewState().lidOpen)
-                expect(panel->clickForMcp("lid").startsWith("Clicked"));
+                expect(pairClick(*panel).startsWith("Clicked"));
             {
                 // 0.9.2, K10 and K11 (D467): the MiniLab on its driver; the Editor hidden, its badges on the macros and
                 // the six sliders (0.25.0), FREE at full strength and "→ GLIDE"; the Editor shown, the card numbered and F1 to F4 kept
                 model.setHardwareConnected(true);
                 shoot("minilab-closed");
-                expect(panel->clickForMcp("lid").startsWith("Clicked"));
-                expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
-                expect(panel->clickForMcp("card.A.P2").startsWith("Clicked"));
+                expect(pairClick(*panel).startsWith("Clicked"));
+                {
+                const auto words = panel->clickForMcp("tab.layerA");
+                expect(words.startsWith("Clicked"), "tab.layerA: " + words);
+            }
+                expect(panel->clickForMcp("card.A.P2").startsWith("Clicked"), "clicked: card.A.P2");
                 {
                     // a learned single setting's mark (WP17's missing one): Space learned on CC 74
                     namespace cm = coolsynth::midi;
@@ -1188,7 +1199,7 @@ public:
                     shoot("minilab-lid");
                     cm::ControllerSetup::instance().useForTesting({});
                 }
-                expect(panel->clickForMcp("lid").startsWith("Clicked"));
+                expect(pairClick(*panel).startsWith("Clicked"));
                 model.setHardwareConnected(false);
                 model.openHomeFor(0);
             }
@@ -1263,7 +1274,7 @@ public:
             model.openHomeFor(0);
             model.back();
             if (! panel->board().soundListOpen()) // 0.25.0 (D604): the list's popup
-                expect(panel->clickForMcp("sound.name").startsWith("Clicked"));
+                expect(panel->clickForMcp("sound.name").startsWith("Clicked"), "clicked: sound.name");
             shoot("list"); // the rooms
             panel->typeSearch("pad");
             expectEquals(model.searchText(), juce::String("pad"), "typed in the field, searched in the list");
@@ -1276,8 +1287,11 @@ public:
             expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape closes Preferences");
             // WP05: the lid open on the empty Layer A tab, the Matrix as a list and as a grid (0.25.0: the Editor view shown)
             if (! synth->getViewState().lidOpen)
-                expect(panel->clickForMcp("lid").startsWith("Clicked"));
-            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+                expect(pairClick(*panel).startsWith("Clicked"));
+            {
+                const auto words = panel->clickForMcp("tab.layerA");
+                expect(words.startsWith("Clicked"), "tab.layerA: " + words);
+            }
             shoot("open-a");
             // WP06: the rack. Layer A and B as they open; G1 unfolded; with it the box of P2's Cutoff, as the drawing's
             // "A card unfolded, a knob's box"; the lanes' cards folded by their strips (with the modulator row and the keys
@@ -1287,15 +1301,18 @@ public:
             // in the Arp lane, for the picture, and A+B again; the Play view shown for it
             const bool playWasShown = synth->getViewState().playOpen;
             if (! playWasShown)
-                expect(panel->clickForMcp("view.play").startsWith("Clicked"));
-            expect(panel->clickForMcp("arp.layers.b").startsWith("Clicked"));
+                expect(panel->clickForMcp("view.play").startsWith("Clicked"), "clicked: view.play");
+            expect(panel->clickForMcp("arp.layers.b").startsWith("Clicked"), "clicked: arp.layers.b");
             shoot("layer-arp-b");
-            expect(panel->clickForMcp("arp.layers.ab").startsWith("Clicked"));
+            expect(panel->clickForMcp("arp.layers.ab").startsWith("Clicked"), "clicked: arp.layers.ab");
             if (! playWasShown)
-                expect(panel->clickForMcp("view.play").startsWith("Clicked"));
-            expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
+                expect(panel->clickForMcp("view.play").startsWith("Clicked"), "clicked: view.play");
+            expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"), "clicked: tab.layerB");
             shoot("layer-b");
-            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+            {
+                const auto words = panel->clickForMcp("tab.layerA");
+                expect(words.startsWith("Clicked"), "tab.layerA: " + words);
+            }
             // 0.11.0 repair: the bigger arrow opens only a card that hides settings (WP39; then a side tab), and Supersaw's VA alone shows all 14; a VA in
             // G2 while G1 is opened (as PanelRackTests' "Unfold" does), G2 empty again after
             const auto secondVa = [&](bool on)
@@ -1305,13 +1322,13 @@ public:
                 panel->frameNow();
             };
             secondVa(true);
-            expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"));
+            expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"), "clicked: card.A.G1.grow");
             shoot("card-unfolded");
-            expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"));
+            expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"), "clicked: card.A.P2.knob.1.name");
             shoot("knob-box");
-            expect(panel->clickForMcp("box.close").startsWith("Clicked"));
+            expect(panel->clickForMcp("box.close").startsWith("Clicked"), "clicked: box.close");
             if (panel->board().rack().unfolded().source() != nullptr) // WP39: the opened card closed by its smaller arrow
-                expect(panel->clickForMcp("card.A.G1.opened.shrink").startsWith("Clicked"));
+                expect(panel->clickForMcp("card.A.G1.opened.shrink").startsWith("Clicked"), "clicked: card.A.G1.opened.shrink");
             secondVa(false);
             // WP09: modulated knobs, in their own block (modulationStates); each a card, twice its size
             modulationStates(*synth, *panel, [&](const juce::String& nameText, juce::Component* part)
@@ -1327,10 +1344,13 @@ public:
                 file.deleteFile();
                 juce::FileOutputStream out(file);
                 juce::PNGImageFormat().writeImageToStream(image, out);
-                expect(image.isValid());
+                expect(image.isValid(), nameText + ": a picture");
             });
             drawnSound();
-            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+            {
+                const auto words = panel->clickForMcp("tab.layerA");
+                expect(words.startsWith("Clicked"), "tab.layerA: " + words);
+            }
             // WP09 bundle 2: a source dragged onto a knob, in its own block (dragStates)
             dragStates(*synth, *panel, shoot, [&](const juce::String& nameText, juce::Rectangle<int> area)
             {
@@ -1341,15 +1361,18 @@ public:
                 file.deleteFile();
                 juce::FileOutputStream out(file);
                 juce::PNGImageFormat().writeImageToStream(image, out);
-                expect(image.isValid());
+                expect(image.isValid(), nameText + ": a picture");
             });
             drawnSound();
-            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+            {
+                const auto words = panel->clickForMcp("tab.layerA");
+                expect(words.startsWith("Clicked"), "tab.layerA: " + words);
+            }
             {
                 auto& view = synth->getViewState();
-                expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
-                expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
-                expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
+                expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"), "clicked: rack.A.sources");
+                expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"), "clicked: rack.A.filters");
+                expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"), "clicked: rack.A.effects");
                 view.modulatorRowFolded = true;
                 panel->board().toggleKeys();
                 // WP39: each strip folds its lane's cards (was compact rows and the effects row to its line); the lanes
@@ -1362,9 +1385,9 @@ public:
                              "lanes folded, the settings card and keys hidden: 908 less 102 and 62 (WP39: the lanes keep their height)");
                 panel->board().toggleKeys();
                 view.modulatorRowFolded = false;
-                expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
-                expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
-                expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
+                expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"), "clicked: rack.A.effects");
+                expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"), "clicked: rack.A.filters");
+                expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"), "clicked: rack.A.sources");
                 panel->board().viewChanged();
                 expectEquals(panel->designHeight(), 908 + (view.macrosOpen ? 86 : 0) + (view.playOpen ? 214 : 0), "open again (0.25.1: 908, Controls 86; 0.29.0: Play 214)");
             }
@@ -1467,21 +1490,25 @@ public:
                 view.touchedCards.clear();
                 view.pinnedCards.clear();
                 drawnSound();
-                // D391, WP29: an effect's card kept at its size (Keep this size), unfolded; Reverb beside it
+                // 0.32.0 (D647): the master Delay's full view, Reverb beside it: its › widens it, then opens the full
+                // view (Keep this size went with the click-only card sizes); × closes it
                 panel->frameNow();
-                expect(panel->clickForMcp("card.M.F1.keep").startsWith("Clicked"));
-                // WP39: the bigger arrow (".more" its alias) opens all settings when the card hides some; the opened card
-                // closes by its own smaller arrow
-                const auto f1Grow = panel->describeForMcp().fromFirstOccurrenceOf("  card.M.F1.grow: ", false, false).upToFirstOccurrenceOf("\n", false, false);
-                if (f1Grow.contains("(a click opens all settings)"))
+                if (panel->describeForMcp().contains("  card.M.F1.open: "))
+                    (void) panel->clickForMcp("card.M.F1.open"); // folded as loaded: opened first
+                for (int i = 0; i < 5 && panel->board().map().find("card.M.F1.opened") == nullptr; ++i)
                 {
-                    expect(panel->clickForMcp("card.M.F1.grow").startsWith("Clicked"));
+                    const auto words = panel->clickForMcp("card.M.F1.grow");
+                    if (! words.startsWith("Clicked"))
+                        break;
+                    panel->frameNow();
+                }
+                if (panel->board().map().find("card.M.F1.opened") != nullptr)
+                {
                     shoot("card-unfolded-effect");
-                    expect(panel->clickForMcp("card.M.F1.opened.shrink").startsWith("Clicked"));
+                    expect(panel->clickForMcp("card.M.F1.opened.close").startsWith("Clicked"), "the full view closed by its ×");
                 }
                 else
-                    logMessage("card-unfolded-effect: not shot, F1's bigger arrow: " + f1Grow);
-                expect(panel->clickForMcp("card.M.F1.keep").startsWith("Clicked"));
+                    logMessage("card-unfolded-effect: not shot, F1: " + panel->describeForMcp().fromFirstOccurrenceOf("  card.M.F1: ", false, false).upToFirstOccurrenceOf("\n", false, false));
                 view.pinnedCards.clear();
                 view.cardSizes.clear();
             }
@@ -1509,18 +1536,26 @@ public:
                 view.cardSizes.clear();
                 rack.row(2).lookAgain();
                 // WP39: G1 folded by its smaller arrow and unfolded by its bigger one (was compact)
-                expect(panel->clickForMcp("card.A.G1.shrink").startsWith("Clicked"));
+                expect(panel->clickForMcp("card.A.G1.shrink").startsWith("Clicked"), "clicked: card.A.G1.shrink");
                 shoot("lamp-off-folded-g1");
-                expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"));
+                expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"), "clicked: card.A.G1.grow");
                 // 0.11.0 repair: the bigger arrow opens only a card that hides settings (WP39; then a side tab), and Supersaw's VA alone shows all 14; a
                 // VA in G2 while G1 is opened, G2 empty again after
                 auto* g2Type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g2.type"));
                 if (g2Type != nullptr)
                     synth->getInterfaceModel().setSlotType(0, 0, 1, juce::jmax(0, g2Type->choices.indexOf("VA")));
                 panel->frameNow();
-                expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"));
+                // 0.32.0 (D647): its › widens it while the row has room, then opens the full view; × closes it
+                for (int i = 0; i < 5 && panel->board().map().find("card.A.G1.opened") == nullptr; ++i)
+                {
+                    if (! panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"))
+                        break;
+                    panel->frameNow();
+                }
+                expect(panel->board().map().find("card.A.G1.opened") != nullptr, "G1's full view open");
                 shoot("lamp-off-unfolded");
-                expect(panel->clickForMcp("card.A.G1.opened.shrink").startsWith("Clicked"));
+                if (panel->board().map().find("card.A.G1.opened") != nullptr)
+                    expect(panel->clickForMcp("card.A.G1.opened.close").startsWith("Clicked"), "clicked: card.A.G1.opened.close");
                 if (g2Type != nullptr)
                     synth->getInterfaceModel().setSlotType(0, 0, 1, 0);
                 panel->frameNow();
@@ -1554,27 +1589,27 @@ public:
                 drawnSound();
                 panel->frameNow();
             }
-            expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
-            expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
+            expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"), "clicked: tab.matrix");
+            expect(panel->clickForMcp("matrix.list").startsWith("Clicked"), "clicked: matrix.list");
             shoot("matrix-list"); // the connections the engine always makes folded, as at the start (D378)
-            expect(panel->clickForMcp("matrix.fixed.A").startsWith("Clicked"));
+            expect(panel->clickForMcp("matrix.fixed.A").startsWith("Clicked"), "clicked: matrix.fixed.A");
             shoot("matrix-list-fixed"); // layer A's open
-            expect(panel->clickForMcp("matrix.fixed.A").startsWith("Clicked"));
-            expect(panel->clickForMcp("matrix.grid").startsWith("Clicked"));
+            expect(panel->clickForMcp("matrix.fixed.A").startsWith("Clicked"), "clicked: matrix.fixed.A");
+            expect(panel->clickForMcp("matrix.grid").startsWith("Clicked"), "clicked: matrix.grid");
             shoot("matrix-grid");
             {
                 // WP16: the grid's states: a knob selected, its box open; that routing bypassed; layer A's fold open; layer
                 // A's 24 rows in use (its sockets faded, the grid wider than its window: the worst case)
                 auto& matrix = panel->board().matrix();
-                expect(panel->clickForMcp("matrix.cell.Warmth.A.P2.Ladder.Cutoff").startsWith("Clicked"));
+                expect(panel->clickForMcp("matrix.cell.Warmth.A.P2.Ladder.Cutoff").startsWith("Clicked"), "clicked: matrix.cell.Warmth.A.P2.Ladder.Cutoff");
                 shoot("matrix-grid-selected");
                 matrix.setBypass(matrix.selection(), true);
                 shoot("matrix-grid-bypassed");
                 expect(synth->undo());
                 matrix.deselect();
-                expect(panel->clickForMcp("matrix.fixed.A").startsWith("Clicked"));
+                expect(panel->clickForMcp("matrix.fixed.A").startsWith("Clicked"), "clicked: matrix.fixed.A");
                 shoot("matrix-grid-fixed");
-                expect(panel->clickForMcp("matrix.fixed.A").startsWith("Clicked"));
+                expect(panel->clickForMcp("matrix.fixed.A").startsWith("Clicked"), "clicked: matrix.fixed.A");
                 auto& routings = synth->getModRoutings();
                 for (int n = 0; routings.freeRows(0, coolsynth::ui::RoutingRow::Kind::matrix) > 0 && n < 200; ++n)
                     (void) routings.add(0, 1 + n % 29, "pA.g1.p" + juce::String(1 + n / 29), 0.1f);
@@ -1582,7 +1617,7 @@ public:
                 drawnSound();
                 panel->frameNow();
             }
-            expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
+            expect(panel->clickForMcp("matrix.list").startsWith("Clicked"), "clicked: matrix.list");
             {
                 // D431: each curve its own mark. Six rows more on layer A; every row listed takes a curve, the six in
                 // turn, from the last row up so the first is in view
@@ -1599,8 +1634,11 @@ public:
                 shoot("matrix-curves");
                 drawnSound();
             }
-            expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            {
+                const auto words = panel->clickForMcp("tab.layerA");
+                expect(words.startsWith("Clicked"), "tab.layerA: " + words);
+            }
+            expect(pairClick(*panel).startsWith("Clicked"));
             expect(! synth->getViewState().lidOpen, "closed again");
             // WP07: all 8 macros alive, a one-layer sound in each layer (Cassette Keys on 1 to 4, Moog Bass on 5 to 8),
             // some turned
@@ -1655,7 +1693,7 @@ public:
         model.back();
         // 0.25.0 (D604): the list is the popup under the sound's name
         if (! panel->board().soundListOpen())
-            expect(panel->clickForMcp("sound.name").startsWith("Clicked"));
+            expect(panel->clickForMcp("sound.name").startsWith("Clicked"), "clicked: sound.name");
         panel->frameNow();
         pick(coolsynth::presets::getFactoryPreset(indexOf("Juno Pad")).category);
         panel->frameNow();
@@ -1664,10 +1702,10 @@ public:
         expect(panel->board().hintLine().says().contains("uses both layers: A and B replaced."), panel->board().hintLine().says());
 
         // D373: the list by kind, through the panel's own button
-        expect(panel->clickForMcp("list.byKind").startsWith("Clicked"));
+        expect(panel->clickForMcp("list.byKind").startsWith("Clicked"), "clicked: list.byKind");
         expect(model.listedByKind());
         shoot("kinds");
-        expect(panel->clickForMcp("list.byRoom").startsWith("Clicked"));
+        expect(panel->clickForMcp("list.byRoom").startsWith("Clicked"), "clicked: list.byRoom");
         expect(! model.listedByKind());
         (void) panel->board().closeSoundList();
     }
@@ -1799,7 +1837,7 @@ public:
             const auto name = synth.getPatchName();
             const bool undoBefore = synth.canUndo();
             const auto label = synth.getUndoLabel();
-            expect(panel.clickForMcp("play.revert").startsWith("Clicked"));
+            expect(panel.clickForMcp("play.revert").startsWith("Clicked"), "clicked: play.revert");
             panel.frameNow();
             expect(synth.getPatchName() == name && ! synth.isPatchDirty() && synth.canUndo() == undoBefore && synth.getUndoLabel() == label,
                    "a click on the grey Revert does nothing");
@@ -2004,7 +2042,7 @@ public:
         auto& list = panel.board().soundList();
         // 0.25.0 (D604): the sound list is the popup under the sound's name, opened by a click on it
         if (! panel.board().soundListOpen())
-            expect(panel.clickForMcp("sound.name").startsWith("Clicked"));
+            expect(panel.clickForMcp("sound.name").startsWith("Clicked"), "clicked: sound.name");
         expect(panel.board().soundListOpen(), "the sound list's popup open");
         model.openHomeFor(0);
         panel.frameNow();
@@ -2127,11 +2165,11 @@ public:
         const int layerWas = synth.getInterfaceModel().loadLayer();
         synth.getInterfaceModel().setLoadLayer(0);
         if (synth.getViewState().lidOpen)
-            expect(panel.clickForMcp("lid").startsWith("Clicked"));
+            expect(pairClick(panel).startsWith("Clicked"));
         // 0.25.0 (D604): the closed lid's lanes are the Play view's: shown here, hidden again at the end as they were
         const bool playWasShown = synth.getViewState().playOpen;
         if (! playWasShown)
-            expect(panel.clickForMcp("view.play").startsWith("Clicked"));
+            expect(panel.clickForMcp("view.play").startsWith("Clicked"), "clicked: view.play");
         expect(panel.board().arpBox().isVisible(), "the Play view's lanes shown");
         auto& box = panel.board().arpBox();
         const auto chordId = [](const char* field) { return pv::soundChordParameterId(field); };
@@ -2199,7 +2237,7 @@ public:
             setPlain(touched[i], was[static_cast<std::size_t>(i)]);
         synth.getInterfaceModel().setLoadLayer(layerWas);
         if (! playWasShown)
-            expect(panel.clickForMcp("view.play").startsWith("Clicked"));
+            expect(panel.clickForMcp("view.play").startsWith("Clicked"), "clicked: view.play");
         panel.frameNow();
     }
 
@@ -2648,7 +2686,7 @@ public:
             expect(synth.undo(), picture + ": one undo step");
             (void) panel.clickForMcp("box.close");
             if (shown != card && rack.unfolded().source() != nullptr) // 0.11.0 (WP34): the opened Amp EG card closed again
-                expect(panel.clickForMcp(card + ".opened.shrink").startsWith("Clicked"), picture + ": Amp EG closed again by its smaller arrow (WP39)");
+                expect(panel.clickForMcp(card + ".opened.close").startsWith("Clicked"), picture + ": Amp EG's full view closed again by its × (0.32.0)");
             panel.frameNow();
         }
     }
@@ -2665,8 +2703,12 @@ public:
         const auto put = [&](int layer, int section, int slot, const juce::String& type)
         {
             const auto slots = model.slotsOf(section, layer);
+            const bool inRange = slot >= 0 && slot < static_cast<int>(slots.size());
+            expect(inRange, "slot " + juce::String(slot) + " of " + juce::String(static_cast<int>(slots.size())) + " in section " + juce::String(section) + ", layer " + juce::String(layer));
+            if (! inRange)
+                return;
             auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[static_cast<std::size_t>(slot)].typeId));
-            expect(choice != nullptr);
+            expect(choice != nullptr, "the type's setting " + slots[static_cast<std::size_t>(slot)].typeId);
             if (choice == nullptr)
                 return;
             const int index = type.isEmpty() ? 0 : choice->choices.indexOf(type);
@@ -2875,7 +2917,7 @@ public:
         auto& map = panel.board().map();
         panel.frameNow();
         if (! synth.getViewState().lidOpen)
-            (void) panel.clickForMcp("lid");
+            (void) pairClick(panel);
         (void) panel.clickForMcp("tab.layerA");
         if (! synth.getViewState().macrosOpen)
             (void) panel.clickForMcp("pinned");
@@ -2915,14 +2957,14 @@ public:
             cm::ControllerSetup::instance().useForTesting({});
             panel.frameNow();
         }
-        expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));
-        expect(panel.clickForMcp("card.A.P1.knob.1.menu.pin").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"), "clicked: card.A.P1.knob.1.menu");
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu.pin").startsWith("Clicked"), "clicked: card.A.P1.knob.1.menu.pin");
         shoot("pins-pin-menu");
         (void) panel.clickForMcp("escape");
         (void) panel.clickForMcp("escape");
-        expect(panel.clickForMcp("macro.1.menu").startsWith("Clicked"));
+        expect(panel.clickForMcp("macro.1.menu").startsWith("Clicked"), "clicked: macro.1.menu");
         shoot("pins-strip-menu");
-        expect(panel.clickForMcp("macro.1.menu.unpin").startsWith("Clicked"));
+        expect(panel.clickForMcp("macro.1.menu.unpin").startsWith("Clicked"), "clicked: macro.1.menu.unpin");
         shoot("pins-unpinned");
         synth.pinToKnob(first->parameter()->getParameterID(), 0);
         if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter("pA.p1.type")))
@@ -2930,14 +2972,14 @@ public:
         panel.frameNow();
         shoot("pins-type-change");
         (void) synth.undo();
-        (void) panel.clickForMcp("lid");
+        (void) pairClick(panel);
         if (! synth.getViewState().macrosShown())
             (void) panel.clickForMcp("pinned");
         shoot("pins-closed");
         (void) panel.clickForMcp("pinned");
         shoot("pins-closed-hidden");
         (void) panel.clickForMcp("pinned");
-        (void) panel.clickForMcp("lid");
+        (void) pairClick(panel);
         for (int k = 0; k < 8; ++k)
             synth.unpinKnob(k);
         // a factory sound with a free knob 1 to 4: the dashed "+"
@@ -2966,8 +3008,8 @@ public:
         auto& board = panel.board();
         const bool lidWas = synth.getViewState().lidOpen;
         if (! lidWas)
-            expect(panel.clickForMcp("lid").startsWith("Clicked"));
-        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+            expect(pairClick(panel).startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"), "clicked: tab.layerA");
         const auto slots = model.slotsOf(3, 0);
         auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[0].typeId));
         expect(choice != nullptr && choice->choices.contains("Compressor"), "I1 takes a Compressor");
@@ -3028,7 +3070,7 @@ public:
         board.showLive(sv3::LiveFrame {}, now += 10.0);
         panel.frameNow();
         if (! lidWas)
-            expect(panel.clickForMcp("lid").startsWith("Clicked"));
+            expect(pairClick(panel).startsWith("Clicked"));
     }
 
     void scopeStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot, bool ice)
@@ -3041,8 +3083,12 @@ public:
         const auto put = [&](int layer, int section, int slot, const juce::String& type)
         {
             const auto slots = model.slotsOf(section, layer);
+            const bool inRange = slot >= 0 && slot < static_cast<int>(slots.size());
+            expect(inRange, "slot " + juce::String(slot) + " of " + juce::String(static_cast<int>(slots.size())) + " in section " + juce::String(section) + ", layer " + juce::String(layer));
+            if (! inRange)
+                return;
             auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[static_cast<std::size_t>(slot)].typeId));
-            expect(choice != nullptr);
+            expect(choice != nullptr, "the type's setting " + slots[static_cast<std::size_t>(slot)].typeId);
             if (choice == nullptr)
                 return;
             const int index = type.isEmpty() ? 0 : choice->choices.indexOf(type);
@@ -3175,7 +3221,7 @@ public:
         const auto lidShut = [&]
         {
             if (synth.getViewState().lidOpen)
-                expect(panel.clickForMcp("lid").startsWith("Clicked"));
+                expect(pairClick(panel).startsWith("Clicked"));
             panel.frameNow();
         };
         const auto expectScope = [&](const char* head, const char* who, const char* note, const char* sync)
@@ -3189,8 +3235,8 @@ public:
         const auto toLayerA = [&]
         {
             if (! synth.getViewState().lidOpen)
-                expect(panel.clickForMcp("lid").startsWith("Clicked"));
-            expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+                expect(pairClick(panel).startsWith("Clicked"));
+            expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"), "clicked: tab.layerA");
             lidShut();
         };
         const char* const synced = "synced to its pitch";
@@ -3285,8 +3331,12 @@ public:
         const auto put = [&](int layer, int section, int slot, const juce::String& type)
         {
             const auto slots = model.slotsOf(section, layer);
+            const bool inRange = slot >= 0 && slot < static_cast<int>(slots.size());
+            expect(inRange, "slot " + juce::String(slot) + " of " + juce::String(static_cast<int>(slots.size())) + " in section " + juce::String(section) + ", layer " + juce::String(layer));
+            if (! inRange)
+                return;
             auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[static_cast<std::size_t>(slot)].typeId));
-            expect(choice != nullptr);
+            expect(choice != nullptr, "the type's setting " + slots[static_cast<std::size_t>(slot)].typeId);
             if (choice == nullptr)
                 return;
             const int index = type.isEmpty() ? 0 : choice->choices.indexOf(type);
@@ -3393,13 +3443,13 @@ public:
         shootLive("top-typical", record());
         logMessage("the typical chain: " + panel.board().playStrip().pictureSays());
         // a stage chosen: B's SVF in the scope, its chip filled, the lid open on B; back closed after
-        expect(panel.clickForMcp("chain.B.P1").startsWith("Clicked"));
+        expect(panel.clickForMcp("chain.B.P1").startsWith("Clicked"), "clicked: chain.B.P1");
         shootLive("top-scope-chosen", record());
         if (auto* scope = panel.board().map().find("scope"))
             logMessage("the scope: " + scope->getTitle());
         else
             expect(false, "the scope by name");
-        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(pairClick(panel).startsWith("Clicked"));
         // the middle case, and the crowded chain: every slot filled
         layer(0, { "VA", "Noise", "" }, { "SVF", "Ladder", "" }, { "Chorus", "", "", "", "", "" });
         layer(1, { "Wavetable", "", "" }, { "Formant", "", "" }, { "Drive", "Phaser", "Delay", "", "", "" });
@@ -3466,16 +3516,24 @@ public:
         // (0.25.0, D604: the Editor view and Controls, "macros" its old name; Controls shown at first now)
         layer(1, { "Wavetable", "", "" }, { "SVF", "", "" }, { "", "", "", "", "", "" });
         if (! synth.getViewState().lidOpen)
-            expect(panel.clickForMcp("lid").startsWith("Clicked"));
-        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+            expect(pairClick(panel).startsWith("Clicked"));
+        const auto said = [](const juce::String& s) { return s.startsWith("Clicked"); };
+        auto words = panel.clickForMcp("tab.layerA");
+        expect(said(words), "tab.layerA: " + words);
         const bool controlsWereShown = synth.getViewState().macrosShown();
         if (! controlsWereShown)
-            expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        {
+            words = panel.clickForMcp("macros");
+            expect(said(words), "macros: " + words);
+        }
         expect(synth.getViewState().macrosShown(), "Controls shown");
         shootLive("top-macros-open", record());
         if (! controlsWereShown)
-            expect(panel.clickForMcp("macros").startsWith("Clicked"));
-        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        {
+            words = panel.clickForMcp("macros");
+            expect(said(words), "macros again: " + words);
+        }
+        expect(pairClick(panel).startsWith("Clicked"));
         expect(! synth.getViewState().lidOpen, "the Editor hidden");
         shootLive("top-lid-closed", record());
     }
@@ -3490,8 +3548,12 @@ public:
         const auto put = [&](int layer, int section, int slot, const juce::String& type)
         {
             const auto slots = model.slotsOf(section, layer);
+            const bool inRange = slot >= 0 && slot < static_cast<int>(slots.size());
+            expect(inRange, "slot " + juce::String(slot) + " of " + juce::String(static_cast<int>(slots.size())) + " in section " + juce::String(section) + ", layer " + juce::String(layer));
+            if (! inRange)
+                return;
             auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[static_cast<std::size_t>(slot)].typeId));
-            expect(choice != nullptr);
+            expect(choice != nullptr, "the type's setting " + slots[static_cast<std::size_t>(slot)].typeId);
             if (choice == nullptr)
                 return;
             const int index = type.isEmpty() ? 0 : choice->choices.indexOf(type);
@@ -3522,15 +3584,24 @@ public:
                 off->setValueNotifyingHost(0.0f);
         };
         if (! synth.getViewState().lidOpen)
-            expect(panel.clickForMcp("lid").startsWith("Clicked"));
-        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+            expect(pairClick(panel).startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"), "clicked: tab.layerA");
         typical();
         panel.frameNow();
         shoot("lanes-typical");
         // a card unfolded: VA 2's further settings in rows of its own knob count
-        expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"));
+        // 0.32.0 (D647): its › widens it while the row has room, then opens its full view; × closes it
+        for (int i = 0; i < 5 && panel.board().map().find("card.A.G2.opened") == nullptr; ++i)
+        {
+            const auto words = panel.clickForMcp("card.A.G2.grow");
+            expect(words.startsWith("Clicked"), "VA 2's ›: " + words);
+            if (! words.startsWith("Clicked"))
+                break;
+            panel.frameNow();
+        }
         shoot("lanes-unfolded");
-        expect(panel.clickForMcp("card.A.G2.opened.shrink").startsWith("Clicked"));
+        if (panel.board().map().find("card.A.G2.opened") != nullptr)
+            expect(panel.clickForMcp("card.A.G2.opened.close").startsWith("Clicked"), "VA 2's full view closed");
         // a drag in flight: VA 2 held by its head over VA 1, the Swap state
         {
             const auto said = panel.dragForMcp("card.A.G2.drag", "card.A.G1", false);
@@ -3548,10 +3619,10 @@ public:
         // an empty layer B on its tab
         typical();
         layer(1, { "", "", "" }, { "", "", "" }, { "", "", "", "", "", "" }); // nothing in layer B (Clear layer keeps a fresh layer's own)
-        expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"), "clicked: tab.layerB");
         panel.frameNow();
         shoot("lanes-empty-b");
-        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"), "clicked: tab.layerA");
         // a file of the player's own that is not there: Missing with "!" in the Sample card's first place
         {
             layer(0, { "VA", "Sample", "" }, { "Ladder", "", "" }, { "LoFi", "", "", "", "", "" });
@@ -3584,15 +3655,15 @@ public:
             }
             synth.setCurrentProgram(worst);
             logMessage("the factory sound with the most modules: " + coolsynth::presets::getFactoryPreset(worst).name + ", " + juce::String(most));
-            expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+            expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"), "clicked: tab.layerA");
             panel.frameNow();
             shoot("lanes-worst");
-            expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
+            expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"), "clicked: tab.layerB");
             panel.frameNow();
             shoot("lanes-worst-b");
-            expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+            expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"), "clicked: tab.layerA");
         }
-        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(pairClick(panel).startsWith("Clicked"));
         panel.frameNow();
     }
 
@@ -3648,8 +3719,8 @@ public:
             panel.frameNow();
         };
         if (! synth.getViewState().lidOpen)
-            expect(panel.clickForMcp("lid").startsWith("Clicked"));
-        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+            expect(pairClick(panel).startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"), "clicked: tab.layerA");
         // 0.11.0 (WP34): no Env 1 chip to choose (Env 1 is on the Amp EG card); the chosen chip left to the default, the
         // first shown, as a new sound's
         synth.getViewState().selectedModulator = {};
@@ -3660,10 +3731,10 @@ public:
         (void) panel.clickForMcp("source.lfo1");
         shoot("mods-5");
         // a chip chosen: Velocity, a playing source, filled in its colour with a 2 px edge
-        expect(panel.clickForMcp("source.velocity").startsWith("Clicked"));
+        expect(panel.clickForMcp("source.velocity").startsWith("Clicked"), "clicked: source.velocity");
         shoot("mods-chosen");
         // "+ Add modulator"'s menu: the sources without a chip in four groups, at the tile
-        expect(panel.clickForMcp("source.add").startsWith("Clicked"));
+        expect(panel.clickForMcp("source.add").startsWith("Clicked"), "clicked: source.add");
         expect(board.menu().showing(), "the menu open");
         shoot("mods-menu");
         (void) panel.clickForMcp("escape");
@@ -3681,7 +3752,7 @@ public:
         // 0.11.0 (WP34): the chosen chip back to the default, the first shown (was source.env1's click)
         synth.getViewState().selectedModulator = {};
         board.viewChanged();
-        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(pairClick(panel).startsWith("Clicked"));
         panel.frameNow();
     }
 
@@ -3695,11 +3766,11 @@ public:
         auto& map = board.map();
         auto& view = synth.getViewState();
         if (! view.lidOpen)
-            expect(panel.clickForMcp("lid").startsWith("Clicked"));
-        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+            expect(pairClick(panel).startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"), "clicked: tab.layerA");
         panel.frameNow();
-        expect(panel.clickForMcp("tab.balance.menu").startsWith("Clicked"));
-        expect(panel.clickForMcp("tab.balance.menu.MIDI learn").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.balance.menu").startsWith("Clicked"), "clicked: tab.balance.menu");
+        expect(panel.clickForMcp("tab.balance.menu.MIDI learn").startsWith("Clicked"), "clicked: tab.balance.menu.MIDI learn");
         shoot("learn-balance");
         (void) panel.clickForMcp("escape");
         if (auto* cutoff = dynamic_cast<coolsynth::controls::Knob*>(map.find("card.A.P1.knob.1")); cutoff != nullptr && cutoff->parameter() != nullptr)
@@ -3718,9 +3789,9 @@ public:
             board.rack().showTypeList(board.rack().viewOf(1, 0), *card); // as a click on the card's type name
         shoot("type-list");
         (void) panel.clickForMcp("escape");
-        expect(panel.clickForMcp("card.A.P1.lamp").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.lamp").startsWith("Clicked"), "clicked: card.A.P1.lamp");
         shoot("off-screen");
-        expect(panel.clickForMcp("card.A.P1.lamp").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.lamp").startsWith("Clicked"), "clicked: card.A.P1.lamp");
         const auto chosenWas = view.selectedModulator;
         const bool foldedWas = view.modulatorRowFolded;
         view.modulatorRowFolded = false;
@@ -3742,10 +3813,10 @@ public:
             if (coolsynth::presets::getFactoryPreset(i).name == "Fizz Melody")
             {
                 synth.setCurrentProgram(i);
-                expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+                expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"), "clicked: tab.layerA");
                 shoot("effects-leftover");
             }
-        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(pairClick(panel).startsWith("Clicked"));
         panel.frameNow();
     }
 
@@ -3762,8 +3833,8 @@ public:
         auto& model = synth.getInterfaceModel();
         auto& routings = synth.getModRoutings();
         if (! synth.getViewState().lidOpen)
-            expect(panel.clickForMcp("lid").startsWith("Clicked"));
-        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+            expect(pairClick(panel).startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"), "clicked: tab.layerA");
         panel.frameNow();
         // chosen: a controller set up, P1 in hand (its ink frame, the badges 1 to 8) and its chip chosen in the chain
         model.setHardwareConnected(true);
@@ -3808,12 +3879,12 @@ public:
         logMessage("states-rings: " + (first != nullptr ? first->name + ": " + juce::String(static_cast<int>(first->rings.size())) + " rings, count " + juce::String(first->count) : juce::String()));
         shoot("states-rings");
         // learn: P1's Resonance waiting for a control (0.11.0, WP34 bundle 2: its third knob, after Env)
-        expect(panel.clickForMcp("card.A.P1.knob.3.menu").startsWith("Clicked"));
-        expect(panel.clickForMcp("card.A.P1.knob.3.menu.MIDI learn").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.knob.3.menu").startsWith("Clicked"), "clicked: card.A.P1.knob.3.menu");
+        expect(panel.clickForMcp("card.A.P1.knob.3.menu.MIDI learn").startsWith("Clicked"), "clicked: card.A.P1.knob.3.menu.MIDI learn");
         shoot("states-learn");
         (void) panel.clickForMcp("escape");
         // the box beside P1's first knob, and flipped left beside the Amp card's
-        expect(panel.clickForMcp("card.A.P1.knob.1.name").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.knob.1.name").startsWith("Clicked"), "clicked: card.A.P1.knob.1.name");
         shoot("states-box");
         rack.box().close();
         expect(panel.clickForMcp("card.A.AMP.knob.2.name").startsWith("Clicked"), "the Amp card's second knob");
@@ -3836,16 +3907,16 @@ public:
         // the Macros strip open (0.25.0, D604: Controls, shown at first now; "macros" its old name)
         const bool controlsWereShown = synth.getViewState().macrosShown();
         if (! controlsWereShown)
-            expect(panel.clickForMcp("macros").startsWith("Clicked"));
+            expect(panel.clickForMcp("macros").startsWith("Clicked"), "clicked: macros");
         expect(synth.getViewState().macrosShown(), "Controls shown");
         shoot("states-macros");
         if (! controlsWereShown)
-            expect(panel.clickForMcp("macros").startsWith("Clicked"));
+            expect(panel.clickForMcp("macros").startsWith("Clicked"), "clicked: macros");
         // Solo on layer A: its tab tagged, Muted on B's; the other layer's box with "Edit"
         model.doLayerAction(6, 0);
         shoot("states-tabs");
         model.doLayerAction(6, 0);
-        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(pairClick(panel).startsWith("Clicked"));
         panel.frameNow();
     }
 };
@@ -3933,9 +4004,9 @@ public:
         };
         // 0.25.0 (D604): the closed lid is the Editor hidden with the Play view's lanes shown
         if (synth->getViewState().lidOpen)
-            (void) panel->clickForMcp("lid");
+            (void) pairClick(*panel);
         if (! synth->getViewState().playOpen)
-            expect(panel->clickForMcp("view.play").startsWith("Clicked"));
+            expect(panel->clickForMcp("view.play").startsWith("Clicked"), "clicked: view.play");
         board.frame(now); // the tap wanted
         play(0.1);
         for (const int note : { 60, 64, 67 })
@@ -3946,9 +4017,9 @@ public:
 
         // the lid open on layer A, the Pinned strip, P1's first knob pinned on knob 1 (0.25.0: Play hidden again, the
         // Editor shown)
-        expect(panel->clickForMcp("view.play").startsWith("Clicked"));
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
-        expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+        expect(panel->clickForMcp("view.play").startsWith("Clicked"), "clicked: view.play");
+        expect(pairClick(*panel).startsWith("Clicked"));
+        expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"), "clicked: tab.layerA");
         if (! synth->getViewState().macrosOpen)
             (void) panel->clickForMcp("pinned");
         panel->frameNow();

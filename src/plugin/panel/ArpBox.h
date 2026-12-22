@@ -98,6 +98,9 @@ namespace coolsynth::panel
 
         /** The arp's layer choice's three buttons, A, B and A+B, top to bottom (0.31.0, D640). */
         [[nodiscard]] std::array<const CapButton*, 3> layerButtons() const noexcept { return { &arpOnA, &arpOnB, &arpOnBoth }; }
+        /** 0.32.0: the Plays switch's pill (the EG card's Target part, its words A, B, A+B) and its words' right end. */
+        [[nodiscard]] juce::Rectangle<float> playsTrack() const;
+        [[nodiscard]] float playsWordsRight() const;
 
         /** The parts as drawn, in its own coordinates: a switch's pill (Arp, Hold, Euclid, Chord),
             the Learn lamp, the line from it to the Chord knob, a loop's upright caption (0 the trigger loop's, 1 the
@@ -112,9 +115,37 @@ namespace coolsynth::panel
 
         static constexpr int arpKnobCount = 11, chordKnobCount = 2, voicesKnobCount = 7;
 
+        // 0.32.0 (D647): the card states here. The Arp's › (its side column) opens its full view: the pattern screen
+        // (ArpScreen) large at the left, its knobs in groups, its switches and choices on the head line. The Chord's ›
+        // makes it wide, its keys (ChordKeys) beside its settings in the row; wide, its column's › opens its full view
+        // (the keys large) and its ‹ makes it normal again. A full view lies over both rows, which dim; ×, Escape or a
+        // click on the dimmed rows closes it.
+        enum class Full { none, arp, chord };
+        void openFull(Full);
+        void closeFull();
+        [[nodiscard]] Full fullShown() const noexcept { return fullNow; }
+        [[nodiscard]] bool chordWideShown() const noexcept { return chordWide; }
+        void setChordWide(bool);
+        /** The full view's parts for tests and pictures: its card, its screen, its head's words, its knobs. */
+        [[nodiscard]] juce::Rectangle<float> fullCard() const;
+        [[nodiscard]] juce::Rectangle<float> fullScreenArea() const;
+        [[nodiscard]] juce::StringArray fullHeadWords() const;
+        [[nodiscard]] std::vector<coolsynth::controls::Knob*> fullKnobs() const;
+        /** The wide Chord's keys (in its own coordinates), empty while normal. */
+        [[nodiscard]] juce::Rectangle<float> wideKeysArea() const;
+        [[nodiscard]] juce::String wideKeysSays() const;
+
     private:
         class Spot;
         class LampDot;
+        class FullView;
+        std::unique_ptr<FullView> full;
+        Full fullNow = Full::none;
+        bool chordWide = false;
+        std::unique_ptr<juce::Component> wideKeys; // the ChordKeys of the wide Chord
+        std::unique_ptr<juce::Component> arpMore, chordMore, chordLess;
+        void showWideKeys();
+        void paintPlays(juce::Graphics&) const;
         void bindKnobs();
         /** Everything placed: its bounds, the lanes' spots, the knobs, the switches. One pass, no frame between. */
         void placeAll();
@@ -137,6 +168,8 @@ namespace coolsynth::panel
         /** The chord type's index in its choices (0 Octave, 12 to 14 Custom 1 to 3; 0.31.0: no Off). */
         [[nodiscard]] int chordTypeNow() const;
         [[nodiscard]] Learn learnNow() const;
+        /** Custom 1 to 3 notes of the chord as set, for its keys. */
+        [[nodiscard]] std::array<int, 5> learnedNow() const;
         /** The states that change the still image: the arp on, the loops, Learn, the Chord switch. True when one moved. */
         bool readStates();
 
@@ -147,7 +180,7 @@ namespace coolsynth::panel
 
         // the switches: the Arp's Arp, its layer choice A, B, A+B (0.31.0), Hold and Euclid, the Chord's Chord, Learn, the
         // Voices' A | B
-        CapButton onSwitch, arpOnA, arpOnB, arpOnBoth, hold, euclid, chordOn, learn, layerA, layerB;
+        CapButton onSwitch, arpOnA, arpOnB, arpOnBoth, hold, euclid, chordOn, learn;
         [[nodiscard]] std::array<CapButton*, 3> layerChoice() noexcept { return { &arpOnA, &arpOnB, &arpOnBoth }; }
         /** The arp's layer choice now: 0 A, 1 B, 2 A+B (`arpLayers`). */
         [[nodiscard]] int layersNow() const;

@@ -134,8 +134,10 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     {
         // D604: the Editor view hidden and shown, the other three views as they are
         auto closed = synth.getViewState(), open = closed;
-        closed.lidOpen = false;
+        closed.lidOpen = false; // 0.32.0 (D647): the pair's Play
+        closed.playOpen = true;
         open.lidOpen = true;
+        open.playOpen = false;
         return windowSizeWords(screenHeight(), closed.designHeight(), open.designHeight(), synth.keptEditorScale());
     };
     // The computer keyboard as piano keys, the app's (0.9.5, D474): the hint line's group and the letters on the keys
@@ -763,6 +765,11 @@ bool PanelEditor::closeCards()
     if (auto& rack = panelBoard->rack(); rack.unfolded().source() != nullptr) // the opened card (WP34), after the knob's box
     {
         rack.fold();
+        return true;
+    }
+    if (auto& arps = panelBoard->arpBox(); arps.fullShown() != coolsynth::panel::ArpBox::Full::none) // 0.32.0: the Arp's or Chord's full view
+    {
+        arps.closeFull();
         return true;
     }
     if (panelBoard->closeSoundList()) // the sound list's popup (D604), after the menu and the small box it opens

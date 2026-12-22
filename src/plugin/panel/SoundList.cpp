@@ -19,7 +19,10 @@ namespace coolsynth::panel
     {
         float laneIn(juce::Rectangle<float> plate) { return plate.getX() + SoundList::platePad; }
         float listRight(juce::Rectangle<float> plate) { return plate.getRight() - SoundList::platePad; }
-        float headTop(juce::Rectangle<float> plate) { return plate.getY() + SoundList::platePad + SoundList::roomLineHeight + 6.0f; }
+        // 0.32.0 (D647): Init at the very top, under its own small heading, a hair line under it, then the banks
+        float initTop(juce::Rectangle<float> plate) { return plate.getY() + SoundList::platePad + SoundList::roomLineHeight + 4.0f; }
+        float roomLineTop(juce::Rectangle<float> plate) { return plate.getY() + SoundList::platePad + SoundList::initBlock; }
+        float headTop(juce::Rectangle<float> plate) { return roomLineTop(plate) + SoundList::roomLineHeight + 6.0f; }
         // 0.17.0 (WP41): the search and By room and By kind the designer's control, 28 high, 4 over the list
         constexpr float headHeight = screen::control, headGap = screen::tabGap;
         /** WP30's capW: the words, 12 each side; measured in Inter since WP41. */
@@ -427,8 +430,14 @@ namespace coolsynth::panel
     SoundList::SoundList(Context c, coolsynth::ui::InterfaceModel& m, UiMap& names, std::function<void()> onChange)
         : Section(std::move(c)), model(m), map(names), changed(std::move(onChange)),
           byRoom(skin(), repaints(), "By room", false), byKind(skin(), repaints(), "By kind", false),
-          browse(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Browse\xe2\x80\xa6")), false)
+          browse(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Browse\xe2\x80\xa6")), false),
+          initRow(skin(), repaints(), "Init", false)
     {
+        // 0.32.0 (D647): Init, every setting at its default, at the very top
+        initRow.onClick = [this] { if (onInit) onInit(); };
+        initRow.setHelpText("Init: every setting at its default, one VA" + dot + "click: load");
+        addAndMakeVisible(initRow);
+        map.add("list.init", initRow, [] { return juce::String("button, Init (loads the Init sound: every setting at its default, one undo step)"); });
         // D604: a popup with a soft shadow round its plate, which lies over the sections under it
         makeSeeThrough();
         search = std::make_unique<SearchField>(*this);
@@ -542,7 +551,7 @@ namespace coolsynth::panel
 
     float SoundList::plateHeightFor(int rows)
     {
-        return platePad + roomLineHeight + 6.0f + headHeight + 4.0f + wellHeightFor(rows) + 6.0f + footHeight + platePad;
+        return platePad + initBlock + roomLineHeight + 6.0f + headHeight + 4.0f + wellHeightFor(rows) + 6.0f + footHeight + platePad;
     }
 
     int SoundList::rowsOn(int boardHeight)
@@ -602,6 +611,9 @@ namespace coolsynth::panel
         box->setBounds(list.reduced(rowInset, listPad).getSmallestIntegerContainer());
         noHit->setBounds(juce::Rectangle<float>(list.getX(), list.getY() + listPad + rowHeight, list.getWidth(), rowHeight).getSmallestIntegerContainer());
         scrollMark->setBounds(juce::Rectangle<float>(list.getRight() - 6.0f, list.getY() + 6.0f, 3.0f, list.getHeight() - 12.0f).getSmallestIntegerContainer());
+        const auto plate = plateArea();
+        initArea = { laneIn(plate), initTop(plate), listRight(plate) - laneIn(plate), rowHeight };
+        initRow.setBounds(initArea.getSmallestIntegerContainer());
         const float browseWidth = capWidth(browse.text());
         browseArea = { listRight(plateArea()) - browseWidth, list.getBottom() + 6.0f, browseWidth, footHeight };
         browse.setBounds(browseArea.getSmallestIntegerContainer());
@@ -1137,7 +1149,13 @@ namespace coolsynth::panel
         const auto& p = skin().colours;
         const auto plate = plateArea();
         kit::drawFloatingBox(g, skin(), plate, {}, kit::BoxShadow::soft, 8.0f);
-        letterCaps(g, type::silk(), p.dim, shownRoom, laneIn(plate), plate.getY() + platePad + roomLineHeight * 0.5f, listRight(plate) - laneIn(plate));
+        // 0.32.0 (D647): Init's heading and its row, a hair line under them
+        letterCaps(g, type::silk(), p.dim, "Init", laneIn(plate), plate.getY() + platePad + roomLineHeight * 0.5f, listRight(plate) - laneIn(plate));
+        initRow.paintStill(g, initArea);
+        g.setColour(p.hair);
+        g.fillRect(laneIn(plate), roomLineTop(plate) - 6.0f, listRight(plate) - laneIn(plate), 1.0f);
+        kit::noteDrawn("rule", { laneIn(plate), roomLineTop(plate) - 6.0f, listRight(plate) - laneIn(plate), 1.0f });
+        letterCaps(g, type::silk(), p.dim, shownRoom, laneIn(plate), roomLineTop(plate) + roomLineHeight * 0.5f, listRight(plate) - laneIn(plate));
         g.setColour(p.well);
         g.fillRoundedRectangle(searchArea, 6.0f);
         kit::noteDrawn("well", searchArea);

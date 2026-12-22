@@ -232,7 +232,9 @@ private:
         expect(! element("tab.layerB").state.isChecked(), "the other tab not checked");
         // 0.25.0 (D604): the lid's fold became the view switch's Editor (its old name "lid" kept), a switch checked while shown
         const auto lid = element("view.editor");
-        expect(lid.role == Role::toggleButton && lid.state.isCheckable() && lid.state.isChecked(), "the Editor view's switch: checkable, checked while shown: " + AccessTree::line(lid));
+        // 0.32.0 (D647): Play and Editor one pair of radio buttons, exactly one on
+        expect(lid.role == Role::radioButton && lid.state.isChecked(), "the Editor view's switch: a radio button, checked while shown: " + AccessTree::line(lid));
+        expect(element("view.play").role == Role::radioButton && ! element("view.play").state.isChecked(), "Play its pair, not checked: " + AccessTree::line(element("view.play")));
         board.toggleLid();
         panel.frameNow();
         expect(! element("view.editor").state.isChecked(), "and not checked while hidden: " + AccessTree::line(element("view.editor")));

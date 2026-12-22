@@ -3042,7 +3042,73 @@ void SynthAudioProcessor::setLayerSound(int layer, int program, const juce::File
 
 void SynthAudioProcessor::swapLayers()
 {
-    performUndoableEdit("Swap layers", [&]
+    performUndoableEdit("Swap layers", [&] { swapLayersNow(); });
+    followMacroNames();
+}
+
+void SynthAudioProcessor::addLayer(int layer)
+{
+    static const coolsynth::presets::FactoryPreset init { "Init", "Workshop", {}, {} };
+    loadIntoLayer(layer, [&]
+    {
+        coolsynth::presets::applyFactoryPreset(parameters, init);
+        return true;
+    }, { -1, {}, "Init" }, init.macroNames);
+    followMacroNames();
+}
+
+void SynthAudioProcessor::deleteLayer(int layer)
+{
+    layer = juce::jlimit(0, 1, layer);
+    if (! layerHasSound(1 - layer))
+        return; // a single layer is always A, and stays
+    performUndoableEdit(juce::String("Delete layer ") + (layer == 1 ? "B" : "A"), [&]
+    {
+        if (layer == 0)
+            swapLayersNow(); // layer B becomes layer A
+        emptyLayer(1);
+        // its effects go with it: an empty layer holds no inserts (they would sound again with the next "+ Layer B")
+        const BulkEdit whole(*this);
+        for (int s = 1; s <= 6; ++s)
+            if (auto* type = parameters.getParameter("pB.i" + juce::String(s) + ".type"); type != nullptr && type->getValue() != 0.0f)
+                type->setValueNotifyingHost(0.0f);
+    });
+    followMacroNames();
+}
+
+void SynthAudioProcessor::loadInit()
+{
+    static const coolsynth::presets::FactoryPreset init { "Init", "Workshop", {}, {} };
+    performUndoableEdit("Load Init", [&]
+    {
+        dropRefusedState();
+        setSoloLayer(-1);
+        playingFactorySound = false;
+        coolsynth::diag::record(coolsynth::diag::Event::presetLoaded, -1, 0, 0.0f, 0.0f, "Init");
+        const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
+        const BulkEdit whole(*this);
+        const NewSoundScope newSound(*this);
+        const juce::ScopedValueSetter<bool> loading(loadingSound, true);
+        coolsynth::presets::applyFactoryPreset(parameters, init);
+        clearLocks(); // Init lets go of every lock, as Serum 2's Init Preset does (WP11)
+        playingMySoundFile = juce::File();
+        setPatchIdentity(init.name, false);
+        layerSounds[0] = { -1, {}, init.name, false };
+        layerSounds[1] = {};
+        soundMacroNames = init.macroNames;
+        currentSoundKind = init.kind;
+        dropPinWrites();
+        setPins({});
+        clearHeldMacros(0);
+        clearHeldMacros(1);
+        noteLoadedNow();
+        loadsCounted.fetch_add(1, std::memory_order_relaxed);
+    });
+    followMacroNames();
+}
+
+void SynthAudioProcessor::swapLayersNow()
+{
     {
         const BulkEdit whole(*this);
         const auto now = captureNormalisedValues();
@@ -3069,8 +3135,7 @@ void SynthAudioProcessor::swapLayers()
         setPins(pins);
         updatePatchName();
         moveLoadedLayer(0, 1, true); // Revert: each layer as loaded, where it is now (WP14 F6)
-    });
-    followMacroNames();
+    }
 }
 
 void SynthAudioProcessor::doubleLayer(int from)
@@ -4256,6 +4321,7 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
                 if (wrapperType != wrapperType_Standalone && xml->hasAttribute("panelLid"))
                 {
                     viewState.lidOpen = xml->getBoolAttribute("panelLid", false);
+                    viewState.playOpen = ! viewState.lidOpen; // 0.32.0 (D647): the pair, exactly one on
                     viewState.showTab(xml->getIntAttribute("panelTab", 0));
                     if (viewState.tab < 2)
                         getInterfaceModel().followTab(viewState.tab); // as a click on the tab: one layer in view

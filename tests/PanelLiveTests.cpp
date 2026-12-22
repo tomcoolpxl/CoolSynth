@@ -50,15 +50,16 @@ namespace
         rows' column (the chain plate's inside, 12 of padding, less the scope's 180 and the 14 before it) holds the chips
         from the letter's 12 and 4, links of 20; with master effects the bracket's 3 + 9, a link, the columns (a link
         between two) and a link into the scope count in it too; the even share in whole pixels, at most five a row's
-        (liveChipShare(5, 0), the full width). */
+        (liveChipShare(5, 0), the full width). 0.32.0 (D647): every tile one width, shared evenly up to the largest
+        (PlayStrip::tileLargest, 140; the designer's full width 131 went); the tiles start after the row's letter, now a
+        button 20 wide, and 6 (26 from the chain's left, 16 before). */
     float liveChipShare(int longest, int masterColumns)
     {
         const auto plate = coolsynth::panel::topLayout::chainPlate();
         const float column = (plate.getRight() - 12.0f - 180.0f - 14.0f) - (plate.getX() + 12.0f);
         const float n = static_cast<float>(longest), m = static_cast<float>(masterColumns);
-        const float full = std::floor((column - 4.0f * 4.0f) / 5.0f - 16.0f);
         const float tail = masterColumns > 0 ? 3.0f + 9.0f + 20.0f + (m - 1.0f) * 20.0f + 20.0f : 0.0f;
-        return std::min(full, std::floor((column - 16.0f - (n - 1.0f) * 20.0f - tail) / (n + m)));
+        return std::min(coolsynth::panel::PlayStrip::tileLargest, std::floor((column - 26.0f - (n - 1.0f) * 20.0f - tail) / (n + m)));
     }
 
     int presetIndex(const juce::String& wanted)
@@ -631,15 +632,30 @@ public:
         auto* cutoff = dynamic_cast<Knob*>(map.find("card.A.P1.knob.1"));
         // WP39: in the master lane (314) of Supersaw's two effects one is folded by the lane, the other shows one knob:
         // Delay's bigger arrow unfolds it, then opens it with all its settings, until its Mix shows
+        // 0.32.0 (D647): the cards laid out once on the load (a card that does not fit folds); Open on a folded card opens
+        // it to four knobs, the side column's › widens it or, where the row cannot, opens its full view (its knobs
+        // card.M.F1.opened.knob.N, only knobs, the switches in its head): Mix found by its setting, f1.p3, wherever it shows
         Knob* mix = nullptr; // Delay's Mix
-        for (int step = 0; step < 3 && mix == nullptr; ++step)
+        const auto mixShown = [&map, &board]() -> Knob*
         {
-            mix = dynamic_cast<Knob*>(map.find("card.M.F1.knob.3"));
-            if (mix == nullptr)
-                mix = dynamic_cast<Knob*>(map.find("card.M.F1.opened.knob.3"));
-            if (mix == nullptr)
-                (void) panel.clickForMcp("card.M.F1.grow");
+            for (const auto* kind : { "card.M.F1.knob.", "card.M.F1.opened.knob." })
+                for (int n = 1; n <= 24; ++n)
+                    if (auto* k = dynamic_cast<Knob*>(map.find(kind + juce::String(n))); k != nullptr && shownWithin(k, &board) && k->parameter() != nullptr
+                                                                                           && k->parameter()->getParameterID() == "f1.p3")
+                        return k;
+            return nullptr;
+        };
+        // the first card of the master's lane loads open at the knobs that fit (it folds only if one knob does not), so its
+        // Open, which is Fold on a normal card, is clicked only while it is folded
+        for (const auto* click : { "", "card.M.F1.open", "card.M.F1.grow", "card.M.F1.grow", "card.M.F1.grow" })
+        {
+            const juce::String name(click);
+            const bool folded = panel.describeForMcp().contains("card, Delay (folded");
+            if (name.isNotEmpty() && (! name.endsWith(".open") || folded))
+                (void) panel.clickForMcp(name);
             panel.frameNow();
+            if ((mix = mixShown()) != nullptr)
+                break;
         }
         expect(cutoff != nullptr && mix != nullptr, "P1's Cutoff and F1's Mix");
         if (cutoff == nullptr || mix == nullptr)
@@ -1456,7 +1472,7 @@ public:
         // the fullest case: 13 chips a layer and 6 master effects. 0.25.0 (D604): the rows A and B, the master's three
         // columns of two after the bracket, every chip narrowed alike (to 32, the links 1 a side); the chain's room ends
         // where the scope starts, 804 (the chain plate's 996 less 12 and the scope's 180); the chips lettered in Inter
-        // SemiBold 10 (the designer's)
+        // SemiBold 10 (the designer's). 0.32.0 (D647): the floor is 34, the links 10 (a flag's 16)
         const auto font = coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.0f);
         constexpr float scopeX = 804.0f;
         float widest = 0.0f, smallest = font.getHeight();
@@ -1481,9 +1497,20 @@ public:
                 // 0.11.0 (WP34 bundle 3): by its short name, or where that still does not fit its first three letters;
                 // never its slot's code (0.25.0: its whole name where that fits)
                 const auto full = c.block.code.isEmpty() ? juce::String("Amp") : c.block.word.isNotEmpty() ? c.block.word : c.block.name;
-                // 0.26.0: three letters of the short name where it has one ("VCh" of Vintage Chorus's "VCho"), as the chip makes them
-                expect(c.shown == full || c.shown == PlayStrip::shortNameOf(full) || c.shown == full.substring(0, 3)
-                           || c.shown == PlayStrip::shortNameOf(full).substring(0, 3),
+                // 0.26.0: three letters of the short name where it has one ("VCh" of Vintage Chorus's "VCho"), as the chip makes them.
+                // 0.32.0 (D647): a tile under 64 (the smallest step) shows the designer's short name (designerShort:
+                // "Phsr", "Flngr", "Dly"; a source by its numbered name), else, never under three letters: where its
+                // first word has three or more, that word or its first three letters; else the short name with its
+                // spaces taken out ("V Cho" to "VCho") or that's first three letters ("VCh")
+                const auto designer = PlayStrip::designerShort(c.block.colour == 0 && c.block.numbered.isNotEmpty() ? c.block.numbered : full);
+                const auto bare = designer.upToFirstOccurrenceOf(" ", false, false), joined = designer.removeCharacters(" ");
+                const bool smallest = c.area.getWidth() < PlayStrip::tileMiddle;
+                const bool byDesigner = smallest
+                                        && (c.shown == designer
+                                            || (bare.length() >= 3 ? (c.shown == bare || c.shown == bare.substring(0, 3))
+                                                                   : (c.shown == joined || c.shown == joined.substring(0, 3))));
+                expect(c.shown == full || byDesigner
+                           || (! smallest && (c.shown == PlayStrip::shortNameOf(full) || c.shown == full.substring(0, 3) || c.shown == PlayStrip::shortNameOf(full).substring(0, 3))),
                        what + ": " + c.card + " by its short name or three letters: " + c.shown);
                 expect(c.block.code.isEmpty() || c.shown != c.block.code, what + ": " + c.card + " not by its code");
                 if (c.shown == full.substring(0, 3) && c.shown != PlayStrip::shortNameOf(full))
@@ -1507,8 +1534,10 @@ public:
         typical.layers[1] = { { "G1", "Wavetable", 0, 0 }, { "P1", "SVF", 1, 3 }, { {}, "Amp", 3, sv3::liveTraceAmp } };
         typical.effects = { { "F1", "Delay", 2, 0 }, { "F2", "Reverb", 2, 1 } };
         const auto two = PlayStrip::layOutChain(typical);
-        // D604: crowded means under the full width; four a row and a master column share the room below it
-        expect(liveChipShare(4, 1) < liveChipShare(5, 0) && two.crowded, "the typical sound narrowed below the full width " + juce::String(liveChipShare(5, 0), 0));
+        // D604: four a row and a master column share the room. 0.32.0 (D647): under the largest tile (140) but over 70,
+        // so not crowded (the narrow padding and the links of 10 only at 70 or less)
+        expect(liveChipShare(4, 1) < PlayStrip::tileLargest && liveChipShare(4, 1) > 70.0f && ! two.crowded,
+               "the typical sound under the largest tile, not narrowed: " + juce::String(two.chipWidth, 1));
         expect(two.bracketX > 0.0f && two.right <= scopeX + 0.01f, "the typical sound on two rows, to " + juce::String(two.right, 1));
         expectWithinAbsoluteError(two.link, 20.0f, 0.01f, "links of 20 while the chips stay over 70");
         // D604: four a row on A and one master column share the designer's column evenly
@@ -1570,15 +1599,17 @@ public:
         expect(strip.pictureShown().layers[1].empty(), "layer B empty");
         expect(strip.chainShown().empty[1] && ! strip.chainShown().empty[0], "B empty, A not");
         expect(strip.chainShown().ends[1] < 0.0f && strip.chainShown().ends[0] > 0.0f, "A's row, none in B");
-        // 0.25.0 (D604): the box from the chips' start, 300 wide; the bracket 3 after it. The chips' start: the chain plate
-        // (the face's content edge plus the card's 6) plus its 12, the row's letter 12 and 4: 54 with the face 10 in
-        const float chipsStart = coolsynth::panel::topLayout::left + coolsynth::panel::topLayout::cardPad + 12.0f + 12.0f + 4.0f;
-        expect(strip.chainShown().bracketX < 0.0f || strip.chainShown().bracketX >= chipsStart + 300.0f + 3.0f,
-               "the bracket after B's dashed box, not over it: " + juce::String(strip.chainShown().bracketX, 1));
+        // 0.32.0 (D647, Layer B on demand): an empty layer B draws no row and no dashed box: the one layer's row alone
+        // (laid out as one, its master effects after it in the row or, too full, in columns after the bracket), no row
+        // rectangle for B. The chips' start: the chain plate (the face's content edge plus the card's 6) plus its 12, the
+        // row's letter (a button 20 wide) and 6: 64 with the face 10 in
+        const float chipsStart = coolsynth::panel::topLayout::left + coolsynth::panel::topLayout::cardPad + 12.0f + 20.0f + 6.0f;
+        expect(strip.chainShown().single, "one layer: laid out as one row");
+        expect(strip.chainShown().rows[1].isEmpty(), "no row for B");
         for (const auto& c : strip.chainShown().chips)
             expect(c.row != 1, "no chip on B's row");
         expect(strip.pictureSays().contains("B: empty"), strip.pictureSays());
-        // the letters, both printed, and B's dashed box with its words
+        // the letters: A printed, B not; no dashed box
         std::vector<coolsynth::kit::DrawnPart> list;
         juce::Image image(juce::Image::ARGB, 1280, coolsynth::panel::PlayStrip::height, true, juce::SoftwareImageType());
         coolsynth::kit::listDrawnParts(&list);
@@ -1598,18 +1629,14 @@ public:
                     ++letterB;
             }
             if (p.kind == "box" && p.text == "empty")
-            {
                 ++boxes;
-                expectWithinAbsoluteError(p.area.getY(), 132.0f, 0.01f, "the box on B's row (132, 0.25.0)");
-                expectWithinAbsoluteError(p.area.getX(), chipsStart, 0.01f, "from the chips' start (54, after the row's letter)");
-            }
         }
-        expect(letterA >= 1 && letterB >= 1, "A and B printed: " + juce::String(letterA) + " and " + juce::String(letterB));
-        expectEquals(boxes, 1, "B's dashed box");
-        bool emptyWords = false;
-        for (auto* c : strip.getChildren())
-            emptyWords = emptyWords || c->getHelpText() == "Layer B: empty";
-        expect(emptyWords, "Layer B: empty, on the hint line");
+        expect(letterA >= 1 && letterB == 0, "A printed, B not: " + juce::String(letterA) + " and " + juce::String(letterB));
+        expectEquals(boxes, 0, "no dashed box for an empty B (0.32.0)");
+        // B's letter is a button with nothing to pick while B is empty: hidden; the navigation row offers "+ Layer B"
+        auto* letterBSpot = panel.board().map().find("picture.B");
+        expect(letterBSpot == nullptr || ! shownWithin(letterBSpot, &board), "B's letter hidden");
+        expect(valueOf(board, "tab.layerB").contains("+ Layer B"), "the navigation row's + Layer B: " + valueOf(board, "tab.layerB"));
         synth.setCurrentProgram(presetIndex("Supersaw"));
         panel.frameNow();
         expect(! strip.pictureShown().layers[1].empty(), "Supersaw's B back");
@@ -1631,9 +1658,10 @@ public:
         synth.setCurrentProgram(presetIndex("Supersaw"));
         view.cardSizes.clear(); // WP39: no card folded by hand (compactCards went)
         board.viewChanged();
-        // 0.25.0 (D604): the Editor view (the old lid) hidden; a chip's click shows it on its card
+        // 0.25.0 (D604): the Editor view (the old lid) hidden; a chip's click shows it on its card. 0.32.0 (D647): Play and
+        // Editor are one pair, so Play's click hides the Editor (a click on the lit Editor keeps it)
         if (view.lidOpen)
-            expect(panel.clickForMcp("view.editor").startsWith("Clicked"));
+            expect(panel.clickForMcp("view.play").startsWith("Clicked"));
         panel.frameNow();
         expect(! view.lidOpen, "the Editor hidden");
         struct Case
@@ -1669,7 +1697,7 @@ public:
         panel.frameNow();
         expectEquals(strip.chosenStage(), coolsynth::panel::PlayStrip::outputCard, "clicked twice: the output again");
         expect(! valueOf(board, "card.A.G1").contains("(all settings"), "clicked twice: not opened");
-        expect(panel.clickForMcp("view.editor").startsWith("Clicked"));
+        expect(panel.clickForMcp("view.play").startsWith("Clicked"));
         panel.frameNow();
         expect(! view.lidOpen, "the Editor hidden again");
     }
@@ -1754,7 +1782,7 @@ public:
         for (const auto p : strip.tracePeaks())
             expectWithinAbsoluteError(p, 0.0f, 0.001f, "silent: the flat line");
         if (synth.getViewState().lidOpen)
-            expect(panel.clickForMcp("view.editor").startsWith("Clicked")); // 0.25.0 (D604): the Editor view, the old lid
+            expect(panel.clickForMcp("view.play").startsWith("Clicked")); // 0.25.0 (D604): the Editor view, the old lid; 0.32.0: hidden by Play's click (one pair)
         panel.frameNow();
     }
 
@@ -1793,9 +1821,10 @@ public:
         choose(*svf, "HP");
         choose(*ladder, "LP24");
         panel.frameNow();
-        // D604: four on A and a master column share the designer's column, under the full width (crowded), links of 20
+        // D604: four on A and a master column share the designer's column, links of 20. 0.32.0 (D647): over 70, so not
+        // crowded (the narrow padding only at 70 or less)
         expectWithinAbsoluteError(strip.chainShown().chipWidth, liveChipShare(4, 1), 0.01f, "the drawn sound's chips the rows' even share");
-        expect(strip.chainShown().crowded == (liveChipShare(4, 1) < liveChipShare(5, 0)), "the drawn sound on two rows, narrowed below the full width");
+        expect(! strip.chainShown().crowded && liveChipShare(4, 1) > 70.0f, "the drawn sound on two rows, over 70: not narrowed");
         const auto* p1 = chipOf(strip, "A.P1");
         const auto* p2 = chipOf(strip, "A.P2");
         expect(p1 != nullptr && p2 != nullptr, "P1 and P2 on the chain");
@@ -2121,8 +2150,10 @@ public:
         setLayer(*synth, 1, { "VA", "", "" }, { "SVF", "", "" }, { "Chorus", "", "", "", "", "" });
         setMaster(*synth, { "Delay", "Reverb", "", "", "", "" });
         panel->frameNow();
-        // D604: five on A and a master column, under the full width: crowded, the chips over 70 (8 of padding)
-        expect(strip.chainShown().crowded == (liveChipShare(5, 1) < liveChipShare(5, 0)) && strip.chainShown().chipWidth > 70.0f,
+        // D604: five on A and a master column share the row evenly, the chips over 70 (8 of padding). 0.32.0 (D647):
+        // "crowded" is the narrow padding alone (70 or less), so a share over 70 is not crowded
+        expect(! strip.chainShown().crowded && strip.chainShown().chipWidth > 70.0f
+                   && std::abs(strip.chainShown().chipWidth - liveChipShare(5, 1)) < 0.01f,
                "the typical chain on two rows: " + strip.pictureSays());
 
         beginTest("A known sound: each chip reads its stage's state; voice stages in voice units, from the Amp on dBFS");
@@ -2431,11 +2462,12 @@ public:
         setLayer(*synth, 1, { "VA", "", "" }, { "SVF", "", "" }, { "Chorus", "", "", "", "", "" });
         setMaster(*synth, { "Delay", "Reverb", "", "", "", "" });
         panel->frameNow();
-        // 0.25.0 (D604): the Editor view (the old lid) hidden; a tab shows it, as the lid opened
+        // 0.25.0 (D604): the Editor view (the old lid) hidden; a tab shows it, as the lid opened. 0.32.0 (D647): Play and
+        // Editor are one pair, so Play's click hides the Editor (a click on the lit Editor keeps it)
         const auto lidShut = [&]
         {
             if (view.lidOpen)
-                expect(panel->clickForMcp("view.editor").startsWith("Clicked"));
+                expect(panel->clickForMcp("view.play").startsWith("Clicked"));
             panel->frameNow();
         };
         const auto toTab = [&](const char* tab)
@@ -2590,11 +2622,12 @@ public:
         }
 
         // 0.25.0 (D604): the designer's box, 180 by 94 at the chain plate's right (996, his card 20 to 1260), 12 in (804,
-        // 80); the columns over its 176 from 2 in; no line under it (scopeLineArea went)
+        // 80); the columns over its 176 from 2 in; no line under it (scopeLineArea went). 0.32.0 (D647): the top card 48
+        // lower under the navigation row, the box at 804, 128
         beginTest("192 columns over the box's 176 from its left + 2 (the box 180 by 94 at 804, 80), each the record's min and max over the swing");
         {
             expectEquals(static_cast<int>(PlayStrip::scopeBoxArea().getWidth() - 2.0f * PlayStrip::scopeColumnsFrom), 176, "180 less 2 each side");
-            expect(PlayStrip::scopeBoxArea() == juce::Rectangle<float>(804.0f, 80.0f, 180.0f, 94.0f), PlayStrip::scopeBoxArea().toString());
+            expect(PlayStrip::scopeBoxArea() == juce::Rectangle<float>(804.0f, 128.0f, 180.0f, 94.0f), PlayStrip::scopeBoxArea().toString());
             sv3::LiveFrame f {};
             f.scope = scopeOf(3, 1, 64, 329.63f, 127);
             board.showLive(f, 400.0);
@@ -2610,7 +2643,7 @@ public:
                 const auto at = board.getLocalArea(scope, scope->getLocalBounds());
                 // 0.25.0 (D604): the chain plate's right (the face's content edge less the faders' plate and the gaps)
                 // less its 12 and the scope's 180: 804 with the face 10 in
-                expect(at == juce::Rectangle<int>(804, 80, 180, 94), "the scope's box alone (no head, no line under it): " + at.toString());
+                expect(at == juce::Rectangle<int>(804, 128, 180, 94), "the scope's box alone (no head, no line under it): " + at.toString());
             }
         }
 
@@ -2639,7 +2672,7 @@ public:
             auto areas = scopeAreas();
             expectEquals(areas.size(), 1, "the trace moved: one repaint");
             if (scope != nullptr && areas.size() == 1)
-                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(804, 80, 180, 94), "the box only: " + board.getLocalArea(scope, areas[0]).toString());
+                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(804, 128, 180, 94), "the box only: " + board.getLocalArea(scope, areas[0]).toString());
             repaints.forget();
             f.scope.note = 67;
             f.scope.hz = 392.0f;
@@ -2961,7 +2994,7 @@ public:
         const juce::ScopedJuceInitialiser_GUI gui;
         // 0.25.0 (D604): each meter in the designer's window (11 by 91) 5 after its fader's box (22 wide, the groove's centre
         // 11 in it): the bars inside the window's 1 edge and 1 padding, 7 by 87, at cx + 18 and the box's top + 2
-        beginTest("Each fader's meter: two bars 3 wide, 1 apart, 7 by 87 at cx + 18 and the fader's top + 2 (76)");
+        beginTest("Each fader's meter: two bars 3 wide, 1 apart, 7 by 87 at cx + 18 and the fader's top + 2 (124 since 0.32.0, 76 before)");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetIndex("Supersaw"));
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
@@ -2992,7 +3025,8 @@ public:
             const auto m = strip.meterOf(j);
             const auto area = board.getLocalArea(&strip, m.area);
             expectWithinAbsoluteError(static_cast<float>(area.getX()), cx + 18.0f, 1.0f, k->name + "'s meter 18 after its groove's centre");
-            expectEquals(area.getY(), 76, k->name + "'s bars from the window's inside top");
+            // 0.32.0 (D647): the top card 48 lower, under the navigation row: the plates from 112, the bars 12 in (124)
+            expectEquals(area.getY(), static_cast<int>(coolsynth::panel::topLayout::platesTop) + 12, k->name + "'s bars from the window's inside top");
             expectEquals(area.getWidth(), 7, "7 wide: two bars of 3, 1 apart");
             expectEquals(area.getHeight(), 87, "the window's inside (91 less 2 each end)");
             expectEquals(m.foot, 87, "the bars to the window's inside foot");
@@ -3507,11 +3541,10 @@ public:
             synth->processBlock(buffer, midi);
         }
         // 0.25.0 (D604): the Editor view hidden; the Play view shown with the sound's arp on. 0.29.0: no pattern screen
-        // any more; the Learn lamp is the lanes' only part that moves by itself
-        expect(panel->clickForMcp("view.editor").startsWith("Clicked"));
+        // any more; the Learn lamp is the lanes' only part that moves by itself. 0.32.0 (D647): Play and Editor are one
+        // pair, exactly one on: Play's click hides the Editor (a click on the lit Editor keeps it)
+        expect(panel->clickForMcp("view.play").startsWith("Clicked"));
         expect(! synth->getViewState().lidOpen, "the Editor hidden");
-        if (! synth->getViewState().playOpen)
-            expect(panel->clickForMcp("view.play").startsWith("Clicked"));
         expect(synth->getViewState().playOpen, "the Play view shown, the arp's box in it");
         namespace ids = coolsynth::parameters::ids;
         if (auto* p = state.getParameter(ids::arpEnabled))

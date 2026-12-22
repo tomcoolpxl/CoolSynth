@@ -165,6 +165,7 @@ namespace coolsynth::kit
         p.floatShadow = juce::Colours::black.withAlpha(0.6f);
         p.boxEdge = C(0xff3c4953);     // derived: his hair
         p.selection = p.source.withAlpha(0.22f);
+        p.picked = C(0xff2c4554);        // 0.32.0 (D647): the picked layer's plate on the strip, the Arp's blue deep over the dark track tone
         p.stripe = juce::Colours::white.withAlpha(0.03f);
         p.cellNumber = p.source;
         p.cellDot = p.dim;
@@ -292,6 +293,7 @@ namespace coolsynth::kit
         p.floatShadow = C(0xff0d1114).withAlpha(0.45f);
         p.boxEdge = C(0xff5d6d78);
         p.selection = C(0xffff3d7a).withAlpha(0.22f);
+        p.picked = C(0xffaedcf2);        // 0.32.0 (D647): the picked layer's plate on the strip, the Arp's blue (#7fd4ff) paled, lighter than the plate's track tone
         p.stripe = juce::Colours::black.withAlpha(0.045f);
         p.cellNumber = C(0xff8a4400);
         p.cellDot = p.ink;

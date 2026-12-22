@@ -183,6 +183,11 @@ public:
 
         beginTest("The typical sound: three lanes of 122, 8 apart, from 206; the labels at x 20, the cards from 40");
         typical(synth);
+        // 0.32.0 (D647): the rows laid out as a load lays them out (no card with a size yet); Supersaw's sizes, kept since
+        // its load, would hold the cards as they were
+        synth.getViewState().cardSizes.clear();
+        synth.getViewState().touchedCards.clear();
+        panel.frameNow();
         panel.frameNow();
         // 0.11.2 (WP37): the label is the strip joined to the lane, from its left edge (20 since 0.25.0), 22 wide, the lane's height
         expectEquals(area("rack.A.sources").getX(), 20, "the Sources strip at the lane's left, x 20 (0.25.0; was 16)");
@@ -220,6 +225,8 @@ public:
         // 0.11.0 (WP34 bundle 2): the combine block between them, 5 + 44 + 3: five knobs each (WP36: 836 of 870)
         // 0.25.0 (D604, as the designer drew it): the room 840, his row 2 x 371 + 72 + 28 = 842 with the sources' "+" 2 into
         // the lane's margin (his CSS): five knobs each
+        // 0.32.0 (D647): the load's layout gives the same: both at four (2 x 317 + 6), then from the left a knob more each
+        // while there is room, 2 x 371 + 6 = 748 of the 840 less the "+" (26) and the combine block (66)
         expectEquals(g1.getWidth(), 80 + 54 * 5 + 21, "two VAs in 840 with the combine block: five knobs each and the side column (0.25.0, as drawn)");
         expectEquals(g2.getX(), g1.getRight() + 6 + 60 + 6, "G2 after G1's combine block (WP40: 6, 60, 6)");
         expectEquals(g2.getWidth(), g1.getWidth(), "every card of a row the same knobs");
@@ -410,15 +417,19 @@ public:
         panel.frameNow();
         expectEquals(area("add.A.filters").getWidth(), 840, "the Filters lane's whole room (0.25.0: 840, 48 to 888)");
         expect(lineOf(map, "add.A.filters").contains("Add a filter or shaper"), lineOf(map, "add.A.filters"));
+        // 0.32.0 (D647): an empty layer B is never shown: its button reads "+ Layer B" and a click adds one (Init's,
+        // Release0320Tests). The words of an empty layer on the sound's one layer, A, emptied
         synth.getInterfaceModel().clearLayer(1);
-        expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(area("add.B.sources").getWidth(), 840, "the Sources lane's whole room (0.25.0: 840, 48 to 888)");
-        expect(lineOf(map, "add.B.sources").contains("Add a source to start Layer B"), lineOf(map, "add.B.sources"));
-        expect(! area("add.B.effects").isEmpty() && ! area("add.master").isEmpty(), "the effects' two \"+\"");
-        expect(panel.clickForMcp("add.B.sources", std::nullopt, "Noise").startsWith("Clicked"));
-        expectEquals(typeOf(synth, "pB.g1.type"), juce::String("Noise"), "B's G1");
+        expect(lineOf(map, "tab.layerB").contains("+ Layer B"), "an empty layer B: " + lineOf(map, "tab.layerB"));
+        synth.getInterfaceModel().clearLayer(0);
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        panel.frameNow();
+        expectEquals(area("add.A.sources").getWidth(), 840, "the Sources lane's whole room (0.25.0: 840, 48 to 888)");
+        expect(lineOf(map, "add.A.sources").contains("Add a source to start Layer A"), lineOf(map, "add.A.sources"));
+        expect(! area("add.A.effects").isEmpty() && ! area("add.master").isEmpty(), "the effects' two \"+\"");
+        expect(panel.clickForMcp("add.A.sources", std::nullopt, "Noise").startsWith("Clicked"));
+        expectEquals(typeOf(synth, "pA.g1.type"), juce::String("Noise"), "A's G1");
     }
 };
 
@@ -569,11 +580,25 @@ public:
         // I4 and I2 (touched longest ago), 4 x 155 + 2 x 58 + 30 = 766. The master's six share its 324 at 49.
         // 0.25.0 (D604): the same in the layer's 840 (863 still past it, 766 inside). 0.29.0 (D634): folded 68, two
         // folded 4 x 155 + 2 x 68 + 30 = 786, still inside
-        expectEquals(slim, 2, "two folded in the layer's lane, no more than needed (WP40)");
+        // 0.32.0 (D647): a row none of whose cards has a size (as a sound loads) is laid out once, the order touched no
+        // part of it (effectsRow::loadLayout): every card at four knobs (or all it has), the last folding from the right
+        // while that does not fit, then from the left a knob more each while there is room. Six at four knobs are 6 x 317
+        // + 30 in the layer's 840: folded from I6 leftwards, I1 open. The master's four in 324 less its "+" (28): a card at
+        // four is 317 already, so all four fold
+        expect(slim >= 1 && slim <= 5, "the layer's lane: some folded, not all: " + juce::String(slim));
+        {
+            bool foldedBefore = false, fromTheRight = true;
+            for (const auto* part : { "card.A.I1", "card.A.I2", "card.A.I3", "card.A.I4", "card.A.I5", "card.A.I6" })
+            {
+                const bool folded = area(part).getWidth() == 68;
+                fromTheRight = fromTheRight && (folded || ! foldedBefore);
+                foldedBefore = foldedBefore || folded;
+            }
+            expect(fromTheRight, "the folded cards the last of the lane, folded from the right");
+        }
         expectEquals(masterSlim, 4, "the master's four all folded in its 324 (0.31.0: four; six lay the row out in halves)");
-        expectEquals(area("card.A.I4").getWidth(), 68, "the one touched longest ago in the layer's lane folded");
-        expectEquals(area("card.A.I2").getWidth(), 68, "and the next oldest (WP40)");
-        expect(area("card.A.I5").getWidth() > 68, "the layer's newest kept with its knobs");
+        expect(area("card.A.I6").getWidth() == 68, "the lane's last card folded first");
+        expect(area("card.A.I1").getWidth() > 68, "the lane's first card open, whatever was touched");
         expect(area("add.A.effects").isEmpty() && ! area("add.master").isEmpty(), "the layer's group full: no \"+\"; the master's with four has its \"+\"");
 
         // 0.12.0 (WP38): in the layer's lane, where a card opened whole can fit (the master's six stay very narrow)
@@ -584,7 +609,11 @@ public:
         view.cardSizes["A.I1"] = 2;
         synth.setCurrentProgram(juce::jmax(0, factorySound("Supersaw")));
         panel.frameNow();
-        expect(view.cardSizes.empty(), "a sound loaded: every card whole");
+        // 0.32.0 (D647): a load drops every size and lays every row out afresh, storing the sizes it gave (100 + the knobs,
+        // 2 folded), so the sizes are not empty after it; the fold set before it is gone
+        expect(view.cardSizes.count("A.I1") == 0 || view.cardSizes["A.I1"] != 2, "a sound loaded: I1's fold from before it gone");
+        for (const auto& [key, size] : view.cardSizes)
+            expect(size == 2 || (size > 100 && size <= 140), "a sound loaded: " + key + " holds a size the load gave: " + juce::String(size));
 
         beginTest("Keep this size: in the card's head menu, card.*.keep for card.*.pin");
         layerOf(synth, 0, { "VA", "", "" }, { "Ladder", "", "" }, { "LoFi", "Reverb", "", "", "", "" });

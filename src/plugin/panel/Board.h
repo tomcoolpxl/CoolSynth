@@ -140,8 +140,15 @@ namespace coolsynth::panel
         void toggleLid();
         /** Controls: the pinned row under the bar. */
         void toggleMacros();
-        /** Play: the Arp, Chord and Voices lanes. */
+        /** Play: the Arp, Chord and Voices lanes. 0.32.0 (D647): Play and Editor are a pair, exactly one on; toggleLid
+            and togglePlay switch to the other one. */
         void togglePlay();
+        /** The pair's Editor (true) or Play (false) on, the other off. */
+        void showPair(bool editor);
+        /** "+ Layer B" (0.32.0): the Init layer into layer B, one undo step, Layer B picked. */
+        void addLayerB();
+        /** A layer's menu's Delete layer (0.32.0): one undo step; layer A picked after it. */
+        void deleteLayer(int layer);
         /** A tab (0 layer A, 1 layer B, 2 Matrix): every tab is as tall as the layer tab last in view, so no tab asks
             for a new window size (D377). With the Editor view hidden, it shows it (D604). */
         void showTab(int tab);

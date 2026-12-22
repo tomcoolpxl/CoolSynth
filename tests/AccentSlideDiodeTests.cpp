@@ -86,8 +86,8 @@ namespace asd
             view.pinnedCards.clear();
             view.touchedCards.clear();
             o->panel->board().setSkin(look, true);
-            if (view.lidOpen != lidOpen)
-                (void) o->panel->clickForMcp("lid");
+            if (view.lidOpen != lidOpen) // 0.32.0 (D647): Play and Editor a pair; a click on the lit Editor keeps it
+                (void) o->panel->clickForMcp(lidOpen ? "view.editor" : "view.play");
             if (lidOpen)
                 (void) o->panel->clickForMcp("tab.layerA");
             o->panel->frameNow();

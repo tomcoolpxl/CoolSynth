@@ -242,6 +242,13 @@ namespace coolsynth::ui
             view.macrosOpen = options.getBoolValue("view.pinnedOpen", true) && options.getBoolValue("view.closedMacrosShown", true);
         view.playOpen = options.getBoolValue("view.playShown", false);
         view.lidOpen = options.getBoolValue("view.editorShown", true);
+        // 0.32.0 (D647): Play and Editor are a pair, exactly one on; a state kept with both on (or neither) opens in the
+        // Editor
+        if (view.playOpen == view.lidOpen)
+        {
+            view.lidOpen = true;
+            view.playOpen = false;
+        }
         view.fixedRowsOpen = { options.getBoolValue("view.fixedRowsOpenA", false), options.getBoolValue("view.fixedRowsOpenB", false) };
         view.cardSizes.clear();
         for (const auto& entry : juce::StringArray::fromTokens(options.getValue("view.effectSizes"), " ", ""))
