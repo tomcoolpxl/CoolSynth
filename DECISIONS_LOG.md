@@ -13483,3 +13483,16 @@ The owner on `docs/design/mockups/hints-midi-2026-12-23/` (not committed), by me
 - The hint's layout is to be corrected: the title starts on the same left line as the text under it, and the place tag at the right (as "A · P1 Ladder") is right-aligned to the hint's edge. He called the Save hint and the others ugly for this.
 - The MIDI learn list: accepted as drawn, on the MIDI controller card, no further remarks.
 - Taken by the lead as drawn, open to him: the first hint after 500 ms and the next at once; the "?" button with its lamp at the hint line's right end; the range fields with a bar in the list.
+
+## D670: with one layer, no Layer lane; its settings as small knobs in a taller low row (2026-12-23)
+
+The owner; this corrects D666's fill-in (a short lane with one layer), which went against his word that the lane only shows with two layers.
+
+- With one layer there is no Layer lane and no Layer card. His idea: the layer's settings in the low row, "2 rows of small knobs with text beside", the "row slightly higher if 1 layer"; no value buttons ("no buttons").
+- By pick list on `docs/design/mockups/one-layer-row-2-2026-12-23/` (not committed): "K: all knobs (Recommended)", over four sliders with knobs under them (each slider's travel only 66 px), two sliders with knobs under them, and postponing.
+- The row is 60 px with one layer: two lines of eight equal cells filling the room under the chain exactly, each a 22 px knob with its name over its value. Line one: Brightness, Space, Glide, Pan, Transpose, Fine, Mode, Voices. Line two: Bend, Glide mode, Priority, Accent, Threshold, Slide, Unison voices (dim unless Mode is Unison), and "More", which opens the layer's big screen.
+- With two layers the row is 28 px with Brightness and Space as sliders, so those two change form when layer B is added; he took that with the pick.
+- The one-layer panel is 912 px in the drawing.
+- The first drawing (`one-layer-row-2026-12-23/`) he called awful in layout, alignment and use of room; the second is on one grid with the alignment measured on the page.
+- Also the owner: the Layer lane's tag at its left edge takes the pale blue of the picked layer's row on the strip.
+- 0.33.0: the sound runs were green on `be141f30` after the kit facts' version line was corrected (the lead's slip at the version bump); tagged there.
