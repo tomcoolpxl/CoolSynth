@@ -976,7 +976,7 @@ namespace coolsynth::panel::screens
         }
 
         /** The Tremolo (0.33.0): its gain through two waves, TremoloInsert::gainAt itself at Depth, Shape and Mix; gain 1
-            at y 16, 0 at 58, as the Pump's. With Stereo Phase, the right side's wave as a second line that far later. */
+            at y 16, 0 at 58, as the Pump's. With Phase, the right side's wave as a second line that far later. */
         juce::Path tremoloCurve(float depth, float shape, float mix, float phaseDegrees)
         {
             using T = coolsynth::synth::v3::TremoloInsert;
@@ -1480,7 +1480,7 @@ namespace coolsynth::panel::screens
                 out.line = build(s);
             }
             else if (t == "Tremolo") // its gain, as the engine makes it (0.33.0)
-                out.line = tremoloCurve(units("Depth"), units("Shape"), units("Mix"), units("Stereo Phase"));
+                out.line = tremoloCurve(units("Depth"), units("Shape"), units("Mix"), units("Phase"));
             else if (t == "Compressor") // its static curve (0.9.7, WP23)
                 out.line = compressorCurve(units("Amount"), units("Mix"));
             else if (t == "Pump") // Pump::gainAt, the designed curve (0.9.7, WP23)

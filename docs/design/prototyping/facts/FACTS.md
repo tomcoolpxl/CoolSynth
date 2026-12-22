@@ -195,8 +195,8 @@ A sub-line gives the card's knobs at normal size, in the card's order.
 - Vintage Chorus (index 15): Rate, Depth, Mix, Width, Low Cut
   - card: Rate, Depth, Mix, Width
   - behind the arrow: Low Cut
-- Tremolo (index 16): Rate, Depth, Shape, Stereo Phase, Mix, Sync, Division
-  - card: Rate, Depth, Shape, Stereo Phase
+- Tremolo (index 16): Rate, Depth, Shape, Phase, Mix, Sync, Division
+  - card: Rate, Depth, Shape, Phase
   - behind the arrow: Mix, Sync, Division
 
 ### Master effects (masterEffect: f1, f2, f3, f4, f5, f6)

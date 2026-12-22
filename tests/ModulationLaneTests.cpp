@@ -228,16 +228,17 @@ public:
         // 0.11.2 (WP37): a lane's label is its strip, joined to the lane: from its top to its foot
         const auto filtersLabel = area("rack.A.filters");
         const int laneTop = filtersLabel.getBottom() + 10;
-        expectEquals(laneTop, 525, "the Filters lane ends at 515 (232 + 47 + 10 + 109 + 8 + 109), the modulation lane 10 under it");
+        // 0.33.0 (D651): the strip's foot at 265, the lanes 113 and the modulation lane 161
+        expectEquals(laneTop, 519, "the Filters lane ends at 509 (265 + 10 + 113 + 8 + 113), the modulation lane 10 under it");
         const auto effectsLabel = area("rack.A.effects");
-        expectEquals(effectsLabel.getY(), laneTop + 158 + 10, "the effects lane 10 under the modulation lane");
+        expectEquals(effectsLabel.getY(), laneTop + 161 + 10, "the effects lane 10 under the modulation lane");
         const auto strip = drawnBy(board.rack().strip());
         if (const auto label = firstOf(strip, "label", "Mods")) // 0.29.0: the designer's tag (0.25.0: "Layer A modulation")
         {
             expectWithinAbsoluteError(label->getX(), 20.0f, 0.01f, "the strip at the lane's left, x 20 (0.25.0), as every lane's");
             expectWithinAbsoluteError(label->getWidth(), 22.0f, 0.01f, "22 wide");
             expectWithinAbsoluteError(label->getY(), static_cast<float>(laneTop), 0.01f, "from the lane's top");
-            expectWithinAbsoluteError(label->getHeight(), 158.0f, 0.01f, "the lane's 158");
+            expectWithinAbsoluteError(label->getHeight(), 161.0f, 0.01f, "the lane's 161 (0.33.0)");
         }
         else
             expect(false, "the lane's label \"Mods\" drawn");
@@ -248,7 +249,7 @@ public:
                 laneDrawn = true;
                 expectWithinAbsoluteError(p.area.getX(), 20.0f, 0.01f, "the lane from x 20 (0.25.0)");
                 expectWithinAbsoluteError(p.area.getWidth(), 1240.0f, 0.01f, "across the width, 20 to 1260");
-                expectWithinAbsoluteError(p.area.getHeight(), 158.0f, 0.01f, "158 high");
+                expectWithinAbsoluteError(p.area.getHeight(), 161.0f, 0.01f, "161 high");
             }
         expect(laneDrawn, "the lane drawn");
         bool oldLabel = false;
@@ -266,7 +267,7 @@ public:
         {
             const auto a = area("source." + key);
             expectEquals(a.getX(), x, key + " x");
-            expectEquals(a.getY(), laneTop + 6, key + " 6 under the lane's top");
+            expectEquals(a.getY(), laneTop + 7, key + " 7 under the lane's top (0.33.0)");
             expectEquals(a.getWidth(), 104, key + " 104 wide");
             expectEquals(a.getHeight(), 44, key + " 44 high");
             x = a.getRight() + 6;
@@ -284,9 +285,9 @@ public:
         if (const auto plate = firstOf(row, "plate"))
         {
             expectWithinAbsoluteError(plate->getX(), 48.0f, 0.01f, "the card at the tiles' x");
-            expectWithinAbsoluteError(plate->getY(), static_cast<float>(laneTop + 6 + 44 + 6), 0.01f, "6 under the tiles");
+            expectWithinAbsoluteError(plate->getY(), static_cast<float>(laneTop + 7 + 44 + 6), 0.01f, "6 under the tiles");
             expectWithinAbsoluteError(plate->getHeight(), 96.0f, 0.01f, "96 high");
-            expectWithinAbsoluteError(plate->getBottom() + 6.0f, static_cast<float>(laneTop + 158), 0.01f, "6 above the lane's foot");
+            expectWithinAbsoluteError(plate->getBottom() + 6.0f, static_cast<float>(laneTop + 161 - 2), 0.01f, "8 above the lane's foot (0.33.0)");
             // LFO 1's ten settings, the hair line after the first four: 0.18.1, after the amount bar, the last box's right
             // 230 + 54 * 9 + 15 + 52 = 783; what it moves and the sentence 15 after it, in two lines; the card 9 past the longer
             expectEquals(static_cast<int>(rowKnobs.size()), 10, "LFO 1's ten settings");
@@ -567,7 +568,7 @@ public:
             logMessage("chips: " + chips.joinIntoString(", "));
             expectEquals(chips.size(), 13, "thirteen chips");
             const int top = area("source." + chips[0]).getY(); // the first line's (0.11.0, WP34: Env 1 has no chip)
-            expectEquals(top, 531, "the first line 6 under the lane's top (525, 0.25.0)");
+            expectEquals(top, 526, "the first line 7 under the lane's top (519, 0.33.0)");
             for (int i = 0; i < chips.size(); ++i)
             {
                 const auto a = area("source." + chips[i]);

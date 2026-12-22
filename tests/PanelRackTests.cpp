@@ -379,7 +379,7 @@ public:
                     const float d = apart(picture.line, juce::Drawable::parseSVGPath(page));
                     // the four whose page was no true picture are drawn from their settings instead (D381), and since 0.9.7
                     // (WP23) the transfer curves and the rest WP23 found untrue ("Screens (0.9.7)" holds them to the engine)
-                    const bool own = juce::StringArray { "FM4", "Wavetable", "Folder", "EQ", "Crusher", "Drive", "Compressor", "Pump", "Formant", "Comb", "Room", "FM2", "Chip" }.contains(type);
+                    const bool own = juce::StringArray { "FM4", "Wavetable", "Folder", "EQ", "Crusher", "Drive", "Compressor", "Pump", "Formant", "Comb", "Room", "FM2", "Chip", "Tremolo" }.contains(type); // 0.33.0: the Tremolo's gain from its settings
                     expect(picture.drawn && (own ? ! picture.still : d <= 1.0f), type + " at its start: " + juce::String(d, 2) + " pixels from the page's");
                     checked.add(type + " " + juce::String(d, 2));
                     if (picture.still)
@@ -2041,7 +2041,8 @@ public:
             if (knob != nullptr)
             {
                 std::vector<coolsynth::panel::Section*> parts { &board.editor(), &rack.row(0), &rack.row(1), &rack.row(2) };
-                const auto editorArea = board.editor().getBounds();
+                // its top on a whole pixel of the board at 175 % (0.33.0: the editor starts at 265, a quarter pixel there)
+                const auto editorArea = board.editor().getBounds().withTop(board.editor().getY() - board.editor().getY() % 4);
                 const auto knobAt = board.getLocalPoint(knob, juce::Point<int>()) - editorArea.getPosition();
                 // a frame of the layer tab: its sections' kept still parts, with one knob moving over them
                 const auto tabFrame = [&](juce::Graphics& g)
@@ -2124,7 +2125,7 @@ public:
             if (knob != nullptr)
             {
                 std::vector<coolsynth::panel::Section*> parts { &board.editor(), &rack.row(0), &rack.row(1), &rack.row(2) };
-                const auto editorArea = board.editor().getBounds();
+                const auto editorArea = board.editor().getBounds().withTop(board.editor().getY() - board.editor().getY() % 4); // on a whole pixel at 175 %
                 const auto knobAt = board.getLocalPoint(knob, juce::Point<int>()) - editorArea.getPosition();
                 // a frame: the sections' kept still parts with one knob moving over them (what a frame repaints)
                 const auto tabFrame = [&](juce::Graphics& g)
@@ -3183,7 +3184,7 @@ public:
         board.setShowingForTesting(true);
         double now = 300.0;
         std::vector<coolsynth::panel::Section*> parts { &board.editor(), &rack.row(0), &rack.row(1), &rack.row(2) };
-        const auto editorArea = board.editor().getBounds();
+        const auto editorArea = board.editor().getBounds().withTop(board.editor().getY() - board.editor().getY() % 4); // on a whole pixel at 175 %
         // what a frame costs: the frame's bookkeeping (touches read, the lane laid out again when its sizes change)
         // and the layer tab painted, the software renderer at 175 %
         const auto paintTab = [&]

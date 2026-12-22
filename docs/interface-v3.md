@@ -259,7 +259,7 @@ A card is one slot.
   - Sources: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Off.
   - Filters and shapers: Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb, Diode, Off.
   - Effects: Distortion, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter, Vintage Chorus, Tremolo, Off.
-  - Tremolo (0.33.0): Rate, free or synced to the tempo with Sync and Division, Depth, Shape from sine to square, Stereo Phase 0 to 180° (the right side's swell later than the left's), Mix. Its screen draws the loudness over two cycles, a second line for the right side.
+  - Tremolo (0.33.0): Rate, free or synced to the tempo with Sync and Division, Depth, Shape from sine to square, Phase 0 to 180° (the right side's swell later than the left's), Mix. Its screen draws the loudness over two cycles, a second line for the right side.
 
 A card has these states, in the Sources, Filters and both effects lanes (0.32.0, D647): folded, normal (four knobs; only a row's first card may show fewer, on a load), wide (after its ›, more of its own knobs in the row) and the full view.
 - When a sound loads each row is laid out once: every card at four knobs; where four do not fit the last cards fold, from the right; then from the left each card takes one more knob in turn while there is room.

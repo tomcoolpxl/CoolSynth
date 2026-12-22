@@ -3189,10 +3189,12 @@ private:
             if (auto* button = board.map().find(name))
             {
                 const auto area = board.getLocalArea(button, button->getLocalBounds());
-                const auto pixel = image.getPixelAt(area.getX() + 14, area.getCentreY());
-                const int off = repairPins::distance(pixel, coolsynth::kit::bar::colour::lamp(on));
-                expect(off <= 8, juce::String(name) + "'s light drawn " + (on ? "lit" : "dark") + " at once: " + pixel.toDisplayString(false) + ", "
-                                     + juce::String(off) + " off its lamp");
+                // 0.33.0 (D652): in the title bar, the chosen one of the pair filled light, the other the bar's dark
+                const auto pixel = image.getPixelAt(area.getX() + 3, area.getCentreY());
+                const auto want = on ? board.skin().colours.topInk : coolsynth::kit::bar::colour::navButton();
+                const int off = repairPins::distance(pixel, want);
+                expect(off <= 8, juce::String(name) + " drawn " + (on ? "chosen" : "not chosen") + " at once: " + pixel.toDisplayString(false) + ", "
+                                     + juce::String(off) + " off its fill");
             }
             else
                 expect(false, juce::String(name) + " in the map");

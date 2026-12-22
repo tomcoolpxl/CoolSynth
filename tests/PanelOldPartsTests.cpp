@@ -583,7 +583,8 @@ public:
             // nothing in the top bar is pushed out or cut, at the widest each part's words can be; 0.25.0 (D604): the name
             // group in the bar's middle plate (the lid row's section), its own order
             const auto bounds = [&](const char* nameText) { auto* c = map.find(nameText); return c != nullptr ? c->getBounds() : juce::Rectangle<int>(); };
-            for (const auto& order : { juce::StringArray { "sound.previous", "sound.name", "sound.next" },
+            // 0.33.0 (D653): the sound's name on the block's first line, its arrows on the second
+            for (const auto& order : { juce::StringArray { "sound.previous", "sound.next" },
                                        juce::StringArray { "tempo", "undo", "redo", "play.arp", "load", "play.panic", "prefs" } })
                 for (int i = 0; i + 1 < order.size(); ++i)
                     expect(bounds(order[i].toRawUTF8()).getRight() <= bounds(order[i + 1].toRawUTF8()).getX(),

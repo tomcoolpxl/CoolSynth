@@ -557,7 +557,7 @@ public:
             coolsynth::ui::ViewState view;
             expectEquals(view.designHeight(), 994, "at first: Controls, Editor and Keys on layer A (D604)");
             view.playOpen = true;
-            expectEquals(view.designHeight(), 1208, "all four views shown (0.29.0: Play 214)");
+            expectEquals(view.designHeight(), 1222, "all four views shown (0.29.0: Play 214; 0.33.0: 228, the navigation row's 14 gone)");
             view.playOpen = false;
             // the Matrix is as tall as the layer tab last in view (D377); the drawing's 1028 and 974 are its example's
             view.showTab(2);
@@ -584,12 +584,13 @@ public:
             expectEquals(view.designHeight(), 830, "the Matrix after layer B");
             expectEquals(view.lastLayerTab, 1);
             view.lidOpen = false;
-            expectEquals(view.designHeight(), 409, "Editor off, Controls on, Keys off (D604)");
+            // 0.33.0 (D651): the strip 14 lower, the navigation in the title bar
+            expectEquals(view.designHeight(), 395, "Editor off, Controls on, Keys off (D604)");
             view.keysFolded = false;
-            expectEquals(view.designHeight(), 471, "Controls and Keys only (D604)");
+            expectEquals(view.designHeight(), 457, "Controls and Keys only (D604)");
             view.macrosOpen = false;
             view.keysFolded = true;
-            expectEquals(view.designHeight(), 323, "no view shown (D604)");
+            expectEquals(view.designHeight(), 309, "no view shown (D604)");
             view.playOpen = true;
             expectEquals(view.designHeight(), 537, "Play alone (D604; 0.29.0: 12 more)");
         }
