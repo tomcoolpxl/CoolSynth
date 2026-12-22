@@ -123,6 +123,9 @@ namespace coolsynth::ui
         // 0.34.0 (D665, the owner's correction): whether the sound has layer B: the Layer lane and the strip's 216, or
         // no lane and the strip's 248 with the layer's low row; the board copies it from the sound, never kept here
         bool twoLayers = true;
+        // 0.35.0 (D665, D672): the pop-up hints at the pointer, switched by the hint line's "?"; kept per computer, on at
+        // first start
+        bool popupHints = true;
         juce::String selectedModulator { "env1" };
         // 0.18.1: which of a modulator's modulations its settings card's amount bar shows, by "A glfo1" (the layer and
         // the source's key) to "m3" or "e2" (a matrix row or an effect route, from 1); a view setting, never saved
@@ -259,6 +262,7 @@ namespace coolsynth::ui
         options.setValue("view.effectPins", pins.joinIntoString(" "));
         options.setValue("view.effectTouches", view.touchedCards.joinIntoString(" "));
         options.setValue("view.selectedModulator", view.selectedModulator); // WP08: the chosen source, kept as the folds are
+        options.setValue("view.popupHints", view.popupHints);              // 0.35.0 (D672)
     }
 
     inline void restoreViewState(ViewState& view, const juce::PropertiesFile& options)
@@ -296,5 +300,6 @@ namespace coolsynth::ui
         view.touchedCards = juce::StringArray::fromTokens(options.getValue("view.effectTouches"), " ", "");
         view.touchedCards.removeEmptyStrings();
         view.selectedModulator = options.getValue("view.selectedModulator", "env1");
+        view.popupHints = options.getBoolValue("view.popupHints", true); // 0.35.0 (D672): on at first start
     }
 }

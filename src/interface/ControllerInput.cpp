@@ -67,9 +67,10 @@ namespace coolsynth::ui
                                       int previous)
     {
         if (encoding == cm::Encoding::absolute)
-            model.moveSettingFromController(setting.parameterId, previous, event.value);
+            model.moveSettingFromController(setting.parameterId, previous, event.value, setting.low, setting.high); // its range (0.35.0)
         else
-            model.turnSettingFromController(setting.parameterId, cm::relativeSteps(encoding, event.value), model.hardwareShiftHeld());
+            model.turnSettingFromController(setting.parameterId, cm::relativeSteps(encoding, event.value), model.hardwareShiftHeld(),
+                                            setting.low, setting.high);
     }
 
     cm::Encoding ControllerInput::encodingOf(const cm::ControllerEvent& event, cm::Encoding encoding, int& previous)

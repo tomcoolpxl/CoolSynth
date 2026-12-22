@@ -72,9 +72,10 @@ public:
             // then the layer mode with its velocity split and fade (D190), and the six master effect slots x 13
             // 0.33.0 (D661): each LFO's Smooth, its drawn shape's point count, 17 points' place and level, 16 lines' bend and
             // step: 68 more an LFO
-            constexpr int onePart = 3 * 21 + 3 * 13 + 3 * 14 + 4 * (9 + 68) + 24 * 5 + 13 + 36 + 1 + 7 + 9 + 9 + 6 * 13 + 8 * 5;
+            // 0.35.0: an insert and a master slot 18 (the EQ's 17 settings)
+            constexpr int onePart = 3 * 21 + 3 * 13 + 3 * 14 + 4 * (9 + 68) + 24 * 5 + 13 + 36 + 1 + 7 + 9 + 9 + 6 * 18 + 8 * 5;
             constexpr int partParameterCount = 2 * onePart + 6; // mode, velocity split and fade; balance, detune, spread (D196)
-            constexpr int masterSlotParameterCount = 6 * 13;
+            constexpr int masterSlotParameterCount = 6 * 18;
             constexpr int slotSwitchCount = 2 * (3 + 3 + 6) + 6; // every slot's on and off (WP10), last in the list
             constexpr int normalizeCount = 2 * 3;                // each source slot's Normalize (D446), after the switches
             constexpr int bypassCount = 2 * (24 + 8);            // each matrix row's and effect route's Bypass (WP16)
@@ -620,7 +621,7 @@ public:
             auto source = makeSource();
             const auto block = stateOf(*source, 0);
             auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            expectEquals(root->getIntAttribute("formatVersion"), 33); // 0.34.0: one volume per layer
+            expectEquals(root->getIntAttribute("formatVersion"), 34); // 0.35.0: the four-band EQ
             auto* parameters = root->getChildByName(source->getParameterStateTypeName());
             int named = 0;
             for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
@@ -655,7 +656,7 @@ public:
         beginTest("a_state_of_version_20_is_refused_and_changes_nothing");
         {
             auto source = makeSource();
-            for (const int version : { 20, 9, 34 }) // 0.34.0 writes 33: 34 is newer
+            for (const int version : { 20, 9, 35 }) // 0.35.0 writes 34: 35 is newer
             {
                 const auto old = stateOf(*source, version);
                 auto target = std::make_unique<SynthAudioProcessor>();
@@ -679,7 +680,7 @@ public:
             auto source = makeSource();
             auto stateXml = source->createParameterStateXml();
             auto patchXml = coolsynth::presets::createWrappedPatchXml(*stateXml, source->getParameterStateTypeName());
-            expectEquals(patchXml->getIntAttribute("formatVersion"), 32); // 0.34.0
+            expectEquals(patchXml->getIntAttribute("formatVersion"), 33); // 0.35.0: the four-band EQ
             juce::StringArray names;
             for (const auto& n : source->macroNames())
                 names.add(n);

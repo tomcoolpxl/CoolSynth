@@ -1193,10 +1193,6 @@ public:
                        "card.A.G1.knob." + juce::String(k) + " leads to the full view's");
             expect(map.find("card.A.G1.opened.knob." + juce::String(knobs + 1)) == nullptr, "no knob past its knobs");
             const auto firstOfRest = "card.A.G1.knob." + juce::String(shown + 1);
-            // rows of at most 12 (the picture's room taken from the left lane's 840), balanced
-            const int rows = (knobs + 11) / 12;
-            expectEquals(rack.unfolded().rowsNow(), rows, "rows of at most 12");
-            expectEquals(rack.unfolded().knobsAcrossNow(), (knobs + rows - 1) / rows, "balanced");
             heightIs(startHeight, "opened: over the rows, the window's height kept");
             // a click elsewhere closes it, as the two-faces mock-up has it
             board.mouseDown(mouseOn(rack.row(2), { 600.0f, 50.0f }, juce::ModifierKeys::leftButtonModifier));

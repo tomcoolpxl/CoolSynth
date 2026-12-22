@@ -823,46 +823,23 @@ namespace coolsynth::panel::screens
             });
         }
 
-        /** EQ: its response from 20 Hz to 20 kHz across the glass (logarithmic), the four shelves as the effect makes them
-            at 48 kHz (RBJ's cookbook, slope 1): 150 Hz Low, the tilt's pair at 1 kHz, 6 kHz High. 0 dB at 35, 15 dB (the
-            most Low or High and the tilt reach) 25 above or below it. */
-        juce::Path eqResponse(float lowDb, float tiltDb, float highDb)
+        /** EQ (0.35.0): its four bands' response from 20 Hz to 20 kHz across the glass (logarithmic), as the effect makes
+            them at 48 kHz (EqInsert), Output in, and a small ring at each band's point. 0 dB at 35, 18 dB 25 above or
+            below it. */
+        juce::Path eqResponse(const coolsynth::synth::v3::EqInsert::Settings& s)
         {
-            constexpr double rate = 48000.0;
-            struct Shelf { double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0; };
-            const auto shelf = [](bool high, double hz, double gainDb)
-            {
-                Shelf c;
-                if (std::abs(gainDb) < 1.0e-3)
-                    return c;
-                const double a = std::pow(10.0, gainDb / 40.0), w0 = juce::MathConstants<double>::twoPi * hz / rate;
-                const double cw = std::cos(w0), sq = 2.0 * std::sqrt(a) * std::sin(w0) / 2.0 * std::sqrt(2.0);
-                double b0, b1, b2, a0, a1, a2;
-                if (! high)
-                {
-                    b0 = a * ((a + 1) - (a - 1) * cw + sq); b1 = 2 * a * ((a - 1) - (a + 1) * cw); b2 = a * ((a + 1) - (a - 1) * cw - sq);
-                    a0 = (a + 1) + (a - 1) * cw + sq; a1 = -2 * ((a - 1) + (a + 1) * cw); a2 = (a + 1) + (a - 1) * cw - sq;
-                }
-                else
-                {
-                    b0 = a * ((a + 1) + (a - 1) * cw + sq); b1 = -2 * a * ((a - 1) + (a + 1) * cw); b2 = a * ((a + 1) + (a - 1) * cw - sq);
-                    a0 = (a + 1) - (a - 1) * cw + sq; a1 = 2 * ((a - 1) - (a + 1) * cw); a2 = (a + 1) - (a - 1) * cw - sq;
-                }
-                return Shelf { b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0 };
-            };
-            const double tilt = juce::jlimit(-6.0, 6.0, static_cast<double>(tiltDb));
-            const std::array<Shelf, 4> stages { shelf(false, 150.0, juce::jlimit(-12.0, 12.0, static_cast<double>(lowDb))), shelf(false, 1000.0, -0.5 * tilt),
-                                                shelf(true, 1000.0, 0.5 * tilt), shelf(true, 6000.0, juce::jlimit(-12.0, 12.0, static_cast<double>(highDb))) };
+            using Eq = coolsynth::synth::v3::EqInsert;
             constexpr int n = 184;
-            return across(n, [&](int i)
+            const auto yOf = [](double db) { return juce::jlimit(2.0f, 68.0f, 35.0f - 25.0f / 18.0f * static_cast<float>(db)); };
+            const auto hzAt = [](int i) { return 20.0 * std::pow(1000.0, static_cast<double>(i) / n); };
+            auto p = across(n, [&](int i) { return yOf(Eq::totalDb(s, hzAt(i))); });
+            for (const auto& b : s.bands)
             {
-                const double hz = 20.0 * std::pow(1000.0, static_cast<double>(i) / n), w = juce::MathConstants<double>::twoPi * hz / rate;
-                const std::complex<double> z1 = std::polar(1.0, -w), z2 = z1 * z1;
-                double db = 0.0;
-                for (const auto& c : stages)
-                    db += 20.0 * std::log10(std::abs((c.b0 + c.b1 * z1 + c.b2 * z2) / (1.0 + c.a1 * z1 + c.a2 * z2)));
-                return juce::jlimit(2.0f, 68.0f, 35.0f - 25.0f / 15.0f * static_cast<float>(db));
-            });
+                const float x = 2.0f + 92.0f * static_cast<float>(std::log(juce::jlimit(20.0, 20000.0, static_cast<double>(b.hz)) / 20.0) / std::log(1000.0));
+                const double at = Eq::hasGain(b.type) ? Eq::totalDb(s, b.hz) : s.outputDb;
+                p.addEllipse(x - 2.5f, yOf(at) - 2.5f, 5.0f, 5.0f);
+            }
+            return p;
         }
 
         /** The Drive effect (a layer's and the master's): its transfer curve, the input -1 to 1 across, out as
@@ -1553,8 +1530,22 @@ namespace coolsynth::panel::screens
                 }
                 out.line = p;
             }
-            else if (t == "EQ") // its response from Low, Tilt and High (D381)
-                out.line = eqResponse(units("Low"), units("Tilt"), units("High"));
+            else if (t == "EQ") // its response (D381), the four bands since 0.35.0
+            {
+                coolsynth::synth::v3::EqInsert::Settings s;
+                const auto types = juce::StringArray::fromTokens(coolsynth::synth::v3::EqInsert::typeNames, "|", "");
+                for (int b = 0; b < coolsynth::synth::v3::EqInsert::bandCount; ++b)
+                {
+                    const auto n = "Band " + juce::String(b + 1) + " ";
+                    auto& band = s.bands[static_cast<std::size_t>(b)];
+                    band.type = juce::jmax(0, types.indexOf(text((n + "Type").toRawUTF8())));
+                    band.hz = units((n + "Freq").toRawUTF8());
+                    band.gainDb = units((n + "Gain").toRawUTF8());
+                    band.q = units((n + "Width").toRawUTF8());
+                }
+                s.outputDb = units("Output");
+                out.line = eqResponse(s);
+            }
             else
                 still();
         }

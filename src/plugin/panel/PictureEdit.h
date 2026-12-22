@@ -11,6 +11,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "plugin/panel/Screens.h"
+#include "synth/v3/EqInsert.h"
 #include "synth/v3/Lfo.h"
 #include "ui/kit/Skin.h"
 
@@ -398,5 +399,115 @@ namespace coolsynth::panel::pictureEdit
         bool drawnNow = false;
         int stepLevelCell = -1;
         juce::String stepWords;
+    };
+
+    /** 0.35.0: the EQ's big screen picture (the drawing edit-eq-step-2026-12-23): the four bands' response on frequency
+        and level rulers, a numbered point per band on the curve (sideways its frequency, up and down its gain), the
+        band under the pointer or in hand tinted with its own curve and its two width handles (sideways its width); the
+        mouse wheel on a point or a band's curve sets its width. Handles: the points first (index the band), then the
+        width handles of the band in view (Kind::bend, index 2 band + side). */
+    class EqEditor final : public Editor
+    {
+    public:
+        /** `prefix`: the slot's ("pA.i2", "f3"). */
+        EqEditor(Context, juce::String prefix);
+        bool readValues() override;
+        [[nodiscard]] std::vector<Handle> handles() const override;
+        [[nodiscard]] juce::String says() const override;
+        juce::String actForMcp(const juce::String& part, std::optional<double> value, const juce::String& choice) override;
+        /** The rulers' box in the editor's pixels. */
+        [[nodiscard]] juce::Rectangle<float> box() const;
+        /** A band's setting (0 to 3; "freq", "gain", "width", "type"), or Output with band -1. */
+        [[nodiscard]] juce::String idOf(int band, const juce::String& field) const;
+        [[nodiscard]] const sv3::EqInsert::Settings& settings() const noexcept { return values; }
+        /** The band tinted with its width handles (the pointer's or the one in hand), -1 none. */
+        [[nodiscard]] int bandInView() const noexcept { return focus; }
+        void showBand(int band);
+        /** The mouse wheel's work on a band: `notches` up narrows it (a higher Q), one undo step. */
+        void wheelWidth(int band, float notches);
+        /** The band whose point or curve lies at `at` (the wheel's), -1 none. */
+        [[nodiscard]] int bandAt(juce::Point<float> at) const;
+        [[nodiscard]] float xOf(double hz) const;
+        [[nodiscard]] double hzAt(float x) const;
+        [[nodiscard]] float yOf(double db) const;
+        /** For the pictures only: band `band`'s point shown in hand with its read-out (nothing set); -1 lets it go. */
+        void holdForPicture(int band);
+
+        void mouseMove(const juce::MouseEvent&) override;
+        void mouseExit(const juce::MouseEvent&) override;
+        void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+
+    protected:
+        void paintPicture(juce::Graphics&) override;
+        [[nodiscard]] juce::StringArray settingsOf(const Handle&) const override;
+        void dragTo(const Handle&, juce::Point<float> to) override;
+        [[nodiscard]] juce::String readoutOf(const Handle&) const override;
+        void dragStarted(const Handle&) override;
+        void doubleClicked(juce::Point<float>, int handle) override;
+        void menuOn(int handle) override;
+
+    private:
+        void resetBand(int band);
+        [[nodiscard]] double pointDb(int band) const;
+        [[nodiscard]] std::pair<double, double> widthEdges(int band) const;
+        juce::String prefix;
+        sv3::EqInsert::Settings values;
+        int focus = -1;
+        float startGain = 0.0f, startY = 0.0f;
+    };
+
+    /** 0.35.0: the Step Seq's big screen picture: its 16 bars on the middle line (-1 to +1), the slide marks over them, the
+        accent marks under them, the numbers, the playing step lit, Length's line and tab at the lane's end. A press on the
+        lane sets the bar under it and a drag across bars draws them; Shift with a press draws a straight line from the
+        step set last; a press on a step's top mark slides it, on its foot accents it; Ctrl slows a bar's drag; a
+        double-click sets a bar to 0. Its one handle: Length's tab. */
+    class StepEditor final : public Editor
+    {
+    public:
+        /** `layer` 0 A or 1 B; `playing`: the step playing now, 0 to 15. */
+        StepEditor(Context, int layer, std::function<int()> playing);
+        bool readValues() override;
+        [[nodiscard]] std::vector<Handle> handles() const override;
+        [[nodiscard]] juce::String says() const override;
+        juce::String actForMcp(const juce::String& part, std::optional<double> value, const juce::String& choice) override;
+        /** The bars' lane in the editor's pixels (its top +100 %, its foot -100 %). */
+        [[nodiscard]] juce::Rectangle<float> lane() const;
+        [[nodiscard]] juce::Rectangle<float> barArea(int step) const;
+        [[nodiscard]] juce::String idOf(const juce::String& field) const;
+        [[nodiscard]] float valueOfStep(int step) const noexcept { return value[static_cast<std::size_t>(juce::jlimit(0, 15, step))]; }
+        [[nodiscard]] int length() const noexcept { return steps; }
+        /** The mouse's work without a mouse: a press at `from`, a drag through `to` (both the editor's pixels), let go:
+            one undo step. `shift` and `fine` as the keys. */
+        void drawStroke(juce::Point<float> from, juce::Point<float> to, bool shift = false, bool slow = false);
+        /** For the pictures only: a stroke from `from` to `to` held, its read-out shown, until letGoForPicture (one undo step). */
+        void strokeForPicture(juce::Point<float> from, juce::Point<float> to);
+        void letGoForPicture();
+        void mouseDrag(const juce::MouseEvent&) override;
+        void mouseUp(const juce::MouseEvent&) override;
+
+    protected:
+        void paintPicture(juce::Graphics&) override;
+        [[nodiscard]] juce::StringArray settingsOf(const Handle&) const override;
+        void dragTo(const Handle&, juce::Point<float> to) override;
+        [[nodiscard]] juce::String readoutOf(const Handle&) const override;
+        void doubleClicked(juce::Point<float>, int handle) override;
+        bool pressOff(juce::Point<float>, const juce::ModifierKeys&) override;
+        void dragOff(juce::Point<float>) override;
+
+    private:
+        [[nodiscard]] int stepAt(float x) const;
+        [[nodiscard]] float valueAt(float y) const;
+        void setStep(int step, float v);
+        int layer;
+        std::function<int()> playingOf;
+        std::array<float, 16> value {};
+        std::array<bool, 16> slide {}, accent {};
+        int steps = 16, playingShown = -1;
+        // a stroke: the step set last and its value (Shift's line starts there), the press, Ctrl
+        int lastSet = -1, strokeFrom = -1, strokeTo = -1, pressStep = -1;
+        float lastValue = 0.0f, pressValue = 0.0f, pressY = 0.0f, strokeLow = 0.0f, strokeHigh = 0.0f;
+        bool fine = false, stroking = false;
+        juce::Point<float> strokeAt;
+        juce::String strokeWords;
     };
 }

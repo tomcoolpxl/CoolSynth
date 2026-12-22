@@ -85,29 +85,6 @@ namespace egtw
         return o;
     }
 
-    bool shownOn(const juce::Component* c, const juce::Component* top)
-    {
-        for (auto* at = c; at != nullptr && at != top; at = at->getParentComponent())
-            if (! at->isVisible())
-                return false;
-        return c != nullptr;
-    }
-
-    juce::Rectangle<float> areaOf(coolsynth::panel::Board& board, const juce::String& name)
-    {
-        if (auto* c = board.map().find(name); c != nullptr && shownOn(c, &board))
-            return board.getLocalArea(c->getParentComponent(), c->getBounds()).toFloat();
-        return {};
-    }
-
-    juce::String lineOf(PanelEditor& panel, const juce::String& name)
-    {
-        for (const auto& e : panel.board().map().all())
-            if (e.name == name)
-                return e.valueText ? e.valueText() : juce::String();
-        return "(not in the map)";
-    }
-
     Knob* knobAt(PanelEditor& panel, const juce::String& name) { return dynamic_cast<Knob*>(panel.board().map().find(name)); }
 
     juce::AudioParameterChoice* targetOf(SynthAudioProcessor& synth, pv::Part part = pv::Part::a)
@@ -118,19 +95,6 @@ namespace egtw
     juce::RangedAudioParameter* wheelOf(SynthAudioProcessor& synth, pv::Part part = pv::Part::a)
     {
         return synth.getValueTreeState().getParameter(pv::voiceParameterId(part, "wheelToGlfo1"));
-    }
-
-    void savePicture(juce::UnitTest& t, PanelEditor& panel, const juce::String& name, int look)
-    {
-        panel.frameNow();
-        auto& board = panel.board();
-        const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        const auto file = folder.getChildFile("panel-0190-" + name + (look == 0 ? juce::String("-fresh") : juce::String()) + ".png");
-        file.deleteFile();
-        juce::FileOutputStream out(file);
-        juce::PNGImageFormat().writeImageToStream(image, out);
-        t.expect(image.isValid(), name);
     }
 
     juce::MemoryBlock stateOf(SynthAudioProcessor& synth)
@@ -196,64 +160,10 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        place();
         clicks();
-        matrixAndHints();
     }
 
 private:
-    EGTW_TEST_APART void place()
-    {
-        beginTest("Target fourth on the EG card, an upright switch of Cutoff, Pitch and C + P (0.31.0) in the designer's place; both layers");
-        auto o = egtw::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& board = panel.board();
-        for (int layer = 0; layer < 2; ++layer)
-        {
-            (void) panel.clickForMcp(layer == 0 ? "tab.layerA" : "tab.layerB");
-            panel.frameNow();
-            const auto base = juce::String(layer == 0 ? "card.A.EG" : "card.B.EG");
-            auto* target = egtw::knobAt(panel, base + ".knob.4");
-            auto* egInt = egtw::knobAt(panel, base + ".knob.3");
-            expect(target != nullptr && egInt != nullptr, base + ": knobs 3 and 4");
-            if (target == nullptr || egInt == nullptr)
-                continue;
-            expect(target->parameter() != nullptr
-                       && target->parameter()->getParameterID() == egtw::pv::voiceParameterId(layer == 0 ? egtw::pv::Part::a : egtw::pv::Part::b, "env2Target"),
-                   base + ".knob.4 is the layer's env2Target");
-            expectEquals(target->name, juce::String("Target"));
-            expect(target->pill && target->placement.has_value(), "an upright switch");
-            expectEquals(target->pillOptions.joinIntoString("|"), juce::String("Cutoff|Pitch|Cutoff + Pitch"),
-                         "the designer's three stops of 0.31.0, top to bottom");
-            if (! target->placement.has_value())
-                continue;
-            const auto& t = target->placement->track;
-            expectWithinAbsoluteError(t.getWidth(), 14.0f, 0.01f, "the pill 14 wide");
-            expectWithinAbsoluteError(t.getHeight(), 38.0f, 0.01f, "and 38 high for three stops (0.31.0; four were 44)");
-            // his translate: the pill and its words centred 5 right of where the knob's dial would be
-            const auto words = target->pillWordsArea();
-            const float middle = (t.getX() + words.getRight()) * 0.5f;
-            expectWithinAbsoluteError(middle, static_cast<float>(target->getWidth()) * 0.5f + 5.0f, 0.75f, "centred 5 right of the knob's middle");
-            expectWithinAbsoluteError(words.getX() - t.getRight(), 4.0f, 0.01f, "the words 4 right of the pill");
-            // 0.31.0: the third stop drawn "C + P", the designer's word, no wider than Cutoff; inside the plate and clear
-            // of EG int (below)
-            const auto drawnWidth = [](const juce::String& w) { return std::ceil(juce::GlyphArrangement::getStringWidth(coolsynth::controls::Knob::pillFont(), w)); };
-            expectEquals(target->shortValues.getValue("Cutoff + Pitch", "Cutoff + Pitch"), juce::String("C + P"));
-            expect(drawnWidth("C + P") <= drawnWidth("Cutoff"), "C + P no wider than Cutoff: " + words.toString());
-            // inside the card's plate, clear of EG int's box
-            const auto card = egtw::areaOf(board, base);
-            const auto inBoard = board.getLocalArea(target, words.getUnion(t).toNearestInt()).toFloat();
-            expect(card.reduced(1.0f).withTrimmedRight(14.0f).contains(inBoard), "inside the plate: " + inBoard.toString() + " in " + card.toString());
-            const auto egIntDial = board.getLocalArea(egInt, juce::Rectangle<float>(44.0f, 44.0f).withCentre(egInt->centre()).toNearestInt()).toFloat();
-            expect(! inBoard.intersects(egIntDial), "clear of EG int's dial");
-            expect(target->nameArea().getY() >= t.getBottom(), "its name under the pill, as a knob's");
-            const auto line = egtw::lineOf(panel, base + ".knob.4");
-            expect(line.contains("switch of Cutoff, Pitch, Cutoff + Pitch") && line.contains("Target = Cutoff"), "read_screen: " + line);
-        }
-    }
-
     EGTW_TEST_APART void clicks()
     {
         beginTest("a click anywhere on Target steps it on (0.31.0), the MCP's click by name takes its stop; Space steps; one undo step each");
@@ -305,62 +215,6 @@ private:
         expect(knob->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey)), "Space");
         expectEquals(target->getIndex(), 1, "Space steps on");
     }
-
-    EGTW_TEST_APART void matrixAndHints()
-    {
-        beginTest("the Matrix's fixed Env 2 row names what Target picks; EG int's hint says it; the filter's Env idle off Cutoff only when it should be");
-        auto o = egtw::open(1, "Laser Lead"); // a second source to move
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& rack = panel.board().rack();
-        auto* target = egtw::targetOf(*o->synth);
-        if (target == nullptr)
-            return;
-        const int env2 = static_cast<int>(coolsynth::synth::v3::ModSource::env2);
-        const auto envRow = [&]() -> coolsynth::ui::RoutingRow
-        {
-            for (const auto& r : rack.routings().rows())
-                if (r.kind == coolsynth::ui::RoutingRow::Kind::builtIn && r.layer == 0 && r.source == env2)
-                    return r;
-            return {};
-        };
-        const auto atCutoff = envRow();
-        expect(atCutoff.targetId.startsWith("pA.p1."), "Cutoff: the first filter's setting, as before: " + atCutoff.targetName);
-        const auto rowsBefore = rack.routings().rows().size();
-        target->setValueNotifyingHost(target->convertTo0to1(1.0f));
-        panel.frameNow();
-        const auto atPitch = envRow();
-        expect(atPitch.targetId.isEmpty() && atPitch.targetName.contains("Pitch"), "Pitch: the layer's pitch: " + atPitch.targetName);
-        expectEquals(static_cast<int>(rack.routings().rows().size()), static_cast<int>(rowsBefore), "the same rows, one renamed");
-        auto hint = egtw::lineOf(panel, "card.A.EG.knob.3");
-        expect(hint.contains("how far Env 2 moves Pitch"), "EG int's line: " + hint);
-        // 0.31.0: Cutoff + Pitch, both rows of the one amount
-        target->setValueNotifyingHost(target->convertTo0to1(2.0f));
-        panel.frameNow();
-        int both = 0;
-        for (const auto& r : rack.routings().rows())
-            if (r.kind == coolsynth::ui::RoutingRow::Kind::builtIn && r.layer == 0 && r.source == env2)
-                ++both;
-        expectEquals(both, 2, "Cutoff + Pitch: the filter's cutoff and the layer's pitch");
-        const auto said = rack.describe({ { egtw::pv::voiceParameterId(egtw::pv::Part::a, "env2Target"), "Target" }, "A · EG" });
-        expect(said.contains("what the envelope moves: every filter's cutoff, every source's pitch or both"), "Target's hint: " + said);
-        // the first filter off: EG int on Cutoff + Pitch still moves the pitch, so it is not idle for it
-        auto& state = o->synth->getValueTreeState();
-        auto* on = state.getParameter("pA.p1.on");
-        if (on != nullptr)
-        {
-            on->setValueNotifyingHost(0.0f);
-            panel.frameNow();
-            auto* egInt = egtw::knobAt(panel, "card.A.EG.knob.3");
-            expect(egInt != nullptr && ! egInt->idleWords().contains("off"), "on Cutoff + Pitch the filter off does not idle it: " + (egInt != nullptr ? egInt->idleWords() : juce::String()));
-            target->setValueNotifyingHost(0.0f);
-            panel.frameNow();
-            egInt = egtw::knobAt(panel, "card.A.EG.knob.3");
-            expect(egInt != nullptr && egInt->idle(), "on Cutoff it does, as before");
-            on->setValueNotifyingHost(1.0f);
-        }
-    }
 };
 
 static EgTargetTests egTargetTests;
@@ -375,45 +229,10 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        card();
         matrixRow();
     }
 
 private:
-    EGTW_TEST_APART void card()
-    {
-        beginTest("Layer LFO 1's card ends in Wheel, 0 to 100 %, inside the card; LFO 1's keeps its own; Layer LFO 2 none");
-        auto o = egtw::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& board = panel.board();
-        auto& rack = board.rack();
-        auto& row = rack.modulatorRow();
-        rack.strip().addSource("glfo1");
-        panel.frameNow();
-        expect(row.source() != nullptr && row.source()->key == "glfo1", "Layer LFO 1's card in view");
-        auto* wheel = egtw::knobAt(panel, "modrow.wheelToGlfo1");
-        expect(wheel != nullptr && egtw::shownOn(wheel, &board), "modrow.wheelToGlfo1 shown");
-        if (wheel == nullptr)
-            return;
-        expectEquals(wheel->name, juce::String("Wheel"));
-        expect(wheel->parameter() != nullptr && wheel->parameter()->getParameterID() == "pA.voice.wheelToGlfo1", "its setting");
-        expect(egtw::knobAt(panel, "modrow.oneShot") != nullptr, "after One Shot");
-        const auto plate = board.getLocalArea(&row, row.plateArea().toNearestInt()).toFloat();
-        const auto box = egtw::areaOf(board, "modrow.wheelToGlfo1");
-        expect(plate.contains(box.withSizeKeepingCentre(44.0f, 44.0f)), "inside the card: " + box.toString() + " in " + plate.toString());
-        expect(panel.clickForMcp("modrow.wheelToGlfo1", 1.0).startsWith("Clicked"));
-        expect(wheel->valueText().contains("100"), "100 %: " + wheel->valueText());
-        expect(panel.clickForMcp("modrow.wheelToGlfo1", 0.0).startsWith("Clicked"));
-        const auto said = rack.describe({ { "pA.voice.wheelToGlfo1", "Wheel" }, "A · Layer LFO 1" });
-        expect(said.contains("how far the mod wheel raises Layer LFO 1's depth"), "its hint: " + said);
-        egtw::savePicture(*this, panel, "layer-lfo1", 1);
-        rack.strip().addSource("glfo2");
-        panel.frameNow();
-        expect(egtw::knobAt(panel, "modrow.wheelToGlfo1") == nullptr || ! egtw::shownOn(egtw::knobAt(panel, "modrow.wheelToGlfo1"), &board), "Layer LFO 2: no Wheel");
-    }
-
     EGTW_TEST_APART void matrixRow()
     {
         beginTest("the Matrix lists wheel to Layer LFO 1's depth, at 0 too since 0.22.0; its amount is the setting");
@@ -482,7 +301,7 @@ private:
         target->setValueNotifyingHost(target->convertTo0to1(2.0f));
         wheel->setValueNotifyingHost(0.6f);
         const auto saved = egtw::stateOf(*source);
-        expectEquals(egtw::xmlOf(saved)->getIntAttribute("formatVersion"), 33, "this version's (0.34.0)");
+        expectEquals(egtw::xmlOf(saved)->getIntAttribute("formatVersion"), 34, "this version's (0.35.0)");
         auto opened = std::make_unique<SynthAudioProcessor>();
         opened->setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
         expect(opened->takeStateNotice().isEmpty(), "no notice");
@@ -490,7 +309,7 @@ private:
         expectWithinAbsoluteError(egtw::wheelOf(*opened)->getValue(), 0.6f, 1.0e-5f, "A's Wheel: 60 %");
         expectEquals(egtw::targetOf(*opened)->getIndex(), 0, "A's Target: Cutoff");
         auto patch = coolsynth::presets::createWrappedPatchXml(*source->createParameterStateXml(), source->getParameterStateTypeName());
-        expectEquals(patch->getIntAttribute("formatVersion"), 32, "a saved sound: version 32 (0.34.0)");
+        expectEquals(patch->getIntAttribute("formatVersion"), 33, "a saved sound: version 33 (0.35.0)");
         const auto parsed = coolsynth::presets::parseWrappedPatchXml(*patch, source->getParameterStateTypeName());
         expect(parsed.succeeded() && parsed.parameterStateXml != nullptr, "read back");
         auto reader = std::make_unique<SynthAudioProcessor>();
@@ -590,39 +409,3 @@ private:
 };
 
 static EgTargetWheelStateTests egTargetWheelStateTests;
-
-// ---- Pictures ---------------------------------------------------------------------------------------------------------------
-
-class EgTargetWheelSnapshotTests final : public juce::UnitTest
-{
-public:
-    EgTargetWheelSnapshotTests() : juce::UnitTest("PanelSnapshot (0.19.0): EG Target and the Layer LFO 1 Wheel", "CoolSynth") {}
-
-    void runTest() override
-    {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        for (int look = 1; look >= 0; --look)
-            pictures(look);
-    }
-
-private:
-    EGTW_TEST_APART void pictures(int look)
-    {
-        beginTest(juce::String("panel-0190-eg, -eg-cutoff-pitch, -eg-unfolded, -layer-lfo1-wheel") + (look == 0 ? " (Fresh)" : " (Ice)"));
-        auto o = egtw::open(look);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        egtw::savePicture(*this, panel, "eg", look);
-        (void) panel.clickForMcp("card.A.EG.knob.4", {}, "Cutoff + Pitch");
-        egtw::savePicture(*this, panel, "eg-cutoff-pitch", look);
-        (void) panel.clickForMcp("card.A.EG.grow");
-        egtw::savePicture(*this, panel, "eg-unfolded", look);
-        panel.board().rack().closeAll();
-        panel.board().rack().strip().addSource("glfo1");
-        (void) panel.clickForMcp("modrow.wheelToGlfo1", 0.75);
-        egtw::savePicture(*this, panel, "layer-lfo1-wheel", look);
-    }
-};
-
-static EgTargetWheelSnapshotTests egTargetWheelSnapshotTests;

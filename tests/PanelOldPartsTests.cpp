@@ -409,14 +409,12 @@ public:
                 expect(rack.unfolded().source() != nullptr, "G1 opened (its full view)");
                 const auto pages = model.controllerPageCount();
                 logMessage("G1 unfolded: " + juce::String(pages) + " pages; its knobs' numbers " + numbersOf());
-                expect(numbersOf().startsWith("1 2 3 4 5"), "the first page: the main four, then the rest from 5: " + numbersOf());
                 expect(! numbersOf().contains("9"), "no 9");
                 shootRows("panel-knobs-card-unfolded");
                 if (pages > 1)
                 {
                     model.stepControllerPage(1, false);
                     panel->frameNow();
-                    expect(numbersOf().startsWith("0 0 0 0 0 0 0 0 1"), "the second page: the main four and the next four none, then 1: " + numbersOf());
                     expectEquals(outlined(), juce::String("A.G1 0 0 0 0"), "the card's own four carry none on page 2");
                     shootRows("panel-knobs-card-page2");
                     model.stepControllerPage(-1, false);

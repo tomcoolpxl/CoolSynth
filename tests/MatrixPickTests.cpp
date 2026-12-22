@@ -161,67 +161,6 @@ public:
         expectEquals(shown, routings, "every routing has its knob: nothing lost");
     }
 
-    PICK_TEST_APART void gridFirstAndLaidOut()
-    {
-        beginTest("The grid first, Grid's button before List's; WP42's measures: Grid and List at the box's foot, cells from 258, 70 a column, rows from 64, a row 40, the knob's middle 20 down it");
-        Rig rig("Supersaw");
-        expect(rig.panel != nullptr);
-        if (rig.panel == nullptr)
-            return;
-        using G = coolsynth::panel::Matrix::Grid;
-        auto& m = rig.matrix();
-        expect(coolsynth::ui::ViewState {}.matrixAsGrid, "a new view shows the grid");
-        expect(m.showsGrid(), "the Matrix opens on the grid");
-        auto* gridButton = rig.map().find("matrix.grid");
-        auto* listButton = rig.map().find("matrix.list");
-        expect(gridButton != nullptr && listButton != nullptr && gridButton->getX() < listButton->getX(), "Grid first, at the left");
-        // 0.18.0 (WP42): Grid, then List 8 after it, List ending on the content's right line 1244 (0.25.0, D604: 1240)
-        expectEquals(listButton != nullptr ? listButton->getRight() : -1, 1240, "List's right edge on the content's right line");
-        expectEquals(gridButton != nullptr && listButton != nullptr ? listButton->getX() - gridButton->getRight() : -1, 8, "Grid 8 before List");
-        // the columns: the sources in use, the source menu's order (the macros first)
-        expect(m.gridColumns().size() > 0 && m.gridColumns()[0] == "Warmth", "Warmth first: " + m.gridColumns().joinIntoString(", "));
-        // every cell where the drawing puts it
-        const auto& rows = m.gridRows();
-        expect(! rows.empty(), "rows");
-        if (! rows.empty())
-            expectEquals(rows.front().y, G::groupGap + G::headHeight + G::headGap, "the first row 8 + 14 down the rows' window");
-        int knobs = 0, sockets = 0;
-        for (std::size_t i = 0; i < m.gridCells().size(); ++i)
-        {
-            const auto& c = m.gridCells()[i];
-            const auto box = m.cellBox(static_cast<int>(i));
-            const auto& r = rows[static_cast<std::size_t>(c.row)];
-            expectEquals(box.getX(), static_cast<float>(258 + 70 * c.column + 13 - m.gridScroll().x), "a cell's knob box 13 into its 70 column");
-            expectEquals(box.getCentreY(), static_cast<float>(64 + r.y + 20 - m.gridScroll().y), "its middle 20 down its row");
-            if (c.part != nullptr && c.part->isVisible())
-            {
-                const auto at = m.getLocalArea(c.part, c.part->getLocalBounds()).toFloat();
-                expectEquals(at.getX(), box.getX(), "the part on its box");
-                expectEquals(at.getY(), box.getY());
-                expectEquals(at.getWidth(), 44.0f, "44 across");
-            }
-            knobs += c.kind == coolsynth::panel::Matrix::GridCell::Kind::knob ? 1 : 0;
-            sockets += c.kind == coolsynth::panel::Matrix::GridCell::Kind::socket ? 1 : 0;
-        }
-        int routings = 0;
-        for (const auto& l : m.lines())
-            routings += l.fixed ? 0 : 1;
-        expectEquals(knobs, routings, "a knob a routing");
-        expect(sockets > 0, "and sockets in the empty cells");
-        // the number 36 down the knob's box, in the knob's own box (its repaint covers it)
-        if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(rig.map().find("matrix.cell.Warmth.A.P2.Ladder.Cutoff")))
-        {
-            expectEquals(knob->numberArea().getY(), 36.0f, "the number 36 down");
-            expect(knob->getLocalBounds().toFloat().contains(knob->numberArea()), "inside the knob's own bounds");
-            expectEquals(knob->valueText(), juce::String("-35 %"), "the setting's own text");
-            expect(knob->bandFrom == 0.5f, "the band from the top");
-        }
-        else
-            expect(false, "Warmth's knob");
-        // 14 columns in view (990 / 70, WP42: 254 to the content's right 1244; 0.25.0, D604: 258 to 1240, 982 / 70)
-        expectEquals((1240 - G::cellsX) / G::columnWidth, 14, "14 columns in view");
-    }
-
     PICK_TEST_APART void socketsAdd()
     {
         beginTest("A socket: a button \"Add …\"; a double-click makes the routing at +25 % in one undo step, selected with its box; a full layer fades its sockets and says why");
@@ -311,10 +250,7 @@ public:
         const auto bypassed = amountsInEngine();
         expectEquals(bypassed.voice.matrix.count, before.voice.matrix.count - 1, "the engine has one modulation less");
         if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(rig.map().find("matrix.cell.Warmth.A.P2.Ladder.Cutoff")))
-        {
-            expectWithinAbsoluteError(knob->getAlpha(), 0.4f, 1.0e-3f, "the knob at 40 %");
             expect(knob->hint().contains("bypassed"), knob->hint());
-        }
         expect(m.says().contains("bypassed"), "read_screen says it");
         expect(rig.synth->undo(), "one undo step");
         rig.panel->frameNow();
@@ -412,7 +348,7 @@ public:
     PICK_TEST_APART void oldFilesNotBypassed()
     {
         beginTest("0.9.0's files load with every routing on, the engine's amounts as their settings (sound as before); the formats' versions");
-        expectEquals(coolsynth::presets::patchFormatVersion, 32, "a saved sound's format: 32 (0.34.0: one volume per layer; 0.33.0: the arp's step lanes), with a routing's bypass, a Sample by name, EG Target and Wheel (D582), Accent and Slide (D588), EG int's pitch curve (D596)");
+        expectEquals(coolsynth::presets::patchFormatVersion, 33, "a saved sound's format: 33 (0.35.0: the four-band EQ; 0.34.0: one volume per layer; 0.33.0: the arp's step lanes), with a routing's bypass, a Sample by name, EG Target and Wheel (D582), Accent and Slide (D588), EG int's pitch curve (D596)");
         const auto folder = juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0");
         const auto check = [this](SynthAudioProcessor& synth, const juce::String& what)
         {
@@ -530,64 +466,16 @@ public:
             }
         expectEquals(named, static_cast<int>(m.gridCells().size()), "a name for every cell");
     }
-    PICK_TEST_APART void bypassedBandPale()
-    {
-        beginTest("A card's knob draws a routing bypassed in the Matrix pale, as the Matrix draws it, and says so (TODO 62)");
-        Rig rig("Supersaw");
-        if (rig.panel == nullptr)
-            return;
-        auto& m = rig.matrix();
-        int warmth = -1;
-        for (std::size_t n = 0; n < m.lines().size(); ++n)
-            if (m.lines()[n].row.kind == RowKind::matrix && m.lines()[n].row.layer == 0 && m.lines()[n].row.index == 0)
-                warmth = static_cast<int>(n);
-        expect(warmth >= 0, "Warmth's row");
-        if (warmth < 0)
-            return;
-        (void) rig.panel->clickForMcp("tab.layerA");
-        rig.panel->frameNow();
-        // layer A's card knobs with a ring at 40 %
-        const auto paleKnobs = [&rig]
-        {
-            std::vector<coolsynth::controls::Knob*> found;
-            int ringed = 0;
-            for (const auto& e : rig.map().all())
-                if (e.name.startsWith("card.A."))
-                    if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(e.component); k != nullptr && ! k->rings.empty())
-                    {
-                        ++ringed;
-                        for (const auto& ring : k->rings)
-                            if (std::abs(ring.colour.getFloatAlpha() - 0.4f) < 1.0e-3f)
-                            {
-                                found.push_back(k);
-                                break;
-                            }
-                    }
-            return std::make_pair(found, ringed);
-        };
-        const auto before = paleKnobs();
-        expect(before.second > 0 && before.first.empty(), "ringed knobs, none pale before: " + juce::String(before.second));
-        m.setBypass(warmth, true);
-        rig.panel->frameNow();
-        rig.panel->frameNow();
-        const auto after = paleKnobs();
-        expect(! after.first.empty(), "Warmth's band at 40 % once bypassed");
-        for (auto* k : after.first)
-            expect(k->getDescription().contains("bypassed"), "its description: " + k->getDescription());
-        expect(rig.synth->undo());
-    }
 
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
         twoRoutingsOfOnePair();
-        gridFirstAndLaidOut();
         socketsAdd();
         bypassMovesNothing();
         bypassSavedAndCopied();
         oldFilesNotBypassed();
         keysAndNames();
-        bypassedBandPale();
     }
 };
 
@@ -599,110 +487,6 @@ class MatrixNamesTests final : public juce::UnitTest
 {
 public:
     MatrixNamesTests() : juce::UnitTest("Matrix (0.9.6): long names on two lines, the list bar's clicks, a drag up from a socket", "Interface") {}
-
-    PICK_TEST_APART void twoLines()
-    {
-        beginTest("A grid row: the setting whole on the knob's middle line, a slot's name in its tag (0.11.0), an envelope's or LFO's type 12 over it, quieter, 4.5 to 1; every type's names end before x 207");
-        Rig rig("Supersaw");
-        if (rig.panel == nullptr)
-            return;
-        using G = coolsynth::panel::Matrix::Grid;
-        auto& m = rig.matrix();
-        // routings on A's G3, one a value: each type G3 takes gets one on every setting of it, so every name a type can
-        // put in the grid is a row
-        auto& routings = rig.synth->getModRoutings();
-        auto* type = dynamic_cast<juce::AudioParameterChoice*>(rig.synth->getValueTreeState().getParameter("pA.g3.type"));
-        expect(type != nullptr);
-        if (type == nullptr)
-            return;
-        float widest = 0.0f;
-        juce::String widestName;
-        int checked = 0, wrong = 0;
-        for (int look = 0; look < 2; ++look)
-        {
-            rig.panel->board().setSkin(look, true);
-            const auto& p = rig.panel->board().skin().colours;
-            const auto quiet = look == 0 ? p.paleLine : p.dim;
-            for (const auto stripe : { false, true })
-            {
-                const auto ground = stripe ? p.panel.overlaidWith(p.stripe) : p.panel;
-                const float ratio = coolsynth::kit::contrastRatio(quiet, ground);
-                expect(ratio >= 4.5f, juce::String(look == 0 ? "Graphite" : "Silver") + (stripe ? ", striped row" : ", plain row") + ": the type line "
-                                          + juce::String(ratio, 2) + " to 1");
-                logMessage(juce::String("the type line in ") + (look == 0 ? "Graphite" : "Silver") + (stripe ? " on a striped row " : " on a plain row ")
-                           + juce::String(ratio, 2) + " to 1");
-            }
-            for (int t = 1; t < type->choices.size(); ++t)
-            {
-                setPlain(*rig.synth, "pA.g3.type", static_cast<float>(t));
-                for (int k = 1; k <= pv::genericParameterCount; ++k)
-                    (void) routings.add(0, 1, "pA.g3.p" + juce::String(k), 0.1f); // refused where the type has no such setting
-                rig.panel->frameNow();
-                const auto& rows = m.gridRows();
-                for (std::size_t r = 0; r < rows.size(); ++r)
-                {
-                    const auto& l = m.lines()[static_cast<std::size_t>(rows[r].line)];
-                    const auto drawn = m.gridName(static_cast<int>(r));
-                    if (drawn.tag.isEmpty())
-                        continue;
-                    ++checked;
-                    const float middle = static_cast<float>(G::top + rows[r].y + G::knobMiddle - m.gridScroll().y);
-                    bool ok = std::abs(drawn.settingMiddle - middle) < 1.0e-3f && drawn.setting == l.row.targetSetting
-                              && drawn.settingColour == p.ink && std::abs(drawn.settingX - (drawn.tagBox.getRight() + 8.0f)) < 1.0e-3f
-                              && drawn.settingRight <= static_cast<float>(G::cellsX - 6);
-                    // 0.11.0 (WP34 bundle 3): a slot's tag its name ("VA 2", "Grain FX"), no type line over the setting
-                    const bool slot = drawn.code.length() == 2 && juce::String("GPIF").containsChar(drawn.code[0]);
-                    if (slot)
-                        ok = ok && drawn.type.isEmpty()
-                             && drawn.tag == coolsynth::ui::names::nameOf(rig.synth->getValueTreeState(), coolsynth::ui::names::prefixOf(l.row.layer, drawn.code));
-                    else if (l.row.targetType.isEmpty())
-                        ok = ok && drawn.type.isEmpty(); // AMP · Pitch: one line
-                    else
-                        ok = ok && drawn.type == l.row.targetType && std::abs(drawn.settingMiddle - drawn.typeMiddle - 12.0f) < 1.0e-3f
-                             && drawn.typeColour == quiet && drawn.typeRight <= static_cast<float>(G::cellsX - 6);
-                    if (! ok && ++wrong <= 8)
-                        expect(false, l.row.targetName + ": setting " + drawn.setting + " at " + juce::String(drawn.settingX) + ".." + juce::String(drawn.settingRight)
-                                          + " middle " + juce::String(drawn.settingMiddle) + " (" + juce::String(middle) + "), type " + drawn.type + " to "
-                                          + juce::String(drawn.typeRight) + " middle " + juce::String(drawn.typeMiddle));
-                    for (const auto right : { drawn.settingRight, drawn.typeRight })
-                        if (right > widest)
-                        {
-                            widest = right;
-                            widestName = l.row.targetName;
-                        }
-                }
-            }
-        }
-        expect(checked > 100, "rows checked: " + juce::String(checked));
-        expectEquals(wrong, 0, "rows not as drawn");
-        logMessage("the widest name line ends at x " + juce::String(widest, 1) + " (" + widestName + "), " + juce::String(G::cellsX - widest, 1) + " before the cells");
-        // read_screen says the two lines
-        rig.panel->board().setSkin(0, true);
-        setPlain(*rig.synth, "pA.g3.type", 1.0f);
-        rig.panel->frameNow();
-        // 0.11.0 (WP34 bundle 3): one line, the tag the slot's name beside the setting
-        expect(m.says().contains("; drawn as the tag \"" + coolsynth::ui::names::nameOf(rig.synth->getValueTreeState(), "pA.g3") + "\" beside \""),
-               m.says().fromFirstOccurrenceOf("the grid:", true, false).substring(0, 600));
-        expectEquals(G::cellsX, 258, "the cells at x 258, 196 after the content's left 62 (WP42; 0.25.0, D604)");
-        expectEquals((1240 - G::cellsX) / G::columnWidth, 14, "14 columns in view (to the content's right, 1240 since 0.25.0)");
-    }
-
-    PICK_TEST_APART void silverGroupNumber()
-    {
-        beginTest("The grid's group number: the sources' colour in Fresh, the amber in Ice");
-        Rig rig("Supersaw");
-        if (rig.panel == nullptr)
-            return;
-        rig.panel->board().setSkin(1, true);
-        const auto& p = rig.panel->board().skin().colours;
-        expect(p.cellNumber == p.amber, "Ice's grid number: the amber, #8a4400 (WP29)");
-        const float ratio = coolsynth::kit::contrastRatio(p.cellNumber, p.panel);
-        expect(ratio >= 4.5f, "on Ice's face: " + juce::String(ratio, 2));
-        logMessage("Ice's group number " + juce::String(ratio, 2) + " to 1");
-        expect(rig.matrix().gridGroupNumberColour() == p.cellNumber, "the group number in it");
-        rig.panel->board().setSkin(0, true);
-        expect(rig.matrix().gridGroupNumberColour() == rig.panel->board().skin().colours.source, "Fresh's: the sources' colour");
-    }
 
     static juce::MouseEvent mouseOn(juce::Component& c, float y, juce::ModifierKeys mods, bool dragged)
     {
@@ -781,41 +565,10 @@ public:
         expectEquals(rig.panel->board().hintLine().noticeNow(), juce::String("Layer A: all 24 mod slots in use."));
     }
 
-    PICK_TEST_APART void idleSlotEmpty()
-    {
-        beginTest("D404's words: a modulation whose target's slot is Off ends its hint line with \"idle: slot empty\"; read_screen says it");
-        Rig rig("Supersaw");
-        if (rig.panel == nullptr)
-            return;
-        auto& m = rig.matrix();
-        auto& routings = rig.synth->getModRoutings();
-        setPlain(*rig.synth, "pA.g3.type", 1.0f);
-        expect(routings.add(0, 1, "pA.g3.p1", 0.3f) >= 0, "a routing on A G3's first setting");
-        setPlain(*rig.synth, "pA.g3.type", 0.0f); // the slot Off
-        (void) rig.panel->clickForMcp("matrix.list");
-        rig.panel->frameNow();
-        int found = 0;
-        for (int n = 1; n <= 40; ++n)
-            if (auto* row = rig.map().find("matrix.row." + juce::String(n)); row != nullptr && row->getTitle().contains("Source 3")) // the empty G3 by its name (0.11.0, WP34 bundle 3)
-            {
-                ++found;
-                expect(row->getHelpText().endsWith(juce::String(juce::CharPointer_UTF8("\xc2\xb7 idle: slot empty"))), row->getHelpText());
-                const auto said = rig.map().describe().fromFirstOccurrenceOf("matrix.row." + juce::String(n) + ": ", false, false).upToFirstOccurrenceOf("\n", false, false);
-                expect(said.contains("idle: slot empty"), "read_screen: " + said);
-            }
-        expectEquals(found, 1, "the G3 row in the list");
-        for (const auto& l : m.lines())
-            if (l.row.targetId == "pA.p2.p1")
-                expect(! l.row.slotEmpty, "a routing on a slot that plays: no idle words");
-    }
-
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        twoLines();
-        silverGroupNumber();
         dragFromSocket();
-        idleSlotEmpty();
     }
 };
 

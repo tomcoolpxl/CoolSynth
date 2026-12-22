@@ -73,9 +73,18 @@ namespace coolsynth::panel
         void setTyping(Typing);
         /** The group's left edge on the line while it shows, else the line's end; the hint words end 8 before it. */
         [[nodiscard]] float groupLeft() const;
-        /** Where the words end with no group, and where the group ends: the panel's right line (0.25.0, D604: the fold
-            that stood after them went to the bar's view switch). */
-        static constexpr float lineEnd = 1263.0f, groupEnd = lineEnd;
+        /** The pop-up hints' switch (0.35.0, D665, D672; hints-midi-2026-12-23 part 1): a small "?" at the line's right
+            end in the dark buttons' form, 20 square and 5 round, its lamp the title bar's cyan-white while on; 10 after
+            the words or the keys' group. "hint.popups" in the map. */
+        static constexpr float popupsSize = 20.0f, popupsGap = 10.0f;
+        /** Where the line ends (the "?" ends there) and where the words or the group end: 0.25.0's panel right line, then
+            0.35.0's "?" and its gap before it. */
+        static constexpr float lineEnd = 1263.0f, groupEnd = lineEnd - popupsSize - popupsGap;
+        /** Whether the pop-up hints are on, and the switch's click (the board's: kept on this computer). */
+        std::function<bool()> popupsOn;
+        std::function<void()> togglePopups;
+        [[nodiscard]] juce::Component& popupsButton() noexcept;
+        class PopupsButton;
 
         static constexpr int height = 26;
         /** With the keys hidden, the band under the line (0.25.1): the designer's hint band 34 high, from 2 under the
@@ -117,6 +126,8 @@ namespace coolsynth::panel
         [[nodiscard]] juce::uint32 now() const { return clock ? clock() : juce::Time::getMillisecondCounter(); }
         void placeUndo();
         std::unique_ptr<UndoButton> undo;
+        std::unique_ptr<PopupsButton> popups;
+        int popupsSeen = -1; // the switch as last drawn: 1 on, 0 off
         std::uint32_t undoMark = 0, movesMark = 0;
         void placeLine();
         UiMap& map;

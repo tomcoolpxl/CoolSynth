@@ -55,7 +55,7 @@
 <text x="198" y="278.5" font-size="11" fill="#B4C0CB">strum up or down</text>
 <rect x="320" y="193" width="126" height="112" rx="6" fill="#232D38" stroke="#5E6C7A" stroke-width="1.2"/>
 <text x="330" y="215" font-size="12.5" font-weight="600" fill="#E8EDF2">Arpeggiator</text>
-<text x="330" y="235" font-size="11" fill="#B4C0CB">11 patterns</text>
+<text x="330" y="235" font-size="11" fill="#B4C0CB">19 patterns</text>
 <text x="330" y="249.5" font-size="11" fill="#B4C0CB">13 divisions</text>
 <text x="330" y="264" font-size="11" fill="#B4C0CB">2 Euclidean loops:</text>
 <text x="330" y="278.5" font-size="11" fill="#B4C0CB">trigger and note</text>
@@ -400,7 +400,7 @@
 <text x="1228" y="855" font-size="11.5" fill="#E8EDF2">octave up</text>
 <polyline points="1124,862.5 1564,862.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="1128" y="880.5" font-size="12.5" font-weight="700" fill="#B7ACFF">Dynamics, EQ</text>
-<text x="1228" y="880.5" font-size="11.5" fill="#E8EDF2">compressor · EQ with low shelf, tilt and high shelf · pump:</text>
+<text x="1228" y="880.5" font-size="11.5" fill="#E8EDF2">compressor · four-band EQ (cut, shelf, bell, notch) · pump:</text>
 <text x="1228" y="895" font-size="11.5" fill="#E8EDF2">tempo-synced ducking</text>
 <polyline points="1124,902.5 1564,902.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="1128" y="920.5" font-size="12.5" font-weight="700" fill="#B7ACFF">Room</text>

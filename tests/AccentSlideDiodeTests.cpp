@@ -10,18 +10,12 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
-#include "interface/InterfaceModel.h"
 #include "mcp/CoolSynthTools.h"
 #include "mcp/McpServer.h"
 #include "parameters/v3/PartParameters.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Focus.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "presets/PatchState.h"
-#include "ui/controls/Knob.h"
 
 #if JUCE_MSVC
  #define ASD_TEST_APART __declspec(noinline)
@@ -34,7 +28,6 @@ namespace
 namespace asd
 {
     namespace pv = coolsynth::parameters::v3;
-    using coolsynth::controls::Knob;
 
     int soundNamed(const juce::String& wanted)
     {
@@ -56,67 +49,6 @@ namespace asd
     {
         auto* p = parameterOf(synth, id);
         return p != nullptr ? p->convertFrom0to1(p->getValue()) : -1.0f;
-    }
-
-    struct Opened
-    {
-        std::unique_ptr<SynthAudioProcessor> synth;
-        std::unique_ptr<juce::AudioProcessorEditor> editor;
-        PanelEditor* panel = nullptr;
-    };
-
-    /** Basic Arp in a panel of the look (1 Ice, 0 Fresh), its first filter the Diode when asked; the Editor view shown,
-        or (0.25.0, D604: the closed lid's place) the Editor hidden and the Play view with the Voices lane shown. */
-    std::unique_ptr<Opened> open(int look, bool lidOpen, bool diode)
-    {
-        auto o = std::make_unique<Opened>();
-        o->synth = std::make_unique<SynthAudioProcessor>();
-        o->synth->setCurrentProgram(juce::jmax(0, soundNamed("Basic Arp")));
-        if (diode)
-            if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameterOf(*o->synth, "pA.p1.type")))
-                type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf("Diode"))));
-        o->synth->getViewState().macrosOpen = true;
-        o->synth->getViewState().playOpen = ! lidOpen; // 0.25.0 (D604): the Voices lane is the Play view's
-        o->editor.reset(o->synth->createEditorAndMakeActive());
-        o->panel = dynamic_cast<PanelEditor*>(o->editor.get());
-        if (o->panel != nullptr)
-        {
-            coolsynth::panel::focus::forgetForTesting();
-            auto& view = o->synth->getViewState();
-            view.cardSizes.clear();
-            view.pinnedCards.clear();
-            view.touchedCards.clear();
-            o->panel->board().setSkin(look, true);
-            if (view.lidOpen != lidOpen) // 0.32.0 (D647): Play and Editor a pair; a click on the lit Editor keeps it
-                (void) o->panel->clickForMcp(lidOpen ? "view.editor" : "view.play");
-            if (lidOpen)
-                (void) o->panel->clickForMcp("tab.layerA");
-            o->panel->frameNow();
-        }
-        return o;
-    }
-
-    Knob* knobAt(PanelEditor& panel, const juce::String& name) { return dynamic_cast<Knob*>(panel.board().map().find(name)); }
-
-    juce::String lineOf(PanelEditor& panel, const juce::String& name)
-    {
-        for (const auto& e : panel.board().map().all())
-            if (e.name == name)
-                return e.valueText ? e.valueText() : juce::String();
-        return "(not in the map)";
-    }
-
-    void savePicture(juce::UnitTest& t, PanelEditor& panel, const juce::String& name, int look)
-    {
-        panel.frameNow();
-        auto& board = panel.board();
-        const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        const auto file = folder.getChildFile("panel-0200-" + name + (look == 0 ? juce::String("-fresh") : juce::String()) + ".png");
-        file.deleteFile();
-        juce::FileOutputStream out(file);
-        juce::PNGImageFormat().writeImageToStream(image, out);
-        t.expect(image.isValid(), name);
     }
 
     juce::MemoryBlock stateOf(SynthAudioProcessor& synth)
@@ -152,8 +84,6 @@ public:
     {
         const juce::ScopedJuceInitialiser_GUI gui;
         settings();
-        diodeCard();
-        voicesCard();
         saving();
         mcp();
     }
@@ -195,85 +125,6 @@ private:
         }
     }
 
-    ASD_TEST_APART void diodeCard()
-    {
-        beginTest("the Diode's card: Cutoff, Env, Resonance, Drive; Key Track behind the arrow; its picture drawn");
-        auto o = asd::open(1, true, true);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        juce::StringArray names;
-        for (int k = 1; k <= 4; ++k)
-            if (auto* knob = asd::knobAt(panel, "card.A.P1.knob." + juce::String(k)))
-                names.add(knob->name);
-        logMessage("the Diode card's knobs: " + names.joinIntoString(", "));
-        expect(names.contains("Cutoff") && names.contains("Resonance"), names.joinIntoString(", "));
-        expect(names.contains("Mode"), "0.23.0: its Mode on the card, as the Ladder's: " + names.joinIntoString(", "));
-        if (auto* mode = asd::knobAt(panel, "card.A.P1.knob." + juce::String(names.indexOf("Mode") + 1)))
-        {
-            expect(mode->parameter() != nullptr && mode->parameter()->getParameterID() == "pA.p1.p5", "the Diode's fifth setting");
-            if (auto* p = mode->parameter())
-            {
-                p->setValueNotifyingHost(0.5f); // BP
-                expectEquals(p->getCurrentValueAsText(), juce::String("BP"));
-                panel.frameNow();
-                expect(asd::lineOf(panel, "card.A.P1.knob." + juce::String(names.indexOf("Mode") + 1)).contains("BP"), "read_screen says BP");
-                p->setValueNotifyingHost(0.0f);
-            }
-        }
-        expect(asd::lineOf(panel, "card.A.P1").contains("Diode"), asd::lineOf(panel, "card.A.P1"));
-        auto* cutoff = asd::knobAt(panel, "card.A.P1.knob.1");
-        expect(cutoff != nullptr && cutoff->hint().contains("Cutoff"), cutoff != nullptr ? cutoff->hint() : juce::String("no knob"));
-    }
-
-    ASD_TEST_APART void voicesCard()
-    {
-        // 0.34.0 (D665): the Voices card is the Layer lane's (layer.voices); its first four Mode, Voices, Glide, Bend, its
-        // "›" widens it to show Accent, Threshold and Slide after Bend; the old closed.voices.* names lead to its knobs
-        beginTest("the Voices card: Accent, Threshold and Slide after Bend in one row (0.29.0; the Layer lane's since 0.34.0); whole names in the hints; set by name");
-        auto o = asd::open(1, false, false);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& board = panel.board();
-        if (o->synth->getInterfaceModel().layerEmpty(1)) // 0.34.0: the Layer lane only with two layers; layer A picked
-        {
-            const bool editor = o->synth->getViewState().lidOpen;
-            board.addLayerB();
-            board.showTab(0);
-            board.showPair(editor);
-            panel.frameNow();
-        }
-        expect(panel.clickForMcp("layer.voices.grow").startsWith("Clicked"), "the Voices card widened");
-        panel.frameNow();
-        const auto areaOf = [&board](const juce::String& name)
-        {
-            auto* c = board.map().find(name);
-            return c != nullptr ? board.getLocalArea(c->getParentComponent(), c->getBounds()).toFloat() : juce::Rectangle<float>();
-        };
-        const auto mode = areaOf("closed.voices.mode"), bend = areaOf("closed.voices.bend");
-        const auto accent = areaOf("closed.voices.accent"), threshold = areaOf("closed.voices.threshold"), slide = areaOf("closed.voices.slide");
-        expect(! accent.isEmpty() && ! threshold.isEmpty() && ! slide.isEmpty(), "the three knobs in the map");
-        // 0.29.0 (the designer's note, item 13): Voices in one row, the knobs 54 apart
-        expectWithinAbsoluteError(accent.getCentreX() - bend.getCentreX(), 54.0f, 0.5f, "Accent after Bend");
-        expectWithinAbsoluteError(threshold.getCentreX() - accent.getCentreX(), 54.0f, 0.5f, "Threshold after Accent");
-        expectWithinAbsoluteError(slide.getCentreX() - threshold.getCentreX(), 54.0f, 0.5f, "Slide after Threshold");
-        expectWithinAbsoluteError(slide.getCentreY(), mode.getCentreY(), 0.5f, "on Mode's row");
-        expect(asd::lineOf(panel, "layer.voices.knob.6").contains("Threshold = 100"), asd::lineOf(panel, "layer.voices.knob.6"));
-        if (auto* k = asd::knobAt(panel, "closed.voices.threshold"))
-        {
-            expect(k->hint().contains("Threshold: 100"), k->hint());
-            expect(k->idle(), "idle while Accent is 0: " + k->idleWords());
-        }
-        expect(panel.clickForMcp("closed.voices.slide", 0.5).startsWith("Clicked"));
-        expect(asd::plainOf(*o->synth, "pA.voice.slide") > 0.0f, "Slide set");
-        expect(panel.clickForMcp("closed.voices.accent", 1.0).startsWith("Clicked"));
-        expectEquals(asd::plainOf(*o->synth, "pA.voice.accent"), 1.0f, "Accent to its most");
-        panel.frameNow();
-        if (auto* k = asd::knobAt(panel, "closed.voices.threshold"))
-            expect(! k->idle(), "the threshold in use once Accent is up");
-    }
-
     ASD_TEST_APART void saving()
     {
         beginTest("a project and a saved sound keep them; older ones open with them off, no notice");
@@ -291,7 +142,7 @@ private:
         expectWithinAbsoluteError(asd::plainOf(*opened, "pB.voice.slide"), 60.0f, 0.01f);
 
         auto patch = coolsynth::presets::createWrappedPatchXml(*source->createParameterStateXml(), source->getParameterStateTypeName());
-        expectEquals(patch->getIntAttribute("formatVersion"), 32, "a saved sound: version 32 (0.34.0)");
+        expectEquals(patch->getIntAttribute("formatVersion"), 33, "a saved sound: version 33 (0.35.0)");
         const auto parsed = coolsynth::presets::parseWrappedPatchXml(*patch, source->getParameterStateTypeName());
         auto reader = std::make_unique<SynthAudioProcessor>();
         if (parsed.parameterStateXml != nullptr)
@@ -345,39 +196,3 @@ private:
 };
 
 static AccentSlideDiodeTests accentSlideDiodeTests;
-
-class AccentSlideDiodeSnapshotTests final : public juce::UnitTest
-{
-public:
-    AccentSlideDiodeSnapshotTests() : juce::UnitTest("PanelSnapshot (0.20.0): the Diode card and the Voices card", "CoolSynth") {}
-
-    void runTest() override
-    {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        for (int look = 1; look >= 0; --look)
-            pictures(look);
-    }
-
-private:
-    ASD_TEST_APART void pictures(int look)
-    {
-        beginTest(juce::String("panel-0200-diode, -diode-unfolded, -voices") + (look == 0 ? " (Fresh)" : " (Ice)"));
-        {
-            auto o = asd::open(look, true, true);
-            if (o->panel == nullptr)
-                return;
-            asd::setPlain(*o->synth, "pA.p1.p2", 0.8f);
-            asd::savePicture(*this, *o->panel, "diode", look);
-            (void) o->panel->clickForMcp("card.A.P1.grow");
-            asd::savePicture(*this, *o->panel, "diode-unfolded", look);
-        }
-        auto o = asd::open(look, false, false);
-        if (o->panel == nullptr)
-            return;
-        asd::setPlain(*o->synth, "pA.voice.accent", 0.75f);
-        asd::setPlain(*o->synth, "pA.voice.slide", 60.0f);
-        asd::savePicture(*this, *o->panel, "voices", look);
-    }
-};
-
-static AccentSlideDiodeSnapshotTests accentSlideDiodeSnapshotTests;

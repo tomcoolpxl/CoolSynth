@@ -205,7 +205,7 @@ are gone.
    custom chords (Custom 1 to 3) of up to 6 notes learned from the keys, strummed up or down if wanted. Learn
    writes into the custom slot the type is on, one Undo step; on a built-in type the processor turns Learn off.
    An empty custom slot plays the key alone.
-2. **The arpeggiator** (`src/synth/Arpeggiator.h`): 11 patterns, 13 divisions (1 to 1/32, triplets, dotted),
+2. **The arpeggiator** (`src/synth/Arpeggiator.h`): 19 patterns, 13 divisions (1 to 1/32, triplets, dotted),
    chance, swing and Hold. Under Hold every key press is a step of a line of up to 64, the same key again too;
    As Played plays the line as pressed, the other patterns each of its notes once (D373). On its own clock the
    first key after silence starts the clock at its own sample, and no step plays a key before it went down
@@ -222,6 +222,11 @@ are gone.
      Chance. Its velocity scales the key's, its length the gate. All on at 100 %, the default, plays as before.
      `Arpeggiator::LiveView` gives the step just played and the note each step last played to the live tap.
    - Ratchets, accents and New patterns left in 0.29.0; a saved sound that used them loads without them.
+   - 0.35.0 adds eight orders after the first 11 (Down/Up, Up then Down, Down then Up, Thumb Up and Down, Pinky
+     Up and Down, Diverge Up), so older sounds keep their index, and edited notes: per lane step a held note
+     (counted from the bottom, wrapping round in the same octave) and an octave shift, carried to the audio thread
+     in `ArpParametersV2` (`stepNote`, `stepOctave`) and saved in the sound's `ARP_NOTES` child, not as host
+     parameters.
 3. **The play mode**: poly, mono, legato, unison (2 to 8 voices on one note, spread in pitch and across the
    stereo field) or kit (one voice struck by every note and let go at once, note-offs ignored; strikes that land
    while the voice's note waits to start wait with it, D252; made for the 808 kit sources, it left the menu with
@@ -245,9 +250,14 @@ There are 16 effect types, and any of them can sit in any insert slot or master 
 (`src/synth/v3/Inserts.h`): Drive, Lo-fi, Phaser, Flanger, Chorus, Delay, Plate reverb, Compressor, EQ, Pump
 (tempo-synced ducking), Grain, Room, Pitch, Stutter, Vintage Chorus and Tremolo. An empty slot costs nothing.
 
-Ten of them run the code of the older fixed master rack (`src/synth/GlobalFxRack.h`, with one rack per slot
+Nine of them run the code of the older fixed master rack (`src/synth/GlobalFxRack.h`, with one rack per slot
 that has only that stage switched on), so an effect sounds the same in an insert slot as in a master slot.
-Six have code of their own:
+Seven have code of their own:
+
+- **EQ** (`src/synth/v3/EqInsert.h`, 0.35.0): four bands in a row, each Low cut, Low shelf, Bell, Notch, High
+  shelf or High cut with Freq, Gain and Width (Q), RBJ biquads with smoothed settings, and Output. The three-gain
+  EQ before it (Low shelf 150 Hz, Tilt as two shelves at 1 kHz, High shelf 6 kHz) is converted on load into bands
+  that play it the same (`src/presets/EqConversion.h`), routes on its gains included.
 
 - **Grain** (`src/synth/v3/GrainInsert.h`) replays the last 4 seconds as a cloud of up to 32 grains, and can
   freeze.
@@ -437,7 +447,7 @@ Three things drive the same model and read it back:
   controller setup (`src/midi/ControllerSetup.h`, kept in `%APPDATA%\CoolSynth\controller.json`) ties a
   controller's knobs, faders, pads and buttons to the panel's places (the main knob, knobs 1-8, faders, pads,
   Shift) or to one sound setting. Known controllers have ready setups (`src/midi/ControllerMap.cpp`); a guided
-  setup and a right click's Learn make the rest. Linked messages reach the panel through a lock-free queue and
+  setup and a right click's Learn make the rest; since 0.35.0 a learned control has a range (low and high ends on the setting), listed on the setup card. Linked messages reach the panel through a lock-free queue and
   never the sound.
 - **In a DAW** (D216, [design/CONTROLLERS.md](design/CONTROLLERS.md)) the host's own mapping comes first: the
   first parameters are the eight knobs of the Pinned strip, then Glide, Brightness, Space and the master volume, and the CLAP

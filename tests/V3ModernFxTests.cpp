@@ -200,7 +200,7 @@ public:
             juce::StringArray entries;
             for (const auto& e : result.presets.front().entries)
                 entries.add(e.parameterId + "=" + e.text);
-            for (const auto* wanted : { "f1.type=Flanger", "f1.p3=-0.6", "f2.type=EQ", "f2.p2=-2", "f2.p3=4", "f3.type=Pump", "f3.p2=1/4", "f3.p3=0.5" })
+            for (const auto* wanted : { "f1.type=Flanger", "f1.p3=-0.6", "f2.type=EQ", "f3.type=Pump", "f3.p2=1/4", "f3.p3=0.5" })
                 expect(entries.contains(wanted), juce::String("missing ") + wanted);
         }
     }

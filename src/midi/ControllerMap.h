@@ -70,6 +70,12 @@ namespace coolsynth::midi
         juce::String parameterId;
         ControlId control;
         Encoding encoding = Encoding::absolute;
+        /** 0.35.0 (D669): the part of the setting's range the control sweeps, as the setting's own 0-1 (its knob's
+            travel): the control's bottom gives `low`, its top `high`; low over high turns it round. A file from
+            before has none: the whole range. */
+        float low = 0.0f, high = 1.0f;
+
+        [[nodiscard]] bool fullRange() const noexcept { return low <= 1.0e-6f && high >= 1.0f - 1.0e-6f; }
     };
 
     /** The whole setup: one control stands for one thing at most, and a place or a setting has one control at most. */
@@ -96,7 +102,11 @@ namespace coolsynth::midi
         /** One more control for a place that keeps the ones it has: a controller whose programs send different
             numbers for the same knob (the MiniLab 3, D216). The control still stands for this place only. */
         void alsoLink(Place place, ControlId control, Encoding encoding);
+        /** A setting's control: a setting learned again keeps its range (0.35.0). */
         void link(const juce::String& parameterId, ControlId control, Encoding encoding);
+        /** 0.35.0 (D669): the part of a learned setting's range its control sweeps (each 0-1, clamped); false when the
+            setting has no control. */
+        bool setRange(const juce::String& parameterId, float low, float high);
         void forget(Place place);
         void forget(const juce::String& parameterId);
 

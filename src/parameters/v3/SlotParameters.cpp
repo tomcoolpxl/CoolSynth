@@ -66,7 +66,7 @@ namespace coolsynth::parameters::v3
 
     juce::String genericParameterId(const SlotPath& path, int oneBased)
     {
-        jassert(oneBased >= 1 && oneBased <= genericParameterCount);
+        jassert(oneBased >= 1 && oneBased <= genericCountOf(path.kind));
         return slotPrefix(path) + ".p" + juce::String(oneBased);
     }
 
@@ -435,7 +435,7 @@ namespace coolsynth::parameters::v3
         const auto& typeRef = *typeParameter;
         group->addChild(std::move(typeParameter));
 
-        for (int i = 0; i < genericParameterCount; ++i)
+        for (int i = 0; i < genericCountOf(path.kind); ++i) // an effect's P13 to P17 after P12 (0.35.0)
             group->addChild(std::make_unique<GenericSlotParameter>(makeId(genericParameterId(path, i + 1)), i, typeTable, typeRef, initialType));
 
         if (path.kind == SlotKind::generator)
@@ -543,7 +543,7 @@ namespace coolsynth::parameters::v3
 
     int parameterCountForKind(SlotKind kind) noexcept
     {
-        constexpr int common = 1 + genericParameterCount;
+        const int common = 1 + genericCountOf(kind);
         return kind == SlotKind::generator ? common + 8 : common;
     }
 
@@ -557,7 +557,7 @@ namespace coolsynth::parameters::v3
         SlotParameterPointers pointers;
         pointers.type = state.getRawParameterValue(typeParameterId(path));
         pointers.on = state.getRawParameterValue(onParameterId(path));
-        for (int i = 0; i < genericParameterCount; ++i)
+        for (int i = 0; i < genericCountOf(path.kind); ++i)
             pointers.p[static_cast<std::size_t>(i)] = state.getRawParameterValue(genericParameterId(path, i + 1));
 
         if (path.kind == SlotKind::generator)

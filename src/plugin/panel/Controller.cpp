@@ -9,6 +9,7 @@
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/Menu.h"
+#include "plugin/panel/PlayStrip.h"
 
 /*
     Layout: coolsynth-etched-controller.html at one CSS pixel on one device pixel, on whole pixels (D406). The plate 760
@@ -135,7 +136,526 @@ namespace coolsynth::panel
             }
             return progress;
         }
+
+        // 0.35.0 (D669, docs/design/mockups/hints-midi-2026-12-23/ part 2): the learned controls' list under the columns
+        constexpr float learnedGap = 16.0f, learnedPadTop = 10.0f, learnedHead = 22.0f, learnedColumnsHead = 18.0f, learnedRowsGap = 4.0f;
+        constexpr float learnedRow = 28.0f, learnedEmptyTop = 18.0f, learnedEmptyBottom = 10.0f;
+        constexpr int learnedMostRows = 12;
+
+        juce::Font learnedHeadFont() { return kit::cssFont(kit::Face::labelBold, 11.0f); }  // .mh b
+        juce::Font learnedCountFont() { return kit::cssFont(kit::Face::mono, 11.0f); }     // .mh .cnt
+        juce::Font learnedColumnFont() { return kit::cssFont(kit::Face::labelBold, 10.0f); } // .mcols
+        juce::Font learnedNumberFont() { return kit::cssFont(kit::Face::mono, 10.0f); }    // .mr .n, .fld
+        juce::Font learnedControlFont() { return kit::cssFont(kit::Face::mono, 11.0f); }   // .mr .cc
+        juce::Font learnedMovesFont() { return kit::cssFont(kit::Face::label, 11.0f); }    // .mr .c2
+
+        juce::String learnedEmptyWords()
+        {
+            return juce::String(juce::CharPointer_UTF8("No learned controls yet. Right-click a knob on the panel and choose MIDI learn, then move a control: it shows here, with its range."));
+        }
+
+        /** Words cut with "…" to fit `room`. */
+        juce::String cutToFit(const juce::Font& font, const juce::String& text, float room)
+        {
+            if (widthOf(font, text) <= room)
+                return text;
+            const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+            auto t = text;
+            while (t.isNotEmpty() && widthOf(font, t + dots) > room)
+                t = t.dropLastCharacters(1);
+            return t.trimEnd() + dots;
+        }
     }
+
+    /** 0.35.0 (D669): the learned controls, one row each (docs/design/mockups/hints-midi-2026-12-23/ part 2): its number,
+        the controller ("CC 74 ch 1"), what it moves ("A · P1 Ladder · Cutoff"), the range swept as two fields with a bar
+        between them (a field drags, Ctrl fine, a double-click gives back its end; lowest over highest turns it round),
+        Learn (another controller for the row; amber while it listens, Cancel) and ×. Twelve rows show at most, the rest
+        by the wheel or the bar at the right. Each change is one undo step, as a learn and a Remove are (0.9.3). */
+    class LearnedList final : public juce::Component
+    {
+    public:
+        // .mr: 22 150 1fr 60 56 60 52 22, 8 apart, 6 in at the left, 22 at the right for the scroll bar
+        static constexpr float padLeft = 6.0f, padRight = 22.0f, gap = 8.0f;
+        static constexpr std::array<float, 8> widths { 22.0f, 150.0f, 0.0f, 60.0f, 56.0f, 60.0f, 52.0f, 22.0f };
+
+        static float columnX(int c, float width)
+        {
+            float fixed = 0.0f;
+            for (auto w : widths)
+                fixed += w;
+            const float moves = width - padLeft - padRight - fixed - gap * static_cast<float>(widths.size() - 1);
+            float x = padLeft;
+            for (int i = 0; i < c; ++i)
+                x += (i == 2 ? moves : widths[static_cast<std::size_t>(i)]) + gap;
+            return x;
+        }
+        static float columnWidth(int c, float width) { return c == 2 ? columnX(3, width) - gap - columnX(2, width) : widths[static_cast<std::size_t>(c)]; }
+
+        /** A range's end: its value as the setting writes it, in a field; a drag moves it (Ctrl fine), a double-click
+            gives back its end of the whole range; the MCP's click with a value 0 to 1 sets it. */
+        class Field final : public juce::Component, public Settable
+        {
+        public:
+            Field()
+            {
+                setMouseCursor(juce::MouseCursor::UpDownResizeCursor);
+                setMouseClickGrabsKeyboardFocus(false);
+            }
+            std::function<float()> value;                  // the setting's 0-1 shown
+            std::function<juce::String(float)> textOf;
+            std::function<void(float)> onMove, onSet;      // while dragging; once, at its end
+            float whole = 0.0f;                            // its end of the whole range (the double-click's)
+            const kit::Skin* skin = nullptr;
+
+            [[nodiscard]] juce::String text() const { return textOf && value ? textOf(value()) : juce::String(); }
+
+            void paint(juce::Graphics& g) override
+            {
+                if (skin == nullptr)
+                    return;
+                const auto area = getLocalBounds().toFloat();
+                kit::drawWell(g, *skin, area, 4.0f);
+                const auto font = learnedNumberFont();
+                const auto words = cutToFit(font, text(), area.getWidth() - 12.0f);
+                letterCaps(g, font, skin->colours.wellInk, words, area.getX() + 6.0f, area.getCentreY(), area.getWidth() - 12.0f, juce::Justification::centredRight);
+            }
+
+            void mouseDown(const juce::MouseEvent&) override
+            {
+                start = value ? value() : 0.0f;
+                moved = false;
+            }
+            void mouseDrag(const juce::MouseEvent& e) override
+            {
+                // up or right raises it; 200 px the whole range, ten times finer with Ctrl (0.33.0's editing)
+                const float travel = static_cast<float>(e.getDistanceFromDragStartX() - e.getDistanceFromDragStartY());
+                if (! moved && std::abs(travel) < 2.0f)
+                    return;
+                moved = true;
+                now = juce::jlimit(0.0f, 1.0f, start + travel / (e.mods.isCtrlDown() ? 2000.0f : 200.0f));
+                if (onMove)
+                    onMove(now);
+            }
+            void mouseUp(const juce::MouseEvent&) override
+            {
+                if (moved && onSet)
+                    onSet(now);
+                moved = false;
+            }
+            void mouseDoubleClick(const juce::MouseEvent&) override
+            {
+                if (onSet)
+                    onSet(whole);
+            }
+            bool setFromOutside(float travel, juce::String& said) override
+            {
+                if (! onSet)
+                    return false;
+                onSet(juce::jlimit(0.0f, 1.0f, travel));
+                said = text();
+                return true;
+            }
+
+        private:
+            float start = 0.0f, now = 0.0f;
+            bool moved = false;
+        };
+
+        struct Row
+        {
+            Row(const kit::Skin& s, Repaints& r)
+                : learn(s, r, "Learn", false), remove(s, r, juce::String(juce::CharPointer_UTF8("\xc3\x97")), false)
+            {
+                learn.small = remove.small = true;
+                remove.square = remove.centred = true;
+                learn.centred = true;
+                remove.speakAs("Remove this mapping");
+                low.skin = high.skin = &s;
+                for (juce::Component* c : { static_cast<juce::Component*>(&learn), static_cast<juce::Component*>(&remove),
+                                            static_cast<juce::Component*>(&low), static_cast<juce::Component*>(&high) })
+                    box.addAndMakeVisible(*c);
+            }
+            RowGroup box;
+            CapButton learn, remove;
+            Field low, high;
+        };
+
+        /** One learned setting as the row shows it. */
+        struct Line
+        {
+            juce::String id, control, moves;
+            float low = 0.0f, high = 1.0f;
+        };
+
+        LearnedList(const kit::Skin& s, Repaints& r, SynthAudioProcessor& p) : skin(s), repaints(r), synth(p)
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setTitle("Learned controls");
+        }
+
+        ~LearnedList() override { stopListening(); }
+
+        /** The rows read again from the computer's mapping. */
+        void refresh()
+        {
+            const auto& map = cm::ControllerSetup::instance().map();
+            lines.clear();
+            auto* board = findParentComponentOfClass<Board>();
+            auto& model = synth.getInterfaceModel();
+            const auto dot = juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            for (const auto& s : map.settings)
+            {
+                Line l;
+                l.id = s.parameterId;
+                l.control = shortControl(s.control);
+                const auto place = board != nullptr ? board->playStrip().placeWordsOf(s.parameterId) : juce::String();
+                const auto name = model.settingName(s.parameterId);
+                l.moves = place.isNotEmpty() && place != name ? place + dot + name : name;
+                l.low = s.low;
+                l.high = s.high;
+                lines.push_back(std::move(l));
+            }
+            if (listeningId.isNotEmpty() && std::none_of(lines.begin(), lines.end(), [this](const Line& l) { return l.id == listeningId; }))
+                stopListening();
+            while (rows.size() < lines.size())
+            {
+                rows.push_back(std::make_unique<Row>(skin, repaints));
+                addChildComponent(rows.back()->box);
+                bindOnce(rows.size() - 1);
+            }
+            for (std::size_t i = 0; i < rows.size(); ++i)
+                rows[i]->box.setVisible(i < lines.size());
+            relabel();
+            scroll = juce::jlimit(0.0f, maxScroll(), scroll);
+            placeRows();
+            repaint();
+        }
+
+        [[nodiscard]] float maxScroll() const { return std::max(0.0f, learnedRow * static_cast<float>(lines.size()) - static_cast<float>(getHeight())); }
+        void scrollTo(float y)
+        {
+            scroll = juce::jlimit(0.0f, maxScroll(), y);
+            placeRows();
+            repaint();
+        }
+        [[nodiscard]] float scrolled() const noexcept { return scroll; }
+
+        void resized() override
+        {
+            scroll = juce::jlimit(0.0f, maxScroll(), scroll);
+            placeRows();
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto& p = skin.colours;
+            const float w = static_cast<float>(getWidth());
+            for (std::size_t i = 0; i < lines.size(); ++i)
+            {
+                const float top = static_cast<float>(i) * learnedRow - scroll;
+                if (top + learnedRow <= 0.0f || top >= static_cast<float>(getHeight()))
+                    continue;
+                const auto& l = lines[i];
+                const auto& row = *rows[i];
+                const float middle = top + learnedRow * 0.5f;
+                if (i % 2 == 0) // .mrows .mr:nth-child(odd)
+                {
+                    g.setColour(p.ink.withAlpha(0.06f));
+                    g.fillRoundedRectangle({ 0.0f, top, w - 14.0f, learnedRow }, 4.0f);
+                }
+                letterCaps(g, learnedNumberFont(), p.dim, juce::String(static_cast<int>(i) + 1), columnX(0, w), middle, columnWidth(0, w), juce::Justification::centredRight);
+                const bool listening = l.id == listeningId;
+                if (listening)
+                    letterCaps(g, learnedMovesFont().boldened(), p.number, cutToFit(learnedMovesFont().boldened(), heard.isNotEmpty() ? heard : juce::String(juce::CharPointer_UTF8("Move a control\xe2\x80\xa6")), columnWidth(1, w)),
+                               columnX(1, w), middle);
+                else
+                    letterCaps(g, learnedControlFont(), p.ink, cutToFit(learnedControlFont(), l.control, columnWidth(1, w)), columnX(1, w), middle);
+                letterCaps(g, learnedMovesFont(), p.ink, cutToFit(learnedMovesFont(), l.moves, columnWidth(2, w)), columnX(2, w), middle);
+                // .rb: the whole range's track, the part swept on it; turned round, fading towards its high end
+                const float low = shownLow(i), high = shownHigh(i);
+                const juce::Rectangle<float> track { columnX(4, w), middle - 2.0f, columnWidth(4, w), 4.0f };
+                g.setColour(p.line);
+                g.fillRoundedRectangle(track, 2.0f);
+                const float a = std::min(low, high), b = std::max(low, high);
+                const auto swept = juce::Rectangle<float>(track.getX() + a * track.getWidth(), track.getY(), std::max(2.0f, (b - a) * track.getWidth()), track.getHeight());
+                if (high < low)
+                    g.setGradientFill(juce::ColourGradient(p.ink, swept.getX(), 0.0f, p.ink.withMultipliedAlpha(0.25f), swept.getRight(), 0.0f, false));
+                else
+                    g.setColour(p.ink);
+                g.fillRoundedRectangle(swept, 2.0f);
+                // Learn and ×: their bodies here (a button's paint draws only its lens); listening, Learn is amber, Cancel
+                const auto at = [top](const CapButton& cap) { return cap.getBounds().toFloat().translated(0.0f, top); };
+                if (listening)
+                {
+                    const auto area = at(row.learn);
+                    g.setColour(p.amber);
+                    g.fillRoundedRectangle(area, 2.0f);
+                    letterCaps(g, type::cap(), p.amberInk, "Cancel", area.getX(), area.getCentreY(), area.getWidth(), juce::Justification::centred);
+                }
+                else
+                    row.learn.paintStill(g, at(row.learn));
+                row.remove.paintStill(g, at(row.remove));
+            }
+            // the scroll bar (.sbar): 6 wide, 4 in from the right, its thumb as long as the share shown
+            if (maxScroll() > 0.0f)
+            {
+                const auto bar = barArea();
+                g.setColour(p.ink.withAlpha(0.08f));
+                g.fillRoundedRectangle(bar, 3.0f);
+                g.setColour(p.dim);
+                g.fillRoundedRectangle(thumbArea(), 3.0f);
+            }
+        }
+
+        void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override
+        {
+            scrollTo(scroll - wheel.deltaY * learnedRow * 6.0f);
+        }
+
+        void mouseDown(const juce::MouseEvent& e) override
+        {
+            draggingBar = maxScroll() > 0.0f && e.position.x >= barArea().getX() - 4.0f;
+            if (! draggingBar)
+                return;
+            if (! thumbArea().contains(e.position)) // a click on the track: the thumb's middle there
+                scrollTo((e.position.y - barArea().getY() - thumbArea().getHeight() * 0.5f) / std::max(1.0f, barArea().getHeight() - thumbArea().getHeight()) * maxScroll());
+            barStart = scroll;
+        }
+        void mouseDrag(const juce::MouseEvent& e) override
+        {
+            if (draggingBar)
+                scrollTo(barStart + static_cast<float>(e.getDistanceFromDragStartY()) / std::max(1.0f, barArea().getHeight() - thumbArea().getHeight()) * maxScroll());
+        }
+
+        /** Every half second or so from the card: a learn taken over elsewhere ends this one's amber. */
+        void tick()
+        {
+            if (listeningId.isNotEmpty() && ! cm::ControllerSetup::instance().learningWith(token))
+            {
+                listeningId = {};
+                heard = {};
+                relabel();
+                repaint();
+            }
+        }
+
+        void stopListening()
+        {
+            if (listeningId.isNotEmpty())
+                cm::ControllerSetup::instance().stopLearning(token);
+            listeningId = {};
+            heard = {};
+            relabel();
+            repaint();
+        }
+
+        /** The mapping changed from here: the card lays itself out again (its height follows the rows). */
+        std::function<void()> onChanged;
+
+        // ---- what a row's parts do, each one undo step (0.9.3's learn and Remove) ----
+        juce::String nameOf(const juce::String& id) const
+        {
+            for (const auto& l : lines)
+                if (l.id == id)
+                    return l.moves;
+            return id;
+        }
+
+        void edit(const juce::String& label, cm::ControllerMap changed)
+        {
+            auto& setup = cm::ControllerSetup::instance();
+            if (changed.name.isEmpty())
+                changed.name = "Your controller";
+            synth.performUndoableControllerEdit(label, [&setup, &changed] { setup.setMap(std::move(changed)); });
+            refresh();
+            if (onChanged)
+                onChanged();
+        }
+
+        void setRange(const juce::String& id, float low, float high)
+        {
+            pendingId = {};
+            auto changed = cm::ControllerSetup::instance().map();
+            const auto* link = changed.linkOf(id);
+            if (link == nullptr || (std::abs(link->low - low) < 1.0e-6f && std::abs(link->high - high) < 1.0e-6f))
+            {
+                repaint();
+                return;
+            }
+            (void) changed.setRange(id, low, high);
+            edit("MIDI range " + nameOf(id), std::move(changed));
+        }
+
+        void remove(const juce::String& id)
+        {
+            if (listeningId == id)
+                stopListening();
+            auto changed = cm::ControllerSetup::instance().map();
+            changed.forget(id);
+            const auto label = "Remove MIDI mapping " + nameOf(id);
+            if (changed.empty())
+                changed = {};
+            edit(label, std::move(changed));
+        }
+
+        void removeAll()
+        {
+            stopListening();
+            auto changed = cm::ControllerSetup::instance().map();
+            if (changed.settings.empty())
+                return;
+            changed.settings.clear(); // the learned ones only: the guided setup's knobs and faders stay (D669)
+            if (changed.empty())
+                changed = {};
+            edit("Remove all MIDI mappings", std::move(changed));
+        }
+
+        /** Learn on a row: the next control moved takes the row, its range kept; a second click cancels. */
+        void learn(const juce::String& id)
+        {
+            if (listeningId == id)
+            {
+                stopListening();
+                return;
+            }
+            stopListening();
+            auto& setup = cm::ControllerSetup::instance();
+            juce::Component::SafePointer<LearnedList> self(this);
+            listeningId = id;
+            heard = {};
+            token = setup.learn(&synth.getControllerInput(), cm::ControllerSetup::Expect::turn,
+                                [self, id](const cm::ControllerSetup::Heard& h)
+                                {
+                                    if (self == nullptr)
+                                        return;
+                                    self->listeningId = {};
+                                    self->heard = {};
+                                    if (h.button)
+                                    {
+                                        self->relabel();
+                                        self->repaint();
+                                        if (auto* board = self->findParentComponentOfClass<Board>())
+                                            board->setNotice(self->nameOf(id) + " needs a knob, not a button. Click Learn to retry.", 6000);
+                                        return;
+                                    }
+                                    auto changed = cm::ControllerSetup::instance().map();
+                                    changed.link(id, h.control, h.encoding); // its range and its row kept
+                                    self->edit("MIDI learn " + self->nameOf(id), std::move(changed));
+                                },
+                                [self](const juce::String& progress)
+                                {
+                                    if (self == nullptr)
+                                        return;
+                                    self->heard = progressWords(progress).upToFirstOccurrenceOf(". ", false, false);
+                                    self->repaint();
+                                });
+            relabel();
+            repaint();
+        }
+
+        [[nodiscard]] const std::vector<Line>& shownLines() const noexcept { return lines; }
+        [[nodiscard]] const juce::String& listening() const noexcept { return listeningId; }
+        [[nodiscard]] Row* rowAt(std::size_t i) const { return i < lines.size() ? rows[i].get() : nullptr; }
+        [[nodiscard]] Row* pooledRow(std::size_t i) const { return i < rows.size() ? rows[i].get() : nullptr; }
+        [[nodiscard]] int rowCount() const noexcept { return static_cast<int>(lines.size()); }
+
+    private:
+        float shownLow(std::size_t i) const { return lines[i].id == pendingId ? pendingLow : lines[i].low; }
+        float shownHigh(std::size_t i) const { return lines[i].id == pendingId ? pendingHigh : lines[i].high; }
+
+        juce::Rectangle<float> barArea() const { return { static_cast<float>(getWidth()) - 10.0f, 2.0f, 6.0f, static_cast<float>(getHeight()) - 4.0f }; }
+        juce::Rectangle<float> thumbArea() const
+        {
+            const auto bar = barArea();
+            const float total = learnedRow * static_cast<float>(lines.size());
+            const float h = std::max(16.0f, bar.getHeight() * static_cast<float>(getHeight()) / std::max(1.0f, total));
+            const float y = bar.getY() + (bar.getHeight() - h) * (maxScroll() > 0.0f ? scroll / maxScroll() : 0.0f);
+            return { bar.getX(), y, bar.getWidth(), h };
+        }
+
+        /** A row's words now: its group's name, Learn or Cancel. */
+        void relabel()
+        {
+            for (std::size_t i = 0; i < lines.size() && i < rows.size(); ++i)
+            {
+                auto& row = *rows[i];
+                row.box.setTitle(juce::String(static_cast<int>(i) + 1) + ". " + lines[i].moves);
+                row.learn.setText(lines[i].id == listeningId ? "Cancel" : "Learn");
+            }
+        }
+
+        /** A pooled row's parts, once: each reads its line when used (a click may rebuild the lines under it). */
+        void bindOnce(std::size_t i)
+        {
+            auto& row = *rows[i];
+            juce::Component::SafePointer<LearnedList> self(this);
+            const auto idOf = [self, i]() -> juce::String { return self != nullptr && i < self->lines.size() ? self->lines[i].id : juce::String(); };
+            row.learn.onClick = [self, idOf] { if (const auto id = idOf(); id.isNotEmpty()) self->learn(id); };
+            row.remove.onClick = [self, idOf] { if (const auto id = idOf(); id.isNotEmpty()) self->remove(id); };
+            for (int end = 0; end < 2; ++end)
+            {
+                auto& field = end == 0 ? row.low : row.high;
+                field.whole = end == 0 ? 0.0f : 1.0f;
+                field.setTitle(end == 0 ? "Lowest" : "Highest");
+                field.textOf = [self, idOf](float v) -> juce::String
+                {
+                    if (self != nullptr)
+                        if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(self->synth.getValueTreeState().getParameter(idOf())))
+                            return p->getText(v, 32).trim();
+                    return juce::String(juce::roundToInt(v * 100.0f)) + " %";
+                };
+                field.value = [self, i, end] { return self == nullptr || i >= self->lines.size() ? 0.0f : end == 0 ? self->shownLow(i) : self->shownHigh(i); };
+                field.onMove = [self, i, end](float v)
+                {
+                    if (self == nullptr || i >= self->lines.size())
+                        return;
+                    if (self->pendingId != self->lines[i].id)
+                    {
+                        self->pendingId = self->lines[i].id;
+                        self->pendingLow = self->lines[i].low;
+                        self->pendingHigh = self->lines[i].high;
+                    }
+                    (end == 0 ? self->pendingLow : self->pendingHigh) = v;
+                    self->repaint();
+                };
+                field.onSet = [self, i, end](float v)
+                {
+                    if (self == nullptr || i >= self->lines.size())
+                        return;
+                    const auto l = self->lines[i];
+                    self->setRange(l.id, end == 0 ? v : l.low, end == 0 ? l.high : v);
+                };
+            }
+        }
+
+        void placeRows()
+        {
+            const float w = static_cast<float>(getWidth());
+            for (std::size_t i = 0; i < lines.size(); ++i)
+            {
+                auto& row = *rows[i];
+                const float top = static_cast<float>(i) * learnedRow - scroll;
+                row.box.setBounds(whole({ 0.0f, top, w - 14.0f, learnedRow }));
+                row.low.setBounds(whole({ columnX(3, w), 4.0f, columnWidth(3, w), 20.0f }));
+                row.high.setBounds(whole({ columnX(5, w), 4.0f, columnWidth(5, w), 20.0f }));
+                row.learn.setBounds(whole({ columnX(6, w), 3.0f, columnWidth(6, w), 22.0f }));
+                row.remove.setBounds(whole({ columnX(7, w), 3.0f, columnWidth(7, w), 22.0f }));
+            }
+        }
+
+        const kit::Skin& skin;
+        Repaints& repaints;
+        SynthAudioProcessor& synth;
+        std::vector<Line> lines;
+        std::vector<std::unique_ptr<Row>> rows; // pooled, one a line
+        float scroll = 0.0f, barStart = 0.0f;
+        bool draggingBar = false;
+        juce::String listeningId, heard;
+        int token = 0;
+        juce::String pendingId; // a field being dragged: its row's range as it goes, set at its end
+        float pendingLow = 0.0f, pendingHigh = 1.0f;
+    };
 
     std::vector<cm::Place> guidedSteps()
     {
@@ -213,8 +733,33 @@ namespace coolsynth::panel
               back(skin(), repaints(), "Back", false),
               skip(skin(), repaints(), "Skip", false),
               done(skin(), repaints(), "Done", false),
-              cancel(skin(), repaints(), "Cancel", false)
+              cancel(skin(), repaints(), "Cancel", false),
+              learnedAll(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Remove all\xe2\x80\xa6")), false),
+              learnedYes(skin(), repaints(), "Remove", false),
+              learnedNo(skin(), repaints(), "Cancel", false),
+              learned(skin(), repaints(), o.synth)
         {
+            // 0.35.0 (D669): the learned controls' Remove all… asks first, in its head; the guided setup's mappings stay
+            learnedAll.onClick = [this]
+            {
+                if (! cm::ControllerSetup::instance().map().settings.empty())
+                {
+                    confirmingLearned = true;
+                    layOut();
+                }
+            };
+            learnedNo.onClick = [this] { confirmingLearned = false; layOut(); };
+            learnedYes.onClick = [this]
+            {
+                confirmingLearned = false;
+                learned.removeAll(); // one undo step; lays the card out again
+            };
+            learned.onChanged = [this]
+            {
+                layOut();
+                owner.resized();
+            };
+            addChildComponent(learned);
             makeSeeThrough();
             close.square = true;
             close.centred = true;
@@ -274,7 +819,11 @@ namespace coolsynth::panel
 
         ~Plate() override { listenNoMore(); }
 
-        std::vector<CapButton*> allCaps() { return { &close, &load, &start, &driverOn, &driverOff, &removeAll, &removeYes, &removeNo, &back, &skip, &done, &cancel }; }
+        std::vector<CapButton*> allCaps()
+        {
+            return { &close, &load, &start, &driverOn, &driverOff, &removeAll, &removeYes, &removeNo, &back, &skip, &done, &cancel,
+                     &learnedAll, &learnedYes, &learnedNo };
+        }
 
         /** A row: its name, its caps or the list, its lines of words, its column. */
         struct Item
@@ -334,12 +883,13 @@ namespace coolsynth::panel
             const bool on = cm::ControllerSetup::instance().miniLabDriverOn();
             all.push_back({ "MiniLab 3 driver", { const_cast<CapButton*>(&driverOn), const_cast<CapButton*>(&driverOff) }, false,
                             says(on ? "On: CoolSynth drives the MiniLab's screen and knobs." : "Off: the MiniLab 3 works like any other keyboard.", contentWidthOf(1)), 1 });
-            all.push_back({ "Single control", {}, false, says("Right-click a knob on the panel and choose MIDI learn.", contentWidthOf(1)), 1 });
+            // 0.35.0 (D669): Single control's words gave way to the learned controls' list under the columns
             if (confirming)
                 all.push_back({ "Reset", { const_cast<CapButton*>(&removeYes), const_cast<CapButton*>(&removeNo) }, false,
                                 says("Removes every mapping on this computer. Continue?", contentWidthOf(1)), 1 });
             else
-                all.push_back({ "Reset", { const_cast<CapButton*>(&removeAll) }, false, {}, 1 });
+                all.push_back({ "Reset", { const_cast<CapButton*>(&removeAll) }, false,
+                                says("Removes the guided setup's and the learned ones.", contentWidthOf(1)), 1 });
             return all;
         }
 
@@ -351,6 +901,7 @@ namespace coolsynth::panel
             drop.setVisible(false);
             singleSpot.setVisible(false);
             driverSpot.setVisible(false);
+            learned.setVisible(false);
             capAreas.clear();
             const auto place = [this](CapButton& b, juce::Rectangle<float> area)
             {
@@ -435,8 +986,91 @@ namespace coolsynth::panel
                 at = bottom + rowGap;
             }
             colsBottom = juce::jmax(y[0], y[1]) - rowGap;
-            height = colsBottom + padBottom + edge;
+
+            // 0.35.0 (D669): the learned controls under the columns: a line, its head (the count, Remove all…), the
+            // columns' names and the rows, twelve at most and as many as the window has room for; or the empty words
+            learnedCount = static_cast<int>(cm::ControllerSetup::instance().map().settings.size());
+            if (learnedCount == 0)
+                confirmingLearned = false;
+            learnedTop = colsBottom + learnedGap;
+            learnedHeadTop = learnedTop + 1.0f + learnedPadTop;
+            const auto headCap = [&](CapButton& b, float right)
+            {
+                const float w = capWidth(b) - 4.0f;
+                place(b, { right - w, learnedHeadTop, w, learnedHead });
+                return right - w;
+            };
+            if (confirmingLearned)
+                learnedConfirmX = headCap(learnedYes, headCap(learnedNo, contentX + contentWidth) - capGap);
+            else
+            {
+                learnedConfirmX = headCap(learnedAll, contentX + contentWidth);
+                learnedAll.setEnabled(learnedCount > 0);
+            }
+            singleSpot.setBounds(whole({ contentX, learnedHeadTop, contentWidth, learnedHead }));
+            singleSpot.setVisible(true);
+            learnedColumnsTop = learnedHeadTop + learnedHead + learnedRowsGap;
+            float bottom = learnedColumnsTop;
+            if (learnedCount == 0)
+            {
+                emptyLines = linesOf(saysFont(), learnedEmptyWords(), contentWidth - 12.0f);
+                bottom = learnedColumnsTop + learnedEmptyTop + saysLine * static_cast<float>(emptyLines.size()) + learnedEmptyBottom;
+                learned.refresh();
+            }
+            else
+            {
+                const float rowsTop = learnedColumnsTop + learnedColumnsHead + learnedRowsGap;
+                const float room = owner.getHeight() > 0 ? static_cast<float>(owner.getHeight()) - 24.0f : 10000.0f;
+                const int fit = static_cast<int>(std::floor((room - rowsTop - padBottom - edge) / learnedRow));
+                const int rowsShown = juce::jmin(learnedCount, learnedMostRows, juce::jmax(3, fit));
+                learned.setBounds(whole({ contentX, rowsTop, contentWidth, learnedRow * static_cast<float>(rowsShown) }));
+                learned.refresh();
+                learned.setVisible(true);
+                bottom = rowsTop + learnedRow * static_cast<float>(rowsShown);
+            }
+            height = bottom + padBottom + edge;
             remake();
+            owner.nameLearnedRows();
+        }
+
+        /** The learned controls' head, columns' names and empty words, into the kept image. */
+        void paintLearned(juce::Graphics& g)
+        {
+            const auto& p = skin().colours;
+            g.setColour(p.line);
+            g.fillRect(contentX, learnedTop, contentWidth, 1.0f);
+            const float middle = learnedHeadTop + learnedHead * 0.5f;
+            const juce::String title("Learned controls");
+            letterCaps(g, learnedHeadFont(), p.ink, title, contentX, middle);
+            letterCaps(g, learnedCountFont(), p.dim, learnedCount == 0 ? juce::String("none") : juce::String(learnedCount),
+                       contentX + widthOf(learnedHeadFont(), title) + 8.0f, middle);
+            if (confirmingLearned)
+            {
+                const auto words = "Remove all " + juce::String(learnedCount) + " learned controls? The guided setup's stay.";
+                letterCaps(g, saysFont(), p.ink, words, contentX, middle, learnedConfirmX - 10.0f - contentX, juce::Justification::centredRight);
+                learnedYes.paintStill(g, capAreas[&learnedYes]);
+                learnedNo.paintStill(g, capAreas[&learnedNo]);
+            }
+            else if (learnedCount == 0)
+            {
+                g.beginTransparencyLayer(0.45f); // .rall.dim: nothing to remove
+                learnedAll.paintStill(g, capAreas[&learnedAll]);
+                g.endTransparencyLayer();
+            }
+            else
+                learnedAll.paintStill(g, capAreas[&learnedAll]);
+            if (learnedCount == 0)
+            {
+                for (int i = 0; i < emptyLines.size(); ++i)
+                    letter(g, saysFont(), p.dim, emptyLines[i], contentX + 6.0f,
+                           learnedColumnsTop + learnedEmptyTop + saysLine * (static_cast<float>(i) + 0.5f));
+                return;
+            }
+            // .mcols: the columns' names over the rows
+            const float headMiddle = learnedColumnsTop + learnedColumnsHead * 0.5f;
+            letterCaps(g, learnedColumnFont(), p.dim, "Controller", contentX + LearnedList::columnX(1, contentWidth), headMiddle);
+            letterCaps(g, learnedColumnFont(), p.dim, "Moves", contentX + LearnedList::columnX(2, contentWidth), headMiddle);
+            letterCaps(g, learnedColumnFont(), p.dim, "Range, lowest to highest", contentX + LearnedList::columnX(3, contentWidth), headMiddle);
         }
 
         void paintStill(juce::Graphics& g) override
@@ -479,6 +1113,7 @@ namespace coolsynth::panel
             const float colsTop = contentTop + headHeight + headGap;
             g.setColour(p.line);
             g.fillRect(columnX(1), colsTop, 1.0f, colsBottom - colsTop);
+            paintLearned(g);
         }
 
         void paintStep(juce::Graphics& g)
@@ -576,6 +1211,8 @@ namespace coolsynth::panel
         void beginSteps()
         {
             using cm::Place;
+            learned.stopListening(); // a row's Learn gives way to the guided setup
+            confirmingLearned = false;
             steps = guidedSteps();
             before = cm::ControllerSetup::instance().keep();
             stepping = true;
@@ -695,6 +1332,7 @@ namespace coolsynth::panel
                 advanceAt = 0;
                 goToStep(step + 1);
             }
+            learned.tick();
             bool moved = false; // a switch's state is in the kept image (WP41): made again when one moved
             for (auto* b : allCaps())
                 if (b->isVisible())
@@ -721,6 +1359,12 @@ namespace coolsynth::panel
         ControllerCard& owner;
         SynthAudioProcessor& synth;
         CapButton close, load, start, driverOn, driverOff, removeAll, removeYes, removeNo, back, skip, done, cancel;
+        CapButton learnedAll, learnedYes, learnedNo; // 0.35.0 (D669): the learned controls' Remove all…, then Remove and Cancel
+        LearnedList learned;
+        bool confirmingLearned = false;
+        int learnedCount = 0;
+        float learnedTop = 0.0f, learnedHeadTop = 0.0f, learnedColumnsTop = 0.0f, learnedConfirmX = 0.0f;
+        juce::StringArray emptyLines;
         ControllerDrop drop;
         std::vector<std::unique_ptr<Group>> groups;  // pooled, one a row shown
         std::array<TextLine, 5> stepLines;           // the guided setup's step, place, how, Current, what was heard
@@ -763,6 +1407,64 @@ namespace coolsynth::panel
             map.remove(line);
         for (auto& group : plate->groups)
             map.remove(group->box);
+        forgetLearnedNames();
+    }
+
+    void ControllerCard::forgetLearnedNames()
+    {
+        map.remove(plate->learned);
+        for (std::size_t i = 0;; ++i)
+        {
+            // the pooled rows, those shown and those kept for later
+            auto* row = plate->learned.pooledRow(i);
+            if (row == nullptr)
+                break;
+            for (juce::Component* c : { static_cast<juce::Component*>(&row->box), static_cast<juce::Component*>(&row->learn),
+                                        static_cast<juce::Component*>(&row->remove), static_cast<juce::Component*>(&row->low),
+                                        static_cast<juce::Component*>(&row->high) })
+                map.remove(*c);
+        }
+    }
+
+    void ControllerCard::nameLearnedRows()
+    {
+        // 0.35.0 (D669): the learned controls by their row's number, as the list numbers them:
+        // controller.learned.<n> (read), .low and .high (a value 0 to 1), .learn, .remove
+        forgetLearnedNames();
+        if (! isVisible())
+            return;
+        auto& list = plate->learned;
+        map.add("controller.learned", list, [&list]
+        {
+            const int n = list.rowCount();
+            if (n == 0)
+                return juce::String("list, no learned controls");
+            const int first = static_cast<int>(list.scrolled() / learnedRow) + 1;
+            const int last = juce::jmin(n, static_cast<int>((list.scrolled() + static_cast<float>(list.getHeight()) - 1.0f) / learnedRow) + 1);
+            return "list, " + juce::String(n) + " learned controls, rows " + juce::String(first) + " to " + juce::String(last) + " in view; the wheel scrolls it";
+        });
+        const auto dot = juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        for (int i = 0; i < list.rowCount(); ++i)
+        {
+            auto* row = list.rowAt(static_cast<std::size_t>(i));
+            if (row == nullptr)
+                break;
+            const auto base = "controller.learned." + juce::String(i + 1);
+            const auto index = static_cast<std::size_t>(i);
+            map.add(base, row->box, [&list, index, dot]
+            {
+                if (index >= list.shownLines().size())
+                    return juce::String("row, gone");
+                const auto& l = list.shownLines()[index];
+                auto* r = list.rowAt(index);
+                return "row, " + (list.listening() == l.id ? juce::String("listening for a control") : l.control) + dot + l.moves + dot
+                       + (r != nullptr ? r->low.text() + " to " + r->high.text() : juce::String()) + (l.high < l.low ? " (turned round)" : "");
+            });
+            map.add(base + ".low", row->low, [row] { return "field, lowest: " + row->low.text() + "; a value 0 to 1 sets it"; });
+            map.add(base + ".high", row->high, [row] { return "field, highest: " + row->high.text() + "; a value 0 to 1 sets it"; });
+            map.add(base + ".learn", row->learn, [row] { return "button, " + row->learn.text() + ": the next control moved takes this row"; });
+            map.add(base + ".remove", row->remove, [] { return juce::String("button, removes this mapping (one undo step)"); });
+        }
     }
 
     Section& ControllerCard::plateSection() noexcept { return *plate; }
@@ -771,6 +1473,7 @@ namespace coolsynth::panel
     void ControllerCard::show()
     {
         plate->confirming = false;
+        plate->confirmingLearned = false;
         plate->stepping = false;
         const auto& setup = cm::ControllerSetup::instance();
         plate->chosen = -1;
@@ -799,7 +1502,16 @@ namespace coolsynth::panel
         map.add("controller.step.skip", p->skip, button("skips this step of the guided setup"));
         map.add("controller.step.done", p->done, button("ends the guided setup"));
         map.add("controller.step.cancel", p->cancel, button("ends the guided setup and puts back the mapping as it was before Start"));
-        map.add("controller.single", p->singleSpot, [] { return juce::String("words, Single control: right-click a knob on the panel and choose MIDI learn"); });
+        // 0.35.0 (D669): the learned controls' head in Single control's place, read, never clicked
+        map.add("controller.single", p->singleSpot, []
+        {
+            const auto n = static_cast<int>(cm::ControllerSetup::instance().map().settings.size());
+            return "words, Learned controls: " + (n == 0 ? juce::String("none") : juce::String(n))
+                   + "; right-click a knob on the panel and choose MIDI learn to add one";
+        });
+        map.add("controller.learned.removeAll", p->learnedAll, button("asks to remove every learned control (the guided setup's mappings stay)"));
+        map.add("controller.learned.removeAll.remove", p->learnedYes, button("removes every learned control, one undo step"));
+        map.add("controller.learned.removeAll.cancel", p->learnedNo, button("keeps the learned controls"));
         map.add("controller.reset", p->removeAll, button("asks to remove every mapping on this computer"));
         map.add("controller.reset.remove", p->removeYes, button("removes every mapping on this computer"));
         map.add("controller.reset.cancel", p->removeNo, button("keeps the mappings"));
@@ -822,12 +1534,15 @@ namespace coolsynth::panel
             map.add("controller.step." + juce::String(lineNames[i]), line,
                     [&line] { return "text, " + (line.isVisible() ? "\"" + line.getTitle() + "\"" : juce::String("not shown")); });
         }
+        nameLearnedRows();
         repaint();
     }
 
     void ControllerCard::hide()
     {
         plate->listenNoMore();
+        plate->learned.stopListening();
+        plate->confirmingLearned = false;
         plate->stepping = false;
         plate->confirming = false;
         stopTimer();
@@ -844,6 +1559,13 @@ namespace coolsynth::panel
 
     void ControllerCard::resized()
     {
+        // 0.35.0: the learned controls show as many rows as the window has room for: laid out again when its height moved
+        if (getHeight() != laidOutHeight)
+        {
+            laidOutHeight = getHeight();
+            if (isVisible() && ! plate->stepping)
+                plate->layOut();
+        }
         // centred in the board, on whole pixels; never drawn smaller (it fits the closed window, 546 with the keys hidden)
         const float x = std::round((static_cast<float>(getWidth()) - plateWidth) * 0.5f);
         const float y = std::round((static_cast<float>(getHeight()) - plate->height) * 0.5f);
@@ -940,5 +1662,32 @@ namespace coolsynth::panel
     void ControllerCard::hearForTesting(const juce::String& progress)
     {
         plate->setHeard(progressWords(progress)); // as the learning's progress does: shown, on its text element, said
+    }
+
+    std::vector<ControllerCard::LearnedRow> ControllerCard::learnedRows() const
+    {
+        std::vector<LearnedRow> out;
+        const auto& list = plate->learned;
+        for (std::size_t i = 0; i < list.shownLines().size(); ++i)
+        {
+            const auto& l = list.shownLines()[i];
+            auto* row = list.rowAt(i);
+            out.push_back({ l.control, l.moves, row != nullptr ? row->low.text() : juce::String(), row != nullptr ? row->high.text() : juce::String(),
+                            list.listening() == l.id });
+        }
+        return out;
+    }
+
+    int ControllerCard::learnedRowsShown() const
+    {
+        return plate->learned.isVisible() ? juce::roundToInt(static_cast<float>(plate->learned.getHeight()) / learnedRow) : 0;
+    }
+
+    int ControllerCard::learnedFirstInView() const { return static_cast<int>(plate->learned.scrolled() / learnedRow + 0.5f); }
+
+    void ControllerCard::scrollLearnedTo(int row)
+    {
+        auto& list = plate->learned;
+        list.scrollTo(row < 0 ? list.maxScroll() : learnedRow * static_cast<float>(row));
     }
 }

@@ -74,14 +74,20 @@ namespace coolsynth::panel
         {
             float width, sourceWidth, amountX, track, targetX, viaX, curveRight, removeMiddle;
             bool viaColumn;
+            float viaWidth = 160.0f, curveWidth = 80.0f;
+            bool viaChip = false; // 0.35.0: the half row's Scaled by in a chip as the Modulator's, a dash when none
         };
         RowShape shapeOf(bool half)
         {
             if (! half)
                 return { static_cast<float>(rowWidth), sourceWidth, amountX, 220.0f, targetX, viaX, curveRight, removeMiddle, true };
+            // 0.35.0 (the drawing loose-ends-2026-12-23, part 3): a Scaled by column in each half, a chip 92 wide 167
+            // before the row's end; the amount's track 60 and Moves from 250 to make room
             const float w = static_cast<float>(halfRowWidth);
-            return { w, 118.0f, 134.0f, 110.0f, 334.0f, w - 6.0f - 28.0f - 44.0f, w - 6.0f - 28.0f, w - 6.0f - 8.0f, false };
+            return { w, 118.0f, 134.0f, 60.0f, 250.0f, w - 167.0f, w - 6.0f - 28.0f, w - 6.0f - 8.0f, true, 92.0f, 40.0f, true };
         }
+        constexpr float viaChipHeight = 22.0f;
+        juce::Font viaChipFont() { return kit::cssFont(kit::Face::labelBold, 10.5f); }
         const char* const headWords[] { "Modulator", "Amount", "Moves", "Scaled by" }; // 0.25.0 (D604): his "Modulator" (was "Source"); Scaled by kept (D591)
         juce::Font wellWordsFont() { return kit::cssFont(kit::Face::labelBold, 11.0f); } // his source well: Inter 11 SemiBold
         juce::Font targetFont() { return kit::cssFont(kit::Face::label, 12.0f); }        // his target: Inter 12 Medium
@@ -433,8 +439,8 @@ namespace coolsynth::panel
             bar.track = s.track;
             bar.setBounds(juce::roundToInt(s.amountX), 0, juce::roundToInt(s.track + 12.0f + AmountBar::wellWidth), rowHeight);
             remove.setBounds(juce::roundToInt(s.removeMiddle) - 12, 3, 24, 24);
-            via.setBounds(juce::roundToInt(s.viaX), 0, 160, rowHeight);
-            curve.setBounds(juce::roundToInt(s.curveRight) - 80, 0, 80, rowHeight);
+            via.setBounds(juce::roundToInt(s.viaX), 0, juce::roundToInt(s.viaWidth), rowHeight);
+            curve.setBounds(juce::roundToInt(s.curveRight - s.curveWidth), 0, juce::roundToInt(s.curveWidth), rowHeight);
             via.setInterceptsMouseClicks(s.viaColumn, s.viaColumn);
             via.setAlpha(1.0f);
             repaint();
@@ -3055,12 +3061,13 @@ namespace coolsynth::panel
         else
             for (int c = 0; c < 2; ++c)
             {
-                // 0.32.0: each column its Modulator, Amount and Moves over its own parts; no Scaled by column
+                // 0.32.0: each column its Modulator, Amount and Moves over its own parts; 0.35.0: and Scaled by
                 const auto s = shapeOf(true);
                 const float x0 = static_cast<float>(columnX(c)) + sourceX;
                 letter(g, silk, p.dim, juce::String(headWords[0]), x0, headsMiddle);
                 letter(g, silk, p.dim, juce::String(headWords[1]), x0 + s.amountX - sourceX, headsMiddle);
                 letter(g, silk, p.dim, juce::String(headWords[2]), x0 + s.targetX - sourceX, headsMiddle);
+                letter(g, silk, p.dim, juce::String(headWords[3]), x0 + s.viaX - sourceX, headsMiddle);
             }
         {
             const auto count = juce::String(groupCount(view.lastLayerTab == 1 ? 1 : 0)) + " of 24";
@@ -3201,7 +3208,29 @@ namespace coolsynth::panel
             if (chooser)
                 triangle(g, p.ink, { x + s.targetX + widthOf(font, words) + 7.0f, middle + 0.5f }, 10.0f, true);
         }
-        if (l.via.isNotEmpty() && s.viaColumn)
+        if (s.viaChip)
+        {
+            // 0.35.0 (the drawing loose-ends-2026-12-23, part 3): "× Mod Wheel" in a chip as the Modulator's well (92 by
+            // 22, 6 round, 10.5 SemiBold, 8 in), in the scaler's colour; none: a dash 10 long in the hair's colour
+            if (l.via.isNotEmpty())
+            {
+                const juce::Rectangle<float> chip { x + s.viaX, middle - viaChipHeight * 0.5f, s.viaWidth, viaChipHeight };
+                g.setColour(p.well);
+                g.fillRoundedRectangle(chip, 6.0f);
+                const auto said = times + " " + l.via;
+                kit::noteDrawn("well", chip, said);
+                kit::wordInk(g, l.fixed ? p.wellDim : wellWordsColour(l.row.via));
+                g.setFont(fittedTo(viaChipFont(), said, s.viaWidth - 16.0f));
+                kit::shapedText(g, said, chip.reduced(8.0f, 0.0f), juce::Justification::centredLeft, false);
+            }
+            else
+            {
+                g.setColour(p.hair);
+                g.fillRect(juce::Rectangle<float>(x + s.viaX + 8.0f, middle - 0.75f, 10.0f, 1.5f));
+                kit::noteDrawn("dash", { x + s.viaX + 8.0f, middle - 0.75f, 10.0f, 1.5f }, "no Scaled by");
+            }
+        }
+        else if (l.via.isNotEmpty() && s.viaColumn)
         {
             g.setColour(sourceColour(l.row.via));
             g.fillEllipse(x + viaX, middle - 4.5f, 9.0f, 9.0f);

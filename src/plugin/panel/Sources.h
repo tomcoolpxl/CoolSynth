@@ -124,6 +124,9 @@ namespace coolsynth::panel
         /** The mark from the live record's layer, in the same box; `follower`: the layer's envelope follower now (0.27.0,
             LiveFrame::followers, outside the layer's record). */
         [[nodiscard]] Mark markOf(const Source&, const Settings&, const coolsynth::synth::v3::LiveLayer&, float width, float follower = 0.0f);
+        /** 0.35.0: a modulator's picture as the modulator row draws it, in `area` (a big screen's, Rack.cpp), from the
+            layer's settings; its family's colour, an envelope filled under. */
+        void paintPicture(juce::Graphics&, const kit::Skin&, const Source&, juce::AudioProcessorValueTreeState&, int layer, double bpm, juce::Rectangle<float> area);
     }
 
     /** The source strip, WP29's modulation lane (0.10.0): a section with one kept image (the lane, its upright label, the
@@ -353,6 +356,7 @@ namespace coolsynth::panel
             Matrix tab at the source, as a knob's box's "Show in the matrix" does: its first routing in the layer
             selected (one the player made before one the engine always makes), none: the tab only. */
         std::unique_ptr<Spot> matrix;
+        std::unique_ptr<Spot> stepOpen; // 0.35.0: the Step Seq's "›" after Matrix: its big screen ("modrow.step.open")
         void showInMatrix();
         // 0.18.1: the amount bar, its name (a menu with several modulations), what it can show
         std::unique_ptr<Amount> amount;

@@ -1,6 +1,7 @@
 #include "plugin/panel/KeysRow.h"
 
 #include "interface/InterfaceModel.h"
+#include "ui/kit/BarDraw.h"
 #include "parameters/v3/PartParameters.h"
 
 /*
@@ -378,6 +379,67 @@ namespace coolsynth::panel
         HintLine& owner;
     };
 
+    /** The pop-up hints' switch (0.35.0, D665, D672; the drawing's .hm-q): the top bar's dark button ground, 20 square
+        and 5 round, "?" 11 bold in its light ink while on (#dfe7eb) and its dim (#9fb0ba) while off; its lamp 4 across
+        2 in from the top right, the title bar's cyan-white with its glow while on, the dim dot while off. */
+    class HintLine::PopupsButton final : public juce::Component, public Clickable
+    {
+    public:
+        explicit PopupsButton(HintLine& o) : owner(o)
+        {
+            setWantsKeyboardFocus(true);
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            setTitle("Pop-up hints");
+        }
+
+        [[nodiscard]] bool on() const { return owner.popupsOn && owner.popupsOn(); }
+
+        void click() override
+        {
+            if (owner.togglePopups)
+                owner.togglePopups();
+            owner.poll();
+        }
+        bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            const bool lit = on();
+            const auto area = getLocalBounds().toFloat();
+            kit::noteDrawn("popups button", area, lit ? "on" : "off");
+            g.setColour(owner.skin().colours.topButton);
+            g.fillRoundedRectangle(area, 5.0f);
+            const auto font = kit::cssFont(kit::Face::labelBold, 11.0f);
+            letterCaps(g, font, lit ? juce::Colour(0xffdfe7eb) : juce::Colour(0xff9fb0ba), "?", 0.0f, area.getCentreY(), area.getWidth(),
+                       juce::Justification::centred);
+            const auto dot = juce::Rectangle<float>(area.getRight() - 6.0f, 2.0f, 4.0f, 4.0f);
+            if (lit)
+            {
+                juce::Path round;
+                round.addEllipse(dot);
+                kit::drawPathShadow(g, kit::bar::colour::navLamp(true).withAlpha(0.7f), 3, round);
+            }
+            g.setColour(kit::bar::colour::navLamp(lit));
+            g.fillEllipse(dot);
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return focus::switchHandler(*this, [this] { return on(); }, [this] { click(); });
+        }
+
+    private:
+        HintLine& owner;
+    };
+
+    juce::Component& HintLine::popupsButton() noexcept { return *popups; }
+
     HintLine::HintLine(Context c, UiMap& names)
         : Section(std::move(c)), map(names),
           line(repaints(), [this] { return says(); },
@@ -395,9 +457,14 @@ namespace coolsynth::panel
                           -inkLeftOf(type::hint(), words), hintMiddle, room());
                })
     {
-        // 0.25.0 (D604): the words' room to the panel's right line, 1263, with no fold after them
-        line.setBounds(17, 0, juce::roundToInt(lineEnd) - 17, height);
+        // 0.25.0 (D604): the words' room to the panel's right line, 1263, with no fold after them; 0.35.0: to the "?"
+        // and its gap
+        line.setBounds(17, 0, juce::roundToInt(groupEnd) - 17, height);
         addAndMakeVisible(line);
+        popups = std::make_unique<PopupsButton>(*this);
+        popups->setBounds(juce::Rectangle<float>(lineEnd - popupsSize, (static_cast<float>(height) - popupsSize) * 0.5f, popupsSize, popupsSize).toNearestInt());
+        addAndMakeVisible(*popups);
+        map.add("hint.popups", *popups, [this] { return juce::String("switch, ") + (popups->on() ? "on" : "off") + " (pop-up hints at the pointer)"; });
         group = std::make_unique<KeysGroup>(*this, map);
         addChildComponent(*group);
         undo = std::make_unique<UndoButton>(*this);
@@ -422,7 +489,7 @@ namespace coolsynth::panel
 
     float HintLine::groupLeft() const
     {
-        return groupShown ? groupEnd - std::ceil(group->fullWidth()) : lineEnd + 8.0f;
+        return groupShown ? groupEnd - std::ceil(group->fullWidth()) : groupEnd + 8.0f; // 0.35.0: the "?" after them
     }
 
     void HintLine::placeLine()
@@ -666,6 +733,13 @@ namespace coolsynth::panel
             line.refresh();
             if (news && onNotice)
                 onNotice(restingNow, true);
+        }
+        // 0.35.0: the pop-up hints' switch, its lamp and its words followed
+        if (const int lit = popups->on() ? 1 : 0; lit != popupsSeen)
+        {
+            popupsSeen = lit;
+            popups->setHelpText(lit != 0 ? "Pop-up hints: on" + dot + "click: off" : "Pop-up hints: off" + dot + "click: on");
+            popups->repaint();
         }
         // the computer keys' group: shown in the app, its words followed
         const bool show = typing.shown && typing.shown();

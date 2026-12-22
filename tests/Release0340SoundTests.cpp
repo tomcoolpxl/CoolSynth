@@ -261,7 +261,7 @@ public:
             expect(saved != nullptr);
             if (saved != nullptr)
             {
-                expectEquals(saved->getIntAttribute("formatVersion"), 33, "saved again as 0.34.0's");
+                expectEquals(saved->getIntAttribute("formatVersion"), 34, "saved again as 0.35.0's");
                 if (auto* parameters = saved->getChildByName(opened->getParameterStateTypeName()))
                     expect(paramIn(*parameters, "volumeA") == nullptr && paramIn(*parameters, "volumeB") == nullptr, "no layer fader in it");
             }
@@ -321,7 +321,7 @@ public:
         expect(patch != nullptr);
         if (patch == nullptr)
             return;
-        expectEquals(patch->getIntAttribute("formatVersion"), 32, "this version writes 32");
+        expectEquals(patch->getIntAttribute("formatVersion"), 33, "this version writes 33 (0.35.0)");
         patch->setAttribute("formatVersion", 31);
         const auto parsed = coolsynth::presets::parseWrappedPatchXml(*patch, source->getParameterStateTypeName());
         expect(parsed.succeeded() && parsed.olderVersion, "read as an older sound");

@@ -180,7 +180,7 @@ public:
             {
                 const auto& d = insertDescriptor(type);
                 expect(juce::String(d.name).isNotEmpty());
-                expect(d.usedParams >= 0 && d.usedParams <= maxSlotParameters);
+                expect(d.usedParams >= 0 && d.usedParams <= maxEffectParameters); // 0.35.0: the EQ's 17
                 for (int i = 0; i < d.usedParams; ++i)
                 {
                     const auto& p = d.params[static_cast<std::size_t>(i)];
@@ -206,7 +206,7 @@ public:
                 { "delay", insertOf(insertType::delay) },
                 { "reverb", insertOf(insertType::reverb) },
                 { "compressor", insertOf(insertType::compressor) },
-                { "eq", insertOf(insertType::eq, { { 0, 6.0f }, { 2, -6.0f } }) },
+                { "eq", insertOf(insertType::eq, { { 1, 6.0f }, { 10, -6.0f } }) }, // 0.35.0: band 1 and band 4 gains
                 { "pump", insertOf(insertType::pump) },
                 { "room", insertOf(insertType::room) },
             };
@@ -501,7 +501,9 @@ b.i3 = Grain size=200 density=30 pitch=12 freeze=on mix=0.6
                 expect(entryText(preset, "pA.i1.p5") == "1/8.");
                 expect(entryText(preset, "pA.i1.p6") == "pingpong");
                 expect(entryText(preset, "pA.i3.type") == "EQ");
-                expect(entryText(preset, "pA.i3.p3") == "4");
+                // 0.35.0: an older EQ's Low and High become band 1's and band 4's Gain
+                expect(entryText(preset, "pA.i3.p2").getFloatValue() == -3.0f);
+                expect(entryText(preset, "pA.i3.p11").getFloatValue() == 4.0f);
                 expect(entryText(preset, "pB.i2.type") == "Chorus");
                 expect(entryText(preset, "pB.i2.p2") == "0.4");
                 expect(entryText(preset, "pB.i3.type") == "Grain");

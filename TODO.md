@@ -18,20 +18,25 @@ Found while 0.30.0 was made (D638), not built:
 - The MCP server's get_sound reply still names slots by their codes in its JSON keys (kept: tools read them).
 - The engine map picture (`tools/site/build_engine_map.py`) does not show the host's modulation yet.
 
+Found while 0.35.0 was made, not built:
+- A source card moved by a drag takes its Matrix routes along, but slot-numbered settings stay by number: the Ladder's "Src 3 > Cut" still means source 3 after a move.
+- MIDI learn of Pitch bend and Aftertouch, drawn as new on `hints-midi-2026-12-23/` and marked "Not decided" there.
+- The Sample's big screen: no right-click "Type a value" on a flag; the loop flags and Set loop work on library samples only (a recording plays its own loop).
+- The arp's pattern screen (full view) does not show edited notes; the enhanced view's Notes lane does.
+- The EQ card's small picture always opens the big screen; the drawing's rule of editing on the card while the points are 8 px apart is not built.
+- The pop-up hint's place tag reads as the hint line does ("A · Ladder"), not the drawing's "A · P1 Ladder"; the SVF's Notch and combined modes have no hint picture.
+- A learned control's range is dragged, not typed.
+
 Found while 0.31.0 was made, not built:
 - A retired Kick in source slot 2 beside another source loads with no pitch drop: Pitch 2, which reached slot 2 alone, is gone (`src/plugin/RetiredSources.cpp`).
 - The live tap's record grew by 32 bytes for the envelope peaks; the engine's "record costs little" timing check read 67 us a block here once against its 60, and passed on the next run (a local timing check; watch it on GitHub).
 - The kit's Mods card hair line is not checked against the app's 68 (the kit draws it from kit.css).
 
 Left out of 0.32.0 on purpose (the owner's direction of 22 December), not built:
-- Drag to reorder the cards in a row.
 - A narrower window.
-- Copy, Paste and the rest on the card's head (see the designer's wish below), Tremolo and the envelope's "more" button stay where they are listed below.
+- Copy, Paste and the rest on the card's head (see the designer's wish below) and Tremolo stay where they are listed below.
 
 Found while 0.32.0 was made, not built:
-- The Matrix list in two columns has no Scaled by column: a half row adds "× via" to its target's words, and Scaled by is changed in one column only (a busy sound's list with routes in both layers).
-- A card's full view lists its knobs without the group headings the drawing has (Envelope, Output, Shape); the Arp's has them.
-- The window grows in one step and the moved sections slide, but where the grown window would run past the screen's foot the app still moves it up (keepOnScreen); the owner's rule was that the window never moves.
 - A one-layer chain too full for its master effects in its row puts them in columns of two after the bracket, as with two layers, so no tile drops under 34; the drawing has no such case.
 - Two master effects as loaded: at four knobs each they do not fit their half of the row (317 against about 296), so the second folds; worth a look with the designer whether the master half should start at three knobs.
 - A card that already shows all its settings has its › dimmed, so its full view (the picture large) cannot be reached from it.
@@ -46,7 +51,6 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
 - Which layer is shown must be visible at a glance; today only the small Layer A / Layer B button says it. The owner: "always searching".
 - The Init sound within easy reach; today it is a sound named Init in the Workshop bank.
 - Copy and paste of a module is hard to find: it exists (the slot's right-click menu, Ctrl+C and Ctrl+V, `src/interface/SlotClipboard.h`), the designer did not find it and asks for it "at the top, in a right click", Paste showing when the copied module is of the same kind. The owner (2026-12-22): the same as Bitwig, a right-click on the card's head starting with Cut, Copy, Paste, Duplicate, Delete; Paste is offered only in the places where it makes sense; check first what today's paste does where the place does not fit (a filter onto a source). For the release after the layout one.
-- An envelope card shows many knobs where mostly four are used: the rest behind a "more" button (the designer: the unneeded-things button).
 - A Tremolo effect: there is none (an LFO on Level does it today).
 - The view buttons (the eye, Controls, Play, Editor, Keys) are unclear, the owner: one cannot see which is pressed or what they do; they are drawn as one joined strip, which reads as a choice of one, while each shows or hides a part and several are on at once. And the window grows and shrinks with no feedback. On the options page `docs/design/mockups/layers-2026-12-21/` as its fifth part; the owner's idea for the feedback: the window takes its new size in one step, then the part slides open inside it (closing: slides shut, then the window shrinks), so no host has to animate a resize.
 - Layers: the owner's direction is D643 (B on demand, a lit layer button, no colour per layer, no side by side); the options page above decides the rest.

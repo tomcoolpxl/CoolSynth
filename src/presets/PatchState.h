@@ -30,7 +30,9 @@ namespace coolsynth::presets
     // 31 (0.33.0): the arp's step lanes and its card's state, each LFO's drawn shape and Smooth (D661).
     // 32 (0.34.0): one volume per layer (D664): the layer faders `volumeA` and `volumeB` gone, each layer's Layer Volume
     // (`mix.level`) the one; an older sound's fader added into its level on load.
-    inline constexpr int patchFormatVersion = 32;
+    // 33 (0.35.0): the four-band EQ, an effect slot's P13 to P17; an older sound's three-gain EQ (and a route to it)
+    // converted on load to the four bands that play it the same (EqConversion.h).
+    inline constexpr int patchFormatVersion = 33;
     inline constexpr int oldestLoadablePatchVersion = 20; // 0.9.0's
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 

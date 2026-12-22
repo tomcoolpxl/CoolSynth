@@ -182,13 +182,35 @@ namespace coolsynth::midi
     {
         if (parameterId.isEmpty() || isReserved(control))
             return;
-        forget(parameterId);
         // another setting lets the control go; a place keeps it under the setting, and has it back when the setting is
         // removed (K5: knob 1 of a ready profile learned on Cutoff, then Remove, was dead)
         settings.erase(std::remove_if(settings.begin(), settings.end(),
-                                      [&control](const SettingLink& l) { return sameControl(l.control, control) || sameControl(control, l.control); }),
+                                      [&control, &parameterId](const SettingLink& l)
+                                      {
+                                          return l.parameterId != parameterId && (sameControl(l.control, control) || sameControl(control, l.control));
+                                      }),
                        settings.end());
+        // a setting learned again keeps its range and its row in the list (0.35.0, D669)
+        for (auto& l : settings)
+            if (l.parameterId == parameterId)
+            {
+                l.control = control;
+                l.encoding = encoding;
+                return;
+            }
         settings.push_back({ parameterId, control, encoding });
+    }
+
+    bool ControllerMap::setRange(const juce::String& parameterId, float low, float high)
+    {
+        for (auto& l : settings)
+            if (l.parameterId == parameterId)
+            {
+                l.low = juce::jlimit(0.0f, 1.0f, low);
+                l.high = juce::jlimit(0.0f, 1.0f, high);
+                return true;
+            }
+        return false;
     }
 
     const SettingLink* ControllerMap::settingOver(const ControlId& control) const noexcept
@@ -242,6 +264,11 @@ namespace coolsynth::midi
             object->setProperty("parameter", link.parameterId);
             object->setProperty("control", controlToVar(link.control));
             object->setProperty("encoding", encodingKey(link.encoding));
+            if (! link.fullRange()) // 0.35.0 (D669): a range only when it is not the whole one; a file without is whole
+            {
+                object->setProperty("low", link.low);
+                object->setProperty("high", link.high);
+            }
             settingArray.add(object);
         }
         root->setProperty("settings", settingArray);
@@ -266,8 +293,15 @@ namespace coolsynth::midi
             for (const auto& item : *array)
                 if (auto* object = item.getDynamicObject())
                     if (const auto control = controlFromVar(object->getProperty("control")))
-                        map.link(object->getProperty("parameter").toString(), *control,
-                                 encodingFromKey(object->getProperty("encoding").toString()));
+                    {
+                        const auto parameterId = object->getProperty("parameter").toString();
+                        map.link(parameterId, *control, encodingFromKey(object->getProperty("encoding").toString()));
+                        // 0.35.0 (D669): its range; a file from before has none and sweeps the whole range
+                        const auto low = object->getProperty("low"), high = object->getProperty("high");
+                        if (! low.isVoid() || ! high.isVoid())
+                            (void) map.setRange(parameterId, low.isVoid() ? 0.0f : static_cast<float>(static_cast<double>(low)),
+                                                high.isVoid() ? 1.0f : static_cast<float>(static_cast<double>(high)));
+                    }
         return map;
     }
 

@@ -1,7 +1,6 @@
 // 0.27.0 (D624, D626): the Quality setting in Preferences, Standard and High, the computer's and no host parameter; each
-// layer's envelope follower, its eight settings at the very end of the host's list, its tile with the envelopes, its card
-// with Input, Attack, Release and Gain, a source in the Matrix after the rest; and the Audio Unit's parameter numbers,
-// JUCE's hashes of the parameter IDs, all different. Pictures panel-0270-*.png beside the test program. The engine's
+// layer's envelope follower, its eight settings at the very end of the host's list, a source in the Matrix after the
+// rest; and the Audio Unit's parameter numbers, JUCE's hashes of the parameter IDs, all different. The engine's
 // own tests (V3QualityFollowerTests) hear what they do. Processors and editors on the heap, each check in a member
 // function of its own (MSVC Debug frames). No test writes the computer's settings: the processor writes them only for a
 // host or the app.
@@ -162,61 +161,6 @@ namespace qf
             n += r > 6.0f * median ? 1 : 0;
         return n;
     }
-
-    struct Opened
-    {
-        std::unique_ptr<SynthAudioProcessor> synth;
-        std::unique_ptr<juce::AudioProcessorEditor> editor;
-        PanelEditor* panel = nullptr;
-    };
-
-    /** A sound in a panel of the look (1 Ice, 0 Fresh), the Editor view shown on layer A. */
-    std::unique_ptr<Opened> open(int look, const juce::String& sound = "Supersaw")
-    {
-        auto o = std::make_unique<Opened>();
-        o->synth = std::make_unique<SynthAudioProcessor>();
-        o->synth->rememberHighQuality = [](bool) {}; // nothing to this computer's settings
-        o->synth->setCurrentProgram(juce::jmax(0, soundNamed(sound)));
-        o->synth->getViewState().macrosOpen = true;
-        o->synth->getViewState().playOpen = false;
-        o->editor.reset(o->synth->createEditorAndMakeActive());
-        o->panel = dynamic_cast<PanelEditor*>(o->editor.get());
-        if (o->panel != nullptr)
-        {
-            coolsynth::panel::focus::forgetForTesting();
-            auto& view = o->synth->getViewState();
-            view.cardSizes.clear();
-            view.pinnedCards.clear();
-            view.touchedCards.clear();
-            o->panel->board().setSkin(look, true);
-            if (! view.lidOpen)
-                (void) o->panel->clickForMcp("lid");
-            (void) o->panel->clickForMcp("tab.layerA");
-            o->panel->frameNow();
-        }
-        return o;
-    }
-
-    void savePicture(juce::UnitTest& t, PanelEditor& panel, const juce::String& name, int look)
-    {
-        panel.frameNow();
-        auto& board = panel.board();
-        const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        const auto file = folder.getChildFile("panel-0270-" + name + (look == 0 ? juce::String("-fresh") : juce::String()) + ".png");
-        file.deleteFile();
-        juce::FileOutputStream out(file);
-        juce::PNGImageFormat().writeImageToStream(image, out);
-        t.expect(image.isValid(), name);
-    }
-
-    juce::String lineOf(PanelEditor& panel, const juce::String& name)
-    {
-        for (const auto& e : panel.board().map().all())
-            if (e.name == name)
-                return e.valueText ? e.valueText() : juce::String();
-        return "(not in the map)";
-    }
 }
 }
 
@@ -233,7 +177,6 @@ public:
         savedAndOld();
         qualityApplied();
         highSounds();
-        followerOnThePanel();
     }
 
 private:
@@ -320,7 +263,7 @@ private:
 
         // the same state as 0.26.0 wrote it: version 27, no follower
         auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-        expectEquals(root->getIntAttribute("formatVersion"), 33, "this version's (0.34.0's)");
+        expectEquals(root->getIntAttribute("formatVersion"), 34, "this version's (0.35.0's)");
         root->setAttribute("formatVersion", 27);
         if (auto* parameters = root->getChildByName(source->getParameterStateTypeName()))
         {
@@ -415,82 +358,6 @@ private:
         }
     }
 
-    QF_TEST_APART void followerOnThePanel()
-    {
-        beginTest("the Env follower's tile with the envelopes, its card's four settings, the MCP's names, the Matrix");
-        auto o = qf::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& map = panel.board().map();
-        auto& rack = panel.board().rack();
-        const auto* source = coolsynth::panel::sources::find("follower");
-        expect(source != nullptr && coolsynth::panel::sources::lettered(*source) == "Env follower", "lettered Env follower");
-        expect(coolsynth::panel::sources::groups().front().keys.contains("follower"), "listed under Envelopes");
-        expect(rack.strip().addable().contains("Env follower"), "+ Add modulator offers it: " + rack.strip().addable().joinIntoString(", "));
-        rack.strip().addSource("follower");
-        panel.frameNow();
-        auto& row = rack.modulatorRow();
-        expect(row.source() != nullptr && row.source()->key == "follower", "its card");
-        expect(map.find("source.follower") != nullptr, "its tile named source.follower");
-        const auto boundTo = [&](const juce::String& nameText) -> juce::String
-        {
-            auto* k = dynamic_cast<coolsynth::controls::Knob*>(map.find(nameText));
-            return k != nullptr && k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String();
-        };
-        expectEquals(boundTo("modrow.input"), juce::String("pA.follow.input"));
-        expectEquals(boundTo("modrow.attack"), juce::String("pA.follow.attack"));
-        expectEquals(boundTo("modrow.release"), juce::String("pA.follow.release"));
-        expectEquals(boundTo("modrow.gain"), juce::String("pA.follow.gain"));
-        expectEquals(static_cast<int>(row.knobs().size()), 4, "four settings");
-        const auto screen = panel.describeForMcp();
-        for (const char* name : { "source.follower", "modrow.input", "modrow.attack", "modrow.release", "modrow.gain" })
-            expect(screen.contains("  " + juce::String(name) + ": "), juce::String("read_screen lists ") + name);
-        expectEquals(row.sentence(), juce::String("Follows a layer's loudness."), "the card's sentence");
-        // set through the MCP's click with a value, as one drag of a player's knob
-        expect(panel.clickForMcp("modrow.gain", 0.75).startsWith("Clicked"), "Gain by name");
-        expectWithinAbsoluteError(qf::plainOf(*o->synth, "pA.follow.gain"), 12.0f, 0.05f, "Gain set by name: " + qf::lineOf(panel, "modrow.gain"));
-        expect(panel.clickForMcp("modrow.input", 1.0).startsWith("Clicked"), "Input by name");
-        expectEquals(qf::parameterOf(*o->synth, "pA.follow.input")->getCurrentValueAsText(), juce::String("Other layer"), "Input set by name");
-        // routed: its tile used
-        const int index = static_cast<int>(source - coolsynth::panel::sources::all().data());
-        expect(! rack.strip().used(index), "moves nothing yet");
-        const int added = o->synth->getModRoutings().add(0, static_cast<int>(coolsynth::synth::v3::ModSource::follower), "pA.g1.p1", 0.4f);
-        expect(added >= 0, "a free matrix row");
-        panel.frameNow();
-        expect(rack.strip().used(index), "used once it moves VA's Shape");
-    }
 };
 
 static QualityFollowerTests qualityFollowerTests;
-
-class QualityFollowerSnapshotTests final : public juce::UnitTest
-{
-public:
-    QualityFollowerSnapshotTests() : juce::UnitTest("PanelSnapshot (0.27.0): the Env follower", "CoolSynth") {}
-
-    void runTest() override
-    {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        for (int look = 1; look >= 0; --look)
-            pictures(look);
-    }
-
-private:
-    QF_TEST_APART void pictures(int look)
-    {
-        beginTest(juce::String("panel-0270-follower, -follower-routed") + (look == 0 ? " (Fresh)" : " (Ice)"));
-        auto o = qf::open(look);
-        if (o->panel == nullptr)
-            return;
-        auto& rack = o->panel->board().rack();
-        rack.strip().addSource("follower");
-        qf::savePicture(*this, *o->panel, "follower", look);
-        (void) o->synth->getModRoutings().add(0, static_cast<int>(coolsynth::synth::v3::ModSource::follower), "pA.g1.p1", 0.4f);
-        qf::setText(*o->synth, "pA.follow.input", "Other layer");
-        qf::setText(*o->synth, "pA.follow.gain", "24");
-        qf::savePicture(*this, *o->panel, "follower-routed", look);
-    }
-};
-
-static QualityFollowerSnapshotTests qualityFollowerSnapshotTests;

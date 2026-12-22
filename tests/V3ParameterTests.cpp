@@ -107,7 +107,8 @@ public:
             expect(fixedParameterId({ Part::a, SlotKind::generator, 1 }, "level") == "pA.g1.level");
             expectEquals(parameterCountForKind(SlotKind::generator), 21);
             expectEquals(parameterCountForKind(SlotKind::processor), 13);
-            expectEquals(parameterCountForKind(SlotKind::master), 13);
+            expectEquals(parameterCountForKind(SlotKind::master), 18); // 0.35.0: an effect's P13 to P17, the EQ's
+            expectEquals(parameterCountForKind(SlotKind::insert), 18);
         }
 
         beginTest("layout_registers_unique_ids_and_the_designed_count");
@@ -124,14 +125,16 @@ public:
                     ids.add(withId->paramID);
                 }
             }
-            // two parts x (3 generators x 21 + 3 processors x 13 + 3 inserts x 13) + 6 master x 13
-            expectEquals(ids.size(), 2 * (3 * 21 + 3 * 13 + 3 * 13) + 6 * 13);
+            // two parts x (3 generators x 21 + 3 processors x 13 + 3 inserts x 18) + 6 master x 18 (0.35.0: an effect's 17)
+            expectEquals(ids.size(), 2 * (3 * 21 + 3 * 13 + 3 * 18) + 6 * 18);
             expect(ids.contains("pA.g1.amount"));
             expect(ids.contains("pA.g1.combine"));
             expect(! ids.contains("pA.p1.combine"));
             expect(ids.contains("f6.p8"));
             expect(ids.contains("f6.p12"));
-            expect(! ids.contains("f6.p13"));
+            expect(ids.contains("f6.p17"));
+            expect(! ids.contains("f6.p18"));
+            expect(! ids.contains("pA.p1.p13"));
         }
 
         beginTest("generic_parameter_name_text_and_parsing_follow_the_selected_type");

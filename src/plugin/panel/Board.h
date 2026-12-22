@@ -35,6 +35,7 @@ namespace coolsynth::panel
     class Editor;
     class Matrix;
     class HintLine;
+    class HintPopup;
     class KeysRow;
     class ComputerKeys;
     class Section;
@@ -168,6 +169,8 @@ namespace coolsynth::panel
         [[nodiscard]] Editor& editor() noexcept { return *lidFace; }
         [[nodiscard]] Matrix& matrix() noexcept { return *routings; }
         [[nodiscard]] HintLine& hintLine() noexcept { return *hint; }
+        /** 0.35.0 (D672): the pop-up hint at the pointer, over the dialogs and under the menus. */
+        [[nodiscard]] HintPopup& hintPopup() noexcept { return *pops; }
         /** What is said through the screen reader (WP12): the notices, a sound loaded, the lid, undo. */
         [[nodiscard]] Announcer& announcer() noexcept { return *saying; }
         /** Says what `words` gives `milliseconds` from now, on the first frame after (WP12: a search's count 600 ms after
@@ -455,6 +458,7 @@ namespace coolsynth::panel
         juce::String cardMoreSeen;           // the card whose More settings were open at the last frame
         juce::String saidKnobs;              // where the controller's knobs were last seen (said when they move)
         std::unique_ptr<focus::Mark> mark;  // the keys' focus mark (WP12), under the menus
+        std::unique_ptr<HintPopup> pops;    // 0.35.0: the pop-up hint, over the mark, under the menus
         std::unique_ptr<Menu> menus;        // over Preferences too
         juce::Component::SafePointer<juce::Component> hovered; // a list row can go while the mouse rests on it
         juce::Component::SafePointer<juce::Component> mcpPointed; // WP36: the knob the MCP's hover rests on
