@@ -27,6 +27,8 @@
     // address leaves it out, for the plain kit look
     if (!/[?&]kit=1(&|$)/.test(location.search)) document.write('<link rel="stylesheet" href="../shared/designer.css?t=' + t + '">');
     document.write('<script src="../shared/link.js?t=' + t + '"><\/script>');
+    // the web editor's keys and fit (docs/design/web-ui-trial.md, "The web editor in the plugin")
+    document.write('<script src="../shared/editor.js?t=' + t + '"><\/script>');
     for (var i = 0; i < own.length; i++) document.write('<script src="' + own[i] + '.js?t=' + t + '"><\/script>');
   })();
 </script>

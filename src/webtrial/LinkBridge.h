@@ -26,7 +26,8 @@ namespace coolsynth::webtrial
     {
     public:
         using Emit = std::function<void(const char* event, const juce::var& payload)>;
-        LinkBridge(SynthAudioProcessor&, Emit emit);
+        /** liveReader: LiveState::readFor's reader, 1 the second window's, 0 the web editor's (the panel's place). */
+        LinkBridge(SynthAudioProcessor&, Emit emit, int liveReader = 1);
         ~LinkBridge();
 
         /** The link's native functions added to the browser's options. */
@@ -80,6 +81,7 @@ namespace coolsynth::webtrial
 
         SynthAudioProcessor& synth;
         Emit emit;
+        int reader = 1;
         bool ready = false;
         std::map<juce::String, Watched> watched;
         std::set<juce::String> gestures;          // ids with a drag begun and not ended

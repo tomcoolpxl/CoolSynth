@@ -22,6 +22,7 @@
                                watched again
      list()                    -> promise of { topics, actions }
      bind(el), unbind(el)      by hand, for an element the observer cannot see (data-link="off" keeps it unbound)
+     call(name, ...args)       -> promise of a native function's answer, for calls outside the link (editor.js's keys)
      stats                     what the page measured, as the two-second report sends it
 */
 (function () {
@@ -320,6 +321,8 @@
     onStructure: (fn) => { structureFns.add(fn); return () => structureFns.delete(fn); },
     list: () => Link.ready.then(() => backend.call("linkList")),
     bind, unbind,
+    // a native function by name, for the page's own calls outside the link (shared/editor.js: editorKey)
+    call: (name, ...args) => Link.ready.then(() => backend.call(name, ...args)),
   };
 
   Link.ready = (async () => {

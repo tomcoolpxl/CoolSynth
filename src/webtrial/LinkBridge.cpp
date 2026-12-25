@@ -200,7 +200,7 @@ namespace coolsynth::webtrial
         return object({ { "layers", layers } });
     }
 
-    LinkBridge::LinkBridge(SynthAudioProcessor& s, Emit e) : synth(s), emit(std::move(e))
+    LinkBridge::LinkBridge(SynthAudioProcessor& s, Emit e, int liveReader) : synth(s), emit(std::move(e)), reader(liveReader)
     {
         addTopics();
         addActions();
@@ -708,7 +708,7 @@ namespace coolsynth::webtrial
     {
         if (! ready)
             return;
-        if (synth.getLiveState().readFor(1, frame))
+        if (synth.getLiveState().readFor(reader, frame))
             frameNew = frameAny = true;
         const auto now = juce::Time::getMillisecondCounterHiRes();
         const bool slow = now - lastSlow >= 250.0;
