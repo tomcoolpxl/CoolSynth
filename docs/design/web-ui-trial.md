@@ -23,7 +23,8 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
 - `src/webtrial/page-kit/`: the same strip from the prototyping kit's parts (see The kit version below).
 - `src/webtrial/page-link/`, `src/webtrial/shared/` and `src/webtrial/LinkBridge.cpp`: the strip through the general link (see The link below).
 - `src/webtrial/page-play/`: the whole Play view on the link (see The Play view page below).
-- `src/webtrial/WebTrialWindow.cpp`: the window, the bridge and the measurements.
+- `src/webtrial/WebTrialView.cpp`: the view both the window and the web editor show: the web view, the bridge, the keys and the measurements.
+- `src/webtrial/WebTrialWindow.cpp`: the second window; `src/webtrial/WebEditor.cpp`: the plugin's web editor; `src/webtrial/HostKeys.cpp`: keys to the host's window (see The web editor in the plugin).
 - `src/webtrial/WebTrial.cmake`: the WebView2 package.
 - Small parts behind `#if COOLSYNTH_WEB_TRIAL` in `src/plugin/LiveState.*` (a second reader of the live record) and `src/standalone/CoolSynthStandaloneApp.cpp` (the window).
 
@@ -33,7 +34,7 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
   - `cmake -S . -B build-webtrial -G "Visual Studio 17 2022" -A x64 -DCOOLSYNTH_WEB_TRIAL=ON -DBUILD_TESTING=OFF`
   - `cmake --build build-webtrial --config Debug --target CoolSynth_Standalone`
   - `build-webtrial/CoolSynth_artefacts/Debug/Standalone/CoolSynth.exe --web-trial`
-- Without `--web-trial` the app is the normal one. The plugins never open it.
+- Without `--web-trial` the app is the normal one. The plugin's own editor is the C++ panel unless `COOLSYNTH_WEB_EDITOR=1` (see The web editor in the plugin).
 - With the option OFF (the default, and every release and CI build) nothing of it is compiled and there is no WebView2 dependency.
 - `COOLSYNTH_WEB_TRIAL_DIR=<full path>` reads the page from another folder.
 
@@ -255,7 +256,7 @@ Sent when they change, the live ones with each new live record:
 - Live per-slot traces, envelope places and the modulation sources' values in the live record: easy to add as topics, not needed yet.
 - The sound list (rooms, kinds, search) and saving, renaming, the browser: only previous, next and load by index.
 - A sound load is seen by its name; loading the same sound again gives no structure event.
-- The keyboard: as before, the page takes the keys while it has focus.
+- The keyboard: see The web editor in the plugin; the Play view page sends the keys it does not use to C++.
 
 ### Checked so far
 
@@ -458,9 +459,86 @@ Read 25 December 2026, as text, from the designer's canvas export of that day, `
 - The modulator tiles' picture: drawn 90 by 18 in ModHide, ModHideTall and Consolidate, the kit's look has 90 by 16 (a look measure, not this stylesheet); unchanged.
 - Consolidate's other changes (the driven dot, the unpin × at the top, "Fx" and "Master fx", the Arp's Offset) are not parts this stylesheet styles; left to the page's own work.
 
+## The web editor in the plugin
+
+A risk check: the plugin's own editor as the Play view page, in place of the C++ panel, in the VST3 and in the standalone's main window.
+Only in the trial build (`COOLSYNTH_WEB_TRIAL`); with the option off nothing of it is compiled.
+
+### Starting it
+
+- Build as in Build and start, with `--target CoolSynth_VST3` and `--target CoolSynth_Standalone`. The trial build copies nothing anywhere (`COOLSYNTH_ENABLE_VST3_USER_INSTALL` stays off).
+- `COOLSYNTH_WEB_EDITOR=1` in the environment of the program that makes the editor chooses the web editor; unset or 0, the C++ panel. Read each time an editor is made.
+  - Another value names a page folder, as `--web-trial=<name>`: `COOLSYNTH_WEB_EDITOR=link` shows page-link.
+- The standalone: `set COOLSYNTH_WEB_EDITOR=1` in a cmd window, then `build-webtrial\CoolSynth_artefacts\Debug\Standalone\CoolSynth.exe`. `--web-trial=play` still opens the second window beside it.
+- A host: start the host from a cmd window with the variable set, so the host inherits it, and point its VST3 folder at `E:\github\CoolSynth\build-webtrial\CoolSynth_artefacts\Debug\VST3\CoolSynth.vst3`. Started from the Start menu, the host gets the C++ panel.
+- The page is read from disk as in the window: `src/webtrial/page-play` (or `COOLSYNTH_WEB_TRIAL_DIR`), and a saved file reloads it within a quarter of a second.
+
+### What the research said
+
+- JUCE's forum has the same question many times and no fix from JUCE: a focused web view keeps every key and the host's space bar stops ([forum 50729](https://forum.juce.com/t/can-webbrowsercomponent-forward-key-presses-to-the-daw/50729), [forum 62439](https://forum.juce.com/t/webview-and-keyboard-input-propagation-issue-to-the-host/62439), [forum 63987](https://forum.juce.com/t/fixing-webview-keyboard-focus-issue/63987)).
+- WebView2 gives its host only accelerator keys (Ctrl and function keys), not letters or Space (WebView2Feedback issue 468, cited in forum 50729).
+- What others do: the page tells native code which keys are not its own, and native code hands them to the host. On Windows by SendInput after moving the focus, which the thread found fragile, a loop back into the web view without the focus move, and in one report no playback in Ableton and FL; FL Studio wanted the grandparent window.
+- WebView2's newer `AllowHostInputProcessing` sends keys to the host first ([Rick Strahl](https://weblog.west-wind.com/posts/2025/Aug/20/Using-the-new-WebView2-AllowHostInputProcessing-Keyboard-Mapping-Feature)), but it is a controller option JUCE 9 does not let us set.
+- JUCE's own C++ windows post a key their components leave unused to the parent window (`HWNDComponentPeer::forwardMessageToParent`, juce_Windowing_windows.cpp); that is how the C++ panel's unused keys reach a host today.
+- User data folder: environments with the same options share a folder and one browser process; a folder in use with other options fails ([process model](https://learn.microsoft.com/microsoft-edge/webview2/concepts/process-model), [user data folder](https://learn.microsoft.com/microsoft-edge/webview2/concepts/user-data-folder)). The default folder is beside the host's exe, often not writable; forum reports had Reaper and Bitwig fall back to the old IE control until a temp folder was set.
+- Reopening: one forum thread had no picture after closing and reopening, with the web view kept by the processor ([forum 57099](https://forum.juce.com/t/webview2-has-no-display-when-reloading-inside-a-plugin-editor-wrapper/57099)); JUCE's own WebViewPluginDemo makes the web view in the editor and the temp folder as user data.
+- DPI: forum reports of blurry text in Live with custom scaling, and of the web view's bounds not following a move to a screen of another scale ([forum 58923](https://forum.juce.com/t/bug-webbrowsercomponent-webview2-backend-ignores-dpi-change/58923), [forum 55606](https://forum.juce.com/t/bug-7-0-3-win-ableton-webview2-and-custom-scaling-issue-high-dpi/55606)).
+- Shipped pages: JUCE's WebViewPluginDemo serves a zip of the built page through the resource provider (`ZipFile`, `getResource`).
+
+### The keys
+
+- `shared/editor.js` sends every keydown and keyup the page does not use to C++ (`editorKey`).
+  - Not sent: a key in a text field, a key a page handler already used (preventDefault), Escape (the kit's menus) and Tab (the focus).
+  - Space's own default (scrolling, pressing a focused button) is stopped; a window blur is sent too.
+- In the app: the computer keys as the panel's, only while they are on (the hint line's Keys). The view has its own `ComputerKeys` on the same keyboard state as KeysRow. Any key of theirs going down or up reads their places from Windows' key state, as the panel's keyStateChanged; Space newly down is Hold; Z, X, C and V move the octave and velocity. Each frame ends a key let go with no event, and a program in the back lets them all go.
+- In a host: posted to the parent of the editor's window as WM_KEYDOWN and WM_KEYUP (WM_SYS... with Alt), exactly as JUCE posts a key the C++ panel leaves. The focus stays in the page. In a host the panel plays no computer keys either: the host's own computer keyboard plays the synth.
+- Ctrl+Z and Ctrl+Y: the synth's undo and redo; in a host with nothing to undo or redo, the host's, as the panel's rule.
+- Works by construction: which keys the page sends, the app's computer keys and Hold, the undo rule, the message the host's window gets being the one it gets from the C++ panel.
+- Only a real host can confirm: whether a host acts on a posted key (Live, FL Studio and Bitwig read keys their own ways; FL may want the grandparent), whether WebView2's own accelerators (F5 reload, Ctrl+F, Ctrl+P) take a key first, and whether a quick tap's key is still down when C++ reads it (the read comes a fraction of a millisecond after the key).
+- The log names the host's window class once per view, so a host that ignores the keys can be told apart from one that never got them.
+
+### Instances and reopening
+
+- Each editor has its own view: its own LinkBridge to its own processor, its own timers, its own `ComputerKeys`.
+- The web editor takes the live record's first reader (the panel's, which it replaces); the second window keeps the other, so both can show at once.
+- One user data folder for every view, `%TEMP%\CoolSynth-webtrial`: every view's WebView2 environment is made with JUCE's same default options, so they share one browser process, also across programs.
+- Closing: the timer, the hop from the audio thread and the parameter listeners stop, nothing more is sent, the attachments go, then the web view, then the bridge (its drags ended, its keys let go), then the computer keys' notes.
+
+### Size
+
+- 1280 by 900, the second window's Play view size; the corner and the host may resize it, keeping that shape, from half to twice.
+- The page scales to the editor's width by CSS zoom on its root (`fit=1` in its address), so text is laid out again at the new size; canvases (the scope) are scaled and may soften above 100 %.
+- A view taller than 900 at 1280 (the Synth view with many cards) scrolls inside the editor; not measured, as nothing here renders the page.
+- Screen scaling is WebView2's own: JUCE gives it the editor's area in the window's pixels.
+
+### The log
+
+- `%TEMP%\CoolSynth-webeditor\<program>-<process id>.txt`, for example `Ableton Live 12 Suite-12345.txt`; every instance's lines in it after its number, `#1`, `#2`.
+- In it: the editor opened (host, format, processor) and closed (after how long, how many still open), each size and the screen scale, the user data folder, page ready, a page file changed, each second the link.tick rate, param timings and the ping round trip, the page's two-second report, every key sent (repeats counted per second) and what became of it.
+- The second window keeps `webtrial-log.txt` beside the app's exe.
+
+### A shipped build
+
+- The pages from inside the plugin: a zip of `page-play` and `shared` made at build time, added to the binary as binary data (juce_add_binary_data), opened once with `ZipFile` and served by the resource provider, as JUCE's WebViewPluginDemo. No reload on save then.
+- WebView2's loader stays linked statically; the runtime is part of Windows 10 and 11, with the notice where it is missing.
+- The keys' and the log's parts as here, the log behind a switch.
+
+### Mac and Linux
+
+- Not built: `WebTrial.cmake` stops on anything but Windows, and the NuGet package is Windows only.
+- The Mac: WKWebView, no user data folder. HostKeys.cpp has no Mac half: there the forum's way is making the host's view first responder or calling its keyDown or performKeyEquivalent (forum 50729, 63987). The app's computer keys could not read the key state there (JUCE knows only keys its own view saw), so they would take the page's down and up as held places (`ComputerKeys::holdFromOutside`).
+- Linux: WebKitGTK (libwebkit2gtk-4.1, 4.0 on older systems) to build and at run time, and `NEEDS_WEB_BROWSER` in juce_add_plugin; JUCE runs the web view in a child process with its own GTK loop, embedded by XEmbed (juce_WebBrowserComponent_linux.cpp). Keys to the host would go through X11.
+- A forum report says Linux registers the resource provider's address only with native integration on, which the trial has.
+
+### Checked
+
+- The VST3 built (Debug); the standalone's code compiled with it.
+- Node's syntax check on editor.js and link.js; the Play view stand-in run (all passed); a stand-in run of editor.js: the fit's zoom, keys sent, text fields, Escape, Tab, a used key, Ctrl, blur.
+- Not run in the app or a host.
+
 ## Known limits
 
-- The keyboard: a web view takes the keys while its window has focus, so the panel's computer keys (KeysRow) and the space bar do not play the synth then. Not solved in the trial.
+- The keyboard: a web view takes the keys while its window has focus. The Play view page sends on the keys it does not use (see The web editor in the plugin); the first pages, page-kit and page-link do not, so there the computer keys and the space bar still do nothing.
 - The meter peaks are shared with the panel: both read the same records, so each meter shows the loudest of what reached it since the last record.
 - Undo: a move on the page is a host gesture on the parameter; whether the panel's Undo takes it was not checked.
 - The fonts fall back to Segoe UI and Consolas: the first page does not load Inter and JetBrains Mono (the kit version does).

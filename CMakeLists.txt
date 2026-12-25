@@ -216,7 +216,9 @@ add_dependencies(CoolSynth UpdateBuildInfo)
 
 if (COOLSYNTH_WEB_TRIAL)
     # The trial's window, with JUCE's browser (JUCE_WEB_BROWSER above is 1 with the trial on) on WebView2.
-    target_sources(CoolSynth PRIVATE src/webtrial/WebTrialWindow.cpp src/webtrial/LinkBridge.cpp)
+    # and the plugin's web editor (COOLSYNTH_WEB_EDITOR=1 at start), on the same view
+    target_sources(CoolSynth PRIVATE src/webtrial/WebTrialView.cpp src/webtrial/WebTrialWindow.cpp src/webtrial/WebEditor.cpp
+                                     src/webtrial/HostKeys.cpp src/webtrial/LinkBridge.cpp)
     target_compile_definitions(CoolSynth
         PUBLIC
             JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
