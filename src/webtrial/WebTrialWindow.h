@@ -11,12 +11,14 @@ class SynthAudioProcessor;
 /*
     The web UI trial (docs/design/web-ui-trial.md): the top strip as a web page in JUCE's WebBrowserComponent (WebView2),
     in a second window of the standalone app started with --web-trial. Compiled only with COOLSYNTH_WEB_TRIAL. Its page
-    is read from src/webtrial/page (or COOLSYNTH_WEB_TRIAL_DIR) and loads again by itself when a file there changes.
+    is read from src/webtrial/page, src/webtrial/page-kit with --web-trial=kit, or COOLSYNTH_WEB_TRIAL_DIR, and loads
+    again by itself when a file there changes.
 */
 namespace coolsynth::webtrial
 {
-    /** The trial's window, shown; the caller keeps it and drops it before the processor goes. */
-    [[nodiscard]] std::unique_ptr<juce::DocumentWindow> openWindow(SynthAudioProcessor&);
+    /** The trial's window, shown; the caller keeps it and drops it before the processor goes. page "kit" shows the kit
+        version (src/webtrial/page-kit, from --web-trial=kit), anything else the first page. */
+    [[nodiscard]] std::unique_ptr<juce::DocumentWindow> openWindow(SynthAudioProcessor&, const juce::String& page = {});
 }
 
 #endif

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth web trial: the strip, from the prototyping kit</title>
+<!-- The second version of the trial's page (docs/design/web-ui-trial.md, "The kit version"): the same strip drawn with the
+     prototyping kit's elements. kit/ holds unchanged copies of the kit's files; wire.js links them to the synth. -->
+<script>
+  // the kit's own switch for its drawing aids (no red rings, no box of problems), read by kit.js from the address
+  if (!/[?&]clean=1/.test(location.search))
+    try { history.replaceState(null, "", location.pathname + (location.search ? location.search + "&" : "?") + "clean=1"); }
+    catch (e) { document.documentElement.classList.add("cs-clean"); } // a file:// page may refuse; the rings go anyway
+</script>
+<script src="kit/facts.js"></script>
+<script src="kit/kit.js"></script>
+<script src="kit/panel-looks.js"></script>
+<!-- Our own files fresh each time: a query on each, so a saved edit always shows (the app reloads on any change). -->
+<script>
+  (function () {
+    var t = Date.now();
+    document.write('<link rel="stylesheet" href="style.css?t=' + t + '">');
+    document.write('<script src="wire.js?t=' + t + '"><\/script>');
+  })();
+</script>
+</head>
+<body>
+<cs-panel look="panel-ice">
+  <cs-face>
+    <cs-box class="topcard">
+      <cs-row>
+        <cs-plate class="chainplate">
+          <cs-chain variant="line" id="chain" a="VA > Amp" one-layer></cs-chain>
+          <cs-scope variant="lock" part="scope" stage="Output" id="scope"></cs-scope>
+          <span class="scope-words" id="scopeWords"></span>
+        </cs-plate>
+        <cs-plate class="faderplate">
+          <cs-faders variant="lettered">
+            <cs-fader variant="lettered" letter="A" setting="pA.mix.level" name="Layer A" part="fader.layerA" data-control="faderA" data-meter="a"></cs-fader>
+            <cs-fader variant="lettered" letter="B" setting="pB.mix.level" name="Layer B" part="fader.layerB" data-control="faderB" data-meter="b" data-idle="No layer B"></cs-fader>
+            <cs-fader variant="lettered" letter="Fx" setting="volumeFx" name="FX send" part="fader.effects" data-control="faderFx" data-meter="fx" data-idle="No master effect"></cs-fader>
+            <cs-fader variant="lettered" letter="Vol" setting="volumeMaster" name="Volume" part="fader.volume" hue="#19d3a2" data-control="volume" data-meter="out"></cs-fader>
+          </cs-faders>
+        </cs-plate>
+      </cs-row>
+      <cs-row class="lowrow">
+        <cs-knob setting="brightness" data-control="brightness"></cs-knob>
+        <cs-knob setting="space" data-control="space"></cs-knob>
+        <cs-knob setting="pA.voice.glide" name="Glide" data-control="glide"></cs-knob>
+        <cs-knob setting="pA.mix.pan" name="Pan" data-control="pan"></cs-knob>
+        <span class="spring"></span>
+        <cs-plate variant="inset">
+          <span class="cs-seg">
+            <cs-button part="sound.previous" class="cs-arrowkey" id="previous" hint="The sound before">&#8249;</cs-button>
+            <span class="cs-soundname" part="sound.name" id="soundName">-</span>
+            <cs-button part="sound.next" class="cs-arrowkey" id="next" hint="The sound after">&#8250;</cs-button>
+          </span>
+        </cs-plate>
+      </cs-row>
+    </cs-box>
+  </cs-face>
+</cs-panel>
+<footer class="trial-line" id="trialLine">starting</footer>
+</body>
+</html>
