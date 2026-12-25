@@ -16,6 +16,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "synth/v3/LiveTap.h"
+#include "webtrial/LinkBridge.h"
 
 /*
     How it talks to the page, all JUCE's own bridge (juce_WebBrowserComponent.h, juce_WebControlRelays.h):
@@ -25,6 +26,8 @@
       prints it), strip (the chain and the sound's name), tables (each control's travel), ping.
     Nothing is sent before the page says ready (the lead's note 6: no event before the page and the backend are up);
     a reload stops it until the next ready.
+    The link (LinkBridge.h) is there for every page beside these; a link page (--web-trial=link) gets only its events,
+    and ping. /shared/ is served from src/webtrial/shared for every page.
 */
 namespace coolsynth::webtrial
 {
@@ -34,15 +37,30 @@ namespace coolsynth::webtrial
         namespace ids = coolsynth::parameters::ids;
 
         /** The page's folder: COOLSYNTH_WEB_TRIAL_DIR, else the checkout's src/webtrial/page baked in at build time, or
-            its sibling page-kit for the kit version. */
+            its sibling page-<name> for --web-trial=<name> (page-kit, page-link) when that folder is there. */
         juce::File pageFolder(const juce::String& page)
         {
             const auto fromEnvironment = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_WEB_TRIAL_DIR", {});
             if (fromEnvironment.isNotEmpty() && juce::File::isAbsolutePath(fromEnvironment))
                 return juce::File(fromEnvironment);
             const juce::File first(COOLSYNTH_WEB_TRIAL_PAGE_DIR);
-            return page == "kit" ? first.getSiblingFile("page-kit") : first;
+            if (page.isNotEmpty() && page.containsOnly("abcdefghijklmnopqrstuvwxyz0123456789-"))
+                if (const auto named = first.getSiblingFile("page-" + page); named.isDirectory())
+                    return named;
+            return first;
         }
+
+        /** The folder every page shares, served as /shared/ (src/webtrial/shared: link.js, the kit, JUCE's library):
+            the page folder's sibling, else the checkout's. */
+        juce::File sharedFolder(const juce::File& page)
+        {
+            if (const auto beside = page.getSiblingFile("shared"); beside.isDirectory())
+                return beside;
+            return juce::File(COOLSYNTH_WEB_TRIAL_PAGE_DIR).getSiblingFile("shared");
+        }
+
+        /** A page that talks through the link (src/webtrial/LinkBridge) rather than the first pages' relays. */
+        bool isLinkPage(const juce::String& page) { return page == "link"; }
 
         double msSince(juce::int64 ticks)
         {
@@ -122,8 +140,13 @@ namespace coolsynth::webtrial
                                 private juce::AudioProcessorParameter::Listener
         {
         public:
-            StripView(SynthAudioProcessor& s, const juce::File& pageDir) : synth(s), log(pageDir), folder(pageDir), list(controls())
+            StripView(SynthAudioProcessor& s, const juce::File& pageDir, bool linkPage)
+                : synth(s), log(pageDir), folder(pageDir), shared(sharedFolder(pageDir)), usesLink(linkPage), list(controls())
             {
+                // the link (LinkBridge): any page may call it; a link page gets none of the first pages' events
+                link = std::make_unique<LinkBridge>(synth, [this](const char* event, const juce::var& payload) { emit(event, payload); });
+                if (usesLink)
+                    log.write("a link page: the link's events only; shared folder " + shared.getFullPathName());
                 // The relays first, then the browser, then (at ready) the attachments (the lead's note 5).
                 for (const auto& c : list)
                 {
@@ -178,6 +201,7 @@ namespace coolsynth::webtrial
                     });
                 for (auto& r : relays)
                     options = options.withOptionsFrom(*r);
+                options = link->addTo(options);
 
                 if (! juce::WebBrowserComponent::areOptionsSupported(options))
                 {
@@ -213,6 +237,7 @@ namespace coolsynth::webtrial
                     if (p != nullptr)
                         p->removeListener(this);
                 attachments.clear(); // before the browser and the relays
+                link = nullptr;      // its open gestures ended, its held keys let go
                 if (tapWanted)
                     synth.getLiveState().windowHidden();
             }
@@ -232,8 +257,12 @@ namespace coolsynth::webtrial
                 auto path = url.upToFirstOccurrenceOf("?", false, false).trimCharactersAtStart("/");
                 if (path.isEmpty())
                     path = "index.html";
-                const auto file = folder.getChildFile(path);
-                if (! file.isAChildOf(folder) || ! file.existsAsFile())
+                // /shared/... from the shared folder (a page names it ../shared/, which is /shared/ here and works from a
+                // file or a plain server too); everything else from the page's own folder
+                const bool fromShared = path.startsWith("shared/");
+                const auto& root = fromShared ? shared : folder;
+                const auto file = root.getChildFile(fromShared ? path.fromFirstOccurrenceOf("shared/", false, false) : path);
+                if (! file.isAChildOf(root) || ! file.existsAsFile())
                     return std::nullopt;
                 juce::MemoryBlock bytes;
                 if (! file.loadFileAsData(bytes))
@@ -252,16 +281,19 @@ namespace coolsynth::webtrial
                 return juce::WebBrowserComponent::Resource { std::vector<std::byte>(begin, begin + bytes.getSize()), mime };
             }
 
-            /** The newest change time of any file under the page's folder, and their count (a file added or gone). */
+            /** The newest change time of any file under the page's folder and the shared folder, and their count (a file
+                added or gone). */
             juce::int64 pageStamp() const
             {
                 juce::int64 newest = 0;
                 int count = 0;
-                for (const auto& entry : juce::RangedDirectoryIterator(folder, true, "*", juce::File::findFiles))
-                {
-                    newest = std::max(newest, entry.getModificationTime().toMilliseconds());
-                    ++count;
-                }
+                for (const auto* dir : { &folder, &shared })
+                    if (dir->isDirectory())
+                        for (const auto& entry : juce::RangedDirectoryIterator(*dir, true, "*", juce::File::findFiles))
+                        {
+                            newest = std::max(newest, entry.getModificationTime().toMilliseconds());
+                            ++count;
+                        }
                 return newest * 1000 + count;
             }
 
@@ -277,6 +309,8 @@ namespace coolsynth::webtrial
             {
                 ready = false;
                 attachments.clear();
+                if (link != nullptr)
+                    link->pageGone();
             }
 
             void pageReady()
@@ -284,6 +318,9 @@ namespace coolsynth::webtrial
                 attachments.clear();
                 ready = true;
                 log.write("page ready (load " + juce::String(loads) + ")");
+                link->pageReady();
+                if (usesLink)
+                    return; // a link page asks for what it shows itself
                 sendTables();
                 for (std::size_t i = 0; i < list.size(); ++i)
                     if (parameters[i] != nullptr)
@@ -464,12 +501,14 @@ namespace coolsynth::webtrial
             void timerCallback() override
             {
                 const auto now = juce::Time::getMillisecondCounterHiRes();
-                if (ready)
+                if (ready && usesLink)
+                    link->tick();
+                else if (ready)
                     sendFrame();
                 if (now - lastSlow >= 250.0)
                 {
                     lastSlow = now;
-                    if (ready)
+                    if (ready && ! usesLink)
                         sendStrip(false);
                     if (const auto stamp = pageStamp(); stamp != lastPageStamp)
                     {
@@ -482,9 +521,11 @@ namespace coolsynth::webtrial
                 {
                     const double seconds = (now - lastSecond) / 1000.0;
                     lastSecond = now;
+                    if (usesLink)
+                        framesSent = link->takeTicksSent(); // a link page's frames are its link.tick events
                     if (ready)
                     {
-                        log.write("C++ sent " + juce::String(framesSent / seconds, 1) + " frame events/s; param change -> event sent: "
+                        log.write("C++ sent " + juce::String(framesSent / seconds, 1) + (usesLink ? " link.tick" : " frame") + " events/s; param change -> event sent: "
                                   + changeToEvent.says("ms") + "; ping round trip: " + pingRoundTrip.says("ms"));
                         if (pingSentAt != 0)
                             log.write("the last ping had no answer");
@@ -501,7 +542,9 @@ namespace coolsynth::webtrial
 
             SynthAudioProcessor& synth;
             TrialLog log;
-            juce::File folder;
+            juce::File folder, shared;
+            bool usesLink = false;
+            std::unique_ptr<LinkBridge> link; // before the browser: its native functions go into the browser's options
             std::vector<Control> list;
             std::vector<juce::RangedAudioParameter*> parameters;
             std::vector<std::unique_ptr<juce::WebSliderRelay>> relays;         // first: they outlive the browser
@@ -522,11 +565,13 @@ namespace coolsynth::webtrial
         {
         public:
             TrialWindow(SynthAudioProcessor& synth, const juce::String& page)
-                : juce::DocumentWindow(page == "kit" ? "CoolSynth web trial (the strip from the prototyping kit)" : "CoolSynth web trial (the strip as a web page)",
+                : juce::DocumentWindow(page == "kit" ? "CoolSynth web trial (the strip from the prototyping kit)"
+                                       : isLinkPage(page) ? "CoolSynth web trial (the strip through the link)"
+                                                          : "CoolSynth web trial (the strip as a web page)",
                                        juce::Colour(0xff0d1114), juce::DocumentWindow::allButtons)
             {
                 setUsingNativeTitleBar(true);
-                setContentOwned(new StripView(synth, pageFolder(page)), false);
+                setContentOwned(new StripView(synth, pageFolder(page), isLinkPage(page)), false);
                 setResizable(true, false);
                 centreWithSize(1280, 300);
                 setVisible(true);
