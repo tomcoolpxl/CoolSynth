@@ -13560,3 +13560,29 @@ All of D671's parts, app `1fc565b6`, engine `be07597`. 0.34.0 was published befo
   - A pop-up hint stays while the pointer is on its control and shows nothing while a menu or a drag is open.
 - Where the build differs from the drawings: the MIDI card is narrower, so long names are cut; the hint's place tag reads "A · Ladder"; the Sample screen's chooser is a value in a Sample group and Key Track is in the head line; FM4's Algorithm and Waves are knobs; the EQ's Width shows no "Q".
 - Not checked: the real window, a DAW, hardware, anything by ear.
+
+## D676: 0.35.1 as released, and the web UI trial (22 to 25 December)
+
+0.35.1, on the owner's word:
+
+- The title bar's view switch is one joined group, Play | Synth | Matrix. "Editor" became "Synth" for the player; the internal names stay.
+- The Matrix's Grid | List is one joined switch.
+- The controller's fader marks F1 to F4 moved beside each fader's meter, clear of Init | Save | Revert.
+- Released without a local test run, on the owner's word. Checks that fail only because a layer tab now keeps the Matrix open are deleted at the next test run.
+
+The web UI trial, on the owner's word ("build something in the web UI", then "build the strip with the kit's parts", then "the whole play view with the kit", then "play and editor"):
+
+- A web page inside the app as a second window, behind the build option COOLSYNTH_WEB_TRIAL, off by default and in no release.
+- The owner asked whether an extra abstraction level, MVC or another architecture was needed. Taken:
+  - the model stays in C++, the page keeps no copy;
+  - one general link for every setting by id, topics for the rest, named actions; no relay per control;
+  - a binder that wires a kit part by its `setting=` attribute;
+  - one strip part described by data, folding by an eye on its name strip;
+  - one component part per module type with several views from one description (the card is built; tile, wide and big have their place);
+  - fixed parts (title bar, top card, hint line, keys) hand-written.
+- Not taken: a web framework, a build step, a described page or layout language. Reason: more between the designer and the panel than it saves at this size.
+- The MCP server's lookups moved into `src/mcp/SynthLookups` and are shared with the link.
+- Measured in the app: 59 updates a second received, drawn at the screen's 144, a message there and back about 0.4 ms, with 95 settings and 11 topics watched.
+- Not checked: the look in the real window by eye, a drag on the page timed, a DAW, the Mac and Linux.
+- Left for later: the Play view's Arp, Chord and Layer lanes on the generic strip, the big views, the sound list and browser, the Matrix, modulation routing.
+- The write-up is `docs/design/web-ui-trial.md`.
