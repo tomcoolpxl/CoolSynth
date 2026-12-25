@@ -5,7 +5,8 @@
      arp      on | off      arpEnabled;  euclid on | off: arpRhythm;  chord on | off: chord.on
      edited   on | off      the sound topic
      layer    A | B         the layer the Layer lane shows: the app's picked layer (the view topic), or the page's own
-     view     play          the view shown under the top card; the title bar's switch sets it
+     view     play | synth  the view shown under the top card: the app's Play or Synth (the view topic); the title
+                            bar's switch sets it here and in the app (the link's view.set), with the picked layer
    and gives the other files window.Play: Play.state(key), Play.set(key, value), Play.onState(key, fn). */
 (function () {
   "use strict";
@@ -48,12 +49,18 @@
       set("layers", two ? "two" : "one");
       if (!two) set("layer", "A");
     });
-    // the app's picked layer, when it changes there; a pick on the page stands until then
-    let appLayer = null;
+    // the app's picked layer, when it changes there; a pick on the page stands until then (in the Play view) or goes to
+    // the app (in the Synth view, as the app's own layer tabs)
+    let appLayer = null, appView = null;
     Link.subscribe("view", (v) => {
+      // the app's Play and Synth (its Editor; on the Matrix the page shows the layer the Matrix took its height from)
+      const now = v.editor ? "synth" : "play";
+      if (now !== appView) { appView = now; set("view", now); }
       if (v.layer === appLayer) return;
       appLayer = v.layer;
       if (v.layer === "A" || state("layers") === "two") set("layer", v.layer);
     });
+    onState("view", (v) => { if (appView !== null && v !== appView) { appView = v; Link.action("view.set", { view: v, layer: state("layer") }); } });
+    onState("layer", (l) => { if (state("view") === "synth" && appLayer !== null && l !== appLayer) { appLayer = l; Link.action("view.set", { layer: l }); } });
   });
 })();

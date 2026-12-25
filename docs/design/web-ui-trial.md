@@ -207,7 +207,7 @@ Sent when they change, the live ones with each new live record:
 - `load`, four times a second: `{ voices, voiceLimit, cpu }`, cpu the audio thread's load in percent, as the title bar's reading.
 - `chain`, four times a second: `{ layers: [layer A, layer B], master: [6 slots] }`.
   - A layer: `{ letter: "A", empty, sources: [3 slots], filters: [3], effects: [6] }`.
-  - A slot: `{ slot: "pA.g1", code: "G1", group: "source" | "filter" | "effect", type: "VA", empty, on }`; an empty slot's type is "".
+  - A slot: `{ slot: "pA.g1", code: "G1", group: "source" | "filter" | "effect", type: "VA", name: "VA 1", empty, on }`; an empty slot's type is ""; `name` is the card's, numbered where a group holds two of a type.
   - The Amp is not listed; the panel draws it after the filters.
 - `meters`, live: `{ a: [l, r], b, fx, out, clip, voices, voiceLimit }`, linear peaks.
 - `scope`, live: `{ low: [192], high: [192], who, stage, hz, note }`, -127 to 127 of the window's peak; who 0 none, 1 a voice, 2 a bus; stage 48 the output.
@@ -217,6 +217,7 @@ Sent when they change, the live ones with each new live record:
 - `chord`, four times a second: `{ on, type, typeText, custom, learning, semitones }`, the notes as the Chord's keys draw them on C.
 - `tempo`: `{ bpm, app, clock }`.
 - `view`, the panel's views: `{ controls, play, editor, keys, tab: "A" | "B" | "matrix", layer, twoLayers }`.
+- `modulators`, four times a second: `{ layers: [{ letter, list: [{ key, name, family, shape, settings }] }, B] }`, the modulators in use in each layer (a routing from them with a destination and an amount, as the Mods lane's tiles); `settings` as in `slot.describe`, the drawn ones `main`, from the settings card's own list (`sources::cardSettings`, Sources.cpp).
 
 ### Actions
 
@@ -224,6 +225,9 @@ Sent when they change, the live ones with each new live record:
 - `sound.init`, the Init sound (the panel's Init); `sound.revert` answers `{ done }`, each layer back as loaded, only while edited.
 - `note.on { note, velocity }` (velocity 1 to 127, 100 by default), `note.off { note }`, `panic`.
 - `slot.setType { slot: "pA.g1", type: "Sample" }` answers `{ changed, words }`, the MCP's words.
+- `slot.describe { slot }`: a slot's description for the Synth view page (see there); "pA.amp" and "pA.eg" are the envelopes.
+- `slot.clear { slot }` answers `{ cleared, words }`: the card's ×, as the panel's (`clip::clear`).
+- `view.set { view: "play" | "synth", layer: "A" | "B" }`, either or both: the panel's Play or Synth (`Board::showPair`) and its layer tab (`showTab`, B only with two layers); no panel open answers an error.
 - `arp.setNote { step: 1..16, note, octave }` (note -1 gives the step back to the order), `arp.clearNotes`.
 - `undo`, `redo` answer `{ done }`; `tempo.set { bpm }`.
 - Adding one is a line in `LinkBridge::addActions`: a name and a function from the JSON arguments to the JSON answer. A topic is a line in `addTopics`, with its rate.
@@ -235,6 +239,7 @@ Sent when they change, the live ones with each new live record:
 - The texts are near the synth's, not the same.
 - The sound is VA, Ladder, Amp and Chorus on layer A with Reverb on the master; a slot without a type has its values absent, and slot.setType changes it with a structure event.
 - Meters and scope are a slow sine; note.on fills keys; layer B's settings are idle, the arp's while the Arp is off.
+- A slot's generic knobs take their type's name, range and choices from `facts/modules.json`; slot.describe answers from its cardKnobs and restKnobs, slot.clear and view.set work, and each sound has a few modulators in use.
 - Juno Pad and Deep Field (sounds 3 and 4) have a layer B; Init and Revert work; Rotate and the loops are idle while Euclid is off, the Chord's settings while it is off; the chord topic's notes follow the Chord knob.
 
 ### What came from the MCP server
@@ -291,7 +296,7 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 - Save: it opens a dialog in the app; drawn, dim, its lamp lit while edited.
 - "+ Layer B" with one layer: adding a layer is the app's.
-- Synth and Matrix: dim until their views are on the page.
+- Matrix: dim, its view is not on the page.
 - The sound's name: no list opens. The gear, the wheels.
 
 ### Left out
@@ -307,21 +312,107 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 ### Files
 
 - `index.html`: the parts; `style.css`: the page's layout.
-- `page.js`: the synth's state as the panel's states (`layers`, `arp`, `euclid`, `chord`, `edited`, `layer`), for when= and the CSS.
+- `page.js`: the synth's state as the panel's states (`layers`, `arp`, `euclid`, `chord`, `edited`, `layer`, `view`), for when= and the CSS.
 - `titlebar.js`, `topcard.js`, `arp.js`, `chord.js`, `layer.js`, `keys.js`: only what is not a setting, one file a part.
 - Lines: index.html 192, style.css 96, page.js 59, titlebar.js 59, topcard.js 105, arp.js 57, chord.js 26, layer.js 22, keys.js 74; 690 in all.
 
 ### How the Synth view plugs in
 
 - The title bar and the top card are shared; each view is a `<div class="view" data-view="...">` under the top card, shown by the panel's state `view` (`when="view:play"`).
-- The Synth view goes beside it as `<div class="view" data-view="synth" when="view:synth">`, its scripts added to the list in the head.
-- Its button gets `sets="view:synth" follows="view:synth"` in place of `dim`; `layer` is already a state its cards can follow.
+- The Synth view is beside it as `<div class="view" data-view="synth" when="view:synth">`, its scripts in the list in the head.
+- Its button has `sets="view:synth" follows="view:synth"`; page.js follows the view topic and sends view.set when the page's view or, in the Synth view, its layer changes.
 
 ### Checked
 
 - Node's syntax check on every script.
 - A stand-in DOM run under Node with link.js and the made-up synth: every element bound and none absent; one and two layers; Arp, Euclid and Chord on and their idle words; a drag; Revert; a key and its light; the chord's notes and the wide card; layer B's settings; Split's setting by mode; Init; the views.
 - Not run in the app or a browser yet.
+
+## The Synth view page
+
+The app's Synth view (its Editor) for the picked layer, on the same page as the Play view: Synth in the title bar opens it, Play goes back.
+It runs in a plain browser on the made-up synth too, type changes and adding and clearing included.
+It is built from three generic parts and data: a strip (a lane), a component (a module type) with its views, and a small table of pictures.
+It follows the kit's cards, lanes, spacing and Ice look; it does not copy the app's pixels.
+
+### What is on it
+
+- Sources with the Amp env beside it, Filters with the Filter env, Fx with the Master fx, then the Mods strip the whole width.
+- Each filled slot is a card: its type's name in its group's colour, its on/off dot, its × on hover, its main settings as knobs, upright switches or a chooser.
+- The type's name opens a menu of the types that slot takes (the Filters strip in two columns, Filters and Shapers); a pick is slot.setType.
+- A "+" tile ends Sources, Filters, Fx and Master fx while a slot there is free; its menu adds a type in the first free slot.
+- Ladder, SVF and Diode draw their curve from Cutoff, Resonance and Mode; the envelopes draw their shape; both follow the knobs live.
+- The Mods strip: a tile for each modulator in use in the layer (a routing from it with a destination and an amount); the chosen one's settings as a card under the tiles.
+- Layer A or B in the title bar picks the layer shown, and the app's layer tab follows.
+- Play, Synth and the layer follow the app's view both ways (the view topic and view.set).
+- Every strip folds to its name strip by the eye at the foot of the name strip, and opens again; the fold is kept per strip while the page lives.
+
+### A strip and its description
+
+- strip.js makes one kit lane (`cs-lane`) from a description; the Synth view's strips are the list `STRIPS` at the top of synth.js, seven lines.
+- A description: `id`; `title`, the words on the name strip; `kind`, the kit's lane kind for its colours and width; `part`, for the hint line.
+- `holds` says what is in it: `slots` with `group` (sources, filters, effects, or the fixed slots amp and eg), `master`, `modulators`, or `html` with the content as an HTML string.
+- `add` gives it a "+" tile, `{ head, words }`; its menu offers the types the synth names for that strip's slots.
+- What fills a strip is its holder's: synth.js the slots and the master effects, mods.js the modulators; an html strip's controls are bound by link.js like any other.
+
+### A component and its views
+
+- component.js holds one component part: a module type described once, drawn in a view chosen by name, `SynthComponent.make(description, "card", options)`.
+- Only the card view is built. Its place is the table `VIEWS` in component.js, `{ card: { element, wire } }`.
+- A later worker adds `tile` (the chain's tile), `wide` (the card with all its settings) or `big` (the full view) as another entry there, or with `SynthComponent.addView`, without touching the description or the card.
+- Asking for a view that is not built says so and names the views there are. The chain's tiles stay the kit's own `cs-chain`.
+
+### How a card is made from a description
+
+- The description comes from the synth: `slot.describe`, built in LinkBridge.cpp from the panel's own tables.
+- Those tables: the card's settings and their order from `mainKnobs::settingsOf` (MainKnobs.cpp), the type's name from `names::shownType`, the card's name from `names::nameOf`, the types a slot takes from `pv::offersType`, a setting's value and words from the MCP's lookups (SynthLookups).
+- In a plain browser the made-up synth answers the same shape from the kit's facts: modules.json's cardKnobs, restKnobs and sourceExtras, and settings.json.
+- A description: `{ type, name, group, settings: [{ id, name, wholeName, main, control, choices }], types: [{ name, head }] }`.
+- `control` is `knob`, `switch` (an upright switch, with its `choices`) or `chooser` (a sample or file chosen from a list, never turned).
+- The card shows the `main` settings in their order, each bound by its `setting=`; the modulator's card shows all of its settings.
+- Nothing in script names a type, outside the picture table: a new module type appears with no page work.
+- A card is made again only when its slot's type changes, or when a structure event finds the same type described with other settings; the other cards stay, a drag in them held. A name that changes ("VA" to "VA 1") is set on the card in place.
+
+### Giving a type a picture
+
+- pictures.js has the table `PICTURE_OF`, a type's name to a drawing, and `DRAW`, each drawing with the setting names it reads.
+- A type's picture is one line in `PICTURE_OF`; a new kind of drawing is one entry in `DRAW`: the names it reads and a function from their values to a path in a 68 by 70 box.
+- The card draws it through the kit's own picture (its `path=`) and redraws it once a frame while those settings move.
+
+### What moved in the Play view and what did not
+
+- Nothing moved. The Arp, Chord and Layer lanes stay the hand-written lanes of index.html.
+- They are the kit's closed lanes, with a label on top and no upright name strip; the eye's place, the foot of a name strip, is not there.
+- arp.js, chord.js, layer.js and style.css find their parts by id and class inside them, and the Chord's › widens its lane by a panel state.
+- Moving them is an `html` strip each with that content and those classes, and a look for a closed lane's fold; not done, to keep the Play view as it is.
+- The title bar, the top card, the hint line and the keys stay hand-written.
+
+### The link additions
+
+- Actions `slot.describe`, `slot.clear` and `view.set`; topic `modulators`; `name` in the chain topic's slots (see Topics and Actions above).
+- Sources.cpp: the modulator row's list of settings moved into `sources::cardSettings`, which the row and the link both call.
+- The made-up synth: generic knobs from modules.json, the descriptions, clear, view.set, the modulators; slot.setType now takes a shown name, refuses a type the slot does not take, and resets the slot's values.
+
+### Left out
+
+- Big screens and full views, the wide and big views, drag to reorder, growing and folding cards (the cards are `nofold`; a strip folds whole).
+- Modulation routing, dragging a source onto a knob, the rings of modulated values, the LFO editor, the modulators' "+" and their eye.
+- The sample screen and the browser; a chooser opens a plain list of its choices.
+- The Matrix, copy between layers, the Layer lane of the Synth view (Output, Range and the others are in the Play view), the card's › and its arrows.
+- A strip's cards scroll sideways where they do not fit, where the app grows its lanes.
+
+### Files and lines
+
+- component.js 126, strip.js 63, pictures.js 65, synth.js 145, mods.js 53; 452 new.
+- index.html now 198, style.css 124, page.js 66, titlebar.js 59.
+- LinkBridge.cpp 170 more lines, LinkBridge.h 4; link-fake.js 119 more, 11 less; Sources.cpp 78 more, 70 less (the move), Sources.h 4.
+
+### Checked
+
+- The app built (CoolSynth_Standalone, Debug) with the C++ changes.
+- Node's syntax check on every script.
+- A stand-in DOM run under Node with link.js and the made-up synth, the Play view's checks first, then: the view switch both ways; each strip's cards from their descriptions, bound and none absent; the filter curve and the envelope drawn and redrawn by a knob; a type change from the head's menu with the other cards kept; a "+" adding VA 2 while VA 1 stays the same card; the dot; the ×; a Sample's chooser and its list; the Mods tiles and card; layer B's cards and modulators; a strip folded and opened with its cards kept; an html strip bound; a view not built refused.
+- Not run in the app or a browser.
 
 ## Known limits
 

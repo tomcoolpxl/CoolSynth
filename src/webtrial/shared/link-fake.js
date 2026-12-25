@@ -3,7 +3,9 @@
    src/webtrial/LinkBridge.cpp, from the kit's facts (window.CS_FACTS, kit/facts.js, made from facts/settings.json),
    so any setting id the facts know works: its name, range, default, choices and a text in its unit. Live meters and
    a scope are a slow sine; the chain is VA > Ladder > Amp > Chorus with Reverb on the master, and slot.setType
-   changes it. Nothing here is the synth's real wording: the texts are approximations. */
+   changes it. A slot's generic knobs take their type's name, range and choices from modules.json, and slot.describe
+   answers the Synth view page from its cardKnobs and restKnobs. Nothing here is the synth's real wording: the texts
+   are approximations. */
 (function () {
   "use strict";
 
@@ -20,8 +22,34 @@
     { "pA.g1": "Noise", "pA.p1": "Comb", "pB.g1": "VA", "pB.i1": "Chorus", f1: "Reverb" },
   ];
   const TYPES = Object.assign({}, LAYOUTS[0]);
+  // the modulators each sound has in use, per layer (the Synth view page's modulation lane)
+  const MODS = [{ A: ["lfo1"] }, { A: ["velocity"] }, { A: ["env3", "lfo1"] }, { A: ["glfo1"], B: ["velocity"] }, { A: ["step"], B: ["lfo2"] }];
   const layerBEmpty = () => ![1, 2, 3].some((i) => TYPES["pB.g" + i] || TYPES["pB.p" + i]);
   const clamp = (x) => Math.min(1, Math.max(0, Number(x) || 0));
+
+  // ---- the modules (facts/modules.json): a slot's type and its knobs, for the Synth view page's cards ---------------
+  const MODULES = (window.CS_FACTS && window.CS_FACTS.modules) || { slotKinds: {}, sourceExtras: [] };
+  const kindOf = (prefix) => /^p[AB]\.g\d$/.test(prefix) ? "source" : /^p[AB]\.p\d$/.test(prefix) ? "filter"
+    : /^p[AB]\.i\d$/.test(prefix) ? "effect" : /^f\d$/.test(prefix) ? "masterEffect" : null;
+  const groupOf = (kind) => kind === "masterEffect" ? "effect" : kind;
+  const typesOf = (prefix) => ((MODULES.slotKinds[kindOf(prefix)] || {}).types || []);
+  const factsOf = (prefix) => typesOf(prefix).find((t) => t.type === TYPES[prefix]);
+  const storedOf = (prefix, word) => { const t = typesOf(prefix).find((x) => x.type === word || x.shownName === word); return t ? t.type : word; };
+  const shownOf = (prefix) => { const f = factsOf(prefix); return f ? (f.shownNames && f.shownNames[kindOf(prefix)]) || f.shownName || f.type : ""; };
+  // a slot's generic knob (pA.g1.p3) as its type has it: name, range, unit, choices; null when the type has none there
+  function genericOf(id) {
+    const m = /^((?:p[AB]\.)?[gpif]\d)\.(p\d+)$/.exec(id);
+    if (!m || !TYPES[m[1]]) return null;
+    const k = ((factsOf(m[1]) || {}).knobs || []).find((x) => x.slot === m[2]);
+    return k ? { id, name: k.name, kind: k.choices ? "choice" : "float", min: k.min, max: k.max, default: k.default, unit: k.unit || "", choices: k.choices || null } : null;
+  }
+  const settingOf = (id) => genericOf(id) || settings.get(id);
+  // a slot's name on its card: its shown type, numbered where its group holds two of it ("VA 1", "VA 2")
+  function nameOf(prefix) {
+    const shown = shownOf(prefix), group = prefix.replace(/\d$/, "");
+    const same = [1, 2, 3, 4, 5, 6].map((i) => group + i).filter((p) => TYPES[p] && shownOf(p) === shown);
+    return same.length > 1 ? shown + " " + (same.indexOf(prefix) + 1) : shown;
+  }
 
   const values = new Map();   // id -> norm, set ones only
   const watched = new Set(), subscribed = new Map(), dirty = new Set(), listeners = {};
@@ -58,7 +86,7 @@
       default: return (s.kind === "int" ? String(x) : x.toFixed(1)) + " " + unit;
     }
   }
-  const normOf = (id) => values.has(id) ? values.get(id) : defaultNorm(settings.get(id));
+  const normOf = (id) => values.has(id) ? values.get(id) : defaultNorm(settingOf(id));
   const idleOf = (id) => id.startsWith("pB.") && layerBEmpty() ? "layer B empty"
     : id.startsWith("arp") && id !== "arpEnabled" && normOf("arpEnabled") < 0.5 ? "arp off, turn on Arp"
     : /^arp(Offset|Euclidean|Note)/.test(id) && normOf("arpRhythm") < 0.5 ? "Euclid off, turn on Euclid"
@@ -67,16 +95,18 @@
   function absent(id) {
     if (!settings.has(id)) return true;
     const m = /^((?:p[AB]\.)?[gpif]\d)\.(\w+)$/.exec(id);
+    if (m && TYPES[m[1]] && /^p\d+$/.test(m[2])) return !genericOf(id); // a generic knob its type does not use
+    if (m && m[2] === "end") return TYPES[m[1]] !== "Sample";
     return !!m && m[2] !== "type" && !TYPES[m[1]] && /^(p\d+|level|pan|oct|semi|fine|key|combine|amount|norm|tune|files|end)$/.test(m[2]);
   }
 
   function valueOf(id) {
-    const s = settings.get(id), n = normOf(id);
+    const s = settingOf(id), n = normOf(id);
     return { id, norm: n, value: plainOf(s, n), text: textOf(s, n), idle: idleOf(id) };
   }
   function describe(id) {
     if (absent(id)) return { id, absent: true };
-    const s = settings.get(id), d = defaultNorm(s), k = count(s);
+    const s = settingOf(id), d = defaultNorm(s), k = count(s);
     const out = Object.assign(valueOf(id), {
       name: s.name.replace(/^[AB] /, ""), where: s.layer ? s.layer : "", default: d, defaultText: textOf(s, d),
       unit: s.unit || "", min: Number(s.min), max: Number(s.max), stepped: k >= 2,
@@ -86,7 +116,7 @@
   }
   function setNorm(id, n) {
     if (absent(id)) return;
-    const s = settings.get(id), k = count(s);
+    const s = settingOf(id), k = count(s);
     n = clamp(n);
     if (k >= 2) n = Math.round(n * (k - 1)) / (k - 1);
     values.set(id, n);
@@ -97,7 +127,8 @@
   // ---- topics ---------------------------------------------------------------------------------------------------------
   function slot(prefix, code, group) {
     const type = TYPES[prefix] || "";
-    return { slot: prefix, code, group, type, empty: !type, on: type ? normOf(prefix + ".on") >= 0.5 || !settings.has(prefix + ".on") : true };
+    return { slot: prefix, code, group, type, name: type ? nameOf(prefix) : "", empty: !type,
+             on: type ? normOf(prefix + ".on") >= 0.5 || !settings.has(prefix + ".on") : true };
   }
   function chain() {
     const layer = (L) => ({
@@ -149,8 +180,71 @@
                     custom: plainOf(settings.get("chord.type") || { min: 0, max: 0 }, normOf("chord.type")) >= 12, learning: normOf("chord.learn") >= 0.5,
                     semitones: CHORDS[plainOf(settings.get("chord.type") || { min: 0, max: 0 }, normOf("chord.type"))] || [0] }),
     tempo: () => ({ bpm: tempo, app: tempo, clock: 0 }),
-    view: () => ({ controls: true, play: false, editor: true, keys: true, tab: "A", layer: "A", twoLayers: false }),
+    view: () => ({ controls: true, play: view.play, editor: !view.play, keys: true, tab: view.layer, layer: view.layer, twoLayers: !layerBEmpty() }),
+    modulators: () => ({ layers: ["A", "B"].map((L) => ({ letter: L, list: L === "B" && layerBEmpty() ? [] : ((MODS[Math.max(0, sound)] || {})[L] || []).map((key) => modulator(L, key)) })) }),
   };
+  const view = { play: true, layer: "A" };
+
+  // a modulator as the modulation lane shows it: its name, its picture's shape and its settings card's settings, the
+  // drawn ones its main ones (as Sources.cpp's cardSettings; the ids from the facts)
+  const MOD_SETTINGS = {
+    env: [["attack", "Attack"], ["decay", "Decay"], ["sustain", "Sustain"], ["release", "Release"], ["times", "Times"], 5, ["delay", "Delay"], ["hold", "Hold"], ["loop", "Loop"], ["oneShot", "One Shot"]],
+    lfo: [["shape", "Shape"], ["rate", "Rate"], ["delay", "Delay"], ["fade", "Fade"], 4, ["sync", "Sync"], ["division", "Division"], ["phase", "Phase"], ["retrigger", "Retrigger"], ["oneShot", "One Shot"]],
+    step: [["division", "Division"], ["length", "Length"], ["glide", "Glide"], ["retrigger", "Retrigger"]],
+  };
+  const MOD_NAMES = { env3: "Env 3", lfo1: "Voice LFO 1", lfo2: "Voice LFO 2", glfo1: "Layer LFO 1", glfo2: "Layer LFO 2", step: "Step seq", velocity: "Velocity" };
+  function modulator(L, key) {
+    const family = /env/.test(key) ? "env" : /lfo/.test(key) ? "lfo" : key === "step" ? "step" : "flat";
+    const rows = key === "velocity" ? [["env1.velocity", "Velocity", true], ["voice.velToP1", "Cutoff", true]] : [];
+    let drawn = 99;
+    for (const r of MOD_SETTINGS[family] || []) { if (typeof r === "number") drawn = rows.length; else rows.push([key + "." + r[0], r[1], rows.length < drawn]); }
+    const items = rows.filter(([id]) => settings.has(`p${L}.${id}`)).map(([id, name], i) => {
+      const s = settings.get(`p${L}.${id}`), sw = s.kind === "bool";
+      return Object.assign({ id: `p${L}.${id}`, name, wholeName: name, main: i < drawn, control: sw ? "switch" : "knob" }, sw ? { choices: ["Off", "On"] } : {});
+    });
+    return { key, name: MOD_NAMES[key] || key, family: family === "env" ? "envelope" : family === "flat" ? "hands" : "lfo", shape: family, settings: items };
+  }
+
+  // a card's description, as the synth's slot.describe gives it from the panel's tables: here from modules.json's
+  // cardKnobs and restKnobs, its knobs and the sources' own settings (sourceExtras)
+  const CHOOSERS = { Sample: ["Sample", "Style"], Grain: ["Sample"] };
+  function describeSlot(slot) {
+    const env = /^(p[AB])\.(amp|eg)$/.exec(slot);
+    if (env) {
+      const p = env[1], amp = env[2] === "amp", e = amp ? "env1" : "env2";
+      const main = amp ? [[`${p}.${e}.attack`, "Attack"], [`${p}.${e}.decay`, "Decay"], [`${p}.${e}.sustain`, "Sustain"], [`${p}.${e}.release`, "Release"]]
+        : [[`${p}.${e}.attack`, "Attack"], [`${p}.${e}.decay`, "Decay"], [`${p}.voice.env2ToP1`, "Env Amount", "Env Amt"], [`${p}.voice.env2Target`, "Target"]];
+      const rest = (amp ? [] : [["sustain", "Sustain"], ["release", "Release"]]).concat([["velocity", "Velocity"], ["times", "Times"], ["delay", "Delay"], ["hold", "Hold"]])
+        .map(([f, n]) => [`${p}.${e}.${f}`, n]);
+      const item = (main) => ([id, name, short]) => Object.assign({ id, name: short || name, wholeName: name, main, control: /env2Target$/.test(id) ? "switch" : "knob" },
+        /env2Target$/.test(id) ? { choices: settings.get(id).choices } : {});
+      const type = amp ? "Amp Env" : "Filter Env";
+      return { ok: true, slot, type, name: type, group: "envelope", settings: main.map(item(true)).concat(rest.map(item(false))), types: [] };
+    }
+    const kind = kindOf(slot);
+    if (!kind) return { ok: false, error: "No slot " + slot };
+    const types = typesOf(slot).filter((t) => t.type !== "Off").map((t) => ({
+      name: (t.shownNames && t.shownNames[kind]) || t.shownName || t.type, head: kind !== "filter" ? "" : ["Crusher", "Folder", "Drive"].includes(t.type) ? "Shapers" : "Filters" }));
+    const out = { ok: true, slot, type: TYPES[slot] ? shownOf(slot) : "", name: TYPES[slot] ? nameOf(slot) : "", group: groupOf(kind), settings: [], types };
+    const f = factsOf(slot);
+    if (!f) return out;
+    const taken = new Set(), extras = MODULES.sourceExtras || [];
+    const add = (name, main) => {
+      if (!name || taken.has(name)) return;
+      const k = (f.knobs || []).find((x) => x.name === name || x.lettered === name);
+      const x = !k && kind === "source" ? extras.find((e) => e.name === name || (name === "Amount" && e.suffix === "amount")) : null;
+      if (!k && !x) return;
+      taken.add(name);
+      const control = (CHOOSERS[f.type] || []).includes(name) && kind === "source" ? "chooser" : "knob";
+      out.settings.push({ id: `${slot}.${k ? k.slot : x.suffix}`, name: (k && k.lettered) || (name === "Octave" ? "Oct" : name === "Resonance" ? "Res" : name),
+                          wholeName: name, main, control });
+    };
+    (f.cardKnobs || []).forEach((n) => add(n, true));
+    (f.restKnobs || []).concat((f.knobs || []).map((k) => k.name)).forEach((n) => add(n, false));
+    if (kind === "source") for (const e of extras) if (!["on", "norm", "tune", "files", "end"].includes(e.suffix) && (!/g1$/.test(slot) || !["combine", "amount"].includes(e.suffix))) add(e.name, false);
+    return out;
+  }
+  const clearSlot = (prefix) => { delete TYPES[prefix]; for (const id of [...values.keys()]) if (id.startsWith(prefix + ".")) values.delete(id); };
   const LIVE = new Set(["meters", "scope"]);
 
   // ---- actions --------------------------------------------------------------------------------------------------------
@@ -164,7 +258,7 @@
     sound = index;
     for (const k of Object.keys(TYPES)) delete TYPES[k];
     Object.assign(TYPES, index < 0 ? { "pA.g1": "VA" } : LAYOUTS[index]);
-    values.clear(); edited = false; structure();
+    values.clear(); edited = false; view.layer = "A"; structure();
   }
   const ACTIONS = {
     "sound.previous": () => load((Math.max(0, sound) + SOUNDS.length - 1) % SOUNDS.length),
@@ -176,13 +270,27 @@
     "note.off": (a) => { held.delete(Number(a.note)); },
     panic: () => { held.clear(); },
     "slot.setType": (a) => {
-      const prefix = String(a.slot || ""), type = String(a.type || "");
+      const prefix = String(a.slot || ""), type = storedOf(prefix, String(a.type || ""));
       if (!settings.has(prefix + ".type")) return { ok: false, error: "No slot " + prefix };
+      if (type !== "Off" && !typesOf(prefix).some((t) => t.type === type)) return { ok: false, error: "No type " + a.type + " in " + prefix };
       if ((TYPES[prefix] || "Off") === type) return { ok: true, changed: false, words: prefix + " is " + type + " already; nothing changed." };
-      if (type === "Off") delete TYPES[prefix]; else TYPES[prefix] = type;
+      clearSlot(prefix);
+      if (type !== "Off") TYPES[prefix] = type;
       edited = true;
       structure();
       return { ok: true, changed: true, words: prefix + " is now " + type + ", at its defaults." };
+    },
+    "slot.describe": (a) => describeSlot(String(a.slot || "")),
+    "slot.clear": (a) => {
+      const prefix = String(a.slot || "");
+      if (!kindOf(prefix)) return { ok: false, error: "No slot " + prefix };
+      if (!TYPES[prefix]) return { ok: true, cleared: false };
+      clearSlot(prefix); edited = true; structure();
+      return { ok: true, cleared: true, words: "" };
+    },
+    "view.set": (a) => {
+      if (a.view !== undefined) view.play = a.view !== "synth";
+      if (a.layer !== undefined && !view.play && (a.layer === "A" || !layerBEmpty())) view.layer = a.layer === "B" ? "B" : "A";
     },
     "arp.setNote": (a) => {
       const step = Number(a.step);
@@ -203,7 +311,7 @@
     linkSet: (vals) => { for (const id in vals || {}) setNorm(id, vals[id]); },
     linkSetText: (id, text) => {
       if (absent(id)) return { id, absent: true };
-      const s = settings.get(id), k = count(s);
+      const s = settingOf(id), k = count(s);
       let n = null;
       if (k >= 2) { for (let i = 0; i < k; i++) if (textOf(s, i / (k - 1)).toLowerCase() === String(text).toLowerCase()) n = i / (k - 1); }
       if (n === null) { const x = parseFloat(text); if (!isNaN(x)) { const max = Number(s.max), min = Number(s.min); const v = s.unit === "%" && max <= 1.0001 ? x / 100 : x; n = max > min ? (v - min) / (max - min) : 0; } }

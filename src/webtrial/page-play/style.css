@@ -86,6 +86,34 @@ cs-keys.chordkeys { position: absolute; z-index: 2; left: 232px; top: 12px; widt
 cs-keys.chordkeys [data-root]::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--cs-ink); }
 cs-panel[chord="off"] cs-keys.chordkeys { opacity: var(--cs-idle-opacity, .4); }
 
+/* the Synth view (panel.html's editor): rows of lanes 8 apart; Sources, Filters and Fx 874 wide, Amp env, Filter env
+   and Master fx 358 beside them; the Mods lane the whole width, its tiles over the chosen one's card. A lane's cards
+   scroll sideways where they do not fit (no growing or folding here) */
+#synthView cs-lanes { gap: 8px; margin-top: 0; }
+#synthView cs-lane[kind="sources"], #synthView cs-lane[kind="filters"], #synthView cs-lane[kind="effects"] { width: 874px; }
+#synthView cs-lane[kind="ampenv"], #synthView cs-lane[kind="filterenv"], #synthView cs-lane[kind="master"] { width: 358px; }
+#synthView cs-lane > .cs-cards { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+#synthView cs-lane[kind="modulation"] { height: auto; min-height: 60px; }
+#synthView cs-modchips { display: flex; gap: 6px; align-items: center; min-height: 48px; }
+#synthView cs-modchips .none { font: var(--cs-weight-label) 11px var(--cs-font-label); color: var(--cs-dim); }
+#synthView .modcard:empty { display: none; }
+/* a strip's eye (strip.js): at the foot of its name strip; folded, the strip alone stays, as wide as its name */
+cs-lane > .strip-eye { position: absolute !important; left: 0; bottom: 4px; width: var(--cs-lane-strip); height: 14px; z-index: 2;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--cs-label-ink, var(--cs-ink)); opacity: .75; }
+cs-lane > .strip-eye:hover { opacity: 1; }
+cs-lane > .strip-eye svg { stroke: currentColor; fill: currentColor; }
+cs-lane > .strip-eye svg path:first-child { fill: none; }
+cs-lane > .strip-eye .slash { display: none; }
+cs-lane[folded] > .strip-eye .slash { display: inline; }
+#synthView cs-lane[folded] { width: var(--cs-lane-strip) !important; min-height: 0; overflow: hidden; }
+cs-lane[folded] > :not(.cs-strip):not(.cs-label):not(.strip-eye) { display: none !important; }
+#synthView cs-lane[folded][kind="modulation"] { height: 60px; }
+/* the type menu: a column a head ("Filters", "Shapers"), or two past 8 types */
+#typeMenu .menu-cols { display: flex; gap: 4px; }
+#typeMenu .menu-col { display: flex; flex-direction: column; min-width: 120px; }
+/* a chooser: its words in the readout's well, a click opens the list */
+cs-card cs-readout[data-chooser] { cursor: pointer; }
+
 /* the hint line and the keys (panel.html) */
 cs-hint { padding: 8px 16px 12px; height: auto; line-height: normal; }
 cs-keys#keys { margin: -6px 0 12px; }

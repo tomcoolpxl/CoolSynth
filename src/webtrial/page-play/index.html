@@ -7,8 +7,9 @@
      kit's parts on the general link: every control is bound by its setting= alone (../shared/link.js). The page's
      scripts draw only what is not a setting: titlebar.js, topcard.js, arp.js, chord.js, layer.js, keys.js; page.js
      turns the synth's state into the panel's states (layers, arp, euclid, chord, edited, view).
-     The skeleton for the views: the title bar and the top card are shared; each view is a .view[data-view] under
-     the top card, shown by the panel's state view= (play now; a later worker adds view-synth beside view-play). -->
+     The title bar and the top card are shared; each view is a .view[data-view] under the top card, shown by the
+     panel's state view= (play or synth). The Synth view is built from descriptions: strip.js (a lane), component.js (a
+     module type's views), pictures.js, synth.js, mods.js ("The Synth view page" in the same doc). -->
 <script>
   // the kit's own switch for its drawing aids (no red rings, no box of problems), read by kit.js from the address
   if (!/[?&]clean=1/.test(location.search))
@@ -20,7 +21,7 @@
 <script src="../shared/kit/panel-looks.js"></script>
 <script>
   (function () {
-    var t = Date.now(), own = ["page", "titlebar", "topcard", "keys", "arp", "chord", "layer"];
+    var t = Date.now(), own = ["page", "titlebar", "topcard", "keys", "arp", "chord", "layer", "pictures", "component", "strip", "synth", "mods"];
     document.write('<link rel="stylesheet" href="style.css?t=' + t + '">');
     document.write('<script src="../shared/link.js?t=' + t + '"><\/script>');
     for (var i = 0; i < own.length; i++) document.write('<script src="' + own[i] + '.js?t=' + t + '"><\/script>');
@@ -40,7 +41,7 @@
       </span>
       <span class="cs-seg">
         <cs-button part="view.play" sets="view:play" follows="view:play" hint="Play: the Arp, the Chord and the Layer lane">Play</cs-button>
-        <cs-button part="view.editor" data-view-button="synth" dim hint="Synth: the layer's cards (not on this page yet)">Synth</cs-button>
+        <cs-button part="view.editor" data-view-button="synth" sets="view:synth" follows="view:synth" hint="Synth: the layer's cards">Synth</cs-button>
         <cs-button part="tab.matrix" data-view-button="matrix" dim hint="Matrix: every route of the sound (not on this page yet)">Matrix</cs-button>
       </span>
     </span>
@@ -181,7 +182,12 @@
         </cs-lane>
       </cs-closed>
     </div>
-    <!-- a later worker: <div class="view" data-view="synth" when="view:synth"> the Synth view </div> -->
+    <!-- the Synth view: the picked layer's strips, made from synth.js's list of strip descriptions (strip.js); every
+         card a component in its card view, made from the synth's description of its slot (component.js); the
+         modulators' strip filled by mods.js -->
+    <div class="view" data-view="synth" when="view:synth" id="synthView">
+      <cs-lanes id="synthLanes"></cs-lanes>
+    </div>
   </cs-face>
 
   <cs-hint part="hintLine" text="Point at a control to see what it does." right=""></cs-hint>
