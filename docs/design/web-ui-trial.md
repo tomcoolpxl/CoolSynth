@@ -24,7 +24,7 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
 - `src/webtrial/page-link/`, `src/webtrial/shared/` and `src/webtrial/LinkBridge.cpp`: the strip through the general link (see The link below).
 - `src/webtrial/page-play/`: the whole Play view on the link (see The Play view page below).
 - `src/webtrial/WebTrialView.cpp`: the view both the window and the web editor show: the web view, the bridge, the keys and the measurements.
-- `src/webtrial/WebTrialWindow.cpp`: the second window; `src/webtrial/WebEditor.cpp`: the plugin's web editor; `src/webtrial/HostKeys.cpp`: keys to the host's window (see The web editor in the plugin).
+- `src/webtrial/WebTrialWindow.cpp`: the second window; `src/webtrial/WebEditor.cpp`: the plugin's web editor; `src/webtrial/HostKeys.cpp`: keys to the host's window (see The web editor in the plugin); `src/webtrial/host/WebTrialHost.cpp`: the test host (see The test host).
 - `src/webtrial/WebTrial.cmake`: the WebView2 package.
 - Small parts behind `#if COOLSYNTH_WEB_TRIAL` in `src/plugin/LiveState.*` (a second reader of the live record) and `src/standalone/CoolSynthStandaloneApp.cpp` (the window).
 
@@ -266,7 +266,7 @@ Sent when they change, the live ones with each new live record:
 
 ## The Play view page
 
-The app's whole Play view as one page from the kit's parts, on the link: `src/webtrial/page-play/`, started with `CoolSynth.exe --web-trial=play` (a window 1280 by 900).
+The app's whole Play view as one page from the kit's parts, on the link: `src/webtrial/page-play/`, started with `CoolSynth.exe --web-trial=play` (a window 1280 wide, as high as the page measured its tallest state; see Size and no scrolling).
 It opens in a plain browser too, on the made-up synth.
 It follows the kit's parts, spacing and Ice look, and panel.html where that lays a part out; it does not copy the app's pixels.
 
@@ -504,11 +504,24 @@ Only in the trial build (`COOLSYNTH_WEB_TRIAL`); with the option off nothing of 
 - One user data folder for every view, `%TEMP%\CoolSynth-webtrial`: every view's WebView2 environment is made with JUCE's same default options, so they share one browser process, also across programs.
 - Closing: the timer, the hop from the audio thread and the parameter listeners stop, nothing more is sent, the attachments go, then the web view, then the bridge (its drags ended, its keys let go), then the computer keys' notes.
 
-### Size
+### Size and no scrolling
 
-- 1280 by 900, the second window's Play view size; the corner and the host may resize it, keeping that shape, from half to twice.
-- The page scales to the editor's width by CSS zoom on its root (`fit=1` in its address), so text is laid out again at the new size; canvases (the scope) are scaled and may soften above 100 %.
-- A view taller than 900 at 1280 (the Synth view with many cards) scrolls inside the editor; not measured, as nothing here renders the page.
+- The page never scrolls, in any view, at any size: no scroll bar, and the wheel, the keys, a selection's drag or a focus jump move nothing (shared/editor.js).
+  - Before, the page was zoomed to the width alone and only its sideways overflow was hidden: a page taller than the window got a scroll bar at the right, and the wheel moved it the few pixels it overflowed.
+  - Now the root and the body clip their overflow, overscroll is off, a scroll that happens anyway is put back at once, and the wheel does nothing outside a control that uses it (the kit's knobs) or an inner part that scrolls; Ctrl+wheel (the browser's zoom) too.
+- The fit: the page's tallest state is scaled by CSS zoom to fit both the width and the height, the rest the page's background (the sides when the window is wider than the page's shape, the foot when it is taller).
+  - Text is laid out again at the new size; canvases (the scope) are scaled and may soften above 100 %.
+- The tallest state is measured by the page, not assumed: the content now, and once more with both views and their hidden parts shown (two layers' Layer lane, one layer's knob grid), every strip open and the modulator's card shown, undone before the browser paints.
+  - Measured once the kit has drawn, the link is up and the fonts are in, then at each change of the content's size and every two seconds.
+  - The largest of a page's life counts, so the zoom stays put when a view switches or a strip folds.
+  - A modulator's card that was never there cannot be measured: when one comes, the zoom gets a little smaller.
+- The page tells C++ what it measured (`editorFit`, a log line "page fit"); C++ keeps the largest of the program, and of the last program in `%TEMP%\CoolSynth-webeditor\play-page-height.txt`, and hands it to the next page as a floor (`tall=` in its address).
+- The editor opens 1280 wide and as high as that measurement, both smaller when that is taller than 90 % of the main screen; the corner and the host may resize it, keeping that shape, from half to twice.
+- The editor resizes itself only once, and only when no measurement was known yet (900 guessed, the first run on a computer): to the page's first measurement.
+  - After that the frame is fixed and the page fits a taller state by its zoom; the new height is kept for the next editor.
+  - Chosen as steadier than an editor that follows its content: hosts handle a plugin that resizes itself while open badly, and the tallest state is reached by folding and opening strips, which would resize the window back and forth.
+- The second window (`--web-trial=play`) opens 1280 by the same measurement and fits the same way at any size it is given; a plain browser fits the page to its window too (`fit=0` in the address turns all of it off).
+- What still scrolls inside itself: a Synth view strip's row of cards, sideways, when its cards fit in neither strip of the row.
 - Screen scaling is WebView2's own: JUCE gives it the editor's area in the window's pixels.
 
 ### The log
@@ -534,7 +547,28 @@ Only in the trial build (`COOLSYNTH_WEB_TRIAL`); with the option off nothing of 
 
 - The VST3 built (Debug); the standalone's code compiled with it.
 - Node's syntax check on editor.js and link.js; the Play view stand-in run (all passed); a stand-in run of editor.js: the fit's zoom, keys sent, text fields, Escape, Tab, a used key, Ctrl, blur.
+- For no scrolling and the fit (26 December): the VST3, the standalone and the test host built (Debug); a stand-in run of editor.js: the no-scroll style, the zoom by width and by height, the hidden Synth view measured and hidden again, editorFit, the wheel stopped over an empty part and kept over a strip that scrolls, Ctrl+wheel, a scroll put back, the keys as before. Nothing rendered: the measured heights are first seen in the test host's run (the plugin's log, "page fit").
 - Not run in the app or a host.
+
+## The test host
+
+A small program of our own that loads the trial's VST3 and drives its web editor, so it can be checked without a DAW.
+Built only in the trial build: `cmake --build build-webtrial --config Debug --target CoolSynthWebTrialHost`; it is not part of ALL and copies nothing anywhere.
+
+- Run it from a cmd window: `build-webtrial\CoolSynthWebTrialHost_artefacts\Debug\CoolSynthWebTrialHost.exe`, or with a path to another `CoolSynth.vst3` after it.
+- It sets `COOLSYNTH_WEB_EDITOR=1` (and `COOLSYNTH_TEST_HOST=1`, so the plugin leaves the MiniLab and the flight log alone) for itself only, then loads the plugin twice with JUCE's VST3 hosting.
+- Both instances play blocks of 512 at 48 kHz on a thread of its own, paced by the clock; no audio device is opened.
+- Its sequence, by itself, about a minute: open both editors (top left, the second beside the first) and wait for both pages; make both 60 % of the page's size; close and open each editor 10 times, waiting for its page each time; resize the first to half and to twice the page's own size and back; then the keys.
+  - A page is ready when the plugin's log says "page ready"; the host reads that log, as it has no other way to see the page.
+  - Twice the page's size is wider than a 1920 screen for the second and a half it is held.
+- The keys: the first window is brought to the front and its page clicked once at its foot (the page's background), the pointer put back; then A, Space and Ctrl+Z are typed with SendInput, as a keyboard would.
+  - SendInput goes to whatever window has the focus, so the host types only while its own window is in front with the focus inside it, and checks before each key; otherwise that step fails and nothing is typed.
+  - A hook on its own message thread (WH_GETMESSAGE) records every key message its windows get back: the plugin's HostKeys posts the keys the page leaves to the editor window's parent, the host's embedded view window.
+  - A, Space and Ctrl must come back down and up; Z comes back only when the synth had nothing to undo (the panel's rule), so it is logged, not checked.
+- Its log: `%TEMP%\CoolSynth-webeditor\host-<process id>.txt`, each step with its time, every failure (also to stderr) and a SUMMARY line; the plugin's own log beside it, `CoolSynthWebTrialHost-<process id>.txt`, has the sizes, "page fit", page ready and what became of each key.
+- Exit code 0 when every step passed, 1 when one failed, 2 when the plugin did not load, 3 when the run took over five minutes. No dialogs: failures are quiet (QuietFailures.h).
+- What it cannot show: what a real host does with the keys it is handed (its transport, its own computer keyboard), how a host's own window and focus rules treat the web view, a host's DPI handling and scaling, and anything only eyes can judge (the picture, the fit's look, blur). The window's own picture is not checked at all.
+- Its windows show on screen while it runs; it takes the foreground once for the keys.
 
 ## Known limits
 

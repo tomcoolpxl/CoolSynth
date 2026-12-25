@@ -9,17 +9,33 @@
 #include "webtrial/WebTrialView.h"
 
 /*
-    The web editor: an AudioProcessorEditor holding the trial's view (WebTrialView.h) on the Play view page. The page is
-    1280 wide; the editor opens 1280 by 900 (the second window's Play view height) and keeps that shape when the host
-    or the corner resizes it, and the page scales to the editor's width (fit=1, shared/editor.js: CSS zoom, so text is
-    laid out again at the new size rather than a picture stretched). The log: one file per program in the temp folder,
-    CoolSynth-webeditor/<program>-<process id>.txt, each line after the instance's number.
+    The web editor: an AudioProcessorEditor holding the trial's view (WebTrialView.h) on the Play view page. The page
+    never scrolls: it scales its tallest state to fit the editor's width and height (shared/editor.js, CSS zoom, so
+    text is laid out again rather than a picture stretched), the rest its background. The editor opens 1280 wide and
+    as high as that tallest state was measured (knownPageHeight: earlier editors of this program, else the last
+    program's), and keeps that shape when the host or the corner resizes it, from half to twice. Only when no
+    measurement was known yet (900 guessed) does it resize itself, once, to the page's first measurement; after that a
+    taller state the page meets later is fitted by the page (a smaller zoom) and kept for the next editor, never by
+    resizing an open editor: hosts take an editor that resizes itself badly. The log: one file per program in the temp
+    folder, CoolSynth-webeditor/<program>-<process id>.txt, each line after the instance's number.
 */
 namespace coolsynth::webtrial
 {
     namespace
     {
-        constexpr int pageWidth = 1280, pageHeight = 900;
+        constexpr int guessedHeight = 900; // before any page measured its tallest state
+
+        /** The editor's first size: 1280 wide by the page's height, both smaller if that is taller than 90 % of the
+            main screen's free height. */
+        juce::Point<int> firstSize(int pageHeight)
+        {
+            double scale = 1.0;
+            if (const auto* screen = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+                if (const int room = juce::roundToInt(screen->userBounds.getHeight() * 0.9f); room > 0 && pageHeight > room)
+                    scale = static_cast<double>(room) / pageHeight;
+            scale = std::max(scale, 0.5); // the size limits' half
+            return { juce::roundToInt(pageWidth * scale), juce::roundToInt(pageHeight * scale) };
+        }
 
         juce::String chosenPage()
         {
@@ -68,14 +84,20 @@ namespace coolsynth::webtrial
                 settings.freshLog = false; // several instances and reopenings add to one file
                 settings.logTag = tag;
                 settings.liveReader = 0;   // the panel's reader: the web editor is in its place
-                settings.fitToWidth = true;
+                settings.fit = true;
+                const int known = knownPageHeight();
+                guessed = known == 0;
+                pageHeight = guessed ? guessedHeight : known;
+                settings.onPageHeight = [this](int tallest, int) { pageMeasured(tallest); };
                 view = makeView(s, std::move(settings));
                 addAndMakeVisible(*view);
-                shape.setFixedAspectRatio(static_cast<double>(pageWidth) / pageHeight);
-                shape.setSizeLimits(pageWidth / 2, pageHeight / 2, pageWidth * 2, pageHeight * 2);
+                shapeFor(pageHeight);
                 setConstrainer(&shape);
                 setResizable(true, true);
-                setSize(pageWidth, pageHeight);
+                const auto size = firstSize(pageHeight);
+                write("first size for a page " + juce::String(pageHeight) + " px high at 1280 wide ("
+                      + (guessed ? juce::String("guessed: no page measured yet") : juce::String("as pages measured it")) + ")");
+                setSize(size.x, size.y);
                 openedAt = juce::Time::getMillisecondCounterHiRes();
             }
 
@@ -95,10 +117,31 @@ namespace coolsynth::webtrial
                     view->setBounds(getLocalBounds());
                 const auto scale = juce::Component::getApproximateScaleFactorForComponent(this);
                 write("size " + juce::String(getWidth()) + " x " + juce::String(getHeight()) + ", the page at "
-                      + juce::String(100.0 * getWidth() / pageWidth, 1) + " %, screen scale " + juce::String(scale, 2));
+                      + juce::String(100.0 * std::min(static_cast<double>(getWidth()) / pageWidth, static_cast<double>(getHeight()) / pageHeight), 1)
+                      + " %, screen scale " + juce::String(scale, 2));
             }
 
         private:
+            void shapeFor(int height)
+            {
+                shape.setFixedAspectRatio(static_cast<double>(pageWidth) / height);
+                shape.setSizeLimits(pageWidth / 2, height / 2, pageWidth * 2, height * 2);
+            }
+
+            /** The page measured its tallest state: the editor takes its shape once, only when its height was guessed. */
+            void pageMeasured(int tallest)
+            {
+                if (! guessed || resizedOnce || tallest == pageHeight)
+                    return;
+                resizedOnce = true;
+                const double scale = static_cast<double>(getWidth()) / pageWidth;
+                write("the page measured " + juce::String(tallest) + " px for its tallest state, not the guessed "
+                      + juce::String(pageHeight) + ": the editor takes that shape, once");
+                pageHeight = tallest;
+                shapeFor(pageHeight);
+                setSize(getWidth(), juce::roundToInt(pageHeight * scale));
+            }
+
             static int& opened()
             {
                 static int count = 0;
@@ -117,6 +160,8 @@ namespace coolsynth::webtrial
             juce::ComponentBoundsConstrainer shape;
             std::unique_ptr<juce::Component> view;
             double openedAt = 0.0;
+            int pageHeight = guessedHeight;
+            bool guessed = true, resizedOnce = false;
         };
     }
 

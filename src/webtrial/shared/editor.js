@@ -7,22 +7,129 @@
    Escape (the kit closes its menus with it) and Tab (the focus walks the page). A window blur lets C++ end the notes
    of keys held.
 
-   The fit: with fit=1 in the address (the web editor's), the page, 1280 wide, is scaled to the window's width with
-   CSS zoom, so its text is laid out again at the new size rather than stretched as a picture. */
+   No scrolling and the fit, on unless fit=0 is in the address: the page never scrolls (no scroll bar, the wheel, keys,
+   a selection's drag or a focus jump move nothing; an inner part such as a strip's row of cards still scrolls inside
+   itself). The page, 1280 wide, is scaled with CSS zoom (its text laid out again, not stretched) so that its tallest
+   state fits both the window's width and its height, the rest the page's background. The tallest state is measured,
+   not assumed: the content now, and once more with every view and its when= parts shown, every strip open and the
+   modulator's card shown, undone before the browser paints. The largest measured while the page lives counts, and
+   tall=<px> in the address (what earlier pages measured, from C++) as a floor, so the zoom stays steady when a view
+   switches or a strip folds. Inside CoolSynth the page tells C++ what it measured (editorFit). */
 (function () {
   "use strict";
 
-  const pageWidth = 1280;
-  if (/[?&]fit=1(&|$)/.test(location.search)) {
-    const fit = () => {
-      const zoom = Math.max(0.25, Math.min(4, window.innerWidth / pageWidth));
-      document.documentElement.style.zoom = String(zoom);
-      document.documentElement.style.overflowX = "hidden";
+  const pageWidth = 1280, background = "#050708";
+  const search = typeof location !== "undefined" ? location.search || "" : "";
+  const fitOn = !/[?&]fit=0(&|$)/.test(search);
+  const floor = Math.max(0, Number((/[?&]tall=(\d+)/.exec(search) || [])[1] || 0));
+  const root = document.documentElement;
+  const live = () => !!(window.Link && Link.live);
+
+  // ---- no scrolling ---------------------------------------------------------------------------------------------
+  if (fitOn) {
+    if (document.head && document.createElement) {
+      const style = document.createElement("style");
+      style.textContent =
+        "html { overflow: clip; overscroll-behavior: none; scrollbar-width: none; background: " + background + "; }\n" +
+        "html::-webkit-scrollbar { display: none; }\n" +
+        "body { overflow: clip; overscroll-behavior: none; display: flow-root; width: " + pageWidth + "px; margin: 0 auto; }\n";
+      document.head.appendChild(style);
+    }
+    // whatever moves the window's scroll place (a focus jump, scrollIntoView, a selection's drag) is put back
+    window.addEventListener("scroll", () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); });
+    // the wheel: a control that uses it has prevented its default already (the kit's knobs); one over a part that
+    // scrolls inside itself (a strip's cards) keeps it; everything else does nothing, Ctrl+wheel (the browser's zoom)
+    // included
+    const scrollsInside = (ev) => {
+      const path = ev.composedPath ? ev.composedPath() : [ev.target];
+      for (const el of path) {
+        if (!el || el.nodeType !== 1 || el === root || el === document.body) continue;
+        const cs = typeof getComputedStyle === "function" ? getComputedStyle(el) : null;
+        if (!cs) continue;
+        if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) return true;
+        if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) return true;
+      }
+      return false;
     };
-    window.addEventListener("resize", fit);
-    fit();
+    window.addEventListener("wheel", (ev) => {
+      if (ev.defaultPrevented) return;
+      if (ev.ctrlKey || !scrollsInside(ev)) ev.preventDefault();
+    }, { passive: false });
   }
 
+  // ---- the fit ----------------------------------------------------------------------------------------------------
+  let measured = 0, started = false, told = "";
+
+  // CSS px at zoom 1 whatever the zoom does to the box sizes: the body is 1280 wide by its style
+  function scaleNow() {
+    const w = document.body && document.body.getBoundingClientRect ? document.body.getBoundingClientRect().width : 0;
+    return w > 0 ? w / pageWidth : 1;
+  }
+  const heightOf = (el, k) => (el && el.getBoundingClientRect ? el.getBoundingClientRect().height / k : 0);
+
+  function measureTallest() {
+    const k = scaleNow(), body = document.body;
+    const now = heightOf(body, k);
+    const views = [...document.querySelectorAll(".view")];
+    const shown = views.find((v) => !v.hidden);
+    const lowrow = document.querySelector(".lowrow");
+    const shownHeight = heightOf(shown, k), lowNow = heightOf(lowrow, k);
+    // the measuring pass: shown, opened and undone in this one task, so the browser never paints it
+    const undo = [];
+    const unhide = (el) => { if (el.hidden) { el.hidden = false; undo.push(() => { el.hidden = true; }); } };
+    let viewsHeight = shownHeight, lowHeight = lowNow;
+    try {
+      for (const v of views) { unhide(v); v.querySelectorAll("[when][hidden]").forEach(unhide); }
+      if (lowrow) lowrow.querySelectorAll("[when][hidden]").forEach(unhide); // one layer's grid, two layers' sliders
+      document.querySelectorAll(".view cs-lane[folded]").forEach((l) => { l.removeAttribute("folded"); undo.push(() => l.setAttribute("folded", "")); });
+      document.querySelectorAll(".view .modcard").forEach((m) => { const d = m.style.display; m.style.display = "block"; undo.push(() => { m.style.display = d; }); });
+      viewsHeight = Math.max(shownHeight, ...views.map((v) => heightOf(v, k)));
+      lowHeight = Math.max(lowNow, heightOf(lowrow, k));
+    } finally {
+      for (let i = undo.length - 1; i >= 0; i--) undo[i]();
+    }
+    return Math.max(now, now - shownHeight - lowNow + viewsHeight + lowHeight);
+  }
+
+  function fit() {
+    if (!fitOn) return;
+    if (started) measured = Math.max(measured, Math.ceil(measureTallest()));
+    const tallest = Math.max(measured, floor) || 900; // 900 only until the page is drawn and measured
+    const w = window.innerWidth || pageWidth, h = window.innerHeight || tallest;
+    const zoom = Math.max(0.25, Math.min(4, w / pageWidth, (h - 1) / tallest));
+    root.style.zoom = String(Math.round(zoom * 10000) / 10000);
+    if (started && live()) {
+      const says = tallest + " " + measured;
+      if (says !== told) {
+        told = says;
+        Link.call("editorFit", { tallest, measured, floor, zoom, width: w, height: h }).catch(() => {});
+      }
+    }
+  }
+
+  if (fitOn) {
+    window.addEventListener("resize", fit);
+    fit();
+    // measured from when the kit has drawn, the link is up and the fonts are in; then at every change of the
+    // content's size, and every two seconds for what changes in a hidden view (a card made while Play shows)
+    const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    const linked = window.Link && Link.ready ? Link.ready : Promise.resolve();
+    Promise.all([fonts, linked.catch(() => {})]).then(() => {
+      started = true;
+      let queued = false;
+      const soon = () => {
+        if (queued) return;
+        queued = true;
+        const run = () => { queued = false; fit(); };
+        if (typeof requestAnimationFrame === "function") requestAnimationFrame(run); else setTimeout(run, 16);
+      };
+      if (typeof ResizeObserver === "function" && document.body) new ResizeObserver(soon).observe(document.body);
+      setInterval(soon, 2000);
+      fit();
+    });
+  }
+
+  // ---- the keys ---------------------------------------------------------------------------------------------------
   const fieldTypes = /^(text|search|email|number|password|tel|url|date|time|datetime-local|month|week)$/i;
   function isTextField(el) {
     if (!el || el.nodeType !== 1) return false;
@@ -35,7 +142,7 @@
   const pageKeeps = (ev) => ev.key === "Escape" || ev.key === "Tab";
 
   function start() {
-    if (!window.Link || !Link.live) return; // a plain browser: nothing to send to
+    if (!live()) return; // a plain browser: nothing to send to
     const send = (type, ev) => Link.call("editorKey", {
       type, code: ev.code, key: ev.key, keyCode: ev.keyCode, repeat: !!ev.repeat,
       ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey, meta: ev.metaKey,

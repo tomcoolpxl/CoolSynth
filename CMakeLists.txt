@@ -225,6 +225,27 @@ if (COOLSYNTH_WEB_TRIAL)
         PRIVATE
             COOLSYNTH_WEB_TRIAL=1
             COOLSYNTH_WEB_TRIAL_PAGE_DIR="${COOLSYNTH_WEB_TRIAL_PAGE_DIR}")
+
+    # The trial's own test host (docs/design/web-ui-trial.md, "The test host"): the built VST3 twice, its web editors
+    # opened, closed, resized and typed into by a fixed sequence, a log in the temp folder. Not part of ALL; it builds
+    # nothing else and copies nothing anywhere.
+    juce_add_gui_app(CoolSynthWebTrialHost PRODUCT_NAME "CoolSynthWebTrialHost")
+    set_target_properties(CoolSynthWebTrialHost PROPERTIES EXCLUDE_FROM_ALL TRUE)
+    target_sources(CoolSynthWebTrialHost PRIVATE src/webtrial/host/WebTrialHost.cpp)
+    target_include_directories(CoolSynthWebTrialHost PRIVATE src)
+    target_compile_features(CoolSynthWebTrialHost PUBLIC cxx_std_20)
+    target_compile_definitions(CoolSynthWebTrialHost
+        PRIVATE
+            JUCE_PLUGINHOST_VST3=1
+            JUCE_WEB_BROWSER=0
+            JUCE_USE_CURL=0
+            COOLSYNTH_WEB_TRIAL_HOST_VST3="${CMAKE_BINARY_DIR}/CoolSynth_artefacts/$<CONFIG>/VST3/CoolSynth.vst3")
+    target_link_libraries(CoolSynthWebTrialHost
+        PRIVATE
+            juce::juce_audio_processors
+            juce::juce_gui_basics
+            coolsynth_config_flags
+            juce::juce_recommended_warning_flags)
 endif()
 
 target_link_libraries(CoolSynth
