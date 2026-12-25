@@ -1,0 +1,96 @@
+/* The Play view page's own styles: the kit's panel.html page styles for the parts it lays out (the top bar, the top
+   card, the Play lanes, the hint line and the keys), and the few the kit has no layout for (the low row's grid of
+   small knobs, the pattern's picture, the chord's keys in its card). Widths that panel.html takes from 0.32.0 are the
+   page's own here: the face is 1240 inside, the Arp and Layer lanes take all of it. */
+body { margin: 0; background: #050708; }
+cs-panel { background: #0d1114; border-radius: 0 0 12px 12px; }
+cs-panel > cs-face { margin: 0 10px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+
+/* the title bar (panel.html): 48 high, 16 in, 10 apart; the logo, then the layers and the view switch */
+cs-topbar { height: 48px; padding: 0 16px; gap: 10px; border-radius: 0; }
+cs-topbar > * { order: 2; }
+cs-topbar > .cs-logo { order: 0; }
+cs-topbar > .nav { order: 1; display: flex; gap: 12px; margin-left: 14px; }
+cs-topbar cs-button { padding: 0 12px; }
+cs-topbar .nav cs-button { height: 28px; display: inline-flex; align-items: center; }
+cs-topbar .cs-tempo { width: auto; padding: 0 10px; cursor: ns-resize; }
+cs-topbar .cs-tempo i { font-size: 12px; margin-left: 7.2px; }
+cs-topbar cs-button[dim] { pointer-events: none; }
+
+/* the top card (panel.html): 6 in, 6 apart; the chain's plate with the scope, the faders' plate 252 wide */
+.topcard { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 8px; }
+.topcard > cs-row { gap: 6px; align-items: stretch; }
+.chainplate { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 8px; position: relative; }
+.faderplate { width: 252px; flex: none; min-height: 127px; padding: 0 12px; display: flex; align-items: center; border-radius: 8px; }
+.scope-words { position: absolute; right: 20px; bottom: 14px; font: 10px/1 var(--cs-font-mono); color: var(--cs-well-dim, #9fb0ba); pointer-events: none; }
+cs-chain cs-chip[off] { filter: grayscale(1); opacity: .55; }
+
+/* the low row: with one layer two lines of eight cells, each a small knob with its name over its value (the kit's
+   small knob has no words: they are its own name= and text=, which the link keeps) */
+.topcard > cs-row.lowrow { align-items: center; gap: 8px; padding: 0 0 0 6px; min-height: 28px; }
+.lowrow .spring { flex: 1; }
+.lowrow .grid { display: grid; grid-template-columns: repeat(8, 92px); grid-auto-rows: 28px; row-gap: 4px; }
+.lowrow .grid cs-knob[size="small"] { width: 92px; height: 28px; }
+.lowrow .grid cs-knob .cs-dial { left: 15px; top: 5px; }
+.lowrow .grid cs-knob::before, .lowrow .grid cs-knob::after { position: absolute; left: 30px; right: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+.lowrow .grid cs-knob::before { content: attr(name); top: 2px; font: var(--cs-weight-label) 10px/12px var(--cs-font-label); color: var(--cs-dim); }
+.lowrow .grid cs-knob::after { content: attr(text); top: 14px; font: var(--cs-weight-mono) 10px/12px var(--cs-font-mono); color: var(--cs-ink); }
+.lowrow .grid cs-knob[idle]::after { color: var(--cs-dim); }
+.lowrow .sliders { display: flex; gap: 18px; align-items: center; }
+.lowrow .cs-soundname { width: 220px; }
+.lowrow .cs-soundname b { font-weight: inherit; overflow: hidden; text-overflow: ellipsis; }
+.lowrow cs-button { height: 28px; padding: 0 12px; display: inline-flex; align-items: center; }
+.lowrow .cs-seg.raised { box-shadow: 0 1px 2px rgba(31,42,49,.3); }
+.lowrow cs-button.saving { gap: 6px; }
+.lowrow cs-button.saving::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--cs-lamp-off, #53626c); }
+cs-panel[edited="on"] .lowrow cs-button.saving::before { background: var(--cs-lamp-on, #ff3d7a); }
+
+/* the Play view (panel.html, ClosedLid.h): rows of lanes 10 apart, a lane 97 high, its card 85, 28 in */
+cs-closed { height: auto; flex-wrap: wrap; gap: 0 10px; margin-top: 0; }
+cs-closed > .brk { flex: none; width: 100%; height: 0; }
+cs-closed > .brk + cs-lane { margin-top: 10px; }
+cs-closed > cs-lane[closed] { height: 97px; padding: 6px 6px 6px 28px; flex: none; }
+cs-closed > cs-lane.arplane { width: 1240px !important; }
+cs-closed > cs-lane.chordlane { width: 293px !important; height: 97px !important; }
+cs-panel[chordwide="on"] cs-closed > cs-lane.chordlane { width: 477px !important; }
+cs-closed > cs-lane.layerlane { width: 1240px !important; height: 104px; display: flex; gap: 8px; }
+cs-closed > cs-lane.layerlane > cs-card { height: 92px; }
+/* the upright switches (panel.html): the pill 8 under the knobs' middle, its name a knob's name line 8 lower */
+cs-closed cs-switch[variant="pill"] { width: 44px; }
+cs-closed cs-switch[variant="pill"] .cs-value { display: none; }
+cs-closed cs-switch[variant="pill"] .cs-pill-box { top: 8px; }
+cs-closed cs-switch[variant="pill"] .cs-name { top: calc(var(--cs-knob-name-y, 44px) + 8px); }
+cs-closed cs-sep { --cs-sep-h: 68px; }
+cs-closed cs-switch[variant="pill"][value="Off"] .cs-pill i,
+cs-panel[arp="off"] cs-closed cs-switch.with-arp .cs-pill i,
+cs-panel[euclid="off"] cs-closed cs-switch.euclid .cs-pill i { background: var(--cs-option-off-ink); }
+/* the loops' upright captions, read from the foot up, greyed unless Arp and Euclid are both on (arp.js places them) */
+cs-closed .cap { position: absolute; z-index: 2; top: 8px; width: 11px; height: 69px; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center;
+  font: 600 9px/11px var(--cs-font-label); white-space: nowrap; color: var(--cs-ink); pointer-events: none; }
+cs-panel:not([arp="on"][euclid="on"]) cs-closed .cap { color: var(--cs-option-off-ink); }
+/* Learn, the round lamp joined to the Chord knob: its column at 77, 16 in the Chord card */
+cs-closed cs-switch[variant="lamp"] { position: absolute; z-index: 2; left: 77px; top: 16px; }
+cs-closed .side { position: absolute; z-index: 2; top: 0; right: 0; width: 21px; height: 100%; border-left: 1px solid var(--cs-hair);
+  display: flex; align-items: center; justify-content: center; font: 600 14px var(--cs-font-label); color: var(--cs-ink); cursor: pointer; }
+cs-panel[chordwide="on"] cs-closed .side { transform: scaleX(-1); }
+
+/* the pattern's picture: a dark screen at the Arp card's right; arp.js draws into it */
+.arp-pattern { position: absolute; z-index: 2; left: 934px; top: 8px; width: 244px; height: 69px; border-radius: 4px; overflow: hidden;
+  background: var(--cs-screen-fill, var(--cs-well, #10161a)); }
+.arp-pattern svg { display: block; }
+cs-panel[arp="off"] .arp-pattern { opacity: var(--cs-idle-opacity, .4); }
+
+/* the chord's keys, the kit's keys without wheels, in the wide card: the root marked */
+cs-keys.chordkeys { position: absolute; z-index: 2; left: 232px; top: 12px; width: 168px; height: 60px; margin: 0;
+  --cs-keys-top: 0px; --cs-white-key-h: 58px; --cs-black-key-h: 36px; }
+cs-keys.chordkeys [data-root]::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--cs-ink); }
+cs-panel[chord="off"] cs-keys.chordkeys { opacity: var(--cs-idle-opacity, .4); }
+
+/* the hint line and the keys (panel.html) */
+cs-hint { padding: 8px 16px 12px; height: auto; line-height: normal; }
+cs-keys#keys { margin: -6px 0 12px; }
+cs-keys#keys .cs-white, cs-keys#keys .cs-black { cursor: pointer; }
+
+/* the link's absent mark, and the measurements' line */
+.link-absent { opacity: .35; pointer-events: none; }
+.trial-line { margin: 4px 22px; color: #9fb0ba; font: 10px var(--cs-font-mono); }

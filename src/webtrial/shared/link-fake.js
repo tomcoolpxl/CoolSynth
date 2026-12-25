@@ -11,7 +11,16 @@
   for (const s of (window.CS_FACTS && window.CS_FACTS.settings && window.CS_FACTS.settings.settings) || []) settings.set(s.id, s);
 
   const SOUNDS = ["Basic Saw", "Quill Tines", "Acid", "Juno Pad", "Deep Field"];
-  const TYPES = { "pA.g1": "VA", "pA.p1": "Ladder", "pA.i1": "Chorus", f1: "Reverb" };
+  // each sound's slots; Juno Pad and Deep Field have a layer B (the Play view page's two-layer form)
+  const LAYOUTS = [
+    { "pA.g1": "VA", "pA.p1": "Ladder", "pA.i1": "Chorus", f1: "Reverb" },
+    { "pA.g1": "FM2", "pA.i1": "Delay", f1: "Reverb" },
+    { "pA.g1": "VA", "pA.p1": "Ladder", "pA.i1": "Distortion" },
+    { "pA.g1": "VA", "pA.g2": "VA", "pA.p1": "Ladder", "pB.g1": "Wavetable", "pB.p1": "SVF", f1: "Reverb", f2: "Delay" },
+    { "pA.g1": "Noise", "pA.p1": "Comb", "pB.g1": "VA", "pB.i1": "Chorus", f1: "Reverb" },
+  ];
+  const TYPES = Object.assign({}, LAYOUTS[0]);
+  const layerBEmpty = () => ![1, 2, 3].some((i) => TYPES["pB.g" + i] || TYPES["pB.p" + i]);
   const clamp = (x) => Math.min(1, Math.max(0, Number(x) || 0));
 
   const values = new Map();   // id -> norm, set ones only
@@ -50,7 +59,10 @@
     }
   }
   const normOf = (id) => values.has(id) ? values.get(id) : defaultNorm(settings.get(id));
-  const idleOf = (id) => id.startsWith("pB.") ? "layer B empty" : id.startsWith("arp") && id !== "arpEnabled" && normOf("arpEnabled") < 0.5 ? "arp off, turn on Arp" : "";
+  const idleOf = (id) => id.startsWith("pB.") && layerBEmpty() ? "layer B empty"
+    : id.startsWith("arp") && id !== "arpEnabled" && normOf("arpEnabled") < 0.5 ? "arp off, turn on Arp"
+    : /^arp(Offset|Euclidean|Note)/.test(id) && normOf("arpRhythm") < 0.5 ? "Euclid off, turn on Euclid"
+    : id.startsWith("chord.") && id !== "chord.on" && normOf("chord.on") < 0.5 ? "chord off, turn on Chord" : "";
   // a slot's settings exist while the slot holds a type, as the synth says; its type and switch always
   function absent(id) {
     if (!settings.has(id)) return true;
@@ -98,8 +110,28 @@
   }
   const t0 = performance.now();
   const env = () => 0.5 + 0.5 * Math.sin(((performance.now() - t0) / 1000) * 2.1);
+  // the arp's orders as the Pattern menu pictures them (ArpBox.cpp patternPictures): of four notes, the one each of 8 steps plays
+  const ORDERS = [[0, 1, 2, 3], [3, 2, 1, 0], [0, 1, 2, 3, 2, 1], [2, 0, 3, 1], [0, 3, 1, 2], [2, 1, 3, 0], [0, 3, 1, 2], [3, 0, 2, 1],
+    [2, 0, 3, 3, 1, 0, 2, 1], [0, 1, 2, 1, 2, 3, 2, 1], null, [3, 2, 1, 0, 1, 2], [0, 1, 2, 3, 3, 2, 1, 0], [3, 2, 1, 0, 0, 1, 2, 3],
+    [0, 1, 0, 2, 0, 3], [0, 3, 0, 2, 0, 1], [0, 3, 1, 3, 2, 3], [2, 3, 1, 3, 0, 3], [1, 2, 0, 3]];
+  function arpPattern() {
+    const s = settings.get("arpPattern"), order = s ? plainOf(s, normOf("arpPattern")) : 0;
+    const notes = held.size ? [...held].sort((a, b) => a - b) : [60, 64, 67], walk = ORDERS[order];
+    const steps = [];
+    for (let i = 0; i < 16; i++) {
+      if (!walk) { steps.push(i % 2 ? { rest: true, range: false, notes: [], low: 0, high: 0 } : { rest: false, range: false, notes: notes.slice(), low: notes[0], high: notes[notes.length - 1] }); continue; }
+      const n = notes[walk[i % walk.length] % notes.length];
+      steps.push({ rest: false, range: false, notes: [n], low: n, high: n });
+    }
+    const on = normOf("arpEnabled") >= 0.5 && held.size > 0;
+    return { steps, low: notes[0], high: notes[notes.length - 1], example: !held.size, playing: on ? Math.floor((performance.now() - t0) / 125) % 16 : -1,
+             page: 0, pages: 1, pattern: s ? textOf(s, normOf("arpPattern")) : "Up" };
+  }
+  const CHORDS = [[0, 12], [0, 7], [0, 4, 7], [0, 3, 7], [0, 2, 7], [0, 5, 7], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 10], [0, 4, 7, 11, 14], [0, 3, 7, 10, 14], [0, 3, 7, 10, 17]];
   const TOPICS = {
-    sound: () => ({ name: SOUNDS[sound], edited, kind: "", program: sound, room: "Made-up", canUndo: edited }),
+    sound: () => ({ name: sound < 0 ? "Init" : SOUNDS[sound], edited, kind: "", program: sound, room: "Made-up", canUndo: edited, canRedo: false }),
+    load: () => ({ voices: held.size, voiceLimit: 32, cpu: 3 + held.size }),
+    arpPattern,
     chain,
     meters: () => { const e = env(); return { a: [0.6 * e, 0.55 * e], b: [0, 0], fx: [0.2 * e, 0.25 * e], out: [0.7 * e, 0.65 * e], clip: false, voices: held.size, voiceLimit: 32 }; },
     scope: () => {
@@ -113,7 +145,9 @@
       return { layers: [one, Object.assign({}, one, { on: false })], stepNotes: arpNotes.map((n, i) => ({ step: i + 1, note: n.note, octave: n.octave })) };
     },
     chord: () => ({ on: normOf("chord.on") >= 0.5, type: plainOf(settings.get("chord.type") || { min: 0, max: 0 }, normOf("chord.type")),
-                    typeText: settings.has("chord.type") ? textOf(settings.get("chord.type"), normOf("chord.type")) : "", custom: false, learning: false, semitones: [0, 4, 7] }),
+                    typeText: settings.has("chord.type") ? textOf(settings.get("chord.type"), normOf("chord.type")) : "",
+                    custom: plainOf(settings.get("chord.type") || { min: 0, max: 0 }, normOf("chord.type")) >= 12, learning: normOf("chord.learn") >= 0.5,
+                    semitones: CHORDS[plainOf(settings.get("chord.type") || { min: 0, max: 0 }, normOf("chord.type"))] || [0] }),
     tempo: () => ({ bpm: tempo, app: tempo, clock: 0 }),
     view: () => ({ controls: true, play: false, editor: true, keys: true, tab: "A", layer: "A", twoLayers: false }),
   };
@@ -125,10 +159,19 @@
     for (const id of watched) (absent(id) ? gone : present).push(id);
     emit("link.structure", { present, absent: gone });
   }
+  // a sound's load: its slots, every setting at its default (FX Mix and Volume too, unlike the synth), not edited
+  function load(index) {
+    sound = index;
+    for (const k of Object.keys(TYPES)) delete TYPES[k];
+    Object.assign(TYPES, index < 0 ? { "pA.g1": "VA" } : LAYOUTS[index]);
+    values.clear(); edited = false; structure();
+  }
   const ACTIONS = {
-    "sound.previous": () => { sound = (sound + SOUNDS.length - 1) % SOUNDS.length; values.clear(); edited = false; structure(); },
-    "sound.next": () => { sound = (sound + 1) % SOUNDS.length; values.clear(); edited = false; structure(); },
-    "sound.load": (a) => { sound = Math.abs(Number(a.index) || 0) % SOUNDS.length; values.clear(); edited = false; structure(); },
+    "sound.previous": () => load((Math.max(0, sound) + SOUNDS.length - 1) % SOUNDS.length),
+    "sound.next": () => load((sound + 1) % SOUNDS.length),
+    "sound.load": (a) => load(Math.abs(Number(a.index) || 0) % SOUNDS.length),
+    "sound.init": () => load(-1),
+    "sound.revert": () => { const was = edited; if (was) load(sound); return { ok: true, done: was }; },
     "note.on": (a) => { held.add(Number(a.note)); },
     "note.off": (a) => { held.delete(Number(a.note)); },
     panic: () => { held.clear(); },

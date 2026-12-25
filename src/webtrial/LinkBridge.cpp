@@ -6,7 +6,9 @@
 
 #include "interface/InterfaceModel.h"
 #include "mcp/SynthLookups.h"
+#include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
+#include "plugin/panel/ArpPattern.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "synth/SynthParameters.h"
@@ -367,6 +369,43 @@ namespace coolsynth::webtrial
                         { "semitones", semitones } });
     }
 
+    /** The arp's pattern as the full view's pattern screen draws it (ArpScreen, panel/ArpPattern): the page of 16 slots
+        holding the step playing (else the first), over the notes the arp walks now (none: the screen's example, C E G). */
+    juce::var LinkBridge::arpPattern() const
+    {
+        namespace ap = coolsynth::panel::arppattern;
+        namespace ids = coolsynth::parameters::ids;
+        const auto settings = ap::fromParameters(synth.getValueTreeState());
+        int layer = 0; // the layer the arp plays: B alone when it plays B, else A (ArpBox::showLive)
+        if (auto* p = coolsynth::mcp::parameter(synth, ids::arpLayers))
+            layer = juce::roundToInt(p->convertFrom0to1(p->getValue())) == ids::arpLayerChoice::b ? 1 : 0;
+        const auto& live = frame.arps[static_cast<std::size_t>(layer)];
+        std::vector<int> notes;
+        for (int i = 0; i < juce::jlimit(0, sv3::liveArpNotes, static_cast<int>(live.noteCount)); ++i)
+            notes.push_back(live.notes[static_cast<std::size_t>(i)]);
+        auto* enabled = coolsynth::mcp::parameter(synth, ids::arpEnabled);
+        const bool on = enabled != nullptr && enabled->getValue() >= 0.5f;
+        auto made = ap::make(settings, notes);
+        if (on && settings.euclidean && ! made.example)
+            if (const int want = ap::alignedFirstPick(settings, made, live.steps, live.euclidStep); want != made.firstPick)
+                made = ap::make(settings, notes, want);
+        const int playing = on ? ap::playingSlot(settings, made, live.steps, live.euclidStep) : -1;
+        const int page = playing >= 0 ? playing / ap::slotsPerPage : 0;
+        juce::Array<juce::var> steps;
+        for (int i = page * ap::slotsPerPage; i < std::min(static_cast<int>(made.steps.size()), (page + 1) * ap::slotsPerPage); ++i)
+        {
+            const auto& s = made.steps[static_cast<std::size_t>(i)];
+            juce::Array<juce::var> played;
+            for (const int n : s.notes)
+                played.add(n);
+            steps.add(object({ { "rest", s.rest }, { "range", s.range }, { "notes", played }, { "low", s.low }, { "high", s.high } }));
+        }
+        auto* pattern = coolsynth::mcp::parameter(synth, ids::arpPattern);
+        return object({ { "steps", steps }, { "low", made.low }, { "high", made.high }, { "example", made.example },
+                        { "playing", playing >= 0 ? playing - page * ap::slotsPerPage : -1 }, { "page", page }, { "pages", ap::pages(made) },
+                        { "pattern", pattern != nullptr ? pattern->getCurrentValueAsText() : juce::String() } });
+    }
+
     void LinkBridge::addTopics()
     {
         using Rate = Topic::Rate;
@@ -375,8 +414,15 @@ namespace coolsynth::webtrial
             const int program = synth.getCurrentProgram();
             return object({ { "name", synth.nameInWork() }, { "edited", synth.dirtyInWork() }, { "kind", synth.soundKind() },
                             { "program", program }, { "room", SynthAudioProcessor::roomOf(program) },
-                            { "canUndo", synth.canUndo() } });
+                            { "canUndo", synth.canUndo() }, { "canRedo", synth.canRedo() } });
         } };
+        topics["load"] = { Rate::slow, [this]
+        {
+            // the title bar's reading: the voices and the audio thread's share of the last second (D172)
+            return object({ { "voices", synth.voicesPlaying() }, { "voiceLimit", synth.voiceLimit() },
+                            { "cpu", juce::roundToInt(synth.cpuLoad().percent[0]) } });
+        } };
+        topics["arpPattern"] = { Rate::tick, [this] { return arpPattern(); } };
         topics["chain"] = { Rate::slow, [this] { return chain(); } };
         topics["meters"] = { Rate::frame, [this] { return meters(); } };
         topics["scope"] = { Rate::frame, [this] { return scope(); } };
@@ -430,6 +476,15 @@ namespace coolsynth::webtrial
         actions["sound.previous"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(-1); return ok(); };
         actions["sound.next"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(1); return ok(); };
         actions["sound.load"] = [this, ok](const juce::var& a) { synth.getInterfaceModel().loadSoundWhole(static_cast<int>(a["index"])); return ok(); };
+        // the low row's Init and Revert (PlayStrip's initCap and revert): one undo step each; Revert only while edited
+        actions["sound.init"] = [this, ok](const juce::var&) { synth.loadInit(); return ok(); };
+        actions["sound.revert"] = [this, ok](const juce::var&)
+        {
+            const bool edited = synth.dirtyInWork();
+            if (edited)
+                synth.getInterfaceModel().revertSound();
+            return ok(object({ { "done", edited } }));
+        };
         actions["note.on"] = [this, ok, note](const juce::var& a)
         {
             const int v = a.hasProperty("velocity") ? juce::jlimit(1, 127, static_cast<int>(a["velocity"])) : 100;
@@ -536,7 +591,7 @@ namespace coolsynth::webtrial
             }
             if (topic.rate == Topic::Rate::slow && ! slow)
                 continue;
-            if (topic.rate == Topic::Rate::tick && name == "arp" && ! frameNew && ! slow)
+            if (topic.rate == Topic::Rate::tick && (name == "arp" || name == "arpPattern") && ! frameNew && ! slow)
                 continue;
             const auto data = topic.read();
             auto text = juce::JSON::toString(data, true);

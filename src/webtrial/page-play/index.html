@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" data-link-page="play">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth web trial: the Play view, through the link</title>
+<!-- The Play view of the app as a web page (docs/design/web-ui-trial.md, "The Play view page"), from the prototyping
+     kit's parts on the general link: every control is bound by its setting= alone (../shared/link.js). The page's
+     scripts draw only what is not a setting: titlebar.js, topcard.js, arp.js, chord.js, layer.js, keys.js; page.js
+     turns the synth's state into the panel's states (layers, arp, euclid, chord, edited, view).
+     The skeleton for the views: the title bar and the top card are shared; each view is a .view[data-view] under
+     the top card, shown by the panel's state view= (play now; a later worker adds view-synth beside view-play). -->
+<script>
+  // the kit's own switch for its drawing aids (no red rings, no box of problems), read by kit.js from the address
+  if (!/[?&]clean=1/.test(location.search))
+    try { history.replaceState(null, "", location.pathname + (location.search ? location.search + "&" : "?") + "clean=1"); }
+    catch (e) { document.documentElement.classList.add("cs-clean"); }
+</script>
+<script src="../shared/kit/facts.js"></script>
+<script src="../shared/kit/kit.js"></script>
+<script src="../shared/kit/panel-looks.js"></script>
+<script>
+  (function () {
+    var t = Date.now(), own = ["page", "titlebar", "topcard", "keys", "arp", "chord", "layer"];
+    document.write('<link rel="stylesheet" href="style.css?t=' + t + '">');
+    document.write('<script src="../shared/link.js?t=' + t + '"><\/script>');
+    for (var i = 0; i < own.length; i++) document.write('<script src="' + own[i] + '.js?t=' + t + '"><\/script>');
+  })();
+</script>
+</head>
+<body>
+<cs-panel look="panel-ice" view="play" layer="A" tab="layer" layers="one" arp="off" euclid="off" chord="off" chordwide="off" edited="off">
+
+  <!-- the title bar: the logo, the layers and the view switch (titlebar.js moves nothing: CSS order puts them after
+       the logo), the tempo, undo and redo; the reading, Panic and the gear at its right -->
+  <cs-topbar items="logo tempo history | load panic gear">
+    <span class="nav">
+      <span class="cs-seg">
+        <cs-button part="tab.layerA" sets="layer:A" follows="layer:A" hint="Layer A: the layer the Layer lane shows">Layer A</cs-button>
+        <cs-button part="tab.layerB" id="layerB" sets="layer:B" follows="layer:B" hint="Layer B: the layer the Layer lane shows">Layer B</cs-button>
+      </span>
+      <span class="cs-seg">
+        <cs-button part="view.play" sets="view:play" follows="view:play" hint="Play: the Arp, the Chord and the Layer lane">Play</cs-button>
+        <cs-button part="view.editor" data-view-button="synth" dim hint="Synth: the layer's cards (not on this page yet)">Synth</cs-button>
+        <cs-button part="tab.matrix" data-view-button="matrix" dim hint="Matrix: every route of the sound (not on this page yet)">Matrix</cs-button>
+      </span>
+    </span>
+  </cs-topbar>
+
+  <cs-face>
+    <!-- the top card, shared by every view: the chain with the scope, the faders, the low row -->
+    <cs-box class="topcard">
+      <cs-row>
+        <cs-plate class="chainplate">
+          <cs-chain variant="line" id="chain" a="VA > Amp" one-layer></cs-chain>
+          <cs-scope variant="lock" part="scope" stage="Output" id="scope"></cs-scope>
+          <span class="scope-words" id="scopeWords"></span>
+        </cs-plate>
+        <cs-plate class="faderplate">
+          <cs-faders variant="lettered">
+            <cs-fader variant="lettered" letter="A" setting="pA.mix.level" name="Layer A" part="fader.layerA" data-meter="a"></cs-fader>
+            <cs-fader variant="lettered" letter="B" setting="pB.mix.level" name="Layer B" part="fader.layerB" data-meter="b"></cs-fader>
+            <cs-fader variant="lettered" letter="Fx" setting="volumeFx" name="FX Mix" part="fader.effects" data-meter="fx"></cs-fader>
+            <cs-fader variant="lettered" letter="Vol" setting="volumeMaster" name="Volume" part="fader.volume" hue="#19d3a2" data-meter="out"></cs-fader>
+          </cs-faders>
+        </cs-plate>
+      </cs-row>
+      <cs-row class="lowrow">
+        <!-- one layer: two lines of eight small knobs, layer A's own settings (the last cell, More, is left out) -->
+        <span class="grid" when="layers:one">
+          <cs-knob size="small" setting="brightness" name="Brightness"></cs-knob>
+          <cs-knob size="small" setting="space" name="Space"></cs-knob>
+          <cs-knob size="small" setting="pA.voice.glide" name="Glide"></cs-knob>
+          <cs-knob size="small" setting="pA.mix.pan" name="Pan"></cs-knob>
+          <cs-knob size="small" setting="pA.mix.transpose" name="Transpose"></cs-knob>
+          <cs-knob size="small" setting="pA.mix.fine" name="Fine"></cs-knob>
+          <cs-knob size="small" setting="pA.play.mode" name="Mode"></cs-knob>
+          <cs-knob size="small" setting="pA.play.voices" name="Voices"></cs-knob>
+          <cs-knob size="small" setting="pA.play.bendRange" name="Bend"></cs-knob>
+          <cs-knob size="small" setting="pA.voice.glideMode" name="Glide mode"></cs-knob>
+          <cs-knob size="small" setting="pA.play.priority" name="Priority"></cs-knob>
+          <cs-knob size="small" setting="pA.voice.accent" name="Accent"></cs-knob>
+          <cs-knob size="small" setting="pA.voice.accentThreshold" name="Threshold"></cs-knob>
+          <cs-knob size="small" setting="pA.voice.slide" name="Slide"></cs-knob>
+          <cs-knob size="small" setting="pA.play.unison" name="Unison"></cs-knob>
+        </span>
+        <!-- two layers: Brightness and Space as sliders; the layer's settings are on the Layer lane -->
+        <span class="sliders" when="layers:two">
+          <cs-slider setting="brightness" width="34"></cs-slider>
+          <cs-slider setting="space" width="40"></cs-slider>
+        </span>
+        <span class="spring"></span>
+        <cs-plate variant="inset">
+          <span class="cs-seg">
+            <cs-button part="sound.previous" class="cs-arrowkey" id="previous" hint="The sound before in its room">&#8249;</cs-button>
+            <span class="cs-soundname" part="sound.name" id="soundName" hint="The sound (its list is not on this page)"><b>-</b><i>&#9662;</i></span>
+            <cs-button part="sound.next" class="cs-arrowkey" id="next" hint="The sound after in its room">&#8250;</cs-button>
+          </span>
+        </cs-plate>
+        <cs-plate variant="inset">
+          <span class="cs-seg raised">
+            <cs-button part="sound.init" class="cs-plain" id="init" hint="Init: load the plain starting sound · click">Init</cs-button>
+            <cs-button part="play.save" class="cs-plain saving" id="save" dim hint="Save: opens Save sound in the app's own panel only, not here">Save</cs-button>
+            <cs-button part="play.revert" class="cs-plain" id="revert" dim hint="Revert: each layer back as it was loaded · click">Revert</cs-button>
+          </span>
+        </cs-plate>
+      </cs-row>
+    </cs-box>
+
+    <!-- the views under the top card; one shows, by the panel's state view= -->
+    <div class="view" data-view="play" when="view:play">
+      <cs-closed>
+        <!-- the Arp: one for the sound; pale while it is off (the synth's idle words), Rotate and the loops also while
+             Euclid is off; the pattern's picture at its right (arp.js, from the topic arpPattern) -->
+        <cs-lane kind="arp" part="lane.arp" idle-when="arp:off" class="arplane">
+          <cs-card kind="arp" name=" " nodot noclose nochoose nofold picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="1206" height="85" id="arpCard">
+            <cs-switch variant="pill" span="0.8889" setting="arpEnabled" name="Arp" part="arp.on" hint="Arp: on or off"></cs-switch>
+            <cs-switch variant="pill" class="plays with-arp" span="0.8889" setting="arpLayers" name="Plays" labels="A|B|A+B" part="arp.layers.ab"></cs-switch>
+            <cs-switch variant="pill" class="with-arp" span="0.8889" setting="arpLatch" name="Hold" part="arp.latch"></cs-switch>
+            <cs-sep width="21" line="10.5"></cs-sep>
+            <cs-knob setting="arpRateDivision" name="Div" part="arp.rate"></cs-knob>
+            <cs-knob setting="arpPattern" name="Pattern" part="arp.pattern"></cs-knob>
+            <cs-knob setting="arpOctaveRange" name="Oct" part="arp.octaves"></cs-knob>
+            <cs-knob setting="arpGate" name="Gate" part="arp.gate"></cs-knob>
+            <cs-knob setting="arpSwing" name="Swing" part="arp.swing"></cs-knob>
+            <cs-knob setting="arpChance" name="Chance" part="arp.chance"></cs-knob>
+            <cs-sep width="21" line="10.5"></cs-sep>
+            <cs-switch variant="pill" class="with-arp euclid" span="0.8889" setting="arpRhythm" name="Euclid" part="arp.rhythm"></cs-switch>
+            <cs-knob setting="arpOffset" name="Rotate" part="arp.rotation"></cs-knob>
+            <cs-sep width="36" line="10.5" data-caption="Trigger loop"></cs-sep>
+            <cs-knob setting="arpEuclideanSteps" name="Length" part="arp.steps"></cs-knob>
+            <cs-knob setting="arpEuclideanPulses" name="Triggers" part="arp.pulses"></cs-knob>
+            <cs-sep width="36" line="10.5" data-caption="Note loop"></cs-sep>
+            <cs-knob setting="arpNoteSteps" name="Length" part="arp.noteSteps"></cs-knob>
+            <cs-knob setting="arpNotePulses" name="Triggers" part="arp.notePulses"></cs-knob>
+            <cs-sep width="21" line="10.5"></cs-sep>
+            <div class="arp-pattern" id="arpPattern" hint="The pattern: the notes the arp plays, a column a step, the step playing lit"></div>
+          </cs-card>
+        </cs-lane>
+        <span class="brk"></span>
+        <!-- the Chord: its knob keeps its chord while it is off; › makes it wide with its keys (chord.js) -->
+        <cs-lane kind="chord" part="lane.chord" idle-when="chord:off" class="chordlane" id="chordLane">
+          <cs-card kind="chord" name=" " nodot noclose nochoose nofold picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="259" height="85" id="chordCard">
+            <cs-switch variant="pill" span="0.8889" setting="chord.on" name="Chord" part="chord.on" hint="Chord: on or off; the Chord knob keeps its chord"></cs-switch>
+            <cs-sep width="63" line="10.5"></cs-sep>
+            <cs-knob setting="chord.type" name="Chord" part="chord.type"></cs-knob>
+            <cs-knob setting="chord.strum" name="Strum" part="chord.strum"></cs-knob>
+            <cs-switch variant="lamp" setting="chord.learn" name="Learn" line="19" part="chord.learn"
+                       hint="Learn: the next chord played goes into the custom chord the Chord knob is on">Learn</cs-switch>
+            <cs-keys id="chordKeys" class="chordkeys" when="chordwide:on" wheels="none" from="3" whites="15" keys-x="0" keys-right="168"
+                     hint="The chord on C, its notes lit, the root marked"></cs-keys>
+            <span class="side" part="chord.more" toggles="chordwide:off|on" hint="The Chord with its keys beside it, or without">&#8250;</span>
+          </cs-card>
+        </cs-lane>
+        <span class="brk" when="layers:two"></span>
+        <!-- the Layer lane, with two layers: the picked layer's settings (layer.js swaps pA. and pB.) -->
+        <cs-lane kind="voices" name="Layer {layer}" part="lane.layer" class="layerlane" when="layers:two">
+          <cs-card kind="voices" name="Output" nodot noclose nochoose nofold picture="none" arrows="none" knob-x="34" knob-y="40" pitch="54" width="230" height="92" part="layer.output">
+            <cs-knob setting="pA.mix.level" name="Volume" data-layer></cs-knob>
+            <cs-knob setting="pA.mix.pan" name="Pan" data-layer></cs-knob>
+            <cs-knob setting="pA.mix.transpose" name="Transpose" data-layer></cs-knob>
+            <cs-knob setting="pA.mix.fine" name="Fine" data-layer></cs-knob>
+          </cs-card>
+          <cs-card kind="voices" name="Range" nodot noclose nochoose nofold picture="none" arrows="none" knob-x="34" knob-y="40" pitch="54" width="230" height="92" part="layer.range">
+            <cs-knob setting="pA.mix.keyLow" name="Low key" data-layer></cs-knob>
+            <cs-knob setting="pA.mix.keyHigh" name="High key" data-layer></cs-knob>
+            <cs-knob setting="pA.mix.velLow" name="Low vel" data-layer></cs-knob>
+            <cs-knob setting="pA.mix.velHigh" name="High vel" data-layer></cs-knob>
+          </cs-card>
+          <cs-card kind="voices" name="Voices" nodot noclose nochoose nofold picture="none" arrows="none" knob-x="34" knob-y="40" pitch="54" width="230" height="92" part="layer.voices">
+            <cs-knob setting="pA.play.mode" name="Mode" data-layer></cs-knob>
+            <cs-knob setting="pA.play.voices" name="Voices" data-layer></cs-knob>
+            <cs-knob setting="pA.voice.glide" name="Glide" data-layer></cs-knob>
+            <cs-knob setting="pA.play.bendRange" name="Bend" data-layer></cs-knob>
+          </cs-card>
+          <cs-card kind="voices" name="Layers" nodot noclose nochoose nofold picture="none" arrows="none" knob-x="34" knob-y="40" pitch="54" width="230" height="92" part="layer.layers">
+            <cs-switch variant="pill" span="0.8889" setting="part.mode" name="Mode" labels="Layer|Split|Vel"></cs-switch>
+            <cs-knob setting="part.velSplit" name="Split" id="split"></cs-knob>
+            <cs-knob setting="part.balance" name="Balance"></cs-knob>
+            <cs-knob setting="part.velFade" name="Fade"></cs-knob>
+          </cs-card>
+        </cs-lane>
+      </cs-closed>
+    </div>
+    <!-- a later worker: <div class="view" data-view="synth" when="view:synth"> the Synth view </div> -->
+  </cs-face>
+
+  <cs-hint part="hintLine" text="Point at a control to see what it does." right=""></cs-hint>
+  <cs-keys id="keys" part="keyboard" whites="48" from="0" keys-x="108" keys-right="1264" hint="The keys: click to play, louder the lower on a key"></cs-keys>
+</cs-panel>
+<footer class="trial-line" id="trialLine">starting</footer>
+</body>
+</html>
