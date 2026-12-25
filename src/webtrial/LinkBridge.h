@@ -72,6 +72,7 @@ namespace coolsynth::webtrial
         juce::var keys() const;
         juce::var arp() const;
         juce::var chord() const;
+        juce::var arpPattern() const;
 
         SynthAudioProcessor& synth;
         Emit emit;

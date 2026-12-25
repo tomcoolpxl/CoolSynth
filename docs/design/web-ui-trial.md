@@ -22,6 +22,7 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
   - `juce/index.js`: JUCE's own frontend library, copied from `external/JUCE/modules/juce_gui_extra/native/typescript/webview-interop/dist/`.
 - `src/webtrial/page-kit/`: the same strip from the prototyping kit's parts (see The kit version below).
 - `src/webtrial/page-link/`, `src/webtrial/shared/` and `src/webtrial/LinkBridge.cpp`: the strip through the general link (see The link below).
+- `src/webtrial/page-play/`: the whole Play view on the link (see The Play view page below).
 - `src/webtrial/WebTrialWindow.cpp`: the window, the bridge and the measurements.
 - `src/webtrial/WebTrial.cmake`: the WebView2 package.
 - Small parts behind `#if COOLSYNTH_WEB_TRIAL` in `src/plugin/LiveState.*` (a second reader of the live record) and `src/standalone/CoolSynthStandaloneApp.cpp` (the window).
@@ -126,7 +127,7 @@ It opens in a plain browser too, on a made-up synth.
   - `juce/index.js`, JUCE's library.
 - A page names them `../shared/...`: in the app that is `/shared/...`, and the same path works from a file or a plain server at `src/webtrial/`.
 - A saved file in `shared/` reloads the page too.
-- `--web-trial=<name>` opens `src/webtrial/page-<name>/` when that folder is there; only `link` gets the link's events alone.
+- `--web-trial=<name>` opens `src/webtrial/page-<name>/` when that folder is there; only `link` and `play` get the link's events alone.
 - page/ and page-kit/ are as they were, with their own copies.
 
 ### A page
@@ -202,7 +203,8 @@ Events to the page:
 
 Sent when they change, the live ones with each new live record:
 
-- `sound`, four times a second: `{ name, edited, kind, program, room, canUndo }`.
+- `sound`, four times a second: `{ name, edited, kind, program, room, canUndo, canRedo }`.
+- `load`, four times a second: `{ voices, voiceLimit, cpu }`, cpu the audio thread's load in percent, as the title bar's reading.
 - `chain`, four times a second: `{ layers: [layer A, layer B], master: [6 slots] }`.
   - A layer: `{ letter: "A", empty, sources: [3 slots], filters: [3], effects: [6] }`.
   - A slot: `{ slot: "pA.g1", code: "G1", group: "source" | "filter" | "effect", type: "VA", empty, on }`; an empty slot's type is "".
@@ -211,6 +213,7 @@ Sent when they change, the live ones with each new live record:
 - `scope`, live: `{ low: [192], high: [192], who, stage, hz, note }`, -127 to 127 of the window's peak; who 0 none, 1 a voice, 2 a bus; stage 48 the output.
 - `keys`, each tick: `{ held: [notes], newest }`.
 - `arp`, with each record: `{ layers: [{ on, steps, length, euclidStep, notes, step, stepNotes: [16] }, B], stepNotes: [{ step: 1..16, note, octave }] }`; a step note of -1 follows the order.
+- `arpPattern`, each tick: the page of 16 steps the arp plays, as the full view's pattern screen makes it (`arppattern::make`, Euclid's first pick aligned): `{ steps: [{ rest, range, notes, low, high }], low, high, example, playing, page, pages, pattern }`; the notes held, or C E G with `example` true; `playing` the step lit on this page, -1 while the arp is off.
 - `chord`, four times a second: `{ on, type, typeText, custom, learning, semitones }`, the notes as the Chord's keys draw them on C.
 - `tempo`: `{ bpm, app, clock }`.
 - `view`, the panel's views: `{ controls, play, editor, keys, tab: "A" | "B" | "matrix", layer, twoLayers }`.
@@ -218,6 +221,7 @@ Sent when they change, the live ones with each new live record:
 ### Actions
 
 - `sound.previous`, `sound.next`; `sound.load { index }`, a factory sound loaded whole.
+- `sound.init`, the Init sound (the panel's Init); `sound.revert` answers `{ done }`, each layer back as loaded, only while edited.
 - `note.on { note, velocity }` (velocity 1 to 127, 100 by default), `note.off { note }`, `panic`.
 - `slot.setType { slot: "pA.g1", type: "Sample" }` answers `{ changed, words }`, the MCP's words.
 - `arp.setNote { step: 1..16, note, octave }` (note -1 gives the step back to the order), `arp.clearNotes`.
@@ -231,6 +235,7 @@ Sent when they change, the live ones with each new live record:
 - The texts are near the synth's, not the same.
 - The sound is VA, Ladder, Amp and Chorus on layer A with Reverb on the master; a slot without a type has its values absent, and slot.setType changes it with a structure event.
 - Meters and scope are a slow sine; note.on fills keys; layer B's settings are idle, the arp's while the Arp is off.
+- Juno Pad and Deep Field (sounds 3 and 4) have a layer B; Init and Revert work; Rotate and the loops are idle while Euclid is off, the Chord's settings while it is off; the chord topic's notes follow the Chord knob.
 
 ### What came from the MCP server
 
@@ -252,6 +257,71 @@ Sent when they change, the live ones with each new live record:
 - Online, how others do it: JUCE's own advice is one generic channel of events and native functions rather than a relay per control ([forum](https://forum.juce.com/t/the-new-webbrowsercomponent-and-valuetrees/61061), [WebSliderRelay](https://docs.juce.com/master/classjuce_1_1WebSliderRelay.html)); the newest value per animation frame wins ([Nolan Lawson](https://nolanlawson.com/2019/08/11/high-performance-input-handling-on-the-web), [EffeTune](https://frieve-a.github.io/effetune/docs/plugin-development.html)), with a timer as well since a hidden page draws no frames.
 - A stand-in DOM run of link.js with the made-up synth under Node: binding, a drag and its echo, double-click, a switch, idle words, an element added and removed, topics, a slot's type change and the structure event, setText, actions.
 - Not yet run in the app.
+
+## The Play view page
+
+The app's whole Play view as one page from the kit's parts, on the link: `src/webtrial/page-play/`, started with `CoolSynth.exe --web-trial=play` (a window 1280 by 900).
+It opens in a plain browser too, on the made-up synth.
+It follows the kit's parts, spacing and Ice look, and panel.html where that lays a part out; it does not copy the app's pixels.
+
+### What is on it
+
+- The title bar: the logo; Layer A and Layer B; Play, Synth and Matrix; the tempo; undo and redo; the voices and CPU reading; Panic; the gear.
+- The top card: the chain with the scope; the four faders with their meters; the low row.
+- The low row with one layer: two lines of small knobs, layer A's own settings as the app's (Brightness to Unison); with two layers Brightness and Space as sliders.
+- At its right the sound, previous, name and next, then Init, Save and Revert.
+- The Arp lane: Arp, Plays (A, B, A+B), Hold, Div, Pattern, Oct, Gate, Swing, Chance, Euclid, Rotate, the trigger loop and the note loop with their upright captions, and the pattern's picture at its right.
+- The Chord lane: Chord, Learn, the Chord knob, Strum; its › makes it wide with its keys, the chord on C lit and its root marked.
+- The Layer lane, with two layers: Output, Range, Voices and Layers cards for the layer picked in the title bar.
+- The hint line, the kit's: the name and value of what the pointer is on.
+- The keys, from C0, played with the mouse.
+
+### What is live
+
+- Every knob, fader, slider and switch, by its `setting=` alone, with the synth's idle words.
+- The page's states follow the synth: one or two layers, Arp off pale, Rotate and the loops pale while Euclid is off, Chord off pale, the sound edited (Revert and Save's lamp), a slot switched off greyed in the chain.
+- The chain, meters, scope, the sound's name, the tempo (drag it, double-click for 120), undo and redo dimmed when there is nothing to do, Panic, the reading.
+- Previous, next, Init, Revert.
+- The pattern's picture, its step playing lit.
+- The chord's keys, from the chord topic.
+- The keys: a press sends note.on, louder the lower on a key; a drag glides from key to key; held keys light from the keys topic, the synth's own too.
+- Layer A or B in the title bar swaps the Layer lane's settings; it follows the app's picked layer when that changes. The Layers card's Split is layer B's Low key in Split mode, the velocity split otherwise, as in the app.
+
+### What is still
+
+- Save: it opens a dialog in the app; drawn, dim, its lamp lit while edited.
+- "+ Layer B" with one layer: adding a layer is the app's.
+- Synth and Matrix: dim until their views are on the page.
+- The sound's name: no list opens. The gear, the wheels.
+
+### Left out
+
+- The Arp's and the Chord's full views, the layer's big screen (the low row's More), the sound list and browser, Preferences, About, the MiniLab marks, the Controls and Keys buttons and the Arp button of the title bar (the Arp lane has its switch).
+
+### The link additions
+
+- Topics `load` and `arpPattern`; `canRedo` in `sound`; actions `sound.init` and `sound.revert` (see Topics and Actions above).
+- The play page gets the link's events alone, as link does.
+- The made-up synth: two sounds with a layer B, Init and Revert, the Euclid and Chord idle words, the chord's notes, the two new topics.
+
+### Files
+
+- `index.html`: the parts; `style.css`: the page's layout.
+- `page.js`: the synth's state as the panel's states (`layers`, `arp`, `euclid`, `chord`, `edited`, `layer`), for when= and the CSS.
+- `titlebar.js`, `topcard.js`, `arp.js`, `chord.js`, `layer.js`, `keys.js`: only what is not a setting, one file a part.
+- Lines: index.html 192, style.css 96, page.js 59, titlebar.js 59, topcard.js 105, arp.js 57, chord.js 26, layer.js 22, keys.js 74; 690 in all.
+
+### How the Synth view plugs in
+
+- The title bar and the top card are shared; each view is a `<div class="view" data-view="...">` under the top card, shown by the panel's state `view` (`when="view:play"`).
+- The Synth view goes beside it as `<div class="view" data-view="synth" when="view:synth">`, its scripts added to the list in the head.
+- Its button gets `sets="view:synth" follows="view:synth"` in place of `dim`; `layer` is already a state its cards can follow.
+
+### Checked
+
+- Node's syntax check on every script.
+- A stand-in DOM run under Node with link.js and the made-up synth: every element bound and none absent; one and two layers; Arp, Euclid and Chord on and their idle words; a drag; Revert; a key and its light; the chord's notes and the wide card; layer B's settings; Split's setting by mode; Init; the views.
+- Not run in the app or a browser yet.
 
 ## Known limits
 

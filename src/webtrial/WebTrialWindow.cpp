@@ -60,7 +60,7 @@ namespace coolsynth::webtrial
         }
 
         /** A page that talks through the link (src/webtrial/LinkBridge) rather than the first pages' relays. */
-        bool isLinkPage(const juce::String& page) { return page == "link"; }
+        bool isLinkPage(const juce::String& page) { return page == "link" || page == "play"; } // play: the Play view page
 
         double msSince(juce::int64 ticks)
         {
@@ -566,6 +566,7 @@ namespace coolsynth::webtrial
         public:
             TrialWindow(SynthAudioProcessor& synth, const juce::String& page)
                 : juce::DocumentWindow(page == "kit" ? "CoolSynth web trial (the strip from the prototyping kit)"
+                                       : page == "play" ? "CoolSynth web trial (the Play view through the link)"
                                        : isLinkPage(page) ? "CoolSynth web trial (the strip through the link)"
                                                           : "CoolSynth web trial (the strip as a web page)",
                                        juce::Colour(0xff0d1114), juce::DocumentWindow::allButtons)
@@ -573,7 +574,7 @@ namespace coolsynth::webtrial
                 setUsingNativeTitleBar(true);
                 setContentOwned(new StripView(synth, pageFolder(page), isLinkPage(page)), false);
                 setResizable(true, false);
-                centreWithSize(1280, 300);
+                centreWithSize(1280, page == "play" ? 900 : 300); // the Play view: the whole panel's height
                 setVisible(true);
             }
             void closeButtonPressed() override { setVisible(false); }
