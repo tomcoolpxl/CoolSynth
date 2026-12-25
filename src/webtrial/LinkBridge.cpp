@@ -1,0 +1,558 @@
+#if COOLSYNTH_WEB_TRIAL
+
+#include "webtrial/LinkBridge.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include "interface/InterfaceModel.h"
+#include "mcp/SynthLookups.h"
+#include "parameters/v3/PartParameters.h"
+#include "parameters/v3/SlotParameters.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "synth/SynthParameters.h"
+#include "synth/v3/ChordMemory.h"
+
+/*
+    The link's C++ half. The page's side is src/webtrial/shared/link.js; the API is written down in
+    docs/design/web-ui-trial.md, "The link". A setting is read and written as the MCP server does (mcp/SynthLookups.h:
+    the lookup by id, the text as the screen shows it, whether the slot's type uses it, the change of type), and moved
+    through the panel's own gestures (InterfaceModel's beginDrag, dragTo, endDrag, resetToDefault: one undo step per
+    drag, the host's gesture with it).
+*/
+namespace coolsynth::webtrial
+{
+    namespace
+    {
+        namespace pv = coolsynth::parameters::v3;
+        namespace sv3 = coolsynth::synth::v3;
+
+        juce::var object(std::initializer_list<std::pair<const char*, juce::var>> properties)
+        {
+            auto* o = new juce::DynamicObject();
+            for (const auto& [key, value] : properties)
+                o->setProperty(key, value);
+            return juce::var(o);
+        }
+
+        juce::var pair(float left, float right)
+        {
+            juce::Array<juce::var> a;
+            a.add(left);
+            a.add(right);
+            return a;
+        }
+
+        juce::StringArray stringsOf(const juce::var& v)
+        {
+            juce::StringArray out;
+            if (const auto* list = v.getArray())
+                for (const auto& x : *list)
+                    out.add(x.toString());
+            else if (v.isString())
+                out.add(v.toString());
+            return out;
+        }
+
+        bool continuous(const juce::RangedAudioParameter& p)
+        {
+            return ! p.isDiscrete() && ! p.isBoolean() && p.getNumSteps() == juce::AudioProcessor::getDefaultNumParameterSteps();
+        }
+    }
+
+    LinkBridge::LinkBridge(SynthAudioProcessor& s, Emit e) : synth(s), emit(std::move(e))
+    {
+        addTopics();
+        addActions();
+    }
+
+    LinkBridge::~LinkBridge() { pageGone(); }
+
+    juce::WebBrowserComponent::Options LinkBridge::addTo(juce::WebBrowserComponent::Options options)
+    {
+        const auto str = [](const juce::Array<juce::var>& a, int i) { return i < a.size() ? a[i].toString() : juce::String(); };
+        return options
+            .withNativeFunction("linkWatch", [this](const juce::Array<juce::var>& a, auto done) { done(watch(a.isEmpty() ? juce::var() : a[0])); })
+            .withNativeFunction("linkUnwatch", [this](const juce::Array<juce::var>& a, auto done)
+            {
+                for (const auto& id : stringsOf(a.isEmpty() ? juce::var() : a[0]))
+                    watched.erase(id);
+                done({});
+            })
+            .withNativeFunction("linkSet", [this](const juce::Array<juce::var>& a, auto done)
+            {
+                // {id: normalised, ...}: the page's moves of one animation frame together
+                if (! a.isEmpty())
+                    if (auto* values = a[0].getDynamicObject())
+                        for (const auto& property : values->getProperties())
+                            set(property.name.toString(), static_cast<float>(property.value));
+                done({});
+            })
+            .withNativeFunction("linkSetText", [this, str](const juce::Array<juce::var>& a, auto done)
+            {
+                const auto id = str(a, 0);
+                if (auto* p = coolsynth::mcp::parameter(synth, id))
+                {
+                    set(id, p->getValueForText(str(a, 1)));
+                    done(valueOf(id, *p, false));
+                    return;
+                }
+                done(object({ { "id", id }, { "absent", true } }));
+            })
+            .withNativeFunction("linkBegin", [this, str](const juce::Array<juce::var>& a, auto done)
+            {
+                const auto id = str(a, 0);
+                if (auto* p = coolsynth::mcp::parameter(synth, id); p != nullptr && gestures.insert(id).second)
+                    synth.getInterfaceModel().beginDrag(*p);
+                done({});
+            })
+            .withNativeFunction("linkEnd", [this, str](const juce::Array<juce::var>& a, auto done)
+            {
+                const auto id = str(a, 0);
+                if (auto* p = coolsynth::mcp::parameter(synth, id); p != nullptr && gestures.erase(id) > 0)
+                    synth.getInterfaceModel().endDrag(*p);
+                done({});
+            })
+            .withNativeFunction("linkReset", [this, str](const juce::Array<juce::var>& a, auto done)
+            {
+                if (auto* p = coolsynth::mcp::parameter(synth, str(a, 0)))
+                    synth.getInterfaceModel().resetToDefault(*p);
+                done({});
+            })
+            .withNativeFunction("linkSubscribe", [this](const juce::Array<juce::var>& a, auto done) { done(subscribe(a.isEmpty() ? juce::var() : a[0])); })
+            .withNativeFunction("linkUnsubscribe", [this](const juce::Array<juce::var>& a, auto done)
+            {
+                for (const auto& name : stringsOf(a.isEmpty() ? juce::var() : a[0]))
+                    subscribed.erase(name);
+                done({});
+            })
+            .withNativeFunction("linkAction", [this, str](const juce::Array<juce::var>& a, auto done) { done(act(str(a, 0), a.size() > 1 ? a[1] : juce::var())); })
+            .withNativeFunction("linkList", [this](const juce::Array<juce::var>&, auto done)
+            {
+                juce::Array<juce::var> t, n;
+                for (const auto& [name, topic] : topics)
+                    t.add(name);
+                for (const auto& [name, action] : actions)
+                    n.add(name);
+                done(object({ { "topics", t }, { "actions", n } }));
+            });
+    }
+
+    // ---- ready and gone ---------------------------------------------------------------------------------------------
+    void LinkBridge::pageReady()
+    {
+        pageGone();
+        ready = true;
+        stamp = structureStamp();
+    }
+
+    void LinkBridge::pageGone()
+    {
+        auto& model = synth.getInterfaceModel();
+        for (const auto& id : gestures)
+            if (auto* p = coolsynth::mcp::parameter(synth, id))
+                model.endDrag(*p);
+        gestures.clear();
+        for (const int note : pageNotes)
+            synth.getKeyboardState().noteOff(1, note, 0.5f);
+        pageNotes.clear();
+        watched.clear();
+        subscribed.clear();
+        ready = false;
+    }
+
+    int LinkBridge::takeTicksSent() noexcept
+    {
+        const int n = ticksSent;
+        ticksSent = 0;
+        return n;
+    }
+
+    // ---- settings -----------------------------------------------------------------------------------------------------
+    juce::var LinkBridge::valueOf(const juce::String& id, juce::RangedAudioParameter& p, bool withIdle)
+    {
+        const float norm = p.getValue();
+        auto v = object({ { "id", id }, { "norm", norm }, { "value", p.convertFrom0to1(norm) }, { "text", p.getCurrentValueAsText() } });
+        if (withIdle)
+            v.getDynamicObject()->setProperty("idle", synth.getInterfaceModel().idleOf(id).words());
+        return v;
+    }
+
+    /** All a page needs to draw one setting, or {id, absent: true} when it does not exist now. */
+    juce::var LinkBridge::describe(const juce::String& id)
+    {
+        auto* p = coolsynth::mcp::parameter(synth, id);
+        if (p == nullptr || ! coolsynth::mcp::settingInUse(synth, id))
+            return object({ { "id", id }, { "absent", true } });
+        auto d = valueOf(id, *p, true);
+        auto* o = d.getDynamicObject();
+        const float def = p->getDefaultValue();
+        o->setProperty("name", pv::settingNameOf(*p));
+        o->setProperty("where", synth.getInterfaceModel().settingWhere(id));
+        o->setProperty("default", def);
+        o->setProperty("defaultText", p->getText(def, 64));
+        o->setProperty("unit", p->getLabel());
+        o->setProperty("min", p->getNormalisableRange().start);
+        o->setProperty("max", p->getNormalisableRange().end);
+        const bool stepped = ! continuous(*p);
+        o->setProperty("stepped", stepped);
+        if (stepped)
+        {
+            const int steps = p->isBoolean() ? 2 : p->getNumSteps();
+            o->setProperty("steps", steps);
+            if (steps >= 2 && steps <= 128)
+            {
+                juce::Array<juce::var> choices;
+                for (int k = 0; k < steps; ++k)
+                    choices.add(p->getText(static_cast<float>(k) / static_cast<float>(steps - 1), 64));
+                o->setProperty("choices", choices);
+            }
+        }
+        return d;
+    }
+
+    juce::var LinkBridge::watch(const juce::var& ids)
+    {
+        auto* all = new juce::DynamicObject();
+        for (const auto& id : stringsOf(ids))
+        {
+            const auto d = describe(id);
+            auto& w = watched[id];
+            w.present = ! d["absent"];
+            w.norm = w.present ? static_cast<float>(d["norm"]) : -1.0f;
+            w.idle = w.present ? d["idle"].toString() : juce::String();
+            all->setProperty(id, d);
+        }
+        return juce::var(all);
+    }
+
+    void LinkBridge::set(const juce::String& id, float normalised)
+    {
+        auto* p = coolsynth::mcp::parameter(synth, id);
+        if (p == nullptr)
+            return;
+        auto& model = synth.getInterfaceModel();
+        normalised = juce::jlimit(0.0f, 1.0f, normalised);
+        if (gestures.count(id) > 0)
+        {
+            model.dragTo(*p, normalised);
+            return;
+        }
+        // a set outside a drag (a wheel, a click, a typed value): a gesture of its own, joined with the one before on the
+        // same setting within 300 ms into one undo step, as the panel's wheel and keys (InterfaceModel::nudge)
+        synth.setAsJoinedStep(*p, normalised, coolsynth::ui::InterfaceModel::nudgeJoinMilliseconds);
+    }
+
+    // ---- the structure: which settings exist and the chain ----------------------------------------------------------
+    juce::String LinkBridge::structureStamp() const
+    {
+        juce::String s;
+        for (auto* p : synth.getParameters())
+            if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(p); withId != nullptr && withId->paramID.endsWith(".type"))
+                s << juce::roundToInt(p->getValue() * 1000.0f) << ",";
+        return s + "|" + synth.nameInWork();
+    }
+
+    // ---- topics -------------------------------------------------------------------------------------------------------
+    juce::var LinkBridge::chain() const
+    {
+        auto& model = synth.getInterfaceModel();
+        auto& state = synth.getValueTreeState();
+        const auto slotOf = [&state](const coolsynth::ui::Slot& slot, const char* group)
+        {
+            const auto prefix = slot.typeId.upToLastOccurrenceOf(".", false, false);
+            const auto* on = state.getRawParameterValue(prefix + ".on");
+            return object({ { "slot", prefix }, { "code", slot.code }, { "group", group }, { "type", slot.empty ? juce::String() : slot.typeName },
+                            { "empty", slot.empty }, { "on", on == nullptr || on->load() >= 0.5f } });
+        };
+        juce::Array<juce::var> layers;
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            juce::Array<juce::var> sources, filters, effects;
+            for (const auto& slot : model.slotsOf(0, layer))
+                sources.add(slotOf(slot, "source"));
+            for (const auto& slot : model.slotsOf(1, layer))
+                filters.add(slotOf(slot, "filter"));
+            const auto inserts = model.slotsOf(3, layer);
+            for (std::size_t i = 0; i < inserts.size() && i < static_cast<std::size_t>(pv::partInsertSlots); ++i)
+                effects.add(slotOf(inserts[i], "effect"));
+            layers.add(object({ { "letter", layer == 0 ? "A" : "B" }, { "empty", model.layerEmpty(layer) },
+                                { "sources", sources }, { "filters", filters }, { "effects", effects } }));
+        }
+        juce::Array<juce::var> master;
+        const auto all = model.slotsOf(3, 0);
+        for (std::size_t i = static_cast<std::size_t>(pv::partInsertSlots); i < all.size(); ++i)
+            master.add(slotOf(all[i], "effect"));
+        return object({ { "layers", layers }, { "master", master } });
+    }
+
+    juce::var LinkBridge::meters() const
+    {
+        const auto& m = frame.meters;
+        return object({ { "a", pair(m.layerFader[0][0], m.layerFader[0][1]) }, { "b", pair(m.layerFader[1][0], m.layerFader[1][1]) },
+                        { "fx", pair(m.effects[0], m.effects[1]) }, { "out", pair(frame.outputPeakLeft, frame.outputPeakRight) },
+                        { "clip", frame.outputClipped != 0 }, { "voices", synth.voicesPlaying() }, { "voiceLimit", synth.voiceLimit() } });
+    }
+
+    juce::var LinkBridge::scope() const
+    {
+        const auto& s = frame.scope;
+        juce::Array<juce::var> low, high;
+        for (int c = 0; c < sv3::liveScopeColumns; ++c)
+        {
+            low.add(static_cast<int>(s.minMax[static_cast<std::size_t>(2 * c)]));
+            high.add(static_cast<int>(s.minMax[static_cast<std::size_t>(2 * c + 1)]));
+        }
+        return object({ { "low", low }, { "high", high }, { "who", s.who }, { "stage", s.stage }, { "hz", s.hz }, { "note", s.note } });
+    }
+
+    juce::var LinkBridge::keys() const
+    {
+        juce::Array<juce::var> held;
+        auto& k = synth.getKeyboardState();
+        for (int n = 0; n < 128; ++n)
+            if (k.isNoteOnForChannels(0xffff, n))
+                held.add(n);
+        return object({ { "held", held }, { "newest", frameAny ? frame.scope.note : -1 } });
+    }
+
+    juce::var LinkBridge::arp() const
+    {
+        juce::Array<juce::var> layers;
+        for (std::size_t l = 0; l < 2; ++l)
+        {
+            const auto& a = frame.arps[l];
+            const auto& st = frame.arpSteps[l];
+            juce::Array<juce::var> notes, stepNotes;
+            for (int i = 0; i < juce::jlimit(0, sv3::liveArpNotes, a.noteCount); ++i)
+                notes.add(static_cast<int>(a.notes[static_cast<std::size_t>(i)]));
+            for (const auto n : st.notes)
+                stepNotes.add(static_cast<int>(n));
+            layers.add(object({ { "on", a.on != 0 }, { "steps", a.steps }, { "length", a.length }, { "euclidStep", a.euclidStep },
+                                { "notes", notes }, { "step", st.slot }, { "stepNotes", stepNotes } }));
+        }
+        juce::Array<juce::var> own;
+        for (int step = 0; step < coolsynth::synth::maxArpSteps; ++step)
+        {
+            const auto n = synth.arpStepNote(step);
+            own.add(object({ { "step", step + 1 }, { "note", n.note }, { "octave", n.octave } }));
+        }
+        return object({ { "layers", layers }, { "stepNotes", own } });
+    }
+
+    juce::var LinkBridge::chord() const
+    {
+        auto* type = coolsynth::mcp::parameter(synth, pv::soundChordParameterId("type"));
+        auto* on = coolsynth::mcp::parameter(synth, pv::soundChordParameterId("on"));
+        auto* learn = coolsynth::mcp::parameter(synth, pv::soundChordParameterId("learn"));
+        const int t = type != nullptr ? juce::roundToInt(type->convertFrom0to1(type->getValue())) : 0;
+        // as the Chord's keys draw it (panel/ChordKeys): the engine's own chordShape of the type as set, on C
+        sv3::ChordSettings settings;
+        settings.enabled = true;
+        settings.type = t;
+        if (sv3::chordType::isCustom(t))
+        {
+            const int custom = t - sv3::chordType::custom1 + 1;
+            auto& notes = settings.custom[static_cast<std::size_t>(custom - 1)];
+            for (int i = 0; i < 5 && i < static_cast<int>(notes.size()); ++i)
+                if (auto* p = coolsynth::mcp::parameter(synth, pv::soundChordParameterId(pv::customChordNoteField(custom, i + 1))))
+                    notes[static_cast<std::size_t>(i)] = juce::roundToInt(p->convertFrom0to1(p->getValue()));
+        }
+        const auto shape = sv3::chordShape(settings);
+        juce::Array<juce::var> semitones;
+        for (int i = 0; i < shape.count; ++i)
+            semitones.add(shape.semitones[static_cast<std::size_t>(i)]);
+        return object({ { "on", on != nullptr && on->getValue() >= 0.5f }, { "type", t },
+                        { "typeText", type != nullptr ? type->getCurrentValueAsText() : juce::String() },
+                        { "custom", sv3::chordType::isCustom(t) }, { "learning", learn != nullptr && learn->getValue() >= 0.5f },
+                        { "semitones", semitones } });
+    }
+
+    void LinkBridge::addTopics()
+    {
+        using Rate = Topic::Rate;
+        topics["sound"] = { Rate::slow, [this]
+        {
+            const int program = synth.getCurrentProgram();
+            return object({ { "name", synth.nameInWork() }, { "edited", synth.dirtyInWork() }, { "kind", synth.soundKind() },
+                            { "program", program }, { "room", SynthAudioProcessor::roomOf(program) },
+                            { "canUndo", synth.canUndo() } });
+        } };
+        topics["chain"] = { Rate::slow, [this] { return chain(); } };
+        topics["meters"] = { Rate::frame, [this] { return meters(); } };
+        topics["scope"] = { Rate::frame, [this] { return scope(); } };
+        topics["keys"] = { Rate::tick, [this] { return keys(); } };
+        topics["arp"] = { Rate::tick, [this] { return arp(); } };
+        topics["chord"] = { Rate::slow, [this] { return chord(); } };
+        topics["tempo"] = { Rate::slow, [this]
+        {
+            return object({ { "bpm", synth.tempoBpm() }, { "app", synth.appTempo() }, { "clock", synth.followedClockTempo() } });
+        } };
+        topics["view"] = { Rate::slow, [this]
+        {
+            const auto& v = synth.getViewState();
+            return object({ { "controls", v.macrosOpen }, { "play", v.playOpen }, { "editor", v.lidOpen }, { "keys", ! v.keysFolded },
+                            { "tab", v.tab == 2 ? "matrix" : v.tab == 1 ? "B" : "A" }, { "layer", v.lastLayerTab == 1 ? "B" : "A" },
+                            { "twoLayers", v.twoLayers } });
+        } };
+    }
+
+    juce::var LinkBridge::subscribe(const juce::var& names)
+    {
+        auto* all = new juce::DynamicObject();
+        for (const auto& name : stringsOf(names))
+        {
+            const auto t = topics.find(name);
+            if (t == topics.end())
+            {
+                all->setProperty(name, object({ { "absent", true } }));
+                continue;
+            }
+            const auto data = t->second.read();
+            subscribed[name] = juce::JSON::toString(data, true);
+            all->setProperty(name, data);
+        }
+        return juce::var(all);
+    }
+
+    // ---- actions --------------------------------------------------------------------------------------------------------
+    void LinkBridge::addActions()
+    {
+        const auto ok = [](juce::var extra = {})
+        {
+            if (! extra.isObject())
+                extra = juce::var(new juce::DynamicObject());
+            extra.getDynamicObject()->setProperty("ok", true);
+            return extra;
+        };
+        const auto no = [](const juce::String& why) { return object({ { "ok", false }, { "error", why } }); };
+        const auto note = [](const juce::var& a) { return juce::jlimit(0, 127, static_cast<int>(a["note"])); };
+
+        actions["sound.previous"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(-1); return ok(); };
+        actions["sound.next"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(1); return ok(); };
+        actions["sound.load"] = [this, ok](const juce::var& a) { synth.getInterfaceModel().loadSoundWhole(static_cast<int>(a["index"])); return ok(); };
+        actions["note.on"] = [this, ok, note](const juce::var& a)
+        {
+            const int v = a.hasProperty("velocity") ? juce::jlimit(1, 127, static_cast<int>(a["velocity"])) : 100;
+            synth.getKeyboardState().noteOn(1, note(a), static_cast<float>(v) / 127.0f);
+            pageNotes.insert(note(a));
+            return ok();
+        };
+        actions["note.off"] = [this, ok, note](const juce::var& a)
+        {
+            synth.getKeyboardState().noteOff(1, note(a), 0.5f);
+            pageNotes.erase(note(a));
+            return ok();
+        };
+        actions["panic"] = [this, ok](const juce::var&)
+        {
+            for (const int n : pageNotes)
+                synth.getKeyboardState().noteOff(1, n, 0.5f);
+            pageNotes.clear();
+            synth.requestPanic();
+            return ok();
+        };
+        actions["slot.setType"] = [this, ok, no](const juce::var& a)
+        {
+            const auto change = coolsynth::mcp::setSlotType(synth, a["slot"].toString(), a["type"].toString());
+            return change.ok ? ok(object({ { "changed", change.changed }, { "words", change.words } })) : no(change.words);
+        };
+        actions["arp.setNote"] = [this, ok, no](const juce::var& a)
+        {
+            const int step = static_cast<int>(a["step"]);
+            if (step < 1 || step > coolsynth::synth::maxArpSteps)
+                return no("step 1 to " + juce::String(coolsynth::synth::maxArpSteps));
+            synth.setArpStepNote(step - 1, { a.hasProperty("note") ? static_cast<int>(a["note"]) : -1, static_cast<int>(a["octave"]) });
+            return ok();
+        };
+        actions["arp.clearNotes"] = [this, ok](const juce::var&) { synth.clearArpStepNotes(); return ok(); };
+        actions["undo"] = [this, ok](const juce::var&) { return ok(object({ { "done", synth.undo() } })); };
+        actions["redo"] = [this, ok](const juce::var&) { return ok(object({ { "done", synth.redo() } })); };
+        actions["tempo.set"] = [this, ok](const juce::var& a) { synth.chooseAppTempo(static_cast<double>(a["bpm"])); return ok(); };
+    }
+
+    juce::var LinkBridge::act(const juce::String& name, const juce::var& args)
+    {
+        const auto a = actions.find(name);
+        if (a == actions.end())
+            return object({ { "ok", false }, { "error", "no action " + name } });
+        return a->second(args);
+    }
+
+    // ---- the tick -------------------------------------------------------------------------------------------------------
+    void LinkBridge::tick()
+    {
+        if (! ready)
+            return;
+        if (synth.getLiveState().readFor(1, frame))
+            frameNew = frameAny = true;
+        const auto now = juce::Time::getMillisecondCounterHiRes();
+        const bool slow = now - lastSlow >= 250.0;
+        if (slow)
+        {
+            lastSlow = now;
+            if (const auto s = structureStamp(); s != stamp)
+            {
+                // which watched ids exist now and which went; the page watches its ids again (link.js does it by itself)
+                stamp = s;
+                juce::Array<juce::var> absent, present;
+                for (auto& [id, w] : watched)
+                {
+                    const bool there = coolsynth::mcp::settingInUse(synth, id);
+                    (there ? present : absent).add(id);
+                    w.norm = -1.0f; // all sent again with the next tick
+                }
+                emit("link.structure", object({ { "present", present }, { "absent", absent } }));
+            }
+        }
+
+        auto* values = new juce::DynamicObject();
+        for (auto& [id, w] : watched)
+        {
+            auto* p = coolsynth::mcp::parameter(synth, id);
+            if (p == nullptr || ! w.present)
+                continue; // an absent one comes back by the structure event and a watch again
+            const float norm = p->getValue();
+            juce::String idle = w.idle;
+            if (slow)
+                idle = synth.getInterfaceModel().idleOf(id).words();
+            if (norm == w.norm && idle == w.idle)
+                continue;
+            w.norm = norm;
+            w.idle = idle;
+            auto v = valueOf(id, *p, false);
+            v.getDynamicObject()->setProperty("idle", idle);
+            values->setProperty(id, v);
+        }
+
+        auto* changed = new juce::DynamicObject();
+        for (auto& [name, last] : subscribed)
+        {
+            const auto& topic = topics.at(name);
+            if (topic.rate == Topic::Rate::frame)
+            {
+                if (frameNew)
+                    changed->setProperty(name, topic.read());
+                continue;
+            }
+            if (topic.rate == Topic::Rate::slow && ! slow)
+                continue;
+            if (topic.rate == Topic::Rate::tick && name == "arp" && ! frameNew && ! slow)
+                continue;
+            const auto data = topic.read();
+            auto text = juce::JSON::toString(data, true);
+            if (text == last)
+                continue;
+            last = std::move(text);
+            changed->setProperty(name, data);
+        }
+        frameNew = false;
+
+        const juce::var valuesVar(values), topicsVar(changed);
+        if (values->getProperties().isEmpty() && changed->getProperties().isEmpty())
+            return;
+        emit("link.tick", object({ { "values", valuesVar }, { "topics", topicsVar } }));
+        ++ticksSent;
+    }
+}
+
+#endif

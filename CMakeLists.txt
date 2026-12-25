@@ -189,6 +189,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/standalone/StandaloneAudioSupport.cpp
     src/interface/MiniLab3Driver.cpp
     src/mcp/McpServer.cpp
+    src/mcp/SynthLookups.cpp
     src/mcp/CoolSynthTools.cpp)
 
 target_sources(CoolSynth PRIVATE ${COOLSYNTH_SHARED_SOURCES})
@@ -215,7 +216,7 @@ add_dependencies(CoolSynth UpdateBuildInfo)
 
 if (COOLSYNTH_WEB_TRIAL)
     # The trial's window, with JUCE's browser (JUCE_WEB_BROWSER above is 1 with the trial on) on WebView2.
-    target_sources(CoolSynth PRIVATE src/webtrial/WebTrialWindow.cpp)
+    target_sources(CoolSynth PRIVATE src/webtrial/WebTrialWindow.cpp src/webtrial/LinkBridge.cpp)
     target_compile_definitions(CoolSynth
         PUBLIC
             JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1

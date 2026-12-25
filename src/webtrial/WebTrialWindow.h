@@ -17,7 +17,9 @@ class SynthAudioProcessor;
 namespace coolsynth::webtrial
 {
     /** The trial's window, shown; the caller keeps it and drops it before the processor goes. page "kit" shows the kit
-        version (src/webtrial/page-kit, from --web-trial=kit), anything else the first page. */
+        version (src/webtrial/page-kit, from --web-trial=kit), "link" the page that talks through the link
+        (src/webtrial/page-link, LinkBridge.h), another name src/webtrial/page-<name> when it is there, anything else
+        the first page. */
     [[nodiscard]] std::unique_ptr<juce::DocumentWindow> openWindow(SynthAudioProcessor&, const juce::String& page = {});
 }
 

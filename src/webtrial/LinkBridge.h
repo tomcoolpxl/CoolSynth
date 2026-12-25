@@ -1,0 +1,93 @@
+#pragma once
+
+#if COOLSYNTH_WEB_TRIAL
+
+#include <functional>
+#include <map>
+#include <memory>
+#include <set>
+
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_extra/juce_gui_extra.h>
+
+#include "synth/v3/LiveTap.h"
+
+class SynthAudioProcessor;
+
+/*
+    The link (docs/design/web-ui-trial.md, "The link"): one general channel between the synth and a web page, so a
+    page shows any setting by its id with no C++ per control. Native functions the page calls (link*), and two events
+    to it: link.tick (the changed values and topics, one event a tick) and link.structure (the set of settings or the
+    chain changed). Everything on the message thread; nothing sent before the page's ready.
+*/
+namespace coolsynth::webtrial
+{
+    class LinkBridge final
+    {
+    public:
+        using Emit = std::function<void(const char* event, const juce::var& payload)>;
+        LinkBridge(SynthAudioProcessor&, Emit emit);
+        ~LinkBridge();
+
+        /** The link's native functions added to the browser's options. */
+        [[nodiscard]] juce::WebBrowserComponent::Options addTo(juce::WebBrowserComponent::Options) ;
+
+        /** The page said ready: from here events may go. */
+        void pageReady();
+        /** The page went (a reload): open gestures end, the keys it holds let go, every watch and subscription dropped. */
+        void pageGone();
+        /** About 60 times a second: the changed values and topics in one link.tick event; four times a second the
+            idle words and the structure. */
+        void tick();
+        /** link.tick events sent since the last call. */
+        int takeTicksSent() noexcept;
+
+    private:
+        struct Watched
+        {
+            float norm = -1.0f;
+            juce::String idle;
+            bool present = false;
+        };
+        struct Topic
+        {
+            enum class Rate { frame, tick, slow } rate = Rate::slow; // frame: each new live record, always sent
+            std::function<juce::var()> read;
+        };
+        using Action = std::function<juce::var(const juce::var& args)>;
+
+        juce::var describe(const juce::String& id);
+        juce::var valueOf(const juce::String& id, juce::RangedAudioParameter&, bool withIdle);
+        juce::var watch(const juce::var& ids);
+        void set(const juce::String& id, float normalised);
+        juce::var subscribe(const juce::var& names);
+        juce::var act(const juce::String& name, const juce::var& args);
+        juce::String structureStamp() const;
+        void addTopics();
+        void addActions();
+
+        juce::var chain() const;
+        juce::var meters() const;
+        juce::var scope() const;
+        juce::var keys() const;
+        juce::var arp() const;
+        juce::var chord() const;
+
+        SynthAudioProcessor& synth;
+        Emit emit;
+        bool ready = false;
+        std::map<juce::String, Watched> watched;
+        std::set<juce::String> gestures;          // ids with a drag begun and not ended
+        std::set<int> pageNotes;                  // keys the page holds down
+        std::map<juce::String, Topic> topics;
+        std::map<juce::String, juce::String> subscribed; // name -> the JSON last sent
+        std::map<juce::String, Action> actions;
+        coolsynth::synth::v3::LiveFrame frame {}; // the newest live record
+        bool frameNew = false, frameAny = false;
+        juce::String stamp;
+        double lastSlow = 0.0;
+        int ticksSent = 0;
+    };
+}
+
+#endif

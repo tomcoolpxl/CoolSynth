@@ -1,0 +1,342 @@
+/* The link's page half (docs/design/web-ui-trial.md, "The link"): the one binder between a web page and the synth.
+   A page loads ../shared/kit/facts.js, kit.js, the look, then this file, and needs no wiring of its own: every kit
+   element carrying setting="<id>" is bound by itself (value in, drags out with begin and end, double-click reset,
+   the synth's text shown), also elements added later. Inside CoolSynth it talks through JUCE's library
+   (./juce/index.js beside this file) to src/webtrial/LinkBridge.cpp; in a plain browser it runs on a made-up synth
+   fed from the kit's facts, so any setting id works there too.
+
+   window.Link:
+     ready                     a promise, resolved once connected (or once the made-up synth runs)
+     live                      true inside CoolSynth
+     watch(ids)                -> promise of { id: description }; on(id, fn) and bound elements watch by themselves
+     unwatch(ids)
+     on(id, fn)                fn(entry) at once if known and at each change; returns a function that stops it
+     get(id)                   the entry: the description with the newest value, or undefined
+     set(id, norm)             sent once per animation frame, the newest value of each id
+     setText(id, text)         -> promise of the value the synth took
+     begin(id), end(id)        a drag: one host gesture, one undo step
+     reset(id)                 back to its default
+     subscribe(topic, fn)      fn(data) now and at each change; returns a function that stops it
+     action(name, args)        -> promise of { ok, ... }
+     onStructure(fn)           fn({ present, absent }) after the settings or the chain changed and every id was
+                               watched again
+     list()                    -> promise of { topics, actions }
+     bind(el), unbind(el)      by hand, for an element the observer cannot see (data-link="off" keeps it unbound)
+     stats                     what the page measured, as the two-second report sends it
+*/
+(function () {
+  "use strict";
+
+  const inJuce = typeof window.__JUCE__ !== "undefined"
+    && window.__JUCE__.initialisationData !== undefined
+    && typeof window.__JUCE__.postMessage === "function";
+  const clamp = (x) => Math.min(1, Math.max(0, Number(x) || 0));
+  const now = () => performance.now();
+  const here = document.currentScript ? document.currentScript.src : location.href;
+
+  const entries = new Map();   // id -> { id, ...description, norm, value, text, idle, absent, els: Set, fns: Set, dragging }
+  const topics = new Map();    // name -> { data, fns: Set }
+  const structureFns = new Set();
+  let backend = null;          // { call(name, ...args) -> promise, listen(event, fn) }
+  let watchQueue = null, subscribeQueue = null;
+  const pendingSets = new Map();
+  let flushQueued = false;
+  const sentAt = new Map();
+  const stats = { ticks: 0, draws: 0, rtt: [] };
+
+  // ---- entries ----------------------------------------------------------------------------------------------------
+  function entryOf(id) {
+    let e = entries.get(id);
+    if (!e) { e = { id, els: new Set(), fns: new Set(), dragging: 0, known: false }; entries.set(id, e); }
+    return e;
+  }
+
+  function take(id, data, full) {
+    const e = entryOf(id);
+    if (full) { for (const k of Object.keys(e)) if (!["id", "els", "fns", "dragging", "known"].includes(k)) delete e[k]; }
+    Object.assign(e, data);
+    e.known = true;
+    if (data.absent) e.absent = true; else if (full) e.absent = false;
+    if (sentAt.has(id) && !data.absent) { stats.rtt.push(now() - sentAt.get(id)); sentAt.delete(id); }
+    for (const el of e.els) show(el, e);
+    for (const fn of e.fns) { try { fn(e); } catch (err) { console.error(err); } }
+  }
+
+  // watches made in one go: every id asked for in the same turn, one call
+  function watch(ids) {
+    ids = [].concat(ids);
+    if (!watchQueue) {
+      const q = watchQueue = { ids: new Set(), promise: null };
+      q.promise = Promise.resolve().then(async () => {
+        watchQueue = null;
+        await Link.ready;
+        const reply = await backend.call("linkWatch", [...q.ids]) || {};
+        for (const id in reply) take(id, reply[id], true);
+        return reply;
+      });
+    }
+    for (const id of ids) watchQueue.ids.add(id);
+    const q = watchQueue;
+    return q.promise.then((reply) => { const out = {}; for (const id of ids) out[id] = reply[id]; return out; });
+  }
+
+  function unwatchIfUnused(e) {
+    if (e.els.size || e.fns.size) return;
+    entries.delete(e.id);
+    Link.ready.then(() => backend.call("linkUnwatch", [e.id]));
+  }
+
+  // ---- sets: the newest value of each id, once per animation frame -------------------------------------------------
+  function set(id, norm) {
+    if (!sentAt.has(id)) sentAt.set(id, now());
+    pendingSets.set(id, clamp(norm));
+    if (flushQueued) return;
+    flushQueued = true;
+    requestAnimationFrame(flush);
+    setTimeout(flush, 50); // a hidden page draws no frames
+  }
+
+  function flush() {
+    if (!flushQueued) return;
+    flushQueued = false;
+    if (!pendingSets.size || !backend) return;
+    const values = Object.fromEntries(pendingSets);
+    pendingSets.clear();
+    backend.call("linkSet", values);
+  }
+
+  function begin(id) { flush(); const e = entryOf(id); e.dragging++; backend && backend.call("linkBegin", id); }
+  function end(id) {
+    flush(); // the drag's last value inside its gesture
+    const e = entryOf(id);
+    if (e.dragging > 0) e.dragging--;
+    backend && backend.call("linkEnd", id);
+    if (!e.dragging) for (const el of e.els) show(el, e); // the place the synth holds, now the drag let go
+  }
+
+  // ---- a kit element as a control ---------------------------------------------------------------------------------
+  const kindOf = (el) => typeof el.move === "function" && "norm" in el ? "valued"
+    : el.tagName === "CS-SWITCH" ? "switch" : el.tagName === "CS-BUTTON" ? "button" : null;
+
+  function show(el, e) {
+    if (!e.known) return;
+    el.classList.toggle("link-absent", !!e.absent);
+    if (el.dataset.linkIdle !== "off") {
+      const idle = e.absent ? "not in this sound" : e.idle || "";
+      if (idle) el.setAttribute("idle", idle); else el.removeAttribute("idle");
+    }
+    if (e.absent) { if (el.render) el.render(); return; }
+    if ("linkName" in el.dataset && e.name) el.setAttribute("name", e.name);
+    const kind = kindOf(el);
+    if (kind === "valued") {
+      // the kit letters text= while the element holds no value of its own (_value); its place is _norm
+      if (!e.dragging) el._norm = e.norm;
+      el._value = undefined;
+      el.setAttribute("text", e.text);
+    } else if (kind === "switch") {
+      const v = el.getAttribute("variant");
+      if (v === "pair" || v === "pill") el.setAttribute("value", e.text);
+      else el.toggleAttribute("on", e.norm >= 0.5);
+    } else if (kind === "button") {
+      el.toggleAttribute("chosen", e.norm >= 0.5);
+    }
+    if (el.render) el.render();
+  }
+
+  function bind(el) {
+    if (el._link || el.dataset.link === "off") return;
+    const id = el.getAttribute("setting");
+    const kind = kindOf(el);
+    if (!id || !kind) return;
+    const e = entryOf(id);
+    const b = el._link = { id, off: [] };
+    const on = (type, fn, opts) => { el.addEventListener(type, fn, opts); b.off.push(() => el.removeEventListener(type, fn, opts)); };
+    e.els.add(el);
+    if (kind === "valued") {
+      // the kit's drag, Shift and wheel call move(n) with the new place: ours sends it to the synth
+      const kitMove = el.move;
+      el.move = (n) => { el._norm = clamp(n); el.render(); set(id, n); };
+      b.off.push(() => { el.move = kitMove; });
+      let down = false;
+      on("pointerdown", (ev) => { if (ev.button === 0 && !down) { down = true; begin(id); } });
+      const up = () => { if (down) { down = false; end(id); } };
+      on("pointerup", up);
+      on("pointercancel", up);
+      on("lostpointercapture", up);
+      // the kit puts its own default back at a double-click; the synth's comes back as a value
+      on("dblclick", () => { reset(id); show(el, entryOf(id)); });
+    } else if (kind === "switch") {
+      // after the kit's own click (registered first): a lamp's on, a pair's or pill's option by its text
+      on("click", () => {
+        const v = el.getAttribute("variant");
+        if (v === "pair" || v === "pill") setText(id, el.getAttribute("value")); else set(id, el.hasAttribute("on") ? 1 : 0);
+      });
+    } else if (kind === "button") {
+      on("click", () => set(id, (entryOf(id).norm || 0) >= 0.5 ? 0 : 1));
+    }
+    if (e.known) show(el, e); else watch(id);
+  }
+
+  function unbind(el) {
+    const b = el._link;
+    if (!b) return;
+    for (const f of b.off) f();
+    delete el._link;
+    const e = entries.get(b.id);
+    if (e) { e.els.delete(el); unwatchIfUnused(e); }
+  }
+
+  function bindAll(root) {
+    if (root.nodeType !== 1) return;
+    if (root.hasAttribute("setting")) bind(root);
+    root.querySelectorAll("[setting]").forEach(bind);
+  }
+  function unbindAll(root) {
+    if (root.nodeType !== 1) return;
+    if (root._link) unbind(root);
+    root.querySelectorAll("[setting]").forEach(unbind);
+  }
+
+  function observe() {
+    new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === "attributes") { unbind(r.target); bindAll(r.target); continue; }
+        r.removedNodes.forEach((n) => { if (!n.isConnected) unbindAll(n); });
+        r.addedNodes.forEach(bindAll);
+      }
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["setting"] });
+    bindAll(document.body);
+  }
+
+  // ---- the rest of the API ------------------------------------------------------------------------------------------
+  function setText(id, text) {
+    sentAt.set(id, now());
+    return Link.ready.then(() => backend.call("linkSetText", id, String(text))).then((v) => { if (v) take(id, v, false); return v; });
+  }
+  function reset(id) { sentAt.set(id, now()); Link.ready.then(() => backend.call("linkReset", id)); }
+
+  function on(id, fn) {
+    const e = entryOf(id);
+    e.fns.add(fn);
+    if (e.known) fn(e); else watch(id);
+    return () => { e.fns.delete(fn); unwatchIfUnused(e); };
+  }
+
+  function subscribe(name, fn) {
+    let t = topics.get(name);
+    if (!t) { t = { data: undefined, fns: new Set() }; topics.set(name, t); }
+    t.fns.add(fn);
+    if (t.data !== undefined) fn(t.data);
+    else {
+      if (!subscribeQueue) {
+        const q = subscribeQueue = new Set();
+        Promise.resolve().then(async () => {
+          subscribeQueue = null;
+          await Link.ready;
+          const reply = await backend.call("linkSubscribe", [...q]) || {};
+          for (const n in reply) giveTopic(n, reply[n]);
+        });
+      }
+      subscribeQueue.add(name);
+    }
+    return () => {
+      t.fns.delete(fn);
+      if (!t.fns.size) { topics.delete(name); Link.ready.then(() => backend.call("linkUnsubscribe", [name])); }
+    };
+  }
+
+  function giveTopic(name, data) {
+    const t = topics.get(name);
+    if (!t) return;
+    t.data = data;
+    for (const fn of t.fns) { try { fn(data); } catch (err) { console.error(err); } }
+  }
+
+  function action(name, args) { return Link.ready.then(() => backend.call("linkAction", name, args || {})); }
+
+  // ---- events from the synth ----------------------------------------------------------------------------------------
+  function onTick(t) {
+    stats.ticks++;
+    const values = t.values || {}, changed = t.topics || {};
+    for (const id in values) if (entries.has(id)) take(id, values[id], false);
+    for (const name in changed) giveTopic(name, changed[name]);
+  }
+
+  async function onStructure(s) {
+    const ids = [...entries.keys()];
+    if (ids.length) await watch(ids);
+    for (const fn of structureFns) { try { fn(s); } catch (err) { console.error(err); } }
+  }
+
+  // ---- the two-second report, as the first pages send it -----------------------------------------------------------
+  function report() {
+    const rtt = stats.rtt.slice().sort((a, b) => a - b);
+    const pick = (q) => rtt.length ? +rtt[Math.min(rtt.length - 1, Math.floor(q * rtt.length))].toFixed(2) : null;
+    const line = {
+      page: document.documentElement.dataset.linkPage || "link",
+      framesPerSecond: +(stats.ticks / 2).toFixed(1),
+      drawsPerSecond: +(stats.draws / 2).toFixed(1),
+      dragRoundTripMs: { count: rtt.length, median: pick(0.5), p95: pick(0.95), max: rtt.length ? +rtt[rtt.length - 1].toFixed(2) : null },
+      watched: entries.size,
+      topics: topics.size,
+    };
+    Link.lastReport = line;
+    const el = document.getElementById("trialLine");
+    if (el) el.textContent = (inJuce ? "live (link)" : "no synth: made-up data (link)")
+      + " · " + line.framesPerSecond + " ticks/s in · " + line.drawsPerSecond + " draws/s · " + line.watched + " settings watched"
+      + (rtt.length ? " · round trip median " + line.dragRoundTripMs.median + " ms, p95 " + line.dragRoundTripMs.p95 + " ms" : "");
+    if (inJuce) backend.call("report", line);
+    stats.ticks = 0; stats.draws = 0; stats.rtt = [];
+  }
+  function countDraws() { stats.draws++; requestAnimationFrame(countDraws); }
+
+  // ---- the two backends ---------------------------------------------------------------------------------------------
+  async function juceBackend() {
+    const juce = await import(new URL("juce/index.js", here).href);
+    const fns = {};
+    const b = window.__JUCE__.backend;
+    const backendOf = {
+      call: (name, ...args) => (fns[name] || (fns[name] = juce.getNativeFunction(name)))(...args),
+      listen: (event, fn) => b.addEventListener(event, fn),
+    };
+    backendOf.listen("ping", (e) => backendOf.call("pong", e.seq));
+    return backendOf;
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("could not load " + src));
+      document.head.appendChild(s);
+    });
+  }
+
+  const Link = window.Link = {
+    live: inJuce, ready: null, stats, lastReport: null,
+    watch, unwatch: (ids) => { for (const id of [].concat(ids)) { const e = entries.get(id); if (e) { e.fns.clear(); unwatchIfUnused(e); } } },
+    on, get: (id) => entries.get(id), set, setText, begin, end, reset, subscribe, action,
+    onStructure: (fn) => { structureFns.add(fn); return () => structureFns.delete(fn); },
+    list: () => Link.ready.then(() => backend.call("linkList")),
+    bind, unbind,
+  };
+
+  Link.ready = (async () => {
+    // the kit draws first: its elements have their move() and render() once CS.ready is done
+    if (window.CS && window.CS.ready) await window.CS.ready;
+    if (!inJuce && !window.LinkFake) await loadScript(new URL("link-fake.js" + new URL(here).search, here).href); // link.js's ?t= too
+    backend = inJuce ? await juceBackend() : window.LinkFake.backend();
+    backend.listen("link.tick", onTick);
+    backend.listen("link.structure", onStructure);
+    if (inJuce) await backend.call("ready"); // C++ sends nothing before this
+    setInterval(report, 2000);
+    requestAnimationFrame(countDraws);
+    return Link;
+  })();
+  Link.ready.then(observe).catch((err) => {
+    const el = document.getElementById("trialLine");
+    if (el) el.textContent = "link failed: " + err;
+    console.error(err);
+  });
+})();

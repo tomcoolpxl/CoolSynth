@@ -1,4 +1,5 @@
 #include "CoolSynthTools.h"
+#include "SynthLookups.h"
 
 #include <algorithm>
 
@@ -47,17 +48,8 @@ namespace coolsynth::mcp
             return nullptr;
         }
 
-        juce::RangedAudioParameter* parameter(SynthAudioProcessor& synth, const juce::String& id)
-        {
-            return synth.getValueTreeState().getParameter(id);
-        }
-
-        juce::String valueOf(SynthAudioProcessor& synth, const juce::String& id)
-        {
-            if (auto* p = parameter(synth, id))
-                return p->getCurrentValueAsText();
-            return {};
-        }
+        // parameter(), valueOf(), setAsOneChange(), onlyForType() and setSlotType() are in SynthLookups.h, shared with
+        // the web UI trial's link
 
         /** Whether the arp's layer choice (A, B, A+B) names `layer` (0 A, 1 B), whether the arp is on or not. */
         bool arpPlaysLayerNow(SynthAudioProcessor& synth, int layer)
@@ -90,7 +82,7 @@ namespace coolsynth::mcp
             if (path.kind == pv3::SlotKind::generator)
             {
                 for (const char* fixed : { "level", "pan", "oct", "fine", "norm", "tune", "files", "end" })
-                    if (auto* p = parameter(synth, pv3::fixedParameterId(path, fixed)); p != nullptr && (juce::String(fixed) != "end" || type == "Sample"))
+                    if (auto* p = parameter(synth, pv3::fixedParameterId(path, fixed)); p != nullptr && (onlyForType(fixed).isEmpty() || type == onlyForType(fixed)))
                         values.add(object({ { "id", pv3::fixedParameterId(path, fixed) }, { "name", pv3::settingNameOf(*p) },
                                             { "value", p->getCurrentValueAsText() } })); // 0.28.0: End, a Sample's only
                 const auto file = synth.getUserFile(path.part == pv3::Part::a ? 0 : 1, path.index);
@@ -179,13 +171,6 @@ namespace coolsynth::mcp
                             { "voicesPlaying", synth.voicesPlaying() }, { "voiceLimit", synth.voiceLimit() } });
         }
 
-        void set(juce::RangedAudioParameter& p, float normalised)
-        {
-            p.beginChangeGesture();
-            p.setValueNotifyingHost(normalised);
-            p.endChangeGesture();
-        }
-
         /** The user's files and kits, as the Sample list shows them (InterfaceModel::refreshUserEntries). */
         juce::StringArray userEntries()
         {
@@ -260,7 +245,7 @@ namespace coolsynth::mcp
                                       const auto id = property.name.toString();
                                       if (auto* p = parameter(synth, id))
                                       {
-                                          set(*p, p->getValueForText(property.value.toString()));
+                                          setAsOneChange(*p, p->getValueForText(property.value.toString()));
                                           lines.add(id + " = " + p->getCurrentValueAsText());
                                       }
                                       else
@@ -282,26 +267,9 @@ namespace coolsynth::mcp
                                        { "slot", "type" }),
                           [&synth](const juce::var& args)
                           {
-                              const auto prefix = args["slot"].toString();
-                              auto* type = parameter(synth, prefix + ".type");
-                              if (type == nullptr)
-                                  return textResult("No slot " + prefix, true);
-                              // as the panel's type list: the model's one change of type (its file and modulations, WP15)
-                              auto* choice = dynamic_cast<juce::AudioParameterChoice*>(type);
-                              // the shown word or the stored one: "Saturator", "Distortion" and "Drive" (0.11.0, WP34 bundle 3)
-                              const int index = choice != nullptr ? choice->choices.indexOf(coolsynth::ui::names::storedType(args["type"].toString()), true) : -1;
-                              if (index < 0)
-                                  return textResult("No type " + args["type"].toString() + " in " + prefix, true);
-                              auto& model = synth.getInterfaceModel();
-                              // the step by the slot's name as it was, "Type VA"; the type as the panel shows it, "Saturator"
-                              namespace names = coolsynth::ui::names;
-                              const auto shown = [&] { return names::shownType(names::sectionOf(prefix), type->getCurrentValueAsText()); };
-                              const bool changed = model.changeType(prefix + ".type", index, "Type " + names::nameOf(synth.getValueTreeState(), prefix));
-                              const auto words = changed ? model.typeChangeWords() : juce::String();
-                              if (! changed)
-                                  return textResult(prefix + " is " + shown() + " already; nothing changed.");
-                              return textResult(prefix + " is now " + shown() + ", at its defaults"
-                                                + (words.isNotEmpty() ? "; " + words : juce::String()) + ".");
+                              // the change itself in SynthLookups.cpp, shared with the web UI trial's link
+                              const auto change = setSlotType(synth, args["slot"].toString(), args["type"].toString());
+                              return textResult(change.words, ! change.ok);
                           } });
 
         tools.push_back({ "list_presets",
