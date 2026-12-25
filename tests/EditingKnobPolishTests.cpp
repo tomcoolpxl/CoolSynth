@@ -282,6 +282,7 @@ public:
         }
         (void) o.panel->clickForMcp("matrix.list");
         (void) o.panel->clickForMcp("tab.layerA");
+        (void) o.panel->clickForMcp("view.synth"); // 0.35.1: a layer tab keeps the Matrix open; Synth shows the cards again
         o.panel->frameNow();
         // the Layers card's Balance, typed (0.34.0: Detune and Spread are past its four knobs)
         for (const auto* nameText : { "tab.balance" })

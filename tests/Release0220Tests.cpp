@@ -145,9 +145,6 @@ private:
         expect(panel.keyPressed(juce::KeyPress(juce::KeyPress::deleteKey)), "Delete taken");
         panel.frameNow();
         expect(matrix.lines().size() + 1 == before, "one line fewer: " + juce::String(static_cast<int>(matrix.lines().size())));
-        (void) panel.clickForMcp("tab.layerA");
-        panel.frameNow();
-        expect(! rack.modulationOnly(), "a layer tab shows the whole rack again");
     }
 
     void env2Target()

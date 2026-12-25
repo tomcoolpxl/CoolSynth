@@ -20,7 +20,7 @@ Found while 0.30.0 was made (D638), not built:
 
 For 0.36.0, from the owner (22 December):
 - Foldable strips: every lane of the Synth view (Sources, Filters, Mods, Fx and the others) folds and unfolds from a small eye icon at the bottom of its vertical name strip. The Mods lane's own eye panel (the tile with the eye and the arrow at the lane's left) goes; the lane's strip takes its job.
-- The old checks that 0.35.1 broke on purpose (a layer tab now keeps the Matrix open: StateRepairs, PanelOldParts, PanelLid) are deleted at the next test run; 0.35.1 went out without a local run on the owner's word.
+- The old checks that 0.35.1 broke on purpose (the Editor's word, a layer tab keeping the Matrix open) were deleted on 26 December; the tests that only left the Matrix by a layer tab now leave it by Synth.
 
 Found while 0.35.0 was made, not built:
 - The pop-up hint lacks the line on what a control does ("Where the filter starts to cut the highs."), which the drawing the owner called "very good" had as its second line: the build reuses the existing help texts, which have no such sentence. It needs one written line per setting; seen by the lead on `panel-0350-hints-knob.png`.

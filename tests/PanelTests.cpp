@@ -1018,6 +1018,7 @@ public:
         expect(! menu.showing() && panel.describeForMcp().contains("matrix.row.1.curve: curve, " + texts[1]), "the second curve by the keys");
         expect(synth.undo());
         (void) panel.clickForMcp("tab.layerA");
+        (void) panel.clickForMcp("view.synth"); // 0.35.1: a layer tab keeps the Matrix open; Synth shows the cards again
     }
 
     HINT_TEST_APART void sample(PanelEditor& panel, SynthAudioProcessor& synth)

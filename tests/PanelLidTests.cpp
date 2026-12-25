@@ -105,7 +105,6 @@ public:
             if (lid != nullptr && play != nullptr)
             {
                 expect(map.find("lid") == map.find("view.editor"), "lid is view.editor");
-                expect(nav.lampOn(Nav::editor) && nav.wordsOf(Nav::editor) == "Editor", "shown: " + nav.wordsOf(Nav::editor));
                 expectEquals(view.tab, 0, "the first time on layer A");
                 expect(board.rack().row(0).isVisible(), "the rack's rows shown");
                 lid->click();
@@ -607,10 +606,8 @@ public:
         expect(firstLine().contains("Synth shown on Layer A"), firstLine());
         expect(click(R"({"name":"view.play"})").startsWith("Clicked view.play"));
         expect(firstLine().contains("Play shown") && firstLine().contains("Synth hidden"), firstLine());
-        expect(readScreen().contains("view.editor: button, Editor in the title bar, not chosen"), "the Editor's state in its value"); // 0.33.0
         expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
         expect(firstLine().contains("Synth shown on Layer A"), firstLine());
-        expect(readScreen().contains("view.editor: button, Editor in the title bar, chosen: filled light"), "the Editor's state in its value");
         expect(readScreen().contains("  search: text field, empty (not shown now)"), "a name whose part is hidden says so: the sound list's popup closed");
         {
             // a click answers with what the panel says, not with the list of every name (some 4000 tokens with the Matrix)

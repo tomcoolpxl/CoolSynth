@@ -474,6 +474,7 @@ public:
                 expect(listed, "back in the Matrix");
                 expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
                 expect(! rack.box().isOpen(), "the tab closed the box");
+                (void) panel->clickForMcp("view.synth"); // 0.35.1: a layer tab keeps the Matrix open; Synth shows the cards again
                 // the box's amount: one undo step; "Show in the matrix" selects the routing there
                 expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"));
                 auto* amount = state.getParameter("pA.mod1.amount");
@@ -487,6 +488,7 @@ public:
                 const int selected = board.matrix().selection();
                 expect(selected >= 0 && board.matrix().lines()[static_cast<std::size_t>(selected)].row.targetId == "pA.p2.p1", "the routing selected");
                 expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+                (void) panel->clickForMcp("view.synth"); // 0.35.1: as above
                 // Reset: the setting back to its start, one undo step
                 expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"));
                 auto* p = state.getParameter("pA.p2.p1");
