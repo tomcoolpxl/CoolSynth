@@ -269,8 +269,9 @@ public:
             // 0.25.0 (D604): the lid is the Editor view (view.editor), the keys' fold the view switch's Keys (view.keys)
             { "Synth shown", [&rig] { rig.lid(false); return rig.click("view.editor"); }, "Synth shown on", nothing },
             { "The tab LAYER B", click("tab.layerB"), "Synth shown on Layer B", [&rig] { (void) rig.click("tab.layerA"); } },
-            { "The tab MATRIX", click("tab.matrix"), "MATRIX: ", [&rig] { (void) rig.click("tab.layerA"); } },
-            { "The Matrix as a grid", clicks({ "tab.matrix", "matrix.grid" }), "as a grid", [&rig] { (void) rig.click("matrix.list"); (void) rig.click("tab.layerA"); } },
+            // 0.35.1: a layer tab keeps the Matrix open (it picks the Matrix's layer); Synth shows the cards again
+            { "The tab MATRIX", click("tab.matrix"), "MATRIX: ", [&rig] { (void) rig.click("tab.layerA"); (void) rig.click("view.synth"); } },
+            { "The Matrix as a grid", clicks({ "tab.matrix", "matrix.grid" }), "as a grid", [&rig] { (void) rig.click("matrix.list"); (void) rig.click("tab.layerA"); (void) rig.click("view.synth"); } },
             { "Keys hidden", click("view.keys"), "Keys hidden", [&rig] { (void) rig.click("view.keys"); } },
             // 0.12.0 (WP39): the effects row no longer folds to a line; a lane's strip folds every card of its lane
             { "A lane folded", click("rack.A.sources"), "every card folded", [&rig] { (void) rig.click("rack.A.sources"); } },

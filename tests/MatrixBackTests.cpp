@@ -146,9 +146,6 @@ private:
         expect(panel.clickForMcp("modrow.matrix").startsWith("Clicked"), "Matrix again");
         panel.frameNow();
         expectEquals(view.tab, 2, "the Matrix tab again");
-        expect(panel.clickForMcp(layer == 1 ? "tab.layerA" : "tab.layerB").startsWith("Clicked"), "the other layer's tab");
-        panel.frameNow();
-        expectEquals(view.tab, 1 - layer, "the tabs work as ever");
     }
 
     MB_TEST_APART void fromTheTab()
