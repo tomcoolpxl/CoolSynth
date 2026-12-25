@@ -20,6 +20,7 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
 - `src/webtrial/page/`: the page, read from disk while the app runs.
   - `index.html`, `style.css` (the Ice colours as variables at the top), `strip.js`.
   - `juce/index.js`: JUCE's own frontend library, copied from `external/JUCE/modules/juce_gui_extra/native/typescript/webview-interop/dist/`.
+- `src/webtrial/page-kit/`: the same strip from the prototyping kit's parts (see The kit version below).
 - `src/webtrial/WebTrialWindow.cpp`: the window, the bridge and the measurements.
 - `src/webtrial/WebTrial.cmake`: the WebView2 package.
 - Small parts behind `#if COOLSYNTH_WEB_TRIAL` in `src/plugin/LiveState.*` (a second reader of the live record) and `src/standalone/CoolSynthStandaloneApp.cpp` (the window).
@@ -75,9 +76,40 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
   - A changed file in the page folder had the page loaded again and ready within the same second.
   - Not measured: the round trip of a drag on the page, since nobody dragged during the run. The owner tried it by hand and found it very snappy.
 
+## The kit version
+
+A second page, `src/webtrial/page-kit/`, shows the same strip built from the prototyping kit's parts, to see how far the kit carries.
+Start it with `CoolSynth.exe --web-trial=kit`; plain `--web-trial` keeps the first page, and `COOLSYNTH_WEB_TRIAL_DIR` still wins over both.
+A saved file in page-kit reloads the page as in the first one, and it opens in a plain browser on the same made-up data.
+
+What came from the kit as it is:
+
+- `kit/kit.js`, `kit/kit.css`, `kit/facts.js` and `kit/panel-looks.js` are unchanged copies of `docs/design/prototyping/kit/` at commit 1aff88d4 (the kit of 0.35.1, `CS.version` 1.0); `kit/fonts/` holds the eleven font files the look loads, with their licences.
+- The look is the kit's `panel-ice`, with the designer's Inter and JetBrains Mono.
+- The chain is `cs-chain variant="line"`, the scope `cs-scope variant="lock"`, the faders `cs-fader variant="lettered"` in `cs-faders`, the four knobs `cs-knob` bound to their settings, the sound's name the kit's `.cs-seg`, `cs-button.cs-arrowkey` and `.cs-soundname`, all on `cs-face`, `cs-box` and `cs-plate`.
+- The kit's own drag, Shift and wheel move the controls, so the kit's 200 px for the whole travel (2000 with Shift) replace the panel's 180 and 800.
+- The drawing aids are off by the kit's own switch: the page adds `clean=1` to its address before kit.js reads it, and that hides the red rings and the box of problems.
+
+What needed wiring, all in `wire.js`, from outside the kit:
+
+- Each control's `move()` is replaced on the element itself, so the kit's drag sends the value to the synth; its pointer events start and end the gesture, a double-click calls `resetParam`.
+- Values come back as the kit's own place and `text=`, so the knobs and faders letter the parameter's own words.
+- The `strip` event becomes the chain's `a=`, `b=` and `master=`; fader B and FX send take the kit's `idle` while there is no layer B or no master effect.
+- The bridge is the first page's: ready, the frame, param, strip, tables and ping events, pong, and the two-second report (with `page: "kit"` in it, so the log tells the two apart).
+
+What the kit lacked, hand-written as small as it went:
+
+- Live meters: the lettered fader draws a still picture from `level=`, so wire.js sets the heights of its two glass bars and their peak marks each frame.
+- A live scope: wire.js writes the trace into the kit scope's own path, 240 by 50, and into its `path=` for the kit's next drawing.
+- The scope's words, a greyed chip for a slot switched off (the kit greys only modulator tiles), and the top card's layout, copied from panel.html's page styles.
+
+No line of the kit's copies was patched.
+
+Own code: wire.js 241 lines, style.css 18, index.html 64, 323 in all, against the first page's 378, 276 and 36, 690 in all.
+
 ## Known limits
 
 - The keyboard: a web view takes the keys while its window has focus, so the panel's computer keys (KeysRow) and the space bar do not play the synth then. Not solved in the trial.
 - The meter peaks are shared with the panel: both read the same records, so each meter shows the loudest of what reached it since the last record.
 - Undo: a move on the page is a host gesture on the parameter; whether the panel's Undo takes it was not checked.
-- The fonts fall back to Segoe UI and Consolas: the page does not load Inter and JetBrains Mono.
+- The fonts fall back to Segoe UI and Consolas: the first page does not load Inter and JetBrains Mono (the kit version does).

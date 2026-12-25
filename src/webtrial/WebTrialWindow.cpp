@@ -33,13 +33,15 @@ namespace coolsynth::webtrial
         namespace pv = coolsynth::parameters::v3;
         namespace ids = coolsynth::parameters::ids;
 
-        /** The page's folder: COOLSYNTH_WEB_TRIAL_DIR, else the checkout's src/webtrial/page baked in at build time. */
-        juce::File pageFolder()
+        /** The page's folder: COOLSYNTH_WEB_TRIAL_DIR, else the checkout's src/webtrial/page baked in at build time, or
+            its sibling page-kit for the kit version. */
+        juce::File pageFolder(const juce::String& page)
         {
             const auto fromEnvironment = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_WEB_TRIAL_DIR", {});
             if (fromEnvironment.isNotEmpty() && juce::File::isAbsolutePath(fromEnvironment))
                 return juce::File(fromEnvironment);
-            return juce::File(COOLSYNTH_WEB_TRIAL_PAGE_DIR);
+            const juce::File first(COOLSYNTH_WEB_TRIAL_PAGE_DIR);
+            return page == "kit" ? first.getSiblingFile("page-kit") : first;
         }
 
         double msSince(juce::int64 ticks)
@@ -51,10 +53,11 @@ namespace coolsynth::webtrial
         class TrialLog
         {
         public:
-            TrialLog() : file(juce::File::getSpecialLocation(juce::File::currentExecutableFile).getSiblingFile("webtrial-log.txt"))
+            explicit TrialLog(const juce::File& folder)
+                : file(juce::File::getSpecialLocation(juce::File::currentExecutableFile).getSiblingFile("webtrial-log.txt"))
             {
                 file.replaceWithText({});
-                write("web UI trial started; page folder " + pageFolder().getFullPathName());
+                write("web UI trial started; page folder " + folder.getFullPathName());
             }
             void write(const juce::String& line)
             {
@@ -119,7 +122,7 @@ namespace coolsynth::webtrial
                                 private juce::AudioProcessorParameter::Listener
         {
         public:
-            explicit StripView(SynthAudioProcessor& s) : synth(s), folder(pageFolder()), list(controls())
+            StripView(SynthAudioProcessor& s, const juce::File& pageDir) : synth(s), log(pageDir), folder(pageDir), list(controls())
             {
                 // The relays first, then the browser, then (at ready) the attachments (the lead's note 5).
                 for (const auto& c : list)
@@ -518,11 +521,12 @@ namespace coolsynth::webtrial
         class TrialWindow final : public juce::DocumentWindow
         {
         public:
-            explicit TrialWindow(SynthAudioProcessor& synth)
-                : juce::DocumentWindow("CoolSynth web trial (the strip as a web page)", juce::Colour(0xff0d1114), juce::DocumentWindow::allButtons)
+            TrialWindow(SynthAudioProcessor& synth, const juce::String& page)
+                : juce::DocumentWindow(page == "kit" ? "CoolSynth web trial (the strip from the prototyping kit)" : "CoolSynth web trial (the strip as a web page)",
+                                       juce::Colour(0xff0d1114), juce::DocumentWindow::allButtons)
             {
                 setUsingNativeTitleBar(true);
-                setContentOwned(new StripView(synth), false);
+                setContentOwned(new StripView(synth, pageFolder(page)), false);
                 setResizable(true, false);
                 centreWithSize(1280, 300);
                 setVisible(true);
@@ -531,9 +535,9 @@ namespace coolsynth::webtrial
         };
     }
 
-    std::unique_ptr<juce::DocumentWindow> openWindow(SynthAudioProcessor& synth)
+    std::unique_ptr<juce::DocumentWindow> openWindow(SynthAudioProcessor& synth, const juce::String& page)
     {
-        return std::make_unique<TrialWindow>(synth);
+        return std::make_unique<TrialWindow>(synth, page);
     }
 }
 

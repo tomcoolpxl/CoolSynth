@@ -1,0 +1,18 @@
+/* The page's own few lines. The kit's elements draw themselves from kit/kit.css and the look; the top card's layout
+   below is copied from the kit's panel.html (its .topcard, .chainplate and .faderplate rules), the rest is the trial's. */
+body { margin: 0; background: #050708; overflow: hidden; }
+cs-panel { background: #0d1114; }
+cs-panel > cs-face { margin: 0 10px; padding: 10px; }
+
+/* from panel.html: the top card 6 in, 6 apart; the chain's plate with the scope, the faders' plate 252 wide */
+.topcard { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 8px; }
+.topcard > cs-row { gap: 6px; align-items: stretch; }
+.chainplate { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 8px; }
+.faderplate { width: 252px; flex: none; min-height: 127px; padding: 0 12px; display: flex; align-items: center; border-radius: 8px; }
+
+/* the trial's: the knobs and the sound in one row; the scope's words; an off chip (the kit greys only modulator tiles) */
+.topcard > cs-row.lowrow { align-items: center; gap: 18px; padding: 0 6px; }
+.lowrow .spring { flex: 1; }
+.scope-words { position: absolute; right: 20px; bottom: 14px; font: 10px/1 var(--cs-font-mono); color: var(--cs-well-dim, #9fb0ba); pointer-events: none; }
+cs-chain cs-chip[off] { filter: grayscale(1); opacity: .55; }
+.trial-line { margin: 0 22px; color: #9fb0ba; font: 10px var(--cs-font-mono); }

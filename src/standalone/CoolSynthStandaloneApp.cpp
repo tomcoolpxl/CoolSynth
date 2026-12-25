@@ -294,11 +294,16 @@ public:
 
         mainWindow->setVisible(true);
 #if COOLSYNTH_WEB_TRIAL
-        // the web UI trial (docs/design/web-ui-trial.md): a second window beside the panel, only when asked for
-        if (getCommandLineParameterArray().contains("--web-trial"))
-            if (auto* holder = mainWindow->getPluginHolder())
-                if (auto* synth = dynamic_cast<SynthAudioProcessor*>(holder->processor.get()))
-                    webTrial = coolsynth::webtrial::openWindow(*synth);
+        // the web UI trial (docs/design/web-ui-trial.md): a second window beside the panel, only when asked for;
+        // --web-trial=kit shows the kit version of its page
+        for (const auto& argument : getCommandLineParameterArray())
+            if (argument == "--web-trial" || argument.startsWith("--web-trial="))
+            {
+                if (auto* holder = mainWindow->getPluginHolder())
+                    if (auto* synth = dynamic_cast<SynthAudioProcessor*>(holder->processor.get()))
+                        webTrial = coolsynth::webtrial::openWindow(*synth, argument.fromFirstOccurrenceOf("=", false, false));
+                break;
+            }
 #endif
     }
 
