@@ -1,0 +1,44 @@
+/* The designer's styling over the kit's Ice look, for the Play and Synth page only (docs/design/web-ui-trial.md, "The
+   designer's styling"). Loaded after the kit's CSS and the page's style.css by page-play/index.html; the address with
+   kit=1 leaves it out, to compare with the plain kit look. The kit's copies are not edited.
+   Read 25 December 2026 from his canvas export docs/design/mockups/simplified-layout-4/ (as text) and, where a block
+   says so, from the pictures of his board in simplified-layout-5-png/ (values from a picture are estimates).
+   The kit's look sets its --cs- properties inline on cs-panel, so the ones changed here carry !important.
+   Most of his values were the kit's already (it was drawn from his earlier files); only the differences are here. */
+
+/* The lanes' upright name tabs: his two soft shadows falling to the left (the tab is turned half round, as the kit's).
+   Consolidate.dc.html and Draft1.dc.html, class .tab; read 25 December 2026. */
+cs-panel {
+  --cs-strip-shadow: 1.5px 0 2px -0.5px rgba(31,42,49,.25), 4px 0 6px -3px rgba(31,42,49,.45) !important;
+}
+
+/* The add tiles ("+", "+ Add a master effect", "+ Add modulator"): a whole pixel's dashed line in #5d6d78 on the strip's
+   grey, 11 px words at 500, the master tile as wide as its words with 31 either side.
+   Consolidate.dc.html and Draft1.dc.html (border: 1px dashed #5d6d78; addPad, addSize); read 25 December 2026. */
+cs-panel { --cs-add-edge: #5d6d78 !important; } /* the fill #c0ccd3, the ink #3a4852 and the weight were the kit's */
+cs-panel[add-edge="hair"] cs-add, cs-panel[add-edge="hair"] cs-chip[kind="add"] { border-color: var(--cs-add-edge); }
+cs-panel[add-edge="hair"] cs-add::before, cs-panel[add-edge="hair"] cs-chip[kind="add"]::before { display: none; }
+cs-add[words] { width: auto !important; padding: 0 31px; white-space: nowrap; }
+
+/* The modulator tiles: corners of 6 (the kit's 8); "+ Add modulator" keeps 8, 150 by 44.
+   Consolidate.dc.html and Draft1.dc.html (the modTiles button, border-radius: 6px; the + Add modulator button,
+   border-radius: 8px); the picture "Mods section the tall Hide and Show button.png" shows the same; read 25 December 2026. */
+cs-panel { --cs-tile-radius: 6px !important; }
+cs-chip[kind="add"] { border-radius: 8px; }
+
+/* The upright switches of two positions: their words in a column 34 high beside the 38 pill (the kit's 38), On 2 under
+   its top, Off 2 over its foot, level with the dot's two places.
+   Consolidate.dc.html (the switches' word column: height 34px, justify-content: space-between); read 25 December 2026. */
+cs-switch[variant="pill"] .cs-opts:not(:has(> :nth-child(3))) { height: 34px !important; }
+
+/* Learn and its line to the Chord knob: the line turns the arp's blue while it listens, grey otherwise (the kit's grey
+   always). From the picture "Chord card Learn linked to the Chord knob.png" (way 3, "Round button with lamp", marked
+   chosen), 25 December 2026: an estimate; the lamp (22), its dot and the line's length (19) were the kit's already. */
+cs-switch[variant="lamp"][on] .cs-line { background: var(--cs-arp, #7fd4ff); }
+
+/* The Mods strip's Hide and Show: a light raised button as high as the tiles at the start of their row, the eye open
+   with an arrow up while the card shows, struck through with the arrow down while it is hidden; the eye 18 by 12 in the
+   ink. From the picture "Mods section the tall Hide and Show button.png" (way 4, "Eye with arrow", marked chosen),
+   25 December 2026: an estimate, about 44 wide; the kit's own eye button (cs-modchips) already draws this, so only its
+   colours are pinned here. */
+cs-modchips > .cs-mods-eye { width: 44px; height: 44px; color: var(--cs-ink); background: var(--cs-button); box-shadow: var(--cs-button-shadow); }

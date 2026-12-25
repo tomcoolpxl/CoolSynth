@@ -345,7 +345,10 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - The Mods strip: a tile for each modulator in use in the layer (a routing from it with a destination and an amount); the chosen one's settings as a card under the tiles.
 - Layer A or B in the title bar picks the layer shown, and the app's layer tab follows.
 - Play, Synth and the layer follow the app's view both ways (the view topic and view.set).
-- Every strip folds to its name strip by the eye at the foot of the name strip, and opens again; the fold is kept per strip while the page lives.
+- Every strip but Mods folds to its name strip by the eye at the foot of the name strip, and opens again; the fold is kept per strip while the page lives.
+- Mods has the designer's eye button at the start of its tiles instead: it hides and shows the chosen modulator's card, the tiles stay.
+- A setting of two or three choices is an upright switch, its words shortened ("C + P" for Cutoff + Pitch, as the panel); three take a 60 wide column; more choices are a chooser.
+- The master effects' "+" carries its words only while the strip is empty, as the designer's.
 
 ### A strip and its description
 
@@ -396,10 +399,10 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 ### Left out
 
 - Big screens and full views, the wide and big views, drag to reorder, growing and folding cards (the cards are `nofold`; a strip folds whole).
-- Modulation routing, dragging a source onto a knob, the rings of modulated values, the LFO editor, the modulators' "+" and their eye.
+- Modulation routing, dragging a source onto a knob, the rings of modulated values, the LFO editor, the modulators' "+".
 - The sample screen and the browser; a chooser opens a plain list of its choices.
 - The Matrix, copy between layers, the Layer lane of the Synth view (Output, Range and the others are in the Play view), the card's › and its arrows.
-- A strip's cards scroll sideways where they do not fit, where the app grows its lanes.
+- Two strips of a row share it: one whose cards and "+" do not fit takes the room it lacks from the other while that one keeps its own (synth.js); only cards that fit in neither scroll sideways, where the app grows its lanes.
 
 ### Files and lines
 
@@ -413,6 +416,42 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - Node's syntax check on every script.
 - A stand-in DOM run under Node with link.js and the made-up synth, the Play view's checks first, then: the view switch both ways; each strip's cards from their descriptions, bound and none absent; the filter curve and the envelope drawn and redrawn by a knob; a type change from the head's menu with the other cards kept; a "+" adding VA 2 while VA 1 stays the same card; the dot; the ×; a Sample's chooser and its list; the Mods tiles and card; layer B's cards and modulators; a strip folded and opened with its cards kept; an html strip bound; a view not built refused.
 - Not run in the app or a browser.
+
+## The designer's styling
+
+The Play and Synth page wears the designer's values over the kit's Ice look in one stylesheet, `src/webtrial/shared/designer.css`, loaded by page-play after the kit's CSS and style.css.
+`kit=1` in the address leaves it out, to compare with the plain kit look; the kit's copies are not edited.
+Read 25 December 2026, as text, from his canvas export `docs/design/mockups/simplified-layout-4/`, and from the pictures of his board as it is that day, `simplified-layout-5-png/`.
+
+### Which of his files count
+
+- His README and canvas.json name every drawing but mark none as current or old.
+- Consolidate and Draft1 are his whole layouts and agree with each other in every part's recipe; they count as his design, Consolidate the newer.
+- Encoder test, Raised button test, Raised pill button test and the five fader files are tests and variations; IceClosed and IceClosedCompact are an older layout (the Always strip, Macros, Sounds); DraftDark is the dark look.
+- The picture of Consolidate today matches the export: no change since.
+- The kit was drawn from his earlier files, so most parts already had his values: knobs, cards, card names and dots, pictures, chain chips, scope, the faders with their window meters, title bar buttons, inset plates, joined buttons, the Ice colours.
+
+### Taken over
+
+- Lane name tabs: his two soft shadows (Consolidate, Draft1).
+- Add tiles: a whole pixel's dashed #5d6d78 line, not the kit's half-pixel one; the master tile as wide as its words, 31 either side (Consolidate, Draft1).
+- Modulator tiles: corners of 6, "+ Add modulator" keeps 8 (Consolidate, Draft1, and the Mods picture).
+- Upright switches of two: their words in a column 34 high beside the 38 pill (Consolidate).
+- Learn's line to the Chord knob turns blue while it listens (the Chord card picture, its chosen way 3); the lamp and line were his already. From the picture: an estimate.
+- Mods Hide and Show: his chosen way 4, an eye with an arrow on a light button as high as the tiles, before the first tile; the kit's own eye button, no longer turned off on this page. From the picture: an estimate.
+- His rule for the master effects' "+": words only while empty (Consolidate's script).
+
+### Not taken over, and why
+
+- Fader caps: Consolidate and Draft1 draw them dark, his fader files (Fader layout, slot and readout, marks) light; they disagree, the page keeps the dark one.
+- Fader marks: Fader marks draws ticks either side of a 91 long groove, a long 0 dB tick and a fixed amber zone, against Consolidate's 79 long filled groove; they disagree, unchanged.
+- The knob of Encoder test (a white collar round a dark cap) disagrees with Consolidate's knob, which the page has; unchanged.
+- Section colours: he draws the Mods and LFOs light blue, the envelopes #b9a8ff and the step sequencer #ffd166; the app's colours for meaning (interface-v3.md: Mods yellow, envelopes purple, the sequencer lime) stay.
+- The title: his word mark is set in TT Racing; the page keeps the kit's picture and its own fonts (Inter, JetBrains Mono), and no font of his is copied or loaded. The six title proposals are left alone.
+- The sound's name 270 wide (his) does not fit the low row beside the one-layer knob grid; the page keeps 220.
+- His layout places Layer A, B, Matrix and the view switch in the low row and the faders' plate differently; the page keeps the app's layout.
+- "+ Add modulator" and the Matrix button under the modulator's picture: the page has neither (adding a modulator is not on the link); the add tile's style is set for when it comes.
+- The Raised button and pill tests are drawn in a warm grey that no other drawing uses.
 
 ## Known limits
 
