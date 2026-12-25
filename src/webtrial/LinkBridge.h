@@ -73,6 +73,10 @@ namespace coolsynth::webtrial
         juce::var arp() const;
         juce::var chord() const;
         juce::var arpPattern() const;
+        juce::var modulators() const;
+        juce::var describeSlot(const juce::String& slot);
+        juce::var settingItem(const juce::String& id, const juce::String& name, const juce::String& lettered, bool main,
+                              const juce::String& control) const;
 
         SynthAudioProcessor& synth;
         Emit emit;

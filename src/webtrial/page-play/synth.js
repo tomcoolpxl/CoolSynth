@@ -1,0 +1,145 @@
+/* The Synth view (docs/design/web-ui-trial.md, "The Synth view page"): its lanes are STRIPS, a list of strip
+   descriptions (strip.js); this file fills the ones that hold slots from the chain topic. Each filled slot is a
+   component in its card view (component.js), built from the synth's own description of the slot (the link's
+   slot.describe); a "+" tile ends a strip that has one while a slot in it is free. A card is made again only when its
+   slot's type changed, or when the link's structure event finds its description changed: every other card stays as
+   it is, a drag in it held. */
+(function () {
+  "use strict";
+  const STRIPS = [
+    { id: "laneSources", kind: "sources", title: "Sources", part: "rack.sources", holds: "slots", group: "sources", add: { head: "Add a source to Layer {L}" } },
+    { id: "laneAmp", kind: "ampenv", title: "Amp env", part: "rack.ampenv", holds: "slots", group: "amp" },
+    { id: "laneFilters", kind: "filters", title: "Filters", part: "rack.filters", holds: "slots", group: "filters", add: { head: "Add a filter or shaper to Layer {L}" } },
+    { id: "laneFilterEnv", kind: "filterenv", title: "Filter env", part: "rack.filterenv", holds: "slots", group: "eg" },
+    { id: "laneEffects", kind: "effects", title: "Fx", part: "rack.effects", holds: "slots", group: "effects", add: { head: "Add an effect to Layer {L}" } },
+    { id: "laneMaster", kind: "master", title: "Master fx", part: "rack.M.effects", holds: "master", add: { head: "Add a master effect", words: "+ Add a master effect" } },
+    { id: "laneMods", kind: "modulation", title: "Mods", part: "modrow", holds: "modulators" },
+  ];
+  // a strip's slots in the picked layer: the chain topic's, the envelopes one fixed slot each
+  function slotsOf(strip, layer, chain, L) {
+    if (strip.holds === "master") return chain.master;
+    if (strip.group === "amp" || strip.group === "eg") return [{ slot: `p${L}.${strip.group}`, type: "envelope", empty: false }];
+    return layer[strip.group] || [];
+  }
+
+  Link.ready.then(() => {
+    const lanes = SynthStrip.build(document.getElementById("synthLanes"), STRIPS);
+    const filled = STRIPS.filter((s) => s.holds === "slots" || s.holds === "master");
+    const cards = new Map();      // slot -> { el, type, desc, stop }
+    const pending = new Map();    // slot -> the type a description was asked for
+    const typesOf = new Map();    // strip id -> the types its menu offers (any of its slots' description)
+    let chain = null;
+    const letter = () => (Play.state("layer") === "B" && chain && !chain.layers[1].empty ? "B" : "A");
+    const boxOf = (id) => lanes[id].querySelector(":scope > .cs-cards");
+
+    function describe(slot) { return Link.action("slot.describe", { slot }).then((d) => (d && d.ok ? d : null)); }
+
+    // a slot's component in its card view, its on/off, ×, head menu and picture wired once it is in the page
+    function build(slot, desc, stripId) {
+      const env = desc.group === "envelope";
+      const entry = { type: desc.type, desc, stop: () => {} };
+      const made = SynthComponent.make(desc, "card", {
+        slot, dot: !env, clear: !env, menu: !env && desc.types.length > 0,
+        onId: env ? null : slot + ".on",
+        onClear: () => Link.action("slot.clear", { slot }),
+        onTitle: (title) => SynthComponent.menu(title, "Change type", desc.types.map((t) => ({ name: t.name, head: t.head, chosen: t.name === desc.type })),
+                                                (name) => Link.action("slot.setType", { slot, type: name })),
+      });
+      entry.el = made.el;
+      made.el._wire = () => { entry.stop = made.wire(); };
+      if (desc.types.length) typesOf.set(stripId, desc.types);
+      return entry;
+    }
+
+    // a slot's card: the one there while its type holds, else a new one once its description came
+    function want(slot, type, stripId) {
+      const have = cards.get(slot);
+      if (have && have.type === type) return have.el;
+      if (pending.get(slot) !== type) {
+        pending.set(slot, type);
+        describe(slot).then((desc) => {
+          if (pending.get(slot) !== type) return;
+          pending.delete(slot);
+          if (!desc) return;
+          const old = cards.get(slot);
+          if (old) { old.stop(); old.el.remove(); }
+          const made = build(slot, desc, stripId);
+          made.type = type;
+          cards.set(slot, made);
+          layOut();
+        });
+      }
+      return have ? have.el : null; // the old card stands until the new one is made: no gap, no flicker
+    }
+
+    // a strip's "+" tile: hidden while no slot of it is free; its menu the strip's types
+    function tile(strip, free, L) {
+      const box = boxOf(strip.id);
+      let t = box.querySelector(":scope > cs-add");
+      if (!t) {
+        t = document.createElement("cs-add");
+        if (strip.add.words) { t.setAttribute("words", strip.add.words); t.setAttribute("width", "180"); }
+        t.setAttribute("shows", "#typeMenu");
+        t.setAttribute("part", strip.part + ".add");
+        t.addEventListener("click", () => {
+          const slot = t.dataset.slot, types = typesOf.get(strip.id) || [];
+          SynthComponent.menu(t, strip.add.head.replace("{L}", t._layer), types.map((x) => ({ name: x.name, head: x.head })),
+                              (name) => Link.action("slot.setType", { slot, type: name }));
+        });
+      }
+      t.hidden = !free;
+      t.dataset.slot = free ? free.slot : "";
+      t._layer = L; // not data-layer: the Layer lane's knobs carry that (layer.js)
+      // the strip's types, asked once, for the tile's menu
+      if (free && !typesOf.has(strip.id)) describe(free.slot).then((d) => { if (d && d.types.length) typesOf.set(strip.id, d.types); });
+      return t;
+    }
+
+    // the cards in their strips, in slot order; elements moved only where the order changed
+    function place(box, els) {
+      els.forEach((el, i) => { if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+      for (const el of els) if (el._wire) { const w = el._wire; delete el._wire; w(); }
+    }
+
+    function layOut() {
+      if (!chain) return;
+      const L = letter(), layer = chain.layers[L === "B" ? 1 : 0], keep = new Set();
+      for (const strip of filled) {
+        const slots = slotsOf(strip, layer, chain, L), els = [];
+        for (const s of slots) {
+          if (s.empty) continue;
+          keep.add(s.slot);
+          const el = want(s.slot, s.type, strip.id);
+          if (!el) continue;
+          els.push(el);
+          const name = s.name || "";
+          if (name && el.getAttribute("name") !== name) { el.setAttribute("name", name); if (el._title) el.render(); } // "VA" became "VA 1"
+        }
+        if (strip.add) els.push(tile(strip, slots.find((s) => s.empty), L));
+        place(boxOf(strip.id), els);
+      }
+      for (const [slot, c] of cards) if (!keep.has(slot)) { c.stop(); c.el.remove(); cards.delete(slot); }
+      for (const strip of filled) lanes[strip.id].render();
+    }
+
+    Link.subscribe("chain", (c) => { chain = c; layOut(); });
+    Play.onState("layer", () => layOut());
+    // the settings changed (a type, a sound): a card whose description is not what it was is made again; the rest stay
+    Link.onStructure(() => {
+      for (const [slot, c] of cards) {
+        describe(slot).then((d) => {
+          const now = cards.get(slot);
+          if (!d || now !== c || pending.has(slot)) return;
+          // a new type is the chain topic's to bring (want); here only the same type with other settings
+          if (d.type !== c.desc.type || JSON.stringify(d.settings) === JSON.stringify(c.desc.settings)) return;
+          const lane = c.el.closest("cs-lane");
+          c.stop(); c.el.remove();
+          const made = build(slot, d, lane ? lane.id : "");
+          made.type = c.type;
+          cards.set(slot, made);
+          layOut();
+        });
+      }
+    });
+  });
+})();

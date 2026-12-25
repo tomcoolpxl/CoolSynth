@@ -1,7 +1,7 @@
 /* The title bar's parts that are no setting (docs/design/web-ui-trial.md, "The Play view page"): the tempo from the
    tempo topic, dragged as a knob (tempo.set, a double-click 120); undo and redo (dim from the sound topic); Panic;
    the reading (the load topic); Layer B as "+ Layer B" while there is none. Play, Synth and Matrix are the kit's
-   sets="view:..." buttons; Synth and Matrix stay dim until their views are on the page. */
+   sets="view:..." buttons (page.js takes a change to the app); Matrix stays dim, its view is not on the page. */
 (function () {
   "use strict";
   Link.ready.then(() => {

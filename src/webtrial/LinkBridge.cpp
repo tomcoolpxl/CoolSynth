@@ -5,10 +5,17 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "interface/InterfaceModel.h"
+#include "interface/ModRoutings.h"
+#include "interface/PartNames.h"
+#include "interface/SlotClipboard.h"
 #include "mcp/SynthLookups.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
+#include "plugin/PanelEditor.h"
 #include "plugin/panel/ArpPattern.h"
+#include "plugin/panel/Board.h"
+#include "plugin/panel/MainKnobs.h"
+#include "plugin/panel/Sources.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "synth/SynthParameters.h"
@@ -59,6 +66,138 @@ namespace coolsynth::webtrial
         {
             return ! p.isDiscrete() && ! p.isBoolean() && p.getNumSteps() == juce::AudioProcessor::getDefaultNumParameterSteps();
         }
+
+        /** The panel in the app's window, as the MCP server finds it (CoolSynthTools.cpp findPanel). */
+        PanelEditor* findPanel(juce::Component* component)
+        {
+            if (component == nullptr)
+                return nullptr;
+            if (auto* panel = dynamic_cast<PanelEditor*>(component))
+                return panel;
+            for (auto* child : component->getChildren())
+                if (auto* panel = findPanel(child))
+                    return panel;
+            return nullptr;
+        }
+    }
+
+    /** One setting of a card's description: its id, the name the card letters (the short one where the panel has it),
+        the whole name, whether it is one of the card's main ones, and how the panel draws it: "knob", "switch" (an
+        upright switch, its options in `choices`) or "chooser" (a file or sample chosen from a list, never turned). */
+    juce::var LinkBridge::settingItem(const juce::String& id, const juce::String& name, const juce::String& lettered, bool main,
+                                      const juce::String& control) const
+    {
+        auto item = object({ { "id", id }, { "name", lettered.isNotEmpty() ? lettered : name }, { "wholeName", name }, { "main", main },
+                             { "control", control } });
+        if (control == "switch")
+            if (auto* p = coolsynth::mcp::parameter(synth, id))
+            {
+                const int steps = p->isBoolean() ? 2 : juce::jmax(2, p->getNumSteps());
+                juce::Array<juce::var> choices;
+                for (int k = 0; k < steps && steps <= 8; ++k)
+                    choices.add(p->getText(static_cast<float>(k) / static_cast<float>(steps - 1), 64));
+                item.getDynamicObject()->setProperty("choices", choices);
+            }
+        return item;
+    }
+
+    /** A card's description from the panel's own tables (docs/design/web-ui-trial.md, "The Synth view page"): a slot's
+        main four and the rest as its card stands them (MainKnobs.cpp settingsOf, in the panel's words), the types its
+        menu offers (the type parameter's choices less Off and the retired sources, offersType, in the shown words); the
+        layer's two envelope cards by "pA.amp" and "pA.eg" (ampEgSettings, egSettings). */
+    juce::var LinkBridge::describeSlot(const juce::String& slot)
+    {
+        namespace mk = coolsynth::panel::mainKnobs;
+        namespace names = coolsynth::ui::names;
+        auto& state = synth.getValueTreeState();
+        juce::Array<juce::var> list;
+        const auto addAll = [&](const mk::Settings& s)
+        {
+            const auto controlOf = [&](const mk::Setting& one)
+            {
+                // the panel's upright switches on a card (Rack.cpp shapeCardKnob): Env Amount's Target and the Layers
+                // card's Mode; a Sample's or Grain's sample is chosen from a list
+                if (one.chooser)
+                    return juce::String("chooser");
+                if (one.id.endsWith(".voice.env2Target") || one.id == pv::partModeParameterId)
+                    return juce::String("switch");
+                return juce::String("knob");
+            };
+            for (const auto& m : s.main)
+                if (m.id.isNotEmpty())
+                    list.add(settingItem(m.id, m.name, m.lettered, true, controlOf(m)));
+            for (const auto& r : s.rest)
+                if (r.id.isNotEmpty())
+                    list.add(settingItem(r.id, r.name, r.lettered, false, controlOf(r)));
+        };
+        const bool amp = slot.endsWith(".amp"), eg = slot.endsWith(".eg");
+        if ((amp || eg) && (slot.startsWith("pA.") || slot.startsWith("pB.")))
+        {
+            const int layer = slot.startsWith("pB.") ? 1 : 0;
+            addAll(amp ? mk::ampEgSettings(layer) : mk::egSettings(layer));
+            const juce::String type = amp ? "Amp Env" : "Filter Env";
+            return object({ { "ok", true }, { "slot", slot }, { "type", type }, { "name", type }, { "group", "envelope" }, { "settings", list },
+                            { "types", juce::Array<juce::var>() } });
+        }
+        auto* type = dynamic_cast<juce::AudioParameterChoice*>(coolsynth::mcp::parameter(synth, slot + ".type"));
+        const int section = names::sectionOf(slot);
+        if (type == nullptr || section < 0)
+            return object({ { "ok", false }, { "error", "No slot " + slot } });
+        const auto kind = section == 0 ? mk::Kind::source : section == 1 ? mk::Kind::filter : mk::Kind::effect;
+        const auto stored = type->getCurrentValueAsText();
+        const bool empty = type->getIndex() == 0;
+        if (! empty)
+            addAll(mk::panelWords(mk::settingsOf(state, kind, slot, stored), kind, stored));
+        // the "+" menu's and the head's list (Rack::showAddMenu, typeChoices): Off left out, the filters' Shapers apart
+        static const juce::StringArray shapers { "Crusher", "Folder", "Drive" };
+        juce::Array<juce::var> types;
+        for (int i = 1; i < type->choices.size(); ++i)
+            if (pv::offersType(*type, i))
+                types.add(object({ { "name", names::shownType(section, type->choices[i]) },
+                                   { "head", section != 1 ? "" : shapers.contains(type->choices[i]) ? "Shapers" : "Filters" } }));
+        return object({ { "ok", true }, { "slot", slot }, { "type", empty ? juce::String() : names::shownType(section, stored) },
+                        { "name", empty ? juce::String() : names::nameOf(state, slot, false) },
+                        { "group", section == 0 ? "source" : section == 1 ? "filter" : "effect" }, { "settings", list }, { "types", types } });
+    }
+
+    /** The modulators in use in each layer, as the modulation lane's tiles (Sources.cpp SourceStrip::refresh): a routing of
+        the layer with the source, a destination and an amount; never Amp Env and Filter Env, which have their cards. Each
+        with its settings card's settings (sources::cardSettings), the drawn ones the main ones. */
+    juce::var LinkBridge::modulators() const
+    {
+        namespace src = coolsynth::panel::sources;
+        auto& routings = synth.getModRoutings();
+        juce::Array<juce::var> layers;
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            std::set<int> used;
+            for (const auto& row : routings.rows())
+                if (row.layer == layer && ! row.stale && row.targetName.isNotEmpty() && row.amount != 0.0f)
+                    used.insert(row.source);
+            juce::Array<juce::var> list;
+            for (const auto& s : src::all())
+            {
+                if (s.key == "env1" || s.key == "env2" || used.count(s.id) == 0)
+                    continue;
+                int drawn = 0;
+                const auto settings = src::cardSettings(s, layer, &drawn);
+                juce::Array<juce::var> items;
+                for (std::size_t i = 0; i < settings.size(); ++i)
+                {
+                    auto* p = coolsynth::mcp::parameter(synth, settings[i].id);
+                    if (p == nullptr)
+                        continue;
+                    const bool main = drawn == 0 || static_cast<int>(i) < drawn;
+                    items.add(settingItem(settings[i].id, settings[i].name, {}, main, p->isBoolean() ? "switch" : "knob"));
+                }
+                const auto family = s.family == src::Family::envelope ? "envelope" : s.family == src::Family::lfo ? "lfo" : "hands";
+                list.add(object({ { "key", s.key }, { "name", src::lettered(s) }, { "family", family },
+                                  { "shape", s.kind == src::Kind::step ? "step" : s.family == src::Family::envelope ? "env" : s.family == src::Family::lfo ? "lfo" : "flat" },
+                                  { "settings", items } }));
+            }
+            layers.add(object({ { "letter", layer == 0 ? "A" : "B" }, { "list", list } }));
+        }
+        return object({ { "layers", layers } });
     }
 
     LinkBridge::LinkBridge(SynthAudioProcessor& s, Emit e) : synth(s), emit(std::move(e))
@@ -264,6 +403,7 @@ namespace coolsynth::webtrial
             const auto prefix = slot.typeId.upToLastOccurrenceOf(".", false, false);
             const auto* on = state.getRawParameterValue(prefix + ".on");
             return object({ { "slot", prefix }, { "code", slot.code }, { "group", group }, { "type", slot.empty ? juce::String() : slot.typeName },
+                            { "name", slot.empty ? juce::String() : coolsynth::ui::names::nameOf(state, prefix, false) },
                             { "empty", slot.empty }, { "on", on == nullptr || on->load() >= 0.5f } });
         };
         juce::Array<juce::var> layers;
@@ -424,6 +564,7 @@ namespace coolsynth::webtrial
         } };
         topics["arpPattern"] = { Rate::tick, [this] { return arpPattern(); } };
         topics["chain"] = { Rate::slow, [this] { return chain(); } };
+        topics["modulators"] = { Rate::slow, [this] { return modulators(); } };
         topics["meters"] = { Rate::frame, [this] { return meters(); } };
         topics["scope"] = { Rate::frame, [this] { return scope(); } };
         topics["keys"] = { Rate::tick, [this] { return keys(); } };
@@ -510,6 +651,35 @@ namespace coolsynth::webtrial
         {
             const auto change = coolsynth::mcp::setSlotType(synth, a["slot"].toString(), a["type"].toString());
             return change.ok ? ok(object({ { "changed", change.changed }, { "words", change.words } })) : no(change.words);
+        };
+        // the Synth view page: a card's description, the card's ×, the view switch
+        actions["slot.describe"] = [this](const juce::var& a) { return describeSlot(a["slot"].toString()); };
+        actions["slot.clear"] = [this, ok, no](const juce::var& a)
+        {
+            // as the card's × (Rack::clearSlot): Clear, the slot's settings and the routings ending in it, one undo step
+            const auto spot = coolsynth::ui::clip::Spot::ofPrefix(a["slot"].toString());
+            if (! spot.has_value() || ! spot->slot())
+                return no("No slot " + a["slot"].toString());
+            auto* type = dynamic_cast<juce::AudioParameterChoice*>(coolsynth::mcp::parameter(synth, spot->prefix() + ".type"));
+            if (type == nullptr || type->getIndex() == 0)
+                return ok(object({ { "cleared", false } }));
+            const auto also = coolsynth::ui::clip::clear(synth, *spot);
+            return ok(object({ { "cleared", true }, { "words", also } }));
+        };
+        actions["view.set"] = [this, ok, no](const juce::var& a)
+        {
+            // the bar's Play and Synth (Board::showPair) and the picked layer while the Synth view shows (Board::showTab)
+            auto* panel = findPanel(synth.getActiveEditor());
+            if (panel == nullptr)
+                return no("no panel open");
+            auto& board = panel->board();
+            if (a.hasProperty("view"))
+                board.showPair(a["view"].toString() == "synth");
+            auto& view = synth.getViewState();
+            if (a.hasProperty("layer") && view.lidOpen)
+                if (const int layer = a["layer"].toString() == "B" ? 1 : 0; view.tab != layer && (layer == 0 || view.twoLayers))
+                    board.showTab(layer);
+            return ok();
         };
         actions["arp.setNote"] = [this, ok, no](const juce::var& a)
         {

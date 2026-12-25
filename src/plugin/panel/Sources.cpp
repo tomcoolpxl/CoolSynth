@@ -158,6 +158,82 @@ namespace coolsynth::panel
             return nullptr;
         }
 
+        std::vector<mainKnobs::Setting> cardSettings(const Source& shown, int layer, int* drawn)
+        {
+            std::vector<mainKnobs::Setting> settings;
+            int drawnCount = 0;
+            const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+            const auto add = [&settings](const juce::String& id, const char* name) { settings.push_back({ id, name, false, {} }); };
+            switch (shown.kind)
+            {
+                case Kind::envelope:
+                case Kind::globalEnvelope:
+                {
+                    const bool own = shown.kind == Kind::envelope;
+                    const auto id = [&](const char* f) { return own ? pv::envelopeParameterId(part, shown.index, f) : pv::globalEnvelopeParameterId(part, f); };
+                    add(id("attack"), "Attack"); add(id("decay"), "Decay"); add(id("sustain"), "Sustain"); add(id("release"), "Release"); add(id("times"), "Times");
+                    drawnCount = 5;
+                    add(id("delay"), "Delay"); add(id("hold"), "Hold");
+                    add(id("attackCurve"), "Atk Curve"); add(id("decayCurve"), "Dec Curve"); add(id("releaseCurve"), "Rel Curve");
+                    if (own)
+                    {
+                        add(id("velocity"), "Velocity"); add(id("keyTime"), "Key Time"); add(id("loop"), "Loop"); add(id("oneShot"), "One Shot");
+                    }
+                    else
+                    {
+                        add(id("loop"), "Loop"); add(id("sync"), "Sync"); add(id("trigger"), "Trigger");
+                    }
+                    break;
+                }
+                case Kind::lfo:
+                case Kind::globalLfo:
+                {
+                    const auto name = lfoName(shown);
+                    const auto id = [&](const char* f) { return pv::lfoParameterId(part, name, f); };
+                    add(id("shape"), "Shape"); add(id("rate"), "Rate"); add(id("delay"), "Delay"); add(id("fade"), "Fade");
+                    drawnCount = 4;
+                    add(id("sync"), "Sync"); add(id("division"), "Division"); add(id("phase"), "Phase"); add(id("retrigger"), "Retrigger"); add(id("oneShot"), "One Shot");
+                    if (name == "lfo1")
+                        add(pv::voiceParameterId(part, "wheelToLfo1"), "Wheel");
+                    else if (name == "glfo1")
+                        add(pv::voiceParameterId(part, "wheelToGlfo1"), "Wheel"); // 0.19.0 (D582): last, as the designer's card
+                    break;
+                }
+                case Kind::step:
+                    add(pv::stepParameterId(part, "division"), "Division"); add(pv::stepParameterId(part, "length"), "Length");
+                    add(pv::stepParameterId(part, "glide"), "Glide"); add(pv::stepParameterId(part, "retrigger"), "Retrigger");
+                    break;
+                case Kind::chaos:
+                    add(pv::chaosParameterId(part), "Rate");
+                    break;
+                case Kind::follower: // 0.27.0
+                    add(pv::followerParameterId(part, "input"), "Input"); add(pv::followerParameterId(part, "attack"), "Attack");
+                    add(pv::followerParameterId(part, "release"), "Release"); add(pv::followerParameterId(part, "gain"), "Gain");
+                    break;
+                case Kind::level:
+                    // 0.22.0 (D591, the designer's Velocity and Pitch bend cards): the amounts the engine always
+                    // makes become knobs on the card (they stay where they are too); Pitch bend's card its Range, the
+                    // Notes settings' bend range
+                    if (shown.key == "velocity")
+                    {
+                        // 0.34.0 (D664): "Velocity" as on Amp Env (was "Loudness"); Cutoff moves every filter's cutoff
+                        add(pv::envelopeParameterId(part, 1, "velocity"), "Velocity");
+                        add(pv::voiceParameterId(part, "velToP1"), "Cutoff");
+                    }
+                    else if (shown.key == "wheel")
+                    {
+                        add(pv::voiceParameterId(part, "wheelToLfo1"), "Voice LFO 1"); // 0.34.0 (D664): its own name (was "Voice LFO")
+                        add(pv::voiceParameterId(part, "wheelToGlfo1"), "Layer LFO");
+                    }
+                    else if (shown.key == "bend")
+                        add(pv::playParameterId(part, "bendRange"), "Range");
+                    break;
+            }
+            if (drawn != nullptr)
+                *drawn = drawnCount;
+            return settings;
+        }
+
         juce::String lettered(const Source& s)
         {
             // sentence case: a word after the first in small letters unless it is all capitals ("LFO") or a number
@@ -2607,79 +2683,11 @@ namespace coolsynth::panel
         sayWords = say.isEmpty() ? juce::StringArray() : juce::StringArray(say);
         if (sourceChanged)
         {
-            // its settings, in the page's order: the drawn ones, then the rest
+            // its settings, in the page's order: the drawn ones, then the rest (sources::cardSettings)
             settings.clear();
             drawnCount = 0;
             if (shown != nullptr)
-            {
-                const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
-                const auto add = [this](const juce::String& id, const char* name) { settings.push_back({ id, name, false, {} }); };
-                switch (shown->kind)
-                {
-                    case sources::Kind::envelope:
-                    case sources::Kind::globalEnvelope:
-                    {
-                        const bool own = shown->kind == sources::Kind::envelope;
-                        const auto id = [&](const char* f) { return own ? pv::envelopeParameterId(part, shown->index, f) : pv::globalEnvelopeParameterId(part, f); };
-                        add(id("attack"), "Attack"); add(id("decay"), "Decay"); add(id("sustain"), "Sustain"); add(id("release"), "Release"); add(id("times"), "Times");
-                        drawnCount = 5;
-                        add(id("delay"), "Delay"); add(id("hold"), "Hold");
-                        add(id("attackCurve"), "Atk Curve"); add(id("decayCurve"), "Dec Curve"); add(id("releaseCurve"), "Rel Curve");
-                        if (own)
-                        {
-                            add(id("velocity"), "Velocity"); add(id("keyTime"), "Key Time"); add(id("loop"), "Loop"); add(id("oneShot"), "One Shot");
-                        }
-                        else
-                        {
-                            add(id("loop"), "Loop"); add(id("sync"), "Sync"); add(id("trigger"), "Trigger");
-                        }
-                        break;
-                    }
-                    case sources::Kind::lfo:
-                    case sources::Kind::globalLfo:
-                    {
-                        const auto name = lfoName(*shown);
-                        const auto id = [&](const char* f) { return pv::lfoParameterId(part, name, f); };
-                        add(id("shape"), "Shape"); add(id("rate"), "Rate"); add(id("delay"), "Delay"); add(id("fade"), "Fade");
-                        drawnCount = 4;
-                        add(id("sync"), "Sync"); add(id("division"), "Division"); add(id("phase"), "Phase"); add(id("retrigger"), "Retrigger"); add(id("oneShot"), "One Shot");
-                        if (name == "lfo1")
-                            add(pv::voiceParameterId(part, "wheelToLfo1"), "Wheel");
-                        else if (name == "glfo1")
-                            add(pv::voiceParameterId(part, "wheelToGlfo1"), "Wheel"); // 0.19.0 (D582): last, as the designer's card
-                        break;
-                    }
-                    case sources::Kind::step:
-                        add(pv::stepParameterId(part, "division"), "Division"); add(pv::stepParameterId(part, "length"), "Length");
-                        add(pv::stepParameterId(part, "glide"), "Glide"); add(pv::stepParameterId(part, "retrigger"), "Retrigger");
-                        break;
-                    case sources::Kind::chaos:
-                        add(pv::chaosParameterId(part), "Rate");
-                        break;
-                    case sources::Kind::follower: // 0.27.0
-                        add(pv::followerParameterId(part, "input"), "Input"); add(pv::followerParameterId(part, "attack"), "Attack");
-                        add(pv::followerParameterId(part, "release"), "Release"); add(pv::followerParameterId(part, "gain"), "Gain");
-                        break;
-                    case sources::Kind::level:
-                        // 0.22.0 (D591, the designer's Velocity and Pitch bend cards): the amounts the engine always
-                        // makes become knobs on the card (they stay where they are too); Pitch bend's card its Range, the
-                        // Notes settings' bend range
-                        if (shown->key == "velocity")
-                        {
-                            // 0.34.0 (D664): "Velocity" as on Amp Env (was "Loudness"); Cutoff moves every filter's cutoff
-                            add(pv::envelopeParameterId(part, 1, "velocity"), "Velocity");
-                            add(pv::voiceParameterId(part, "velToP1"), "Cutoff");
-                        }
-                        else if (shown->key == "wheel")
-                        {
-                            add(pv::voiceParameterId(part, "wheelToLfo1"), "Voice LFO 1"); // 0.34.0 (D664): its own name (was "Voice LFO")
-                            add(pv::voiceParameterId(part, "wheelToGlfo1"), "Layer LFO");
-                        }
-                        else if (shown->key == "bend")
-                            add(pv::playParameterId(part, "bendRange"), "Range");
-                        break;
-                }
-            }
+                settings = sources::cardSettings(*shown, layer, &drawnCount);
             layOutParts();
         }
         placeAmount(); // 0.18.1: its rows or the one shown may have changed
