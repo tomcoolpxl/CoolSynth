@@ -35,17 +35,35 @@
     return card;
   }
 
+  /* A choice's words on an upright switch and under it, short enough for its 9 px column beside the pill: up to 7
+     letters as they are; "Cutoff + Pitch" its initials ("C + P", as the panel's Rack.cpp shortValues); one long word
+     its first three letters ("Velocity" to "Vel"). The hint and the synth keep the whole words. */
+  function shortWord(w) {
+    w = String(w);
+    if (w.length <= 7) return w;
+    const parts = w.split(/\s+/).filter(Boolean);
+    if (parts.length > 1) return parts.map((p) => (p === "+" || p === "/" ? p : p[0].toUpperCase())).join(" ");
+    return w.slice(0, 3);
+  }
+  const PILL_MOST = 3; // the most positions an upright switch has; a setting with more choices is a chooser
+
   function control(s) {
     if (s.control === "switch") {
       const choices = s.choices && s.choices.length ? s.choices : ["Off", "On"];
-      return make("cs-switch", { variant: "pill", setting: s.id, name: s.name, options: choices.join("|"), hint: s.wholeName });
+      if (choices.length > PILL_MOST) return chooser(s);
+      // three positions take the designer's wider column (Consolidate: Target 60 wide, a knob 54)
+      return make("cs-switch", { variant: "pill", setting: s.id, name: s.name, options: choices.join("|"), labels: choices.map(shortWord).join("|"),
+                                 span: choices.length > 2 ? (60 / 54).toFixed(4) : null, hint: s.wholeName });
     }
-    if (s.control === "chooser") {
-      // a file or sample chosen from a list, never turned (MainKnobs.h Setting::chooser): its words in a well, a click
-      // opens the setting's choices; kept out of link.js's binding, so a drag does nothing
-      return make("cs-readout", { setting: s.id, name: s.name, "data-link": "off", "data-chooser": "", width: "auto" });
-    }
+    if (s.control === "chooser") return chooser(s);
     return make("cs-knob", { setting: s.id, name: s.name });
+  }
+
+  // a file or sample chosen from a list, never turned (MainKnobs.h Setting::chooser), or a setting of more choices than
+  // a switch has positions: its words in a well, a click opens the setting's choices; kept out of link.js's binding,
+  // so a drag does nothing
+  function chooser(s) {
+    return make("cs-readout", { setting: s.id, name: s.name, "data-link": "off", "data-chooser": "", width: "auto" });
   }
 
   /* After the card is in the page (the kit has built its dot, its × and its head): the on/off switch, the ×, the head's

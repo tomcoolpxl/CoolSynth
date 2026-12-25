@@ -9,8 +9,9 @@
              (the master effects), "modulators" (the modulators in use), or "html" (fixed content, the html string)
      add     a "+" tile at its end while a slot is free: { head, words }, its menu the types the synth offers there
              (the slots' descriptions); none when left out
-   Every strip folds: the eye at the foot of its name strip folds it to the strip alone and opens it again, kept per
-   lane while the page lives. What fills a strip is its holder's: synth.js the slots, mods.js the modulators. */
+     fold    false: no eye (the Mods strip, whose own eye button hides its card instead)
+   Every other strip folds: the eye at the foot of its name strip folds it to the strip alone and opens it again, kept
+   per lane while the page lives. What fills a strip is its holder's: synth.js the slots, mods.js the modulators. */
 (function () {
   "use strict";
   const folded = new Map(); // lane id -> folded, while the page lives
@@ -34,8 +35,12 @@
      row of cards (.cs-cards) once it is in the page. */
   function element(desc) {
     const lane = make("cs-lane", { id: desc.id, kind: desc.kind, name: desc.title || null, part: desc.part || null, "data-holds": desc.holds });
-    if (desc.holds === "modulators") lane.append(make("cs-modchips", { noeye: "" }), make("div", { class: "modcard" }));
+    // the modulators' tile row starts with the kit's eye button (the designer's chosen Hide and Show, 25 December
+    // 2026): it hides the chosen modulator's card, the tiles stay
+    if (desc.holds === "modulators") lane.append(make("cs-modchips"), make("div", { class: "modcard" }));
     if (desc.holds === "html") lane.innerHTML = desc.html || "";
+    lane._desc = desc;
+    if (desc.fold === false) return lane;
     const button = make("span", { class: "strip-eye", part: desc.part ? desc.part + ".fold" : null });
     button.append(eye());
     const show = () => {
@@ -43,9 +48,11 @@
       lane.toggleAttribute("folded", f);
       button.setAttribute("hint", (f ? "Open " : "Fold ") + (desc.title || desc.kind) + (f ? "" : " to its name"));
     };
-    button.addEventListener("click", (ev) => { ev.stopPropagation(); folded.set(desc.id, !folded.get(desc.id)); show(); });
+    button.addEventListener("click", (ev) => {
+      ev.stopPropagation(); folded.set(desc.id, !folded.get(desc.id)); show();
+      if (typeof Event === "function") document.dispatchEvent(new Event("strip-fold")); // the strips of its row share again (synth.js)
+    });
     lane._eye = button;
-    lane._desc = desc;
     lane.append(button);
     show();
     return lane;
@@ -55,7 +62,7 @@
   function build(box, list) {
     const out = {};
     // the eye again after the kit built the lane: its build moves every child into the row of cards
-    for (const d of list) { const lane = element(d); box.append(lane); lane.append(lane._eye); out[d.id] = lane; }
+    for (const d of list) { const lane = element(d); box.append(lane); if (lane._eye) lane.append(lane._eye); out[d.id] = lane; }
     return out;
   }
 

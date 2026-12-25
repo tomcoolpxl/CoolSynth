@@ -87,8 +87,8 @@ cs-keys.chordkeys [data-root]::after { content: ""; position: absolute; left: 50
 cs-panel[chord="off"] cs-keys.chordkeys { opacity: var(--cs-idle-opacity, .4); }
 
 /* the Synth view (panel.html's editor): rows of lanes 8 apart; Sources, Filters and Fx 874 wide, Amp env, Filter env
-   and Master fx 358 beside them; the Mods lane the whole width, its tiles over the chosen one's card. A lane's cards
-   scroll sideways where they do not fit (no growing or folding here) */
+   and Master fx 358 beside them (synth.js moves room between the two of a row so a "+" shows); the Mods lane the whole
+   width, its tiles over the chosen one's card. Cards that fit in neither scroll sideways (no growing or folding here) */
 #synthView cs-lanes { gap: 8px; margin-top: 0; }
 #synthView cs-lane[kind="sources"], #synthView cs-lane[kind="filters"], #synthView cs-lane[kind="effects"] { width: 874px; }
 #synthView cs-lane[kind="ampenv"], #synthView cs-lane[kind="filterenv"], #synthView cs-lane[kind="master"] { width: 358px; }
@@ -96,7 +96,11 @@ cs-panel[chord="off"] cs-keys.chordkeys { opacity: var(--cs-idle-opacity, .4); }
 #synthView cs-lane[kind="modulation"] { height: auto; min-height: 60px; }
 #synthView cs-modchips { display: flex; gap: 6px; align-items: center; min-height: 48px; }
 #synthView cs-modchips .none { font: var(--cs-weight-label) 11px var(--cs-font-label); color: var(--cs-dim); }
-#synthView .modcard:empty { display: none; }
+#synthView .modcard:empty, cs-panel[modcard="hidden"] #synthView .modcard { display: none; }
+/* an upright switch's words never wrap (a wrapped "Cutoff + Pitch" printed four lines over three places); component.js
+   gives them short words, and its value under it is cut at its column rather than running into the next control's */
+cs-switch[variant="pill"] .cs-opts { white-space: nowrap; }
+cs-card cs-switch[variant="pill"] .cs-value { overflow: hidden; text-overflow: ellipsis; }
 /* a strip's eye (strip.js): at the foot of its name strip; folded, the strip alone stays, as wide as its name */
 cs-lane > .strip-eye { position: absolute !important; left: 0; bottom: 4px; width: var(--cs-lane-strip); height: 14px; z-index: 2;
   display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--cs-label-ink, var(--cs-ink)); opacity: .75; }

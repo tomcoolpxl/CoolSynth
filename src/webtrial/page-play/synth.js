@@ -13,7 +13,7 @@
     { id: "laneFilterEnv", kind: "filterenv", title: "Filter env", part: "rack.filterenv", holds: "slots", group: "eg" },
     { id: "laneEffects", kind: "effects", title: "Fx", part: "rack.effects", holds: "slots", group: "effects", add: { head: "Add an effect to Layer {L}" } },
     { id: "laneMaster", kind: "master", title: "Master fx", part: "rack.M.effects", holds: "master", add: { head: "Add a master effect", words: "+ Add a master effect" } },
-    { id: "laneMods", kind: "modulation", title: "Mods", part: "modrow", holds: "modulators" },
+    { id: "laneMods", kind: "modulation", title: "Mods", part: "modrow", holds: "modulators", fold: false },
   ];
   // a strip's slots in the picked layer: the chain topic's, the envelopes one fixed slot each
   function slotsOf(strip, layer, chain, L) {
@@ -73,12 +73,20 @@
     }
 
     // a strip's "+" tile: hidden while no slot of it is free; its menu the strip's types
-    function tile(strip, free, L) {
+    // its words only while the strip holds no card, else the narrow "+" (the designer's Consolidate: the master
+    // effects' tile "+ Add a master effect" while there is none)
+    function tile(strip, free, L, empty) {
       const box = boxOf(strip.id);
       let t = box.querySelector(":scope > cs-add");
+      const words = strip.add.words && empty ? strip.add.words : "";
+      if (t && (t.getAttribute("words") || "") !== words) {
+        if (words) t.setAttribute("words", words); else t.removeAttribute("words");
+        t.style.width = "";
+        if (t.render) t.render();
+      }
       if (!t) {
         t = document.createElement("cs-add");
-        if (strip.add.words) { t.setAttribute("words", strip.add.words); t.setAttribute("width", "180"); }
+        if (words) t.setAttribute("words", words);
         t.setAttribute("shows", "#typeMenu");
         t.setAttribute("part", strip.part + ".add");
         t.addEventListener("click", () => {
@@ -115,12 +123,44 @@
           const name = s.name || "";
           if (name && el.getAttribute("name") !== name) { el.setAttribute("name", name); if (el._title) el.render(); } // "VA" became "VA 1"
         }
-        if (strip.add) els.push(tile(strip, slots.find((s) => s.empty), L));
+        if (strip.add) els.push(tile(strip, slots.find((s) => s.empty), L, els.length === 0));
         place(boxOf(strip.id), els);
       }
       for (const [slot, c] of cards) if (!keep.has(slot)) { c.stop(); c.el.remove(); cards.delete(slot); }
       for (const strip of filled) lanes[strip.id].render();
+      fit();
     }
+
+    /* The strips side by side share their row: a strip whose cards and "+" do not fit in its own width takes what it
+       lacks from the strip beside it, while that one keeps room for its own; only cards that fit in neither scroll.
+       Widths from the cards' own style (the kit sets each card's width), so it works while the view is hidden. */
+    const ROWS = [["laneSources", "laneAmp"], ["laneFilters", "laneFilterEnv"], ["laneEffects", "laneMaster"]];
+    const px = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
+    const css = (el) => (typeof getComputedStyle === "function" ? getComputedStyle(el) : null);
+    function need(lane) {
+      const box = boxOf(lane.id), kids = [...box.children].filter((el) => !el.hidden);
+      const cs = css(box), ls = css(lane);
+      const gap = cs ? px(cs.columnGap, 6) : 6;
+      const chrome = ls ? px(ls.paddingLeft, 28) + px(ls.paddingRight, 6) : 34;
+      const w = kids.reduce((sum, el) => sum + (px(el.style.width, NaN) || (el.tagName === "CS-ADD" ? px(css(el) && css(el).width, 22) : el.offsetWidth || 0)), 0);
+      return chrome + w + gap * Math.max(0, kids.length - 1);
+    }
+    function fit() {
+      for (const ids of ROWS) {
+        const pair = ids.map((id) => lanes[id]);
+        pair.forEach((l) => { l.style.width = ""; });
+        const base = pair.map((l) => { const s = css(l); return s ? px(s.width, l.dataset.base || 0) : 0; });
+        if (!base[0] || !base[1]) continue; // no layout (a stand-in run)
+        const total = base[0] + base[1], want = pair.map(need);
+        for (const i of [0, 1]) {
+          const j = 1 - i;
+          if (pair[i].hasAttribute("folded") || want[i] <= base[i]) continue;
+          const room = total - (pair[j].hasAttribute("folded") ? base[j] : Math.max(want[j], 0));
+          if (room >= want[i]) { pair[i].style.width = Math.ceil(want[i]) + "px"; if (!pair[j].hasAttribute("folded")) pair[j].style.width = (total - Math.ceil(want[i])) + "px"; }
+        }
+      }
+    }
+    document.addEventListener("strip-fold", fit);
 
     Link.subscribe("chain", (c) => { chain = c; layOut(); });
     Play.onState("layer", () => layOut());
