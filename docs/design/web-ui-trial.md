@@ -67,7 +67,13 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
   - the round trip of a `ping` event to the page and the page's `pong` call back, halved a fair estimate of one way;
   - every two seconds the page's own report: frames received per second, canvas draws per second, and the round trip from a drag's move on the page to the parameter's `param` event coming back.
 - C++ cannot time the page's receipt of an event on its own clock, so the one-way times are halves of round trips.
-- Results: not measured yet. The trial was built but not started by the builder; the first run's log goes here.
+- Results of the first run (25 December, Debug build, Windows 11, a 144 Hz screen):
+  - C++ sent 58 to 59.5 frame events a second and the page received 58.5 to 59.5.
+  - The page drew 143 to 145 times a second, the screen's own rate.
+  - A `ping` round trip took 0.25 to 1.7 ms, mostly about 0.35 ms.
+  - From a parameter change in the synth to its event being sent took 0.05 ms.
+  - A changed file in the page folder had the page loaded again and ready within the same second.
+  - Not measured: the round trip of a drag on the page, since nobody dragged during the run. The owner tried it by hand and found it very snappy.
 
 ## Known limits
 
