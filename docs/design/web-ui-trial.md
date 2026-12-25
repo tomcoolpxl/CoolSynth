@@ -107,6 +107,8 @@ No line of the kit's copies was patched.
 
 Own code: wire.js 241 lines, style.css 18, index.html 64, 323 in all, against the first page's 378, 276 and 36, 690 in all.
 
+First run in the app (25 December): the same numbers as the first page, 58 to 59.5 frames a second received, 144 draws a second, a `ping` round trip of 0.3 to 0.4 ms. The address rewrite for `clean=1` gave no trouble in WebView2.
+
 ## Known limits
 
 - The keyboard: a web view takes the keys while its window has focus, so the panel's computer keys (KeysRow) and the space bar do not play the synth then. Not solved in the trial.
