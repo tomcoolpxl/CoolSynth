@@ -169,8 +169,8 @@ namespace coolsynth::webtrial
         public:
             StripView(SynthAudioProcessor& s, const ViewSettings& settings)
                 : synth(s), folder(pageFolder(settings.page)), shared(sharedFolder(folder)), log(settings, folder),
-                  usesLink(isLinkPage(settings.page)), fit(settings.fitToWidth), reader(settings.liveReader), list(controls()),
-                  typing(s.getKeyboardState(), s.getInterfaceModel())
+                  usesLink(isLinkPage(settings.page)), fit(settings.fit), reader(settings.liveReader), list(controls()),
+                  typing(s.getKeyboardState(), s.getInterfaceModel()), onPageHeight(settings.onPageHeight)
             {
                 // the link (LinkBridge): any page may call it; a link page gets none of the first pages' events
                 link = std::make_unique<LinkBridge>(synth, [this](const char* event, const juce::var& payload) { emit(event, payload); }, reader);
@@ -238,6 +238,12 @@ namespace coolsynth::webtrial
                     {
                         if (! a.isEmpty())
                             pageKey(a[0]);
+                        done({});
+                    })
+                    .withNativeFunction("editorFit", [this](const juce::Array<juce::var>& a, auto done)
+                    {
+                        if (! a.isEmpty())
+                            pageFit(a[0]);
                         done({});
                     });
                 for (auto& r : relays)
@@ -346,10 +352,24 @@ namespace coolsynth::webtrial
             void load()
             {
                 pageGone();
-                // a new query each time, so nothing the browser kept is used; fit=1 scales the page to the view's
-                // width (shared/editor.js)
+                // a new query each time, so nothing the browser kept is used; fit=1 fits the page's tallest state to
+                // the view and tall= is what pages measured before, the floor of its own measuring (shared/editor.js)
+                const int tall = knownPageHeight();
                 browser->goToURL(juce::WebBrowserComponent::getResourceProviderRoot() + "index.html?load=" + juce::String(++loads)
-                                 + (fit ? "&fit=1" : ""));
+                                 + (fit ? "&fit=1" : "&fit=0") + (fit && tall > 0 ? "&tall=" + juce::String(tall) : juce::String()));
+            }
+
+            /** The page measured its tallest state anew (shared/editor.js): { tallest, measured, floor, zoom, width,
+                height }, CSS px at zoom 1 and the window's own. */
+            void pageFit(const juce::var& f)
+            {
+                const int tallest = static_cast<int>(f["tallest"]), measured = static_cast<int>(f["measured"]);
+                log.write("page fit: tallest state " + juce::String(tallest) + " px high at 1280 wide (measured on this page "
+                          + juce::String(measured) + ", floor " + f["floor"].toString() + "), window " + f["width"].toString() + " x "
+                          + f["height"].toString() + ", zoom " + juce::String(static_cast<double>(f["zoom"]), 4));
+                rememberPageHeight(measured);
+                if (onPageHeight && tallest > 0)
+                    onPageHeight(tallest, measured);
             }
 
             // ---- ready and gone -----------------------------------------------------------------------------------
@@ -710,7 +730,43 @@ namespace coolsynth::webtrial
             std::set<int> swallowed;               // key codes whose press the synth took (undo): their release too
             bool parentNamed = false;
             int forwardedThisSecond = 0, playedThisSecond = 0, repeatsThisSecond = 0;
+            std::function<void(int, int)> onPageHeight;
         };
+    }
+
+    // ---- the page's tallest state, as pages measured it ------------------------------------------------------------
+    namespace
+    {
+        int& heightThisProgram()
+        {
+            static int largest = 0; // message thread
+            return largest;
+        }
+
+        juce::File heightFile()
+        {
+            return juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth-webeditor").getChildFile("play-page-height.txt");
+        }
+
+        bool sensible(int h) { return h >= 300 && h <= 4000; }
+    }
+
+    int knownPageHeight()
+    {
+        if (heightThisProgram() > 0)
+            return heightThisProgram();
+        const int last = heightFile().loadFileAsString().trim().getIntValue();
+        return sensible(last) ? last : 0;
+    }
+
+    void rememberPageHeight(int measured)
+    {
+        // the largest of this program only: a page made shorter since the last program counts from its first view on
+        if (! sensible(measured) || measured <= heightThisProgram())
+            return;
+        heightThisProgram() = measured;
+        (void) heightFile().getParentDirectory().createDirectory();
+        (void) heightFile().replaceWithText(juce::String(measured) + "\n");
     }
 
     std::unique_ptr<juce::Component> makeView(SynthAudioProcessor& synth, ViewSettings settings)

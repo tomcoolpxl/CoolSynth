@@ -30,7 +30,10 @@ namespace coolsynth::webtrial
                 setUsingNativeTitleBar(true);
                 setContentOwned(makeView(synth, std::move(settings)).release(), false);
                 setResizable(true, false);
-                centreWithSize(1280, page == "play" ? 900 : 300); // the Play view: the whole panel's height
+                // the Play view: as high as its tallest state was measured (the page fits it to any size, never
+                // scrolling; shared/editor.js), 900 before any page measured it
+                const int tall = knownPageHeight();
+                centreWithSize(pageWidth, page == "play" ? (tall > 0 ? tall : 900) : 300);
                 setVisible(true);
             }
             void closeButtonPressed() override { setVisible(false); }
