@@ -421,24 +421,26 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 
 The Play and Synth page wears the designer's values over the kit's Ice look in one stylesheet, `src/webtrial/shared/designer.css`, loaded by page-play after the kit's CSS and style.css.
 `kit=1` in the address leaves it out, to compare with the plain kit look; the kit's copies are not edited.
-Read 25 December 2026, as text, from his canvas export `docs/design/mockups/simplified-layout-4/`, and from the pictures of his board as it is that day, `simplified-layout-5-png/`.
+Read 25 December 2026, as text, from the designer's canvas export of that day, `docs/design/mockups/simplified-layout-5/`; no value is taken from a picture any more.
 
 ### Which of his files count
 
 - His README and canvas.json name every drawing but mark none as current or old.
 - Consolidate and Draft1 are his whole layouts and agree with each other in every part's recipe; they count as his design, Consolidate the newer.
 - Encoder test, Raised button test, Raised pill button test and the five fader files are tests and variations; IceClosed and IceClosedCompact are an older layout (the Always strip, Macros, Sounds); DraftDark is the dark look.
-- The picture of Consolidate today matches the export: no change since.
+- New in that export: ChordLearn (Learn beside the Chord knob, way 3 chosen), ModHide and ModHideTall (the Mods strip's Hide and Show; ModHideTall is the later one, its way 4 chosen), TitleSix (six title proposals).
+- Against the 19 December export (`simplified-layout-4`), only Consolidate changed in its markup: Learn beside the Chord knob, the Mods eye button, a dot on a card's power dot while something moves its settings, the unpin × at the top, the lanes named "Fx" and "Master fx", Offset moved into the Arp's first knobs.
+- The other files differ only in where their runtime scripts sit, and Draft1, DraftDark, IceClosed and IceClosedCompact also link a fonts file; none of that reaches the page.
 - The kit was drawn from his earlier files, so most parts already had his values: knobs, cards, card names and dots, pictures, chain chips, scope, the faders with their window meters, title bar buttons, inset plates, joined buttons, the Ice colours.
 
 ### Taken over
 
 - Lane name tabs: his two soft shadows (Consolidate, Draft1).
 - Add tiles: a whole pixel's dashed #5d6d78 line, not the kit's half-pixel one; the master tile as wide as its words, 31 either side (Consolidate, Draft1).
-- Modulator tiles: corners of 6, "+ Add modulator" keeps 8 (Consolidate, Draft1, and the Mods picture).
-- Upright switches of two: their words in a column 34 high beside the 38 pill (Consolidate).
-- Learn's line to the Chord knob turns blue while it listens (the Chord card picture, its chosen way 3); the lamp and line were his already. From the picture: an estimate.
-- Mods Hide and Show: his chosen way 4, an eye with an arrow on a light button as high as the tiles, before the first tile; the kit's own eye button, no longer turned off on this page. From the picture: an estimate.
+- Modulator tiles: corners of 6, "+ Add modulator" keeps 8 (Consolidate, Draft1, ModHideTall).
+- Upright switches of two: their words in a column 34 high beside the 38 pill (Consolidate, ChordLearn).
+- Learn by the Chord knob (ChordLearn, way 3): the kit's Ice already had its cap, dot, line and all three states' colours, the listening line #2f9fd6 included; only the dimmed name differed, now #9aa8b1.
+- Mods Hide and Show (ModHideTall, way 4): an eye with an arrow on a light button 44 by 44 before the first tile; the kit's own eye button, its colours pinned, no longer turned off on this page. Its values were the kit's already.
 - His rule for the master effects' "+": words only while empty (Consolidate's script).
 
 ### Not taken over, and why
@@ -452,6 +454,9 @@ Read 25 December 2026, as text, from his canvas export `docs/design/mockups/simp
 - His layout places Layer A, B, Matrix and the view switch in the low row and the faders' plate differently; the page keeps the app's layout.
 - "+ Add modulator" and the Matrix button under the modulator's picture: the page has neither (adding a modulator is not on the link); the add tile's style is set for when it comes.
 - The Raised button and pill tests are drawn in a warm grey that no other drawing uses.
+- Learn's line: ChordLearn draws it from the cap's right edge, Consolidate starts it 4 inside the cap and ends it 4 further into the knob's column; they disagree, the page keeps the kit's (from the cap's edge, 19 long).
+- The modulator tiles' picture: drawn 90 by 18 in ModHide, ModHideTall and Consolidate, the kit's look has 90 by 16 (a look measure, not this stylesheet); unchanged.
+- Consolidate's other changes (the driven dot, the unpin × at the top, "Fx" and "Master fx", the Arp's Offset) are not parts this stylesheet styles; left to the page's own work.
 
 ## Known limits
 
