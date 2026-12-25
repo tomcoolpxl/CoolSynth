@@ -13,6 +13,9 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "synth/v3/AudioWorkers.h"
 #include "synth/v3/SampleLibrary.h"
+#if COOLSYNTH_WEB_TRIAL
+#include "webtrial/WebTrialWindow.h"
+#endif
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -290,10 +293,20 @@ public:
             createPluginHolder());
 
         mainWindow->setVisible(true);
+#if COOLSYNTH_WEB_TRIAL
+        // the web UI trial (docs/design/web-ui-trial.md): a second window beside the panel, only when asked for
+        if (getCommandLineParameterArray().contains("--web-trial"))
+            if (auto* holder = mainWindow->getPluginHolder())
+                if (auto* synth = dynamic_cast<SynthAudioProcessor*>(holder->processor.get()))
+                    webTrial = coolsynth::webtrial::openWindow(*synth);
+#endif
     }
 
     void shutdown() override
     {
+#if COOLSYNTH_WEB_TRIAL
+        webTrial = nullptr; // before the processor goes
+#endif
         mainWindow = nullptr;
         coolsynth::standalone::bindStandaloneSettingsStore(nullptr);
         settingsStore = nullptr;
@@ -330,6 +343,9 @@ private:
     std::unique_ptr<juce::PropertiesFile> ownSettings; // COOLSYNTH_SETTINGS_FILE's, kept past the window
     std::unique_ptr<coolsynth::standalone::StandaloneSettingsStore> settingsStore;
     std::unique_ptr<CoolSynthStandaloneWindow> mainWindow;
+#if COOLSYNTH_WEB_TRIAL
+    std::unique_ptr<juce::DocumentWindow> webTrial;
+#endif
 };
 }
 

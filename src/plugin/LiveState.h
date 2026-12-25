@@ -27,6 +27,12 @@ namespace coolsynth::plugin
         void windowHidden() noexcept;
         /** The newest record, at most once per frame. False when there is none newer. Message thread. */
         [[nodiscard]] bool read(coolsynth::synth::v3::LiveFrame& into) noexcept;
+#if COOLSYNTH_WEB_TRIAL
+        /** The web UI trial (src/webtrial) reads the tap beside the panel, and the tap has one reader: every record
+            read goes through one kept copy, and each reader (0 the panel, 1 the trial) gets each kept record once.
+            Message thread. */
+        [[nodiscard]] bool readFor(int reader, coolsynth::synth::v3::LiveFrame& into) noexcept;
+#endif
 
         /** Whether the engine is asked to fill the record now. */
         [[nodiscard]] bool wanted() const noexcept { return tap.wanted(); }
@@ -54,5 +60,10 @@ namespace coolsynth::plugin
         int windowsShowing = 0;
         std::atomic<float> heldLeft { 0.0f }, heldRight { 0.0f };
         std::atomic<bool> heldClip { false };
+#if COOLSYNTH_WEB_TRIAL
+        coolsynth::synth::v3::LiveFrame kept {};
+        std::uint64_t keptCount = 0;
+        std::uint64_t seen[2] {};
+#endif
     };
 }

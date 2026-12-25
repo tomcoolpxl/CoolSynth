@@ -67,6 +67,13 @@ if (WIN32)
         COOLSYNTH_VST3_USER_DIR)
 endif()
 
+# A trial, never released (docs/design/web-ui-trial.md): the top strip as a web page in a second window of the app,
+# started with --web-trial. Off: nothing of it is compiled and no WebView2 is needed. Build it in build-webtrial/ only.
+option(COOLSYNTH_WEB_TRIAL "Build the web UI trial window into the standalone app (Windows, WebView2)" OFF)
+if (COOLSYNTH_WEB_TRIAL)
+    include(src/webtrial/WebTrial.cmake)
+endif()
+
 juce_add_plugin(CoolSynth
     COMPANY_NAME "tomcoolpxl"
     PRODUCT_NAME "CoolSynth"
@@ -88,7 +95,8 @@ juce_add_plugin(CoolSynth
     # Two knobs over a little keyboard (D209): the app's icon, and the VST3 bundle's in Explorer.
     ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/resources/icon/coolsynth-icon-512.png"
     COPY_PLUGIN_AFTER_BUILD ${COOLSYNTH_ENABLE_VST3_USER_INSTALL}
-    VST3_COPY_DIR "${COOLSYNTH_VST3_USER_DIR}")
+    VST3_COPY_DIR "${COOLSYNTH_VST3_USER_DIR}"
+    NEEDS_WEBVIEW2 ${COOLSYNTH_WEB_TRIAL}) # the web UI trial's WebView2 loader, linked statically; OFF: none
 
 # The CLAP version (D216): its remote control pages let a controller's knobs follow the panel's page in Bitwig,
 # Reaper, FL Studio and Studio One. Stepped parameters keep their steps (DISCRETE).
@@ -194,7 +202,7 @@ target_compile_features(CoolSynth PUBLIC cxx_std_20)
 
 target_compile_definitions(CoolSynth
     PUBLIC
-        JUCE_WEB_BROWSER=0
+        JUCE_WEB_BROWSER=$<IF:$<BOOL:${COOLSYNTH_WEB_TRIAL}>,1,0> # 0; 1 only for the web UI trial
         JUCE_USE_CURL=0
         # No VST2 build has ever shipped, so the VST3 does not need to masquerade as
         # one. This is JUCE's recommended setting for a VST3-only plugin and makes the
@@ -204,6 +212,17 @@ target_compile_definitions(CoolSynth
         JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1)
 
 add_dependencies(CoolSynth UpdateBuildInfo)
+
+if (COOLSYNTH_WEB_TRIAL)
+    # The trial's window, with JUCE's browser (JUCE_WEB_BROWSER above is 1 with the trial on) on WebView2.
+    target_sources(CoolSynth PRIVATE src/webtrial/WebTrialWindow.cpp)
+    target_compile_definitions(CoolSynth
+        PUBLIC
+            JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
+        PRIVATE
+            COOLSYNTH_WEB_TRIAL=1
+            COOLSYNTH_WEB_TRIAL_PAGE_DIR="${COOLSYNTH_WEB_TRIAL_PAGE_DIR}")
+endif()
 
 target_link_libraries(CoolSynth
     PRIVATE

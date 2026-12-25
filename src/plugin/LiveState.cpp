@@ -26,8 +26,26 @@ namespace coolsynth::plugin
 
     bool LiveState::read(coolsynth::synth::v3::LiveFrame& into) noexcept
     {
+#if COOLSYNTH_WEB_TRIAL
+        return readFor(0, into);
+#else
         return tap.read(into);
+#endif
     }
+
+#if COOLSYNTH_WEB_TRIAL
+    bool LiveState::readFor(int reader, coolsynth::synth::v3::LiveFrame& into) noexcept
+    {
+        if (tap.read(kept))
+            ++keptCount;
+        auto& mine = seen[reader == 1 ? 1 : 0];
+        if (mine == keptCount)
+            return false;
+        mine = keptCount;
+        into = kept;
+        return true;
+    }
+#endif
 
     namespace
     {

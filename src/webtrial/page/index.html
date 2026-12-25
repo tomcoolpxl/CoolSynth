@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth web trial: the strip</title>
+<!-- Loaded fresh each time: a query on each file, so a saved edit always shows (the app reloads on any change). -->
+<script>
+  (function () {
+    var t = Date.now();
+    document.write('<link rel="stylesheet" href="style.css?t=' + t + '">');
+    document.write('<script src="strip.js?t=' + t + '"><\/script>');
+  })();
+</script>
+</head>
+<body>
+<main class="card">
+  <section class="plate chain-plate">
+    <div class="chain" id="chain"></div>
+    <div class="scope-box">
+      <canvas id="scope" width="360" height="188"></canvas>
+      <div class="scope-words" id="scopeWords"></div>
+    </div>
+  </section>
+  <section class="plate faders-plate" id="faders"></section>
+  <section class="low-row">
+    <div class="knobs" id="knobs"></div>
+    <div class="sound-unit">
+      <button class="step" id="previous" title="Previous sound">&#8249;</button>
+      <div class="sound-name" id="soundName">-</div>
+      <button class="step" id="next" title="Next sound">&#8250;</button>
+    </div>
+  </section>
+</main>
+<footer class="trial-line" id="trialLine">starting</footer>
+</body>
+</html>

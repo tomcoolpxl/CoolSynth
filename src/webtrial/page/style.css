@@ -1,0 +1,276 @@
+/* The look's colours (Ice, the default; docs/design/prototyping/facts/looks.json by name). Change one here, save,
+   and the running app shows it at once. */
+:root {
+  --desk: #0d1114;
+  --panel: #cdd8de;
+  --plate: #dce5ea;
+  --plateEdge: #b4c0c8;
+  --ink: #1f2a31;
+  --dim: #3f4d57;
+  --screen: #141b20;
+  --wellInk: #dfe7eb;
+  --wellDim: #9fb0ba;
+  --source: #ff3d7a;
+  --filter: #ff8a1f;
+  --effect: #19d3a2;
+  --amp: #f4f8fa;
+  --offInk: #53626c;
+  --knobCap: #e9eff2;
+  --knobEdge: #9fb0ba;
+  --pointer: #2b363f;
+  --valueBand: #ff3d7a;
+  --track: #2b3740;
+  --meterTrack: #2b3740;
+  --meterFill: #9fb0ba;
+  --volumeFill: #19d3a2;
+  --meterAmber: #ffb35c;
+  --alarmOnDark: #ff6a58;
+  --scopeTrace: #f4f8fa;
+  --nameWell: #1a2127;
+  --topButton: #1a2127;
+  --topInk: #dfe7eb;
+  --thumb: #eef3f6;
+  --thumbEdge: #05080a;
+  --sans: Inter, "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font: 500 12px var(--sans);
+  user-select: none;
+  overflow: hidden;
+}
+
+.card {
+  margin: 8px;
+  padding: 8px;
+  background: var(--panel);
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: 1fr 252px;
+  grid-template-rows: 160px auto;
+  gap: 8px;
+}
+
+.plate {
+  background: var(--plate);
+  border: 1px solid var(--plateEdge);
+  border-radius: 8px;
+}
+
+/* the chain plate: the rows of tiles, then the scope */
+.chain-plate {
+  display: flex;
+  gap: 14px;
+  padding: 12px;
+}
+
+.chain {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex: 1;
+  max-height: 136px;
+}
+
+.row .letter {
+  width: 14px;
+  align-self: center;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.tile {
+  flex: 1 1 0;
+  max-width: 140px;
+  min-width: 34px;
+  background: var(--screen);
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: var(--tile-colour);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: relative;
+}
+
+.tile::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  background: var(--tile-colour);
+}
+
+.tile.source { --tile-colour: var(--source); }
+.tile.filter { --tile-colour: var(--filter); }
+.tile.effect { --tile-colour: var(--effect); }
+.tile.amp    { --tile-colour: var(--amp); }
+.tile.off    { --tile-colour: var(--offInk); text-decoration: line-through; }
+
+.chevron {
+  align-self: center;
+  color: var(--dim);
+  font-size: 16px;
+}
+
+.master-mark {
+  width: 3px;
+  align-self: stretch;
+  background: var(--plateEdge);
+  border-radius: 2px;
+}
+
+.scope-box {
+  width: 180px;
+  flex: none;
+  background: var(--screen);
+  border-radius: 6px;
+  position: relative;
+}
+
+#scope { width: 180px; height: 94px; display: block; }
+
+.scope-words {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  color: var(--wellDim);
+  font: 10px var(--mono);
+}
+
+/* the faders plate: four faders, each its meter beside it and its value under it */
+.faders-plate {
+  display: flex;
+  justify-content: space-around;
+  padding: 10px 12px 8px;
+}
+
+.fader {
+  width: 52px;
+  display: grid;
+  grid-template-columns: 22px 22px;
+  grid-template-rows: 1fr 16px;
+  column-gap: 6px;
+  cursor: ns-resize;
+}
+
+.fader .travel {
+  position: relative;
+  background: none;
+}
+
+.fader .groove {
+  position: absolute;
+  left: 9px;
+  top: 4px;
+  bottom: 4px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--track);
+}
+
+.fader .cap {
+  position: absolute;
+  left: 0;
+  width: 22px;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--thumb);
+  border: 1px solid var(--thumbEdge);
+  border-radius: 3px;
+  font: 600 9px var(--sans);
+  text-align: center;
+  line-height: 16px;
+}
+
+.fader canvas { width: 22px; height: 100%; display: block; background: var(--screen); border-radius: 3px; }
+
+.fader .value {
+  grid-column: 1 / 3;
+  text-align: center;
+  font: 10px var(--mono);
+  color: var(--dim);
+}
+
+/* the low row: the knobs, then the sound's name with previous and next */
+.low-row {
+  grid-column: 1 / 3;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 6px;
+}
+
+.knobs { display: flex; gap: 18px; flex: 1; }
+
+.knob {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: ns-resize;
+}
+
+.knob svg { width: 26px; height: 26px; display: block; }
+.knob .ring { fill: none; stroke: var(--knobEdge); stroke-width: 3; }
+.knob .band { fill: none; stroke: var(--valueBand); stroke-width: 3; stroke-linecap: round; }
+.knob .cap { fill: var(--knobCap); stroke: var(--knobEdge); stroke-width: 1; }
+.knob .pointer { stroke: var(--pointer); stroke-width: 2; stroke-linecap: round; }
+.knob .name { font-weight: 600; }
+.knob .value { font: 11px var(--mono); color: var(--dim); }
+
+.sound-unit {
+  display: flex;
+  align-items: stretch;
+  height: 28px;
+  width: 444px;
+  background: var(--nameWell);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.sound-name {
+  flex: 1;
+  color: var(--topInk);
+  font: 13px var(--mono);
+  line-height: 28px;
+  padding: 0 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.step {
+  width: 28px;
+  border: none;
+  background: var(--topButton);
+  color: var(--topInk);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.step:hover { filter: brightness(1.4); }
+
+.trial-line {
+  margin: 0 12px;
+  color: var(--wellDim);
+  font: 10px var(--mono);
+}
