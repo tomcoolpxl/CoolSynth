@@ -215,11 +215,15 @@
     for (const c of cardsOf(lane)) { size(c, "normal"); SynthComponent.unshrink(c); SynthComponent.showWide(c, SynthComponent.keptWide(c)); }
   }
   /* The steps a card gives up room by, in order; each true when it took one (a lane's only card never folds). */
+  const narrowWide = (c) => { if (!c.hasAttribute("wide")) return false; SynthComponent.showWide(c, false); return true; };
   const STEPS = [
-    (c) => { if (!c.hasAttribute("wide")) return false; SynthComponent.showWide(c, false); return true; },
+    narrowWide,
     (c, lane) => { if (cardsOf(lane).length < 2 || c.getAttribute("size") === "folded") return false; size(c, "folded"); return true; },
     (c, lane) => cardsOf(lane).length === 1 && SynthComponent.shrink(c),
   ];
+  /* The steps a folded card that does not fit whole is opened narrower by: from wide, then its picture and a knob at a
+     time (shrink, component.js). */
+  const NARROW = [narrowWide, (c) => SynthComponent.shrink(c)];
   /* Whether a lane gave up room: a card of it folded, narrowed from its kept wide state, or shrunk (component.js). */
   const gave = (lane) => cardsOf(lane).some((c) => c.getAttribute("size") === "folded" || c._shrunk || c._dropped || (SynthComponent.keptWide(c) && !c.hasAttribute("wide")));
   /* The row's split by need, set on its lanes in its one fitting pass: each open lane as wide as its whole cards need,
@@ -264,13 +268,24 @@
       for (const step of STEPS)
         for (const [c, l] of order(kept))
           while (lacks(l) && step(c, l)) split(lanes, room);
-    // then, by those widths against the room as split at the end, folded cards open again from the left until the first
-    // that does not fit whole (the owner's "fold from the right"): the open cards the leftmost, the folded the rightmost,
-    // and the folds follow the widths, not the order the steps and the layout ran in
+    // then, by those widths against the room as split at the end, folded cards open again from the left (the owner's
+    // "fold from the right"); one that does not fit whole opens narrowed step by step, and where the row still does not
+    // fit it folds back and reopening stops. The folds follow the widths, not the order the steps and the layout ran in
     const total = () => lanes.reduce((sum, l) => sum + need(l), 0);
     const folds = unfolded.flatMap((l) => cardsOf(l).filter((c) => c.getAttribute("size") === "folded" && whole.has(c)));
+    const fits = () => total() <= room + 0.5;
+    // the card open, narrowed until the row fits; folded back as it was where it never does
+    const narrowed = (c) => {
+      const wide = c.hasAttribute("wide");
+      size(c, "normal");
+      for (const step of NARROW) while (!fits() && step(c)) split(lanes, room);
+      split(lanes, room);
+      if (fits()) return true;
+      SynthComponent.unshrink(c); SynthComponent.showWide(c, wide); size(c, "folded"); split(lanes, room);
+      return false;
+    };
     for (const c of folds) {
-      if (total() - itemWidth(c) + whole.get(c) > room + 0.5) break;
+      if (total() - itemWidth(c) + whole.get(c) > room + 0.5) { if (narrowed(c)) continue; break; }
       size(c, "normal");
       split(lanes, room);
     }
