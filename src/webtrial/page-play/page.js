@@ -1,7 +1,7 @@
 /* The Play view page's frame (docs/design/web-ui-trial.md, "The Play view page"). No control is wired here: link.js
    binds every element with a setting=. This file turns the synth's state into the panel's states, which the kit's
    when=, idle-when= and the page's CSS follow:
-     layers   one | two     layer B empty or not (the chain topic), as the app's low row and Layer lane follow it
+     layers   one | two     layer B empty or not (the chain topic)
      arp      on | off      arpEnabled;  euclid on | off: arpRhythm;  chord on | off: chord.on
      edited   on | off      the sound topic
      layer    A | B         the layer the Layer lane shows: the app's picked layer (the view topic), or the page's own
@@ -26,14 +26,6 @@
   }
 
   window.Play = { state, set, onState };
-
-  // option idle (options.js): the look of a knob whose setting does nothing now; its rules are style.css's, under the
-  // root class opt-idle-knob
-  Options.declare("idle", {
-    about: "How a knob whose setting does nothing now is shown: faded whole, or the knob weak with its name and value readable in dim ink (the panel's, D483)",
-    values: { whole: "The whole knob fades (today)", knob: "The knob weak, name and value dim (the panel, D483)" },
-    default: "whole",
-  });
 
   Link.ready.then(() => {
     document.querySelectorAll(".cs-problems").forEach((box) => box.remove());

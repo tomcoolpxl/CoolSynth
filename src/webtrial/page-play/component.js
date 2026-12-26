@@ -141,5 +141,6 @@
     return { el, wire: () => v.wire(el, desc, opts) };
   }
 
-  window.SynthComponent = { make: makeView, addView: (name, impl) => { VIEWS[name] = impl; }, views: () => Object.keys(VIEWS), menu };
+  // shortWord: an upright switch's words, for the Layer lane's switches too (layer.js)
+  window.SynthComponent = { make: makeView, addView: (name, impl) => { VIEWS[name] = impl; }, views: () => Object.keys(VIEWS), menu, shortWord };
 })();

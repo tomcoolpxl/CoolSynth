@@ -11,19 +11,11 @@
     { id: "laneAmp", kind: "ampenv", title: "Amp env", part: "rack.ampenv", holds: "slots", group: "amp" },
     { id: "laneFilters", kind: "filters", title: "Filters", part: "rack.filters", holds: "slots", group: "filters", add: { head: "Add a filter or shaper to Layer {L}" } },
     { id: "laneFilterEnv", kind: "filterenv", title: "Filter env", part: "rack.filterenv", holds: "slots", group: "eg" },
+    // Mods above the Fx row, as the panel's Rack::layOut (D665)
+    { id: "laneMods", kind: "modulation", title: "Mods", part: "modrow", holds: "modulators", fold: false },
     { id: "laneEffects", kind: "effects", title: "Fx", part: "rack.effects", holds: "slots", group: "effects", add: { head: "Add an effect to Layer {L}" } },
     { id: "laneMaster", kind: "master", title: "Master fx", part: "rack.M.effects", holds: "master", add: { head: "Add a master effect", words: "+ Add a master effect" } },
-    { id: "laneMods", kind: "modulation", title: "Mods", part: "modrow", holds: "modulators", fold: false },
   ];
-  // option rows (options.js): where the Mods strip sits; it only reorders the list above
-  const rows = Options.declare("rows", {
-    about: "The order of the Synth view's strips: Mods at the foot, or above Fx as the panel has it (Rack::layOut, D665)",
-    values: { "mods-low": "Mods at the foot (today)", "mods-above-fx": "Mods above Fx (the panel, D665)" },
-    default: "mods-low",
-    see: { view: "synth" },
-  });
-  const at = (id) => STRIPS.findIndex((s) => s.id === id);
-  if (rows === "mods-above-fx") STRIPS.splice(at("laneEffects"), 0, ...STRIPS.splice(at("laneMods"), 1));
   // a strip's slots in the picked layer: the chain topic's, the envelopes one fixed slot each
   function slotsOf(strip, layer, chain, L) {
     if (strip.holds === "master") return chain.master;
@@ -106,7 +98,7 @@
       }
       t.hidden = !free;
       t.dataset.slot = free ? free.slot : "";
-      t._layer = L; // not data-layer: the Layer lane's knobs carry that (layer.js)
+      t._layer = L; // the layer's letter, for its menu's head
       // the strip's types, asked once, for the tile's menu
       if (free && !typesOf.has(strip.id)) describe(free.slot).then((d) => { if (d && d.types.length) typesOf.set(strip.id, d.types); });
       return t;

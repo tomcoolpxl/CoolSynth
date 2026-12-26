@@ -221,6 +221,7 @@ Sent when they change, the live ones with each new live record:
 - `tempo`: `{ bpm, app, clock, settable, low, high, reset, dragPixels, fineDragPixels, wheelStep, fineWheelStep }`: `app` the app's tempo; `settable` true in the app, where the page may change it, false in a host, where it is the host's (`bpm`) and read only; the rest the panel's tempo's range, reset, drag and wheel (TempoWell, Knob).
 - `view`, the panel's views: `{ controls, play, editor, keys, tab: "A" | "B" | "matrix", layer, twoLayers }`.
 - `modulators`, four times a second: `{ layers: [{ letter, list: [{ key, name, family, shape, settings }] }, B] }`, the modulators in use in each layer (a routing from them with a destination and an amount, as the Mods lane's tiles); `settings` as in `slot.describe`, the drawn ones `main`, from the settings card's own list (`sources::cardSettings`, Sources.cpp).
+- `layerLane`, four times a second: `{ layers: [{ letter, cards: [{ code, name, settings }] }, B] }`, the Layer lane's cards that show now, as the panel's (`mainKnobs::laneCards`, `layerCardShown`: one layer Output and Voices, two also Range and Layers), their settings from `mainKnobs::layerSettings` as in `slot.describe`; Unison's three only while Mode is Unison, the Split knob by the Layer Mode, with `moves: "layer.split"` in Split.
 
 ### Actions
 
@@ -278,11 +279,11 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 - The title bar: the logo; Layer A and Layer B; Play, Synth and Matrix; the tempo; undo and redo; the Arp with its lamp (the kit's `arplamp`, bound to arpEnabled); the voices and CPU reading; Panic; the gear.
 - The top card: the chain with the scope; the four faders with their meters; the low row.
-- The low row with one layer: two lines of small knobs, layer A's own settings as the app's (Brightness to Unison); with two layers Brightness and Space as sliders.
+- The low row: Brightness and Space as sliders, with one layer and with two.
 - At its right the sound, previous, name and next, then Init, Save and Revert.
+- The Layer lane, the first row under the top card in the Play and the Synth view alike, with one layer too: the home of the picked layer's settings. One layer shows Output and Voices; two also Range and Layers. Its cards come from the synth (the topic `layerLane`), each showing its main settings.
 - The Arp lane: Arp, Plays (A, B, A+B), Hold, Div, Pattern, Oct, Gate, Swing, Chance, Euclid, Rotate, the trigger loop and the note loop with their upright captions, and the pattern's picture at its right.
 - The Chord lane: Chord, Learn, the Chord knob, Strum; its › makes it wide with its keys, the chord on C lit and its root marked.
-- The Layer lane, with two layers: Output, Range, Voices and Layers cards for the layer picked in the title bar.
 - The hint line, the kit's: the name and value of what the pointer is on.
 - The keys, from C0, played with the mouse.
 
@@ -297,7 +298,9 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 - The pattern's picture, its step playing lit.
 - The chord's keys, from the chord topic.
 - The keys: a press sends note.on, louder the lower on a key; a drag glides from key to key; held keys light from the keys topic, the synth's own too.
-- Layer A or B in the title bar swaps the Layer lane's settings; it follows the app's picked layer when that changes. The Layers card's Split is layer B's Low key in Split mode, moving A's High key with it (`layer.split`), the velocity split otherwise, as in the app.
+- Layer A or B in the title bar swaps the Layer lane's cards for that layer's; it follows the app's picked layer when that changes. The Layers card's Split is layer B's Low key in Split mode, moving A's High key with it (`layer.split`), the velocity split otherwise, as in the app.
+- A lane card is made again only when its description changes (Unison's settings coming with Mode, Split with the Layer Mode, the other layer); the others stay.
+- The cards show their main settings only. The rest (the Voices card's Accent, Threshold, Slide, Glide Mode, Priority and, in Unison, Unison's Voices, Detune and Spread; the Layers card's Detune and Spread) are in the description but the page has no card arrow or big screen to show them yet.
 
 ### What is still
 
@@ -311,7 +314,8 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 ### The link additions
 
-- Topics `load` and `arpPattern`; `canRedo` in `sound`; actions `sound.init` and `sound.revert` (see Topics and Actions above).
+- Topics `load`, `arpPattern` and `layerLane`; `canRedo` in `sound`; actions `sound.init` and `sound.revert` (see Topics and Actions above).
+- MainKnobs gained `laneCards`, `layerCardName`, `layerCardShown`, `unisonMode` and `splitByKeyMode`, which the panel's Rack::viewOf now calls too, so the rule of which cards show is in one place.
 - The play page gets the link's events alone, as link does.
 - The made-up synth: two sounds with a layer B, Init and Revert, the Euclid and Chord idle words, the chord's notes, the two new topics.
 
@@ -319,12 +323,12 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 - `index.html`: the parts; `style.css`: the page's layout.
 - `page.js`: the synth's state as the panel's states (`layers`, `arp`, `euclid`, `chord`, `edited`, `layer`, `view`), for when= and the CSS.
-- `titlebar.js`, `topcard.js`, `arp.js`, `chord.js`, `layer.js`, `keys.js`: only what is not a setting, one file a part.
+- `titlebar.js`, `topcard.js`, `arp.js`, `chord.js`, `layer.js`, `keys.js`: only what is not a setting, one file a part; layer.js makes the Layer lane's cards from the `layerLane` topic.
 - Lines: index.html 192, style.css 96, page.js 59, titlebar.js 59, topcard.js 105, arp.js 57, chord.js 26, layer.js 22, keys.js 74; 690 in all.
 
 ### How the Synth view plugs in
 
-- The title bar and the top card are shared; each view is a `<div class="view" data-view="...">` under the top card, shown by the panel's state `view` (`when="view:play"`).
+- The title bar, the top card and the Layer lane are shared; each view is a `<div class="view" data-view="...">` under them, shown by the panel's state `view` (`when="view:play"`).
 - The Synth view is beside it as `<div class="view" data-view="synth" when="view:synth">`, its scripts in the list in the head.
 - Its button has `sets="view:synth" follows="view:synth"`; page.js follows the view topic and sends view.set when the page's view or, in the Synth view, its layer changes.
 
@@ -343,7 +347,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 
 ### What is on it
 
-- Sources with the Amp env beside it, Filters with the Filter env, Fx with the Master fx, then the Mods strip the whole width.
+- The Layer lane first (the Play view's, shared), then Sources with the Amp env beside it, Filters with the Filter env, the Mods strip the whole width, then Fx with the Master fx, as the panel's Rack::layOut (D665).
 - Each filled slot is a card: its type's name in its group's colour, its on/off dot, its × on hover, its main settings as knobs, upright switches or a chooser.
 - The type's name opens a menu of the types that slot takes (the Filters strip in two columns, Filters and Shapers); a pick is slot.setType.
 - A "+" tile ends Sources, Filters, Fx and Master fx while a slot there is free; its menu adds a type in the first free slot.
@@ -391,7 +395,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 
 ### What moved in the Play view and what did not
 
-- Nothing moved. The Arp, Chord and Layer lanes stay the hand-written lanes of index.html.
+- The Arp and Chord lanes stay the hand-written lanes of index.html. The Layer lane's cards are made from the `layerLane` topic (layer.js), the lane itself sits between the top card and the views.
 - They are the kit's closed lanes, with a label on top and no upright name strip; the eye's place, the foot of a name strip, is not there.
 - arp.js, chord.js, layer.js and style.css find their parts by id and class inside them, and the Chord's › widens its lane by a panel state.
 - Moving them is an `html` strip each with that content and those classes, and a look for a closed lane's fold; not done, to keep the Play view as it is.
@@ -408,7 +412,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - Big screens and full views, the wide and big views, drag to reorder, growing and folding cards (the cards are `nofold`; a strip folds whole).
 - Modulation routing, dragging a source onto a knob, the rings of modulated values, the LFO editor, the modulators' "+".
 - The sample screen and the browser; a chooser opens a plain list of its choices.
-- The Matrix, copy between layers, the Layer lane of the Synth view (Output, Range and the others are in the Play view), the card's › and its arrows.
+- The Matrix, copy between layers, the card's › and its arrows.
 - Two strips of a row share it: one whose cards and "+" do not fit takes the room it lacks from the other while that one keeps its own (synth.js); only cards that fit in neither scroll sideways, where the app grows its lanes.
 
 ### Files and lines
@@ -424,6 +428,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - A stand-in DOM run under Node with link.js and the made-up synth, the Play view's checks first, then: the view switch both ways; each strip's cards from their descriptions, bound and none absent; the filter curve and the envelope drawn and redrawn by a knob; a type change from the head's menu with the other cards kept; a "+" adding VA 2 while VA 1 stays the same card; the dot; the ×; a Sample's chooser and its list; the Mods tiles and card; layer B's cards and modulators; a strip folded and opened with its cards kept; an html strip bound; a view not built refused.
 - Not run in the app or a browser.
 - 26 December, eight faults repaired (the measurements and "not on this page" hints out of the player's view, the scope's words, Split, the tempo in a host, long values, the envelope cards' "Env 1", the modulator's card, "(edited)", "+ Layer B" and the Arp button): the standalone and the test host built (Debug); the same stand-in run with a check for each, all passed. The panel's own code moved to be shared changed nothing there: `PlayStrip::scopeWords`, `mainKnobs::shortForm` and `splitPlaces`, TempoWell's wheel steps. Not seen in a browser or the app. The knobs' own short forms (a knob's `shortValues` in ArpBox, Rack and Sources, "Rnd walk") are per-knob tables in the panel and are not served; those values are cut with an ellipsis where they do not fit.
+- 26 December, the Layer lane in both views and the top card's two sliders: the standalone and the VST3 built (Debug, web trial); the stand-in run with checks for the top card, the lane first in both views, two cards with one layer and four with two, Unison's settings only in Unison; all passed. Not seen in a browser or the app.
 
 ## Options and the compare page
 
@@ -448,16 +453,13 @@ Side by side, or one at a time with the labels as tabs (`layout=tabs`).
 It reads the declarations from the page itself, loaded once in a hidden frame, so it needs a server (a file link cannot read the frame).
 The made-up synth starts on `sound=<n>` and in the Synth view with `view=synth`, for the comparisons; in the app both do nothing.
 
-The first three:
-
-- `rows`: `mods-low`, the Synth view's strips as today, Mods at the foot; `mods-above-fx`, Mods before the Fx row, as the panel's Rack::layOut (D665). It only reorders synth.js's STRIPS.
-- `layerlane`: `play-only`, today; `synth-too`, with two layers the Play view's Layer lane is moved to head the Synth view while it shows, as the panel's editor (D665), and back for Play (layer.js).
-- `idle`: `whole`, an idle knob faded whole (the Ice look's idleWhole); `knob`, the knob at the idle strength with its name and value whole in the dim ink, as the panel's (D483); three rules in style.css under `opt-idle-knob`.
+No option is declared now, so the compare page's list is empty.
+The first three were settled by the owner on 26 December and are plain code: `rows` as Mods above Fx; `idle` as the whole knob fading (the Ice look's idleWhole); `layerlane` replaced by the Layer lane as the first row of both views, with one layer too.
 
 In the app the page's address is made in WebTrialView.cpp (`index.html?load=…&fit=…&tall=…`) and takes nothing else, so the words cannot reach it yet.
 It would need C++ to append a query, for example from an environment variable such as `COOLSYNTH_WEB_TRIAL_QUERY`.
 
-The fit's tallest state is measured per view where the parts are; with `layerlane=synth-too` the Synth view grows by the lane the first time it shows with two layers, and the zoom gets a little smaller then.
+The fit's tallest state is measured per view where the parts are; the Layer lane sits outside the views and keeps its height with two cards or four, so every measurement holds it.
 
 ## The designer's styling
 
