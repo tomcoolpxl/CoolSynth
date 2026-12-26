@@ -13617,3 +13617,19 @@ On the owner's word ("do all of those 4 things", then away, so the recommended o
 - Folded cards are always the rightmost: with spare room cards reopen from the left and stop at the first that does not fit. Consequence: a strip can show fewer open cards than would fit out of order.
 - Checked: both builds, the panel's browser, Matrix and menu tests, the page in a plain browser against the stand-in link.
 - Not checked: any of it in the app's own window or a host, the synth's menus over the page, real file actions of the browser, the Mac and Linux beyond the build, anything by ear.
+
+## D678: three open points of the web UI trial, picked by the owner (2026-12-26)
+
+The owner settled the three points D677 left open, each by pick list with the page shown.
+
+- The Matrix with one layer: layer B's group stays hidden, on the page and in the panel.
+  - Not taken: hide it only while layer B has no routes, so leftovers stay visible.
+  - Not taken: always show both groups, as in 0.35.1.
+  - Consequence kept: routes left in layer B are hidden with it and come back when the layer is added again.
+- Which folded cards open again in a full row: a card that does not fit whole is opened smaller (without its picture, then with fewer knobs) before anything stays folded.
+  - Not taken: stop at the first card that does not fit, which left one open effect of five.
+  - Not taken: skip a card that does not fit and open later ones, which puts folded cards between open ones.
+  - Built as the one rule in `strip.js`; the other two were shown as variants on the compare page and deleted.
+- MIDI controller setup on the page: rebuilt as a page box over the views, from the kit, with its words and state served from shared C++.
+  - Not taken (recommended): the panel's own card in its own window over the page.
+  - Not taken: leave it out of the trial.
