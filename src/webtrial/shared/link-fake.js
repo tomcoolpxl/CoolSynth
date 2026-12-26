@@ -2,11 +2,12 @@
    loads it by itself when no CoolSynth is behind the page. It answers the same calls and sends the same events as
    src/webtrial/LinkBridge.cpp, from the kit's facts (window.CS_FACTS, kit/facts.js, made from facts/settings.json),
    so any setting id the facts know works: its name, range, default, choices and a text in its unit. Live meters and
-   a scope are a slow sine; the chain is VA > Ladder > Amp > Chorus with Reverb on the master, and slot.setType
-   changes it. A slot's generic knobs take their type's name, range and choices from modules.json, and slot.describe
-   answers the Synth view page from its cardKnobs and restKnobs; the topics layerLane, arpLane and chordLane give the
-   lanes' cards, the topic pictures made-up lines for the cards' pictures. The sound browser (topic browser) lists
-   the six made-up sounds and two saved ones, filtered and searched here as the synth's SoundCatalog does it. The
+   the small scope are a slow sine, the stage lens's trace a made-up wave of the stage asked (lens()); the chain is
+   VA > Ladder > Amp > Chorus with Reverb on the master, and slot.setType changes it. A slot's generic knobs take
+   their type's name, range and choices from modules.json, and slot.describe answers the Synth view page from
+   its cardKnobs and restKnobs; the topics layerLane, arpLane and chordLane give the lanes' cards, the topic
+   pictures made-up lines for the cards' pictures. The sound browser (topic browser) lists the six made-up sounds
+   and two saved ones, filtered and searched here as the synth's SoundCatalog does it. The
    Matrix (topic routes) has a few routings per sound and each layer's fixed ones; view=matrix in the address starts
    on it, and LinkFake.menuRow(id, "modulate") stands in for a knob menu's Modulate with. MIDI controller setup (topic
    controller) has three ready setups, two learned controls and the guided setup's steps; menuRow(id, "setup") opens it.
@@ -218,7 +219,160 @@
   // check of its words; the stage the scope was asked to show (scope.show), -1 the default
   const LEVELS = { low: -60, high: 0, fallDbPerSecond: 20 / 1.7, peakHoldSeconds: 1, clipHoldSeconds: 1.5, clipWords: "Clip", clipMeter: "out" };
   const clipNow = () => START.get("clip") === "1";
-  const scopeAsked = { code: -1, layer: "A" };
+  const scopeAsked = { code: -1, layer: "A", locked: false };
+  const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+  /* ---- the stage lens: the scope topic's fields for the Play view's large scope (docs/design/web-ui-trial.md, "The
+     stage lens"), what C++ could serve from the engine's live frame. Made up here from a few harmonics per source type,
+     a two-pole filter per filter (its first knob the cutoff, its second the resonance), the amp envelope's level and a
+     small change per effect, one cycle at a time, synced to the newest note's pitch as the engine's scope is:
+       trace     { low, high }: 1024 columns of two cycles of the stage shown, min and max, 1 the full scale (0 dB)
+       before    { card, name, kind, points }: the stage before it, 128 points as the engine's per-stage traces; after
+                 the sources their mix, named "VA + Noise"; null for a source
+       stages    [{ card, code, name, kind }]: the layer in view's chain, then the master's, then the output; code the
+                 stage's scope code (scope.show), kind its lane (source, filter, amp, effect, out)
+       chosen    the card of the stage shown; locked: whether the page's padlock holds it (scope.show's locked)
+       sounding  a note or its tail; note, pitch (Hz) and noteName of the newest note (the last one while it rings out)
+       peak      the trace's peak, 1 the full scale
+       env       the layer's amp envelope: stage (attack, decay, sustain, release, idle), progress in it 0 to 1, level
+                 0 to 1, and its shape: attack, decay, release in seconds, sustain 0 to 1 */
+  const LENS = { columns: 1024, before: 128, table: 512, harmonics: 32 };
+  let noteOnAt = 0, noteOffAt = -1e9, offLevel = 0, lastNote = 48;
+  const ms = (id) => (settings.has(id) ? plainOf(settings.get(id), normOf(id)) : 0);
+  function ampEnv(L) {
+    const p = `p${L}.env1.`, a = Math.max(0.001, ms(p + "attack") / 1000), d = Math.max(0.001, ms(p + "decay") / 1000);
+    const s = clamp(ms(p + "sustain")), r = Math.max(0.001, ms(p + "release") / 1000), now = performance.now() / 1000;
+    const shape = { attack: a, decay: d, sustain: s, release: r };
+    if (held.size) {
+      const t = now - noteOnAt / 1000;
+      if (t < a) return Object.assign({ stage: "attack", progress: t / a, level: t / a }, shape);
+      if (t < a + d) { const q = (t - a) / d; return Object.assign({ stage: "decay", progress: q, level: s + (1 - s) * Math.pow(1 - q, 2) }, shape); }
+      return Object.assign({ stage: "sustain", progress: 1, level: s }, shape);
+    }
+    const q = (now - noteOffAt / 1000) / r;
+    if (q < 1) return Object.assign({ stage: "release", progress: q, level: offLevel * Math.pow(1 - q, 2) }, shape);
+    return Object.assign({ stage: "idle", progress: 0, level: 0 }, shape);
+  }
+  // one cycle of a source type, as harmonics (re for cosines, im for sines), each type's own shape; Noise adds noise
+  const TAU = 2 * Math.PI;
+  const SHAPES = {
+    VA: (th) => 1 - th / Math.PI, Wavetable: (th) => 0.7 * Math.sin(th) + 0.3 * Math.sign(Math.sin(th)), FM2: (th) => Math.sin(th + 1.3 * Math.sin(th)),
+    FM: (th) => Math.sin(th + 0.9 * Math.sin(2 * th)), Sample: (th) => Math.sin(th) + 0.3 * Math.sin(2 * th) + 0.15 * Math.sin(3 * th), Noise: () => 0,
+  };
+  const harmCache = new Map();
+  function harmonicsOf(type) {
+    const key = SHAPES[type] ? type : "VA";
+    if (harmCache.has(key)) return harmCache.get(key);
+    const N = LENS.table, re = [0], im = [0], f = SHAPES[key];
+    for (let k = 1; k <= LENS.harmonics; k++) {
+      let x = 0, y = 0;
+      for (let i = 0; i < N; i++) { const th = (TAU * i) / N, v = f(th); x += v * Math.cos(k * th); y += v * Math.sin(k * th); }
+      re.push((2 * x) / N); im.push((2 * y) / N);
+    }
+    const h = { re, im, noise: key === "Noise" ? 0.5 : 0 };
+    harmCache.set(key, h);
+    return h;
+  }
+  const scaled = (h, g) => ({ re: h.re.map((v) => v * g), im: h.im.map((v) => v * g), noise: h.noise * g });
+  const summed = (list) => list.reduce((s, h) => ({ re: s.re.map((v, k) => v + h.re[k]), im: s.im.map((v, k) => v + h.im[k]), noise: s.noise + h.noise }),
+                                       { re: new Array(LENS.harmonics + 1).fill(0), im: new Array(LENS.harmonics + 1).fill(0), noise: 0 });
+  // a complex response per harmonic k: (re, im) of H(k)
+  function through(h, H) {
+    const out = { re: [0], im: [0], noise: h.noise };
+    for (let k = 1; k <= LENS.harmonics; k++) { const [a, b] = H(k); out.re.push(h.re[k] * a - h.im[k] * b); out.im.push(h.re[k] * b + h.im[k] * a); }
+    return out;
+  }
+  const slotOf = (card) => { const [L, code] = card.split("."); return L === "M" ? code.toLowerCase() : "p" + L + "." + code.toLowerCase(); };
+  // a stage after the sources, applied: a filter its two-pole response at the note's pitch, the Amp the envelope's level,
+  // an effect a delayed copy (Chorus and Flanger slowly moving), a drive a soft clip of the shape (as a little more of
+  // the odd harmonics)
+  function stageOf(h, st, f0, t, envLevel) {
+    if (st.kind === "amp") return scaled(h, envLevel);
+    const slot = slotOf(st.card), type = TYPES[slot] || "";
+    const drives = /Distortion|Drive|Crusher|Folder|Saturator/.test(type);
+    if (st.kind === "filter" && !drives) {
+      // the cutoff in Hz where the knob's unit is Hz, else its place on 20 Hz to 20 kHz
+      const cut = genericOf(slot + ".p1"), res = genericOf(slot + ".p2");
+      const fc = cut && cut.unit === "Hz" ? Math.max(20, plainOf(cut, normOf(cut.id))) : 20 * Math.pow(1000, cut ? normOf(cut.id) : 0.6), q = 0.7 + 3 * (res ? normOf(res.id) : 0.2), hp = /HP/.test(st.name), comb = type === "Comb";
+      const out = through(h, (k) => {
+        if (comb) { const ph = (k * TAU) / 3; return [(1 + 0.7 * Math.cos(ph)) / 1.7, (-0.7 * Math.sin(ph)) / 1.7]; }
+        const w = (k * f0) / fc, dr = 1 - w * w, di = w / q, d = dr * dr + di * di, nr = hp ? -w * w : 1;
+        return [(nr * dr) / d, (-nr * di) / d];
+      });
+      out.noise *= 0.5;
+      return out;
+    }
+    const moving = /Chorus|Flanger|Phaser/.test(type) ? 0.25 + 0.08 * Math.sin(t * 0.8) : /Delay|Reverb/.test(type) ? 0.37 : 0;
+    if (moving) return through(h, (k) => { const ph = k * TAU * moving; return [(1 + 0.6 * Math.cos(ph)) / 1.6, (-0.6 * Math.sin(ph)) / 1.6]; });
+    if (drives) {
+      const out = scaled(h, 1);
+      for (let k = 3; k <= LENS.harmonics; k += 2) { out.re[k] += 0.25 * h.re[k - 2] / k; out.im[k] += 0.25 * h.im[k - 2] / k; }
+      return out;
+    }
+    return h;
+  }
+  // the signal at each stage of the list: a source alone; the first stage after the sources their mix, through it
+  function signals(stages, f0, t, envLevel) {
+    const sources = stages.filter((s) => s.kind === "source"), mix = summed(sources.map((s) => harmonicsOf(TYPES[slotOf(s.card)])));
+    const g = sources.length ? 0.85 / Math.sqrt(sources.length) : 0, mixed = scaled(mix, g);
+    const out = [];
+    let now = mixed;
+    for (const st of stages) {
+      if (st.kind === "source") { out.push(scaled(harmonicsOf(TYPES[slotOf(st.card)]), 0.85)); continue; }
+      if (st.kind !== "out") now = stageOf(now, st, f0, t, envLevel);
+      out.push(now);
+    }
+    return { out, mixed };
+  }
+  // two cycles of a stage's signal at n places, each a column's min and max where `columns`, else one value
+  // the cosines and sines of every harmonic at the places of a sampling, made once per sampling
+  const bases = new Map();
+  function basis(n, offset) {
+    const key = n + ":" + offset;
+    if (!bases.has(key)) {
+      const cos = [], sin = [];
+      for (let i = 0; i < n; i++) {
+        const ph = (2 * TAU * (i + offset)) / n, c = new Float64Array(LENS.harmonics + 1), s = new Float64Array(LENS.harmonics + 1);
+        for (let k = 1; k <= LENS.harmonics; k++) { c[k] = Math.cos(k * ph); s[k] = Math.sin(k * ph); }
+        cos.push(c); sin.push(s);
+      }
+      bases.set(key, { cos, sin });
+    }
+    return bases.get(key);
+  }
+  function sampled(h, n, columns, noiseOf) {
+    const at = (b, i) => { let v = 0; for (let k = 1; k <= LENS.harmonics; k++) v += h.re[k] * b.cos[i][k] + h.im[k] * b.sin[i][k]; return v + noiseOf(); };
+    const round = (v) => Math.round(v * 1000) / 1000, b0 = basis(n, 0);
+    if (!columns) return Array.from({ length: n }, (_, i) => round(at(b0, i)));
+    const b1 = basis(n, 0.5), low = [], high = [];
+    for (let c = 0; c < n; c++) { const a = at(b0, c), b = at(b1, c); low.push(round(Math.min(a, b))); high.push(round(Math.max(a, b))); }
+    return { low, high };
+  }
+  function lens() {
+    const L = scopeAsked.layer, c = chain(), row = c.layers[L === "B" ? 1 : 0];
+    const stages = row.chips.concat(c.masterChips).map((x) => ({ card: x.card, code: x.scope, name: x.name + (x.mode ? " \u00b7 " + x.mode : ""), kind: x.group }));
+    stages.push({ card: c.output.card, code: c.output.scope, name: "Out", kind: "out" });
+    const found = stages.find((s) => s.code === scopeAsked.code), def = stages.find((s) => s.kind === "amp");
+    const shown = found || def || stages[stages.length - 1], at = stages.indexOf(shown);
+    const env = ampEnv(L), sounding = held.size > 0 || env.stage === "release";
+    const note = held.size ? Math.max(...held) : lastNote, f0 = 440 * Math.pow(2, (note - 69) / 12), t = performance.now() / 1000;
+    const { out, mixed } = signals(stages, f0, t, env.level);
+    const quiet = () => 0;
+    const noisy = (h) => (h.noise ? () => (Math.random() - 0.5) * h.noise : quiet);
+    const silent = { low: new Array(LENS.columns).fill(0), high: new Array(LENS.columns).fill(0) };
+    const trace = sounding ? sampled(out[at], LENS.columns, true, noisy(out[at])) : silent;
+    let before = null;
+    if (shown.kind !== "source" && at > 0) {
+      const prev = stages[at - 1], afterSources = prev.kind === "source";
+      const h = afterSources ? mixed : out[at - 1];
+      before = { card: afterSources ? "" : prev.card, kind: prev.kind,
+                 name: afterSources ? stages.filter((s) => s.kind === "source").map((s) => s.name).join(" + ") : prev.name,
+                 points: sounding ? sampled(h, LENS.before, false, noisy(h)) : new Array(LENS.before).fill(0) };
+    }
+    const peak = Math.max(0, ...trace.high.map(Math.abs), ...trace.low.map(Math.abs));
+    return { trace, before, stages, chosen: shown.card, locked: !!scopeAsked.locked, sounding, note: sounding ? note : -1, pitch: Math.round(f0 * 10) / 10,
+             noteName: NOTE_NAMES[note % 12] + (Math.floor(note / 12) - 1), peak: Math.round(peak * 1000) / 1000, env };
+  }
   const TOPICS = {
     sound: () => ({ name: sound < 0 ? "Init" : sound >= MINE_BASE ? (mineOf(sound) || { name: "?" }).name : SOUNDS[sound], edited, kind: "", program: sound, room: "Made-up", canUndo: edited, canRedo: false }),
     load: () => ({ voices: held.size, voiceLimit: 32, cpu: 3 + held.size }),
@@ -230,8 +384,9 @@
       const t = (performance.now() - t0) / 1000, low = [], high = [];
       for (let c = 0; c < 192; c++) { const v = Math.round(127 * Math.sin((c / 192) * 4 * Math.PI + t * 0.5)); low.push(v - 4); high.push(v + 4); }
       const note = held.size ? Math.max(...held) : -1;
-      const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-      return { low, high, who: 1, stage: scopeAsked.code >= 0 ? scopeAsked.code : (scopeAsked.layer === "B" ? 16 : 0) + 6, hz: 220, note, words: note < 0 ? "No note" : NAMES[note % 12] + (Math.floor(note / 12) - 1) + " · 220.0 Hz" };
+      // the record as served today (192 columns, the top card's small scope), then the stage lens's fields (lens())
+      return Object.assign({ low, high, who: 1, stage: scopeAsked.code >= 0 ? scopeAsked.code : (scopeAsked.layer === "B" ? 16 : 0) + 6, hz: 220, note,
+                             words: note < 0 ? "No note" : NOTE_NAMES[note % 12] + (Math.floor(note / 12) - 1) + " · 220.0 Hz" }, lens());
     },
     keys: () => {
       // as the synth's: the keys' first key (C0 moved by the octave), the wheels with the panel's words, the arp's note now
@@ -270,14 +425,16 @@
      free one), its name (knobName), its tag (knobTag) and its value's words. Made up here: two pins on the layer A
      filter's first two settings, a macro, knob 4 free, 5 to 8 their defaults (Glide A, Brightness, Space, Volume); a pin
      whose setting is not there now is free */
-  const PINS = [["pin", "pA.p1.p1"], ["pin", "pA.p1.p2"], ["macro", "macro3", "Swell"], ["free"],
-                ["default", "pA.voice.glide", "Glide A"], ["default", "brightness", "Brightness"], ["default", "space", "Space"], ["default", "volumeMaster", "Volume"]];
+  // in the order the panel gives them after pinning in order: the pins and the macro first, then the defaults, the free
+  // knob last (made up: knob 8 is left free so a free one shows; the app shows a free 5 to 8's default)
+  const PINS = [["pin", "pA.p1.p1"], ["pin", "pA.p1.p2"], ["macro", "macro3", "Swell"], ["pin", "pA.env1.decay", "Decay", "A \u00b7 Amp Env"],
+                ["default", "pA.voice.glide", "Glide A"], ["default", "brightness", "Brightness"], ["default", "space", "Space"], ["free"]];
   function pinned() {
-    return { knobs: PINS.map(([kind, id, name], i) => {
+    return { knobs: PINS.map(([kind, id, name, own], i) => {
       const number = i + 1;
       if (kind === "free" || absent(id)) return { number, kind: "free", id: "", name: "Free", tag: "", text: "" };
       const slot = /^(p[AB])\.(p\d)\./.exec(id), generic = genericOf(id);
-      const tag = kind === "pin" ? (slot ? slot[1].slice(1) + " \u00b7 " + shownOf(slot[1] + "." + slot[2]) : "") : kind === "macro" ? "Macro \u00b7 2 settings" : "Default";
+      const tag = own || (kind === "pin" ? (slot ? slot[1].slice(1) + " \u00b7 " + shownOf(slot[1] + "." + slot[2]) : "") : kind === "macro" ? "Macro \u00b7 2 settings" : "Default");
       return { number, kind, id, name: generic ? generic.name : name, tag, text: textOf(settingOf(id), normOf(id)) };
     }) };
   }
@@ -491,13 +648,20 @@
     "sound.next": () => load((sound + 1) % SOUNDS.length),
     "sound.init": () => load(-1),
     "sound.revert": () => { const was = edited; if (was) load(sound); return { ok: true, done: was }; },
-    "note.on": (a) => { held.add(Number(a.note)); },
-    "note.off": (a) => { held.delete(Number(a.note)); },
-    panic: () => { held.clear(); },
+    // a note's start and the last one's end, for the stage lens's envelope (lens(), ampEnv)
+    "note.on": (a) => { held.add(Number(a.note)); lastNote = Number(a.note); noteOnAt = performance.now(); },
+    "note.off": (a) => {
+      if (!held.has(Number(a.note))) return;
+      const level = ampEnv(scopeAsked.layer).level;
+      held.delete(Number(a.note));
+      if (!held.size) { offLevel = level; noteOffAt = performance.now(); }
+    },
+    panic: () => { held.clear(); noteOffAt = -1e9; },
     "keys.octave": (a) => { octave = Math.max(-3, Math.min(3, octave + (Number(a.steps) || 0))); },
     "wheel.pitch": (a) => { bend = Math.max(-1, Math.min(1, Number(a.value) || 0)); },
     "wheel.mod": (a) => { mod = Math.max(0, Math.min(1, Number(a.value) || 0)); },
-    "scope.show": (a) => { scopeAsked.code = Math.max(-1, Math.min(48, Number(a.code))); scopeAsked.layer = a.layer === "B" ? "B" : "A"; },
+    // locked: the page's padlock holds what it asked (the stage lens's locked); LinkBridge.cpp takes code and layer
+    "scope.show": (a) => { scopeAsked.code = Math.max(-1, Math.min(48, Number(a.code))); scopeAsked.layer = a.layer === "B" ? "B" : "A"; scopeAsked.locked = !!a.locked; },
     "slot.setType": (a) => {
       const prefix = String(a.slot || ""), type = storedOf(prefix, String(a.type || ""));
       if (!settings.has(prefix + ".type")) return { ok: false, error: "No slot " + prefix };

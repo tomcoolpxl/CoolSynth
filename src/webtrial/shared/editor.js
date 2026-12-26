@@ -14,7 +14,8 @@
    not assumed: the content now, and once more with every view and its when= parts shown, every strip open and the
    modulator's card shown, undone before the browser paints. The largest measured while the page lives counts, and
    tall=<px> in the address (what earlier pages measured, from C++) as a floor, so the zoom stays steady when a view
-   switches or a strip folds. Inside CoolSynth the page tells C++ what it measured (editorFit). */
+   switches or a strip folds. Inside CoolSynth the page tells C++ what it measured (editorFit). A page that fills the
+   window's height takes --fit-height and lets go of it while data-fit-measuring is on the root (measureTallest). */
 (function () {
   "use strict";
 
@@ -67,7 +68,16 @@
   }
   const heightOf = (el, k) => (el && el.getBoundingClientRect ? el.getBoundingClientRect().height / k : 0);
 
+  /* The height rule: a page may fill the window's height, its stylesheet giving the part that fills
+     min-height: var(--fit-height, 100vh) (fit() sets --fit-height, the window's height in the page's own px at its zoom;
+     100vh with the fit off). While the root carries data-fit-measuring the page drops that fill, so the tallest state
+     measured is its content's own height, never the window's, and the zoom does not creep. */
+  const MEASURING = "data-fit-measuring";
   function measureTallest() {
+    if (root.setAttribute) root.setAttribute(MEASURING, "");
+    try { return measureContent(); } finally { if (root.removeAttribute) root.removeAttribute(MEASURING); }
+  }
+  function measureContent() {
     const k = scaleNow(), body = document.body;
     const now = heightOf(body, k);
     const views = [...document.querySelectorAll(".view")];
@@ -96,8 +106,10 @@
     if (started) measured = Math.max(measured, Math.ceil(measureTallest()));
     const tallest = Math.max(measured, floor) || 900; // 900 only until the page is drawn and measured
     const w = window.innerWidth || pageWidth, h = window.innerHeight || tallest;
-    const zoom = Math.max(0.25, Math.min(4, w / pageWidth, (h - 1) / tallest));
-    root.style.zoom = String(Math.round(zoom * 10000) / 10000);
+    const zoom = Math.round(Math.max(0.25, Math.min(4, w / pageWidth, (h - 1) / tallest)) * 10000) / 10000;
+    root.style.zoom = String(zoom);
+    // the room the page may fill: the window's height less the pixel the zoom keeps, in CSS px at that zoom
+    if (root.style.setProperty) root.style.setProperty("--fit-height", Math.floor(((h - 1) / zoom) * 100) / 100 + "px");
     if (started && live()) {
       const says = tallest + " " + measured;
       if (says !== told) {

@@ -15,12 +15,24 @@
   /* the large sizes of the Play view's picture variant (opt.play=picture): a knob twice the kit's 44 across (the eight
      pinned knobs, the size class knob-large), the large scope's height (about a third of the window), the thin keys and
      their black keys (the look's 56 and 32.5 in the same share) */
-  --knob-large: 88px; --scope-large: 320px; --keys-thin: 36px; --keys-thin-black: 21px;
+  --knob-large: 88px; --keys-thin: 36px; --keys-thin-black: 21px;
+  /* the stage lens (lens.js): its least height (it takes the room the window leaves above that), its level scale's
+     column, its envelope's width, the stage chips' height */
+  --scope-min: 240px; --lens-scale: 44px; --lens-env: 110px; --chip-slim: 22px;
 }
 
 body { margin: 0; background: #050708; }
 cs-panel { background: #0d1114; border-radius: 0 0 var(--radius-12) var(--radius-12); }
 cs-panel > cs-face { margin: 0 var(--space-10); padding: var(--space-10); display: flex; flex-direction: column; gap: var(--space-10); }
+/* the height rule (docs/design/web-ui-trial.md, "The height rule"): the page as high as the window, the title bar at
+   its top, the views' area taking the rest, the hint line and the keys at its foot. The window's height in the page's
+   own px at its zoom is the fit's --fit-height (shared/editor.js), 100vh with the fit off; while the fit measures
+   (data-fit-measuring on the root) the fill is let go, so it measures the content's own height. In a view the parts
+   keep their own height at the top; the spare room is the views' area's foot, or the part a view lets grow */
+cs-panel { display: flex; flex-direction: column; min-height: var(--fit-height, 100vh); }
+html[data-fit-measuring] cs-panel { min-height: 0; }
+cs-panel > cs-face { flex: 1 0 auto; }
+cs-face > .views { flex: 1 0 auto; }
 
 /* the title bar (panel.html): 48 high, 16 in, 10 apart; the logo, then the layers and the view switch */
 cs-topbar { height: 48px; padding: 0 var(--space-16); gap: var(--space-10); border-radius: 0; }
@@ -42,7 +54,7 @@ cs-topbar cs-button[dim] { pointer-events: none; }
 .scope-words { position: absolute; right: 20px; bottom: 14px; font: var(--text-10)/1 var(--cs-font-mono); color: var(--cs-well-dim, #9fb0ba); pointer-events: none; }
 /* a chip whose slot misses its file (the chain topic's missing=): a red dot at its name's line, as the panel's chain;
    the path in its hint */
-cs-chain cs-chip[missing]::after { content: ""; position: absolute; right: var(--cs-chip-name-x, 8px); top: var(--cs-chip-name-y, 7px);
+cs-chain cs-chip[missing]::after, .lens-stages cs-chip[missing]::after { content: ""; position: absolute; right: var(--cs-chip-name-x, 8px); top: var(--cs-chip-name-y, 7px);
   width: 6px; height: 6px; border-radius: 50%; background: var(--cs-alarm, #ff4a3d); }
 
 /* the low row: Brightness and Space as sliders, then the sound */
@@ -127,14 +139,52 @@ cs-knob.knob-large .cs-name { font-size: var(--text-12); }
   border: var(--cs-pin-plus-edge, 2px dotted var(--cs-dim)); border-radius: 50%; font: var(--cs-weight-label) var(--text-22)/1 var(--cs-font-label); color: var(--cs-dim); }
 .knob-free > .cs-name { white-space: nowrap; font: var(--cs-weight-label) var(--text-12)/12px var(--cs-font-label); color: var(--cs-dim); }
 
-/* the Play view in picture and knobs (opt.play=picture): its rows 10 apart and first, before the lanes' row (lanes.js);
-   the large scope across the page (topcard.js moves the one scope in), the eight knobs under it, each an equal share */
-.opt-play-picture .views > .view[data-view="play"] { order: -1; display: flex; flex-direction: column; gap: var(--space-10); }
+/* the Play view in picture and knobs (opt.play=picture): its rows 10 apart and first, before the lanes' rows (lanes.js:
+   Layer and Chord side by side, then the Arp the whole width); the stage lens and the faders in its first row, the one
+   that grows (the height rule), the eight knobs under it, each an equal share. The top card keeps its low row alone
+   there: the chain's row is the lens's stages now, its faders beside the lens (lens.js moves them) */
+.opt-play-picture .views > .view[data-view="play"] { order: -1; flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--space-10); }
 .opt-play-picture .views > .view[data-view="play"] > cs-closed { display: none; }
-.scopeplace { position: relative; display: flex; height: var(--scope-large); padding: var(--space-10) var(--space-12); border-radius: var(--radius-8); }
-.scopeplace > cs-scope[variant="lock"] { flex: 1; width: auto; justify-content: stretch; }
-.scopeplace > cs-scope[variant="lock"] .cs-box { flex: 1; height: auto; }
-.scopeplace > cs-scope .cs-lock, .scopeplace > cs-scope .cs-locked { top: var(--space-4); margin-top: 0; }
+.opt-play-picture cs-panel[view="play"] .topcard > .chainrow { display: none; }
+.lensrow { flex: 1 0 auto; min-height: var(--scope-min); display: flex; gap: var(--space-6); align-items: stretch; }
+.lensrow > .faderplate { min-height: 0; }
+
+/* the stage lens (lens.js): the chain's stages along its top (the kit's chain chips, slim) with the amp envelope and
+   the padlock at the right; the level scale and the trace taking the room; the stage's name, the one before it and
+   the note, pitch and peak along its foot. Its pictures draw in their own boxes' size */
+.lens { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-10) var(--space-12); border-radius: var(--radius-8);
+  background: var(--cs-chip-fill, var(--cs-well)); --lens-edge: color-mix(in srgb, var(--cs-well-ink) 14%, transparent); }
+.lens-head, .lens-foot { flex: none; display: flex; align-items: center; gap: var(--space-8); }
+.lens-stages { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.lens-stages > .lens-join { color: var(--cs-dim); font: var(--cs-weight-label) var(--text-12)/1 var(--cs-font-label); }
+/* a chain chip in a row (the kit's cs-chip, its name, hue, ring and missing dot): as wide as its name, slim; its
+   level bar left out (the trace shows the level); its hue the stage's lane colour (lens.js --stage-hue) */
+.lens-stages cs-chip { position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--space-6); height: var(--chip-slim);
+  padding: 0 var(--space-8); background: transparent; box-shadow: inset 0 0 0 1px var(--lens-edge); --cs-hue: var(--stage-hue) !important; }
+.lens-stages cs-chip::before { content: ""; flex: none; width: var(--space-4); height: var(--space-4); border-radius: 50%; background: var(--cs-hue); }
+.lens-stages cs-chip .cs-name { position: static; color: var(--cs-well-dim); white-space: nowrap; }
+.lens-stages cs-chip[chosen] { background: color-mix(in srgb, var(--cs-hue) 16%, transparent); box-shadow: inset 0 0 0 1px var(--cs-hue) !important; }
+.lens-stages cs-chip[chosen] .cs-name { color: var(--cs-hue); }
+.lens-stages cs-chip .cs-bar { display: none; }
+.lens-env { flex: none; display: flex; align-items: center; gap: var(--space-6); color: var(--cs-well-dim); font: var(--cs-weight-label) var(--text-10)/1 var(--cs-font-label); }
+.lens-env > svg { width: var(--lens-env); height: var(--chip-slim); }
+.lens-lock { flex: none; display: flex; align-items: center; justify-content: center; width: var(--chip-slim); height: var(--chip-slim); border-radius: var(--radius-4);
+  box-shadow: inset 0 0 0 1px var(--lens-edge); color: var(--cs-well-dim); cursor: pointer; }
+.lens-lock[on] { color: var(--cs-well-ink); box-shadow: inset 0 0 0 1px var(--cs-well-ink); }
+.lens-body { position: relative; flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: var(--lens-scale) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+  overflow: hidden; }
+.lens-body > svg { display: block; width: 100%; height: 100%; }
+.lens-trace { cursor: pointer; }
+.lens-body text { font: var(--text-10) var(--cs-font-mono); fill: var(--cs-well-dim); }
+/* at silence: "No note" on the flat line, over the trace (an overlay of the trace's column) */
+.lens-silent { position: absolute; inset: 0 0 0 var(--lens-scale); display: flex; align-items: center; justify-content: center; pointer-events: none;
+  color: var(--cs-well-dim); font: var(--cs-weight-label) var(--text-12)/1 var(--cs-font-label); }
+.lens-silent > span { padding: 0 var(--space-8); background: var(--cs-chip-fill, var(--cs-well)); }.lens-foot { color: var(--cs-well-dim); font: var(--cs-weight-label) var(--text-10)/1 var(--cs-font-label); }
+.lens-foot > span { display: flex; align-items: center; gap: var(--space-6); white-space: nowrap; }
+.lens-foot > span > i { width: var(--space-14); border-top: 1px solid var(--swatch); }
+.lens-foot .lens-name { color: var(--cs-well-ink); }
+.lens-foot .lens-before > i { opacity: .5; }
+.lens-foot .lens-reading { margin-left: auto; font-family: var(--cs-font-mono); }
 .pinned-knobs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-items: center; align-items: start;
   padding: var(--space-12) var(--space-12) var(--space-8); border-radius: var(--radius-8); }
 /* the keys thin: the key bed, the keys and the wheels the token's height */

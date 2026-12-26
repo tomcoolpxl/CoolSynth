@@ -600,10 +600,46 @@ The owner's way of working on the page (26 December) has three steps: a sketch o
 Each step starts only after the cheaper one is approved; the sketch mode is not built yet (TODO.md).
 
 One option is declared now, `play` (page.js), the redesigned Play view as a mock-up step on the made-up synth, to compare at `compare.html?option=play`: `today`, the default, changes nothing; `picture` is direction A, "picture and knobs".
-In `picture` the Play view's first row is the one scope moved into a large plate across the page (topcard.js, back in the chain's plate in the other views; the trace drawn in its box's own size), then the eight pinned knobs large (pinned.js, the size class `knob-large`: the kit's own `diameter=` from the token `--knob-large`), then the Layer, Arp and Chord lanes side by side in one strip row with the one fitting pass (lanes.js, the Arp and the Chord there only while the Play view shows), and the keys thin (`--keys-thin`).
+In `picture` the Play view's first row is the stage lens with the faders beside it (lens.js, below), then the eight pinned knobs large (pinned.js, the size class `knob-large`: the kit's own `diameter=` from the token `--knob-large`), then the Arp a row of its own the whole width as today; after the view the Layer and the Chord share one strip row with the one fitting pass (lanes.js, the Chord there only while the Play view shows), and the keys are thin (`--keys-thin`).
+The Arp sits inside the Play view so the fit measures it in every view; so the Layer and Chord row comes under it there.
 The knobs come from the topic `pinned`, `{ knobs: [{ number, kind, id, name, tag, text }] }`, the shape C++ could serve straight from InterfaceModel's eight knobs: `kind` its KnobKind (`pin`, `default` for a free 5 to 8 showing its default, `macro`, `free`), `id` the setting it moves (knobTarget, a macro's `macroN`, "" for a free one), `name` knobName, `tag` knobTag, `text` the value's words; a knob with an id is a kit knob bound by `setting=`, a free one a dotted circle with "+". Only the made-up synth serves the topic yet.
 In both values the hint line's right end has the kit's own Keys switch (the state `keys`, shown or hidden), sent as `view.set { keys }` and followed from the view topic's `keys`, the panel's Keys (ViewState keysFolded, Board::toggleKeys); LinkBridge's view.set does not take `keys` yet.
-The height rule, the page always as high as the window with the keys at its foot, is not built: editor.js measures the page's tallest state from the body's height, so a page that fills the window would be measured as the window and the zoom would shrink step by step (see Size and no scrolling). It needs editor.js to measure with the fill off first.
+The made-up synth's pinned knobs come in the order the panel gives after pinning in order: three pins and the macro, three defaults, knob 8 free (made up so a free one shows; the app shows a free 5 to 8's default).
+
+### The height rule
+
+The page is as high as the window in every view and both values: the title bar at the top, the views' area taking the rest, the hint line and the keys at the foot, by flex alone (style.css).
+cs-panel is a flex column with `min-height: var(--fit-height, 100vh)`; the face and the views' area grow into it. In a view the parts keep their own height at the top, so in `today` and in the Synth and Matrix views the spare room is the views' area's foot; in `picture` the stage lens's row grows.
+`--fit-height` is set by the fit (shared/editor.js `fit()`): the window's height less a pixel, over the zoom, so it is the window's height in the page's own px.
+The measuring switch: `measureTallest()` puts `data-fit-measuring` on the root for its pass and takes it off in a `finally`; the stylesheet drops the fill under it (`html[data-fit-measuring] cs-panel { min-height: 0 }`). So the tallest state measured is the content's own height and the zoom does not creep. A new page that fills the window takes the same two rules.
+How the zoom is worked out and what C++ keeps did not change.
+
+### The stage lens
+
+The Play view's large scope in `picture`, direction A of the owner's pick (`docs/design/mockups/scope-directions-2026-12-26`, a still picture whose look it reaches, not its pixels).
+One trace of the chosen stage in that stage's lane colour (the kit's `--cs-well-<section>`, the output `--cs-well-ink`), pitch-still, at its true level against a quiet scale of 0, −6 and −12 dB with a dashed peak line; the stage before it faint behind; one afterglow, the frame before.
+Along its top the chain's stages as the selector, "Out" last, then the amp envelope's small shape with its moving dot and the padlock. Along its foot the stage's name, the one before it, and the note, pitch and peak.
+At silence a flat dim line and "No note".
+A stage's click scopes it, a second the output; the padlock holds it; a click on the trace is the output; all through topcard.js's own choosing (`TopCard`), so the small scope and the lens follow one choice and one lock. Hover says the stage, note and level on the hint line (`hint=` and the line's `say` while the pointer stays).
+Each picture is an SVG drawn in its own box's size, its viewBox that size, so it is sharp at any size and zoom; the band of the columns' min and max is one filled path, never stepped.
+The stages are the kit's chain chips (`cs-chip`: its name, ring, kind and missing dot), set in a flex row as wide as their names; the kit's `cs-chain` itself lays its chips out by absolute places over two rows, so it does not fit a row. A chip's click is what it does today; a chain chip has no right-click today either.
+
+The topic `scope` keeps its fields of today (192 columns, `who`, `stage`, `words`) and adds the lens's, the shape C++ could serve from the engine's live frame (LiveTap's scope record made wider, the per-stage traces, the amp envelope's stage and progress):
+
+- `trace` `{ low, high }`: 1024 columns of two cycles of the stage shown, min and max, 1 the full scale.
+- `before` `{ card, name, kind, points }`: the stage before it, 128 points as the per-stage traces; after the sources their mix, named "VA + Noise" (the engine has no trace of the mix: C++ would add G1 to G3's); null for a source.
+- `stages` `[{ card, code, name, kind }]`: the layer in view's chain, the master's, then the output; `code` the scope code `scope.show` takes, `kind` source, filter, amp, effect or out.
+- `chosen` the card shown, `locked` the padlock (sent as `scope.show { code, layer, locked }`; LinkBridge takes code and layer today).
+- `sounding`, `note`, `pitch` (Hz), `noteName` of the newest note (the last one while it rings out), `peak` (1 the full scale).
+- `env` `{ stage, progress, level, attack, decay, sustain, release }`: the layer's amp envelope, its stage attack, decay, sustain, release or idle, the progress in it, its level, its times in seconds and sustain 0 to 1.
+
+The made-up synth computes believable waves from a few harmonics per source type, a two-pole filter at its cutoff against the note's pitch, the envelope's level and a small change per effect, so the trace changes with the stage and the held notes.
+
+### The rehoused top
+
+In the `picture` Play view the top card is its low row alone: Brightness and Space, the sound's name with its arrows, Init, Save and Revert.
+Its chain row (the chain and the small scope) is hidden there, its stages being the lens's; the faders' plate moves beside the lens, as tall as it, the kit's faders centred in it at their own size (they are a fixed drawing).
+In the Synth and Matrix views the top card is as before; lens.js moves the faders back and draws the chain again in its width.
 
 The four of 26 December were picked by the owner the same day and are plain code:
 

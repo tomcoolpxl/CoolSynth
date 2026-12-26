@@ -29,12 +29,14 @@
   Link.ready.then(() => {
     const play = document.querySelector('.view[data-view="play"]');
     if (Options.get("play") === "picture") {
-      // picture and knobs: the three lanes side by side in one row (a strip row: they share its width, their cards
-      // narrowed and folded by the one fitting pass), the Layer lane's place in every view; the Arp and the Chord there
-      // only in the Play view. The row is as high with them as without (the cards' one height), so the fit's tallest
-      // state is the same in every view (shared/editor.js)
-      const inPlay = (d) => Object.assign({}, d, { fill: false, attrs: Object.assign({ when: "view:play" }, d.attrs) });
-      SynthStrip.build(play.parentElement, [[LAYER].concat(PLAY.map(inPlay))], play);
+      // picture and knobs: the Arp a row of its own, the whole width as today, the Play view's last (under the lens and
+      // the knobs, pinned.js and lens.js); after the view the Layer and the Chord side by side in one row (a strip row:
+      // they share its width, their cards narrowed and folded by the one fitting pass), the Layer lane's place in every
+      // view, the Chord there only in the Play view. The Arp inside the view, so the fit measures it in every view
+      // (shared/editor.js); the Layer row as high with the Chord as without (the cards' one height)
+      const [ARP, CHORD] = PLAY;
+      SynthStrip.build(play.parentElement, [[LAYER, Object.assign({}, CHORD, { attrs: Object.assign({ when: "view:play" }, CHORD.attrs) })]], play);
+      SynthStrip.build(play, [ARP]);
       return;
     }
     SynthStrip.build(play.parentElement, [LAYER], play);

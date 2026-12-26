@@ -62,9 +62,30 @@
     if (!output) return;
     const t = target(), chip = chips.find((x) => x.card === t);
     const code = t === output.card ? output.scope : chip ? chip.scope : -1, layer = Play.state("layer") || "A";
-    if (asked === code + layer) return;
-    asked = code + layer;
-    Link.action("scope.show", { code, layer });
+    if (asked === code + layer + locked()) return;
+    asked = code + layer + locked();
+    // locked: whether the padlock holds it, for the stage lens's topic (LinkBridge.cpp takes code and layer)
+    Link.action("scope.show", { code, layer, locked: locked() });
+  }
+
+  // a chip's click: its stage on the scope, a second the output; locked, the scope stays on its lock (chooseChip)
+  function choose(card) {
+    if (!card || !output) return;
+    chosen = chosen === card ? output.card : card;
+    markChips();
+    ask();
+  }
+  // a click on the scope while it is not locked: the output (chooseOutput)
+  function chooseOutput() {
+    if (locked() || !output) return;
+    chosen = output.card;
+    markChips();
+    ask();
+  }
+  // the padlock: shut or opened, as the kit's own padlock on the scope does it (the observer below follows)
+  function toggleLock() {
+    scopeEl().toggleAttribute("locked");
+    scopeEl().render();
   }
 
   // ---- the meters and the scope ------------------------------------------------------------------------------------
@@ -127,7 +148,7 @@
   const wordsOf = (stage) => (output && stage === output.scope ? output.stage : (chips.find((x) => x.scope === stage) || {}).stage || "");
 
   /* The trace drawn in its box's own size, in its CSS px (client sizes, not scaled by the page's zoom), so it draws at
-     any size the page gives the scope (the top card's, the Play view's large one): the window's peak to 21/25 of the
+     any size the page gives the scope: the window's peak to 21/25 of the
      half height, as before; the kit's 240 by 50 where nothing is laid out yet. */
   const SCOPE_BOX = { w: 240, h: 50 }, PEAK = 21 / 25;
   function drawScope() {
@@ -175,21 +196,12 @@
     Link.subscribe("chain", showChain);
     Link.subscribe("meters", onMeters);
     Link.subscribe("scope", (s) => { scope = s; scopeDrawn = false; });
-    // a chip's click: its stage on the scope, a second the output; locked, the scope stays on its lock (chooseChip)
     $("chain").addEventListener("click", (ev) => {
       const el = ev.target.closest && ev.target.closest("cs-chip");
-      if (!el || !el.dataset.card || !output) return;
-      chosen = chosen === el.dataset.card ? output.card : el.dataset.card;
-      markChips();
-      ask();
+      if (el) choose(el.dataset.card);
     });
-    // a click on the scope while it is not locked: the output (chooseOutput); the padlock's own click stops there
-    scopeEl().addEventListener("click", () => {
-      if (locked() || !output) return;
-      chosen = output.card;
-      markChips();
-      ask();
-    });
+    // the padlock's own click stops at it
+    scopeEl().addEventListener("click", chooseOutput);
     // the padlock (the kit's) shut: it pins what it shows; nothing chosen pins the layer in view's Amp, or the output
     // while the default follows the tail (lockScope)
     new MutationObserver(() => {
@@ -208,24 +220,19 @@
       $("revert").toggleAttribute("dim", !s.edited);
       $("save").toggleAttribute("dim", !s.edited);
     });
-    // picture and knobs (the option play, page.js): in the Play view the scope is a large area of its own across the
-    // page, the Play view's first row under the top card (whose other parts stay as they are); in the other views back
-    // in the chain's plate. The one scope moved, so its trace, words, lock and clicks stay the same
-    if (Options.get("play") === "picture") {
-      const plate = $("chain").parentElement, words = $("scopeWords"), place = document.createElement("cs-plate");
-      place.className = "scopeplace";
-      document.querySelector('.view[data-view="play"]').prepend(place);
-      Play.onState("view", (v) => {
-        const to = v === "play" ? place : plate;
-        if (scopeEl().parentElement === to) return;
-        to.append(scopeEl(), words);
-        scopeDrawn = false;
-      });
-    }
     $("previous").addEventListener("click", () => Link.action("sound.previous"));
     $("next").addEventListener("click", () => Link.action("sound.next"));
     $("init").addEventListener("click", () => Link.action("sound.init"));
     $("revert").addEventListener("click", () => Link.action("sound.revert"));
     requestAnimationFrame(animate);
   });
+
+  /* For the stage lens (lens.js, opt.play=picture), which chooses as the chain and the scope do: choose(card) a stage
+     (a chip's click), chooseOutput() (the scope's click), toggleLock() (the padlock); locked(), target() the card the
+     scope is on by choice ("" the default); chip(card) the chain topic's chip (its missing file); redrawChain() the
+     chain drawn again in its own width (after its row was hidden), its chips marked again. */
+  window.TopCard = {
+    choose, chooseOutput, toggleLock, locked: () => locked(), target: () => target(), chip: (card) => chips.find((x) => x.card === card) || null,
+    redrawChain: () => { $("chain").render(); markChips(); },
+  };
 })();

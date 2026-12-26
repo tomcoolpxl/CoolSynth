@@ -27,7 +27,7 @@
 </script>
 <script>
   (function () {
-    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "pictures", "component", "strip", "arp", "chord", "lanes", "pinned", "synth", "mods", "matrix", "browser", "controller"];
+    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "pictures", "component", "strip", "arp", "chord", "lanes", "pinned", "lens", "synth", "mods", "matrix", "browser", "controller"];
     document.write('<link rel="stylesheet" href="style.css?t=' + t + '">');
     // the designer's styling over the kit's look (docs/design/web-ui-trial.md, "The designer's styling"); kit=1 in the
     // address leaves it out, for the plain kit look
@@ -62,9 +62,10 @@
   </cs-topbar>
 
   <cs-face>
-    <!-- the top card, shared by every view: the chain with the scope, the faders, the low row -->
+    <!-- the top card, shared by every view: the chain with the scope, the faders, the low row (with opt.play=picture
+         the Play view shows the low row alone: the stage lens has the chain's stages, the faders go beside it, lens.js) -->
     <cs-box class="topcard">
-      <cs-row>
+      <cs-row class="chainrow">
         <cs-plate class="chainplate">
           <cs-chain variant="line" id="chain" a="VA > Amp" one-layer></cs-chain>
           <cs-scope variant="lock" part="scope" stage="Output" id="scope"></cs-scope>
