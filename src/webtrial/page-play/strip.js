@@ -165,9 +165,11 @@
     const kids = itemsOf(lane), cs = css(cardsBox(lane)), ls = css(lane);
     const gap = cs ? px(cs.columnGap, 6) : 6;
     const chrome = ls ? px(ls.paddingLeft, 28) + px(ls.paddingRight, 6) : 34;
-    const w = kids.reduce((sum, el) => sum + (px(css(el) && css(el).width, NaN) || px(el.style.width, NaN) || el.offsetWidth || 0), 0);
+    const w = kids.reduce((sum, el) => sum + itemWidth(el), 0);
     return chrome + w + gap * Math.max(0, kids.length - 1);
   }
+  /* An item's width as drawn, in its own CSS px (a computed width is not scaled by the page's zoom, as a rect is). */
+  const itemWidth = (el) => px(css(el) && css(el).width, NaN) || px(el.style.width, NaN) || el.offsetWidth || 0;
   /* A lane's row: its .strip-row's lanes and the room they share, the row's content width less its gaps; a lane in no
      row alone in its own width (0 before the page is laid out, or while its view is hidden). */
   const rowBox = (lane) => (lane.parentElement && lane.parentElement.classList.contains("strip-row") ? lane.parentElement : null);
@@ -256,10 +258,21 @@
     const lacks = (l) => short() || !drawn(l);
     const keep = (l) => (cardsOf(l).includes(l._keep) ? l._keep : null);
     const order = (kept) => unfolded.slice().reverse().flatMap((l) => cardsOf(l).reverse().filter((c) => (c === keep(l)) === kept).map((c) => [c, l]));
+    // each card's whole width, measured once, open, before anything folds
+    const whole = new Map(unfolded.flatMap((l) => cardsOf(l).map((c) => [c, itemWidth(c)])));
     for (const kept of [false, true])
       for (const step of STEPS)
         for (const [c, l] of order(kept))
           while (lacks(l) && step(c, l)) split(lanes, room);
+    // then, by those widths against the room as split at the end, as many folded cards open again as fit, from the left:
+    // the folds follow the widths, not the order the steps and the layout ran in
+    const total = () => lanes.reduce((sum, l) => sum + need(l), 0);
+    for (const l of unfolded)
+      for (const c of cardsOf(l))
+        if (c.getAttribute("size") === "folded" && whole.has(c) && total() - itemWidth(c) + whole.get(c) <= room + 0.5) {
+          size(c, "normal");
+          split(lanes, room);
+        }
   }
   /* A row's room watched: when its width changes (the view shown, the window), or a card in it changes size by
      something other than the fit (the kit drew it after the fit measured, a font came in), it fits again, once a frame.
