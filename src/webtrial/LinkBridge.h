@@ -6,10 +6,12 @@
 #include <map>
 #include <memory>
 #include <set>
+#include <vector>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
+#include "interface/SoundCatalog.h"
 #include "synth/v3/LiveTap.h"
 
 class SynthAudioProcessor;
@@ -74,6 +76,12 @@ namespace coolsynth::webtrial
         /** A setting's right-click menu, the panel's (settingMenu::build), opened as JUCE's PopupMenu over the web view at
             the page's point: { id, x, y, width, height }, x and y in the page's viewport, width and height its size. */
         juce::var showMenu(const juce::var& args);
+        /** The sound browser and Save (SoundCatalog's, as the panel's): the topic browser and its actions. */
+        void addBrowser();
+        juce::var browserState();
+        juce::var browserRows();
+        std::vector<int> browserListed() const;
+        juce::var showBrowserMenu(const juce::var& args);
         /** A notice on the page's hint line, the panel's (HintLine::setNotice): the event link.notice { words, ms }, ms 0
             standing until the next, empty words none; one that offers Undo stands as long as the panel's. */
         void notice(const juce::String& words, int milliseconds);
@@ -125,6 +133,16 @@ namespace coolsynth::webtrial
         int ticksSent = 0;
         int learnToken = 0; // the page's MIDI learn listening (settingMenu::midiLearn), 0 none
         juce::Component::SafePointer<juce::Component> menuPlace;
+        // the sound browser
+        coolsynth::ui::catalog::Browsing browsing { synth };
+        coolsynth::ui::catalog::Filter browserFilter;
+        coolsynth::ui::catalog::TypeAhead browserTyping;
+        bool browserOpen = false;
+        juce::var browserAsk;                 // Rename… or Delete… picked in a row's menu: shown on the page
+        int mineSerial = 0;                   // counts the saved sounds read again
+        juce::String rowsStamp;               // what the rows were made from
+        juce::var rowsMade;
+        std::map<int, juce::String> missingSeen; // a row's instrument not installed, read once while open
         std::shared_ptr<bool> alive = std::make_shared<bool>(true); // an open menu's choice comes back only while the bridge lives
     };
 }

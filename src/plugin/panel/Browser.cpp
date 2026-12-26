@@ -9,6 +9,7 @@
 
 #include "interface/InterfaceModel.h"
 #include "interface/PartNames.h"
+#include "interface/SoundCatalog.h"
 #include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
@@ -48,17 +49,9 @@ namespace coolsynth::panel
     namespace
     {
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        namespace catalog = coolsynth::ui::catalog;
+        using catalog::installHowWords;
 
-        /** What a greyed sound's hint tells the player to do (WP14): the installer's tick list on Windows and the Mac,
-            the downloader command on Linux (D565). */
-        juce::String installHowWords()
-        {
-           #if JUCE_LINUX
-            return "run coolsynth-instruments to download it";
-           #else
-            return "run the installer again and select it";
-           #endif
-        }
         const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
 
         // the dialog
@@ -134,66 +127,24 @@ namespace coolsynth::panel
             g.fillPath(p);
         }
 
-        /** A sound as the browser lists it, or a sample on the Samples tab (WP10 chunk 11). */
-        struct Sound
+        /** A sound as the browser lists it (SoundCatalog's), or a sample on the Samples tab (WP10 chunk 11). */
+        struct Sound : catalog::Sound
         {
-            int id = -1; // as InterfaceModel's: a factory sound's index, a saved one's from mySoundBase; a sample's from sampleBase
-            juce::String name, room, kind;
-            juce::StringArray pills;
-            juce::File file; // a saved sound's
-            std::vector<std::pair<int, int>> instruments; // a saved sound's library instruments, read with its file (TODO 60)
+            Sound() = default;
+            Sound(const catalog::Sound& s) : catalog::Sound(s) {}
             bool sample = false;
             coolsynth::samples::Choice choice; // a sample's: its Name, Style and Family columns, its key
 
-            [[nodiscard]] bool mine() const { return file != juce::File(); }
-            [[nodiscard]] juce::String ratingKey() const
-            {
-                return sample ? choice.key() : mine() ? Ratings::mineKey(name) : Ratings::factoryKey(room, name);
-            }
+            [[nodiscard]] juce::String ratingKey() const { return sample ? choice.key() : catalog::Sound::ratingKey(); }
             /** As its hint line names it: "Supersaw", "Vibraphone, Soft". */
             [[nodiscard]] juce::String title() const { return sample ? choice.title() : name; }
         };
 
-        /** The factory's sounds in the order shown, the Atelier's first (D469), made once; each keeps its bank index as
-            its id (K17). */
+        /** The factory's sounds in the order shown (SoundCatalog's), as the panel's rows. */
         const std::vector<Sound>& factorySounds()
         {
-            static const std::vector<Sound> all = []
-            {
-                std::vector<Sound> out;
-                for (int i : coolsynth::presets::factoryShownOrder())
-                {
-                    const auto& p = coolsynth::presets::getFactoryPreset(i);
-                    Sound s;
-                    s.id = i;
-                    s.name = p.name;
-                    s.room = p.category;
-                    s.kind = p.kind;
-                    s.pills = coolsynth::ui::enginePills(i);
-                    if (SynthAudioProcessor::isCombination(i))
-                        s.pills.insert(0, "A+B"); // a sound of both layers (D194), as the list shows it
-                    out.push_back(std::move(s));
-                }
-                return out;
-            }();
+            static const std::vector<Sound> all(catalog::factorySounds().begin(), catalog::factorySounds().end());
             return all;
-        }
-
-        /** The bank's rooms in the order shown (15 since Atelier came, D428; the Atelier first, D469). */
-        juce::StringArray factoryRooms()
-        {
-            juce::StringArray out;
-            for (const auto& s : factorySounds())
-                out.addIfNotAlreadyThere(s.room);
-            return out;
-        }
-
-        /** Made with: the engines as the pills name them (InterfaceModel's enginePillsOf), in the page's order, and
-            "Filter" for a sound that is a filter ringing on its own (Siren), which the page's list predates. */
-        const juce::StringArray& madeWithNames()
-        {
-            static const juce::StringArray names { "VA", "FM", "WT", "Sample", "Grain", "Physical", "Chip", "Noise", "Filter" };
-            return names;
         }
 
         /** A row's columns, from its left (.bt's grid): Room only on Sounds; Style and Family, not Kind and Made with, on
@@ -343,40 +294,12 @@ namespace coolsynth::panel
         /** "Rate 3 stars", "Rate 1 star": a star's name to a screen reader (WP12). */
         juce::String rateWords(int k) { return "Rate " + starWords(k); }
 
-        /** Typing to jump in a list (WP12, the APG's listbox): letters typed within 500 ms make one search. */
-        struct TypeAhead
+        /** Typing to jump in a list (SoundCatalog's), fed a key. */
+        struct TypeAhead : catalog::TypeAhead
         {
-            juce::String typed;
-            juce::uint32 at = 0;
-
-            /** The words to look for after `key`, or empty when it is no printable character. */
             juce::String add(const juce::KeyPress& key)
             {
-                const auto c = key.getTextCharacter();
-                if (c < ' ' || key.getModifiers().isCommandDown() || key.getModifiers().isAltDown())
-                    return {};
-                const auto now = juce::Time::getMillisecondCounter();
-                if (now - at > 500)
-                    typed.clear();
-                at = now;
-                typed += juce::String::charToString(c);
-                return typed;
-            }
-
-            /** The next of `count` rows from `from` (wrapping, `from` itself last unless the search grew) whose words
-                start with what was typed; -1 for none. */
-            int find(int count, int from, const std::function<juce::String(int)>& wordsOf) const
-            {
-                if (count <= 0 || typed.isEmpty())
-                    return -1;
-                const int start = typed.length() > 1 ? from : from + 1; // a longer search may stay on its row
-                for (int n = 0; n < count; ++n)
-                {
-                    const int i = ((start + n) % count + count) % count;
-                    if (wordsOf(i).startsWithIgnoreCase(typed))
-                        return i;
-                }
-                return -1;
+                return catalog::TypeAhead::add(key.getTextCharacter(), key.getModifiers().isCommandDown() || key.getModifiers().isAltDown());
             }
         };
     }
@@ -794,9 +717,12 @@ namespace coolsynth::panel
             addFilesButton.onClick = [this] { if (owner.actions.addFiles) owner.actions.addFiles(); };
             addFilesButton.setHelpText("Add files" + dot + "copy WAV, AIFF or FLAC files into your files (Documents, CoolSynth, My Samples)" + dot + "click");
 
-            filters[rooms] = std::make_unique<FilterColumn>(*this, rooms, "All rooms", factoryRooms());
-            filters[kinds] = std::make_unique<FilterColumn>(*this, kinds, "All kinds", coolsynth::presets::soundKinds());
-            filters[made] = std::make_unique<FilterColumn>(*this, made, "Anything", madeWithNames());
+            // Room, Kind and Made with: SoundCatalog's lists, as the web page's
+            for (const auto& list : catalog::filterLists())
+            {
+                const int column = list.key == "room" ? rooms : list.key == "kind" ? kinds : made;
+                filters[static_cast<std::size_t>(column)] = std::make_unique<FilterColumn>(*this, column, list.all, list.values);
+            }
             // the Samples tab's (questions-10.html): Source without an "All" row, Instruments chosen; Family's seven,
             // those with an installed instrument only (D446)
             filters[sources] = std::make_unique<FilterColumn>(*this, sources, juce::String(), coolsynth::samples::sources);
@@ -843,36 +769,22 @@ namespace coolsynth::panel
             // the locks (WP14): read as text, their whole list and what they do on the hint line
             locksLine.setHint([this] { return locksLine.text() + dot + "a load keeps their values"; });
             addChildComponent(locksLine);
+            // the shared audition reaches the synth through the editor's actions, which catch the panel up
+            browsing.hooks.preview = [this](int id, const juce::String& kind) { if (owner.actions.preview) owner.actions.preview(id, kind); };
+            browsing.hooks.endPreview = [this] { if (owner.actions.endPreview) owner.actions.endPreview(); };
+            browsing.hooks.playPhrase = [this](const juce::String& kind) { if (owner.actions.playPhrase) owner.actions.playPhrase(kind); };
+            browsing.hooks.stopPhrase = [this] { if (owner.actions.stopPhrase) owner.actions.stopPhrase(); };
+            browsing.hooks.phrasePlaying = [this] { return owner.actions.phrasePlaying && owner.actions.phrasePlaying(); };
         }
 
         // ---- What it lists ----
 
-        /** The saved sounds read again when the folder changed; their ids are InterfaceModel's, so it reads them too.
-            True when they changed. */
+        /** The saved sounds read again when the folder changed (SoundCatalog). True when they changed. */
         bool readMine()
         {
-            const auto files = coolsynth::presets::MySounds::list();
-            if (files == mineFiles)
+            if (! browsing.readMine())
                 return false;
-            mineFiles = files;
-            model.refreshMySounds(); // the model's ids for them: the same folder, the same order (A to Z)
-            mine.clear();
-            for (int k = 0; k < files.size(); ++k)
-            {
-                Sound s;
-                s.id = Model::mySoundBase + k;
-                s.file = files[k];
-                s.name = files[k].getFileNameWithoutExtension();
-                if (const auto root = juce::parseXML(files[k]))
-                {
-                    s.kind = root->getStringAttribute("kind"); // chunk 1's "kind", empty for a sound saved before kinds
-                    s.pills = juce::StringArray::fromTokens(root->getStringAttribute("pills"), ",", "");
-                    s.instruments = SynthAudioProcessor::instrumentsIn(*root); // greyed when one is not installed (TODO 60)
-                }
-                if (model.soundFillsBothLayers(s.id))
-                    s.pills.insert(0, "A+B"); // as the page draws a saved sound of both layers
-                mine.push_back(std::move(s));
-            }
+            mine.assign(browsing.mine().begin(), browsing.mine().end());
             return true;
         }
 
@@ -905,17 +817,6 @@ namespace coolsynth::panel
             if (model.loadTarget() >= 0)
                 return model.loadTarget();
             return tab == Tab::samples ? 0 : model.clearTarget();
-        }
-
-        /** Whether a click on sound `id`'s row would load what is loaded already, so it does nothing (WP14): into a layer,
-            that layer has it; whole, layer A has it and layer B has it too (a sound of both layers) or is empty. */
-        [[nodiscard]] bool loadsNothingNew(int id) const
-        {
-            if (model.loadTarget() >= 0)
-                return id == idOf(synth.soundInWork(model.loadTarget()));
-            if (id != idOf(synth.soundInWork(0)))
-                return false;
-            return model.soundFillsBothLayers(id) ? id == idOf(synth.soundInWork(1)) : model.layerEmpty(1);
         }
 
         /** Where a click on a sample goes: the card's slot from a card, else the Into layer's first Sample or Grain
@@ -1028,32 +929,10 @@ namespace coolsynth::panel
         }
 
         /** The sound the shown layer has loaded, on any tab (the foot's). A ▶ audition leaves it as it was (WP14). */
-        [[nodiscard]] int soundLoaded() const { return idOf(synth.soundInWork(shownLayer())); }
-
-        /** A layer's sound as the browser's ids have it, -1 for none or one the bank does not have. */
-        [[nodiscard]] int idOf(const SynthAudioProcessor::LayerSound& s) const
-        {
-            if (s.mySound != juce::File())
-            {
-                for (const auto& m : mine)
-                    if (m.file == s.mySound)
-                        return m.id;
-                return -1;
-            }
-            return s.program;
-        }
+        [[nodiscard]] int soundLoaded() const { return browsing.loadedIn(shownLayer()); }
 
         /** The layers that have sound `id` loaded, as its row's mark says (WP14): "A", "B", "AB" or empty. */
-        [[nodiscard]] juce::String marksOf(int id) const
-        {
-            if (id < 0 || id >= sampleBase)
-                return {};
-            juce::String marks;
-            for (int layer = 0; layer < 2; ++layer)
-                if (idOf(synth.soundInWork(layer)) == id)
-                    marks << (layer == 1 ? "B" : "A");
-            return marks;
-        }
+        [[nodiscard]] juce::String marksOf(int id) const { return id >= sampleBase ? juce::String() : browsing.marksOf(id); }
 
         /** The head's line for a layer (WP14): "A  Reese · Main Stage", "(edited)" after an edited layer's, "B  empty". */
         [[nodiscard]] juce::String layerLine(int layer) const
@@ -1075,14 +954,13 @@ namespace coolsynth::panel
                     return false;
                 return searchText.isEmpty() || s.choice.title().containsIgnoreCase(searchText);
             }
-            if (tab == Tab::sounds && filter[rooms].isNotEmpty() && s.room != filter[rooms])
-                return false;
-            if (filter[kinds].isNotEmpty() && s.kind != filter[kinds])
-                return false;
-            if (filter[made].isNotEmpty() && ! s.pills.contains(filter[made]))
-                return false;
-            // the search: Sounds the factory's, My sounds its own (the lead's answer)
-            return searchText.isEmpty() || s.name.containsIgnoreCase(searchText);
+            catalog::Filter f;
+            f.tab = tab == Tab::mine ? catalog::Tab::mine : catalog::Tab::sounds;
+            f.room = filter[rooms];
+            f.kind = filter[kinds];
+            f.made = filter[made];
+            f.search = searchText;
+            return catalog::passes(s, f);
         }
 
         /** The list made again from the tab, the filters and the search. */
@@ -1148,13 +1026,8 @@ namespace coolsynth::panel
         /** A preview's sound in work back (D390), its phrase stopped; nothing when none runs. */
         void endPreview()
         {
-            if (previewing < 0)
-                return;
-            previewing = -1;
-            phraseOf = -1;
-            if (owner.actions.endPreview)
-                owner.actions.endPreview();
-            owner.lookAgain();
+            if (browsing.endAudition())
+                owner.lookAgain();
         }
 
         /** A click on a row, the arrow keys: the sound into the Into layer, as in the list (D389, D415). From a card, a
@@ -1179,7 +1052,7 @@ namespace coolsynth::panel
                 namePartsIfShown();
                 return;
             }
-            if (loadsNothingNew(id))
+            if (browsing.loadsNothingNew(id))
             {
                 // the loaded sound's row: nothing, as in the closed list, so a click never drops an edit (WP14)
                 changed();
@@ -1224,10 +1097,7 @@ namespace coolsynth::panel
         {
             if (listed.empty())
                 return;
-            const int now = cursorRow();
-            const int to = now < 0 ? (step > 0 ? 0 : static_cast<int>(listed.size()) - 1)
-                                   : juce::jlimit(0, static_cast<int>(listed.size()) - 1, now + step);
-            moveCursorTo(to);
+            moveCursorTo(catalog::stepRow(cursorRow(), step, static_cast<int>(listed.size())));
         }
 
         /** The cursor to row `to` of the list: its sound loaded (D389), in view, the focus following. */
@@ -1288,29 +1158,7 @@ namespace coolsynth::panel
                 playSample(s.id, s.choice);
                 return;
             }
-            if (s.id == previewing)
-            {
-                endPreview(); // the second ▶: the audition ends, the sound loaded plays again
-                return;
-            }
-            if (playing == s.id)
-            {
-                if (owner.actions.stopPhrase)
-                    owner.actions.stopPhrase();
-                return;
-            }
-            if (s.id == loadedSound())
-            {
-                endPreview(); // another row's audition ends first: the phrase plays on the sound loaded, as it is
-                if (owner.actions.playPhrase)
-                    owner.actions.playPhrase(s.kind);
-            }
-            else if (owner.actions.preview)
-            {
-                owner.actions.preview(s.id, s.kind); // the processor keeps the sound in work once and puts this one in
-                previewing = s.id;
-            }
-            phraseOf = s.id;
+            browsing.audition(s, loadedSound()); // SoundCatalog's: the second ▶ ends it, the loaded sound's plays its phrase
             owner.lookAgain();
         }
 
@@ -1374,7 +1222,7 @@ namespace coolsynth::panel
         {
             if (key.isEmpty())
                 return;
-            (void) Ratings::setStars(key, Ratings::afterClick(Ratings::stars(key), k));
+            (void) catalog::rate(key, k);
             table->place();
             foot->update();
         }
@@ -1460,42 +1308,9 @@ namespace coolsynth::panel
             if (board == nullptr)
                 return;
             const int sound = row.sound->id;
-            const bool saved = Model::soundIsMine(sound), both = model.soundFillsBothLayers(sound);
             const auto name = row.sound->name;
-            const auto item = [](const juce::String& text, int id, bool enabled)
-            {
-                Menu::Item i;
-                i.text = text;
-                i.id = id;
-                i.enabled = enabled;
-                return i;
-            };
-            Menu::Item rule;
-            rule.kind = Menu::Item::Kind::separator;
-            Menu::Spec spec;
-            spec.head = name;
+            auto spec = catalog::rowMenu(model, sound, name);
             spec.mapName = "browser.row." + juce::String(row.slot + 1) + ".menu";
-            Menu::Column column;
-            // 0.22.0 (D596): a saved sound's kind set here as well as in Save sound; a choice of the bank's kinds and None
-            auto kindRow = item("Kind", 0, saved);
-            kindRow.choice = true;
-            kindRow.name = "kind";
-            {
-                const auto& kinds = coolsynth::presets::soundKinds();
-                const auto now = saved ? model.kindOfSound(sound) : juce::String();
-                for (int k = 0; k < kinds.size(); ++k)
-                {
-                    auto one = item(kinds[k], 100 + k, true);
-                    one.ticked = kinds[k] == now;
-                    kindRow.children.push_back(one);
-                }
-                auto none = item("None", 99, true);
-                none.ticked = now.isEmpty();
-                kindRow.children.push_back(none);
-            }
-            column.items = { item("Load into layer A", 1, ! both), item("Load into layer B", 2, ! both), rule,
-                             item("Rename" + ellipsis, 3, saved), kindRow, item("Delete" + ellipsis, 4, saved), item("Show in folder", 5, saved) };
-            spec.columns.push_back(std::move(column));
             const auto at = board->getLocalPoint(&row, juce::Point<float>(row.nameEnd() + 16.0f, static_cast<float>(row.getHeight()) * 0.5f));
             // the Rename box under its row, its left 13 before the name, 4 below the row (questions-3.html ?q=7)
             const auto renameAt = board->getLocalPoint(&row, juce::Point<float>(columnsFor(static_cast<float>(row.getWidth()), tab == Tab::sounds).name - 13.0f,
@@ -1509,37 +1324,23 @@ namespace coolsynth::panel
                 plate.namePartsIfShown(); // the open menu had the row's name
                 auto* b = plate.findParentComponentOfClass<Board>();
                 auto& model = plate.model;
-                switch (id)
+                switch (catalog::doRowPick(plate.browsing, model, sound, id))
                 {
-                    case 1:
-                    case 2:
-                        plate.endPreview();
-                        model.loadSoundInto(sound, id - 1);
-                        break;
-                    case 3:
+                    case catalog::RowPick::none: return; // closed, nothing picked
+                    case catalog::RowPick::done: break;
+                    case catalog::RowPick::rename:
                         if (b != nullptr)
                             b->smallBox().showRenameAt(name, { std::round(renameAt.x), std::round(renameAt.y) },
                                                        { [&model, sound](const juce::String& n) { return model.nameTakenFor(sound, n); },
                                                          [&model, sound](const juce::String& n, bool replace)
                                                          { return model.renameSound(sound, n, replace) == Model::FileResult::done; } });
                         break;
-                    case 4:
+                    case catalog::RowPick::remove:
                         if (b != nullptr)
                         {
-                            plate.endPreview();
                             b->smallBox().showDelete(name, self->plateArea(), [&model, sound] { model.deleteSound(sound); }); // in the browser's middle
                         }
                         break;
-                    case 5: model.showSoundInFolder(sound); break;
-                    default:
-                        if (id == 99 || juce::isPositiveAndBelow(id - 100, coolsynth::presets::soundKinds().size()))
-                        {
-                            // 0.22.0 (D596): Kind ›, written into the file; the list reads its saved sounds again
-                            (void) model.setSoundKind(sound, id == 99 ? juce::String() : coolsynth::presets::soundKinds()[id - 100]);
-                            plate.mineFiles.clear();
-                            break;
-                        }
-                        return; // closed, nothing picked
                 }
                 plate.changed();
             });
@@ -2069,10 +1870,10 @@ namespace coolsynth::panel
         std::optional<coolsynth::samples::SlotRef> forCard;   // opened from a card, or become one's (D442)
         std::optional<coolsynth::samples::Choice> cardBefore; // what the card's slot played then; none: it was empty
         juce::String lastCardKey;                             // what the card's slot played at the last poll
-        juce::Array<juce::File> mineFiles { juce::File("?") }; // never a real list: the first read reads
         std::vector<const Sound*> listed;
-        int previewing = -1; // the sound a preview loaded
-        int phraseOf = -1;   // the sound whose phrase was asked for last
+        catalog::Browsing browsing { synth }; // the list, the marks, the audition: shared with the web page
+        int& previewing = browsing.previewing; // the sound a preview loaded
+        int& phraseOf = browsing.phraseOf;     // the sound whose phrase was asked for last
         int playing = -1;    // the sound whose phrase plays now, as last polled
         juce::Component::SafePointer<juce::Component> hovered;
         juce::String hint;
@@ -2191,9 +1992,7 @@ namespace coolsynth::panel
         lit = s->id == plate.playing;
         auditioned = s->id == plate.previewing;
         marks = s->sample ? juce::String() : plate.marksOf(s->id);
-        missing = s->sample ? juce::String()
-                : s->mine() ? SynthAudioProcessor::firstNotInstalled(s->instruments) // as a factory sound (TODO 60)
-                            : SynthAudioProcessor::missingInstrumentOf(s->id);
+        missing = s->sample ? juce::String() : catalog::missingOf(*s);
         last = listIndex == static_cast<int>(plate.listed.size()) - 1;
         // WP12: the cursor's row is the list's Tab stop (with no cursor in the list, its first row); a pooled row rebound
         // to another sound under the focus says its new name
@@ -2661,11 +2460,7 @@ namespace coolsynth::panel
         if (! isVisible())
             return;
         // the sound in work back from a preview (D390), and the phrase stopped: closing ends the preview (D425)
-        plate->endPreview();
-        if (actions.stopPhrase && actions.phrasePlaying && actions.phrasePlaying())
-            actions.stopPhrase();
-        plate->phraseOf = -1;
-        model.setLoadTarget(-1); // Load into goes back to Whole (WP14): a layer target never outlives the browser
+        plate->browsing.close(); // SoundCatalog: the audition ended, the phrase stopped, Load into back to Whole (WP14)
         const bool hadKeys = hasKeyboardFocus(true);
         setVisible(false);
         plate->setVisible(false);

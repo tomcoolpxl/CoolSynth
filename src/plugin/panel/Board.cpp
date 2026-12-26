@@ -11,6 +11,7 @@
 #include "plugin/OwnFiles.h"
 #include "interface/PartNames.h"
 #include "interface/InterfaceModel.h"
+#include "interface/SoundCatalog.h"
 #include "interface/ModRoutings.h"
 #include "interface/ViewState.h"
 #include "midi/ControllerSetup.h"
@@ -788,12 +789,8 @@ namespace coolsynth::panel
         sounds->actions.takeKeys = [this] { if (host.takeKeys) host.takeKeys(); };
         sounds->actions.preview = [this](int sound, const juce::String& kind)
         {
-            // the sound in work kept once, the row's sound loaded with no undo step left behind, its kind's phrase (D390)
-            synth.stopPhrase();
-            synth.keepSoundForPreview();
-            model.loadSoundTargeted(sound); // as a click would load it: whole, or into Load into's layer (WP14)
+            coolsynth::ui::catalog::startAudition(synth, sound, kind); // the shared audition (D390), as the web page's
             seenModelNotice = model.noticeSerial(); // an audition replaces nothing: no "A and B replaced" (WP14)
-            synth.playPhrase(kind);
             catchUp();
         };
         sounds->actions.endPreview = [this] { if (synth.endPreview()) catchUp(); };
@@ -831,12 +828,7 @@ namespace coolsynth::panel
                                             (void) b->addFiles(paths);
                                     });
         };
-        sounds->actions.showFolder = []
-        {
-            const auto folder = coolsynth::presets::MySounds::folder();
-            (void) folder.createDirectory();
-            (void) folder.startAsProcess(); // the computer's file window on the folder
-        };
+        sounds->actions.showFolder = [] { coolsynth::ui::catalog::showMySoundsFolder(); };
         addChildComponent(*sounds);
         saving = std::make_unique<SaveSound>(context, synth, names); // over the browser
         saving->actions.notice = [this](const juce::String& text) { setNotice(text, 6000); };

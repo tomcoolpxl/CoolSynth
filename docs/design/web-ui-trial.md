@@ -242,11 +242,13 @@ Sent when they change, the live ones with each new live record:
 - `modulators`, four times a second: `{ layers: [{ letter, list: [{ key, name, family, shape, settings, picture }] }, B] }`, the modulators in use in each layer (a routing from them with a destination and an amount, as the Mods lane's tiles); `settings` as in `slot.describe`, the drawn ones `main`, from the settings card's own list (`sources::cardSettings`, Sources.cpp); `picture` its key in `pictures` while its settings fix a shape.
 - `layerLane`, four times a second: `{ layers: [{ letter, cards: [{ code, name, settings }] }, B] }`, the Layer lane's cards that show now, as the panel's (`mainKnobs::laneCards`, `layerCardShown`: one layer Output and Voices, two also Range and Layers), their settings from `mainKnobs::layerSettings` as in `slot.describe`; Unison's three only while Mode is Unison, the Split knob by the Layer Mode, with `moves: "layer.split"` in Split.
 - `arpLane` and `chordLane`, four times a second: `{ cards: [{ code: "ARP" | "CHORD", name: "", settings, groups: [{ caption }] }] }`, the Arp's and the Chord's card as the panel's ArpBox lays them out (`mainKnobs::playCardGroups`): each setting with its `group`, a group's caption ("Trigger loop"), the Chord's Learn with `control: "lamp"`.
+- `browser`, four times a second and after each of its actions: the sound browser's state, see The sound browser under The Play view page.
 - `pictures`, each tick: `{ cards: { key: { lines: [[x, y, ...]], fill } } }`, every card's picture as the panel draws it, by the key its description gives: each line points from 0 to 1 across and down the picture's box. The slots and the envelopes by the card's own plan (Rack.h `cardScreen`, shared with the panel's card screen, and `screens::pictureOf`), the modulators by `sources::shapeOf`.
 
 ### Actions
 
-- `sound.previous`, `sound.next`; `sound.load { index }`, a factory sound loaded whole.
+- `sound.previous`, `sound.next`; `sound.load { id }` answers `{ loaded }`: a factory sound by its index or a saved one by its id, loaded as Load into says, nothing on the sound already loaded.
+- The browser's and Save's: `browser.*`, `sound.loadInto`, `sound.audition`, `sound.rate`, `sound.rename`, `sound.save` and the rest, see The sound browser.
 - `sound.init`, the Init sound (the panel's Init); `sound.revert` answers `{ done }`, each layer back as loaded, only while edited.
 - `note.on { note, velocity }` (velocity 1 to 127, 100 by default), `note.off { note }`, `panic`.
 - `scope.show { code, layer }`: the stage the scope shows, a chip's `scope` or the output's, -1 the default (the layer in view's Amp, the output while a tail rings), as the panel's chain asks it (`LiveTap::askScope`). The engine has one scope, so the panel's follows.
@@ -282,6 +284,7 @@ A click into the page closes an open menu (`menu.close`): the web view's own win
 - The texts are near the synth's, not the same.
 - The sound is VA, Ladder, Amp and Chorus on layer A with Reverb on the master; a slot without a type has its values absent, and slot.setType changes it with a structure event.
 - Meters and scope are a slow sine; note.on fills keys, the wheels and the octave answer as the synth's, the arp's note walks the held ones; each value has a made-up hint; there is no right-click menu (no `menu.show`), and the browser's own is kept off, but `LinkFake.menuRow(id, "learn" | "rename")` and `LinkFake.controllerMoved()` stand in for its rows that answer the page (the learn topic, `learn.cancel`, `macro.rename`, `link.notice`); layer B's settings are idle, the arp's while the Arp is off.
+- The browser lists the six sounds with made-up rooms, kinds and engines and two saved ones, filters and searches them as the synth does; its row menu opens nothing, `LinkFake.browserRow(id, "rename" | "delete" | "A" | "B")` stands in for its rows; Save saves into the made-up list.
 - A slot's generic knobs take their type's name, range and choices from `facts/modules.json`; slot.describe answers from its cardKnobs and restKnobs, slot.clear and view.set work, and each sound has a few modulators in use.
 - Juno Pad and Deep Field (sounds 3 and 4) have a layer B; Five Fx (sound 5) has five effects in layer A, more than the Fx strip holds; Init and Revert work; Rotate and the loops are idle while Euclid is off, the Chord's settings while it is off; the chord topic's notes follow the Chord knob.
 
@@ -296,7 +299,6 @@ A click into the page closes an open menu (`menu.close`): the web view's own win
 
 - The panel's own MCP views (read_screen's names, click by name): they read the C++ panel, which a web page replaces.
 - Live per-slot traces, envelope places and the modulation sources' values in the live record: easy to add as topics, not needed yet.
-- The sound list (rooms, kinds, search) and saving, renaming, the browser: only previous, next and load by index.
 - A sound load is seen by its name; loading the same sound again gives no structure event.
 - The keyboard: see The web editor in the plugin; the Play view page sends the keys it does not use to C++.
 
@@ -347,13 +349,32 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 ### What is still
 
-- Save: it opens a dialog in the app; drawn, dim, its lamp lit while edited.
 - Matrix: dim, its view is not on the page.
-- The sound's name: no list opens. The gear.
+- The gear.
 
 ### Left out
 
-- The Arp's and the Chord's full views, the layer's big screen (the low row's More), the sound list and browser, Preferences, About, the MiniLab marks, the Controls and Keys buttons of the title bar.
+- The Arp's and the Chord's full views, the layer's big screen (the low row's More), the browser's Samples tab, Preferences, About, the MiniLab marks, the Controls and Keys buttons of the title bar.
+
+### The sound browser
+
+A click on the sound's name opens it over the views, the top card live above it; `browser=1` in the address opens it from the start.
+What it lists and does is the panel browser's own code, moved into `src/interface/SoundCatalog.cpp` and called by both: the lists in bank order, the filter lists, the filtering and search, the layers' marks, the rule that a click on the loaded sound loads nothing, the audition, the stars, the arrow keys and typing to jump, the row menu, and Save's save and Replace step.
+
+- The head: Sounds and My sounds, the search, Load into Whole, A and B, and ×.
+- Under it a list for each filter the topic serves (Room on Sounds only, Kind, Made with), then the sounds: the layers' mark, ▶, name, kind, room, the engines, the stars; a sound whose instrument is not installed is greyed.
+- A click loads at once, a double-click loads and closes; ▶ auditions with the kind's phrase, the sound loaded staying; a star rates, the same star again clears.
+- Up and Down load the row above or below, Enter keeps an audition's sound and closes, Escape ends an audition, else closes, Ctrl+F the search, a letter the next sound starting with it.
+- A right-click opens the synth's row menu (Load into layer A or B, Rename…, Kind, Delete…, Show in folder) as JUCE's PopupMenu, as the setting's menu; Rename… types in its row, a name in use asks again and Enter replaces; Delete… asks in its row.
+- My sounds empty: "No saved sounds yet" and Show folder.
+- The topic: `{ open, tab, search, into, filters: [{ key, name, all, values, chosen }], rows: [{ id, name, room, kind, pills, stars, marks, missing }], empty, loaded, auditioning, playing, ask }`, `ask` a Rename… or Delete… picked in the menu; its rows made again only when the list, the marks or the stars may have changed.
+- The actions: `browser.open`, `browser.close` (an audition ended, Load into back to Whole), `browser.escape`, `browser.enter`, `browser.tab`, `browser.filter { key, value }`, `browser.search { text }`, `browser.step { step }`, `browser.type { key }`, `browser.menu`, `browser.askCancel`; `sound.loadInto { layer }`, `sound.audition { id }`, `sound.auditionEnd`, `sound.rate { id, stars }`, `sound.rename { id, name, replace }`, `sound.delete`, `sound.setKind`, `sound.showInFolder`, `mySounds.showFolder`.
+
+Save, while the sound is edited, opens a box under it: the name proposed, its Kind, Own tempo where the synth keeps a tempo with a sound, Save and Cancel.
+"Name already in use" shows while typing (`sound.nameTaken`); Save on it asks `Replace "name"?`, Replace moves the old one to the Bin first, Cancel goes back to the name.
+`sound.saveStart` answers the box's start, `sound.save { name, kind, ownTempo, replace }` answers `{ is: saved | replace | notMoved | failed | nothing, name, words }`, a failure's words on the hint line too.
+
+Left out: the Samples tab, the panel browser's foot (its Undo, Clear layer and the locks), the head's lines naming the layers and the browser's own hint line.
 
 ### The link additions
 
@@ -368,11 +389,12 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 - `index.html`: the parts; `style.css`: the page's layout.
 - `page.js`: the synth's state as the panel's states (`layers`, `arp`, `euclid`, `chord`, `edited`, `layer`, `view`), for when= and the CSS.
 - `lanes.js`: the descriptions of the Layer, Arp and Chord lanes, for strip.js.
+- `browser.js`: the sound browser and the Save box, on the browser topic.
 - `titlebar.js`, `topcard.js`, `arp.js`, `chord.js`, `keys.js`: only what is not a setting, one file a part; arp.js and chord.js each register a part (the pattern, the keys).
 
 ### How the Synth view plugs in
 
-- The title bar, the top card and the Layer lane are shared; each view is a `<div class="view" data-view="...">` under them, shown by the panel's state `view` (`when="view:play"`).
+- The title bar, the top card and the Layer lane are shared; each view is a `<div class="view" data-view="...">` under them, inside `.views` with the browser's box, shown by the panel's state `view` (`when="view:play"`).
 - The Synth view is beside it as `<div class="view" data-view="synth" when="view:synth">`, its scripts in the list in the head.
 - Its button has `sets="view:synth" follows="view:synth"`; page.js follows the view topic and sends view.set when the page's view or, in the Synth view, its layer changes.
 

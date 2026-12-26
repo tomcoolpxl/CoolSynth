@@ -5,7 +5,8 @@
    a scope are a slow sine; the chain is VA > Ladder > Amp > Chorus with Reverb on the master, and slot.setType
    changes it. A slot's generic knobs take their type's name, range and choices from modules.json, and slot.describe
    answers the Synth view page from its cardKnobs and restKnobs; the topics layerLane, arpLane and chordLane give the
-   lanes' cards, the topic pictures made-up lines for the cards' pictures.
+   lanes' cards, the topic pictures made-up lines for the cards' pictures. The sound browser (topic browser) lists
+   the six made-up sounds and two saved ones, filtered and searched here as the synth's SoundCatalog does it.
    Nothing here is the synth's real wording: the texts
    are approximations. */
 (function () {
@@ -212,7 +213,7 @@
   const clipNow = () => START.get("clip") === "1";
   const scopeAsked = { code: -1, layer: "A" };
   const TOPICS = {
-    sound: () => ({ name: sound < 0 ? "Init" : SOUNDS[sound], edited, kind: "", program: sound, room: "Made-up", canUndo: edited, canRedo: false }),
+    sound: () => ({ name: sound < 0 ? "Init" : sound >= MINE_BASE ? (mineOf(sound) || { name: "?" }).name : SOUNDS[sound], edited, kind: "", program: sound, room: "Made-up", canUndo: edited, canRedo: false }),
     load: () => ({ voices: held.size, voiceLimit: 32, cpu: 3 + held.size }),
     arpPattern,
     chain,
@@ -396,13 +397,12 @@
   function load(index) {
     sound = index;
     for (const k of Object.keys(TYPES)) delete TYPES[k];
-    Object.assign(TYPES, index < 0 ? { "pA.g1": "VA" } : LAYOUTS[index]);
+    Object.assign(TYPES, index < 0 ? { "pA.g1": "VA" } : LAYOUTS[index >= MINE_BASE ? 0 : index]);
     values.clear(); edited = false; view.layer = "A"; structure();
   }
   const ACTIONS = {
     "sound.previous": () => load((Math.max(0, sound) + SOUNDS.length - 1) % SOUNDS.length),
     "sound.next": () => load((sound + 1) % SOUNDS.length),
-    "sound.load": (a) => load(Math.abs(Number(a.index) || 0) % SOUNDS.length),
     "sound.init": () => load(-1),
     "sound.revert": () => { const was = edited; if (was) load(sound); return { ok: true, done: was }; },
     "note.on": (a) => { held.add(Number(a.note)); },
@@ -471,6 +471,78 @@
     },
   };
 
+  // ---- the sound browser and Save (LinkBridge.cpp's browser topic and actions) -------------------------------------
+  // the factory's six with made-up rooms, kinds and engines; two saved sounds (ids from the synth's mySoundBase)
+  const MINE_BASE = 1000000;
+  const FACTORY = SOUNDS.map((name, id) => ({ id, name, room: ["Basses", "Keys", "Basses", "Pads", "Pads", "Leads"][id],
+    kind: ["Bass", "Keys", "Bass", "Pad", "Pad", "Lead"][id], pills: [["VA"], ["FM"], ["VA"], ["A+B", "VA", "WT"], ["A+B", "Noise", "VA"], ["VA"]][id] }));
+  let mine = [{ name: "My Bass", kind: "Bass", pills: ["VA"] }, { name: "Night Pad", kind: "Pad", pills: ["WT"] }];
+  const mineList = () => mine.slice().sort((a, b) => a.name.localeCompare(b.name)).map((m, k) => Object.assign({ id: MINE_BASE + k, room: "" }, m));
+  const mineOf = (id) => mineList().find((m) => m.id === id);
+  const KINDS = ["Bass", "Lead", "Pad", "Keys", "Pluck", "Brass", "Strings", "Bell", "FX", "Drum"];
+  const FILTERS = [{ key: "room", name: "Room", all: "All rooms", values: ["Basses", "Keys", "Pads", "Leads"], soundsOnly: true },
+    { key: "kind", name: "Kind", all: "All kinds", values: KINDS }, { key: "made", name: "Made with", all: "Anything", values: ["VA", "FM", "WT", "Noise"] }];
+  const stars = new Map(); // a sound's stars by its name
+  const br = { open: false, tab: "sounds", search: "", chosen: { room: "", kind: "", made: "" }, into: -1, auditioning: -1, playing: -1, ask: null, typed: "" };
+  const listed = () => (br.tab === "mine" ? mineList() : FACTORY).filter((s) => (br.tab !== "sounds" || !br.chosen.room || s.room === br.chosen.room)
+    && (!br.chosen.kind || s.kind === br.chosen.kind) && (!br.chosen.made || s.pills.includes(br.chosen.made))
+    && (!br.search || s.name.toLowerCase().includes(br.search.toLowerCase())));
+  const soundOf = (id) => (id >= MINE_BASE ? mineOf(id) : FACTORY[id]) || null;
+  const endAudition = () => { const was = br.auditioning >= 0; br.auditioning = -1; br.playing = -1; return was; };
+  // the nothing-new rule as the synth's: a click on the loaded sound's row loads nothing
+  const loadById = (id) => { endAudition(); if (id === sound) return false; load(id); return true; };
+  TOPICS.browser = () => !br.open ? { open: false } : Object.assign({
+    open: true, tab: br.tab, search: br.search, into: br.into === 0 ? "A" : br.into === 1 ? "B" : "whole",
+    filters: FILTERS.filter((f) => !f.soundsOnly || br.tab === "sounds").map((f) => ({ key: f.key, name: f.name, all: f.all, values: f.values, chosen: br.chosen[f.key] })),
+    rows: listed().map((s) => ({ id: s.id, name: s.name, room: s.room, kind: s.kind, pills: s.pills, stars: stars.get(s.name) || 0,
+      marks: s.id === sound ? (s.pills.includes("A+B") ? "AB" : "A") : "", missing: s.name === "Five Fx" ? "Steinway Grand" : "" })),
+    empty: br.tab === "mine" && mine.length === 0, loaded: sound, auditioning: br.auditioning, playing: br.playing,
+  }, br.ask ? { ask: br.ask } : {});
+  const step = (to) => { const ids = listed().map((s) => s.id); const now = ids.indexOf(sound);
+    const at = !ids.length ? -1 : now < 0 ? (to > 0 ? 0 : ids.length - 1) : Math.max(0, Math.min(ids.length - 1, now + to));
+    if (at >= 0 && at !== now) loadById(ids[at]); return { ok: true, id: at >= 0 ? ids[at] : -1 }; };
+  const close = () => { endAudition(); br.open = false; br.into = -1; br.ask = null; };
+  Object.assign(ACTIONS, {
+    "browser.open": () => { br.open = true; br.ask = null; },
+    "browser.close": () => close(),
+    "browser.escape": () => (endAudition() ? { ok: true, closed: false } : (close(), { ok: true, closed: true })),
+    "browser.enter": () => { if (br.auditioning >= 0) loadById(br.auditioning); close(); },
+    "browser.tab": (a) => { if (a.tab !== "sounds" && a.tab !== "mine") return { ok: false, error: "no tab " + a.tab }; endAudition(); br.tab = a.tab; },
+    "browser.filter": (a) => { const f = FILTERS.find((x) => x.key === a.key); const v = String(a.value || "");
+      if (!f || (v && !f.values.includes(v))) return { ok: false, error: "no filter " + a.key + " " + v }; endAudition(); br.chosen[a.key] = v; },
+    "browser.search": (a) => { const t = String(a.text || "").trim(); if (t !== br.search) { endAudition(); br.search = t; } },
+    "browser.step": (a) => step(Number(a.step) || 0),
+    "browser.type": (a) => { br.typed += String(a.key || ""); const ids = listed(); const hit = ids.find((s) => s.name.toLowerCase().startsWith(br.typed.toLowerCase()));
+      setTimeout(() => { br.typed = ""; }, 500); if (hit && hit.id !== sound) loadById(hit.id); return { ok: true, id: hit ? hit.id : -1 }; },
+    "browser.menu": () => ({ ok: true }), // the synth's menu opens nothing here: LinkFake.browserRow picks its rows by hand
+    "browser.askCancel": () => { br.ask = null; },
+    "sound.load": (a) => { const id = Number(a.id); if (!soundOf(id)) return { ok: false, error: "no sound " + a.id }; return { ok: true, loaded: loadById(id) }; },
+    "sound.loadInto": (a) => { endAudition(); br.into = Math.max(-1, Math.min(1, Number(a.layer))); },
+    "sound.audition": (a) => { const id = Number(a.id); if (!soundOf(id)) return { ok: false, error: "no sound " + a.id };
+      if (id === br.auditioning) endAudition(); else if (br.playing === id) br.playing = -1; else { br.auditioning = id === sound ? -1 : id; br.playing = id; } },
+    "sound.auditionEnd": () => ({ ok: true, ended: endAudition() }),
+    "sound.rate": (a) => { const s = soundOf(Number(a.id)); if (!s) return { ok: false, error: "no sound " + a.id };
+      const k = Math.max(1, Math.min(5, Number(a.stars) || 1)); const now = (stars.get(s.name) || 0) === k ? 0 : k; stars.set(s.name, now); return { ok: true, stars: now }; },
+    "sound.rename": (a) => { const s = mineOf(Number(a.id)); if (!s) return { ok: false, error: "no saved sound " + a.id };
+      const name = String(a.name || "").trim(), other = mine.find((m) => m.name.toLowerCase() === name.toLowerCase() && m.name !== s.name);
+      if (!name) return { ok: true, done: false, taken: false, failed: true };
+      if (other && !a.replace) return { ok: true, done: false, taken: true, failed: false };
+      mine = mine.filter((m) => m !== other); mine.find((m) => m.name === s.name).name = name; br.ask = null; return { ok: true, done: true, taken: false, failed: false }; },
+    "sound.delete": (a) => { const s = mineOf(Number(a.id)); if (!s) return { ok: false, error: "no saved sound " + a.id };
+      endAudition(); mine = mine.filter((m) => m.name !== s.name); br.ask = null; return { ok: true, done: true }; },
+    "sound.setKind": (a) => { const s = mineOf(Number(a.id)); if (!s) return { ok: false, error: "no saved sound" }; mine.find((m) => m.name === s.name).kind = String(a.kind || ""); return { ok: true, done: true }; },
+    "sound.showInFolder": () => {}, "mySounds.showFolder": () => {},
+    "sound.saveStart": () => ({ ok: true, name: sound < 0 ? "Init" : (soundOf(sound) || { name: "Sound" }).name + (sound < MINE_BASE ? " 2" : ""), kind: (soundOf(sound) || {}).kind || "",
+      kinds: KINDS, ownTempo: false, tempoApplies: true, tempoWords: "Own tempo: the sound brings the tempo in use, " + tempo.toFixed(1) + " BPM, when it loads" }),
+    "sound.nameTaken": (a) => ({ ok: true, taken: mine.some((m) => m.name.toLowerCase() === String(a.name || "").trim().toLowerCase()) }),
+    "sound.save": (a) => { const name = String(a.name || "").replace(/[<>:"/\\|?*]/g, "").trim().slice(0, 60);
+      if (!name) return { ok: true, is: "nothing", name: "", words: "" };
+      const old = mine.find((m) => m.name.toLowerCase() === name.toLowerCase());
+      if (old && !a.replace) return { ok: true, is: "replace", name, words: "" };
+      mine = mine.filter((m) => m !== old).concat([{ name, kind: String(a.kind || ""), pills: ["VA"] }]); edited = false;
+      return { ok: true, is: "saved", name, words: "" }; },
+  });
+
   // ---- the calls and the tick -----------------------------------------------------------------------------------------
   function emit(event, payload) { for (const fn of listeners[event] || []) fn(payload); }
   const CALLS = {
@@ -529,6 +601,14 @@
     menuRow(id, row) {
       if (row === "learn") { learnId = id; emit("link.notice", { words: "MIDI learn " + ((settings.get(id) || {}).name || id) + ": turn a knob right, then left · Esc: cancel", ms: 0 }); }
       if (row === "rename") emit("link.type", { id, text: "Macro " + id.slice(-1), action: "macro.rename", maxLength: 12 });
+    },
+    // the browser's row menu by hand: browserRow(id, "rename" | "delete" | "A" | "B")
+    browserRow(id, row) {
+      const s = soundOf(Number(id));
+      if (!s) return;
+      if (row === "rename" && id >= MINE_BASE) br.ask = { what: "rename", id: s.id, name: s.name };
+      if (row === "delete" && id >= MINE_BASE) br.ask = { what: "delete", id: s.id, name: s.name, bin: "Recycle Bin" };
+      if (row === "A" || row === "B") { endAudition(); load(s.id); }
     },
     controllerMoved() {
       if (!learnId) return;

@@ -1,0 +1,251 @@
+/* The sound browser and Save sound (docs/design/web-ui-trial.md, "The sound browser"). The page draws them; what
+   they list and do is the synth's: the link's topic browser (the tab, the search, the filter lists with their rows,
+   the sounds listed with their marks, stars and kinds, the sound loaded, the audition) and its actions, made in C++
+   from the panel browser's own code (SoundCatalog), so the filters, the search, the arrow keys, the typing to jump
+   and the save's Replace step all happen there. Opened by a click on the sound's name, over the views; the top card
+   stays live above it. */
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const make = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
+  const act = (name, args) => Link.action(name, args || {});
+  const STAR = "\u2605", PLAY = "\u25B6", STOP = "\u25A0";
+
+  // ---- the browser ----------------------------------------------------------------------------------------------------
+  const box = $("browser"), views = $("views"), search = $("browserSearch"), rowsEl = $("browserRows");
+  let state = { open: false }, stop = null, typingSearch = false, menuOpen = false, shownLoaded = null;
+  let renameTaken = false; // the row's Rename: the name typed is in use, Enter replaces
+
+  function open() {
+    if (stop) return;
+    box.hidden = false;
+    views.setAttribute("browsing", "");
+    act("browser.open").then(() => { if (!stop) stop = Link.subscribe("browser", draw); });
+  }
+  function closed() {
+    if (stop) { stop(); stop = null; }
+    box.hidden = true;
+    views.removeAttribute("browsing");
+    state = { open: false };
+    shownLoaded = null;
+  }
+  const close = () => act("browser.close").then(closed);
+
+  function draw(s) {
+    if (!s || !s.open) { closed(); return; }
+    state = s;
+    for (const b of $("browserTabs").children) b.toggleAttribute("chosen", b.dataset.tab === s.tab);
+    const into = s.into === "A" ? "0" : s.into === "B" ? "1" : "-1";
+    for (const b of $("browserInto").children) b.toggleAttribute("chosen", b.dataset.layer === into);
+    if (!typingSearch) search.value = s.search || "";
+    drawFilters(s.filters || []);
+    $("browserEmpty").hidden = !s.empty;
+    rowsEl.hidden = !!s.empty;
+    drawRows(s);
+  }
+
+  function drawFilters(filters) {
+    const place = $("browserFilters");
+    place.replaceChildren(...filters.map((f) => {
+      const list = make("cs-list", "browser-filter");
+      list.dataset.key = f.key;
+      const head = make("div", "box-label", f.name);
+      const item = (words, value) => {
+        const i = make("cs-item", "", words);
+        i.toggleAttribute("chosen", (f.chosen || "") === value);
+        i.addEventListener("click", () => act("browser.filter", { key: f.key, value }));
+        return i;
+      };
+      list.append(item(f.all, ""), ...f.values.map((v) => item(v, v)));
+      const column = make("div", "browser-column");
+      column.append(head, list);
+      return column;
+    }));
+  }
+
+  function drawRows(s) {
+    const ask = s.ask || null;
+    // a Rename being typed keeps its field (the topic comes again while it is open)
+    const typing = rowsEl.querySelector("input.row-rename");
+    if (!ask || ask.what !== "rename") renameTaken = false;
+    rowsEl.replaceChildren(...(s.rows || []).map((r) => {
+      const row = make("cs-item", "browser-row");
+      row.dataset.id = r.id;
+      if (r.marks) row.setAttribute("mark", r.marks); // the layers that have it: the kit list's mark, "A", "B", "AB"
+      row.toggleAttribute("chosen", r.id === s.loaded);
+      row.toggleAttribute("auditioning", r.id === s.auditioning);
+      row.toggleAttribute("missing", !!r.missing);
+      row.setAttribute("hint", r.missing ? r.name + ": " + r.missing + " is not installed"
+                                          : r.name + " · click: load · double-click: load and close · right-click: menu");
+      if (ask && ask.what === "delete" && ask.id === r.id) { row.append(...deleteAsk(ask)); return row; }
+      const play = make("span", "row-play", s.playing === r.id ? STOP : PLAY);
+      play.setAttribute("hint", s.playing === r.id ? "Stop" : "Audition: hear it with its kind's phrase, the sound loaded stays");
+      play.addEventListener("click", (ev) => { ev.stopPropagation(); act("sound.audition", { id: r.id }); });
+      const name = make("span", "row-name", r.name);
+      if (ask && ask.what === "rename" && ask.id === r.id) {
+        name.textContent = "";
+        name.append(typing && Number(typing.dataset.id) === r.id ? typing : renameField(ask));
+        if (renameTaken) name.append(make("span", "box-warn", "Name already in use · Enter: replace"));
+      }
+      const pills = make("span", "row-pills");
+      for (const p of r.pills || []) pills.append(make("span", "cs-pill-tag", p));
+      const stars = make("span", "row-stars");
+      for (let k = 1; k <= 5; k++) {
+        const star = make("span", k <= r.stars ? "lit" : "", STAR);
+        star.setAttribute("hint", "Rate " + k + (k === 1 ? " star" : " stars") + (k === r.stars ? " · again: none" : ""));
+        star.addEventListener("click", (ev) => { ev.stopPropagation(); act("sound.rate", { id: r.id, stars: k }); });
+        stars.append(star);
+      }
+      row.append(play, name, make("span", "row-kind", r.kind || ""), make("span", "row-room", r.room || ""), pills, stars);
+      row.addEventListener("click", () => act("sound.load", { id: r.id }));
+      row.addEventListener("dblclick", () => act("sound.load", { id: r.id }).then(close));
+      row.addEventListener("contextmenu", (ev) => {
+        if (ev.preventDefault) ev.preventDefault();
+        menuOpen = true;
+        act("browser.menu", { id: r.id, x: ev.clientX || 0, y: ev.clientY || 0, width: window.innerWidth, height: window.innerHeight });
+      });
+      return row;
+    }));
+    // the loaded sound's row in view when it changed, the list scrolled only as far as needed (the page itself never
+    // scrolls: scrollIntoView would move it)
+    const lit = rowsEl.querySelector("cs-item[chosen]");
+    if (lit && s.loaded !== shownLoaded) {
+      shownLoaded = s.loaded;
+      const top = lit.offsetTop, bottom = top + lit.offsetHeight;
+      if (top < rowsEl.scrollTop) rowsEl.scrollTop = top;
+      else if (bottom > rowsEl.scrollTop + rowsEl.clientHeight) rowsEl.scrollTop = bottom - rowsEl.clientHeight;
+    }
+  }
+
+  function renameField(ask) {
+    const field = make("input", "row-rename");
+    field.type = "text";
+    field.dataset.id = ask.id;
+    field.value = ask.name;
+    field.maxLength = 60;
+    field.addEventListener("click", (ev) => ev.stopPropagation());
+    field.addEventListener("input", () => { renameTaken = false; });
+    field.addEventListener("keydown", (ev) => {
+      ev.stopPropagation(); // the browser's keys wait
+      if (ev.key === "Enter") {
+        act("sound.rename", { id: ask.id, name: field.value, replace: renameTaken }).then((r) => {
+          if (r && r.taken) { renameTaken = true; draw(state); }
+        });
+      } else if (ev.key === "Escape") act("browser.askCancel");
+    });
+    setTimeout(() => { if (field.focus) field.focus(); if (field.select) field.select(); }, 0);
+    return field;
+  }
+
+  function deleteAsk(ask) {
+    const words = make("span", "row-ask", "Delete \u201C" + ask.name + "\u201D? It goes to the " + ask.bin + ".");
+    const yes = make("cs-button", "", "Delete"), no = make("cs-button", "", "Cancel");
+    yes.addEventListener("click", (ev) => { ev.stopPropagation(); act("sound.delete", { id: ask.id }); });
+    no.addEventListener("click", (ev) => { ev.stopPropagation(); act("browser.askCancel"); });
+    return [words, yes, no];
+  }
+
+  // the head: the tabs, the search, Load into, ×
+  for (const b of $("browserTabs").children) b.addEventListener("click", () => act("browser.tab", { tab: b.dataset.tab }));
+  for (const b of $("browserInto").children) b.addEventListener("click", () => act("sound.loadInto", { layer: Number(b.dataset.layer) }));
+  $("browserClose").addEventListener("click", close);
+  $("browserShowFolder").addEventListener("click", () => act("mySounds.showFolder"));
+  search.addEventListener("focus", () => { typingSearch = true; });
+  search.addEventListener("blur", () => { typingSearch = false; });
+  search.addEventListener("input", () => act("browser.search", { text: search.value }));
+
+  // the browser's keys (the panel browser's): the arrows load the row above or below, Enter keeps the sound and closes,
+  // Escape ends an audition, else closes; Ctrl+F the search; a letter jumps to the next sound starting with it
+  function key(ev) {
+    if (!state.open || ev.defaultPrevented) return;
+    const inSearch = ev.target === search;
+    const used = () => { if (ev.preventDefault) ev.preventDefault(); };
+    if (ev.key === "ArrowUp" || ev.key === "ArrowDown") { used(); act("browser.step", { step: ev.key === "ArrowUp" ? -1 : 1 }); }
+    else if (ev.key === "Enter") { used(); act("browser.enter").then(closed); }
+    else if (ev.key === "Escape") { used(); act("browser.escape").then((r) => { if (r && r.closed) closed(); }); }
+    else if ((ev.ctrlKey || ev.metaKey) && (ev.key === "f" || ev.key === "F")) { used(); if (search.focus) search.focus(); if (search.select) search.select(); }
+    else if (!inSearch && ev.key && ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { used(); act("browser.type", { key: ev.key }); }
+  }
+  document.addEventListener("keydown", key);
+  // the row's menu is the synth's, over the page: a press anywhere closes it (link.js's menu.close)
+  document.addEventListener("pointerdown", () => { if (menuOpen) { menuOpen = false; act("menu.close"); } }, true);
+
+  $("soundName").addEventListener("click", () => (stop ? close() : open()));
+  // browser=1 in the address: open from the start (to look at it in a plain browser)
+  if (/[?&]browser=1(&|$)/.test(location.search)) open();
+
+  // ---- Save sound -----------------------------------------------------------------------------------------------------
+  const save = $("saveBox"), saveName = $("saveName");
+  let saving = { kind: "", ownTempo: false, asking: "" };
+
+  function showKind() { $("saveKind").textContent = saving.kind || "No kind"; }
+  function showStep() {
+    // the Replace step: Replace "name"? in the foot, Replace in Save's place; typing goes back to the name
+    $("saveAsk").textContent = saving.asking ? "Replace \u201C" + saving.asking + "\u201D?" : "";
+    $("saveSave").textContent = saving.asking ? "Replace" : "Save";
+  }
+  function nameTyped() {
+    saving.asking = "";
+    showStep();
+    act("sound.nameTaken", { name: saveName.value }).then((r) => { $("saveWarn").hidden = !(r && r.taken); });
+  }
+  function openSave() {
+    act("sound.saveStart").then((r) => {
+      if (!r || !r.ok) return;
+      saving = { kind: r.kind || "", ownTempo: !!r.ownTempo, asking: "" };
+      saveName.value = r.name || "";
+      showKind();
+      const menu = $("saveKinds");
+      for (const i of menu.querySelectorAll("cs-item")) i.remove();
+      for (const k of r.kinds || []) {
+        const i = make("cs-item", "", k);
+        i.toggleAttribute("chosen", k === saving.kind);
+        i.addEventListener("click", () => {
+          saving.kind = k;
+          for (const o of menu.querySelectorAll("cs-item")) o.toggleAttribute("chosen", o === i);
+          showKind();
+        });
+        menu.append(i);
+      }
+      const tempo = $("saveTempo");
+      tempo.hidden = !r.tempoApplies;
+      tempo.toggleAttribute("chosen", saving.ownTempo);
+      tempo.setAttribute("hint", r.tempoWords || "");
+      showStep();
+      save.hidden = false;
+      nameTyped();
+      if (saveName.focus) saveName.focus();
+      if (saveName.select) saveName.select();
+    });
+  }
+  const hideSave = () => { save.hidden = true; saving.asking = ""; };
+  function pressSave() {
+    act("sound.save", { name: saveName.value, kind: saving.kind, ownTempo: saving.ownTempo, replace: !!saving.asking }).then((r) => {
+      if (!r) return;
+      if (r.is === "saved") hideSave();
+      else if (r.is === "replace") { saving.asking = r.name; $("saveWarn").hidden = false; }
+      else if (r.is === "notMoved") saving.asking = "";
+      showStep();
+    });
+  }
+  function cancelSave() {
+    if (saving.asking) { saving.asking = ""; showStep(); } // Cancel in the step: back to the name
+    else hideSave();
+  }
+  $("save").addEventListener("click", () => { if (!$("save").hasAttribute("dim")) openSave(); }); // only while edited, as the panel's
+  $("saveTempo").addEventListener("click", () => { saving.ownTempo = !saving.ownTempo; $("saveTempo").toggleAttribute("chosen", saving.ownTempo); });
+  $("saveSave").addEventListener("click", pressSave);
+  $("saveCancel").addEventListener("click", cancelSave);
+  $("saveClose").addEventListener("click", hideSave);
+  saveName.addEventListener("input", nameTyped);
+  saveName.addEventListener("keydown", (ev) => {
+    ev.stopPropagation(); // typed, not played
+    if (ev.key === "Enter") pressSave();
+    else if (ev.key === "Escape") cancelSave();
+  });
+})();
