@@ -40,7 +40,11 @@
     box.replaceChildren(svg);
   }
 
+  // in a part that grows, its least width: the token --arp-pattern-least (style.css), what a row too tight leaves it
+  const least = (box) => (typeof getComputedStyle === "function" ? parseFloat(getComputedStyle(box).getPropertyValue("--arp-pattern-least")) || 0 : 0);
+
   SynthComponent.definePart("arpPattern", {
+    width: least,
     make(box) {
       box.setAttribute("hint", "The pattern: the notes the arp plays, a column a step, the step playing lit");
       let last = "", shown = null, size = "";

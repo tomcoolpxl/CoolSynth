@@ -118,7 +118,8 @@
   }
 
   /* A fixed open state (a lane's open=, strip.js): the card shown in its widest open state, its rest settings and its
-     part beside the main ones, with no arrow to narrow it, and the row's fitting pass never narrows, folds or shrinks it.
+     part beside the main ones, with no arrow to narrow it, and the row's fitting pass narrows, folds or shrinks it only
+     where the row lacks room after every other step (strip.js release, which lets it go for that fit).
      Not kept as the player's choice: let go, the card goes back to the wide state the player kept and its arrow. */
   function fixOpen(card, on) {
     on = !!on;

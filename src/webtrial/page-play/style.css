@@ -24,6 +24,8 @@
   /* the Chord's keys in a part that grows (chord.js): a white key's width, about the app's 11.2 (168 over 15), and a
      black key's height in shares of the keys' (its 36 of 58) */
   --chord-key-w: 12px; --chord-black-h: 62%;
+  /* the Arp's pattern in a part that grows (arp.js): its least width, half the app's 244 (16 columns of about 7) */
+  --arp-pattern-least: 122px;
 }
 
 body { margin: 0; background: #050708; }
@@ -181,6 +183,9 @@ cs-knob.knob-large .cs-name { font-size: var(--text-12); }
 .strip-row > cs-lane[closed][data-holds="topic"][data-fill] { flex: 1 0 auto; width: auto; }
 .strip-row > cs-lane[closed][data-holds="topic"][data-hug] { width: 100%; box-sizing: border-box; }
 .strip-row:has(> cs-lane[data-fill]:not([hidden])) > cs-lane[closed][data-holds="topic"][data-hug] { width: auto; }
+/* a lane that moved into a row (strip.js settle, data-guest) as wide as its cards need; the row's own lanes take the
+   room left, before the fit sets the split */
+.strip-row > cs-lane[closed][data-holds="topic"][data-guest] { flex: none; }
 
 /* the stage lens (lens.js): the chain's stages along its top (the kit's chain chips, slim) with the amp envelope and
    the padlock at the right; the level scale and the trace taking the room; the stage's name, the one before it and
