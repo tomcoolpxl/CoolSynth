@@ -21,16 +21,17 @@ Link.ready.then(() => {
     return b;
   };
 
-  const box = $("controller"), views = $("views");
+  // its head, ×, Escape and place over the views (shared/box.js): × closes; Escape the guided setup back to the box
+  // first, else the box closes (the panel card's, controller.escape)
+  const box = Box.wire($("controller"), { close: () => act("controller.close"), escape: () => act("controller.escape") });
   let state = { open: false };
 
   function draw(s) {
     state = s || { open: false };
-    box.hidden = !state.open;
-    views.toggleAttribute("controlling", !!state.open);
+    box.show(!!state.open);
     if (!state.open) return;
     const w = state.words, steps = state.steps || null;
-    $("controllerTitle").textContent = steps ? w.guidedTitle : w.title;
+    box.title(steps ? w.guidedTitle : w.title);
     $("controllerCard").hidden = !!steps;
     $("controllerSteps").hidden = !steps;
     if (steps) drawSteps(w, steps);
@@ -128,13 +129,6 @@ Link.ready.then(() => {
       make("div", "box-label", s.current), heard, foot);
   }
 
-  $("controllerClose").addEventListener("click", () => act("controller.close"));
-  // Escape: the guided setup back to the box, else the box closes (the panel card's)
-  document.addEventListener("keydown", (ev) => {
-    if (!state.open || ev.defaultPrevented || ev.key !== "Escape") return;
-    if (ev.preventDefault) ev.preventDefault();
-    act("controller.escape");
-  });
   // always heard: the box opens wherever it was asked for (the gear, a control's menu)
   Link.subscribe("controller", draw);
   // controller=1 in the address: open from the start (to look at it in a plain browser)

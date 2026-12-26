@@ -18,7 +18,7 @@ Link.ready.then(() => {
   // a look colour by its name, as the kit sets them on the panel ("seqHue": --cs-seq-hue)
   const colourOf = (name) => "var(--cs-" + String(name || "ink").replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()) + ")";
 
-  const list = $("routeList"), view = $("matrixView"), box = $("routeBox");
+  const list = $("routeList"), view = $("matrixView");
   let data = null, boxFor = null; // boxFor: { id, key } while the box is open
   const opened = new Set();      // the groups whose fixed rows are unfolded: the page's own, as the panel's view
 
@@ -123,30 +123,20 @@ Link.ready.then(() => {
     if (!boxFor || !data) return;
     const mine = (data.routes || []).filter((r) => r.targetId === boxFor.id && !r.fixed);
     const first = mine[0];
-    $("routeBoxHead").textContent = first ? first.targetName : boxFor.id;
+    box.title(first ? first.targetName : boxFor.id);
     $("routeBoxRows").replaceChildren(...mine.map((r) => rowOf(r, r.key === boxFor.key)));
   }
+  function closeBox() { box.show(false); boxFor = null; }
+  // its head, ×, Escape, a press outside and the place beside the knob (shared/box.js)
+  const box = Box.wire($("routeBox"), { close: closeBox, outside: true });
   function openBox(e) {
     if (!e || !e.id) return;
     boxFor = { id: e.id, key: e.key };
     drawBox();
-    box.hidden = false;
-    // beside the knob: right of it, else left, inside the place it is laid out in; in that place's own pixels (the
-    // rects over the page's zoom, as the kit's menus)
-    const knob = Link.opener(e.id), place = box.offsetParent || document.body;
-    const k = place.currentCSSZoom || 1, room = place.getBoundingClientRect();
-    const at = knob && knob.isConnected ? knob.getBoundingClientRect() : { left: room.left, right: room.left, top: room.top };
-    const wide = box.offsetWidth || 0, high = box.offsetHeight || 0, roomWide = room.width / k, roomHigh = room.height / k;
-    const right = (at.right - room.left) / k, left = (at.left - room.left) / k, top = (at.top - room.top) / k;
-    box.style.left = Math.max(0, right + wide <= roomWide ? right : left - wide) + "px";
-    box.style.top = Math.max(0, Math.min(top, roomHigh - high)) + "px";
+    box.show(true);
+    Box.place(box.el, Link.opener(e.id));
   }
-  function closeBox() { box.hidden = true; boxFor = null; }
   Link.listen("route.made", openBox);
-  $("routeBoxClose").addEventListener("click", closeBox);
-  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && boxFor) closeBox(); });
-  // a press outside closes it; the synth's menu, opened from a row in it, is a window of its own and takes no press here
-  document.addEventListener("pointerdown", (ev) => { if (boxFor && !box.contains(ev.target)) closeBox(); }, true);
 
   Link.subscribe("routes", (d) => { data = d; draw(); });
 });

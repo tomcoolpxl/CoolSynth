@@ -35,6 +35,8 @@
     document.write('<script src="../shared/link.js?t=' + t + '"><\/script>');
     // the web editor's keys and fit (docs/design/web-ui-trial.md, "The web editor in the plugin")
     document.write('<script src="../shared/editor.js?t=' + t + '"><\/script>');
+    // a box's head, ×, Escape and anchor (the sound browser, Save, the routes box, MIDI controller setup)
+    document.write('<script src="../shared/box.js?t=' + t + '"><\/script>');
     for (var i = 0; i < own.length; i++) document.write('<script src="' + own[i] + '.js?t=' + t + '"><\/script>');
   })();
 </script>
@@ -98,8 +100,7 @@
           </span>
           <!-- Save sound (browser.js): under Save, outside the browser; the name, its Kind, Own tempo where the synth
                keeps a tempo with a sound; a name in use asks Replace -->
-          <cs-box class="savebox" id="saveBox" part="saveSound" hidden>
-            <div class="box-head">Save sound<cs-button class="cs-plain" id="saveClose" part="saveSound.close" hint="Close · Esc">&#215;</cs-button></div>
+          <cs-box class="savebox" id="saveBox" part="saveSound" data-box="under" data-box-title="Save sound" hidden>
             <div class="box-label">Name</div>
             <cs-search><input id="saveName" part="saveSound.name" type="text" maxlength="60" spellcheck="false" autocomplete="off" /></cs-search>
             <div class="box-warn" id="saveWarn" hidden>Name already in use</div>
@@ -136,8 +137,8 @@
     </div>
     <!-- the sound browser (browser.js), opened from the sound's name: over the views, the top card live above it;
          its lists, filters and loads the synth's (the link's topic browser) -->
-    <cs-box class="browser" id="browser" part="browser" hidden>
-      <div class="browser-head">
+    <cs-box class="browser" id="browser" part="browser" data-box="views" hidden>
+      <div class="browser-head" data-box-head>
         <span class="cs-seg" id="browserTabs">
           <cs-button data-tab="sounds" part="browser.sounds" hint="Sounds: the factory's">Sounds</cs-button>
           <cs-button data-tab="mine" part="browser.mine" hint="My sounds: the ones you saved">My sounds</cs-button>
@@ -149,7 +150,6 @@
           <cs-button data-layer="0" part="browser.intoA" hint="Load into A: the sound goes into layer A">A</cs-button>
           <cs-button data-layer="1" part="browser.intoB" hint="Load into B: the sound goes into layer B">B</cs-button>
         </span>
-        <cs-button class="cs-plain" id="browserClose" part="browser.close" hint="Close · Esc">&#215;</cs-button>
       </div>
       <div class="browser-body">
         <div class="browser-filters" id="browserFilters"></div>
@@ -162,8 +162,7 @@
     </cs-box>
     <!-- MIDI controller setup (controller.js), opened by the gear or a control's menu: over the views as the browser;
          its rows, words and the guided setup's steps the synth's (the link's topic controller) -->
-    <cs-box class="controller" id="controller" part="controller" hidden>
-      <div class="box-head"><span id="controllerTitle"></span><cs-button class="cs-plain" id="controllerClose" part="controller.close" hint="Close · Esc">&#215;</cs-button></div>
+    <cs-box class="controller" id="controller" part="controller" data-box="views" hidden>
       <div class="controller-card" id="controllerCard">
         <div class="controller-columns"><div class="controller-column" id="controllerCol0"></div><div class="controller-column" id="controllerCol1"></div></div>
         <div class="controller-learned" id="controllerLearned"></div>
@@ -171,8 +170,7 @@
       <div class="controller-steps" id="controllerSteps" hidden></div>
     </cs-box>
     <!-- a setting's routes (matrix.js): opened beside its knob after the knob menu's Modulate with, the new one lit -->
-    <cs-box class="route-box" id="routeBox" part="matrix.box" hidden>
-      <div class="box-head"><span id="routeBoxHead"></span><cs-button class="cs-plain" id="routeBoxClose" part="matrix.box.close" hint="Close · Esc">&#215;</cs-button></div>
+    <cs-box class="route-box" id="routeBox" part="matrix.box" data-box="beside" hidden>
       <div id="routeBoxRows"></div>
     </cs-box>
     </div>
