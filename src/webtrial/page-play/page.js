@@ -8,9 +8,22 @@
      view     play | synth | matrix   the view shown under the top card: the app's Play, Synth or Matrix (the view
                             topic); the title bar's switch sets it here and in the app (the link's view.set), with the
                             picked layer
-   and gives the other files window.Play: Play.state(key), Play.set(key, value), Play.onState(key, fn). */
+     keys     shown | hidden  the keys, the panel's Keys (the view topic's keys, ViewState keysFolded); the hint line's
+                            switch (the kit's cs-hint right=) sets it here and in the app (view.set { keys })
+   and gives the other files window.Play: Play.state(key), Play.set(key, value), Play.onState(key, fn).
+
+   The option play (options.js; docs/design/web-ui-trial.md, "Options and the compare page"): the Play view as today, or
+   direction A "picture and knobs", a mock-up step on the made-up synth: the scope large in the Play view (topcard.js),
+   the eight pinned knobs large under it (pinned.js), the Layer, Arp and Chord lanes side by side in one row
+   (lanes.js), the keys thin (style.css, the root class opt-play-picture). */
 (function () {
   "use strict";
+  Options.declare("play", {
+    about: "The Play view: as today, or a large scope and the eight pinned knobs large, the lanes in one row, thin keys",
+    values: { today: "Today", picture: "Picture and knobs" },
+    default: "today",
+    see: { view: "play" },
+  });
   const panel = () => document.querySelector("cs-panel");
   const watchers = new Map(); // key -> Set of fn(value)
   let shown = {};
@@ -52,8 +65,11 @@
     });
     // the app's picked layer, when it changes there; a pick on the page stands until then (in the Play view) or goes to
     // the app (in the Synth view, as the app's own layer tabs)
-    let appLayer = null, appView = null;
+    let appLayer = null, appView = null, appKeys = null;
     Link.subscribe("view", (v) => {
+      // the panel's Keys, shown or hidden there (Board::toggleKeys)
+      const keys = v.keys === false ? "hidden" : "shown";
+      if (keys !== appKeys) { appKeys = keys; set("keys", keys); }
       // the app's Play, Synth and Matrix (its Editor, its Matrix tab)
       const now = !v.editor ? "play" : v.tab === "matrix" ? "matrix" : "synth";
       if (now !== appView) { appView = now; set("view", now); }
@@ -62,6 +78,7 @@
       if (v.layer === "A" || state("layers") === "two") set("layer", v.layer);
     });
     onState("view", (v) => { if (appView !== null && v !== appView) { appView = v; Link.action("view.set", { view: v, layer: state("layer") }); } });
+    onState("keys", (k) => { if (appKeys !== null && k !== appKeys) { appKeys = k; Link.action("view.set", { keys: k === "shown" }); } });
     onState("layer", (l) => { if (state("view") === "synth" && appLayer !== null && l !== appLayer) { appLayer = l; Link.action("view.set", { layer: l }); } });
   });
 })();

@@ -126,14 +126,19 @@
   // the scope's words for what the engine shows: the chip's whose scope code it is, or the output's
   const wordsOf = (stage) => (output && stage === output.scope ? output.stage : (chips.find((x) => x.scope === stage) || {}).stage || "");
 
+  /* The trace drawn in its box's own size, in its CSS px (client sizes, not scaled by the page's zoom), so it draws at
+     any size the page gives the scope (the top card's, the Play view's large one): the window's peak to 21/25 of the
+     half height, as before; the kit's 240 by 50 where nothing is laid out yet. */
+  const SCOPE_BOX = { w: 240, h: 50 }, PEAK = 21 / 25;
   function drawScope() {
     if (scopeDrawn) return;
     scopeDrawn = true;
-    let d = "M0 25 L240 25";
+    const svg = scopeEl().querySelector(".cs-box svg"), w = (svg && svg.clientWidth) || SCOPE_BOX.w, h = (svg && svg.clientHeight) || SCOPE_BOX.h, mid = h / 2;
+    let d = `M0 ${mid} L${w} ${mid}`;
     if (scope && scope.who !== 0) {
-      const n = scope.low.length, y = (v) => (25 - (v / 127) * 21).toFixed(1), parts = [];
+      const n = scope.low.length, y = (v) => (mid - (v / 127) * mid * PEAK).toFixed(1), parts = [];
       for (let i = 0; i < n; i++) {
-        const x = ((i * 240) / (n - 1)).toFixed(1);
+        const x = ((i * w) / (n - 1)).toFixed(1);
         parts.push((i ? "L" : "M") + x + " " + y(scope.high[i]));
         if (scope.high[i] - scope.low[i] > 4) parts.push("L" + x + " " + y(scope.low[i]));
       }
@@ -150,7 +155,8 @@
     if (hue) el.setAttribute("hue", hue); else el.removeAttribute("hue");
     if (!locked() && words) el.setAttribute("stage", words);
     if (again) el.render();
-    const path = el.querySelector(".cs-box path");
+    const path = el.querySelector(".cs-box path"), drawnIn = el.querySelector(".cs-box svg");
+    if (drawnIn) drawnIn.setAttribute("viewBox", `0 0 ${w} ${h}`); // the kit's render sets its own 240 by 50
     if (path) path.setAttribute("d", d);
     $("scopeWords").textContent = scope ? scope.words || "" : ""; // the panel's own words (PlayStrip::scopeWords)
   }
@@ -202,6 +208,20 @@
       $("revert").toggleAttribute("dim", !s.edited);
       $("save").toggleAttribute("dim", !s.edited);
     });
+    // picture and knobs (the option play, page.js): in the Play view the scope is a large area of its own across the
+    // page, the Play view's first row under the top card (whose other parts stay as they are); in the other views back
+    // in the chain's plate. The one scope moved, so its trace, words, lock and clicks stay the same
+    if (Options.get("play") === "picture") {
+      const plate = $("chain").parentElement, words = $("scopeWords"), place = document.createElement("cs-plate");
+      place.className = "scopeplace";
+      document.querySelector('.view[data-view="play"]').prepend(place);
+      Play.onState("view", (v) => {
+        const to = v === "play" ? place : plate;
+        if (scopeEl().parentElement === to) return;
+        to.append(scopeEl(), words);
+        scopeDrawn = false;
+      });
+    }
     $("previous").addEventListener("click", () => Link.action("sound.previous"));
     $("next").addEventListener("click", () => Link.action("sound.next"));
     $("init").addEventListener("click", () => Link.action("sound.init"));

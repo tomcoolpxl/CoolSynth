@@ -231,9 +231,10 @@
      open lane evenly. So a lane whose cards are whole keeps them whole, and the spare goes to the lane whose cards are
      folded, never left empty beside it. A folded lane, a lane in no row and a row not laid out keep the stylesheet's. */
   function split(lanes, room) {
-    if (lanes.length < 2 || !rowBox(lanes[0])) return;
+    if (!lanes.length || !rowBox(lanes[0])) return;
     for (const l of lanes) { l.style.flex = ""; l.style.width = ""; }
-    if (!room) return;
+    // a row with one lane shown (the others hidden by a state) keeps the stylesheet's: its split of before let go
+    if (lanes.length < 2 || !room) return;
     const open = lanes.filter((l) => !l.hasAttribute("folded")), giving = open.filter(gave), takers = giving.length ? giving : open;
     if (!open.length) return;
     const needs = new Map(open.map((l) => [l, need(l)]));
