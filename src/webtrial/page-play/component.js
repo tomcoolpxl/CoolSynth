@@ -1,9 +1,9 @@
 /* The one component part (docs/design/web-ui-trial.md, "The Synth view page"): a module type described once, as the
    link's slot.describe gives it, { type, name, detail, group, settings: [{ id, name, wholeName, main, control, choices }],
    types }, and drawn in one of several views of that one description:
-     card   the lane's card: built here
+     card   the lane's card: built here, with its wide state: a card with rest settings shows the kit's single arrow
+            at its right edge, which widens it to its rest settings after the main ones and turns to go back (arrow())
      tile   the chain's tile: not built; the chain stays the kit's cs-chain
-     wide   the card grown to all its settings: not built
      big    the full view: not built
    A view is an entry in VIEWS, { element(desc, opts), wire(el, desc, opts) }: a later worker adds one there, or with
    SynthComponent.addView, without touching the description or the other views. Nothing here knows a type: a view
@@ -14,26 +14,67 @@
   const make = (tag, attrs) => { const e = document.createElement(tag); for (const k in attrs) if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) e.setAttribute(k, attrs[k] === true ? "" : attrs[k]); return e; };
 
   /* ---- the card view: a kit cs-card, its head the name in its group's colour, its controls the main settings in
-     their order (a knob, an upright switch, or a chooser), each bound by its setting= through link.js.
+     their order (a knob, an upright switch, or a chooser), each bound by its setting= through link.js; the rest
+     settings after them, shown while the card is wide (the kit's knobs= count of the controls it shows).
      The element, not yet in the page. opts: slot (its place, "pA.g1"), dot (its on/off), clear (its ×), menu (its head
-     opens the type menu), all (every setting, not only the main ones), kind (the kit's section, else the group). */
+     opens the type menu), kind (the kit's section, else the group), key (what its wide state is kept under, else its
+     slot, else its name), attrs (the kit card's other attributes, a lane's frame). */
   function element(desc, opts = {}) {
-    const card = make("cs-card", {
+    const main = desc.settings.filter((x) => x.main), rest = desc.settings.filter((x) => !x.main);
+    const card = make("cs-card", Object.assign({
       // sub: the description's words dim after the name (none since D604), never the kit's own "Env 1" and "Env 2"
       name: desc.name || desc.type || " ", sub: desc.detail || "", kind: opts.kind || desc.group, slot: opts.slot || null,
       nofold: true, nochoose: true, arrows: "none", nodot: !opts.dot, noclose: !opts.clear, menu: opts.menu ? "#typeMenu" : null,
       "data-type": desc.type,
-    });
-    if (window.SynthPictures.has(desc.type)) {
-      card.setAttribute("path", "M0 0");
-      card.setAttribute("view", `${SynthPictures.size.w} ${SynthPictures.size.h}`);
-      card.setAttribute("line-w", "2");
-    } else {
-      card.setAttribute("picture", "none");
-      card.setAttribute("knob-x", "40");
+    }, window.SynthPictures.has(desc.type) ? { path: "M0 0", view: `${SynthPictures.size.w} ${SynthPictures.size.h}`, "line-w": "2" }
+      : { picture: "none", "knob-x": "40" }, opts.attrs || {}));
+    for (const s of main.concat(rest)) card.append(control(s));
+    if (rest.length) {
+      card._counts = { main: main.length, all: main.length + rest.length };
+      arrowed(card);
+      card.setAttribute("knobs", main.length);
+      card.toggleAttribute("wide", !!wideOf.get(keyOf(desc, opts)));
+      if (card.hasAttribute("wide")) card.setAttribute("knobs", card._counts.all);
     }
-    for (const s of desc.settings.filter((x) => opts.all || x.main)) card.append(control(s));
     return card;
+  }
+  const keyOf = (desc, opts) => opts.key || opts.slot || desc.name;
+
+  /* ---- wide: the kit's single arrow (arrows="one", its "›" glyph in the side column at the card's right edge) widens
+     the card in its row and, turned, brings it back; the kit's own step to all its settings (raised over the lanes) is
+     not used. Whether a card is wide is kept per key while the page lives. A card the component made widens to its rest
+     settings (knobs=); a hand-written one (the Chord) says what its wide state shows by onWide. */
+  const wideOf = new Map(); // key -> wide
+  function arrowed(card) { card.setAttribute("arrows", "one"); card.setAttribute("arrow", "\u203a"); card.setAttribute("grows-always", ""); }
+  function setWide(card, on) {
+    card.toggleAttribute("wide", on);
+    if (card._counts) card.setAttribute("knobs", on ? card._counts.all : card._counts.main);
+    if (card._onWide) card._onWide(on);
+    if (card.render) card.render();
+  }
+  /* After the kit built the card: its arrow's click widens or narrows it and keeps that, then tells its row
+     (card-size, which bubbles). opts: hint (the arrow's words), onWide(on). Returns a function that lets it go. */
+  function arrow(card, key, opts = {}) {
+    if (!card._grow) return () => {};
+    card._onWide = opts.onWide || null;
+    const part = opts.part || (card.getAttribute("part") ? card.getAttribute("part") + ".more" : null); // for the hint line and the MCP
+    if (part) card._grow.setAttribute("part", part);
+    const hint = () => { if (card._grow) card._grow.setAttribute("hint", card.hasAttribute("wide") ? "Back to its main settings" : opts.hint || "Its other settings beside these"); };
+    const kitRender = card.render;
+    card.render = function () { kitRender.call(this); hint(); }; // the kit letters its own words on the arrow at each render
+    // before the kit's own click on its arrow (registered on the arrow at its build): the capture on the card comes first
+    const click = (ev) => {
+      if (!ev.target.closest || ev.target.closest(".cs-grow") !== card._grow) return;
+      ev.stopPropagation();
+      const on = !card.hasAttribute("wide");
+      wideOf.set(key, on);
+      setWide(card, on);
+      if (typeof CustomEvent === "function") card.dispatchEvent(new CustomEvent("card-size", { bubbles: true }));
+    };
+    card.addEventListener("click", click, true);
+    if (wideOf.has(key) && wideOf.get(key) !== card.hasAttribute("wide")) setWide(card, wideOf.get(key));
+    else hint();
+    return () => { card.removeEventListener("click", click, true); card.render = kitRender; };
   }
 
   /* A choice's words on an upright switch and under it, short enough for its 9 px column beside the pill: up to 7
@@ -57,7 +98,8 @@
                                  span: choices.length > 2 ? (60 / 54).toFixed(4) : null, hint: s.wholeName });
     }
     if (s.control === "chooser") return chooser(s);
-    return make("cs-knob", { setting: s.id, name: s.name });
+    // moves: its drag through that action (the Layers card's Split in Split, layer.split; link.js data-link-moves)
+    return make("cs-knob", { setting: s.id, name: s.name, "data-link-moves": s.moves || null });
   }
 
   // a file or sample chosen from a list, never turned (MainKnobs.h Setting::chooser), or a setting of more choices than
@@ -92,6 +134,7 @@
       el.addEventListener("click", () => menu(el, el.getAttribute("name"), choices.map((c) => ({ name: c, chosen: c === (Link.get(id) || {}).text })), (c) => Link.setText(id, c)));
     }
     stops.push(window.SynthPictures.attach(card, desc));
+    if (card._counts) stops.push(arrow(card, keyOf(desc, opts)));
     return () => stops.forEach((f) => f());
   }
 
@@ -128,7 +171,7 @@
 
   const VIEWS = {
     card: { element, wire },
-    // tile, wide, big: a later worker's, each its own element and wire from the same description
+    // tile, big: a later worker's, each its own element and wire from the same description
   };
 
   /* A component in a view: { el, wire }, el not yet in the page, wire() once it is (it answers a function that lets
@@ -141,6 +184,10 @@
     return { el, wire: () => v.wire(el, desc, opts) };
   }
 
-  // shortWord: an upright switch's words, for the Layer lane's switches too (layer.js)
-  window.SynthComponent = { make: makeView, addView: (name, impl) => { VIEWS[name] = impl; }, views: () => Object.keys(VIEWS), menu, shortWord };
+  // wide(card, key, opts): the wide arrow for a card written by hand (the Chord's, its HTML with the same arrows="one"
+  // arrow="›" grows-always as arrowed() gives a made card), the same as a made card's; isWide(key): what is kept
+  window.SynthComponent = {
+    make: makeView, addView: (name, impl) => { VIEWS[name] = impl; }, views: () => Object.keys(VIEWS), menu,
+    wide: arrow, isWide: (key) => !!wideOf.get(key),
+  };
 })();

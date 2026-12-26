@@ -34,7 +34,7 @@
 </script>
 </head>
 <body>
-<cs-panel look="panel-ice" view="play" layer="A" tab="layer" layers="one" arp="off" euclid="off" chord="off" chordwide="off" edited="off">
+<cs-panel look="panel-ice" view="play" layer="A" tab="layer" layers="one" arp="off" euclid="off" chord="off" edited="off">
 
   <!-- the title bar: the logo, the layers and the view switch (titlebar.js moves nothing: CSS order puts them after
        the logo), the tempo, undo and redo, the Arp with its lamp (bound to arpEnabled); the reading, Panic and the gear
@@ -130,18 +130,18 @@
           </cs-card>
         </cs-lane>
         <span class="brk"></span>
-        <!-- the Chord: its knob keeps its chord while it is off; › makes it wide with its keys (chord.js) -->
+        <!-- the Chord: its knob keeps its chord while it is off; its wide arrow, the cards' own (component.js), makes it
+             wide with its keys (chord.js) -->
         <cs-lane kind="chord" part="lane.chord" idle-when="chord:off" class="chordlane" id="chordLane">
-          <cs-card kind="chord" name=" " nodot noclose nochoose nofold picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="259" height="85" id="chordCard">
+          <cs-card kind="chord" name=" " nodot noclose nochoose nofold picture="none" arrows="one" arrow="&#8250;" grows-always knob-x="30" knob-y="27" pitch="54" width="259" height="85" id="chordCard">
             <cs-switch variant="pill" span="0.8889" setting="chord.on" name="Chord" part="chord.on" hint="Chord: on or off; the Chord knob keeps its chord"></cs-switch>
             <cs-sep width="63" line="10.5"></cs-sep>
             <cs-knob setting="chord.type" name="Chord" part="chord.type"></cs-knob>
             <cs-knob setting="chord.strum" name="Strum" part="chord.strum"></cs-knob>
             <cs-switch variant="lamp" setting="chord.learn" name="Learn" line="19" part="chord.learn"
                        hint="Learn: the next chord played goes into the custom chord the Chord knob is on">Learn</cs-switch>
-            <cs-keys id="chordKeys" class="chordkeys" when="chordwide:on" wheels="none" from="3" whites="15" keys-x="0" keys-right="168"
+            <cs-keys id="chordKeys" class="chordkeys" wheels="none" from="3" whites="15" keys-x="0" keys-right="168"
                      hint="The chord on C, its notes lit, the root marked"></cs-keys>
-            <span class="side" part="chord.more" toggles="chordwide:off|on" hint="The Chord with its keys beside it, or without">&#8250;</span>
           </cs-card>
         </cs-lane>
       </cs-closed>

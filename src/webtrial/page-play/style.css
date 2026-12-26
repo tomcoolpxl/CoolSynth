@@ -48,9 +48,11 @@ cs-closed > .brk + cs-lane { margin-top: 10px; }
 cs-closed > cs-lane[closed] { height: 97px; padding: 6px 6px 6px 28px; flex: none; }
 cs-closed > cs-lane.arplane { width: 1240px !important; }
 cs-closed > cs-lane.chordlane { width: 293px !important; height: 97px !important; }
-cs-panel[chordwide="on"] cs-closed > cs-lane.chordlane { width: 477px !important; }
+cs-closed > cs-lane.chordlane:has(> cs-card[wide]) { width: 477px !important; }
 /* the Layer lane, under the top card: the first row of the Play view and of the Synth view (layer.js) */
 cs-lane.layerlane[closed] { width: 1240px !important; height: 104px; padding: 6px 6px 6px 28px; flex: none; display: flex; gap: 8px; }
+/* its cards wider than the lane (a card made wide): the row scrolls sideways inside it, as the Synth view's strips */
+cs-lane.layerlane[closed] { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 cs-lane.layerlane > cs-card { height: 92px; }
 /* the upright switches (panel.html): the pill 8 under the knobs' middle, its name a knob's name line 8 lower */
 cs-closed cs-switch[variant="pill"] { width: 44px; }
@@ -67,9 +69,8 @@ cs-closed .cap { position: absolute; z-index: 2; top: 8px; width: 11px; height: 
 cs-panel:not([arp="on"][euclid="on"]) cs-closed .cap { color: var(--cs-option-off-ink); }
 /* Learn, the round lamp joined to the Chord knob: its column at 77, 16 in the Chord card */
 cs-closed cs-switch[variant="lamp"] { position: absolute; z-index: 2; left: 77px; top: 16px; }
-cs-closed .side { position: absolute; z-index: 2; top: 0; right: 0; width: 21px; height: 100%; border-left: 1px solid var(--cs-hair);
-  display: flex; align-items: center; justify-content: center; font: 600 14px var(--cs-font-label); color: var(--cs-ink); cursor: pointer; }
-cs-panel[chordwide="on"] cs-closed .side { transform: scaleX(-1); }
+/* a card's wide arrow (component.js): the kit's single arrow at its right edge, turned while the card is wide */
+cs-card[wide] > .cs-in > .cs-grow { transform: scaleX(-1); }
 
 /* the pattern's picture: a dark screen at the Arp card's right; arp.js draws into it */
 .arp-pattern { position: absolute; z-index: 2; left: 934px; top: 8px; width: 244px; height: 69px; border-radius: 4px; overflow: hidden;

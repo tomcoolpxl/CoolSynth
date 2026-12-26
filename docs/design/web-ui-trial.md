@@ -283,7 +283,7 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 - At its right the sound, previous, name and next, then Init, Save and Revert.
 - The Layer lane, the first row under the top card in the Play and the Synth view alike, with one layer too: the home of the picked layer's settings. One layer shows Output and Voices; two also Range and Layers. Its cards come from the synth (the topic `layerLane`), each showing its main settings.
 - The Arp lane: Arp, Plays (A, B, A+B), Hold, Div, Pattern, Oct, Gate, Swing, Chance, Euclid, Rotate, the trigger loop and the note loop with their upright captions, and the pattern's picture at its right.
-- The Chord lane: Chord, Learn, the Chord knob, Strum; its › makes it wide with its keys, the chord on C lit and its root marked.
+- The Chord lane: Chord, Learn, the Chord knob, Strum; its wide arrow (the cards' own, component.js) makes it wide with its keys, the chord on C lit and its root marked.
 - The hint line, the kit's: the name and value of what the pointer is on.
 - The keys, from C0, played with the mouse.
 
@@ -300,7 +300,7 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 - The keys: a press sends note.on, louder the lower on a key; a drag glides from key to key; held keys light from the keys topic, the synth's own too.
 - Layer A or B in the title bar swaps the Layer lane's cards for that layer's; it follows the app's picked layer when that changes. The Layers card's Split is layer B's Low key in Split mode, moving A's High key with it (`layer.split`), the velocity split otherwise, as in the app.
 - A lane card is made again only when its description changes (Unison's settings coming with Mode, Split with the Layer Mode, the other layer); the others stay.
-- The cards show their main settings only. The rest (the Voices card's Accent, Threshold, Slide, Glide Mode, Priority and, in Unison, Unison's Voices, Detune and Spread; the Layers card's Detune and Spread) are in the description but the page has no card arrow or big screen to show them yet.
+- The cards show their main settings; one with rest settings (the Voices card's Accent, Threshold, Slide, Glide Mode, Priority and, in Unison, Unison's Voices, Detune and Spread; the Layers card's Detune and Spread) has the wide arrow at its right edge, as every card (see A component and its views). A lane wider than the page then scrolls sideways.
 
 ### What is still
 
@@ -372,7 +372,10 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 
 - component.js holds one component part: a module type described once, drawn in a view chosen by name, `SynthComponent.make(description, "card", options)`.
 - Only the card view is built. Its place is the table `VIEWS` in component.js, `{ card: { element, wire } }`.
-- A later worker adds `tile` (the chain's tile), `wide` (the card with all its settings) or `big` (the full view) as another entry there, or with `SynthComponent.addView`, without touching the description or the card.
+- Its wide state, as the panel's since 0.32.0: a card with rest settings shows the kit's single arrow (`arrows="one"`, the "›" glyph) in a side column at its right edge; a click widens the card in its row to its rest settings after the main ones (the kit's `knobs=` count) and turns the arrow to go back. The kit's own click there (all settings raised over the lanes) is not used.
+  - Kept per card while the page lives (a slot by its place, a Layer lane card by its code), also when the card is made again.
+  - The same for every card: the Synth view's, the modulator's, the Layer lane's (layer.js now makes them through component.js) and the Chord's, whose wide state shows its keys (`SynthComponent.wide`).
+- A later worker adds `tile` (the chain's tile) or `big` (the full view) as another entry there, or with `SynthComponent.addView`, without touching the description or the card.
 - Asking for a view that is not built says so and names the views there are. The chain's tiles stay the kit's own `cs-chain`.
 
 ### How a card is made from a description
@@ -397,7 +400,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 
 - The Arp and Chord lanes stay the hand-written lanes of index.html. The Layer lane's cards are made from the `layerLane` topic (layer.js), the lane itself sits between the top card and the views.
 - They are the kit's closed lanes, with a label on top and no upright name strip; the eye's place, the foot of a name strip, is not there.
-- arp.js, chord.js, layer.js and style.css find their parts by id and class inside them, and the Chord's › widens its lane by a panel state.
+- arp.js, chord.js, layer.js and style.css find their parts by id and class inside them, and the Chord's wide card widens its lane (style.css, by the card's `wide`).
 - Moving them is an `html` strip each with that content and those classes, and a look for a closed lane's fold; not done, to keep the Play view as it is.
 - The title bar, the top card, the hint line and the keys stay hand-written.
 
@@ -409,10 +412,10 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 
 ### Left out
 
-- Big screens and full views, the wide and big views, drag to reorder, growing and folding cards (the cards are `nofold`; a strip folds whole).
+- Big screens and full views, the big view, drag to reorder, folding cards by hand (the cards are `nofold`; a strip folds whole).
 - Modulation routing, dragging a source onto a knob, the rings of modulated values, the LFO editor, the modulators' "+".
 - The sample screen and the browser; a chooser opens a plain list of its choices.
-- The Matrix, copy between layers, the card's › and its arrows.
+- The Matrix, copy between layers.
 - Two strips of a row share it: one whose cards and "+" do not fit takes the room it lacks from the other while that one keeps its own (synth.js); only cards that fit in neither scroll sideways, where the app grows its lanes.
 
 ### Files and lines
@@ -429,6 +432,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - Not run in the app or a browser.
 - 26 December, eight faults repaired (the measurements and "not on this page" hints out of the player's view, the scope's words, Split, the tempo in a host, long values, the envelope cards' "Env 1", the modulator's card, "(edited)", "+ Layer B" and the Arp button): the standalone and the test host built (Debug); the same stand-in run with a check for each, all passed. The panel's own code moved to be shared changed nothing there: `PlayStrip::scopeWords`, `mainKnobs::shortForm` and `splitPlaces`, TempoWell's wheel steps. Not seen in a browser or the app. The knobs' own short forms (a knob's `shortValues` in ArpBox, Rack and Sources, "Rnd walk") are per-knob tables in the panel and are not served; those values are cut with an ellipsis where they do not fit.
 - 26 December, the Layer lane in both views and the top card's two sliders: the standalone and the VST3 built (Debug, web trial); the stand-in run with checks for the top card, the lane first in both views, two cards with one layer and four with two, Unison's settings only in Unison; all passed. Not seen in a browser or the app.
+- 26 December, the cards' wide arrow: the stand-in run with checks for the Voices card's arrow and its rest settings when wide, the arrow's way back, the wide state kept when the card is made again, a card with no rest settings without an arrow, VA's and the Amp env's arrows, the Chord's arrow and keys; all passed. JavaScript and CSS only. Not seen in a browser or the app.
 
 ## Options and the compare page
 
