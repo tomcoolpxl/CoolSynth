@@ -253,7 +253,7 @@
     // host=1 in the address: the tempo as a host's, read only
     tempo: () => ({ bpm: tempo, app: tempo, clock: 0, settable: !/[?&]host=1(&|$)/.test(location.search), low: 40, high: 240, reset: 120, dragPixels: 180, fineDragPixels: 800,
                     wheelStep: 1, fineWheelStep: 0.1 }),
-    view: () => ({ controls: true, play: view.play, editor: !view.play, keys: true, tab: view.matrix ? "matrix" : view.layer, layer: view.layer, twoLayers: !layerBEmpty() }),
+    view: () => ({ controls: true, play: view.play, editor: !view.play, keys: view.keys, tab: view.matrix ? "matrix" : view.layer, layer: view.layer, twoLayers: !layerBEmpty() }),
     learn: () => ({ id: learnId, tag: "Learn" }),
     modulators: () => ({ layers: ["A", "B"].map((L) => ({ letter: L, list: L === "B" && layerBEmpty() ? [] : ((MODS[Math.max(0, sound)] || {})[L] || []).map((key) => modulator(L, key)) })) }),
   };
@@ -261,7 +261,26 @@
   TOPICS.arpLane = () => playLane("ARP");
   TOPICS.chordLane = () => playLane("CHORD");
   TOPICS.pictures = pictures;
-  const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A" };
+  TOPICS.pinned = pinned;
+  const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A", keys: true };
+
+  /* The eight knobs (the topic pinned), the shape LinkBridge.cpp could serve straight from InterfaceModel's eight knobs
+     (InterfaceModel.h, "The eight knobs: pins"): each knob's kind as its KnobKind (pin; default, a free 5 to 8 showing
+     its default; macro; free), the setting it moves (knobTarget: a pin's, a default's, a macro's own macroN; "" for a
+     free one), its name (knobName), its tag (knobTag) and its value's words. Made up here: two pins on the layer A
+     filter's first two settings, a macro, knob 4 free, 5 to 8 their defaults (Glide A, Brightness, Space, Volume); a pin
+     whose setting is not there now is free */
+  const PINS = [["pin", "pA.p1.p1"], ["pin", "pA.p1.p2"], ["macro", "macro3", "Swell"], ["free"],
+                ["default", "pA.voice.glide", "Glide A"], ["default", "brightness", "Brightness"], ["default", "space", "Space"], ["default", "volumeMaster", "Volume"]];
+  function pinned() {
+    return { knobs: PINS.map(([kind, id, name], i) => {
+      const number = i + 1;
+      if (kind === "free" || absent(id)) return { number, kind: "free", id: "", name: "Free", tag: "", text: "" };
+      const slot = /^(p[AB])\.(p\d)\./.exec(id), generic = genericOf(id);
+      const tag = kind === "pin" ? (slot ? slot[1].slice(1) + " \u00b7 " + shownOf(slot[1] + "." + slot[2]) : "") : kind === "macro" ? "Macro \u00b7 2 settings" : "Default";
+      return { number, kind, id, name: generic ? generic.name : name, tag, text: textOf(settingOf(id), normOf(id)) };
+    }) };
+  }
 
   // ---- the routes (the Matrix, the topic routes): a few made-up routings per sound, the engine's source and curve
   // names from the facts (a matrix row's choices); the groups, the words and the colours approximate the synth's ------
@@ -520,6 +539,8 @@
       if (a.view === "matrix") { view.play = false; view.matrix = true; return; }
       if (a.view !== undefined) { view.play = a.view !== "synth"; view.matrix = false; }
       if (a.layer !== undefined && !view.play && (a.layer === "A" || !layerBEmpty())) view.layer = a.layer === "B" ? "B" : "A";
+      // the panel's Keys shown or hidden (Board::toggleKeys, ViewState keysFolded); the view topic's keys follows
+      if (a.keys !== undefined) view.keys = !!a.keys;
     },
     "arp.setNote": (a) => {
       const step = Number(a.step);

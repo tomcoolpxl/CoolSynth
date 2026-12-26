@@ -28,6 +28,15 @@
 
   Link.ready.then(() => {
     const play = document.querySelector('.view[data-view="play"]');
+    if (Options.get("play") === "picture") {
+      // picture and knobs: the three lanes side by side in one row (a strip row: they share its width, their cards
+      // narrowed and folded by the one fitting pass), the Layer lane's place in every view; the Arp and the Chord there
+      // only in the Play view. The row is as high with them as without (the cards' one height), so the fit's tallest
+      // state is the same in every view (shared/editor.js)
+      const inPlay = (d) => Object.assign({}, d, { fill: false, attrs: Object.assign({ when: "view:play" }, d.attrs) });
+      SynthStrip.build(play.parentElement, [[LAYER].concat(PLAY.map(inPlay))], play);
+      return;
+    }
     SynthStrip.build(play.parentElement, [LAYER], play);
     SynthStrip.build(play.querySelector("cs-closed"), PLAY);
   });

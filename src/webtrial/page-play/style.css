@@ -12,6 +12,10 @@
   --text-9: 9px; --text-10: 10px; --text-11: 11px; --text-12: 12px; --text-13: 13px; --text-22: 22px;
   --radius-2: 2px; --radius-3: 3px; --radius-4: 4px; --radius-8: 8px; --radius-12: 12px;
   --card-lamp: 12px;
+  /* the large sizes of the Play view's picture variant (opt.play=picture): a knob twice the kit's 44 across (the eight
+     pinned knobs, the size class knob-large), the large scope's height (about a third of the window), the thin keys and
+     their black keys (the look's 56 and 32.5 in the same share) */
+  --knob-large: 88px; --scope-large: 320px; --keys-thin: 36px; --keys-thin-black: 21px;
 }
 
 body { margin: 0; background: #050708; }
@@ -111,6 +115,32 @@ cs-card[wide] > .cs-in > .cs-grow { transform: scaleX(-1); }
 cs-card > .card-part { position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); }
 cs-keys.chordkeys { width: 168px; height: 60px; margin: 0; --cs-keys-top: 0px; --cs-white-key-h: 58px; --cs-black-key-h: 36px; }
 cs-keys.chordkeys [data-root]::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--cs-ink); }
+
+/* a knob size class (pinned.js): the kit's knob at --knob-large across (its diameter= from the same token), its box and
+   its name and value lines under the larger dial; a free knob the same box, the look's dotted free mark round a "+",
+   its name on the knobs' name line */
+.knob-large { width: calc(var(--knob-large) + var(--space-20)); height: calc(var(--knob-large) + var(--space-28) + var(--space-4));
+  --cs-knob-name-y: calc(var(--knob-large) + var(--space-4)); --cs-knob-value-y: calc(var(--knob-large) + var(--space-18)); }
+cs-knob.knob-large .cs-name { font-size: var(--text-12); }
+.knob-free { display: inline-flex; flex-direction: column; align-items: center; gap: var(--space-4); vertical-align: top; }
+.knob-free > i { flex: none; width: var(--knob-large); height: var(--knob-large); display: flex; align-items: center; justify-content: center;
+  border: var(--cs-pin-plus-edge, 2px dotted var(--cs-dim)); border-radius: 50%; font: var(--cs-weight-label) var(--text-22)/1 var(--cs-font-label); color: var(--cs-dim); }
+.knob-free > .cs-name { white-space: nowrap; font: var(--cs-weight-label) var(--text-12)/12px var(--cs-font-label); color: var(--cs-dim); }
+
+/* the Play view in picture and knobs (opt.play=picture): its rows 10 apart and first, before the lanes' row (lanes.js);
+   the large scope across the page (topcard.js moves the one scope in), the eight knobs under it, each an equal share */
+.opt-play-picture .views > .view[data-view="play"] { order: -1; display: flex; flex-direction: column; gap: var(--space-10); }
+.opt-play-picture .views > .view[data-view="play"] > cs-closed { display: none; }
+.scopeplace { position: relative; display: flex; height: var(--scope-large); padding: var(--space-10) var(--space-12); border-radius: var(--radius-8); }
+.scopeplace > cs-scope[variant="lock"] { flex: 1; width: auto; justify-content: stretch; }
+.scopeplace > cs-scope[variant="lock"] .cs-box { flex: 1; height: auto; }
+.scopeplace > cs-scope .cs-lock, .scopeplace > cs-scope .cs-locked { top: var(--space-4); margin-top: 0; }
+.pinned-knobs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-items: center; align-items: start;
+  padding: var(--space-12) var(--space-12) var(--space-8); border-radius: var(--radius-8); }
+/* the keys thin: the key bed, the keys and the wheels the token's height */
+.opt-play-picture cs-panel > cs-keys { --cs-keys-height: var(--keys-thin); --cs-white-key-h: var(--keys-thin); --cs-black-key-h: var(--keys-thin-black); }
+.opt-play-picture cs-panel > cs-keys .cs-wheel { height: var(--keys-thin); }
+.opt-play-picture cs-panel > cs-keys .cs-wheel-name { top: var(--space-4); }
 
 /* the Synth view (panel.html's editor): rows of lanes 8 apart, the Mods lane the whole width, its tiles over the
    chosen one's card. A row's lanes (strip.js, synth.js's list) share its width by their content: each starts as wide
