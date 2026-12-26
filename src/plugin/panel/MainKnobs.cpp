@@ -1,5 +1,6 @@
 #include "plugin/panel/MainKnobs.h"
 
+#include <cmath>
 #include <map>
 
 #include "parameters/ParameterIDs.h"
@@ -369,6 +370,114 @@ namespace coolsynth::panel::mainKnobs
         if (a == words.end() || b == words.end() || amount.isEmpty() || ! amount.containsOnly("0123456789"))
             return {};
         return a->second + ">" + b->second + " " + amount + "%";
+    }
+
+    juce::StringPairArray shortWords(ShortWords part, const juce::String& id)
+    {
+        juce::StringPairArray out;
+        switch (part)
+        {
+            case ShortWords::arp:
+                // WP30: a value over 8 letters printed short under the knob; the hint line keeps the whole word
+                out.set("As Played", "Played");
+                out.set("Random Walk", "Rnd walk");
+                // 0.35.0 (D672): the new orders' long names
+                out.set("Up then Down", "Up>Down");
+                out.set("Down then Up", "Down>Up");
+                out.set("Thumb Down", "Thumb Dn");
+                out.set("Pinky Down", "Pinky Dn");
+                out.set("Diverge Up", "Div Up");
+                break;
+            case ShortWords::chord: out.set("Dominant 7", "Dom 7"); break;
+            case ShortWords::card:
+                out.set("High shelf", "Hi shelf"); // 0.35.0: an EQ band's Type, wider than its line
+                // 0.31.0: Target's third printed "C + P" on the switch and under it (the designer's words), as WP30's long
+                // value words are; the hint, read_screen and the host keep "Cutoff + Pitch"
+                if (id.endsWith(".voice.env2Target"))
+                    out.set("Cutoff + Pitch", "C + P");
+                // 0.34.0 (D665, the drawing): the Layers card's Mode, an upright switch of three, "Layer | Split | Vel"
+                else if (id == pv::partModeParameterId)
+                    out.set("Velocity", "Vel");
+                break;
+            case ShortWords::modulator:
+                // 0.11.0 bundle 3: an LFO's "Smooth Random" (78 wide in mono 10) cut in its 56; printed as u-he's word for
+                // it, "rand glide" (Hive 2 and Diva user guides), in WP30's short form ("Rnd walk"), 54 wide. The DAW, the
+                // hint and read_screen keep "Smooth Random"
+                out.set("Smooth Random", "Rnd glide");
+                // 0.18.1 (the overlap check): Layer env's Trigger, "First Note" and "Every Note" 60 wide in mono 10, past its 56
+                out.set("First Note", "1st note");
+                out.set("Every Note", "Each note");
+                // 0.27.0: the Env follower's Input, "This layer" and "Other layer" 60 and 66 wide, past its 56
+                out.set("This layer", "This");
+                out.set("Other layer", "Other");
+                break;
+        }
+        return out;
+    }
+
+    juce::String strumShort(const juce::String& wholeText)
+    {
+        if (! wholeText.endsWith(" ms"))
+            return juce::String();
+        const double ms = wholeText.upToFirstOccurrenceOf(" ", false, false).getDoubleValue();
+        return std::abs(ms) >= 99.95 ? juce::String(juce::roundToInt(ms)) + " ms" : juce::String();
+    }
+
+    juce::String shortValueOf(const juce::String& id, const juce::String& text)
+    {
+        // the part a setting's knob is on: the sound's arp and chord by their ids; a rack card's or a modulator's word
+        // belongs to one setting each, so both tables are asked
+        const bool arp = id.startsWith("arp"), chord = id.startsWith("chord.");
+        const auto word = [&](ShortWords part) { return shortWords(part, id).getValue(text, {}); };
+        juce::String found = arp ? word(ShortWords::arp) : chord ? word(ShortWords::chord) : word(ShortWords::card);
+        if (found.isEmpty() && ! arp && ! chord)
+            found = word(ShortWords::modulator);
+        if (found.isEmpty() && chord)
+            found = strumShort(text);
+        return found.isNotEmpty() ? found : shortForm(text);
+    }
+
+    const std::array<ArpKnob, arpKnobCount>& arpKnobs()
+    {
+        static const std::array<ArpKnob, arpKnobCount> knobs {{
+            { ids::arpRateDivision, "Div", "Div", "rate" },
+            { ids::arpPattern, "Pattern", "Pattern", "pattern" },
+            { ids::arpOctaveRange, "Oct", "Oct", "octaves" },
+            { ids::arpGate, "Gate", "Gate", "gate" },
+            { ids::arpSwing, "Swing", "Swing", "swing" },
+            { ids::arpChance, "Chance", "Chance", "chance" },
+            { ids::arpOffset, "Rotate", "Rotate", "rotation" }, // 0.34.0 (D664): "Rotate", in the Euclid group (was "Offset")
+            { ids::arpEuclideanSteps, "Length", "Trigger loop Length", "steps" },
+            { ids::arpEuclideanPulses, "Triggers", "Trigger loop Triggers", "pulses" },
+            { ids::arpNoteSteps, "Length", "Note loop Length", "noteSteps" },
+            { ids::arpNotePulses, "Triggers", "Note loop Triggers", "notePulses" },
+        }};
+        return knobs;
+    }
+
+    std::vector<Group> playCardGroups(PlayCard card)
+    {
+        // a knob's Setting: its whole name, lettered by its short one where they differ ("Trigger loop Length" as "Length")
+        const auto knob = [](const ArpKnob& k)
+        {
+            return Setting { k.id, k.whole, false, juce::String(k.name) != k.whole ? juce::String(k.name) : juce::String() };
+        };
+        const auto group = [](juce::String caption, std::vector<Setting> settings, std::vector<bool> lamp = {})
+        {
+            lamp.resize(settings.size(), false);
+            return Group { std::move(caption), std::move(settings), std::move(lamp) };
+        };
+        if (card == PlayCard::chord)
+            return { group({}, { Setting { pv::soundChordParameterId("on"), "Chord" } }),
+                     group({}, { Setting { pv::soundChordParameterId("learn"), "Learn" }, Setting { pv::soundChordParameterId("type"), "Chord" },
+                                 Setting { pv::soundChordParameterId("strum"), "Strum" } },
+                           { true, false, false }) };
+        const auto& k = arpKnobs();
+        return { group({}, { Setting { ids::arpEnabled, "Arp" }, Setting { ids::arpLayers, "Plays" }, Setting { ids::arpLatch, "Hold" } }),
+                 group({}, { knob(k[0]), knob(k[1]), knob(k[2]), knob(k[3]), knob(k[4]), knob(k[5]) }),
+                 group({}, { Setting { ids::arpRhythm, "Euclid" }, knob(k[6]) }),
+                 group("Trigger loop", { knob(k[7]), knob(k[8]) }),
+                 group("Note loop", { knob(k[9]), knob(k[10]) }) };
     }
 
     Settings layerSettings(LayerCard card, int layer, bool unison, bool splitByKey)

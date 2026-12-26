@@ -183,28 +183,9 @@ namespace coolsynth::panel
             std::function<void()> onClick;
         };
 
-        /** The Arp's eleven knobs, left to right as his page has them: the name printed, the whole name (the hint line,
-            read_screen), the MCP's name (the bank's before 0.29.0; Rotation's became Offset's). */
-        struct ArpSetting
-        {
-            const char* id;
-            const char* name;
-            const char* whole;
-            const char* mcp;
-        };
-        const std::array<ArpSetting, ArpBox::arpKnobCount> arpSettings {{
-            { ids::arpRateDivision, "Div", "Div", "rate" },
-            { ids::arpPattern, "Pattern", "Pattern", "pattern" },
-            { ids::arpOctaveRange, "Oct", "Oct", "octaves" },
-            { ids::arpGate, "Gate", "Gate", "gate" },
-            { ids::arpSwing, "Swing", "Swing", "swing" },
-            { ids::arpChance, "Chance", "Chance", "chance" },
-            { ids::arpOffset, "Rotate", "Rotate", "rotation" }, // 0.34.0 (D664): "Rotate", in the Euclid group (was "Offset")
-            { ids::arpEuclideanSteps, "Length", "Trigger loop Length", "steps" },
-            { ids::arpEuclideanPulses, "Triggers", "Trigger loop Triggers", "pulses" },
-            { ids::arpNoteSteps, "Length", "Note loop Length", "noteSteps" },
-            { ids::arpNotePulses, "Triggers", "Note loop Triggers", "notePulses" },
-        }};
+        /** The Arp's eleven knobs (MainKnobs.h arpKnobs, shared with the web trial's link). */
+        static_assert(ArpBox::arpKnobCount == mainKnobs::arpKnobCount);
+        const auto& arpSettings = mainKnobs::arpKnobs();
 
         /** A choice's, a switch's or a whole number's stops (as the rack's knobs have them, WP06). */
         int stopsOf(const juce::RangedAudioParameter& p)
@@ -831,14 +812,7 @@ namespace coolsynth::panel
             {
                 knob->name = arpSettings[i].name;
                 // WP30: a value over 8 letters printed short under the knob; the hint line keeps the whole word
-                knob->shortValues.set("As Played", "Played");
-                knob->shortValues.set("Random Walk", "Rnd walk");
-                // 0.35.0 (D672): the new orders' long names
-                knob->shortValues.set("Up then Down", "Up>Down");
-                knob->shortValues.set("Down then Up", "Down>Up");
-                knob->shortValues.set("Thumb Down", "Thumb Dn");
-                knob->shortValues.set("Pinky Down", "Pinky Dn");
-                knob->shortValues.set("Diverge Up", "Div Up");
+                knob->shortValues.addArray(mainKnobs::shortWords(mainKnobs::ShortWords::arp));
                 // a click on Pattern opens its menu of every order with their pictures (a drag still turns it)
                 if (juce::String(arpSettings[i].id) == ids::arpPattern)
                     knob->onClick = [this, k = knob.get()] { openPatternMenu(*k); };
@@ -846,15 +820,9 @@ namespace coolsynth::panel
             else
             {
                 knob->name = at == arpKnobCount ? "Chord" : "Strum";
-                knob->shortValues.set("Dominant 7", "Dom 7");
+                knob->shortValues.addArray(mainKnobs::shortWords(mainKnobs::ShortWords::chord));
                 // Strum: whole ms from 100 ("-200 ms"), so its value keeps to 8 characters (WP30)
-                knob->printShort = [](const juce::String& wholeText)
-                {
-                    if (! wholeText.endsWith(" ms"))
-                        return juce::String();
-                    const double ms = wholeText.upToFirstOccurrenceOf(" ", false, false).getDoubleValue();
-                    return std::abs(ms) >= 99.95 ? juce::String(juce::roundToInt(ms)) + " ms" : juce::String();
-                };
+                knob->printShort = [](const juce::String& wholeText) { return mainKnobs::strumShort(wholeText); };
             }
             // WP11: the place as printed, the setting by its whole name, "Arp · Div: 1/16", "Chord: Custom 1"
             knob->describe = [this, at] { return knobPlace(at) + ": " + pool[static_cast<std::size_t>(at)]->valueText(); };

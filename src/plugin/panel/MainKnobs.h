@@ -140,6 +140,44 @@ namespace coolsynth::panel::mainKnobs
         (empty). The Rack's bars and the web trial's link. */
     [[nodiscard]] juce::String shortForm(const juce::String& value);
 
+    /** The panel's short words for long values of its knobs (WP30 and after), per part: a knob letters the short word in
+        place of the whole one; the hint line, the menu and read_screen keep the whole word. `arp` the Arp's eleven knobs
+        (ArpBox), `chord` the Chord's two, `card` a rack card's knob (Rack.cpp shapeCardKnob; `id` its setting, as two
+        words belong to one setting each), `modulator` a modulator's knob (Sources.cpp). */
+    enum class ShortWords { arp, chord, card, modulator };
+    [[nodiscard]] juce::StringPairArray shortWords(ShortWords, const juce::String& id = {});
+    /** Strum's value printed its own way (WP30): whole ms from 100 ("-200 ms"), so it keeps to 8 characters; empty for
+        any other text. */
+    [[nodiscard]] juce::String strumShort(const juce::String& wholeText);
+    /** A setting's short value, for a control too narrow for its whole text (the web trial's link): its part's short word
+        (shortWords; the part found by the setting's id), Strum's (strumShort), else shortForm; empty when it has none. */
+    [[nodiscard]] juce::String shortValueOf(const juce::String& id, const juce::String& text);
+
+    /** The Arp's eleven knobs, left to right as the designer's page has them (ArpBox): the name printed, the whole name
+        (the hint line, read_screen), the MCP's name (the bank's before 0.29.0; Rotation's became Offset's). */
+    struct ArpKnob
+    {
+        const char* id;
+        const char* name;
+        const char* whole;
+        const char* mcp;
+    };
+    inline constexpr int arpKnobCount = 11;
+    [[nodiscard]] const std::array<ArpKnob, arpKnobCount>& arpKnobs();
+
+    /** The Play view's Arp and Chord cards as the panel's ArpBox lays them out (its layout notes at the top of ArpBox.cpp),
+        for a page that draws them from data: their settings left to right in groups, a hair line between two groups,
+        a group's caption where the panel prints one ("Trigger loop"). The Arp: Arp, Plays and Hold; Div to Chance; Euclid
+        and Rotate; the trigger loop; the note loop. The Chord: Chord; Learn (a lamp: `lamp`), Chord and Strum. */
+    enum class PlayCard { arp, chord };
+    struct Group
+    {
+        juce::String caption;
+        std::vector<Setting> settings;
+        std::vector<bool> lamp; // per setting: drawn as a lamp button (the Chord's Learn), not a switch or a knob
+    };
+    [[nodiscard]] std::vector<Group> playCardGroups(PlayCard);
+
     /** What is wrong with the table, one line each: a type of the engine with no line, a line for no type, a name its
         type does not have. Empty when the table is whole (the package's check). */
     [[nodiscard]] juce::StringArray problems();

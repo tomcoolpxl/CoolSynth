@@ -260,20 +260,12 @@ namespace coolsynth::panel
             k.pill = false;
             k.placement.reset();
             k.pillOptions.clear();
-            k.shortValues.set("High shelf", "Hi shelf"); // 0.35.0: an EQ band's Type, wider than its line
-            if (id.endsWith(".voice.env2Target"))
-            {
-                // 0.31.0: three stops; the third printed "C + P" on the switch and under it (the designer's words), as
-                // WP30's long value words are; the hint, read_screen and the host keep "Cutoff + Pitch"
-                k.shortValues.set("Cutoff + Pitch", "C + P");
+            // the short words ("Hi shelf"; Target's "C + P", the Layers card's Mode's "Vel"): MainKnobs.h shortWords
+            k.shortValues.addArray(mainKnobs::shortWords(mainKnobs::ShortWords::card, id));
+            // 0.31.0: Target, three stops, an upright switch; 0.34.0 (D665, the drawing): the Layers card's Mode, an
+            // upright switch of three, "Layer | Split | Vel"
+            if (id.endsWith(".voice.env2Target") || id == pv::partModeParameterId)
                 k.makeUpright(5.0f);
-            }
-            else if (id == pv::partModeParameterId)
-            {
-                // 0.34.0 (D665, the drawing): the Layers card's Mode, an upright switch of three, "Layer | Split | Vel"
-                k.shortValues.set("Velocity", "Vel");
-                k.makeUpright(5.0f);
-            }
         }
 
         /** The small arrow the drawing sets before a label ("▾ Sources"): its advance, as the browser's fallback glyph. */
@@ -443,6 +435,218 @@ namespace coolsynth::panel
         if (named.isNotEmpty())
             return (owner == "M" ? juce::String("Master") : owner) + dot + named;
         return (owner == "M" ? juce::String("Master") : owner) + dot + code + " " + typeName;
+    }
+
+    // ---- A card's little screen as data (RackScreen's, shared with the web trial's link) -----------------------------
+    namespace cardScreen
+    {
+        Plan planOf(const CardView& v)
+        {
+            Plan plan;
+            const auto idOf = [&v](const juce::String& name)
+            {
+                for (const auto& s : v.settings.main)
+                    if (s.name == name)
+                        return s.id;
+                for (const auto& s : v.settings.rest)
+                    if (s.name == name)
+                        return s.id;
+                return juce::String();
+            };
+            // WP34 bundle 2: G2's and G3's Combine and Amount left the card for the combine block; the screen still
+            // draws the combined cycle from them
+            const auto withCombine = [&v](std::vector<mainKnobs::Setting> all)
+            {
+                if (v.kind == mainKnobs::Kind::source && ! v.empty && v.code.startsWith("G") && v.code.substring(1).getIntValue() > 1)
+                {
+                    const auto prefix = v.typeId.upToLastOccurrenceOf(".", false, false);
+                    for (const auto& [field, name] : { std::pair<const char*, const char*> { "combine", "Combine" }, { "amount", "Amount" } })
+                        if (std::none_of(all.begin(), all.end(), [&](const mainKnobs::Setting& s) { return s.name == name; }))
+                            all.push_back(mainKnobs::Setting { prefix + "." + field, name });
+                }
+                return all;
+            };
+            const auto everyOne = [&]
+            {
+                std::vector<mainKnobs::Setting> all(v.settings.main.begin(), v.settings.main.end());
+                all.insert(all.end(), v.settings.rest.begin(), v.settings.rest.end());
+                for (const auto& s : withCombine(std::move(all)))
+                    if (s.id.isNotEmpty())
+                    {
+                        plan.ids.push_back(s.id);
+                        plan.names.add(s.name);
+                    }
+            };
+            const auto part = v.layer == 1 ? pv::Part::b : pv::Part::a;
+            plan.kind = v.kind == mainKnobs::Kind::source ? 0 : v.kind == mainKnobs::Kind::filter ? 1 : 2;
+            plan.type = v.typeName;
+            if (v.empty)
+                ;
+            else if (v.kind == mainKnobs::Kind::source && v.typeName == "VA")
+            {
+                plan.drawing = Drawing::wave;
+                plan.ids = { idOf("Shape"), idOf("Pulse Width") }; // alone, Unison and Detune do not change the picture
+                plan.names = { "Shape", "Pulse Width" };
+                everyOne(); // combined, every one does (0.9.7)
+            }
+            else if (v.kind == mainKnobs::Kind::filter && (v.typeName == "SVF" || v.typeName == "Ladder"))
+            {
+                plan.drawing = Drawing::filter;
+                plan.ids = { idOf("Cutoff"), idOf("Resonance"), idOf("Mode") };
+                plan.names = { "", "", "Mode" };
+                if (v.typeName == "SVF")
+                {
+                    plan.ids.push_back(idOf("Morph"));     // LP>HP's blend
+                    plan.ids.push_back(idOf("Character")); // a SID's cutoff and steps (0.9.6, TODO 45)
+                    plan.ids.push_back(idOf("Curve"));
+                }
+                else
+                    plan.ids.push_back(idOf("Bass")); // the low end the feedback takes, put back (0.9.7, WP23)
+            }
+            else if (v.kind == mainKnobs::Kind::filter && v.typeName == "Diode")
+            {
+                plan.drawing = Drawing::filter; // 0.20.0 (D588): its own response, the cutoff and resonance as set
+                plan.ids = { idOf("Cutoff"), idOf("Resonance"), idOf("Mode") }; // 0.23.0: and its Mode
+                plan.names = { "", "", "Mode" };
+            }
+            else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Delay")
+            {
+                plan.drawing = Drawing::delay;
+                plan.ids = { idOf("Feedback"), idOf("Time"), idOf("Sync"), idOf("Division") }; // and the tempo, at the end
+            }
+            else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Reverb")
+            {
+                plan.drawing = Drawing::reverb;
+                plan.ids = { idOf("Size") };
+            }
+            else if (v.kind == mainKnobs::Kind::amp || v.kind == mainKnobs::Kind::eg)
+            {
+                plan.drawing = Drawing::envelope;
+                // envelope 1 (Amp EG) or 2 (EG, WP34) by the one rule its chip and its modulator row have (D397): its
+                // times, sustain and curves; Loop and One Shot marked as the modulator panel's picture marks them (WP34)
+                plan.envelopeIndex = v.kind == mainKnobs::Kind::eg ? 1 : 0;
+                for (const char* field : { "delay", "attack", "hold", "decay", "sustain", "release", "attackCurve", "decayCurve", "releaseCurve", "loop", "oneShot" })
+                    plan.ids.push_back(pv::envelopeParameterId(part, plan.envelopeIndex + 1, field));
+            }
+            else if (v.kind == mainKnobs::Kind::notes)
+            {
+                plan.drawing = Drawing::voices;
+                plan.ids = { pv::playParameterId(part, "voices") };
+            }
+            else if (v.code == "MOD" && sources::find(v.modulator) != nullptr)
+            {
+                // 0.35.0: a modulator's big screen: its picture as the modulator row draws it, large; every setting read
+                plan.drawing = Drawing::modulator;
+                for (const auto& s : v.settings.main)
+                    if (s.id.isNotEmpty())
+                        plan.ids.push_back(s.id);
+                for (const auto& s : v.settings.rest)
+                    if (s.id.isNotEmpty())
+                        plan.ids.push_back(s.id);
+            }
+            else if (v.kind == mainKnobs::Kind::layer)
+            {
+                // 0.34.0 (D665, the drawing low-row-2-2026-12-23's pictures): Output a level bar and a pan line with its
+                // dot; Range the layer's keys lit on a small keyboard and its velocities on a bar; Voices four staggered
+                // lines; Layers both layers' keys, A in the drawing's blue, B in the layer's hue, the split between
+                plan.drawing = Drawing::layer;
+                plan.layerPicture = v.code == "OUTPUT" || v.code == "MORE" ? 0 : v.code == "RANGE" ? 1 : v.code == "VOICES" ? 2 : 3; // MORE: one layer's level and pan
+                const auto mixOf = [](pv::Part at, const char* field) { return pv::mixParameterId(at, field); };
+                switch (plan.layerPicture)
+                {
+                    case 0: plan.ids = { mixOf(part, "level"), mixOf(part, "pan") }; break;
+                    case 1: plan.ids = { mixOf(part, "keyLow"), mixOf(part, "keyHigh"), mixOf(part, "velLow"), mixOf(part, "velHigh") }; break;
+                    case 2: plan.ids = { pv::playParameterId(part, "voices"), pv::playParameterId(part, "mode"), pv::playParameterId(part, "unison") }; break;
+                    default:
+                        plan.ids = { mixOf(pv::Part::a, "keyLow"), mixOf(pv::Part::a, "keyHigh"), mixOf(pv::Part::b, "keyLow"), mixOf(pv::Part::b, "keyHigh"),
+                                     pv::partModeParameterId, pv::velocitySplitParameterId };
+                        break;
+                }
+            }
+            else if (screens::pagePath(plan.kind, plan.type) != nullptr)
+            {
+                // the other 26 (D381): every setting of the slot, by its name, for its type's picture
+                plan.drawing = Drawing::type;
+                everyOne();
+            }
+            return plan;
+        }
+
+        bool readsWords(const juce::String& name)
+        {
+            // the words of the few choices a picture reads (a Sample's or Grain's other texts can ask the library)
+            static const juce::StringArray worded { "Mode", "Loop", "Curve", "Grid" };
+            return worded.contains(name);
+        }
+
+        float unitsOf(const juce::RangedAudioParameter& p) { return unitsAt(p, p.getValue()); }
+
+        screens::Envelope envelopeOf(const std::vector<float>& values)
+        {
+            const auto u = [&values](std::size_t i) { return 2 * i + 1 < values.size() ? values[2 * i + 1] : 0.0f; };
+            screens::Envelope e { u(0) / 1000.0f, u(1) / 1000.0f, u(2) / 1000.0f, u(3) / 1000.0f, u(4), u(5) / 1000.0f, u(6), u(7), u(8) };
+            e.loop = u(9) >= 0.5f; // WP34: Loop and One Shot, as the modulator panel's picture reads them
+            e.oneShot = u(10) >= 0.5f;
+            return e;
+        }
+
+        screens::Reading readingOf(const juce::StringArray& names, const std::vector<float>& from, const juce::StringArray& texts)
+        {
+            // a setting's place (0) or units (1) by its name; 0 when the name or the reading has none
+            const auto valueOf = [&names, &from](const juce::String& name, int which)
+            {
+                const int i = names.indexOf(name);
+                if (i < 0)
+                    return 0.0f;
+                const auto at = 2 * static_cast<std::size_t>(i) + static_cast<std::size_t>(which);
+                return at < from.size() ? from[at] : 0.0f;
+            };
+            screens::Reading reading;
+            reading.place = [valueOf](const juce::String& name) { return valueOf(name, 0); };
+            reading.units = [valueOf](const juce::String& name) { return valueOf(name, 1); };
+            reading.text = [&names, &texts](const juce::String& name)
+            {
+                const int i = names.indexOf(name);
+                return i >= 0 && i < texts.size() ? texts[i] : juce::String();
+            };
+            return reading;
+        }
+
+        screens::Picture lineOf(Drawing drawing, const juce::String& type, const std::vector<float>& from, const juce::StringArray& texts,
+                                const std::optional<juce::Path>& joined)
+        {
+            if (drawing == Drawing::type || drawing == Drawing::none || from.empty())
+                return {};
+            const auto n = [&from](std::size_t i) { return 2 * i < from.size() ? from[2 * i] : 0.0f; };      // its knob's place
+            const auto u = [&from](std::size_t i) { return 2 * i + 1 < from.size() ? from[2 * i + 1] : 0.0f; }; // its units
+            screens::Picture p;
+            p.drawn = true;
+            switch (drawing)
+            {
+                case Drawing::wave: p.line = joined.has_value() ? *joined : screens::wave(u(0), u(1)); break;
+                case Drawing::filter:
+                    if (type == "Diode") // 0.20.0 (D588)
+                        p.line = screens::diode(n(0), u(1), from.size() > 5 ? juce::roundToInt(u(2)) : 0);
+                    else if (type == "Ladder") // its Bass the fourth
+                        p.line = screens::filter(texts[2], n(0), u(1), 0.0f, true, 0, 0.5f, u(3));
+                    else
+                        p.line = screens::filter(texts[2], n(0), u(1), u(3), false, juce::roundToInt(u(4)), from.size() > 11 ? u(5) : 0.5f);
+                    p.fill = true;
+                    break;
+                case Drawing::delay: // synced: its Division at the tempo, as the engine plays it (D381)
+                    p.line = screens::taps(u(0), u(2) >= 0.5f ? coolsynth::synth::delayDivisionMs(juce::roundToInt(u(3)), u(4)) : u(1));
+                    break;
+                case Drawing::reverb: p.line = screens::decay(n(0)); p.fill = true; break;
+                case Drawing::envelope:
+                    // in the screen's box from 4 to 92, its peak at 8 and its foot at 64, as the drawing's
+                    p.line = screens::envelope(envelopeOf(from), envelopeX0, envelopeX1, envelopeTop, envelopeFoot);
+                    p.fill = true;
+                    break;
+                case Drawing::voices: p.line = screens::dashes(juce::roundToInt(u(0))); break;
+                case Drawing::type: case Drawing::none: case Drawing::layer: case Drawing::modulator: break; // a Layer card's picture paints itself
+            }
+            return p;
+        }
     }
 
     // ---- The parts of a card ---------------------------------------------------------------------------------------
@@ -923,7 +1127,7 @@ namespace coolsynth::panel
             addChildComponent(mark);
         }
 
-        enum class Drawing { none, wave, filter, delay, reverb, envelope, voices, type, layer, modulator }; // modulator: 0.35.0, a modulator's big screen
+        using Drawing = cardScreen::Drawing; // modulator: 0.35.0, a modulator's big screen
         const sources::Source* modSource = nullptr; // 0.35.0: the modulator a big screen's picture draws
         int modLayer = 0;
 
@@ -1003,33 +1207,11 @@ namespace coolsynth::panel
             userLayer = v.section == 0 && v.code.startsWith("G") ? v.layer : -1;
             userSlot = v.code.startsWith("G") ? v.code.substring(1).getIntValue() : -1;
             colour = rack.skin().colours.source;
-            const auto idOf = [&v](const juce::String& name)
-            {
-                for (const auto& s : v.settings.main)
-                    if (s.name == name)
-                        return s.id;
-                for (const auto& s : v.settings.rest)
-                    if (s.name == name)
-                        return s.id;
-                return juce::String();
-            };
-            // WP34 bundle 2: G2's and G3's Combine and Amount left the card for the combine block; the screen still
-            // draws the combined cycle from them
-            const auto withCombine = [&v](std::vector<mainKnobs::Setting> all)
-            {
-                if (v.kind == mainKnobs::Kind::source && ! v.empty && v.code.startsWith("G") && v.code.substring(1).getIntValue() > 1)
-                {
-                    const auto prefix = v.typeId.upToLastOccurrenceOf(".", false, false);
-                    for (const auto& [field, name] : { std::pair<const char*, const char*> { "combine", "Combine" }, { "amount", "Amount" } })
-                        if (std::none_of(all.begin(), all.end(), [&](const mainKnobs::Setting& s) { return s.name == name; }))
-                            all.push_back(mainKnobs::Setting { prefix + "." + field, name });
-                }
-                return all;
-            };
-            const auto part = v.layer == 1 ? pv::Part::b : pv::Part::a;
+            // which settings the picture reads and how it draws them: the one plan the web trial's link draws by too
+            const auto plan = cardScreen::planOf(v);
             const auto& p = rack.skin().colours;
-            kind = v.kind == mainKnobs::Kind::source ? 0 : v.kind == mainKnobs::Kind::filter ? 1 : 2;
-            type = v.typeName;
+            kind = plan.kind;
+            type = plan.type;
             // a compressor's dot (0.10.2, WP32): its input from the record's compressorIn by layer and insert slot, or
             // masterCompressorIn by master slot
             compressor = ! v.empty && v.kind == mainKnobs::Kind::effect && v.typeName == "Compressor";
@@ -1041,116 +1223,22 @@ namespace coolsynth::panel
                 colour = p.filter;
             else if (v.kind == mainKnobs::Kind::effect)
                 colour = p.effect;
-            if (v.empty)
-                ;
-            else if (v.kind == mainKnobs::Kind::source && v.typeName == "VA")
-            {
-                drawing = Drawing::wave;
-                ids = { idOf("Shape"), idOf("Pulse Width") }; // alone, Unison and Detune do not change the picture
-                names = { "Shape", "Pulse Width" };
-                std::vector<mainKnobs::Setting> all(v.settings.main.begin(), v.settings.main.end()); // combined, every one does (0.9.7)
-                all.insert(all.end(), v.settings.rest.begin(), v.settings.rest.end());
-                all = withCombine(std::move(all));
-                for (const auto& s : all)
-                    if (s.id.isNotEmpty())
-                    {
-                        ids.push_back(s.id);
-                        names.add(s.name);
-                    }
-            }
-            else if (v.kind == mainKnobs::Kind::filter && (v.typeName == "SVF" || v.typeName == "Ladder"))
-            {
-                drawing = Drawing::filter;
-                ids = { idOf("Cutoff"), idOf("Resonance"), idOf("Mode") };
-                names = { "", "", "Mode" };
-                if (v.typeName == "SVF")
-                {
-                    ids.push_back(idOf("Morph"));     // LP>HP's blend
-                    ids.push_back(idOf("Character")); // a SID's cutoff and steps (0.9.6, TODO 45)
-                    ids.push_back(idOf("Curve"));
-                }
-                else
-                    ids.push_back(idOf("Bass")); // the low end the feedback takes, put back (0.9.7, WP23)
-            }
-            else if (v.kind == mainKnobs::Kind::filter && v.typeName == "Diode")
-            {
-                drawing = Drawing::filter; // 0.20.0 (D588): its own response, the cutoff and resonance as set
-                ids = { idOf("Cutoff"), idOf("Resonance"), idOf("Mode") }; // 0.23.0: and its Mode
-                names = { "", "", "Mode" };
-            }
-            else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Delay")
-            {
-                drawing = Drawing::delay;
-                ids = { idOf("Feedback"), idOf("Time"), idOf("Sync"), idOf("Division") }; // and the tempo, at the end
-            }
-            else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Reverb")
-            {
-                drawing = Drawing::reverb;
-                ids = { idOf("Size") };
-            }
-            else if (v.kind == mainKnobs::Kind::amp || v.kind == mainKnobs::Kind::eg)
-            {
-                drawing = Drawing::envelope;
+            drawing = plan.drawing;
+            ids = plan.ids;
+            names = plan.names;
+            if (drawing == Drawing::envelope)
+                envelopeIndex = plan.envelopeIndex;
+            if (drawing == Drawing::envelope || drawing == Drawing::voices || drawing == Drawing::layer)
                 colour = p.screenInk;
-                // envelope 1 (Amp EG) or 2 (EG, WP34) by the one rule its chip and its modulator row have (D397): its
-                // times, sustain and curves; Loop and One Shot marked as the modulator panel's picture marks them (WP34)
-                envelopeIndex = v.kind == mainKnobs::Kind::eg ? 1 : 0;
-                for (const char* field : { "delay", "attack", "hold", "decay", "sustain", "release", "attackCurve", "decayCurve", "releaseCurve", "loop", "oneShot" })
-                    ids.push_back(pv::envelopeParameterId(part, envelopeIndex + 1, field));
-            }
-            else if (v.kind == mainKnobs::Kind::notes)
+            if (drawing == Drawing::modulator)
             {
-                drawing = Drawing::voices;
-                colour = p.screenInk;
-                ids = { pv::playParameterId(part, "voices") };
-            }
-            else if (v.code == "MOD" && sources::find(v.modulator) != nullptr)
-            {
-                // 0.35.0: a modulator's big screen: its picture as the modulator row draws it, large; every setting read
-                drawing = Drawing::modulator;
                 modSource = sources::find(v.modulator);
                 modLayer = v.layer;
-                for (const auto& s : v.settings.main)
-                    if (s.id.isNotEmpty())
-                        ids.push_back(s.id);
-                for (const auto& s : v.settings.rest)
-                    if (s.id.isNotEmpty())
-                        ids.push_back(s.id);
             }
-            else if (v.kind == mainKnobs::Kind::layer)
+            if (drawing == Drawing::layer)
             {
-                // 0.34.0 (D665, the drawing low-row-2-2026-12-23's pictures): Output a level bar and a pan line with its
-                // dot; Range the layer's keys lit on a small keyboard and its velocities on a bar; Voices four staggered
-                // lines; Layers both layers' keys, A in the drawing's blue, B in the layer's hue, the split between
-                drawing = Drawing::layer;
-                colour = p.screenInk;
                 layerShown = v.layer;
-                layerPicture = v.code == "OUTPUT" || v.code == "MORE" ? 0 : v.code == "RANGE" ? 1 : v.code == "VOICES" ? 2 : 3; // MORE: one layer's level and pan
-                const auto mixOf = [](pv::Part at, const char* field) { return pv::mixParameterId(at, field); };
-                switch (layerPicture)
-                {
-                    case 0: ids = { mixOf(part, "level"), mixOf(part, "pan") }; break;
-                    case 1: ids = { mixOf(part, "keyLow"), mixOf(part, "keyHigh"), mixOf(part, "velLow"), mixOf(part, "velHigh") }; break;
-                    case 2: ids = { pv::playParameterId(part, "voices"), pv::playParameterId(part, "mode"), pv::playParameterId(part, "unison") }; break;
-                    default:
-                        ids = { mixOf(pv::Part::a, "keyLow"), mixOf(pv::Part::a, "keyHigh"), mixOf(pv::Part::b, "keyLow"), mixOf(pv::Part::b, "keyHigh"),
-                                pv::partModeParameterId, pv::velocitySplitParameterId };
-                        break;
-                }
-            }
-            else if (screens::pagePath(kind, type) != nullptr)
-            {
-                // the other 26 (D381): every setting of the slot, by its name, for its type's picture
-                drawing = Drawing::type;
-                std::vector<mainKnobs::Setting> all(v.settings.main.begin(), v.settings.main.end());
-                all.insert(all.end(), v.settings.rest.begin(), v.settings.rest.end());
-                all = withCombine(std::move(all));
-                for (const auto& s : all)
-                    if (s.id.isNotEmpty())
-                    {
-                        ids.push_back(s.id);
-                        names.add(s.name);
-                    }
+                layerPicture = plan.layerPicture;
             }
             values.clear();
             texts.clear();
@@ -1169,8 +1257,7 @@ namespace coolsynth::panel
                 now.push_back(p != nullptr ? p->getValue() : 0.0f);
                 now.push_back(p != nullptr ? unitsOf(*p) : 0.0f);
                 // the words of the few choices a picture reads (a Sample's or Grain's other texts can ask the library)
-                static const juce::StringArray worded { "Mode", "Loop", "Curve", "Grid" };
-                textsNow.add(p != nullptr && i < static_cast<std::size_t>(names.size()) && worded.contains(names[static_cast<int>(i)]) ? p->getCurrentValueAsText() : juce::String());
+                textsNow.add(p != nullptr && i < static_cast<std::size_t>(names.size()) && cardScreen::readsWords(names[static_cast<int>(i)]) ? p->getCurrentValueAsText() : juce::String());
             }
             if (drawing == Drawing::delay) // a synced delay's taps follow the tempo the Play strip shows
                 now.insert(now.end(), 2, rack.processor().tempoBpm());
@@ -1270,51 +1357,13 @@ namespace coolsynth::panel
         /** The line of one of the seven drawn screens from a reading's values (place, units pairs). */
         [[nodiscard]] screens::Picture lineFrom(const std::vector<float>& from, const std::optional<juce::Path>& joined) const
         {
-            if (drawing == Drawing::type || drawing == Drawing::none || from.empty())
-                return {};
-            const auto n = [&from](std::size_t i) { return 2 * i < from.size() ? from[2 * i] : 0.0f; };      // its knob's place
-            const auto u = [&from](std::size_t i) { return 2 * i + 1 < from.size() ? from[2 * i + 1] : 0.0f; }; // its units
-            screens::Picture p;
-            p.drawn = true;
-            switch (drawing)
-            {
-                case Drawing::wave: p.line = joined.has_value() ? *joined : screens::wave(u(0), u(1)); break;
-                case Drawing::filter:
-                    if (type == "Diode") // 0.20.0 (D588)
-                        p.line = screens::diode(n(0), u(1), from.size() > 5 ? juce::roundToInt(u(2)) : 0);
-                    else if (type == "Ladder") // its Bass the fourth
-                        p.line = screens::filter(texts[2], n(0), u(1), 0.0f, true, 0, 0.5f, u(3));
-                    else
-                        p.line = screens::filter(texts[2], n(0), u(1), u(3), false, juce::roundToInt(u(4)), from.size() > 11 ? u(5) : 0.5f);
-                    p.fill = true;
-                    break;
-                case Drawing::delay: // synced: its Division at the tempo, as the engine plays it (D381)
-                    p.line = screens::taps(u(0), u(2) >= 0.5f ? coolsynth::synth::delayDivisionMs(juce::roundToInt(u(3)), u(4)) : u(1));
-                    break;
-                case Drawing::reverb: p.line = screens::decay(n(0)); p.fill = true; break;
-                case Drawing::envelope:
-                    // in the screen's box from 4 to 92, its peak at 8 and its foot at 64, as the drawing's
-                    p.line = screens::envelope(envelopeNow(), envelopeX0, envelopeX1, envelopeTop, envelopeFoot);
-                    p.fill = true;
-                    break;
-                case Drawing::voices: p.line = screens::dashes(juce::roundToInt(u(0))); break;
-                case Drawing::type: case Drawing::none: case Drawing::layer: case Drawing::modulator: break; // a Layer card's picture paints itself
-            }
-            return p;
+            return cardScreen::lineOf(drawing, type, from, texts, joined);
         }
 
         /** A reading of a set of values (place, units pairs, in the order of names) and the choices' words. */
         [[nodiscard]] screens::Reading readingOf(const std::vector<float>& from) const
         {
-            screens::Reading reading;
-            reading.place = [this, &from](const juce::String& name) { return valueOf(from, name, 0); };
-            reading.units = [this, &from](const juce::String& name) { return valueOf(from, name, 1); };
-            reading.text = [this](const juce::String& name)
-            {
-                const int i = names.indexOf(name);
-                return i >= 0 && i < texts.size() ? texts[i] : juce::String();
-            };
-            return reading;
+            return cardScreen::readingOf(names, from, texts);
         }
 
         /** The live picture or thin curve from liveValues; none at rest. */
@@ -1526,7 +1575,8 @@ namespace coolsynth::panel
         [[nodiscard]] bool dimmed() const noexcept { return dim; }
 
     private:
-        static constexpr float envelopeX0 = 4.0f, envelopeX1 = 92.0f, envelopeTop = 8.0f, envelopeFoot = 64.0f;
+        static constexpr float envelopeX0 = cardScreen::envelopeX0, envelopeX1 = cardScreen::envelopeX1, envelopeTop = cardScreen::envelopeTop,
+                               envelopeFoot = cardScreen::envelopeFoot;
 
         /** The compressor's Amount and Mix as last read, in their units (0 to 1). */
         [[nodiscard]] float amountNow() const { return valueOf(values, "Amount", 1); }
@@ -1552,14 +1602,7 @@ namespace coolsynth::panel
         LevelBar inputBar;                  // the compressor's input, falling as a chip's bar
 
         /** Envelope 1's settings as last read, in the picture's units (seconds, 0 to 1, the curves). */
-        [[nodiscard]] screens::Envelope envelopeNow() const
-        {
-            const auto u = [this](std::size_t i) { return 2 * i + 1 < values.size() ? values[2 * i + 1] : 0.0f; };
-            screens::Envelope e { u(0) / 1000.0f, u(1) / 1000.0f, u(2) / 1000.0f, u(3) / 1000.0f, u(4), u(5) / 1000.0f, u(6), u(7), u(8) };
-            e.loop = u(9) >= 0.5f; // WP34: Loop and One Shot, as the modulator panel's picture reads them
-            e.oneShot = u(10) >= 0.5f;
-            return e;
-        }
+        [[nodiscard]] screens::Envelope envelopeNow() const { return cardScreen::envelopeOf(values); }
 
         /** 0.34.0 (D665): a Layer card's picture: 0 Output, 1 Range, 2 Voices, 3 Layers; the layer it shows. */
         int layerPicture = 0, layerShown = 0;

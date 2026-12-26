@@ -2727,16 +2727,8 @@ namespace coolsynth::panel
             pool.push_back(std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), 44.0f, false));
             pool.back()->wearRings(); // WP09
             pool.back()->raisedCap = true; // 0.25.0 (D604): the designer's modulation knobs wear the small raised cap
-            // 0.11.0 bundle 3: an LFO's "Smooth Random" (78 wide in mono 10) cut in its 56; printed as u-he's word for
-            // it, "rand glide" (Hive 2 and Diva user guides), in WP30's short form ("Rnd walk"), 54 wide. The DAW, the
-            // hint and read_screen keep "Smooth Random"
-            pool.back()->shortValues.set("Smooth Random", "Rnd glide");
-            // 0.18.1 (the overlap check): Layer env's Trigger, "First Note" and "Every Note" 60 wide in mono 10, past its 56
-            pool.back()->shortValues.set("First Note", "1st note");
-            pool.back()->shortValues.set("Every Note", "Each note");
-            // 0.27.0: the Env follower's Input, "This layer" and "Other layer" 60 and 66 wide, past its 56
-            pool.back()->shortValues.set("This layer", "This");
-            pool.back()->shortValues.set("Other layer", "Other");
+            // the modulators' short words ("Rnd glide", "1st note", "This"): MainKnobs.h shortWords
+            pool.back()->shortValues.addArray(coolsynth::panel::mainKnobs::shortWords(coolsynth::panel::mainKnobs::ShortWords::modulator));
             addChildComponent(*pool.back());
             names.push_back(std::make_unique<Spot>());
             addChildComponent(*names.back());
