@@ -3,8 +3,9 @@
    the sounds listed with their marks, stars and kinds, the sound loaded, the audition) and its actions, made in C++
    from the panel browser's own code (SoundCatalog), so the filters, the search, the arrow keys, the typing to jump
    and the save's Replace step all happen there. Opened by a click on the sound's name, over the views; the top card
-   stays live above it. */
-(function () {
+   stays live above it. Its scripts run in the head, so it starts once the document is there (Link.ready), as the
+   page's other scripts. */
+Link.ready.then(() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
   const make = (tag, cls, text) => {
@@ -18,7 +19,7 @@
 
   // ---- the browser ----------------------------------------------------------------------------------------------------
   const box = $("browser"), views = $("views"), search = $("browserSearch"), rowsEl = $("browserRows");
-  let state = { open: false }, stop = null, typingSearch = false, menuOpen = false, shownLoaded = null;
+  let state = { open: false }, stop = null, typingSearch = false, shownLoaded = null;
   let renameTaken = false; // the row's Rename: the name typed is in use, Enter replaces
 
   function open() {
@@ -106,8 +107,7 @@
       row.addEventListener("dblclick", () => act("sound.load", { id: r.id }).then(close));
       row.addEventListener("contextmenu", (ev) => {
         if (ev.preventDefault) ev.preventDefault();
-        menuOpen = true;
-        act("browser.menu", { id: r.id, x: ev.clientX || 0, y: ev.clientY || 0, width: window.innerWidth, height: window.innerHeight });
+        Link.openMenu("browser.menu", { id: r.id }, ev);
       });
       return row;
     }));
@@ -172,8 +172,6 @@
     else if (!inSearch && ev.key && ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { used(); act("browser.type", { key: ev.key }); }
   }
   document.addEventListener("keydown", key);
-  // the row's menu is the synth's, over the page: a press anywhere closes it (link.js's menu.close)
-  document.addEventListener("pointerdown", () => { if (menuOpen) { menuOpen = false; act("menu.close"); } }, true);
 
   $("soundName").addEventListener("click", () => (stop ? close() : open()));
   // browser=1 in the address: open from the start (to look at it in a plain browser)
@@ -248,4 +246,4 @@
     if (ev.key === "Enter") pressSave();
     else if (ev.key === "Escape") cancelSave();
   });
-})();
+});

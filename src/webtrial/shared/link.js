@@ -21,6 +21,10 @@
                                (menu.show); its Enter value… types on the element's value line, a macro's
                                Rename… on its name line (link.type); its notices on the hint line (link.notice);
                                a MIDI learn marks the control it waits for (the learn topic), Escape stops it
+     openMenu(name, args, ev)  any other menu C++ opens at the pointer: the action with args and the point; a press
+                               closes it
+     opener(id)                the element whose right-click opened the setting's menu last
+     listen(event, fn)         fn(payload) at each of the synth's events by that name (route.made)
      type(el)                  a value typed on the bound element's value line, Return sets it, Escape leaves it
      subscribe(topic, fn)      fn(data) now and at each change; returns a function that stops it
      action(name, args)        -> promise of { ok, ... }
@@ -308,9 +312,14 @@
     const id = el._link && el._link.id;
     if (!id) return;
     menuOpener.set(id, el);
+    openMenu("menu.show", { id }, ev);
+  }
+  // any menu C++ opens over the page (a sound's row, a route's Source): the action with the pointer's point and the
+  // viewport's size; a press anywhere closes it as the setting's
+  function openMenu(name, args, ev) {
     const at = ev || {};
     menuOpen = true;
-    action("menu.show", { id, x: at.clientX || 0, y: at.clientY || 0, width: window.innerWidth, height: window.innerHeight });
+    return action(name, Object.assign({}, args, { x: at.clientX || 0, y: at.clientY || 0, width: window.innerWidth, height: window.innerHeight }));
   }
   function closeMenu() {
     if (!menuOpen) return;
@@ -486,7 +495,9 @@
   const Link = window.Link = {
     live: inJuce, ready: null, stats, lastReport: null,
     watch, unwatch: (ids) => { for (const id of [].concat(ids)) { const e = entries.get(id); if (e) { e.fns.clear(); unwatchIfUnused(e); } } },
-    on, get: (id) => entries.get(id), set, setText, begin, end, reset, subscribe, action, menu, type,
+    on, get: (id) => entries.get(id), set, setText, begin, end, reset, subscribe, action, menu, openMenu, type,
+    opener: (id) => menuOpener.get(id),
+    listen: (event, fn) => Link.ready.then(() => backend.listen(event, fn)),
     onStructure: (fn) => { structureFns.add(fn); return () => structureFns.delete(fn); },
     list: () => Link.ready.then(() => backend.call("linkList")),
     bind, unbind,

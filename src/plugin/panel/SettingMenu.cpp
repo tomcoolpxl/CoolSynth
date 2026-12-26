@@ -12,7 +12,7 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/Rack.h"
-#include "plugin/panel/Sources.h"
+#include "plugin/panel/RouteLines.h"
 #include "synth/v3/Part.h"
 
 namespace coolsynth::panel::settingMenu
@@ -193,28 +193,21 @@ namespace coolsynth::panel::settingMenu
         if (onRack && opener.modulateWith)
         {
             using Reach = coolsynth::ui::ModRoutings::Reach;
-            namespace src = coolsynth::panel::sources;
-            std::vector<std::vector<int>> groups(4);
-            for (const auto& s : src::all())
-                groups[static_cast<std::size_t>(s.family == src::Family::envelope ? 0 : s.family == src::Family::lfo ? 1 : 2)].push_back(s.id);
-            for (int m = 0; m < coolsynth::synth::v3::macroCount; ++m)
-                groups[3].push_back(static_cast<int>(coolsynth::synth::v3::macroSource(m)));
             std::vector<Item> sourcesRows;
             juce::String fullWords;
-            // each group named for a screen reader as the Matrix's Source menu heads its columns (0.9.6, TODO 57)
-            const std::array<const char*, 4> groupNames { "Envelopes", "LFOs and random", "Playing", "Macros" };
-            for (std::size_t g = 0; g < groups.size(); ++g)
+            // the sources in the one order every menu offers them (routes::sourceGroups, the Matrix's Source menu's
+            // too), each group named for a screen reader as that menu heads its columns (0.9.6, TODO 57)
+            for (const auto& group : coolsynth::panel::routes::sourceGroups())
             {
-                const auto& group = groups[g];
                 std::vector<Item> found;
-                for (const int source : group)
+                for (const int source : group.sources)
                 {
                     const auto reach = routings.reach(modLayer, source, parameterId);
                     if (reach == Reach::cannot)
                         continue;
                     auto r = row(Row::modFirst + source, routings.sourceName(modLayer, source), {}, reach != Reach::full);
                     r.ticked = reach == Reach::already;
-                    r.group = groupNames[g];
+                    r.group = group.name;
                     if (reach == Reach::full && fullWords.isEmpty() && opener.fullWords)
                         fullWords = opener.fullWords(source);
                     found.push_back(std::move(r));

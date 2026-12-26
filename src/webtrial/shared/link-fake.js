@@ -6,7 +6,9 @@
    changes it. A slot's generic knobs take their type's name, range and choices from modules.json, and slot.describe
    answers the Synth view page from its cardKnobs and restKnobs; the topics layerLane, arpLane and chordLane give the
    lanes' cards, the topic pictures made-up lines for the cards' pictures. The sound browser (topic browser) lists
-   the six made-up sounds and two saved ones, filtered and searched here as the synth's SoundCatalog does it.
+   the six made-up sounds and two saved ones, filtered and searched here as the synth's SoundCatalog does it. The
+   Matrix (topic routes) has a few routings per sound and each layer's fixed ones; view=matrix in the address starts
+   on it, and LinkFake.menuRow(id, "modulate") stands in for a knob menu's Modulate with.
    Nothing here is the synth's real wording: the texts
    are approximations. */
 (function () {
@@ -246,7 +248,7 @@
     // host=1 in the address: the tempo as a host's, read only
     tempo: () => ({ bpm: tempo, app: tempo, clock: 0, settable: !/[?&]host=1(&|$)/.test(location.search), low: 40, high: 240, reset: 120, dragPixels: 180, fineDragPixels: 800,
                     wheelStep: 1, fineWheelStep: 0.1 }),
-    view: () => ({ controls: true, play: view.play, editor: !view.play, keys: true, tab: view.layer, layer: view.layer, twoLayers: !layerBEmpty() }),
+    view: () => ({ controls: true, play: view.play, editor: !view.play, keys: true, tab: view.matrix ? "matrix" : view.layer, layer: view.layer, twoLayers: !layerBEmpty() }),
     learn: () => ({ id: learnId, tag: "Learn" }),
     modulators: () => ({ layers: ["A", "B"].map((L) => ({ letter: L, list: L === "B" && layerBEmpty() ? [] : ((MODS[Math.max(0, sound)] || {})[L] || []).map((key) => modulator(L, key)) })) }),
   };
@@ -254,7 +256,64 @@
   TOPICS.arpLane = () => playLane("ARP");
   TOPICS.chordLane = () => playLane("CHORD");
   TOPICS.pictures = pictures;
-  const view = { play: START.get("view") !== "synth", layer: "A" };
+  const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A" };
+
+  // ---- the routes (the Matrix, the topic routes): a few made-up routings per sound, the engine's source and curve
+  // names from the facts (a matrix row's choices); the groups, the words and the colours approximate the synth's ------
+  const SOURCE_NAMES = (settings.get("pA.mod1.src") || { choices: ["Off"] }).choices;
+  const CURVE_NAMES = (settings.get("pA.mod1.curve") || { choices: ["Linear"] }).choices;
+  const GROUP_NAMES = ["Layer A", "Layer B", "Layer A effects", "Layer B effects", "Master effects"];
+  const src = (name) => Math.max(0, SOURCE_NAMES.indexOf(name));
+  const ROUTE_SETS = [
+    [{ source: "Voice LFO 1", tag: "Ladder", target: "Cutoff", to: "pA.p1.p1", amount: 0.35 }],
+    [{ source: "Velocity", tag: "AMP", target: "Amp · Level", to: "pA.amp.level", amount: 0.5 }],
+    [{ source: "Filter Env", tag: "Ladder", target: "Cutoff", to: "pA.p1.p1", amount: 0.6 },
+     { source: "Voice LFO 1", tag: "VA", target: "Pitch", to: "pA.g1.p1", amount: -0.1, via: "Mod Wheel" }],
+    [{ source: "Layer LFO 1", tag: "VA 1", target: "Detune", to: "pA.g1.p2", amount: 0.2 },
+     { source: "Velocity", layer: "B", tag: "SVF", target: "Cutoff", to: "pB.p1.p1", amount: 0.4 },
+     { source: "Macro 1", effect: true, tag: "Reverb", target: "Mix", to: "f1.p1", amount: 0.3, master: true }],
+    [{ source: "Step Seq", tag: "Comb", target: "Tune", to: "pA.p1.p1", amount: 0.25, bypassed: true },
+     { source: "Voice LFO 2", layer: "B", tag: "VA", target: "Pitch", to: "pB.g1.p1", amount: 0.05, curve: 4 }],
+    [{ source: "Voice LFO 1", tag: "Chorus", target: "Rate", to: "pA.i1.p1", amount: 0.3 },
+     { source: "Macro 2", tag: "VA 2", target: "Level", to: "pA.g2.p1", amount: 0.5, slotEmpty: true }],
+  ];
+  // the connections the engine always makes, a layer's last rows (the fixed fold)
+  const FIXED = [{ source: "Amp Env", tag: "AMP", target: "Amp · Level", to: "pA.amp.level" }, { source: "Filter Env", tag: "ENV", target: "Filter Env · Amount", to: "pA.eg.amount" }];
+  let routes = [];
+  function routesFor(index) {
+    const set = ROUTE_SETS[index >= 0 && index < ROUTE_SETS.length ? index : 0] || [];
+    const used = { A: 0, B: 0 }, fx = { A: 0, B: 0 };
+    routes = set.map((r) => {
+      const layer = r.layer === "B" ? "B" : "A", key = r.effect ? "p" + layer + ".fx" + ++fx[layer] : "p" + layer + ".mod" + ++used[layer];
+      values.set(key + ".amount", clamp((r.amount + 1) / 2));
+      return { key, layer, effect: !!r.effect, master: !!r.master, source: src(r.source), via: r.via ? src(r.via) : 0, curve: r.curve || 0,
+               bypassed: !!r.bypassed, slotEmpty: !!r.slotEmpty, tag: r.tag, target: r.target, to: r.to };
+    });
+    for (const L of layerBEmpty() ? ["A"] : ["A", "B"])
+      FIXED.forEach((f, i) => routes.push({ key: "p" + L + ".fixed" + (i + 1), layer: L, fixed: true, source: src(f.source), via: 0, curve: 0, tag: f.tag, target: f.target,
+                                           to: f.to.replace("pA.", "p" + L + ".") }));
+  }
+  const colourOfSource = (name) => /^Macro (\d)/.test(name) ? "macro" + /^Macro (\d)/.exec(name)[1] : /Env|Follower/.test(name) ? "envelope"
+    : /LFO/.test(name) ? "lfo" : /Step|Chaos|Drift/.test(name) ? "seqHue" : "ink";
+  const familyOf = (name) => /Env|Follower/.test(name) ? 0 : /LFO|Step|Chaos|Drift|Random/.test(name) ? 1 : /^Macro/.test(name) ? 3 : 2;
+  const routeGroup = (r) => (r.effect ? (r.master ? 4 : r.layer === "B" ? 3 : 2) : r.layer === "B" ? 1 : 0);
+  function routeTopic() {
+    const dot = " \u00B7 ";
+    const list = routes.map((r) => ({
+      key: r.key, group: routeGroup(r), layer: r.layer, fixed: !!r.fixed, kind: r.fixed ? "fixed" : r.effect ? "effect" : "matrix",
+      source: r.source, sourceName: SOURCE_NAMES[r.source], colour: colourOfSource(SOURCE_NAMES[r.source]),
+      via: r.via, viaName: r.via ? SOURCE_NAMES[r.via] : "None", curve: r.curve, curveName: CURVE_NAMES[r.curve] || "Linear",
+      tag: r.tag, target: r.target, targetName: r.tag + dot + r.target, targetId: r.to, amount: r.fixed ? "" : r.key + ".amount",
+      bypassed: !!r.bypassed, stale: false, slotEmpty: !!r.slotEmpty, idle: r.slotEmpty ? "idle: slot empty" : "" }));
+    const groups = GROUP_NAMES.map((name, g) => {
+      const n = list.filter((r) => r.group === g && !r.fixed).length, fixed = list.filter((r) => r.group === g && r.fixed).length;
+      return { name, head: name + dot + n + (g < 2 ? " of 24" : ""), used: n, free: g < 2 ? 24 - n : 0, shown: g < 2 || n > 0, fixed: fixed + " fixed" };
+    });
+    const sourceGroups = ["Envelopes", "LFOs and random", "Playing", "Macros"].map((name, g) => ({ name, sources: SOURCE_NAMES.map((s, i) => i).filter((i) => i > 0 && familyOf(SOURCE_NAMES[i]) === g) }));
+    return { groups, routes: list, sourceGroups, curves: CURVE_NAMES, empty: "No modulation yet. Right-click a knob \u203A Modulate with to add one." };
+  }
+  TOPICS.routes = routeTopic;
+  routesFor(startSound);
 
   // the Layer lane of each layer, the shape of the synth's (LinkBridge.cpp layerLane, from the panel's
   // mainKnobs::layerSettings): its cards with one layer Output and Voices, with two also Range and Layers; Unison's
@@ -398,8 +457,9 @@
     sound = index;
     for (const k of Object.keys(TYPES)) delete TYPES[k];
     Object.assign(TYPES, index < 0 ? { "pA.g1": "VA" } : LAYOUTS[index >= MINE_BASE ? 0 : index]);
-    values.clear(); edited = false; view.layer = "A"; structure();
+    values.clear(); edited = false; view.layer = "A"; routesFor(index); structure();
   }
+  const routeOf = (key) => routes.find((r) => r.key === key && !r.fixed);
   const ACTIONS = {
     "sound.previous": () => load((Math.max(0, sound) + SOUNDS.length - 1) % SOUNDS.length),
     "sound.next": () => load((sound + 1) % SOUNDS.length),
@@ -431,8 +491,27 @@
       clearSlot(prefix); edited = true; structure();
       return { ok: true, cleared: true, words: "" };
     },
+    "route.set": (a) => {
+      const r = routeOf(String(a.key || "")), field = String(a.field || "");
+      if (!r) return { ok: false, error: "no route " + a.key };
+      if (field === "bypass") r.bypassed = !!a.value;
+      else if (field === "source" || field === "via") r[field] = Math.max(field === "source" ? 1 : 0, Math.min(SOURCE_NAMES.length - 1, Number(a.value) || 0));
+      else if (field === "curve") r.curve = Math.max(0, Math.min(CURVE_NAMES.length - 1, Number(a.value) || 0));
+      else return { ok: false, error: "a route's fields: source, via, curve, bypass" };
+      edited = true;
+    },
+    "route.remove": (a) => {
+      const r = routeOf(String(a.key || ""));
+      if (!r) return { ok: false, error: "no route " + a.key };
+      routes = routes.filter((x) => x !== r);
+      values.delete(r.key + ".amount"); edited = true;
+      emit("link.notice", { words: "Modulation removed: " + SOURCE_NAMES[r.source] + " \u2192 " + r.tag + " \u00B7 " + r.target + " \u00B7 Ctrl+Z: undo", ms: 6000 });
+    },
+    // the synth's menu is C++'s: nothing opens here (LinkFake.routeMenu picks a row by hand)
+    "route.menu": (a) => (routeOf(String(a.key || "")) ? { ok: true } : { ok: false, error: "no route " + a.key }),
     "view.set": (a) => {
-      if (a.view !== undefined) view.play = a.view !== "synth";
+      if (a.view === "matrix") { view.play = false; view.matrix = true; return; }
+      if (a.view !== undefined) { view.play = a.view !== "synth"; view.matrix = false; }
       if (a.layer !== undefined && !view.play && (a.layer === "A" || !layerBEmpty())) view.layer = a.layer === "B" ? "B" : "A";
     },
     "arp.setNote": (a) => {
@@ -601,7 +680,21 @@
     menuRow(id, row) {
       if (row === "learn") { learnId = id; emit("link.notice", { words: "MIDI learn " + ((settings.get(id) || {}).name || id) + ": turn a knob right, then left · Esc: cancel", ms: 0 }); }
       if (row === "rename") emit("link.type", { id, text: "Macro " + id.slice(-1), action: "macro.rename", maxLength: 12 });
+      // menuRow(id, "modulate"): Modulate with › LFO 1 on it, a matrix row of its layer at +25 %; the page opens the
+      // setting's routes beside its knob (route.made)
+      if (row === "modulate") {
+        const layer = id.startsWith("pB.") ? "B" : "A";
+        let n = 1;
+        while (routes.some((r) => r.key === "p" + layer + ".mod" + n)) n++;
+        const key = "p" + layer + ".mod" + n, s = settings.get(id);
+        routes.push({ key, layer, source: src("Voice LFO 1"), via: 0, curve: 0, tag: id.split(".").slice(0, -1).join(".") || id, target: (s && s.name) || id, to: id });
+        values.set(key + ".amount", 0.625);
+        edited = true;
+        emit("route.made", { key, id });
+      }
     },
+    // a route's Source, Scaled by or Curve menu by hand: routeMenu(key, "curve", 2), as a pick there
+    routeMenu(key, field, value) { return ACTIONS["route.set"]({ key, field, value }); },
     // the browser's row menu by hand: browserRow(id, "rename" | "delete" | "A" | "B")
     browserRow(id, row) {
       const s = soundOf(Number(id));

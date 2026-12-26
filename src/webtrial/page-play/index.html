@@ -8,8 +8,9 @@
      scripts draw only what is not a setting: titlebar.js, topcard.js, arp.js, chord.js, layer.js, keys.js; page.js
      turns the synth's state into the panel's states (layers, arp, euclid, chord, edited, view).
      The title bar and the top card are shared; each view is a .view[data-view] under the top card, shown by the
-     panel's state view= (play or synth). The Synth view is built from descriptions: strip.js (a lane), component.js (a
-     module type's views), pictures.js, synth.js, mods.js ("The Synth view page" in the same doc). -->
+     panel's state view= (play, synth or matrix). The Synth view is built from descriptions: strip.js (a lane),
+     component.js (a module type's views), pictures.js, synth.js, mods.js ("The Synth view page" in the same doc); the
+     Matrix by matrix.js. -->
 <script>
   // the kit's own switch for its drawing aids (no red rings, no box of problems), read by kit.js from the address
   if (!/[?&]clean=1/.test(location.search))
@@ -26,7 +27,7 @@
 </script>
 <script>
   (function () {
-    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "pictures", "component", "strip", "arp", "chord", "lanes", "synth", "mods", "browser"];
+    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "pictures", "component", "strip", "arp", "chord", "lanes", "synth", "mods", "matrix", "browser"];
     document.write('<link rel="stylesheet" href="style.css?t=' + t + '">');
     // the designer's styling over the kit's look (docs/design/web-ui-trial.md, "The designer's styling"); kit=1 in the
     // address leaves it out, for the plain kit look
@@ -53,7 +54,7 @@
       <span class="cs-seg">
         <cs-button part="view.play" sets="view:play" follows="view:play" hint="Play: the Arp, the Chord and the Layer lane">Play</cs-button>
         <cs-button part="view.editor" data-view-button="synth" sets="view:synth" follows="view:synth" hint="Synth: the layer's cards">Synth</cs-button>
-        <cs-button part="tab.matrix" data-view-button="matrix" dim hint="Matrix: every route of the sound">Matrix</cs-button>
+        <cs-button part="tab.matrix" data-view-button="matrix" sets="view:matrix" follows="view:matrix" hint="Matrix: every route of the sound">Matrix</cs-button>
       </span>
     </span>
   </cs-topbar>
@@ -128,6 +129,11 @@
     <div class="view" data-view="synth" when="view:synth" id="synthView">
       <cs-lanes id="synthLanes"></cs-lanes>
     </div>
+    <!-- the Matrix: every route of the sound in its groups (matrix.js, the link's topic routes), the list scrolling in
+         its own box; the Synth view's Mods strip under it while it shows -->
+    <div class="view" data-view="matrix" when="view:matrix" id="matrixView">
+      <cs-box class="matrix" part="matrix"><div class="route-list" id="routeList"></div></cs-box>
+    </div>
     <!-- the sound browser (browser.js), opened from the sound's name: over the views, the top card live above it;
          its lists, filters and loads the synth's (the link's topic browser) -->
     <cs-box class="browser" id="browser" part="browser" hidden>
@@ -153,6 +159,11 @@
           <cs-button id="browserShowFolder" part="browser.showFolder" hint="Show folder: My Sounds in the file window">Show folder</cs-button>
         </div>
       </div>
+    </cs-box>
+    <!-- a setting's routes (matrix.js): opened beside its knob after the knob menu's Modulate with, the new one lit -->
+    <cs-box class="route-box" id="routeBox" part="matrix.box" hidden>
+      <div class="box-head"><span id="routeBoxHead"></span><cs-button class="cs-plain" id="routeBoxClose" part="matrix.box.close" hint="Close · Esc">&#215;</cs-button></div>
+      <div id="routeBoxRows"></div>
     </cs-box>
     </div>
   </cs-face>

@@ -6,6 +6,7 @@
 
 #include "interface/ModRoutings.h"
 #include "plugin/panel/Parts.h"
+#include "plugin/panel/RouteLines.h"
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/SettingValue.h"
 
@@ -55,30 +56,15 @@ namespace coolsynth::panel
         void resized() override;
         void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
-        /** One routing as the Matrix shows it. */
-        struct Line
-        {
-            coolsynth::ui::RoutingRow row;
-            int group = 0;          // 0 layer A, 1 layer B, 2 and 3 layer A's and B's effects (their insert routes),
-                                    // 4 the master effects (the routes to a master effect; 0.12.2)
-            juce::String source;    // "Warmth", "LFO 1"
-            juce::String via;       // what scales it, or empty
-            juce::String curve;     // "Linear"
-            juce::String owner;     // "A", "B" or "M": the grid's letter over its target
-            bool fixed = false;     // a connection the engine always makes
-            [[nodiscard]] juce::String target() const; // "Ladder · Cutoff", "Pitch"
-            [[nodiscard]] bool sameStill(const Line&) const;
-        };
+        /** One routing as the Matrix shows it: the lines, groups and words shared with the web trial (RouteLines.h). */
+        using Line = routes::Line;
         [[nodiscard]] const std::vector<Line>& lines() const noexcept { return shown; }
-        /** The groups, in their order: "Layer A", "Layer B", "Layer A effects", "Layer B effects", "Master effects". */
-        static constexpr int groupTotal = 5;
-        [[nodiscard]] static juce::String groupName(int group);
-        /** A group of effect routes (a layer's effects or the master effects), not of matrix rows. */
-        [[nodiscard]] static constexpr bool effectGroup(int group) noexcept { return group >= 2; }
+        static constexpr int groupTotal = routes::groupTotal;
+        [[nodiscard]] static juce::String groupName(int group) { return routes::groupName(group); }
+        [[nodiscard]] static constexpr bool effectGroup(int group) noexcept { return routes::effectGroup(group); }
         /** The number in a group's head: a layer's matrix rows in use, or the effect routes. */
         [[nodiscard]] int groupCount(int group) const;
-        /** 0.22.0: a group's head shows: the layers' always, an effects group only with a route in it. */
-        [[nodiscard]] bool groupShown(int group) const { return ! effectGroup(group) || groupCount(group) > 0; }
+        [[nodiscard]] bool groupShown(int group) const { return routes::groupShown(group, groupCount(group)); }
         /** The routings as text under their groups, for the MCP's read_screen. */
         [[nodiscard]] juce::String says() const;
         /** A line's amount as its setting reads it ("-35 %"); empty for a connection the engine always makes. */
@@ -171,8 +157,9 @@ namespace coolsynth::panel
         [[nodiscard]] int selection() const noexcept { return selected; }
         void select(int index);
 
-        /** The menus of a row: its source, what scales it, its curve. */
-        enum class Menu { source, via, curve, target }; // 0.22.0: target, the fixed Env 2 row's (the EG card's Target)
+        /** The menus of a row: its source, what scales it, its curve (routes::Field's), and 0.22.0's target, the fixed
+            Env 2 row's (the EG card's Target). */
+        enum class Menu { source, via, curve, target };
         /** 0.22.0: line `index` is a layer's fixed Env 2 row, whose target the EG card's Target chooses (and so its menu). */
         [[nodiscard]] bool targetChoosable(int index) const;
 
@@ -247,7 +234,6 @@ namespace coolsynth::panel
         friend class MenuCell;
         friend class Fold;
 
-        [[nodiscard]] std::vector<Line> linesNow();
         void refresh();
         void rebuild();       // the lines' still parts changed: rows, cells and names follow, the kept image is made again
         void layOutList();    // which lines the list shows and where (the folds), its rows and their names

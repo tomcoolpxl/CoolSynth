@@ -5,8 +5,9 @@
      arp      on | off      arpEnabled;  euclid on | off: arpRhythm;  chord on | off: chord.on
      edited   on | off      the sound topic
      layer    A | B         the layer the Layer lane shows: the app's picked layer (the view topic), or the page's own
-     view     play | synth  the view shown under the top card: the app's Play or Synth (the view topic); the title
-                            bar's switch sets it here and in the app (the link's view.set), with the picked layer
+     view     play | synth | matrix   the view shown under the top card: the app's Play, Synth or Matrix (the view
+                            topic); the title bar's switch sets it here and in the app (the link's view.set), with the
+                            picked layer
    and gives the other files window.Play: Play.state(key), Play.set(key, value), Play.onState(key, fn). */
 (function () {
   "use strict";
@@ -53,8 +54,8 @@
     // the app (in the Synth view, as the app's own layer tabs)
     let appLayer = null, appView = null;
     Link.subscribe("view", (v) => {
-      // the app's Play and Synth (its Editor; on the Matrix the page shows the layer the Matrix took its height from)
-      const now = v.editor ? "synth" : "play";
+      // the app's Play, Synth and Matrix (its Editor, its Matrix tab)
+      const now = !v.editor ? "play" : v.tab === "matrix" ? "matrix" : "synth";
       if (now !== appView) { appView = now; set("view", now); }
       if (v.layer === appLayer) return;
       appLayer = v.layer;
