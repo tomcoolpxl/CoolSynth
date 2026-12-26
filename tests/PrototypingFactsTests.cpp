@@ -270,6 +270,9 @@ namespace prototypingFacts
         double min = 0.0, max = 0.0;
         std::optional<double> def;
         juce::StringArray choices;
+        // the indexes of the choices the app's menus and switches offer (pv::offersChoice: Play Mode's Kit is not), where
+        // it offers fewer than it has; empty when it offers every one
+        std::vector<int> offered;
         bool generic = false;
         juce::StringArray shown; // the text at min and max, where the number shown is not the stored one
     };
@@ -522,6 +525,11 @@ namespace prototypingFacts
             {
                 s.kind = "choice";
                 s.choices = choice->choices;
+                for (int k = 0; k < s.choices.size(); ++k)
+                    if (pv::offersChoice(*p, k))
+                        s.offered.push_back(k);
+                if (static_cast<int>(s.offered.size()) == s.choices.size())
+                    s.offered.clear();
                 s.def = juce::roundToInt(p->convertFrom0to1(ownDefault));
             }
             else if (dynamic_cast<juce::AudioParameterBool*>(p) != nullptr)
@@ -1127,6 +1135,13 @@ namespace prototypingFacts
                 one.set("shown", Json::strings(s.shown));
             if (s.kind == "choice")
                 one.set("choices", Json::strings(s.choices));
+            if (! s.offered.empty())
+            {
+                auto offered = Json::array();
+                for (const int k : s.offered)
+                    offered.add(Json::num(static_cast<double>(k)));
+                one.set("offered", offered);
+            }
             if (s.generic)
                 one.set("generic", Json::boolean(true));
             list.add(one);
@@ -1297,7 +1312,7 @@ namespace prototypingFacts
         line("");
         line("## The files");
         line("");
-        line("- settings.json: every parameter of the plugin, in the host's order: id, the name a DAW shows, group, layer, kind, range, default, unit, choices.");
+        line("- settings.json: every parameter of the plugin, in the host's order: id, the name a DAW shows, group, layer, kind, range, default, unit, choices; offered: the indexes of the choices the app offers, where it offers fewer (Play Mode's Kit is not).");
         line("- modules.json: every module type per slot kind (sources, filters and shapers, a layer's effects, master effects) with its knobs, as the engine describes them and the panel names them.");
         line("  - cardKnobs: the knobs a card shows at normal size, in the card's order.");
         line("  - firstSlotCardKnobs: a filter's card in P1, the Env knob second; firstSlotEnv is the setting Env moves (layer A's id).");

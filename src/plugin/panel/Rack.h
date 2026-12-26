@@ -152,6 +152,10 @@ namespace coolsynth::panel
         bool operator==(const CardView&) const = default;
     };
 
+    /** A layer's Amp Env card (amp) or Filter Env card as the rack shows it (Rack::viewOf's), shared with the web
+        trial's link so its picture's plan is the panel's. */
+    [[nodiscard]] CardView envelopeCardView(int layer, bool amp);
+
     /** A card's little screen as data: which settings its picture reads and the line it draws from their values (the
         card's RackScreen draws by these, and the web trial's link serves the same picture from them). Message thread. */
     namespace cardScreen
