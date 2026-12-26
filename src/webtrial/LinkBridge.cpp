@@ -8,6 +8,7 @@
 #include "interface/ModRoutings.h"
 #include "interface/PartNames.h"
 #include "interface/SlotClipboard.h"
+#include "interface/SoundCatalog.h"
 #include "mcp/SynthLookups.h"
 #include "midi/ControllerSetup.h"
 #include "parameters/ParameterIDs.h"
@@ -27,6 +28,8 @@
 #include "ui/controls/Knob.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "presets/BankFile.h"
+#include "presets/Ratings.h"
 #include "synth/SynthParameters.h"
 #include "synth/v3/ChordMemory.h"
 
@@ -450,6 +453,7 @@ namespace coolsynth::webtrial
     {
         addTopics();
         addActions();
+        addBrowser();
     }
 
     LinkBridge::~LinkBridge() { pageGone(); }
@@ -549,6 +553,10 @@ namespace coolsynth::webtrial
             coolsynth::panel::settingMenu::stopLearning(synth, learnToken);
         learnToken = 0;
         watched.clear();
+        if (browserOpen)
+            browsing.close(); // an audition ends with the page
+        browserOpen = false;
+        browserAsk = juce::var();
         subscribed.clear();
         ready = false;
     }
@@ -1089,7 +1097,6 @@ namespace coolsynth::webtrial
 
         actions["sound.previous"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(-1); return ok(); };
         actions["sound.next"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(1); return ok(); };
-        actions["sound.load"] = [this, ok](const juce::var& a) { synth.getInterfaceModel().loadSoundWhole(static_cast<int>(a["index"])); return ok(); };
         // the low row's Init and Revert (PlayStrip's initCap and revert): one undo step each; Revert only while edited
         actions["sound.init"] = [this, ok](const juce::var&) { synth.loadInit(); return ok(); };
         actions["sound.revert"] = [this, ok](const juce::var&)
@@ -1286,11 +1293,329 @@ namespace coolsynth::webtrial
         };
     }
 
+    // ---- the sound browser (docs/design/web-ui-trial.md, "The sound browser") ---------------------------------------
+    /* The page's browser box and Save box: what they list and do is SoundCatalog's, as the panel's browser and Save
+       sound. The topic "browser" (sent while subscribed, slow) has the box's state and its rows, made again only when
+       a part of them changed; the actions change it and the next tick sends it. */
+
+    std::vector<int> LinkBridge::browserListed() const
+    {
+        std::vector<int> ids;
+        for (const auto& s : browsing.source(browserFilter.tab))
+            if (coolsynth::ui::catalog::passes(s, browserFilter))
+                ids.push_back(s.id);
+        return ids;
+    }
+
+    juce::var LinkBridge::browserRows()
+    {
+        namespace catalog = coolsynth::ui::catalog;
+        // made again only when the list, the marks or the stars may have changed: the stars' file is looked at once
+        const auto ratings = coolsynth::presets::Ratings::file();
+        const auto& f = browserFilter;
+        const auto rowsNow = juce::String(static_cast<int>(f.tab)) + "|" + f.search + "|" + f.room + "|" + f.kind + "|" + f.made + "|"
+                             + juce::String(browsing.loadedIn(0)) + "|" + juce::String(browsing.loadedIn(1)) + "|" + juce::String(mineSerial) + "|"
+                             + juce::String(ratings.getLastModificationTime().toMilliseconds()) + "|" + juce::String(ratings.getSize());
+        if (rowsNow == rowsStamp)
+            return rowsMade;
+        rowsStamp = rowsNow;
+        juce::Array<juce::var> rows;
+        for (const int id : browserListed())
+        {
+            const auto* s = browsing.soundById(id);
+            if (s == nullptr)
+                continue;
+            auto missing = missingSeen.find(id); // read from the disk once while the box is open
+            if (missing == missingSeen.end())
+                missing = missingSeen.emplace(id, catalog::missingOf(*s)).first;
+            juce::Array<juce::var> pills;
+            for (const auto& p : s->pills)
+                pills.add(p);
+            rows.add(object({ { "id", id }, { "name", s->name }, { "room", s->room }, { "kind", s->kind }, { "pills", pills },
+                              { "stars", coolsynth::presets::Ratings::stars(s->ratingKey()) }, { "marks", browsing.marksOf(id) },
+                              { "missing", missing->second } }));
+        }
+        rowsMade = rows;
+        return rowsMade;
+    }
+
+    juce::var LinkBridge::browserState()
+    {
+        namespace catalog = coolsynth::ui::catalog;
+        if (! browserOpen)
+            return object({ { "open", false } });
+        if (browsing.readMine())
+            ++mineSerial;
+        const auto& f = browserFilter;
+        juce::Array<juce::var> filters;
+        for (const auto& list : catalog::filterLists())
+        {
+            if (list.soundsOnly && f.tab != catalog::Tab::sounds)
+                continue;
+            juce::Array<juce::var> values;
+            for (const auto& v : list.values)
+                values.add(v);
+            filters.add(object({ { "key", list.key }, { "name", list.name }, { "all", list.all }, { "values", values }, { "chosen", f.chosen(list.key) } }));
+        }
+        const int target = synth.getInterfaceModel().loadTarget();
+        auto state = object({ { "open", true }, { "tab", f.tab == catalog::Tab::mine ? "mine" : "sounds" }, { "search", f.search },
+                              { "into", target == 0 ? "A" : target == 1 ? "B" : "whole" }, { "filters", filters }, { "rows", browserRows() },
+                              { "empty", f.tab == catalog::Tab::mine && browsing.mine().empty() },
+                              { "loaded", browsing.loadedIn(browsing.shownLayer()) }, { "auditioning", browsing.previewing },
+                              { "playing", browsing.phrasePlaying() } });
+        if (browserAsk.isObject())
+            state.getDynamicObject()->setProperty("ask", browserAsk);
+        return state;
+    }
+
+    /** A row's menu (catalog::rowMenu, the panel's browser's) as JUCE's PopupMenu where the page was right-clicked, as
+        showMenu; Rename… and Delete… come back to the page as the topic's ask. */
+    juce::var LinkBridge::showBrowserMenu(const juce::var& a)
+    {
+        namespace catalog = coolsynth::ui::catalog;
+        const int id = a["id"];
+        const auto* s = browsing.soundById(id);
+        auto* place = menuPlace.getComponent();
+        if (s == nullptr)
+            return object({ { "ok", false }, { "error", "no sound " + juce::String(id) } });
+        if (place == nullptr || ! place->isShowing())
+            return object({ { "ok", false }, { "error", "no web view to open a menu over" } });
+        const auto name = s->name;
+        const double width = a["width"], height = a["height"], x = a["x"], y = a["y"];
+        const auto local = width > 0.0 && height > 0.0 ? juce::Point<double>(x / width * place->getWidth(), y / height * place->getHeight())
+                                                       : juce::Point<double>(x, y);
+        const auto screen = place->localPointToGlobal(local.toFloat()).roundToInt();
+        std::weak_ptr<bool> living = alive;
+        coolsynth::panel::Menu::popupOf(catalog::rowMenu(synth.getInterfaceModel(), id, name))
+            .showMenuAsync(juce::PopupMenu::Options().withTargetComponent(place).withTargetScreenArea(juce::Rectangle<int>().withPosition(screen)),
+                           [this, living, id, name](int chosen)
+                           {
+                               if (living.expired())
+                                   return;
+                               const auto pick = catalog::doRowPick(browsing, synth.getInterfaceModel(), id, chosen);
+                               if (pick == catalog::RowPick::rename)
+                                   browserAsk = object({ { "what", "rename" }, { "id", id }, { "name", name } });
+                               else if (pick == catalog::RowPick::remove)
+                                   browserAsk = object({ { "what", "delete" }, { "id", id }, { "name", name }, { "bin", catalog::binName() } });
+                               lastSlow = 0.0; // the page hears it with the next tick
+                           });
+        return object({ { "ok", true } });
+    }
+
+    void LinkBridge::addBrowser()
+    {
+        namespace catalog = coolsynth::ui::catalog;
+        using Rate = Topic::Rate;
+        const auto ok = [](juce::var extra = {})
+        {
+            if (! extra.isObject())
+                extra = juce::var(new juce::DynamicObject());
+            extra.getDynamicObject()->setProperty("ok", true);
+            return extra;
+        };
+        const auto no = [](const juce::String& why) { return object({ { "ok", false }, { "error", why } }); };
+        topics["browser"] = { Rate::slow, [this] { return browserState(); } };
+
+        actions["browser.open"] = [this, ok](const juce::var&)
+        {
+            browserOpen = true;
+            browserAsk = juce::var();
+            missingSeen.clear(); // an instrument installed meanwhile: read again
+            rowsStamp.clear();
+            return ok();
+        };
+        actions["browser.close"] = [this, ok](const juce::var&)
+        {
+            if (browserOpen)
+                browsing.close(); // the audition ended, Load into back to Whole (WP14)
+            browserOpen = false;
+            browserAsk = juce::var();
+            return ok();
+        };
+        // Escape: an audition ends first, else the box closes (the panel's browser's escape)
+        actions["browser.escape"] = [this, ok](const juce::var& a)
+        {
+            if (browsing.endAudition())
+                return ok(object({ { "closed", false } }));
+            (void) act("browser.close", a);
+            return ok(object({ { "closed", true } }));
+        };
+        // Enter: the auditioned sound kept as a pick, the box closed (D415)
+        actions["browser.enter"] = [this, ok](const juce::var& a)
+        {
+            browsing.enter();
+            (void) act("browser.close", a);
+            return ok();
+        };
+        actions["browser.tab"] = [this, ok, no](const juce::var& a)
+        {
+            const auto tab = a["tab"].toString();
+            if (tab != "sounds" && tab != "mine")
+                return no("no tab " + tab);
+            (void) browsing.endAudition();
+            browserFilter.tab = tab == "mine" ? catalog::Tab::mine : catalog::Tab::sounds;
+            return ok();
+        };
+        actions["browser.filter"] = [this, ok, no](const juce::var& a)
+        {
+            const auto key = a["key"].toString(), value = a["value"].toString();
+            const auto& lists = catalog::filterLists();
+            const auto list = std::find_if(lists.begin(), lists.end(), [&key](const catalog::FilterList& l) { return l.key == key; });
+            if (list == lists.end() || (value.isNotEmpty() && ! list->values.contains(value)))
+                return no("no filter " + key + " " + value);
+            (void) browsing.endAudition();
+            (void) browserFilter.choose(key, value);
+            return ok();
+        };
+        actions["browser.search"] = [this, ok](const juce::var& a)
+        {
+            const auto text = a["text"].toString().trim();
+            if (text != browserFilter.search)
+            {
+                (void) browsing.endAudition();
+                browserFilter.search = text;
+            }
+            return ok();
+        };
+        // the arrow keys: the row above or below the loaded one loaded (D389); { step }
+        actions["browser.step"] = [this, ok](const juce::var& a)
+        {
+            const auto ids = browserListed();
+            const auto at = std::find(ids.begin(), ids.end(), browsing.loadedIn(browsing.shownLayer()));
+            const int now = at == ids.end() ? -1 : static_cast<int>(at - ids.begin());
+            const int to = catalog::stepRow(now, static_cast<int>(a["step"]), static_cast<int>(ids.size()));
+            if (to >= 0 && to != now)
+                (void) browsing.load(ids[static_cast<std::size_t>(to)]);
+            return ok(object({ { "id", to >= 0 ? ids[static_cast<std::size_t>(to)] : -1 } }));
+        };
+        // typing to jump (WP12): { key }, one character; the next row starting with what was typed loaded
+        actions["browser.type"] = [this, ok](const juce::var& a)
+        {
+            const auto key = a["key"].toString();
+            if (key.length() != 1 || browserTyping.add(key[0], false).isEmpty())
+                return ok(object({ { "id", -1 } }));
+            const auto ids = browserListed();
+            const auto at = std::find(ids.begin(), ids.end(), browsing.loadedIn(browsing.shownLayer()));
+            const int now = at == ids.end() ? -1 : static_cast<int>(at - ids.begin());
+            const int to = browserTyping.find(static_cast<int>(ids.size()), now, [this, &ids](int i)
+            {
+                const auto* s = browsing.soundById(ids[static_cast<std::size_t>(i)]);
+                return s != nullptr ? s->name : juce::String();
+            });
+            if (to >= 0 && to != now)
+                (void) browsing.load(ids[static_cast<std::size_t>(to)]);
+            return ok(object({ { "id", to >= 0 ? ids[static_cast<std::size_t>(to)] : -1 } }));
+        };
+        actions["browser.menu"] = [this](const juce::var& a) { return showBrowserMenu(a); };
+        actions["browser.askCancel"] = [this, ok](const juce::var&)
+        {
+            browserAsk = juce::var();
+            return ok();
+        };
+
+        // a click on a row: loaded at once as Load into says; the loaded sound's row does nothing (WP14); { id }
+        actions["sound.load"] = [this, ok, no](const juce::var& a)
+        {
+            const int id = a["id"];
+            if (browsing.soundById(id) == nullptr)
+                return no("no sound " + a["id"].toString());
+            return ok(object({ { "loaded", browsing.load(id) } }));
+        };
+        // Load into: { layer } -1 the whole sound, 0 A, 1 B
+        actions["sound.loadInto"] = [this, ok](const juce::var& a)
+        {
+            (void) browsing.endAudition();
+            synth.getInterfaceModel().setLoadTarget(juce::jlimit(-1, 1, static_cast<int>(a["layer"])));
+            return ok();
+        };
+        actions["sound.audition"] = [this, ok, no](const juce::var& a)
+        {
+            const auto* s = browsing.soundById(static_cast<int>(a["id"]));
+            if (s == nullptr)
+                return no("no sound " + a["id"].toString());
+            browsing.audition(*s, browsing.loadedIn(browsing.shownLayer()));
+            return ok();
+        };
+        actions["sound.auditionEnd"] = [this, ok](const juce::var&) { return ok(object({ { "ended", browsing.endAudition() } })); };
+        // a click on star { stars } of { id }: those stars, or none on the stars it has
+        actions["sound.rate"] = [this, ok, no](const juce::var& a)
+        {
+            const auto* s = browsing.soundById(static_cast<int>(a["id"]));
+            if (s == nullptr)
+                return no("no sound " + a["id"].toString());
+            return ok(object({ { "stars", catalog::rate(s->ratingKey(), juce::jlimit(1, coolsynth::presets::Ratings::maxStars, static_cast<int>(a["stars"]))) } }));
+        };
+        // a saved sound's Rename, typed in its row: { id, name, replace }; a taken name asks Replace first
+        actions["sound.rename"] = [this, ok, no](const juce::var& a)
+        {
+            using Result = coolsynth::ui::InterfaceModel::FileResult;
+            const int id = a["id"];
+            if (! coolsynth::ui::InterfaceModel::soundIsMine(id) || browsing.soundById(id) == nullptr)
+                return no("no saved sound " + a["id"].toString());
+            const auto result = synth.getInterfaceModel().renameSound(id, a["name"].toString(), static_cast<bool>(a["replace"]));
+            if (result == Result::done)
+            {
+                browserAsk = juce::var();
+                browsing.forgetMine();
+            }
+            return ok(object({ { "done", result == Result::done }, { "taken", result == Result::taken }, { "failed", result == Result::failed } }));
+        };
+        actions["sound.delete"] = [this, ok, no](const juce::var& a)
+        {
+            const int id = a["id"];
+            if (! coolsynth::ui::InterfaceModel::soundIsMine(id) || browsing.soundById(id) == nullptr)
+                return no("no saved sound " + a["id"].toString());
+            (void) browsing.endAudition();
+            browserAsk = juce::var();
+            return ok(object({ { "done", synth.getInterfaceModel().deleteSound(id) } }));
+        };
+        actions["sound.setKind"] = [this, ok, no](const juce::var& a)
+        {
+            const int id = a["id"];
+            const auto kind = a["kind"].toString();
+            if (! coolsynth::ui::InterfaceModel::soundIsMine(id) || (kind.isNotEmpty() && ! coolsynth::presets::soundKinds().contains(kind)))
+                return no("no saved sound or kind");
+            const bool done = synth.getInterfaceModel().setSoundKind(id, kind);
+            browsing.forgetMine();
+            return ok(object({ { "done", done } }));
+        };
+        actions["sound.showInFolder"] = [this, ok](const juce::var& a) { synth.getInterfaceModel().showSoundInFolder(static_cast<int>(a["id"])); return ok(); };
+        actions["mySounds.showFolder"] = [ok](const juce::var&) { catalog::showMySoundsFolder(); return ok(); };
+
+        // Save (D417, D427): the box's start, the taken name while typing, the save and its Replace step
+        actions["sound.saveStart"] = [this, ok](const juce::var&)
+        {
+            const auto start = catalog::saveStart(synth);
+            juce::Array<juce::var> kinds;
+            for (const auto& k : coolsynth::presets::soundKinds())
+                kinds.add(k);
+            return ok(object({ { "name", start.name }, { "kind", start.kind }, { "kinds", kinds }, { "ownTempo", start.ownTempo },
+                               { "tempoApplies", start.tempoApplies }, { "tempoWords", catalog::ownTempoWords(start.tempo) } }));
+        };
+        actions["sound.nameTaken"] = [ok](const juce::var& a) { return ok(object({ { "taken", catalog::nameTaken(a["name"].toString()) } })); };
+        actions["sound.save"] = [this, ok](const juce::var& a)
+        {
+            using Is = catalog::Saved::Is;
+            const auto kind = a["kind"].toString();
+            const auto result = catalog::save(synth, a["name"].toString(), coolsynth::presets::soundKinds().contains(kind) ? kind : juce::String(),
+                                              static_cast<bool>(a["ownTempo"]), static_cast<bool>(a["replace"]));
+            if (result.words.isNotEmpty())
+                notice(result.words, 6000);
+            if (result.is == Is::saved)
+                browsing.forgetMine();
+            const char* is = result.is == Is::saved ? "saved" : result.is == Is::replace ? "replace" : result.is == Is::notMoved ? "notMoved"
+                             : result.is == Is::failed ? "failed" : "nothing";
+            return ok(object({ { "is", is }, { "name", result.name }, { "words", result.words } }));
+        };
+    }
+
     juce::var LinkBridge::act(const juce::String& name, const juce::var& args)
     {
         const auto a = actions.find(name);
         if (a == actions.end())
             return object({ { "ok", false }, { "error", "no action " + name } });
+        if (name.startsWith("browser.") || name.startsWith("sound."))
+            lastSlow = 0.0; // the browser's and the sound's topics with the next tick
         return a->second(args);
     }
 

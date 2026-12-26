@@ -93,7 +93,8 @@ namespace coolsynth::panel
     private:
         void nameParts();
         void unnameParts();
-        void save(const juce::String& name);
+        /** The Replace step shown for `name`. */
+        void askToReplace(const juce::String& name);
 
         SynthAudioProcessor& synth;
         UiMap& map;

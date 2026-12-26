@@ -138,6 +138,54 @@ cs-lane[folded] > :not(.cs-strip):not(.cs-label):not(.strip-eye) { display: none
 /* a chooser: its words in the readout's well, a click opens the list */
 cs-card cs-readout[data-chooser] { cursor: pointer; }
 
+/* the views under the top card, 10 apart as the face's rows; the sound browser over them while open (browser.js): the
+   views keep their place under it, so nothing moves and the page's height stays */
+.views { position: relative; display: flex; flex-direction: column; gap: 10px; }
+.views[browsing] > * { visibility: hidden; }
+.views[browsing] > .browser { visibility: visible; }
+.browser { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; min-height: 0; padding: 0 12px 12px; }
+.browser-head { flex: none; height: 40px; display: flex; align-items: center; gap: var(--cs-gap); }
+.browser-head cs-search { flex: none; width: 260px; }
+.browser-head .browser-into { margin-left: auto; color: var(--cs-dim); font: var(--cs-weight-label) 10px/1 var(--cs-font-label); }
+/* a text field in a kit well (cs-search): the well's own face, no frame */
+cs-search > input, .browser-row input.row-rename { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--cs-well-ink); font: inherit; }
+cs-search > input::placeholder { color: var(--cs-well-dim); }
+.browser-row input.row-rename { outline: 1px solid var(--cs-hair); }
+.browser-body { flex: 1; min-height: 0; display: flex; gap: var(--cs-gap); }
+/* a filter list each, 150 wide, its head over it; the lists scroll in their own wells, never the page */
+.browser-column { flex: none; width: 150px; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.browser-column > cs-list, .browser-body > cs-list.browser-rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.browser-body cs-list > .cs-scroll { display: none; }
+.browser-filter cs-item { padding-left: 10px; }
+.box-label { color: var(--cs-dim); font: var(--cs-weight-label) 10px/1 var(--cs-font-label); }
+.box-head { color: var(--cs-ink); font: var(--cs-weight-title) 13px/1 var(--cs-font-title); display: flex; align-items: center; justify-content: space-between; }
+.box-warn { color: var(--cs-dim); font: var(--cs-weight-label) 10px/1 var(--cs-font-label); }
+/* the table: a row the kit list's 28 high, its mark the kit's (mark=); ▶, name, kind, room, the engines, the stars */
+.browser-rows { flex: 1; }
+cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 110px 110px 150px 80px; align-items: center; column-gap: 10px; }
+.browser-row[missing] { opacity: var(--cs-idle-opacity); }
+.browser-row .row-play { text-align: center; font-size: 9px; cursor: pointer; color: var(--cs-well-dim); }
+.browser-row[auditioning] .row-play, .browser-row .row-play:hover { color: var(--cs-well-ink); }
+.browser-row .row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; gap: 8px; align-items: center; }
+.browser-row .row-kind, .browser-row .row-room { color: var(--cs-well-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--cs-weight-label); }
+.browser-row .row-pills { display: flex; gap: 4px; overflow: hidden; }
+.browser-row .cs-pill-tag { height: 15px; padding: 0 4px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--cs-well-dim); font: var(--cs-weight-label-bold) 9px/15px var(--cs-font-label); color: var(--cs-well-dim); }
+.browser-row .row-stars { display: flex; gap: 1px; color: var(--cs-well-dim); font-size: 11px; cursor: pointer; }
+.browser-row .row-stars .lit { color: var(--cs-amber); }
+.browser-row .row-ask { grid-column: 2 / 5; }
+.browser-row cs-button { height: 20px; }
+.browser-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+
+/* Save sound (browser.js): 400 wide under Save, over what is below */
+.savebox { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; width: 400px; padding: 16px 20px; display: flex; flex-direction: column; gap: 6px;
+  background: var(--cs-float-ground); box-shadow: var(--cs-float-shadow), inset 0 0 0 1px var(--cs-box-edge); }
+.savebox .box-head { margin-bottom: 10px; }
+.savebox .box-label { margin-top: 10px; }
+.savebox cs-search { flex: none; }
+.savebox .box-row { display: flex; gap: var(--cs-gap); align-items: center; }
+.savebox .box-foot { display: flex; gap: var(--cs-gap); align-items: center; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--cs-hair); }
+.savebox .box-ask { margin-right: auto; color: var(--cs-ink); font: var(--cs-weight-label-bold) 12px/1 var(--cs-font-label); }
+
 /* the hint line and the keys (panel.html) */
 cs-hint { padding: 8px 16px 12px; height: auto; line-height: normal; }
 cs-keys#keys { margin: -6px 0 12px; }

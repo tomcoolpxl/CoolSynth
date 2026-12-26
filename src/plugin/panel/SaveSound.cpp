@@ -2,6 +2,7 @@
 #include "plugin/panel/FloatShadow.h"
 
 #include "interface/InterfaceModel.h"
+#include "interface/SoundCatalog.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Menu.h"
@@ -44,14 +45,7 @@ namespace coolsynth::panel
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
 
-        juce::String binName()
-        {
-           #if JUCE_MAC
-            return "Trash";
-           #else
-            return "Recycle Bin";
-           #endif
-        }
+        using coolsynth::ui::catalog::binName;
     }
 
     // ---- The name's well -----------------------------------------------------------------------------------------
@@ -219,7 +213,7 @@ namespace coolsynth::panel
         {
             const auto name = cleanName();
             field->setHelpText("Sound name: " + field->getText());
-            const bool nowTaken = name.isNotEmpty() && coolsynth::presets::MySounds::fileFor(name).existsAsFile();
+            const bool nowTaken = coolsynth::ui::catalog::nameTaken(field->getText());
             // typing again leaves the Replace step: the name is being changed
             if (nowTaken != taken || asking)
             {
@@ -255,8 +249,7 @@ namespace coolsynth::panel
             ownArea = { contentX + contentWidth - capWidth(ownTempo), dropArea.getY(), capWidth(ownTempo), controlHeight };
             ownTempo.setVisible(withTempo);
             ownTempo.setBounds(whole(ownArea));
-            ownTempo.setHelpText("Own tempo: the sound brings the tempo in use, " + juce::String(owner.synth.tempoToKeep(), 1)
-                                 + " BPM, when it loads" + dot + "click");
+            ownTempo.setHelpText(coolsynth::ui::catalog::ownTempoWords(owner.synth.tempoToKeep()) + dot + "click");
             ruleY = dropArea.getBottom() + footGap;
             const float capsTop = ruleY + 1.0f + footPad;
             cancelArea = { contentX + contentWidth - capWidth(cancel), capsTop, capWidth(cancel), controlHeight };
@@ -372,13 +365,13 @@ namespace coolsynth::panel
 
     void SaveSound::show()
     {
-        plate->kind = synth.soundKind(); // the menu starts on the kind of the sound it is made from (D427)
-        plate->keepTempo = synth.soundBringsTempo(); // 0.23.0: Own tempo as the sound has it
+        const auto start = coolsynth::ui::catalog::saveStart(synth); // the proposed name (K7), the kind (D427), Own tempo
+        plate->kind = start.kind;
+        plate->keepTempo = start.ownTempo;
         plate->ownTempo.refresh();
         plate->asking = false;
         plate->askedName = {};
-        // a factory sound's name is not proposed as is: "Supersaw 2" (K7), so the saved sound never passes for it
-        plate->field->setText(coolsynth::presets::MySounds::proposedName(synth.getPatchName()), false);
+        plate->field->setText(start.name, false);
         plate->taken = false;
         plate->nameChanged();
         plate->layOut();
@@ -421,68 +414,37 @@ namespace coolsynth::panel
 
     void SaveSound::pressSave()
     {
-        using coolsynth::presets::MySounds;
-        if (plate->asking)
+        // the shared save (SoundCatalog, as the web page's): a taken name asks Replace, Replace moves the old to the Bin
+        using Is = coolsynth::ui::catalog::Saved::Is;
+        const auto result = coolsynth::ui::catalog::save(synth, plate->asking ? plate->askedName : plate->field->getText(), plate->kind,
+                                                         plate->keepTempo, plate->asking);
+        switch (result.is)
         {
-            // Replace: the old sound to the Recycle Bin, as Delete does (D425, D429), then saved under its name
-            const auto name = plate->askedName;
-            const auto old = MySounds::fileFor(name);
-            if (old.existsAsFile() && ! MySounds::moveToBin(old))
-            {
-                if (actions.notice)
-                    actions.notice("Could not move \"" + name + "\" to the " + binName() + ".");
-                plate->asking = false;
+            case Is::nothing: return; // nothing a file may be called: nothing saved, the box stays
+            case Is::saved:
+                hide();
+                if (actions.changed)
+                    actions.changed();
+                return;
+            case Is::replace: askToReplace(result.name); return;
+            case Is::notMoved:
+                plate->asking = false; // the old one kept: back to the name
                 plate->layOut();
                 resized();
-                return;
-            }
-            save(name);
-            return;
+                break;
+            case Is::failed: break;
         }
-        const auto name = plate->cleanName();
-        if (name.isEmpty())
-            return; // nothing a file may be called: nothing saved, the box stays
-        if (MySounds::fileFor(name).existsAsFile())
-        {
-            plate->askedName = name;
-            plate->asking = true;
-            plate->taken = true;
-            plate->layOut();
-            resized();
-            nameParts();
-            return;
-        }
-        save(name);
+        if (actions.notice)
+            actions.notice(result.words);
     }
 
-    void SaveSound::save(const juce::String& name)
+    void SaveSound::askToReplace(const juce::String& name)
     {
-        const auto before = synth.soundKind();
-        synth.setSoundKind(plate->kind); // the kind it saves with (chunk 1's "kind"): empty for "No kind"
-        if (synth.canKeepTempoWithSound())
-            synth.keepTempoWithSound(plate->keepTempo); // 0.23.0: its own tempo, the one in use, or none
-        const auto result = synth.saveMySound(name, false);
-        if (result == SynthAudioProcessor::SaveResult::saved)
-        {
-            synth.getInterfaceModel().refreshMySounds();
-            hide();
-            if (actions.changed)
-                actions.changed();
-            return;
-        }
-        synth.setSoundKind(before);
-        if (result == SynthAudioProcessor::SaveResult::exists)
-        {
-            // another CoolSynth saved the name meanwhile: the Replace step
-            plate->askedName = name;
-            plate->asking = plate->taken = true;
-            plate->layOut();
-            resized();
-            nameParts();
-            return;
-        }
-        if (actions.notice) // WP11's approved notice
-            actions.notice("Could not save \"" + name + "\" to " + coolsynth::presets::MySounds::folder().getFullPathName() + ".");
+        plate->askedName = name;
+        plate->asking = plate->taken = true;
+        plate->layOut();
+        resized();
+        nameParts();
     }
 
     void SaveSound::pressCancel()

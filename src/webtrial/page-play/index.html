@@ -26,7 +26,7 @@
 </script>
 <script>
   (function () {
-    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "pictures", "component", "strip", "arp", "chord", "lanes", "synth", "mods"];
+    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "pictures", "component", "strip", "arp", "chord", "lanes", "synth", "mods", "browser"];
     document.write('<link rel="stylesheet" href="style.css?t=' + t + '">');
     // the designer's styling over the kit's look (docs/design/web-ui-trial.md, "The designer's styling"); kit=1 in the
     // address leaves it out, for the plain kit look
@@ -85,7 +85,7 @@
         <cs-plate variant="inset">
           <span class="cs-seg">
             <cs-button part="sound.previous" class="cs-arrowkey" id="previous" hint="The sound before in its room">&#8249;</cs-button>
-            <span class="cs-soundname" part="sound.name" id="soundName" hint="The sound"><span class="name"><b>-</b><span class="edited"></span></span><i>&#9662;</i></span>
+            <span class="cs-soundname" part="sound.name" id="soundName" hint="The sound · click: the sound browser"><span class="name"><b>-</b><span class="edited"></span></span><i>&#9662;</i></span>
             <cs-button part="sound.next" class="cs-arrowkey" id="next" hint="The sound after in its room">&#8250;</cs-button>
           </span>
         </cs-plate>
@@ -95,6 +95,22 @@
             <cs-button part="play.save" class="cs-plain saving" id="save" dim hint="Save the sound">Save</cs-button>
             <cs-button part="play.revert" class="cs-plain" id="revert" dim hint="Revert: each layer back as it was loaded · click">Revert</cs-button>
           </span>
+          <!-- Save sound (browser.js): under Save, outside the browser; the name, its Kind, Own tempo where the synth
+               keeps a tempo with a sound; a name in use asks Replace -->
+          <cs-box class="savebox" id="saveBox" part="saveSound" hidden>
+            <div class="box-head">Save sound<cs-button class="cs-plain" id="saveClose" part="saveSound.close" hint="Close · Esc">&#215;</cs-button></div>
+            <div class="box-label">Name</div>
+            <cs-search><input id="saveName" part="saveSound.name" type="text" maxlength="60" spellcheck="false" autocomplete="off" /></cs-search>
+            <div class="box-warn" id="saveWarn" hidden>Name already in use</div>
+            <div class="box-label">Kind</div>
+            <div class="box-row">
+              <cs-button id="saveKind" part="saveSound.kind" shows="#saveKinds" hint="The sound's kind: the browser's Kind filter">No kind</cs-button>
+              <cs-button id="saveTempo" part="saveSound.ownTempo" hidden>Own tempo</cs-button>
+            </div>
+            <cs-menu id="saveKinds" head="Kind"></cs-menu>
+            <div class="box-foot"><span class="box-ask" id="saveAsk"></span>
+              <cs-button id="saveSave" part="saveSound.save">Save</cs-button><cs-button id="saveCancel" part="saveSound.cancel">Cancel</cs-button></div>
+          </cs-box>
         </cs-plate>
       </cs-row>
     </cs-box>
@@ -102,6 +118,7 @@
     <!-- the views under the top card and the Layer lane (lanes.js puts the Layer lane, the first row of both, before
          them); one shows, by the panel's state view=. The Play view: the Arp and Chord lanes (lanes.js), their cards
          the synth's (the link's topics arpLane and chordLane) -->
+    <div class="views" id="views">
     <div class="view" data-view="play" when="view:play">
       <cs-closed></cs-closed>
     </div>
@@ -110,6 +127,33 @@
          modulators' strip filled by mods.js -->
     <div class="view" data-view="synth" when="view:synth" id="synthView">
       <cs-lanes id="synthLanes"></cs-lanes>
+    </div>
+    <!-- the sound browser (browser.js), opened from the sound's name: over the views, the top card live above it;
+         its lists, filters and loads the synth's (the link's topic browser) -->
+    <cs-box class="browser" id="browser" part="browser" hidden>
+      <div class="browser-head">
+        <span class="cs-seg" id="browserTabs">
+          <cs-button data-tab="sounds" part="browser.sounds" hint="Sounds: the factory's">Sounds</cs-button>
+          <cs-button data-tab="mine" part="browser.mine" hint="My sounds: the ones you saved">My sounds</cs-button>
+        </span>
+        <cs-search part="browser.search"><input id="browserSearch" type="text" placeholder="Search by name" spellcheck="false" autocomplete="off" hint="Search by name · Ctrl+F" /></cs-search>
+        <span class="browser-into">Load into</span>
+        <span class="cs-seg" id="browserInto">
+          <cs-button data-layer="-1" part="browser.whole" hint="Load into Whole: the sound replaces both layers">Whole</cs-button>
+          <cs-button data-layer="0" part="browser.intoA" hint="Load into A: the sound goes into layer A">A</cs-button>
+          <cs-button data-layer="1" part="browser.intoB" hint="Load into B: the sound goes into layer B">B</cs-button>
+        </span>
+        <cs-button class="cs-plain" id="browserClose" part="browser.close" hint="Close · Esc">&#215;</cs-button>
+      </div>
+      <div class="browser-body">
+        <div class="browser-filters" id="browserFilters"></div>
+        <cs-list class="browser-rows" id="browserRows"></cs-list>
+        <div class="browser-empty" id="browserEmpty" hidden>
+          <div class="box-head">No saved sounds yet</div>
+          <cs-button id="browserShowFolder" part="browser.showFolder" hint="Show folder: My Sounds in the file window">Show folder</cs-button>
+        </div>
+      </div>
+    </cs-box>
     </div>
   </cs-face>
 
