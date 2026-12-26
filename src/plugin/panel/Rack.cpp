@@ -437,6 +437,34 @@ namespace coolsynth::panel
         return (owner == "M" ? juce::String("Master") : owner) + dot + code + " " + typeName;
     }
 
+    CardView envelopeCardView(int layer, bool amp)
+    {
+        // WP34 (q4 C, q6 A): the Amp env lane's Amp EG card (Env 1; its code stays "AMP", its name card.X.AMPEG) and the
+        // Filter env lane's EG card (Env 2); the Notes card is gone
+        CardView v;
+        v.layer = layer;
+        v.owner = layer == 1 ? "B" : "A";
+        v.empty = false;
+        if (amp)
+        {
+            // 0.34.0 (D664): "Amp Env", the envelope alone (Level, Pan and Pitch went to the Layer lane's Output)
+            v.code = "AMP";
+            v.typeName = "Env 1"; // dim after its name
+            v.label = pv::envelopeName(1);
+            v.kind = mainKnobs::Kind::amp;
+            v.settings = mainKnobs::ampEgSettings(layer);
+        }
+        else
+        {
+            v.code = "EG";
+            v.typeName = "Env 2";
+            v.label = pv::envelopeName(2); // 0.34.0 (D664): "Filter Env", Env Amount beside Target
+            v.kind = mainKnobs::Kind::eg;
+            v.settings = mainKnobs::egSettings(layer);
+        }
+        return v;
+    }
+
     // ---- A card's little screen as data (RackScreen's, shared with the web trial's link) -----------------------------
     namespace cardScreen
     {
@@ -7208,30 +7236,7 @@ namespace coolsynth::panel
             return v;
         }
         if (row < 2 && place == 3)
-        {
-            v.empty = false;
-            // WP34 (q4 C, q6 A): the Amp env lane's Amp EG card (Env 1 and the layer's level, pan and pitch; its code
-            // stays "AMP", its name card.X.AMPEG) and the Filter env lane's EG card (Env 2); the Notes card is gone
-            juce::ignoreUnused(state);
-            if (row == 0)
-            {
-                // 0.34.0 (D664): "Amp Env", the envelope alone (Level, Pan and Pitch went to the Layer lane's Output)
-                v.code = "AMP";
-                v.typeName = "Env 1";  // dim after its name
-                v.label = pv::envelopeName(1);
-                v.kind = mainKnobs::Kind::amp;
-                v.settings = mainKnobs::ampEgSettings(l);
-            }
-            else
-            {
-                v.code = "EG";
-                v.typeName = "Env 2";
-                v.label = pv::envelopeName(2); // 0.34.0 (D664): "Filter Env", Env Amount beside Target
-                v.kind = mainKnobs::Kind::eg;
-                v.settings = mainKnobs::egSettings(l);
-            }
-            return v;
-        }
+            return envelopeCardView(l, row == 0);
         v.section = row == 0 ? 0 : row == 1 ? 1 : 3;
         v.slot = place;
         v.kind = row == 0 ? mainKnobs::Kind::source : row == 1 ? mainKnobs::Kind::filter : mainKnobs::Kind::effect;

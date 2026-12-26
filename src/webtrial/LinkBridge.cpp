@@ -119,18 +119,6 @@ namespace coolsynth::webtrial
             return v;
         }
 
-        /** An envelope card as the panel sees it (Rack::viewOf's Amp Env and Filter Env). */
-        coolsynth::panel::CardView envelopeView(int layer, bool amp)
-        {
-            namespace mk = coolsynth::panel::mainKnobs;
-            coolsynth::panel::CardView v;
-            v.code = amp ? "AMP" : "EG";
-            v.layer = layer;
-            v.kind = amp ? mk::Kind::amp : mk::Kind::eg;
-            v.settings = amp ? mk::ampEgSettings(layer) : mk::egSettings(layer);
-            return v;
-        }
-
         /** Whether a card's picture is one the link serves: the seven drawn screens and the types' pictures; a Layer
             card's paints itself and has no line. */
         bool served(const coolsynth::panel::cardScreen::Plan& plan)
@@ -339,8 +327,10 @@ namespace coolsynth::webtrial
         for (int layer = 0; layer < 2; ++layer)
         {
             const juce::String letter = layer == 0 ? "pA" : "pB";
-            draw(letter + ".amp", envelopeView(layer, true));
-            draw(letter + ".eg", envelopeView(layer, false));
+            // the envelope cards as the rack makes them (envelopeCardView): a card of its own copy here had no "empty"
+            // false, so its plan drew nothing and the page's two envelope pictures stayed blank
+            draw(letter + ".amp", panel::envelopeCardView(layer, true));
+            draw(letter + ".eg", panel::envelopeCardView(layer, false));
             for (const int section : { 0, 1, 3 })
             {
                 const auto slots = model.slotsOf(section, layer);

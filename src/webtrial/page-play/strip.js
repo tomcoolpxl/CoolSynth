@@ -178,6 +178,19 @@
     const inner = s ? px(s.width, 0) - px(s.paddingLeft, 0) - px(s.paddingRight, 0) : 0;
     return { lanes, room: inner > 0 ? inner - px(s.columnGap, 0) * (lanes.length - 1) : 0 };
   }
+  /* Whether a lane's cards end inside its real inner width, as the row's split laid it out: the last item's right edge
+     against the cards' box's right less its padding, as drawn, in CSS px (the viewport's rect over the effective zoom,
+     currentCSSZoom, as the kit's boxOf), to a part of a pixel. Not scrollWidth: whole pixels at a zoom, and it counts
+     what a card's parts draw past the card, which made the row fold a card more than it needed. True where nothing is
+     laid out (a hidden view, a stand-in run without rects). */
+  function drawn(lane) {
+    const box = cardsBox(lane), items = itemsOf(lane);
+    if (!items.length || !box.getBoundingClientRect || !(box.clientWidth > 0)) return true;
+    const z = box.currentCSSZoom || 1, b = box.getBoundingClientRect();
+    if (!(b.width > 0)) return true;
+    const right = Math.max(...items.map((el) => el.getBoundingClientRect().right));
+    return right / z <= b.right / z - px((css(box) || {}).paddingRight, 0) + 0.5;
+  }
   /* A card's size; folded, its name upright under its lamp where it fits the card's height, else across, the card as
      wide as its name (the kit's folded-w=) */
   function size(card, v) {
@@ -212,9 +225,9 @@
     const { lanes, room } = rowOf(first);
     const unfolded = lanes.filter((l) => !l.hasAttribute("folded"));
     unfolded.forEach(open);
+    watchItems(lanes);
     if (!room) return; // no layout (a stand-in run without widths, a hidden view)
-    // by the widths, and where the page is laid out, by what it draws: nothing cut at a strip's edge
-    const drawn = (l) => { const b = cardsBox(l); return !(b.clientWidth > 0 && b.scrollWidth > b.clientWidth + 0.5); };
+    // by the widths, and where the page is laid out, by what it draws: nothing cut at a strip's edge (drawn)
     const fits = () => lanes.reduce((sum, l) => sum + need(l), 0) <= room + 0.5 && unfolded.every(drawn);
     if (fits()) return;
     // from the right: the last lane's last card first; the kept ones (the card last opened or widened) after all others
@@ -225,16 +238,26 @@
         for (const [c, l] of order(kept))
           while (!fits() && step(c, l)) { /* one step more */ }
   }
-  /* A row's room watched: when its width changes (the view shown, the window), it fits again, once a frame. */
+  /* A row's room watched: when its width changes (the view shown, the window), or a card in it changes size by
+     something other than the fit (the kit drew it after the fit measured, a font came in), it fits again, once a frame.
+     The fit's own steps end at the sizes they settle on, which the observer then reports no more. */
   function watchRoom(box, at) {
     if (!box || typeof ResizeObserver !== "function") return;
-    let queued = false, last = -1;
-    new ResizeObserver(() => {
-      const w = widthOf(box);
-      if (w === last || queued) return;
-      last = w; queued = true;
+    let queued = false;
+    const ro = new ResizeObserver(() => {
+      if (queued) return;
+      queued = true;
       requestAnimationFrame(() => { queued = false; fit(at); });
-    }).observe(box);
+    });
+    ro.observe(box);
+    box._roomWatch = ro;
+  }
+  // the items of a row's lanes watched by its room's observer (observe() again is a no-op), after each fit
+  function watchItems(lanes) {
+    for (const l of lanes) {
+      const ro = (rowBox(l) || l)._roomWatch;
+      if (ro) for (const el of itemsOf(l)) ro.observe(el);
+    }
   }
   /* A strip's clicks: a folded card opened, a card widened or narrowed (card-size, component.js) becomes the one that
      stays; then its row fits again. */
@@ -257,5 +280,5 @@
     lane.addEventListener("card-size", (ev) => refit(ev.target.closest ? ev.target.closest("cs-card") : null));
   }
 
-  window.SynthStrip = { element, build, isFolded: (id) => !!folded.get(id), need, open, fit, follow };
+  window.SynthStrip = { element, build, isFolded: (id) => !!folded.get(id), need, drawn, open, fit, follow };
 })();

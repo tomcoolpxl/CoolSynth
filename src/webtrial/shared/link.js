@@ -162,12 +162,14 @@
       if (!e.dragging) el._norm = e.norm;
       el._value = undefined;
       el.setAttribute("text", e.text);
-      el._short = e.short && el.render ? { text: e.text, short: e.short } : null;
-      if (el._short) fitShort(el);
+      shortWhereCut(el, e, "text");
     } else if (kind === "switch") {
       const v = el.getAttribute("variant");
       if (v === "pair" || v === "pill") el.setAttribute("value", e.text);
       else el.toggleAttribute("on", e.norm >= 0.5);
+      // an upright switch letters its value under the pill as a knob does: a value between its positions (VA's
+      // "Saw > Pulse 40 %") takes the short form where the whole is cut, as a knob's
+      if (v === "pill") shortWhereCut(el, e, "value");
     } else if (kind === "button") {
       el.toggleAttribute("chosen", e.norm >= 0.5);
     }
@@ -176,6 +178,11 @@
 
   /* The short form where the whole text does not fit the value's place. Measured when the element has its size: one
      made while hidden (a view not shown) is measured again once it is laid out, and whenever its size changes. */
+  // the value's short form kept with the element at each new value (attr: the attribute that letters it), measured now
+  function shortWhereCut(el, e, attr) {
+    el._short = e.short && el.render ? { attr, text: e.text, short: e.short } : null;
+    if (el._short) fitShort(el);
+  }
   function fitShort(el) {
     const s = el._short;
     if (!s) return;
@@ -183,11 +190,11 @@
       el._shortWatch = new ResizeObserver(() => fitShort(el));
       el._shortWatch.observe(el);
     }
-    el.setAttribute("text", s.text);
+    el.setAttribute(s.attr, s.text);
     el.render();
     const v = el.querySelector && el.querySelector(".cs-value");
     // not laid out yet (clientWidth 0): the observer measures it when it is
-    if (v && v.clientWidth && v.scrollWidth > v.clientWidth) { el.setAttribute("text", s.short); el.render(); }
+    if (v && v.clientWidth && v.scrollWidth > v.clientWidth) { el.setAttribute(s.attr, s.short); el.render(); }
   }
 
   function bind(el) {

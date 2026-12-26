@@ -7346,7 +7346,8 @@
       "max": 4,
       "default": 0,
       "unit": "",
-      "choices": [ "Poly", "Mono", "Legato", "Unison", "Kit" ]
+      "choices": [ "Poly", "Mono", "Legato", "Unison", "Kit" ],
+      "offered": [ 0, 1, 2, 3 ]
     },
     {
       "id": "pA.play.priority",
@@ -17139,7 +17140,8 @@
       "max": 4,
       "default": 0,
       "unit": "",
-      "choices": [ "Poly", "Mono", "Legato", "Unison", "Kit" ]
+      "choices": [ "Poly", "Mono", "Legato", "Unison", "Kit" ],
+      "offered": [ 0, 1, 2, 3 ]
     },
     {
       "id": "pB.play.priority",
