@@ -2,6 +2,18 @@
 
 #include "webtrial/HostKeys.h"
 
+#if ! defined(_WIN32)
+
+// Off Windows no key is posted (Windows key messages only): the page's unused keys stay with the web view.
+namespace coolsynth::webtrial::hostkeys
+{
+    Sent post(void*, int, bool, bool, bool) { return Sent::noParent; }
+
+    const char* describeParent(void*) { return "(host keys work on Windows only)"; }
+}
+
+#else
+
 #ifndef NOMINMAX
  #define NOMINMAX
 #endif
@@ -69,5 +81,7 @@ namespace coolsynth::webtrial::hostkeys
         return text;
     }
 }
+
+#endif // _WIN32
 
 #endif

@@ -69,7 +69,7 @@ endif()
 
 # A trial, never released (docs/design/web-ui-trial.md): the top strip as a web page in a second window of the app,
 # started with --web-trial. Off: nothing of it is compiled and no WebView2 is needed. Build it in build-webtrial/ only.
-option(COOLSYNTH_WEB_TRIAL "Build the web UI trial window into the standalone app (Windows, WebView2)" OFF)
+option(COOLSYNTH_WEB_TRIAL "Build the web UI trial window into the standalone app (WebView2, WKWebView, WebKitGTK)" OFF)
 if (COOLSYNTH_WEB_TRIAL)
     include(src/webtrial/WebTrial.cmake)
 endif()
@@ -96,7 +96,8 @@ juce_add_plugin(CoolSynth
     ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/resources/icon/coolsynth-icon-512.png"
     COPY_PLUGIN_AFTER_BUILD ${COOLSYNTH_ENABLE_VST3_USER_INSTALL}
     VST3_COPY_DIR "${COOLSYNTH_VST3_USER_DIR}"
-    NEEDS_WEBVIEW2 ${COOLSYNTH_WEB_TRIAL}) # the web UI trial's WebView2 loader, linked statically; OFF: none
+    NEEDS_WEBVIEW2 ${COOLSYNTH_WEB_TRIAL} # the web UI trial's WebView2 loader, linked statically; OFF: none
+    NEEDS_WEB_BROWSER ${COOLSYNTH_WEB_TRIAL}) # Linux: WebKitGTK for the trial, and JUCE's JUCE_WEB_BROWSER from it
 
 # The CLAP version (D216): its remote control pages let a controller's knobs follow the panel's page in Bitwig,
 # Reaper, FL Studio and Studio One. Stepped parameters keep their steps (DISCRETE).
@@ -204,7 +205,9 @@ target_compile_features(CoolSynth PUBLIC cxx_std_20)
 
 target_compile_definitions(CoolSynth
     PUBLIC
-        JUCE_WEB_BROWSER=$<IF:$<BOOL:${COOLSYNTH_WEB_TRIAL}>,1,0> # 0; 1 only for the web UI trial
+        # 0; 1 only for the web UI trial. On Linux JUCE sets it on this target too, from NEEDS_WEB_BROWSER above: the
+        # same value, so the two agree; this one, PUBLIC, also reaches the format targets (CoolSynth_VST3 ...).
+        JUCE_WEB_BROWSER=$<IF:$<BOOL:${COOLSYNTH_WEB_TRIAL}>,1,0>
         JUCE_USE_CURL=0
         # No VST2 build has ever shipped, so the VST3 does not need to masquerade as
         # one. This is JUCE's recommended setting for a VST3-only plugin and makes the
@@ -229,24 +232,26 @@ if (COOLSYNTH_WEB_TRIAL)
 
     # The trial's own test host (docs/design/web-ui-trial.md, "The test host"): the built VST3 twice, its web editors
     # opened, closed, resized and typed into by a fixed sequence, a log in the temp folder. Not part of ALL; it builds
-    # nothing else and copies nothing anywhere.
-    juce_add_gui_app(CoolSynthWebTrialHost PRODUCT_NAME "CoolSynthWebTrialHost")
-    set_target_properties(CoolSynthWebTrialHost PROPERTIES EXCLUDE_FROM_ALL TRUE)
-    target_sources(CoolSynthWebTrialHost PRIVATE src/webtrial/host/WebTrialHost.cpp)
-    target_include_directories(CoolSynthWebTrialHost PRIVATE src)
-    target_compile_features(CoolSynthWebTrialHost PUBLIC cxx_std_20)
-    target_compile_definitions(CoolSynthWebTrialHost
-        PRIVATE
-            JUCE_PLUGINHOST_VST3=1
-            JUCE_WEB_BROWSER=0
-            JUCE_USE_CURL=0
-            COOLSYNTH_WEB_TRIAL_HOST_VST3="${CMAKE_BINARY_DIR}/CoolSynth_artefacts/$<CONFIG>/VST3/CoolSynth.vst3")
-    target_link_libraries(CoolSynthWebTrialHost
-        PRIVATE
-            juce::juce_audio_processors
-            juce::juce_gui_basics
-            coolsynth_config_flags
-            juce::juce_recommended_warning_flags)
+    # nothing else and copies nothing anywhere. Windows only: it drives the editors through Win32.
+    if (WIN32)
+        juce_add_gui_app(CoolSynthWebTrialHost PRODUCT_NAME "CoolSynthWebTrialHost")
+        set_target_properties(CoolSynthWebTrialHost PROPERTIES EXCLUDE_FROM_ALL TRUE)
+        target_sources(CoolSynthWebTrialHost PRIVATE src/webtrial/host/WebTrialHost.cpp)
+        target_include_directories(CoolSynthWebTrialHost PRIVATE src)
+        target_compile_features(CoolSynthWebTrialHost PUBLIC cxx_std_20)
+        target_compile_definitions(CoolSynthWebTrialHost
+            PRIVATE
+                JUCE_PLUGINHOST_VST3=1
+                JUCE_WEB_BROWSER=0
+                JUCE_USE_CURL=0
+                COOLSYNTH_WEB_TRIAL_HOST_VST3="${CMAKE_BINARY_DIR}/CoolSynth_artefacts/$<CONFIG>/VST3/CoolSynth.vst3")
+        target_link_libraries(CoolSynthWebTrialHost
+            PRIVATE
+                juce::juce_audio_processors
+                juce::juce_gui_basics
+                coolsynth_config_flags
+                juce::juce_recommended_warning_flags)
+    endif()
 endif()
 
 target_link_libraries(CoolSynth
