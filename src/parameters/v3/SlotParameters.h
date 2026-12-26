@@ -138,6 +138,11 @@ namespace coolsynth::parameters::v3
     [[nodiscard]] bool parseDescriptorValue(const coolsynth::synth::v3::ParameterDescriptor& descriptor,
                                             const juce::String& text,
                                             float& units);
+    /** A value that blends between its named positions (VA's Shape: Sine, Triangle, Saw, Pulse, with "Saw > Pulse 40 %"
+        between two): names for the whole positions of a continuous value, not a stepped choice (Unit::choice). */
+    [[nodiscard]] bool blendsBetweenNames(const coolsynth::synth::v3::ParameterDescriptor& descriptor) noexcept;
+    /** A setting that blends between named positions: a slot's generic value whose current type's descriptor does. */
+    [[nodiscard]] bool blendsBetweenNames(const juce::RangedAudioParameter& parameter);
 
     /**
         A generic slot parameter. Stored normalised 0..1; its name and text follow the descriptor

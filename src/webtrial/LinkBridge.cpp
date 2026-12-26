@@ -162,7 +162,8 @@ namespace coolsynth::webtrial
         upright switch) or "chooser" (a file or sample chosen from a list, never turned). A choice (a choice, a switch, a
         slot value with option names, as InterfaceModel's optionCount) has its words in `choices`, the ones the panel
         offers (offersChoice: Play Mode's Kit is not), up to 128; a number has none, stepped or not (Voices), so a page
-        tells a choice from a number by the description alone. */
+        tells a choice from a number by the description alone. A slot value whose named positions it blends between
+        (VA's Shape, Modal's Material) has `blends` too: its names are stops on a continuous value. */
     juce::var LinkBridge::settingItem(const juce::String& id, const juce::String& name, const juce::String& lettered, bool main,
                                       const juce::String& control) const
     {
@@ -192,6 +193,10 @@ namespace coolsynth::webtrial
                         choices.add(p->getText(static_cast<float>(k) / static_cast<float>(steps - 1), 64));
                 item.getDynamicObject()->setProperty("choices", choices);
             }
+            // a value that blends between its named positions (VA's Shape, "Saw > Pulse 40 %"), not a stepped choice:
+            // the module descriptor's own fact (pv::blendsBetweenNames), so a page gives it a knob
+            if (pv::blendsBetweenNames(*p))
+                item.getDynamicObject()->setProperty("blends", true);
         }
         return item;
     }

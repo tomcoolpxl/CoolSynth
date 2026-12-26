@@ -282,6 +282,7 @@ namespace prototypingFacts
         juce::String slot, id, name, lettered, unit, skew;
         double min = 0.0, max = 1.0, def = 0.0;
         juce::StringArray choices;
+        bool blends = false; // its choices name stops on a continuous value it blends between (pv::blendsBetweenNames)
         juce::StringArray shown; // 0.22.0: the slot's text at its lowest and highest value, with the type set (Reverb's Size)
     };
 
@@ -650,6 +651,7 @@ namespace prototypingFacts
                     knob.def = p.def;
                     knob.unit = unitWord(p.unit);
                     knob.skew = skewWord(p.skew);
+                    knob.blends = pv::blendsBetweenNames(p);
                     if (p.options != nullptr)
                         knob.choices = juce::StringArray::fromTokens(utf8(p.options), "|", {});
                     else if (auto* slotParameter = state.getParameter(juce::String(spec.probe) + "." + knob.slot); slotParameter != nullptr && typeParameter != nullptr)
@@ -1160,6 +1162,8 @@ namespace prototypingFacts
             .set("skew", Json::str(k.skew));
         if (! k.choices.isEmpty())
             one.set("choices", Json::strings(k.choices));
+        if (k.blends)
+            one.set("blends", Json::boolean(true));
         if (! k.shown.isEmpty())
             one.set("shown", Json::strings(k.shown));
         return one;
@@ -1313,7 +1317,7 @@ namespace prototypingFacts
         line("## The files");
         line("");
         line("- settings.json: every parameter of the plugin, in the host's order: id, the name a DAW shows, group, layer, kind, range, default, unit, choices; offered: the indexes of the choices the app offers, where it offers fewer (Play Mode's Kit is not).");
-        line("- modules.json: every module type per slot kind (sources, filters and shapers, a layer's effects, master effects) with its knobs, as the engine describes them and the panel names them.");
+        line("- modules.json: every module type per slot kind (sources, filters and shapers, a layer's effects, master effects) with its knobs, as the engine describes them and the panel names them; blends: a knob whose choices name stops on a value it blends between (VA's Shape).");
         line("  - cardKnobs: the knobs a card shows at normal size, in the card's order.");
         line("  - firstSlotCardKnobs: a filter's card in P1, the Env knob second; firstSlotEnv is the setting Env moves (layer A's id).");
         line("  - restKnobs: the knobs behind a card's arrow, in order; shown: a setting's words at its lowest and highest value.");

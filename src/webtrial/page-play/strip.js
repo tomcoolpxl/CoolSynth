@@ -218,6 +218,25 @@
     (c, lane) => { if (cardsOf(lane).length < 2 || c.getAttribute("size") === "folded") return false; size(c, "folded"); return true; },
     (c, lane) => cardsOf(lane).length === 1 && SynthComponent.shrink(c),
   ];
+  /* Whether a lane gave up room: a card of it folded, narrowed from its kept wide state, or shrunk (component.js). */
+  const gave = (lane) => cardsOf(lane).some((c) => c.getAttribute("size") === "folded" || c._shrunk || c._dropped || (SynthComponent.keptWide(c) && !c.hasAttribute("wide")));
+  /* The row's split by need, set on its lanes in its one fitting pass: each open lane as wide as its whole cards need,
+     the room left over (or still lacking) to the lanes that gave up room, shared evenly; with none given up, to every
+     open lane evenly. So a lane whose cards are whole keeps them whole, and the spare goes to the lane whose cards are
+     folded, never left empty beside it. A folded lane, a lane in no row and a row not laid out keep the stylesheet's. */
+  function split(lanes, room) {
+    if (lanes.length < 2 || !rowBox(lanes[0])) return;
+    for (const l of lanes) { l.style.flex = ""; l.style.width = ""; }
+    if (!room) return;
+    const open = lanes.filter((l) => !l.hasAttribute("folded")), giving = open.filter(gave), takers = giving.length ? giving : open;
+    if (!open.length) return;
+    const needs = new Map(open.map((l) => [l, need(l)]));
+    const spare = room - lanes.reduce((sum, l) => sum + (needs.has(l) ? needs.get(l) : need(l)), 0);
+    for (const l of open) {
+      l.style.flex = "none";
+      l.style.width = Math.max(0, needs.get(l) + (takers.includes(l) ? spare / takers.length : 0)) + "px";
+    }
+  }
   /* The row of `lane` (a lane or a .strip-row) made to fit, from open. */
   function fit(at) {
     const first = at.classList && at.classList.contains("strip-row") ? [...at.children].find((el) => el.tagName === "CS-LANE") : at;
@@ -226,17 +245,21 @@
     const unfolded = lanes.filter((l) => !l.hasAttribute("folded"));
     unfolded.forEach(open);
     watchItems(lanes);
+    split(lanes, room);
     if (!room) return; // no layout (a stand-in run without widths, a hidden view)
     // by the widths, and where the page is laid out, by what it draws: nothing cut at a strip's edge (drawn)
-    const fits = () => lanes.reduce((sum, l) => sum + need(l), 0) <= room + 0.5 && unfolded.every(drawn);
-    if (fits()) return;
-    // from the right: the last lane's last card first; the kept ones (the card last opened or widened) after all others
+    const short = () => lanes.reduce((sum, l) => sum + need(l), 0) > room + 0.5;
+    if (!short() && unfolded.every(drawn)) return;
+    // from the right: the last lane's last card first; the kept ones (the card last opened or widened) after all others.
+    // A lane gives up room only while the row lacks it or its own cards are cut, so one lane's cut never folds another's
+    // cards; the split follows each step
+    const lacks = (l) => short() || !drawn(l);
     const keep = (l) => (cardsOf(l).includes(l._keep) ? l._keep : null);
     const order = (kept) => unfolded.slice().reverse().flatMap((l) => cardsOf(l).reverse().filter((c) => (c === keep(l)) === kept).map((c) => [c, l]));
     for (const kept of [false, true])
       for (const step of STEPS)
         for (const [c, l] of order(kept))
-          while (!fits() && step(c, l)) { /* one step more */ }
+          while (lacks(l) && step(c, l)) split(lanes, room);
   }
   /* A row's room watched: when its width changes (the view shown, the window), or a card in it changes size by
      something other than the fit (the kit drew it after the fit measured, a font came in), it fits again, once a frame.
