@@ -300,7 +300,7 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 - The keys: a press sends note.on, louder the lower on a key; a drag glides from key to key; held keys light from the keys topic, the synth's own too.
 - Layer A or B in the title bar swaps the Layer lane's cards for that layer's; it follows the app's picked layer when that changes. The Layers card's Split is layer B's Low key in Split mode, moving A's High key with it (`layer.split`), the velocity split otherwise, as in the app.
 - A lane card is made again only when its description changes (Unison's settings coming with Mode, Split with the Layer Mode, the other layer); the others stay.
-- The cards show their main settings; one with rest settings (the Voices card's Accent, Threshold, Slide, Glide Mode, Priority and, in Unison, Unison's Voices, Detune and Spread; the Layers card's Detune and Spread) has the wide arrow at its right edge, as every card (see A component and its views). A lane wider than the page then scrolls sideways.
+- The cards show their main settings; one with rest settings (the Voices card's Accent, Threshold, Slide, Glide Mode, Priority and, in Unison, Unison's Voices, Detune and Spread; the Layers card's Detune and Spread) has the wide arrow at its right edge, as every card (see A component and its views). A lane wider than the page then folds cards from the right to their head (strip.js).
 
 ### What is still
 
@@ -357,7 +357,8 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - Play, Synth and the layer follow the app's view both ways (the view topic and view.set).
 - Every strip but Mods folds to its name strip by the eye at the foot of the name strip, and opens again; the fold is kept per strip while the page lives.
 - Mods has the designer's eye button at the start of its tiles instead: it hides and shows the chosen modulator's card, the tiles stay.
-- A setting of two or three choices is an upright switch, its words shortened ("C + P" for Cutoff + Pitch, as the panel); three take a 60 wide column; more choices are a chooser.
+- A setting of two to four choices is an upright switch, its words shortened ("C + P" for Cutoff + Pitch, as the panel); three and more take a 60 wide column; more choices, and every number, are a knob.
+- A card's head, its lamp and name, is a row of its own: every control of a card the component makes starts at the head's foot (style.css, one rule on `cs-card[data-view="card"]`), so a four-word switch never touches the name, and knob, name and value lines stay shared across cards. The kit puts the controls' top inside the name's line (its cardKnobY less 22); that is overridden once there. Every card takes the kit's one card height, the Layer lane's too, which made that lane 5 higher.
 - The master effects' "+" carries its words only while the strip is empty, as the designer's.
 
 ### A strip and its description
@@ -417,7 +418,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - Modulation routing, dragging a source onto a knob, the rings of modulated values, the LFO editor, the modulators' "+".
 - The sample screen and the browser; a chooser opens a plain list of its choices.
 - The Matrix, copy between layers.
-- Two strips of a row share it: one whose cards and "+" do not fit takes the room it lacks from the other while that one keeps its own (synth.js); only cards that fit in neither scroll sideways, where the app grows its lanes.
+- Two strips of a row share it: one whose cards and "+" do not fit takes the room it lacks from the other while that one keeps its own (synth.js); cards that fit in neither fold from the right to their head, where the app grows its lanes.
 
 ### Files and lines
 
@@ -458,23 +459,22 @@ Side by side, or one at a time with the labels as tabs (`layout=tabs`).
 It reads the declarations from the page itself, loaded once in a hidden frame, so it needs a server (a file link cannot read the frame).
 The made-up synth starts on `sound=<n>` and in the Synth view with `view=synth`, for the comparisons; in the app both do nothing.
 
-Four options are declared now (26 December), each a setting of a shared part:
+No option is declared now. The four of 26 December were picked by the owner the same day and are plain code:
 
-- `choices` (component.js): the control for a choice setting, from the description's `choices` alone. `knob` is today's (the panel's own upright switches stay). `by-count`: two to four choices an upright switch with its words, more a knob, a number always a knob. `buttons`: an upright switch wherever the words fit as they are (at most four, each at most seven letters, the word column's), else a knob. Seen in the Synth view (VA's Shape, the Ladder's Mode) and on the Layer lane's wide Voices card.
-  - The upright switch rather than joined buttons: the kit's card lays out only knobs, upright switches, amounts, readouts and hair lines in its row, so joined buttons would not take a place in a card; the upright switch keeps a card's pitch. From four positions its words are set tight (line height 1) to share the pill's height.
-  - Only the cards the component makes follow it; the Arp and Chord lanes are written by hand.
-  - The made-up synth's Play Mode has five words (Kit included; the facts do not say which the panel offers), so there it stays a knob under `by-count`; in the app it has four.
-- `cardrows` (strip.js): a strip with more cards than its width. `scroll` is today's. `fold`: no scrolling; a wide card narrows first, then cards fold from the right to the kit's folded card (its on/off and name, no picture) until the row fits; the card last opened or widened stays; a click on a folded card opens it and folds another. From the kit's card widths and the strip's own, for the Synth view's strips (after a row's two strips shared their room) and the Layer lane alike. Seen with `sound=5` (Five Fx) in the Synth view.
-- `savebuttons` (topcard.js, style.css): Init, Save and Revert as today's light raised buttons, or one dark joined block in the colours of the name's box beside it.
-- `arplane` (arp.js, style.css): the Arp lane the whole width with the pattern's picture, as today, or `narrow`, the card ending after its controls with no picture.
+- `choices` as by-count (component.js): two to four choices an upright switch with its words, more a knob, a number always a knob, from the description's `choices` alone. Only the cards the component makes follow it; the Arp and Chord lanes are written by hand. The upright switch rather than joined buttons: the kit's card lays out only knobs, upright switches, amounts, readouts and hair lines in its row. From four positions its words are set tight (line height 1). The made-up synth's Play Mode has five words (Kit included), so there it is a knob; in the app it has four.
+- `cardrows` as fold (strip.js): no scrolling; a wide card narrows first, then cards fold from the right to the kit's folded card (its on/off and name, no picture) until the row fits; the card last opened or widened stays; a click on a folded card opens it and folds another. For the Synth view's strips and the Layer lane alike.
+- `savebuttons` as light: Init, Save and Revert as light raised buttons.
+- `arplane` as wide: the Arp lane the whole width with the pattern's picture.
 
-The page's height does not change with any of them: a wide card stays one row (the kit's normal size), a folded one keeps the card's height.
+A wide card stays one row (the kit's normal size), a folded one keeps the card's height.
 
 How others do it, read 26 December: Diva names its voice modes (poly, duophonic, mono, legato) as one choice ([u-he](https://u-he.com/products/diva/), [KVR](https://www.kvraudio.com/forum/viewtopic.php?p=6983781)); Pigments has Mono and Legato and the voice count side by side in a Mode section ([KVR thread](https://www.kvraudio.com/forum/viewtopic.php?p=8097477)); Ableton folds a device to its title bar by a double-click or Fold, and a long chain scrolls ([Live manual](https://www.ableton.com/en/live-manual/12/working-with-instruments-and-effects/)); Bitwig's device header carries the device's on/off and name ([user guide](https://www.bitwig.com/userguide/latest/introduction_to_devices)), nothing found on folding there.
 
 Checked (26 December): the standalone and the VST3 built (Debug, web trial) with LinkBridge's `choices`; the stand-in run three times (the defaults; by-count, fold, dark, narrow; buttons, fold), with checks for each option's root class, the control kind for 2, 3, 4 and 6 choices and a number per `choices` value, a switch sending its word, Five Fx folding from the right, a folded card opened with another folded, a wide card narrowed first and its choice kept, the Layer lane folding, the narrow Arp card; all passed. Not seen in a browser or the app.
 
-The first three were settled by the owner on 26 December and are plain code: `rows` as Mods above Fx; `idle` as the whole knob fading (the Ice look's idleWhole); `layerlane` replaced by the Layer lane as the first row of both views, with one layer too.
+Checked when the four were retired: the stand-in run with no option declared and none of their root classes, a retired name in the address only logged, by-count's controls, the folding rows, the wide Arp lane, and every made card under the head-row rule (from the structure and the stylesheet; the stand-in has no layout, so the head and the controls not touching is not measured); all passed. JavaScript and CSS only. Not seen in a browser or the app.
+
+The three before them were settled by the owner on 26 December too: `rows` as Mods above Fx; `idle` as the whole knob fading (the Ice look's idleWhole); `layerlane` replaced by the Layer lane as the first row of both views, with one layer too.
 
 In the app the page's address is made in WebTrialView.cpp (`index.html?load=…&fit=…&tall=…`) and takes nothing else, so the words cannot reach it yet.
 It would need C++ to append a query, for example from an environment variable such as `COOLSYNTH_WEB_TRIAL_QUERY`.

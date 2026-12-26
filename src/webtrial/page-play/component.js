@@ -89,30 +89,18 @@
     return w.slice(0, 3);
   }
   const WORD_MOST = 7; // the letters an upright switch's word column holds
-  // the most positions an upright switch has, its words set tight from four on (style.css); a "switch" setting with more
-  // choices is a chooser
+  // the most positions an upright switch has, its words set tight from four on (style.css)
   const PILL_MOST = 4;
 
-  /* Which control a setting gets: the option choices, from the setting's own description, never its name. The link
-     gives a choice's words in choices= (a choice, a switch, a slot value with named positions); a number has none, stepped
-     or not (Voices). */
-  const CHOICES = Options.declare("choices", {
-    about: "The control for a setting that is a choice (Mode, Priority, a filter's Mode), not a number",
-    values: {
-      knob: "A knob, as today (the panel's own upright switches stay)",
-      "by-count": "By the number of choices: 2 to 4 an upright switch with its words, more a knob",
-      buttons: "An upright switch with its words wherever they fit as they are, else a knob",
-    },
-    default: "knob",
-    see: { view: "synth" },
-  });
-  const fits = (words) => words.length <= PILL_MOST && words.every((w) => String(w).length <= WORD_MOST);
+  /* Which control a setting gets, from the setting's own description, never its name (the owner's pick of 26 December,
+     by the number of choices): two to four choices an upright switch with its words, more choices a knob, a number a
+     knob. The link gives a choice's words in choices= (a choice, a switch, a slot value with named positions); a number
+     has none, stepped or not (Voices). */
   function kindOf(s) {
     const words = s.choices || [];
     if (s.control === "chooser") return "chooser";
-    if (CHOICES === "knob" || words.length < 2) return s.control === "switch" ? (words.length > PILL_MOST ? "chooser" : "switch") : "knob";
-    if (CHOICES === "by-count") return words.length <= PILL_MOST ? "switch" : "knob";
-    return fits(words) ? "switch" : "knob";
+    if (words.length >= 2) return words.length <= PILL_MOST ? "switch" : "knob";
+    return s.control === "switch" ? "switch" : "knob";
   }
 
   function control(s) {
