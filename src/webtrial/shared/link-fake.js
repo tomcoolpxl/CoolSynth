@@ -74,6 +74,7 @@
 
   const values = new Map();   // id -> norm, set ones only
   const watched = new Set(), subscribed = new Map(), dirty = new Set(), listeners = {};
+  let learnId = ""; // the setting a made-up MIDI learn waits for (the learn topic), "" none
   let octave = 0, bend = 0, mod = 0;              // the keys' octave shift, the wheels as heard
   const held = new Set(), arpNotes = new Array(16).fill(null).map(() => ({ note: -1, octave: 0 }));
   let sound = startSound, edited = false, tempo = 120;
@@ -245,6 +246,7 @@
     tempo: () => ({ bpm: tempo, app: tempo, clock: 0, settable: !/[?&]host=1(&|$)/.test(location.search), low: 40, high: 240, reset: 120, dragPixels: 180, fineDragPixels: 800,
                     wheelStep: 1, fineWheelStep: 0.1 }),
     view: () => ({ controls: true, play: view.play, editor: !view.play, keys: true, tab: view.layer, layer: view.layer, twoLayers: !layerBEmpty() }),
+    learn: () => ({ id: learnId, tag: "Learn" }),
     modulators: () => ({ layers: ["A", "B"].map((L) => ({ letter: L, list: L === "B" && layerBEmpty() ? [] : ((MODS[Math.max(0, sound)] || {})[L] || []).map((key) => modulator(L, key)) })) }),
   };
   TOPICS.layerLane = layerLane;
@@ -451,6 +453,14 @@
       TYPES["pB.g1"] = "VA"; edited = true; structure();
       return { ok: true, added: true };
     },
+    // the menu's MIDI learn stopped by the page's Escape; a macro's Rename… typed on the page
+    "learn.cancel": () => { const was = !!learnId; if (was) { learnId = ""; emit("link.notice", { words: "", ms: 1 }); } return { ok: true, stopped: was }; },
+    "macro.rename": (a) => {
+      const m = /^macro([1-8])$/.exec(String(a.id || ""));
+      if (!m) return { ok: false, error: "no macro " + a.id };
+      const plain = "Macro " + m[1], name = String(a.text || "").trim().slice(0, 12);
+      emit("link.notice", { words: !name || name === plain ? plain + ": its plain name back" : plain + " renamed " + name, ms: 4000 });
+    },
     "layer.split": (a) => {
       const lo = settings.get("pB.mix.keyLow"), hi = settings.get("pA.mix.keyHigh");
       if (!lo || !hi) return { ok: false, error: "no split" };
@@ -513,5 +523,17 @@
       };
     },
     settingsKnown: () => settings.size,
+    // the synth's menu is C++'s (menu.show opens nothing here): its rows that answer the page, by hand from the
+    // console or a check. menuRow(id, "learn"): MIDI learn waits for it; menuRow(id, "rename"): Rename… types its name
+    // on the page; controllerMoved(): the learn hears a control
+    menuRow(id, row) {
+      if (row === "learn") { learnId = id; emit("link.notice", { words: "MIDI learn " + ((settings.get(id) || {}).name || id) + ": turn a knob right, then left · Esc: cancel", ms: 0 }); }
+      if (row === "rename") emit("link.type", { id, text: "Macro " + id.slice(-1), action: "macro.rename", maxLength: 12 });
+    },
+    controllerMoved() {
+      if (!learnId) return;
+      emit("link.notice", { words: ((settings.get(learnId) || {}).name || learnId) + ": CC 74 ch 1", ms: 6000 });
+      learnId = "";
+    },
   };
 })();

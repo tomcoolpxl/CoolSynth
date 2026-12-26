@@ -7,6 +7,7 @@
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
 #include "midi/ControllerSetup.h"
+#include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Parts.h"
@@ -25,6 +26,27 @@ namespace coolsynth::panel::settingMenu
         {
             const auto words = control.describe().replace(", channel ", " ch ");
             return words.endsWith(" ch 1") ? words.dropLastCharacters(5) : words;
+        }
+
+        /** A control as WP11 writes it in a notice: "CC 74 ch 1". */
+        juce::String shortControl(const coolsynth::midi::ControlId& control) { return control.describe().replace(", channel ", " ch "); }
+
+        /** A learn's progress in WP11's words (D403). The controller setup's card keeps ControllerSetup's own words, which
+            are read here by their fixed starts and put in the list's. */
+        juce::String learnProgressWords(const juce::String& progress, const juce::String& what)
+        {
+            const juce::String escape(juce::CharPointer_UTF8(" \xc2\xb7 Esc: cancel"));
+            if (progress.startsWith("Heard "))
+            {
+                const auto control = progress.fromFirstOccurrenceOf("Heard ", false, false).upToFirstOccurrenceOf(". ", false, false).replace(", channel ", " ch ");
+                if (progress.contains("Now the other way"))
+                    return control + " received. Turn the other way, then release" + escape;
+                if (progress.contains("a little more"))
+                    return control + " received. Turn a bit more, right then left" + escape;
+            }
+            if (progress.startsWith("That was a knob or fader"))
+                return what + " needs a pad or button, not a knob.";
+            return progress + escape;
         }
 
         Item row(int id, const juce::String& text, const juce::String& right = {}, bool enabled = true)
@@ -419,5 +441,97 @@ namespace coolsynth::panel::settingMenu
             notice("MIDI mapping removed.", 2500);
         };
         return built;
+    }
+
+    int macroOf(const juce::String& parameterId)
+    {
+        for (int m = 0; m < coolsynth::synth::v3::macroCount; ++m)
+            if (parameterId == coolsynth::parameters::v3::macroParameterId(m + 1))
+                return m;
+        return -1;
+    }
+
+    juce::String renameStart(SynthAudioProcessor& synth, int macro, const juce::String& shown)
+    {
+        if (! juce::isPositiveAndBelow(macro, coolsynth::synth::v3::macroCount))
+            return {};
+        const auto own = synth.macroNames()[static_cast<std::size_t>(macro)];
+        return own.isNotEmpty() ? own : shown == "Free" ? "Macro " + juce::String(macro + 1) : shown;
+    }
+
+    juce::String renameMacro(SynthAudioProcessor& synth, int macro, const juce::String& name)
+    {
+        if (! juce::isPositiveAndBelow(macro, coolsynth::synth::v3::macroCount))
+            return {};
+        const auto plain = "Macro " + juce::String(macro + 1);
+        synth.renameMacro(macro, name == plain ? juce::String() : name);
+        return name.isEmpty() || name == plain ? plain + ": its plain name back" : plain + " renamed " + name;
+    }
+
+    juce::String clearMacro(SynthAudioProcessor& synth, int knob)
+    {
+        auto& model = synth.getInterfaceModel();
+        if (knob < 1 || knob > coolsynth::synth::v3::macroCount || model.knobKind(knob) != coolsynth::ui::InterfaceModel::KnobKind::macro)
+            return {};
+        const auto name = model.knobName(knob);
+        auto& routings = synth.getModRoutings();
+        const int source = static_cast<int>(coolsynth::synth::v3::macroSource(knob - 1));
+        int removed = 0, scalings = 0;
+        synth.clearMacro(knob - 1, "Clear " + name, [&] { removed = routings.clearSource(source, scalings); });
+        const int count = removed + scalings;
+        return coolsynth::panel::undoNotice::of("Cleared " + name + (count > 0 ? ": " + juce::String(count) + (count == 1 ? " modulation" : " modulations") + " removed" : juce::String()));
+    }
+
+    int midiLearn(SynthAudioProcessor& synth, int placeNumber, const juce::String& parameterId, const juce::String& label, Notice notice,
+              std::function<bool()> heard)
+    {
+        namespace cm = coolsynth::midi;
+        const auto place = static_cast<cm::Place>(placeNumber);
+        const bool press = parameterId.isEmpty() && cm::isButtonPlace(place);
+        // WP11: the knob's own name ("MIDI learn Brightness"), else the controller's place
+        const auto what = label.isNotEmpty() ? label : cm::placeName(place);
+        const juce::String escape(juce::CharPointer_UTF8(" \xc2\xb7 Esc: cancel"));
+        const auto say = [notice](const juce::String& words, int milliseconds)
+        {
+            if (notice)
+                notice(words, milliseconds);
+        };
+        say("MIDI learn " + what + ": " + (press ? "press a pad or button" : "turn a knob right, then left") + escape, 0);
+        synth.getInterfaceModel().setLearnTarget(parameterId); // the knob waiting: an amber ring and a Learn tag (WP27 pick 3 A)
+        auto* processor = &synth;
+        return cm::ControllerSetup::instance().learn(
+            &synth.getControllerInput(),
+            press ? cm::ControllerSetup::Expect::press : cm::ControllerSetup::Expect::turn,
+            [processor, place, parameterId, what, say, heard](const cm::ControllerSetup::Heard& h)
+            {
+                if (heard && ! heard())
+                    return;
+                processor->getInterfaceModel().setLearnTarget({});
+                auto& setup = cm::ControllerSetup::instance();
+                auto changed = setup.map();
+                if (changed.name.isEmpty())
+                    changed.name = "Your controller";
+                if (h.button && (parameterId.isNotEmpty() || ! cm::isButtonPlace(place)))
+                {
+                    say(what + " needs a knob, not a button. Right-click to retry.", 6000);
+                    return;
+                }
+                if (parameterId.isNotEmpty())
+                    changed.link(parameterId, h.control, h.encoding);
+                else
+                    changed.link(place, h.control, h.encoding);
+                // one undo step (0.9.3): Ctrl+Z gives the mapping back as it was
+                processor->performUndoableControllerEdit("MIDI learn " + what, [&setup, &changed] { setup.setMap(std::move(changed)); });
+                // WP11 (D403): "Brightness: CC 74 ch 1", "(relative)" for an endless knob (a knob and a fader look alike)
+                say(what + ": " + shortControl(h.control)
+                        + (! h.button && h.encoding != cm::Encoding::absolute ? juce::String(" (relative)") : juce::String()), 6000);
+            },
+            [say, what](const juce::String& progress) { say(learnProgressWords(progress, what), 0); });
+    }
+
+    void stopLearning(SynthAudioProcessor& synth, int token)
+    {
+        coolsynth::midi::ControllerSetup::instance().stopLearning(token); // only its own (review of D211)
+        synth.getInterfaceModel().setLearnTarget({}); // its knob's ring and tag go (WP27 pick 3 A)
     }
 }

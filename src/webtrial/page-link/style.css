@@ -13,4 +13,5 @@ cs-panel > cs-face { margin: 0 10px; padding: 10px; }
 .scope-words { position: absolute; right: 20px; bottom: 14px; font: 10px/1 var(--cs-font-mono); color: var(--cs-well-dim, #9fb0ba); pointer-events: none; }
 cs-chain cs-chip[off] { filter: grayscale(1); opacity: .55; }
 .link-absent { opacity: .35; pointer-events: none; }
+[data-link-learning] .cs-value, [data-link-learning] .cs-pvalue { background: var(--cs-amber); color: var(--cs-amber-ink); border-radius: 2px; }
 .trial-line { margin: 0 22px; color: #9fb0ba; font: 10px var(--cs-font-mono); }
