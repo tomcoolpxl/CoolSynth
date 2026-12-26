@@ -311,9 +311,14 @@ namespace coolsynth::webtrial
                     path = "index.html";
                 // /shared/... from the shared folder (a page names it ../shared/, which is /shared/ here and works from a
                 // file or a plain server too); everything else from the page's own folder
-                const bool fromShared = path.startsWith("shared/");
-                const auto& root = fromShared ? shared : folder;
-                const auto file = root.getChildFile(fromShared ? path.fromFirstOccurrenceOf("shared/", false, false) : path);
+                // and the kit's pictures (the looks' title and lane pattern) from the checkout's
+                // docs/design/prototyping/kit/, where the page's looks name them (page-play/index.html), so the app and a
+                // plain server over the checkout read the same files
+                const juce::String kitPictures("docs/design/prototyping/kit/");
+                const bool fromShared = path.startsWith("shared/"), fromKit = path.startsWith(kitPictures);
+                const auto kitRoot = shared.getParentDirectory().getParentDirectory().getParentDirectory().getChildFile(kitPictures);
+                const auto& root = fromShared ? shared : fromKit ? kitRoot : folder;
+                const auto file = root.getChildFile(fromShared ? path.fromFirstOccurrenceOf("shared/", false, false) : fromKit ? path.substring(kitPictures.length()) : path);
                 if (! file.isAChildOf(root) || ! file.existsAsFile())
                     return std::nullopt;
                 juce::MemoryBlock bytes;

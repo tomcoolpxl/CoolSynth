@@ -20,6 +20,11 @@
 <script src="../shared/kit/kit.js"></script>
 <script src="../shared/kit/panel-looks.js"></script>
 <script>
+  // the looks' pictures (the title, the lane's pattern) are the kit's own, in docs/design/prototyping/kit/: the page
+  // names them there, which the app serves (WebTrialView.cpp) and a plain server over the checkout has
+  for (var k in window.CS_LOOKS) if (CS_LOOKS[k].images && !CS_LOOKS[k].base) CS_LOOKS[k].base = "../../../docs/design/prototyping/kit/";
+</script>
+<script>
   (function () {
     var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "arp", "chord", "layer", "pictures", "component", "strip", "synth", "mods"];
     document.write('<link rel="stylesheet" href="style.css?t=' + t + '">');
@@ -77,7 +82,6 @@
           <cs-slider setting="brightness" width="34"></cs-slider>
           <cs-slider setting="space" width="40"></cs-slider>
         </span>
-        <span class="spring"></span>
         <cs-plate variant="inset">
           <span class="cs-seg">
             <cs-button part="sound.previous" class="cs-arrowkey" id="previous" hint="The sound before in its room">&#8249;</cs-button>

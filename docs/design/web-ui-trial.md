@@ -124,9 +124,10 @@ It opens in a plain browser too, on a made-up synth.
 - `src/webtrial/LinkBridge.cpp` and `.h`: the C++ half, compiled only with `COOLSYNTH_WEB_TRIAL`.
 - `src/webtrial/shared/`, served to every page as `/shared/`:
   - `link.js`, the binder; `link-fake.js`, the made-up synth, loaded by link.js itself when no synth is there;
-  - `kit/`, the kit's copies (as page-kit's: kit.js, kit.css, facts.js, panel-looks.js, the fonts), unchanged;
+  - `kit/`, the kit's copies (as page-kit's: kit.js, kit.css, facts.js, panel-looks.js, the fonts), unchanged but for the slider: its groove, fill, ticks and cap are placed in shares of its travel, so a page can widen it (at the kit's 76 they land where they did);
   - `juce/index.js`, JUCE's library.
 - A page names them `../shared/...`: in the app that is `/shared/...`, and the same path works from a file or a plain server at `src/webtrial/`.
+- The looks' pictures (panel-title.png, the lane's pattern) stay in `docs/design/prototyping/kit/`, uncopied: the Play page sets the looks' `base` to `../../../docs/design/prototyping/kit/`, which the app serves from the checkout (WebTrialView.cpp) and a plain server rooted at the checkout or above has; a server rooted at `src/webtrial/` does not.
 - A saved file in `shared/` reloads the page too.
 - `--web-trial=<name>` opens `src/webtrial/page-<name>/` when that folder is there; only `link` and `play` get the link's events alone.
 - page/ and page-kit/ are as they were, with their own copies.
@@ -211,8 +212,10 @@ Sent when they change, the live ones with each new live record:
 - `chain`, four times a second: `{ layers: [layer A, layer B], master: [6 slots] }`.
   - A layer: `{ letter: "A", empty, sources: [3 slots], filters: [3], effects: [6] }`.
   - A slot: `{ slot: "pA.g1", code: "G1", group: "source" | "filter" | "effect", type: "VA", name: "VA 1", empty, on }`; an empty slot's type is ""; `name` is the card's, numbered where a group holds two of a type.
-  - The Amp is not listed; the panel draws it after the filters.
-- `meters`, live: `{ a: [l, r], b, fx, out, clip, voices, voiceLimit }`, linear peaks.
+  - The Amp is not listed among the slots; the panel draws it after the filters.
+  - Each layer's `chips`, and `masterChips`: the chain as the panel's draws it (`PlayStrip::pictureOf`, `chipWordOf`, `chipModeOf`, `joinBefore`, shared with the panel), a slot switched off left out: `{ card: "A.G1", code, group: source | filter | effect | amp, name: "VA 1", mode: "LP24", join: "+" | a combine word | "", missing: a file's path or "", scope: its scope code, stage: "A · VA 1" }`.
+  - `output`: `{ card: "OUT", scope: 48, stage: "Output" }`.
+- `meters`, live: `{ a: [l, r], b, fx, out, clip, voices, voiceLimit, levels }`, linear peaks; `levels` the panel's meter rules (LevelBar.h `levels`): `{ low: -60, high: 0, fallDbPerSecond, peakHoldSeconds, clipHoldSeconds, clipWords: "Clip", clipMeter: "out" }`.
 - `scope`, live: `{ low: [192], high: [192], who, stage, hz, note, words }`, -127 to 127 of the window's peak; who 0 none, 1 a voice, 2 a bus; stage 48 the output; `words` as the panel's scope says them ("E4 · 329.6 Hz", "No note"; `PlayStrip::scopeWords`).
 - `keys`, each tick: `{ held: [notes], newest }`.
 - `arp`, with each record: `{ layers: [{ on, steps, length, euclidStep, notes, step, stepNotes: [16] }, B], stepNotes: [{ step: 1..16, note, octave }] }`; a step note of -1 follows the order.
@@ -228,6 +231,7 @@ Sent when they change, the live ones with each new live record:
 - `sound.previous`, `sound.next`; `sound.load { index }`, a factory sound loaded whole.
 - `sound.init`, the Init sound (the panel's Init); `sound.revert` answers `{ done }`, each layer back as loaded, only while edited.
 - `note.on { note, velocity }` (velocity 1 to 127, 100 by default), `note.off { note }`, `panic`.
+- `scope.show { code, layer }`: the stage the scope shows, a chip's `scope` or the output's, -1 the default (the layer in view's Amp, the output while a tail rings), as the panel's chain asks it (`LiveTap::askScope`). The engine has one scope, so the panel's follows.
 - `slot.setType { slot: "pA.g1", type: "Sample" }` answers `{ changed, words }`, the MCP's words.
 - `slot.describe { slot }`: a slot's description for the Synth view page (see there); "pA.amp" and "pA.eg" are the envelopes.
 - `slot.clear { slot }` answers `{ cleared, words }`: the card's ×, as the panel's (`clip::clear`).
@@ -279,7 +283,10 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 - The title bar: the logo; Layer A and Layer B; Play, Synth and Matrix; the tempo; undo and redo; the Arp with its lamp (the kit's `arplamp`, bound to arpEnabled); the voices and CPU reading; Panic; the gear.
 - The top card: the chain with the scope; the four faders with their meters; the low row.
-- The low row: Brightness and Space as sliders, with one layer and with two.
+- The low row: Brightness and Space as sliders, with one layer and with two, sharing the row's free width.
+- The chain's chips from the chain topic's: numbered names, a filter's mode ("Ladder · LP24"), "+" or the combine word between sources, a red dot on a chip whose file is missing (its path in the hint), a slot switched off left out.
+- The scope: a click on a chip shows its stage with a ring on that chip and the trace in its colour, a second click or a click on the scope the output; the padlock keeps it, "Locked to ..." with the panel's words.
+- The meters by the panel's rules from the topic (-60 to 0 dB, 20 dB in 1.7 s, the peak held a second), "Clip" in Volume's value line for 1.5 s after a clip.
 - At its right the sound, previous, name and next, then Init, Save and Revert.
 - The Layer lane, the first row under the top card in the Play and the Synth view alike, with one layer too: the home of the picked layer's settings. One layer shows Output and Voices; two also Range and Layers. Its cards come from the synth (the topic `layerLane`), each showing its main settings.
 - The Arp lane: Arp, Plays (A, B, A+B), Hold, Div, Pattern, Oct, Gate, Swing, Chance, Euclid, Rotate, the trigger loop and the note loop with their upright captions, and the pattern's picture at its right.
@@ -290,7 +297,7 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 ### What is live
 
 - Every knob, fader, slider and switch, by its `setting=` alone, with the synth's idle words.
-- The page's states follow the synth: one or two layers, Arp off pale, Rotate and the loops pale while Euclid is off, Chord off pale, the sound edited (Revert and Save's lamp), a slot switched off greyed in the chain.
+- The page's states follow the synth: one or two layers, Arp off pale, Rotate and the loops pale while Euclid is off, Chord off pale, the sound edited (Revert and Save's lamp).
 - The chain, meters, scope and its words, the sound's name (a long one shortened, "(edited)" kept whole after it, as the panel's D656), the tempo (in the app drag it, the wheel, double-click for 120, the numbers from the tempo topic; in a host the host's, still), undo and redo dimmed when there is nothing to do, Panic, the reading.
 - "+ Layer B" adds layer B (`layer.add`) and picks it.
 - The line of measurements at the foot is hidden; `debug=1` in the address shows it, and in the app the numbers go to the log either way.
@@ -435,6 +442,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - 26 December, eight faults repaired (the measurements and "not on this page" hints out of the player's view, the scope's words, Split, the tempo in a host, long values, the envelope cards' "Env 1", the modulator's card, "(edited)", "+ Layer B" and the Arp button): the standalone and the test host built (Debug); the same stand-in run with a check for each, all passed. The panel's own code moved to be shared changed nothing there: `PlayStrip::scopeWords`, `mainKnobs::shortForm` and `splitPlaces`, TempoWell's wheel steps. Not seen in a browser or the app. The knobs' own short forms (a knob's `shortValues` in ArpBox, Rack and Sources, "Rnd walk") are per-knob tables in the panel and are not served; those values are cut with an ellipsis where they do not fit.
 - 26 December, the Layer lane in both views and the top card's two sliders: the standalone and the VST3 built (Debug, web trial); the stand-in run with checks for the top card, the lane first in both views, two cards with one layer and four with two, Unison's settings only in Unison; all passed. Not seen in a browser or the app.
 - 26 December, the cards' wide arrow: the stand-in run with checks for the Voices card's arrow and its rest settings when wide, the arrow's way back, the wide state kept when the card is made again, a card with no rest settings without an arrow, VA's and the Amp env's arrows, the Chord's arrow and keys; all passed. JavaScript and CSS only. Not seen in a browser or the app.
+- 26 December, the top card from the panel's code: the standalone and the VST3 built (Debug, web trial) with the chain's chips, the meters' rules and `scope.show`; the stand-in run three times (the plain page, two retired option names in the address, `clip=1`) with checks for the chips' cards and order, the filter's mode, "+" and the combine word, a slot switched off left out, the scope's ring, colour, click and lock words, Clip in Volume's value line, no red peak mark; all passed. The sliders' shared width, the red dot and the pictures not seen in a browser or the app.
 
 ## Options and the compare page
 

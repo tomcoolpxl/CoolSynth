@@ -610,7 +610,7 @@ cs-fader[variant="lettered"] .cs-value { position: static; grid-column: 1 / 3; t
 cs-slider { display: inline-flex; align-items: center; gap: 6px; flex: none; cursor: ew-resize; }
 cs-slider .cs-name { font: var(--cs-weight-label) 10px/1 var(--cs-font-label); color: var(--cs-dim); white-space: nowrap; }
 cs-slider .cs-travel { position: relative; width: 76px; height: 22px; flex: none; }
-cs-slider .cs-groove { left: 6px; top: 9px; width: 64px; height: 4px; }
+cs-slider .cs-groove { left: 6px; right: 6px; top: 9px; height: 4px; }
 cs-slider .cs-groove i { position: absolute; top: 0; bottom: 0; background: var(--cs-groove-fill, #ffffff); }
 cs-slider .cs-tick { position: absolute; top: 9px; width: 1px; height: 4px; background: var(--cs-groove-tick, #7e8c95); }
 cs-slider .cs-cap { top: 0; width: 12px; height: 22px; }
