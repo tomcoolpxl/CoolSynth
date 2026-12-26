@@ -77,6 +77,7 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
 - Parked by the 0.34.0 builder (D673): Velocity to Cutoff now raises a high-pass Ladder's cutoff too, so Clav Keys (and Tine Clav, with a high-pass second filter) get thinner at high velocity; re-levelled, not re-voiced. Ask the owner whether a high-pass should open downwards or be left out.
 - Parked by the 0.34.0 builder: when the host changes the Mode while the one-layer big screen (the low row's More) is open, its Unison group follows only when it is opened again.
 - The owner on the panel's big screens (2026-12-26): the big screen added for many components is wrong in many cases ("complete garbage"), right in a few. It is not a reference for the web UI trial and is not carried over to the page; each big screen is to be designed for its job before any is built there. His reason: not every component warrants one; where it holds the same knobs as the wide view it adds almost nothing. Only a component with something the card cannot hold gets one (the arp, the samplers, a picture to edit).
+- Parked by the web UI trial's builder (2026-12-26): a blended value's short form (Saw>Pls 40%, 66 px) is wider than a knob's value line (56 px page, 58 px panel) and is cut on both; choose a shorter form in mainKnobs::shortForm.
 - Parked by the 0.34.0 builder: GEMINI.md's versions sentence has none for 0.31.0 to 0.33.0; the engine map says 220 factory presets where the README says 219.
 
 ## The owner's selection (D596, D597), the open list's head
