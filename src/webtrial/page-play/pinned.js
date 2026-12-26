@@ -78,6 +78,6 @@
     // measured with that view by the fit, shared/editor.js)
     row(views, views.firstChild, { id: "pinnedSynth", part: "pinned.synth", when: "view:synth pinned:shown" });
     hintSwitch();
-    if (window.CS && CS.set) CS.set("pinned", Play.state("pinned") || "hidden"); // its when= marked now, as the kit marks at a change
+    if (window.CS && CS.set) CS.set("pinned", Play.state("pinned") || "shown"); // its when= marked now, as the kit marks at a change
   });
 })();

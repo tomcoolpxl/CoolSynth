@@ -16,8 +16,10 @@
    tall=<px> in the address (what earlier pages measured, from C++) as a floor, so the zoom stays steady when a view
    switches or a strip folds. Inside CoolSynth the page tells C++ what it measured (editorFit). A page that fills the
    window's height takes --fit-height and lets go of it while data-fit-measuring is on the root (measureTallest).
-   Outside CoolSynth (no window of the page's shape) --fit-height is the tallest state itself, so the page lays out in a
-   frame of the window's shape, 1280 by that height, which the zoom scales into the viewport whole. */
+   Outside CoolSynth (no window of the page's shape) the page lays out at the window's one design size whatever the
+   sound, view or viewport: 1280 by the panel's fullest height (designHeight(), from the facts), which the zoom scales
+   into the viewport whole, letterboxed, at the top. Content taller than that is cut at the frame's foot, as in that
+   window; the root's data-fit-over says by how many px. */
 (function () {
   "use strict";
 
@@ -27,6 +29,17 @@
   const floor = Math.max(0, Number((/[?&]tall=(\d+)/.exec(search) || [])[1] || 0));
   const root = document.documentElement;
   const live = () => !!(window.Link && Link.live);
+  /* The window's design height: the C++ panel's fullest two-layer state (ViewState.h designHeights, its static_assert
+     "the fullest two-layer panel": the strip, the pinned row, the editor's lanes, the hint line and the keys), from the
+     measures the facts serve; 0 where the facts have none (then the tallest state measured, as before). */
+  const FULLEST = ["stripTop", "sectionGap", "controls", "editorLanes", "effectsToHint", "hintLine", "keys"];
+  function designHeight() {
+    const m = window.CS_FACTS && window.CS_FACTS.looks && window.CS_FACTS.looks.measures;
+    if (!m) return 0;
+    const parts = FULLEST.map((k) => Number(m["designHeights::" + k]));
+    return parts.every((x) => isFinite(x)) ? parts.reduce((a, b) => a + b, 0) : 0;
+  }
+  const FIXED = "data-fit-fixed", OVER = "data-fit-over";
 
   // ---- no scrolling ---------------------------------------------------------------------------------------------
   if (fitOn) {
@@ -35,7 +48,9 @@
       style.textContent =
         "html { overflow: clip; overscroll-behavior: none; scrollbar-width: none; background: " + background + "; }\n" +
         "html::-webkit-scrollbar { display: none; }\n" +
-        "body { overflow: clip; overscroll-behavior: none; display: flow-root; width: " + pageWidth + "px; margin: 0 auto; }\n";
+        "body { overflow: clip; overscroll-behavior: none; display: flow-root; width: " + pageWidth + "px; margin: 0 auto; }\n" +
+        // outside CoolSynth the page is the window's design size: what is taller is cut at its foot (let go while measured)
+        "html[" + FIXED + "]:not([data-fit-measuring]) body { height: var(--fit-height); }\n";
       document.head.appendChild(style);
     }
     // whatever moves the window's scroll place (a focus jump, scrollIntoView, a selection's drag) is put back
@@ -88,6 +103,15 @@
      Mods strip under the Matrix) and what a view's showing settles a frame later. The whole page is
      measured in each, so the tallest state is the same number whichever view shows or was opened first. With no part
      following the view it gives the numbers the area alone gave. */
+  // the rest of a part's when= but its view, on the panel's state now (the kit's grammar: k:v|w, k:!v, k alone, " or ")
+  const holdsBesides = (el, panel) => String(el.getAttribute("when") || "").split(/\s+or\s+/).some((side) => side.trim().split(/\s+/).filter(Boolean).every((p) => {
+    const at = p.indexOf(":"), k = at < 0 ? p : p.slice(0, at), v = at < 0 ? null : p.slice(at + 1);
+    if (k === "view") return true;
+    const now = panel.getAttribute(k);
+    if (v === null) return now !== null && now !== "off" && now !== "false";
+    if (v.startsWith("!")) return !v.slice(1).split("|").includes(now ?? "");
+    return v.split("|").includes(now ?? "");
+  }));
   const viewNamed = (el) => { const m = /(?:^|\s)view:([\w|]+)/.exec(el.getAttribute("when") || ""); return m ? m[1].split("|") : null; };
   function measureContent() {
     const k = scaleNow(), body = document.body;
@@ -120,7 +144,7 @@
       for (const v of views) {
         const name = v.getAttribute("data-view");
         for (const w of views) w.hidden = w !== v;
-        for (const el of own) el.hidden = !viewNamed(el).includes(name);
+        for (const el of own) el.hidden = !(viewNamed(el).includes(name) && (!panel || holdsBesides(el, panel)));
         if (viewWas !== null && name) asView(name, true); // after the view shows: its layout work runs in its room
         most = Math.max(most, heightOf(body, k));
       }
@@ -132,15 +156,20 @@
 
   function fit() {
     if (!fitOn) return;
-    if (started) measured = Math.max(measured, Math.ceil(measureTallest()));
-    const tallest = Math.max(measured, floor) || 900; // 900 only until the page is drawn and measured
+    const design = live() ? 0 : designHeight();
+    if (design) root.setAttribute(FIXED, ""); else if (root.removeAttribute) root.removeAttribute(FIXED);
+    const now = started ? Math.ceil(measureTallest()) : 0;
+    if (started) measured = Math.max(measured, now);
+    // outside CoolSynth the design size, whatever was measured; the content's overflow past it said on the root
+    if (design && started) root.setAttribute(OVER, String(Math.max(0, now - design)));
+    const tallest = design || Math.max(measured, floor) || 900; // 900 only until the page is drawn and measured
     const w = window.innerWidth || pageWidth, h = window.innerHeight || tallest;
     const zoom = Math.round(Math.max(0.25, Math.min(4, w / pageWidth, (h - 1) / tallest)) * 10000) / 10000;
     root.style.zoom = String(zoom);
     // the room the page may fill. Inside CoolSynth the window's height less the pixel the zoom keeps, in CSS px at that
     // zoom: the window has the page's shape already (1280 by the tallest state, from tall=), so this is that shape.
     // Outside it (a plain browser, a pane, a compare frame: no window of that shape) the frame of the window's shape,
-    // pageWidth by the tallest state measured, scaled as a whole by the zoom above into the viewport and letterboxed,
+    // pageWidth by its design height, scaled as a whole by the zoom above into the viewport and letterboxed,
     // never reflowed to the viewport's own shape
     const frame = live() ? (h - 1) / zoom : tallest;
     if (root.style.setProperty) root.style.setProperty("--fit-height", Math.floor(frame * 100) / 100 + "px");
