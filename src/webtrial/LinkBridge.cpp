@@ -85,21 +85,40 @@ namespace coolsynth::webtrial
 
     /** One setting of a card's description: its id, the name the card letters (the short one where the panel has it),
         the whole name, whether it is one of the card's main ones, and how the panel draws it: "knob", "switch" (an
-        upright switch, its options in `choices`) or "chooser" (a file or sample chosen from a list, never turned). */
+        upright switch) or "chooser" (a file or sample chosen from a list, never turned). A choice (a choice, a switch, a
+        slot value with option names, as InterfaceModel's optionCount) has its words in `choices`, the ones the panel
+        offers (offersChoice: Play Mode's Kit is not), up to 128; a number has none, stepped or not (Voices), so a page
+        tells a choice from a number by the description alone. */
     juce::var LinkBridge::settingItem(const juce::String& id, const juce::String& name, const juce::String& lettered, bool main,
                                       const juce::String& control) const
     {
         auto item = object({ { "id", id }, { "name", lettered.isNotEmpty() ? lettered : name }, { "wholeName", name }, { "main", main },
                              { "control", control } });
-        if (control == "switch")
-            if (auto* p = coolsynth::mcp::parameter(synth, id))
+        if (auto* p = coolsynth::mcp::parameter(synth, id))
+        {
+            int steps = 0;
+            if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(p))
+                steps = choice->choices.size();
+            else if (p->isBoolean())
+                steps = 2;
+            else if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(p))
             {
-                const int steps = p->isBoolean() ? 2 : juce::jmax(2, p->getNumSteps());
+                // the ID ends in ".p<n>": the n-th value of the slot's current type, a choice where it names its positions
+                const int n = id.fromLastOccurrenceOf(".p", false, false).getIntValue();
+                const auto& descriptor = generic->currentDescriptor();
+                if (n >= 1 && n <= descriptor.usedParams)
+                    if (const char* options = descriptor.params[static_cast<std::size_t>(n - 1)].options)
+                        steps = juce::StringArray::fromTokens(options, "|", {}).size();
+            }
+            if (steps >= 2 && steps <= 128)
+            {
                 juce::Array<juce::var> choices;
-                for (int k = 0; k < steps && steps <= 8; ++k)
-                    choices.add(p->getText(static_cast<float>(k) / static_cast<float>(steps - 1), 64));
+                for (int k = 0; k < steps; ++k)
+                    if (pv::offersChoice(*p, k))
+                        choices.add(p->getText(static_cast<float>(k) / static_cast<float>(steps - 1), 64));
                 item.getDynamicObject()->setProperty("choices", choices);
             }
+        }
         return item;
     }
 

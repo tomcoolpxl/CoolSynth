@@ -57,6 +57,7 @@
   function arrow(card, key, opts = {}) {
     if (!card._grow) return () => {};
     card._onWide = opts.onWide || null;
+    card._wideKey = key;
     const part = opts.part || (card.getAttribute("part") ? card.getAttribute("part") + ".more" : null); // for the hint line and the MCP
     if (part) card._grow.setAttribute("part", part);
     const hint = () => { if (card._grow) card._grow.setAttribute("hint", card.hasAttribute("wide") ? "Back to its main settings" : opts.hint || "Its other settings beside these"); };
@@ -82,22 +83,47 @@
      its first three letters ("Velocity" to "Vel"). The hint and the synth keep the whole words. */
   function shortWord(w) {
     w = String(w);
-    if (w.length <= 7) return w;
+    if (w.length <= WORD_MOST) return w;
     const parts = w.split(/\s+/).filter(Boolean);
     if (parts.length > 1) return parts.map((p) => (p === "+" || p === "/" ? p : p[0].toUpperCase())).join(" ");
     return w.slice(0, 3);
   }
-  const PILL_MOST = 3; // the most positions an upright switch has; a setting with more choices is a chooser
+  const WORD_MOST = 7; // the letters an upright switch's word column holds
+  // the most positions an upright switch has, its words set tight from four on (style.css); a "switch" setting with more
+  // choices is a chooser
+  const PILL_MOST = 4;
+
+  /* Which control a setting gets: the option choices, from the setting's own description, never its name. The link
+     gives a choice's words in choices= (a choice, a switch, a slot value with named positions); a number has none, stepped
+     or not (Voices). */
+  const CHOICES = Options.declare("choices", {
+    about: "The control for a setting that is a choice (Mode, Priority, a filter's Mode), not a number",
+    values: {
+      knob: "A knob, as today (the panel's own upright switches stay)",
+      "by-count": "By the number of choices: 2 to 4 an upright switch with its words, more a knob",
+      buttons: "An upright switch with its words wherever they fit as they are, else a knob",
+    },
+    default: "knob",
+    see: { view: "synth" },
+  });
+  const fits = (words) => words.length <= PILL_MOST && words.every((w) => String(w).length <= WORD_MOST);
+  function kindOf(s) {
+    const words = s.choices || [];
+    if (s.control === "chooser") return "chooser";
+    if (CHOICES === "knob" || words.length < 2) return s.control === "switch" ? (words.length > PILL_MOST ? "chooser" : "switch") : "knob";
+    if (CHOICES === "by-count") return words.length <= PILL_MOST ? "switch" : "knob";
+    return fits(words) ? "switch" : "knob";
+  }
 
   function control(s) {
-    if (s.control === "switch") {
+    const kind = kindOf(s);
+    if (kind === "switch") {
       const choices = s.choices && s.choices.length ? s.choices : ["Off", "On"];
-      if (choices.length > PILL_MOST) return chooser(s);
-      // three positions take the designer's wider column (Consolidate: Target 60 wide, a knob 54)
+      // three positions and more take the designer's wider column (Consolidate: Target 60 wide, a knob 54)
       return make("cs-switch", { variant: "pill", setting: s.id, name: s.name, options: choices.join("|"), labels: choices.map(shortWord).join("|"),
                                  span: choices.length > 2 ? (60 / 54).toFixed(4) : null, hint: s.wholeName });
     }
-    if (s.control === "chooser") return chooser(s);
+    if (kind === "chooser") return chooser(s);
     // moves: its drag through that action (the Layers card's Split in Split, layer.split; link.js data-link-moves)
     return make("cs-knob", { setting: s.id, name: s.name, "data-link-moves": s.moves || null });
   }
@@ -185,9 +211,13 @@
   }
 
   // wide(card, key, opts): the wide arrow for a card written by hand (the Chord's, its HTML with the same arrows="one"
-  // arrow="›" grows-always as arrowed() gives a made card), the same as a made card's; isWide(key): what is kept
+  // arrow="›" grows-always as arrowed() gives a made card), the same as a made card's; isWide(key): what is kept;
+  // keptWide(card) and showWide(card, on), for a strip that narrows a wide card for room and widens it again
+  // (strip.js), the kept choice untouched
   window.SynthComponent = {
     make: makeView, addView: (name, impl) => { VIEWS[name] = impl; }, views: () => Object.keys(VIEWS), menu,
     wide: arrow, isWide: (key) => !!wideOf.get(key),
+    keptWide: (card) => !!(card._wideKey && wideOf.get(card._wideKey)),
+    showWide: (card, on) => { if (card._wideKey && card.hasAttribute("wide") !== on) setWide(card, on); },
   };
 })();

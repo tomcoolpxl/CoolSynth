@@ -133,32 +133,26 @@
     }
 
     /* The strips side by side share their row: a strip whose cards and "+" do not fit in its own width takes what it
-       lacks from the strip beside it, while that one keeps room for its own; only cards that fit in neither scroll.
-       Widths from the cards' own style (the kit sets each card's width), so it works while the view is hidden. */
+       lacks from the strip beside it, while that one keeps room for its own; cards that fit in neither scroll, or fold
+       (strip.js, the option cardrows), each strip within the width it got. Widths from the cards' own style (the kit sets
+       each card's width), so it works while the view is hidden. */
     const ROWS = [["laneSources", "laneAmp"], ["laneFilters", "laneFilterEnv"], ["laneEffects", "laneMaster"]];
     const px = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
     const css = (el) => (typeof getComputedStyle === "function" ? getComputedStyle(el) : null);
-    function need(lane) {
-      const box = boxOf(lane.id), kids = [...box.children].filter((el) => !el.hidden);
-      const cs = css(box), ls = css(lane);
-      const gap = cs ? px(cs.columnGap, 6) : 6;
-      const chrome = ls ? px(ls.paddingLeft, 28) + px(ls.paddingRight, 6) : 34;
-      const w = kids.reduce((sum, el) => sum + (px(el.style.width, NaN) || (el.tagName === "CS-ADD" ? px(css(el) && css(el).width, 22) : el.offsetWidth || 0)), 0);
-      return chrome + w + gap * Math.max(0, kids.length - 1);
-    }
     function fit() {
       for (const ids of ROWS) {
         const pair = ids.map((id) => lanes[id]);
-        pair.forEach((l) => { l.style.width = ""; });
+        pair.forEach((l) => { l.style.width = ""; SynthStrip.open(l); });
         const base = pair.map((l) => { const s = css(l); return s ? px(s.width, l.dataset.base || 0) : 0; });
         if (!base[0] || !base[1]) continue; // no layout (a stand-in run)
-        const total = base[0] + base[1], want = pair.map(need);
+        const total = base[0] + base[1], want = pair.map(SynthStrip.need);
         for (const i of [0, 1]) {
           const j = 1 - i;
           if (pair[i].hasAttribute("folded") || want[i] <= base[i]) continue;
           const room = total - (pair[j].hasAttribute("folded") ? base[j] : Math.max(want[j], 0));
           if (room >= want[i]) { pair[i].style.width = Math.ceil(want[i]) + "px"; if (!pair[j].hasAttribute("folded")) pair[j].style.width = (total - Math.ceil(want[i])) + "px"; }
         }
+        pair.forEach(SynthStrip.foldRow);
       }
     }
     document.addEventListener("strip-fold", fit);
