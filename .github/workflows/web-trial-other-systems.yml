@@ -1,0 +1,70 @@
+name: Web UI trial on the Mac and Linux
+
+# The web UI trial (docs/design/web-ui-trial.md) built on the Mac (WKWebView) and Linux (WebKitGTK): configure with
+# COOLSYNTH_WEB_TRIAL ON and build the app and the plugins in Debug, nothing run, nothing kept. By hand only.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-trial-other-systems-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Install Ninja
+        shell: bash
+        run: command -v ninja || brew install ninja
+
+      # The preset's own folder (build/ci): no -B, so nothing hangs on whether -B overrides a preset's binaryDir.
+      - name: Configure with the web UI trial
+        shell: bash
+        run: cmake --preset macos-ci -DCOOLSYNTH_WEB_TRIAL=ON -DBUILD_TESTING=OFF
+
+      - name: Build the app, the VST3 and the Audio Unit
+        shell: bash
+        run: cmake --build build/ci --config Debug --target CoolSynth_Standalone CoolSynth_VST3 CoolSynth_AU
+
+  linux:
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    timeout-minutes: 120
+    steps:
+      # A bare container: git first, so the checkout brings the submodules.
+      - name: Install git
+        shell: bash
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
+
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Set up the container
+        shell: bash
+        run: ./scripts/ci/SetUpLinuxContainer.sh
+
+      # JUCE's browser on Linux: WebKitGTK, found through pkg-config (JUCEUtils.cmake).
+      - name: Install WebKitGTK
+        shell: bash
+        run: apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev pkg-config
+
+      - name: Configure with the web UI trial
+        shell: bash
+        run: cmake --preset linux-ci -DCOOLSYNTH_WEB_TRIAL=ON -DBUILD_TESTING=OFF
+
+      - name: Build the app, the VST3 and the CLAP
+        shell: bash
+        run: cmake --build build/ci --config Debug --target CoolSynth_Standalone CoolSynth_VST3 CoolSynth_CLAP

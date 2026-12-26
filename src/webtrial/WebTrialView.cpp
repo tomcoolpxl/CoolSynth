@@ -191,9 +191,14 @@ namespace coolsynth::webtrial
                 // and its browser process (learn.microsoft.com, "Process model for WebView2 apps"). Never the host's
                 // own folder, which WebView2 takes by default and may not be writable.
                 const auto userData = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth-webtrial");
+               #if defined(_WIN32)
                 log.write("WebView2 user data folder " + userData.getFullPathName());
+                constexpr auto backend = juce::WebBrowserComponent::Options::Backend::webview2;
+               #else
+                constexpr auto backend = juce::WebBrowserComponent::Options::Backend::defaultBackend; // the system's web view
+               #endif
                 auto options = juce::WebBrowserComponent::Options {}
-                    .withBackend(juce::WebBrowserComponent::Options::Backend::webview2)
+                    .withBackend(backend)
                     .withWinWebView2Options(juce::WebBrowserComponent::Options::WinWebView2 {}
                         .withUserDataFolder(userData)
                         .withStatusBarDisabled()
@@ -253,13 +258,19 @@ namespace coolsynth::webtrial
                 if (! juce::WebBrowserComponent::areOptionsSupported(options))
                 {
                     // the lead's note 3: no silent fall back to the old Internet Explorer control
+                   #if ! defined(_WIN32)
+                    missing.setText("This system's web view was not found, so the web trial cannot show.",
+                                    juce::dontSendNotification);
+                    log.write("the system's web view NOT found: the trial shows a notice and nothing else");
+                   #else
                     missing.setText("The WebView2 runtime was not found on this computer, so the web trial cannot show.\n"
                                     "Install Microsoft Edge WebView2 Runtime (it comes with Windows 11), then start again.",
                                     juce::dontSendNotification);
+                    log.write("WebView2 runtime NOT found: the trial shows a notice and nothing else");
+                   #endif
                     missing.setColour(juce::Label::textColourId, juce::Colours::white);
                     missing.setJustificationType(juce::Justification::centred);
                     addAndMakeVisible(missing);
-                    log.write("WebView2 runtime NOT found: the trial shows a notice and nothing else");
                     return;
                 }
 
@@ -388,6 +399,10 @@ namespace coolsynth::webtrial
                     link->pageGone();
                 typing.releaseAll(); // a reload: the keys it was playing never see their key go up
                 swallowed.clear();
+               #if ! defined(_WIN32)
+                pageHeld.clear();
+                typing.holdFromOutside(pageHeld);
+               #endif
             }
 
             // ---- the keys the page sends (shared/editor.js) -------------------------------------------------------
@@ -399,6 +414,10 @@ namespace coolsynth::webtrial
                 const auto type = k["type"].toString();
                 if (type == "blur")
                 {
+                   #if ! defined(_WIN32)
+                    pageHeld.clear();
+                    typing.holdFromOutside(pageHeld);
+                   #endif
                     typing.releaseAll();
                     log.write("keys: the page lost the focus; every computer key let go");
                     return;
@@ -440,6 +459,15 @@ namespace coolsynth::webtrial
                     // on). Like the panel's keyStateChanged, any key of theirs going down or up reads which of their
                     // places are down from the keyboard itself; Space newly down is Hold.
                     const int place = placeOfCode(code);
+                   #if ! defined(_WIN32)
+                    // Off Windows the web view keeps its keys from JUCE's key state, which never sees them go down:
+                    // the page's own down and up say which places are held (ComputerKeys::holdFromOutside).
+                    if (place != 0 && down)
+                        pageHeld.insert(place);
+                    else if (place != 0)
+                        pageHeld.erase(place);
+                    typing.holdFromOutside(pageHeld);
+                   #endif
                     if (! synth.computerKeysOn() || place == 0)
                         return said(synth.computerKeysOn() ? "not a computer key; the app has no host to give it to" : "the computer keys are off");
                     (void) typing.readKeys(! ctrl && ! alt && ! meta);
@@ -734,6 +762,9 @@ namespace coolsynth::webtrial
             Stat changeToEvent, pingRoundTrip;
             juce::String stripSent;
             coolsynth::panel::ComputerKeys typing; // the computer keys, on the same keyboard state as the panel's
+           #if ! defined(_WIN32)
+            std::set<int> pageHeld;                // off Windows: the computer keys' places the page says are down
+           #endif
             std::set<int> swallowed;               // key codes whose press the synth took (undo): their release too
             bool parentNamed = false;
             int forwardedThisSecond = 0, playedThisSecond = 0, repeatsThisSecond = 0;

@@ -25,7 +25,7 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
 - `src/webtrial/page-play/`: the whole Play view on the link (see The Play view page below).
 - `src/webtrial/WebTrialView.cpp`: the view both the window and the web editor show: the web view, the bridge, the keys and the measurements.
 - `src/webtrial/WebTrialWindow.cpp`: the second window; `src/webtrial/WebEditor.cpp`: the plugin's web editor; `src/webtrial/HostKeys.cpp`: keys to the host's window (see The web editor in the plugin); `src/webtrial/host/WebTrialHost.cpp`: the test host (see The test host).
-- `src/webtrial/WebTrial.cmake`: the WebView2 package.
+- `src/webtrial/WebTrial.cmake`: the WebView2 package (Windows) and the page's folder.
 - Small parts behind `#if COOLSYNTH_WEB_TRIAL` in `src/plugin/LiveState.*` (a second reader of the live record) and `src/standalone/CoolSynthStandaloneApp.cpp` (the window).
 
 ## Build and start
@@ -62,6 +62,15 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
 - No NuGet client and no installer: CMake fetches the package once from nuget.org into `build-webtrial/nuget/`, checks its SHA-256 and unpacks it, and points `JUCE_WEBVIEW2_PACKAGE_LOCATION` there.
 - The loader is linked statically (`NEEDS_WEBVIEW2`, `JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING`), so there is no loose `WebView2Loader.dll`.
 - The runtime is part of Windows 11.
+
+## The Mac and Linux
+
+- The same option builds there with the system's web view (WKWebView, WebKitGTK); the NuGet part is Windows only.
+- Linux needs `libwebkit2gtk-4.1-dev` and `pkg-config`; `NEEDS_WEB_BROWSER` links it and sets JUCE's `JUCE_WEB_BROWSER` to our own value.
+- The test host (CoolSynthWebTrialHost) and the host keys are Windows only; elsewhere the page's unused keys stay in the web view.
+- In the app the web view takes the keys from JUCE's key state, so the computer keys play from the page's own key down and up there (`holdFromOutside`).
+- `.github/workflows/web-trial-other-systems.yml`, started by hand, builds the app and the plugins in Debug on both. Not run yet.
+- Logic runs an Audio Unit in a process of its own, which may not get `COOLSYNTH_WEB_EDITOR`; untried.
 
 ## Measuring
 
@@ -599,7 +608,7 @@ Only in the trial build (`COOLSYNTH_WEB_TRIAL`); with the option off nothing of 
 - `shared/editor.js` sends every keydown and keyup the page does not use to C++ (`editorKey`).
   - Not sent: a key in a text field, a key a page handler already used (preventDefault), Escape (the kit's menus) and Tab (the focus).
   - Space's own default (scrolling, pressing a focused button) is stopped; a window blur is sent too.
-- In the app: the computer keys as the panel's, only while they are on (the hint line's Keys). The view has its own `ComputerKeys` on the same keyboard state as KeysRow. Any key of theirs going down or up reads their places from Windows' key state, as the panel's keyStateChanged; Space newly down is Hold; Z, X, C and V move the octave and velocity. Each frame ends a key let go with no event, and a program in the back lets them all go.
+- In the app: the computer keys as the panel's, only while they are on (the hint line's Keys). The view has its own `ComputerKeys` on the same keyboard state as KeysRow. Any key of theirs going down or up reads their places from Windows' key state, as the panel's keyStateChanged (off Windows from the page's own down and up); Space newly down is Hold; Z, X, C and V move the octave and velocity. Each frame ends a key let go with no event, and a program in the back lets them all go.
 - In a host: posted to the parent of the editor's window as WM_KEYDOWN and WM_KEYUP (WM_SYS... with Alt), exactly as JUCE posts a key the C++ panel leaves. The focus stays in the page. In a host the panel plays no computer keys either: the host's own computer keyboard plays the synth.
 - Ctrl+Z and Ctrl+Y: the synth's undo and redo; in a host with nothing to undo or redo, the host's, as the panel's rule.
 - Works by construction: which keys the page sends, the app's computer keys and Hold, the undo rule, the message the host's window gets being the one it gets from the C++ panel.

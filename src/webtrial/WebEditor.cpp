@@ -3,7 +3,11 @@
 #include "webtrial/WebEditor.h"
 
 #include <map>
-#include <process.h> // _getpid: the trial is Windows only (WebTrial.cmake)
+#if defined(_WIN32)
+ #include <process.h> // _getpid
+#else
+ #include <unistd.h> // getpid
+#endif
 
 #include "plugin/SynthAudioProcessor.h"
 #include "webtrial/WebTrialView.h"
@@ -45,6 +49,15 @@ namespace coolsynth::webtrial
             return v == "1" || v == "on" || v == "yes" ? juce::String("play") : v;
         }
 
+        juce::int64 processId()
+        {
+           #if defined(_WIN32)
+            return static_cast<juce::int64>(_getpid());
+           #else
+            return static_cast<juce::int64>(getpid());
+           #endif
+        }
+
         /** The log file of this program: every instance's editor writes to it. */
         juce::File logFile()
         {
@@ -52,7 +65,7 @@ namespace coolsynth::webtrial
             const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth-webeditor");
             (void) folder.createDirectory();
             return folder.getChildFile((program.isNotEmpty() ? program : juce::String("program")) + "-"
-                                       + juce::String(static_cast<juce::int64>(_getpid())) + ".txt");
+                                       + juce::String(processId()) + ".txt");
         }
 
         /** A number for each processor, kept while the program runs: the log's "#1", "#2". Message thread. */
