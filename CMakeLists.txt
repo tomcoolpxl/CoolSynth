@@ -135,6 +135,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/parameters/v3/PartParameters.cpp
     src/interface/InterfaceModel.cpp
     src/interface/SoundCatalog.cpp
+    src/interface/ControllerSetupCard.cpp
     src/interface/IdleRules.cpp
     src/interface/PartNames.cpp
     src/interface/ModRoutings.cpp

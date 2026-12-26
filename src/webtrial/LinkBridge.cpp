@@ -442,6 +442,7 @@ namespace coolsynth::webtrial
         addTopics();
         addActions();
         addBrowser();
+        addController();
     }
 
     LinkBridge::~LinkBridge() { pageGone(); }
@@ -545,6 +546,7 @@ namespace coolsynth::webtrial
             browsing.close(); // an audition ends with the page
         browserOpen = false;
         browserAsk = juce::var();
+        closeController(); // a guided setup's step stops listening with the page
         subscribed.clear();
         ready = false;
     }
@@ -664,7 +666,7 @@ namespace coolsynth::webtrial
         that opens the sound list), Reset, Enter value… (the page types on its value line: the event link.type), a
         macro's Rename… (typed on its name line, link.type with its action) and Clear, Modulate with › (the routing
         added; the panel's knob box after it is the rack's own), Remove modulation, Pin to knob ›, Unpin, MIDI learn,
-        Remove MIDI mapping, Lock, Host › in a host; MIDI controller setup… is the board's card, left out. Their notices
+        Remove MIDI mapping, MIDI controller setup… (the page's box, the topic controller), Lock, Host › in a host. Their notices
         on the page's hint line (link.notice). The page hears the results through the settings and topics it watches.
         The menu is a window of its own on the desktop, so it may reach past the editor; scaled as the web view
         (withTargetComponent). */
@@ -727,6 +729,8 @@ namespace coolsynth::webtrial
                                    });
         };
         opener.wakeIt = [this](const coolsynth::ui::Idle& idle) { return synth.getInterfaceModel().wake(idle); };
+        // MIDI controller setup…: the page's box opens (the topic controller), as the panel's card
+        opener.controllerSetup = [this, living] { if (! living.expired()) openController(); };
         opener.fullWords = [this, id, layer](int) { return Rack::slotsFullWords(synth.getModRoutings(), layer, id); };
         opener.modulateWith = [this, id, layer](int source)
         {
@@ -1767,13 +1771,159 @@ namespace coolsynth::webtrial
         };
     }
 
+    // ---- MIDI controller setup (docs/design/web-ui-trial.md, "MIDI controller setup") ------------------------------
+    /* The page's box: its words, rows, the ready setups, the learned controls and the guided setup's flow are
+       ControllerSetupCard's, as the panel's card. The topic "controller" (slow) has its whole state; the actions
+       change it and the next tick sends it. */
+
+    void LinkBridge::openController()
+    {
+        guided.stop();
+        controllerOpen = true;
+        askReset = askLearned = false;
+        presetChosen = coolsynth::ui::controllerCard::presetInUse();
+        lastSlow = 0.0;
+    }
+
+    void LinkBridge::closeController()
+    {
+        guided.stop();
+        controllerOpen = false;
+        askReset = askLearned = false;
+        lastSlow = 0.0;
+    }
+
+    juce::var LinkBridge::controllerState()
+    {
+        namespace card = coolsynth::ui::controllerCard;
+        if (! controllerOpen)
+            return object({ { "open", false } });
+        const auto& w = card::words();
+        auto& setup = coolsynth::midi::ControllerSetup::instance();
+        auto& model = synth.getInterfaceModel();
+        const auto words = object({ { "title", w.title }, { "guidedTitle", w.guidedTitle }, { "choose", w.choose }, { "load", w.load }, { "start", w.start },
+                                    { "on", w.on }, { "off", w.off }, { "resetAll", w.resetAll }, { "remove", w.remove }, { "cancel", w.cancel },
+                                    { "back", w.back }, { "skip", w.skip }, { "done", w.done }, { "learnedTitle", w.learnedTitle },
+                                    { "learnedNone", w.learnedNone }, { "removeAllLearned", w.removeAllLearned }, { "controllerColumn", w.controllerColumn },
+                                    { "movesColumn", w.movesColumn }, { "rangeColumn", w.rangeColumn } });
+        juce::Array<juce::var> rows, presets, learned;
+        for (const auto& r : card::rows(model, presetChosen, askReset))
+            rows.add(object({ { "key", r.key }, { "label", r.label }, { "says", r.says }, { "column", r.column } }));
+        for (const auto& p : coolsynth::midi::readyProfiles())
+            presets.add(p.name);
+        const auto lines = card::learnedLines(model);
+        for (const auto& l : lines)
+            learned.add(object({ { "id", l.id }, { "control", l.control }, { "moves", l.moves }, { "low", card::rangeText(synth, l.id, l.low) },
+                                 { "high", card::rangeText(synth, l.id, l.high) }, { "turned", l.high < l.low } }));
+        const int count = static_cast<int>(lines.size());
+        auto state = object({ { "open", true }, { "words", words }, { "rows", rows }, { "driver", setup.miniLabDriverOn() }, { "presets", presets },
+                              { "chosen", presetChosen }, { "askReset", askReset }, { "learned", learned },
+                              { "learnedEmpty", card::learnedEmptyWords(card::Surface::page) },
+                              { "askLearned", askLearned && count > 0 ? card::removeAllLearnedWords(count) : juce::String() } });
+        if (guided.active())
+        {
+            const auto t = guided.texts();
+            state.getDynamicObject()->setProperty("steps", object({ { "at", guided.at() }, { "count", guided.count() }, { "number", t[0] }, { "place", t[1] },
+                                                                     { "how", t[2] }, { "current", t[3] }, { "heard", t[4] },
+                                                                     { "waiting", guided.heard().isEmpty() } }));
+        }
+        return state;
+    }
+
+    void LinkBridge::addController()
+    {
+        namespace card = coolsynth::ui::controllerCard;
+        const auto ok = [](juce::var extra = {})
+        {
+            if (! extra.isObject())
+                extra = juce::var(new juce::DynamicObject());
+            extra.getDynamicObject()->setProperty("ok", true);
+            return extra;
+        };
+        const auto no = [](const juce::String& why) { return object({ { "ok", false }, { "error", why } }); };
+        topics["controller"] = { Topic::Rate::slow, [this] { return controllerState(); } };
+        // the guided setup's flow tells the page at once, with the next tick
+        guided.onStep = guided.onHeard = guided.onEnd = [this] { lastSlow = 0.0; };
+
+        actions["controller.open"] = [this, ok](const juce::var&) { openController(); return ok(); };
+        actions["controller.close"] = [this, ok](const juce::var&) { closeController(); return ok(); };
+        // Escape: the guided setup back to the box first, else the box closes (the panel's card's)
+        actions["controller.escape"] = [this, ok](const juce::var&)
+        {
+            if (guided.active())
+            {
+                guided.done();
+                return ok(object({ { "closed", false } }));
+            }
+            closeController();
+            return ok(object({ { "closed", true } }));
+        };
+        actions["controller.driver"] = [ok](const juce::var& a)
+        {
+            coolsynth::midi::ControllerSetup::instance().setMiniLabDriverOn(static_cast<bool>(a["on"]));
+            return ok();
+        };
+        actions["controller.choose"] = [this, ok, no](const juce::var& a)
+        {
+            const int index = a["index"];
+            if (index < -1 || index >= static_cast<int>(coolsynth::midi::readyProfiles().size()))
+                return no("no ready setup " + a["index"].toString());
+            presetChosen = index;
+            return ok();
+        };
+        actions["controller.load"] = [this, ok](const juce::var&) { return ok(object({ { "loaded", card::loadPreset(presetChosen) } })); };
+        // Reset asks first, in the box (D211)
+        actions["controller.reset"] = [this, ok](const juce::var&) { askReset = true; return ok(); };
+        actions["controller.reset.cancel"] = [this, ok](const juce::var&) { askReset = false; return ok(); };
+        actions["controller.reset.remove"] = [this, ok](const juce::var&)
+        {
+            askReset = false;
+            card::removeEverything();
+            return ok();
+        };
+        // the learned controls: a row's ×, Remove all… asking first; each one undo step
+        actions["controller.learned.remove"] = [this, ok, no](const juce::var& a)
+        {
+            const auto id = a["id"].toString();
+            for (const auto& l : card::learnedLines(synth.getInterfaceModel()))
+                if (l.id == id)
+                {
+                    card::removeLearned(synth, id, l.moves);
+                    return ok();
+                }
+            return no("no learned control " + id);
+        };
+        actions["controller.learned.removeAll"] = [this, ok](const juce::var&)
+        {
+            askLearned = ! coolsynth::midi::ControllerSetup::instance().map().settings.empty();
+            return ok();
+        };
+        actions["controller.learned.removeAll.cancel"] = [this, ok](const juce::var&) { askLearned = false; return ok(); };
+        actions["controller.learned.removeAll.remove"] = [this, ok](const juce::var&)
+        {
+            askLearned = false;
+            return ok(object({ { "removed", card::removeAllLearned(synth) } }));
+        };
+        // the guided setup: Start…, Back, Skip, Done and Cancel (the setup put back as it was at Start)
+        actions["controller.guided"] = [this, ok](const juce::var&)
+        {
+            askReset = askLearned = false;
+            guided.start();
+            return ok();
+        };
+        actions["controller.step.back"] = [this, ok](const juce::var&) { if (guided.active()) guided.back(); return ok(); };
+        actions["controller.step.skip"] = [this, ok](const juce::var&) { if (guided.active()) guided.skip(); return ok(); };
+        actions["controller.step.done"] = [this, ok](const juce::var&) { if (guided.active()) guided.done(); return ok(); };
+        actions["controller.step.cancel"] = [this, ok](const juce::var&) { if (guided.active()) guided.cancel(); return ok(); };
+    }
+
     juce::var LinkBridge::act(const juce::String& name, const juce::var& args)
     {
         const auto a = actions.find(name);
         if (a == actions.end())
             return object({ { "ok", false }, { "error", "no action " + name } });
-        if (name.startsWith("browser.") || name.startsWith("sound."))
-            lastSlow = 0.0; // the browser's and the sound's topics with the next tick
+        if (name.startsWith("browser.") || name.startsWith("sound.") || name.startsWith("controller."))
+            lastSlow = 0.0; // the browser's, the sound's and the controller's topics with the next tick
         return a->second(args);
     }
 
@@ -1790,6 +1940,7 @@ namespace coolsynth::webtrial
             learnToken = 0;
             notice({}, 1);
         }
+        guided.tick(); // the guided setup's next step after a heard control's pause, another window's learn waited for
         const auto now = juce::Time::getMillisecondCounterHiRes();
         const bool slow = now - lastSlow >= 250.0;
         if (slow)

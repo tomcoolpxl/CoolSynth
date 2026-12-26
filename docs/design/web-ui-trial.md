@@ -244,6 +244,7 @@ Sent when they change, the live ones with each new live record:
 - `arpLane` and `chordLane`, four times a second: `{ cards: [{ code: "ARP" | "CHORD", name: "", settings, groups: [{ caption }] }] }`, the Arp's and the Chord's card as the panel's ArpBox lays them out (`mainKnobs::playCardGroups`): each setting with its `group`, a group's caption ("Trigger loop"), the Chord's Learn with `control: "lamp"`.
 - `browser`, four times a second and after each of its actions: the sound browser's state, see The sound browser under The Play view page.
 - `routes`, four times a second: the Matrix's groups, routes, source groups and curves, see The Matrix view under The Play view page.
+- `controller`, four times a second and after each of its actions: MIDI controller setup's state, see MIDI controller setup under The Play view page.
 - `pictures`, each tick: `{ cards: { key: { lines: [[x, y, ...]], fill } } }`, every card's picture as the panel draws it, by the key its description gives: each line points from 0 to 1 across and down the picture's box. The slots and the envelopes by the card's own plan (Rack.h `cardScreen`, shared with the panel's card screen, and `screens::pictureOf`), the modulators by `sources::shapeOf`.
 
 ### Actions
@@ -258,6 +259,7 @@ Sent when they change, the live ones with each new live record:
 - `slot.clear { slot }` answers `{ cleared, words }`: the card's ×, as the panel's (`clip::clear`).
 - `view.set { view: "play" | "synth" | "matrix", layer: "A" | "B" }`, either or both: the panel's Play or Synth (`Board::showPair`), its Matrix tab (`showTab(2)`) and its layer tab (`showTab`, B only with two layers); no panel open answers an error.
 - The Matrix's: `route.set`, `route.remove`, `route.menu`, see The Matrix view.
+- MIDI controller setup's: `controller.*`, see MIDI controller setup.
 - `arp.setNote { step: 1..16, note, octave }` (note -1 gives the step back to the order), `arp.clearNotes`.
 - `undo`, `redo` answer `{ done }`; `tempo.set { bpm }`, refused in a host.
 - `layer.add` answers `{ added }`: "+ Layer B", the Init layer into an empty layer B, one undo step (`Board::addLayerB` while a panel is open, else `addLayer`).
@@ -276,7 +278,8 @@ The notices the panel puts on its hint line come as the event `link.notice { wor
 The `learn` topic `{ id, tag }` names the setting a MIDI learn waits for, the page's or the panel's: link.js marks that control `data-link-learning`, its value line the tag in amber, until a control is heard or Escape (`learn.cancel`, the page's own learn only).
 Rename… is `link.type { id, text, action: "macro.rename", maxLength }`: the name typed on the control's name line from the panel's start, Return sends `macro.rename { id, text }`, an empty name the plain one back.
 After Modulate with the link sends `route.made { key, id }`, the route it added, and the page opens that setting's routes beside its knob (see The Matrix view), in the place of the panel's knob box.
-Left out, as they need a panel part the web editor lacks: MIDI controller setup… (the board's etched card, a Section with the board's context and map) and an idle step that opens the sound list.
+MIDI controller setup… opens the page's own box (see MIDI controller setup under The Play view page).
+Left out, as it needs a panel part the web editor lacks: an idle step that opens the sound list.
 No page shows a macro's knob yet, so Rename… and Clear are reached only where a page binds `macro1` to `macro8`.
 A click into the page closes an open menu (`menu.close`): the web view's own window takes that click, and JUCE's menu closes on a click it does not see only once the pointer has been over it.
 
@@ -354,7 +357,7 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 ### What is still
 
-- The gear.
+- Nothing: the gear opens MIDI controller setup, the rest of Preferences is the app's.
 
 ### Left out
 
@@ -400,6 +403,20 @@ What it lists and says is the panel Matrix's own code, moved into `src/plugin/pa
 
 Left out: the grid, reorder, the Add route row, the fixed routes' amounts, the Env 2 target, a global off, the curve pictures, copying between layers, a drag onto a knob.
 
+### MIDI controller setup
+
+The gear, or MIDI controller setup… in a control's menu, opens it over the views as the sound browser; `controller=1` in the address opens it from the start.
+Its words and doings are the panel card's own, moved into `src/interface/ControllerSetupCard.cpp` and called by both: the rows and their words, the ready setups, Load, Remove all mappings, the learned controls and their removal, and the guided setup's steps with Back, Skip, Done, Cancel and the pause after a heard control.
+The learned list's words for none name what the page has (a control's menu, MIDI learn), from the same file.
+
+- The two columns: Status, Controller presets with Load, Guided setup with Start…; MiniLab 3 driver On and Off, Reset asking first. Under them the learned controls, each with ×, and Remove all… asking first.
+- Start… shows one step at a time, its dots in the foot; Escape goes back to the box, a second Escape closes it.
+- The topic: `{ open, words, rows: [{ key, label, says, column }], driver, presets, chosen, askReset, learned: [{ id, control, moves, low, high, turned }], learnedEmpty, askLearned, steps: { at, count, number, place, how, current, heard, waiting } }`, `steps` only while the guided setup runs.
+- The actions: `controller.open`, `controller.close`, `controller.escape`, `controller.driver { on }`, `controller.choose { index }`, `controller.load`, `controller.reset` with `.remove` and `.cancel`, `controller.learned.remove { id }`, `controller.learned.removeAll` with `.remove` and `.cancel`, `controller.guided`, `controller.step.back`, `.skip`, `.done`, `.cancel`; the names the panel card's parts have in its map.
+
+Left out: a learned row's Learn and its range drag (the range shows as words).
+Checked: the standalone and the VST3 built (Debug, web trial) and the panel's standalone; the stand-in run with checks for opening by the gear, a menu row and the address, the driver, a pick and Load, Reset and Remove all asking first, a row's ×, the steps, Escape and ×. Not seen in a browser or the app.
+
 ### The link additions
 
 - Topics `load`, `arpPattern`, `layerLane`, `arpLane` and `chordLane`; `canRedo` in `sound`; actions `sound.init` and `sound.revert` (see Topics and Actions above).
@@ -415,6 +432,7 @@ Left out: the grid, reorder, the Add route row, the fixed routes' amounts, the E
 - `lanes.js`: the descriptions of the Layer, Arp and Chord lanes, for strip.js.
 - `browser.js`: the sound browser and the Save box, on the browser topic.
 - `matrix.js`: the Matrix view and a setting's routes box, on the routes topic.
+- `controller.js`: MIDI controller setup, on the controller topic.
 - Every script runs from the head, before the body exists, so each starts in `Link.ready`, which waits for the document.
 - `titlebar.js`, `topcard.js`, `arp.js`, `chord.js`, `keys.js`: only what is not a setting, one file a part; arp.js and chord.js each register a part (the pattern, the keys).
 

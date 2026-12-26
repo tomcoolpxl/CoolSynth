@@ -76,66 +76,9 @@ namespace coolsynth::panel
             return lines;
         }
 
-        /** A control as WP11 writes it: "CC 74 ch 1". */
-        juce::String shortControl(const cm::ControlId& control) { return control.describe().replace(", channel ", " ch "); }
-
-        /** A step's place as the page names it. */
-        juce::String stepName(cm::Place place)
-        {
-            using cm::Place;
-            if (place >= Place::knob1 && place <= Place::knob8)
-                return "Knob " + juce::String(cm::knobOf(place)); // the card's settings, eight a page (WP11 bundle 4)
-            switch (place)
-            {
-                case Place::mainTurn:  return "Browse knob";
-                case Place::mainLeft:  return "Browse left";
-                case Place::mainRight: return "Browse right";
-                case Place::mainPress: return "Browse knob press";
-                case Place::page:      return "Page button";
-                case Place::fader1:    return "Layer A";
-                case Place::fader2:    return "Layer B";
-                case Place::fader3:    return "FX Mix"; // WP37: the panel's fader's name; 0.34.0 (D664): FX Mix
-                case Place::fader4:    return "Volume";
-                case Place::shift:     return "Shift";
-                case Place::back:      return "Back";
-                default:               return cm::placeName(place);
-            }
-        }
-
-        /** What a step asks, in the page's words. */
-        juce::String stepHow(cm::Place place)
-        {
-            using cm::Place;
-            switch (place)
-            {
-                case Place::mainTurn:
-                    return "Turn the knob for browsing sounds a little right, then left, and release. No spare knob? Press a button instead: it "
-                           "steps left, and the next step asks for the button that steps right.";
-                case Place::mainRight: return "Press the button that steps right.";
-                case Place::mainPress: return "Press the control that opens and loads: the browse knob's push, a button or a pad.";
-                case Place::page:      return "Press the button for the next page of a card's settings. None spare? Press Skip: Shift with the browse knob changes pages too.";
-                case Place::shift:     return "Press the button to hold for fine adjustment.";
-                case Place::back:      return "Press the button for Back.";
-                default:               break;
-            }
-            if (place >= Place::fader1 && place <= Place::fader4)
-                return "Move the fader or knob for this volume up and down.";
-            return "Turn the knob a little right, then left, and release.";
-        }
-
-        /** A learn's progress in the page's words (ControllerSetup's own, read by their fixed starts). */
-        juce::String progressWords(const juce::String& progress)
-        {
-            if (progress.startsWith("Heard "))
-            {
-                const auto control = progress.fromFirstOccurrenceOf("Heard ", false, false).upToFirstOccurrenceOf(". ", false, false).replace(", channel ", " ch ");
-                if (progress.contains("Now the other way"))
-                    return control + " received. Turn the other way, then release.";
-                if (progress.contains("a little more"))
-                    return control + " received. Turn a bit more, right then left.";
-            }
-            return progress;
-        }
+        // the card's words and doings, shared with the web page's box (interface/ControllerSetupCard.h)
+        namespace card = coolsynth::ui::controllerCard;
+        using card::progressWords;
 
         // 0.35.0 (D669, docs/design/mockups/hints-midi-2026-12-23/ part 2): the learned controls' list under the columns
         constexpr float learnedGap = 16.0f, learnedPadTop = 10.0f, learnedHead = 22.0f, learnedColumnsHead = 18.0f, learnedRowsGap = 4.0f;
@@ -148,11 +91,6 @@ namespace coolsynth::panel
         juce::Font learnedNumberFont() { return kit::cssFont(kit::Face::mono, 10.0f); }    // .mr .n, .fld
         juce::Font learnedControlFont() { return kit::cssFont(kit::Face::mono, 11.0f); }   // .mr .cc
         juce::Font learnedMovesFont() { return kit::cssFont(kit::Face::label, 11.0f); }    // .mr .c2
-
-        juce::String learnedEmptyWords()
-        {
-            return juce::String(juce::CharPointer_UTF8("No learned controls yet. Right-click a knob on the panel and choose MIDI learn, then move a control: it shows here, with its range."));
-        }
 
         /** Words cut with "…" to fit `room`. */
         juce::String cutToFit(const juce::Font& font, const juce::String& text, float room)
@@ -265,7 +203,7 @@ namespace coolsynth::panel
         struct Row
         {
             Row(const kit::Skin& s, Repaints& r)
-                : learn(s, r, "Learn", false), remove(s, r, juce::String(juce::CharPointer_UTF8("\xc3\x97")), false)
+                : learn(s, r, card::words().learn, false), remove(s, r, juce::String(juce::CharPointer_UTF8("\xc3\x97")), false)
             {
                 learn.small = remove.small = true;
                 remove.square = remove.centred = true;
@@ -282,16 +220,12 @@ namespace coolsynth::panel
         };
 
         /** One learned setting as the row shows it. */
-        struct Line
-        {
-            juce::String id, control, moves;
-            float low = 0.0f, high = 1.0f;
-        };
+        using Line = card::Learned;
 
         LearnedList(const kit::Skin& s, Repaints& r, SynthAudioProcessor& p) : skin(s), repaints(r), synth(p)
         {
             setMouseClickGrabsKeyboardFocus(false);
-            setTitle("Learned controls");
+            setTitle(card::words().learnedTitle);
         }
 
         ~LearnedList() override { stopListening(); }
@@ -299,23 +233,7 @@ namespace coolsynth::panel
         /** The rows read again from the computer's mapping. */
         void refresh()
         {
-            const auto& map = cm::ControllerSetup::instance().map();
-            lines.clear();
-            auto* board = findParentComponentOfClass<Board>();
-            auto& model = synth.getInterfaceModel();
-            const auto dot = juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "));
-            for (const auto& s : map.settings)
-            {
-                Line l;
-                l.id = s.parameterId;
-                l.control = shortControl(s.control);
-                const auto place = board != nullptr ? board->playStrip().placeWordsOf(s.parameterId) : juce::String();
-                const auto name = model.settingName(s.parameterId);
-                l.moves = place.isNotEmpty() && place != name ? place + dot + name : name;
-                l.low = s.low;
-                l.high = s.high;
-                lines.push_back(std::move(l));
-            }
+            lines = card::learnedLines(synth.getInterfaceModel());
             if (listeningId.isNotEmpty() && std::none_of(lines.begin(), lines.end(), [this](const Line& l) { return l.id == listeningId; }))
                 stopListening();
             while (rows.size() < lines.size())
@@ -367,7 +285,7 @@ namespace coolsynth::panel
                 letterCaps(g, learnedNumberFont(), p.dim, juce::String(static_cast<int>(i) + 1), columnX(0, w), middle, columnWidth(0, w), juce::Justification::centredRight);
                 const bool listening = l.id == listeningId;
                 if (listening)
-                    letterCaps(g, learnedMovesFont().boldened(), p.number, cutToFit(learnedMovesFont().boldened(), heard.isNotEmpty() ? heard : juce::String(juce::CharPointer_UTF8("Move a control\xe2\x80\xa6")), columnWidth(1, w)),
+                    letterCaps(g, learnedMovesFont().boldened(), p.number, cutToFit(learnedMovesFont().boldened(), heard.isNotEmpty() ? heard : card::words().listening, columnWidth(1, w)),
                                columnX(1, w), middle);
                 else
                     letterCaps(g, learnedControlFont(), p.ink, cutToFit(learnedControlFont(), l.control, columnWidth(1, w)), columnX(1, w), middle);
@@ -391,7 +309,7 @@ namespace coolsynth::panel
                     const auto area = at(row.learn);
                     g.setColour(p.amber);
                     g.fillRoundedRectangle(area, 2.0f);
-                    letterCaps(g, type::cap(), p.amberInk, "Cancel", area.getX(), area.getCentreY(), area.getWidth(), juce::Justification::centred);
+                    letterCaps(g, type::cap(), p.amberInk, card::words().cancel, area.getX(), area.getCentreY(), area.getWidth(), juce::Justification::centred);
                 }
                 else
                     row.learn.paintStill(g, at(row.learn));
@@ -462,53 +380,44 @@ namespace coolsynth::panel
             return id;
         }
 
-        void edit(const juce::String& label, cm::ControllerMap changed)
+        /** The mapping changed from here (card::editMap and the rest, one undo step each): the rows again. */
+        void edited()
         {
-            auto& setup = cm::ControllerSetup::instance();
-            if (changed.name.isEmpty())
-                changed.name = "Your controller";
-            synth.performUndoableControllerEdit(label, [&setup, &changed] { setup.setMap(std::move(changed)); });
             refresh();
             if (onChanged)
                 onChanged();
         }
 
+        void edit(const juce::String& label, cm::ControllerMap changed)
+        {
+            card::editMap(synth, label, std::move(changed));
+            edited();
+        }
+
         void setRange(const juce::String& id, float low, float high)
         {
             pendingId = {};
-            auto changed = cm::ControllerSetup::instance().map();
-            const auto* link = changed.linkOf(id);
-            if (link == nullptr || (std::abs(link->low - low) < 1.0e-6f && std::abs(link->high - high) < 1.0e-6f))
+            if (! card::setRange(synth, id, nameOf(id), low, high))
             {
                 repaint();
                 return;
             }
-            (void) changed.setRange(id, low, high);
-            edit("MIDI range " + nameOf(id), std::move(changed));
+            edited();
         }
 
         void remove(const juce::String& id)
         {
             if (listeningId == id)
                 stopListening();
-            auto changed = cm::ControllerSetup::instance().map();
-            changed.forget(id);
-            const auto label = "Remove MIDI mapping " + nameOf(id);
-            if (changed.empty())
-                changed = {};
-            edit(label, std::move(changed));
+            card::removeLearned(synth, id, nameOf(id));
+            edited();
         }
 
         void removeAll()
         {
             stopListening();
-            auto changed = cm::ControllerSetup::instance().map();
-            if (changed.settings.empty())
-                return;
-            changed.settings.clear(); // the learned ones only: the guided setup's knobs and faders stay (D669)
-            if (changed.empty())
-                changed = {};
-            edit("Remove all MIDI mappings", std::move(changed));
+            if (card::removeAllLearned(synth))
+                edited();
         }
 
         /** Learn on a row: the next control moved takes the row, its range kept; a second click cancels. */
@@ -581,7 +490,7 @@ namespace coolsynth::panel
             {
                 auto& row = *rows[i];
                 row.box.setTitle(juce::String(static_cast<int>(i) + 1) + ". " + lines[i].moves);
-                row.learn.setText(lines[i].id == listeningId ? "Cancel" : "Learn");
+                row.learn.setText(lines[i].id == listeningId ? card::words().cancel : card::words().learn);
             }
         }
 
@@ -600,10 +509,7 @@ namespace coolsynth::panel
                 field.setTitle(end == 0 ? "Lowest" : "Highest");
                 field.textOf = [self, idOf](float v) -> juce::String
                 {
-                    if (self != nullptr)
-                        if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(self->synth.getValueTreeState().getParameter(idOf())))
-                            return p->getText(v, 32).trim();
-                    return juce::String(juce::roundToInt(v * 100.0f)) + " %";
+                    return self != nullptr ? card::rangeText(self->synth, idOf(), v) : juce::String(juce::roundToInt(v * 100.0f)) + " %";
                 };
                 field.value = [self, i, end] { return self == nullptr || i >= self->lines.size() ? 0.0f : end == 0 ? self->shownLow(i) : self->shownHigh(i); };
                 field.onMove = [self, i, end](float v)
@@ -656,19 +562,6 @@ namespace coolsynth::panel
         juce::String pendingId; // a field being dragged: its row's range as it goes, set at its end
         float pendingLow = 0.0f, pendingHigh = 1.0f;
     };
-
-    std::vector<cm::Place> guidedSteps()
-    {
-        // D411's steps with pages of 8 (WP11 bundle 4, D448): the Page button in the page knob's place, skippable as
-        // every step is; knobs 1 to 8; no pads, as they do nothing in CoolSynth (D404). Knob 1 first, the browse knob
-        // after the knobs (K14, 0.9.6): the knobs are what most controllers have
-        using cm::Place;
-        return { Place::knob1, Place::knob2, Place::knob3, Place::knob4, Place::knob5, Place::knob6, Place::knob7, Place::knob8,
-                 Place::mainTurn, Place::mainPress, Place::page, Place::fader1, Place::fader2, Place::fader3,
-                 Place::fader4, Place::shift, Place::back };
-    }
-
-    juce::StringArray guidedStepLines(cm::Place place) { return { stepName(place), stepHow(place) }; }
 
     /** The list of known controllers (.well.drop): the chosen one's name, a click opens the menu of them. */
     class ControllerDrop final : public juce::Component, public Clickable
@@ -723,22 +616,31 @@ namespace coolsynth::panel
     public:
         Plate(Context c, ControllerCard& o) : Section(std::move(c)), owner(o), synth(o.synth),
               close(skin(), repaints(), juce::String(juce::CharPointer_UTF8("\xc3\x97")), false),
-              load(skin(), repaints(), "Load", false),
-              start(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Start\xe2\x80\xa6")), false),
-              driverOn(skin(), repaints(), "On", false),
-              driverOff(skin(), repaints(), "Off", false),
-              removeAll(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Remove all mappings\xe2\x80\xa6")), false),
-              removeYes(skin(), repaints(), "Remove", false),
-              removeNo(skin(), repaints(), "Cancel", false),
-              back(skin(), repaints(), "Back", false),
-              skip(skin(), repaints(), "Skip", false),
-              done(skin(), repaints(), "Done", false),
-              cancel(skin(), repaints(), "Cancel", false),
-              learnedAll(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Remove all\xe2\x80\xa6")), false),
-              learnedYes(skin(), repaints(), "Remove", false),
-              learnedNo(skin(), repaints(), "Cancel", false),
-              learned(skin(), repaints(), o.synth)
+              load(skin(), repaints(), card::words().load, false),
+              start(skin(), repaints(), card::words().start, false),
+              driverOn(skin(), repaints(), card::words().on, false),
+              driverOff(skin(), repaints(), card::words().off, false),
+              removeAll(skin(), repaints(), card::words().resetAll, false),
+              removeYes(skin(), repaints(), card::words().remove, false),
+              removeNo(skin(), repaints(), card::words().cancel, false),
+              back(skin(), repaints(), card::words().back, false),
+              skip(skin(), repaints(), card::words().skip, false),
+              done(skin(), repaints(), card::words().done, false),
+              cancel(skin(), repaints(), card::words().cancel, false),
+              learnedAll(skin(), repaints(), card::words().removeAllLearned, false),
+              learnedYes(skin(), repaints(), card::words().remove, false),
+              learnedNo(skin(), repaints(), card::words().cancel, false),
+              learned(skin(), repaints(), o.synth),
+              guided(o.synth)
         {
+            // the guided setup's flow is the shared one (card::GuidedSetup); the card shows its steps and says them
+            guided.onStep = [this] { showStep(); };
+            guided.onHeard = [this] { setHeard(guided.heard()); };
+            guided.onEnd = [this]
+            {
+                layOut();
+                owner.resized();
+            };
             // 0.35.0 (D669): the learned controls' Remove all… asks first, in its head; the guided setup's mappings stay
             learnedAll.onClick = [this]
             {
@@ -772,8 +674,7 @@ namespace coolsynth::panel
             driverOff.onClick = [this] { cm::ControllerSetup::instance().setMiniLabDriverOn(false); layOut(); };
             load.onClick = [this]
             {
-                if (const auto* p = chosenProfile())
-                    cm::ControllerSetup::instance().setMap(p->map);
+                (void) card::loadPreset(chosen);
                 layOut();
             };
             start.onClick = [this] { beginSteps(); };
@@ -783,20 +684,15 @@ namespace coolsynth::panel
             removeYes.onClick = [this]
             {
                 confirming = false;
-                cm::ControllerSetup::instance().setMap({});
+                card::removeEverything();
                 layOut();
             };
-            back.onClick = [this] { goToStep(step - 1); };
-            skip.onClick = [this] { goToStep(step + 1); };
+            back.onClick = [this] { guided.back(); };
+            skip.onClick = [this] { guided.skip(); };
             done.onClick = [this] { endSteps(); };
-            // K14 (0.9.6): the setup as it was before Start, the map and whether it was found or the player's own
-            cancel.onClick = [this]
-            {
-                cm::ControllerSetup::instance().putBack(before);
-                endSteps();
-            };
+            cancel.onClick = [this] { guided.cancel(); }; // K14 (0.9.6): the setup as it was before Start
             drop.onClick = [this] { openList(); };
-            drop.valueText = [this] { const auto* p = chosenProfile(); return p != nullptr ? p->name : juce::String("none chosen"); };
+            drop.valueText = [this] { const auto* p = chosenProfile(); return p != nullptr ? p->name : card::words().noneChosen; };
             drop.setMouseCursor(juce::MouseCursor::PointingHandCursor);
             drop.setTitle("Controller presets");
             drop.setHelpText("Controller presets: choose a controller");
@@ -817,7 +713,7 @@ namespace coolsynth::panel
             }
         }
 
-        ~Plate() override { listenNoMore(); }
+        ~Plate() override = default;
 
         std::vector<CapButton*> allCaps()
         {
@@ -846,50 +742,27 @@ namespace coolsynth::panel
             return chosen >= 0 && chosen < static_cast<int>(all.size()) ? &all[static_cast<std::size_t>(chosen)] : nullptr;
         }
 
-        juce::String status() const
-        {
-            // the page's words: who is set up, then that it is shared, then the MiniLab
-            const auto& setup = cm::ControllerSetup::instance();
-            const auto& links = setup.map();
-            juce::String text;
-            const int controls = static_cast<int>(links.places.size() + links.settings.size());
-            // The MiniLab on its driver is set up and mapped: "None" said otherwise while it drove the panel (0.9.2).
-            const bool miniLab = synth.getInterfaceModel().hardwareConnected();
-            switch (setup.origin())
-            {
-                case cm::ControllerSetup::Origin::found: text = links.name + " (detected)."; break;
-                case cm::ControllerSetup::Origin::saved: text = "Custom mapping: " + juce::String(controls) + (controls == 1 ? " control." : " controls."); break;
-                case cm::ControllerSetup::Origin::none:
-                default:
-                    text = miniLab ? juce::String() : juce::String("None. Keys play notes; knobs and faders are not mapped.");
-                    break;
-            }
-            if (miniLab)
-                text += juce::String(text.isEmpty() ? "" : " ") + "MiniLab 3 on its driver: knobs, faders and browse knob mapped; MIDI learn hears it too.";
-            text += " Shared by the app and the plugin, in every project.";
-            return text;
-        }
-
         std::vector<Item> items() const
         {
-            const auto says = [](const juce::String& words, float width) { return linesOf(saysFont(), words, std::min(saysWidth, width)); };
+            // the rows and their words are the shared card's (card::rows); the card adds its controls by each row's key
+            const auto cap = [](const CapButton& b) { return const_cast<CapButton*>(&b); };
             std::vector<Item> all;
-            all.push_back({ "Status", {}, false, says(status(), contentWidthOf(0)), 0 });
-            const auto* p = chosenProfile();
-            all.push_back({ "Controller presets", { const_cast<CapButton*>(&load) }, true,
-                            says(p != nullptr ? p->note : juce::String("Pick your keyboard and click Load."), contentWidthOf(0)), 0 });
-            all.push_back({ "Guided setup", { const_cast<CapButton*>(&start) }, false,
-                            says("Maps the browse knob, the knobs, the faders, Shift and Back one by one. Skip what your keyboard lacks.", contentWidthOf(0)), 0 });
-            const bool on = cm::ControllerSetup::instance().miniLabDriverOn();
-            all.push_back({ "MiniLab 3 driver", { const_cast<CapButton*>(&driverOn), const_cast<CapButton*>(&driverOff) }, false,
-                            says(on ? "On: CoolSynth drives the MiniLab's screen and knobs." : "Off: the MiniLab 3 works like any other keyboard.", contentWidthOf(1)), 1 });
-            // 0.35.0 (D669): Single control's words gave way to the learned controls' list under the columns
-            if (confirming)
-                all.push_back({ "Reset", { const_cast<CapButton*>(&removeYes), const_cast<CapButton*>(&removeNo) }, false,
-                                says("Removes every mapping on this computer. Continue?", contentWidthOf(1)), 1 });
-            else
-                all.push_back({ "Reset", { const_cast<CapButton*>(&removeAll) }, false,
-                                says("Removes the guided setup's and the learned ones.", contentWidthOf(1)), 1 });
+            for (const auto& row : card::rows(synth.getInterfaceModel(), chosen, confirming))
+            {
+                Item item { row.label, {}, false, linesOf(saysFont(), row.says, std::min(saysWidth, contentWidthOf(row.column))), row.column };
+                if (row.key == "presets")
+                {
+                    item.list = true;
+                    item.caps = { cap(load) };
+                }
+                else if (row.key == "guided")
+                    item.caps = { cap(start) };
+                else if (row.key == "driver")
+                    item.caps = { cap(driverOn), cap(driverOff) };
+                else if (row.key == "reset")
+                    item.caps = confirming ? std::vector<CapButton*> { cap(removeYes), cap(removeNo) } : std::vector<CapButton*> { cap(removeAll) };
+                all.push_back(std::move(item));
+            }
             return all;
         }
 
@@ -915,7 +788,7 @@ namespace coolsynth::panel
             for (auto& g : groups)
                 g->box.setVisible(false);
             showStepLines();
-            if (stepping)
+            if (stepping())
             {
                 // Back and Skip from the left, Done at the right, under the line
                 float x = contentX;
@@ -1013,7 +886,7 @@ namespace coolsynth::panel
             float bottom = learnedColumnsTop;
             if (learnedCount == 0)
             {
-                emptyLines = linesOf(saysFont(), learnedEmptyWords(), contentWidth - 12.0f);
+                emptyLines = linesOf(saysFont(), card::learnedEmptyWords(card::Surface::panel), contentWidth - 12.0f);
                 bottom = learnedColumnsTop + learnedEmptyTop + saysLine * static_cast<float>(emptyLines.size()) + learnedEmptyBottom;
                 learned.refresh();
             }
@@ -1040,13 +913,13 @@ namespace coolsynth::panel
             g.setColour(p.line);
             g.fillRect(contentX, learnedTop, contentWidth, 1.0f);
             const float middle = learnedHeadTop + learnedHead * 0.5f;
-            const juce::String title("Learned controls");
+            const juce::String title(card::words().learnedTitle);
             letterCaps(g, learnedHeadFont(), p.ink, title, contentX, middle);
-            letterCaps(g, learnedCountFont(), p.dim, learnedCount == 0 ? juce::String("none") : juce::String(learnedCount),
+            letterCaps(g, learnedCountFont(), p.dim, learnedCount == 0 ? card::words().learnedNone : juce::String(learnedCount),
                        contentX + widthOf(learnedHeadFont(), title) + 8.0f, middle);
             if (confirmingLearned)
             {
-                const auto words = "Remove all " + juce::String(learnedCount) + " learned controls? The guided setup's stay.";
+                const auto words = card::removeAllLearnedWords(learnedCount);
                 letterCaps(g, saysFont(), p.ink, words, contentX, middle, learnedConfirmX - 10.0f - contentX, juce::Justification::centredRight);
                 learnedYes.paintStill(g, capAreas[&learnedYes]);
                 learnedNo.paintStill(g, capAreas[&learnedNo]);
@@ -1068,9 +941,9 @@ namespace coolsynth::panel
             }
             // .mcols: the columns' names over the rows
             const float headMiddle = learnedColumnsTop + learnedColumnsHead * 0.5f;
-            letterCaps(g, learnedColumnFont(), p.dim, "Controller", contentX + LearnedList::columnX(1, contentWidth), headMiddle);
-            letterCaps(g, learnedColumnFont(), p.dim, "Moves", contentX + LearnedList::columnX(2, contentWidth), headMiddle);
-            letterCaps(g, learnedColumnFont(), p.dim, "Range, lowest to highest", contentX + LearnedList::columnX(3, contentWidth), headMiddle);
+            letterCaps(g, learnedColumnFont(), p.dim, card::words().controllerColumn, contentX + LearnedList::columnX(1, contentWidth), headMiddle);
+            letterCaps(g, learnedColumnFont(), p.dim, card::words().movesColumn, contentX + LearnedList::columnX(2, contentWidth), headMiddle);
+            letterCaps(g, learnedColumnFont(), p.dim, card::words().rangeColumn, contentX + LearnedList::columnX(3, contentWidth), headMiddle);
         }
 
         void paintStill(juce::Graphics& g) override
@@ -1079,10 +952,10 @@ namespace coolsynth::panel
             const juce::Rectangle<float> outline { 0.0f, 0.0f, plateWidth, height };
             kit::drawFloatingBox(g, skin(), outline, std::nullopt, kit::BoxShadow::none, kit::dialogCorner); // D421; WP41; 0.18.0: the soft shadow a FloatShadow draws behind it
             const float middle = contentTop + headHeight * 0.5f;
-            letterCaps(g, titleFont(), p.ink, stepping ? juce::String(juce::CharPointer_UTF8("MIDI controller \xc2\xb7 Guided setup")) : juce::String("MIDI controller"),
+            letterCaps(g, titleFont(), p.ink, stepping() ? card::words().guidedTitle : card::words().title,
                        contentX, middle);
             close.paintStill(g, capAreas[&close]);
-            if (stepping)
+            if (stepping())
             {
                 paintStep(g);
                 return;
@@ -1098,7 +971,7 @@ namespace coolsynth::panel
                     const auto* chosenOne = chosenProfile();
                     juce::Graphics::ScopedSaveState s(g);
                     g.reduceClipRegion(whole(dropArea.reduced(1.0f)));
-                    letterCaps(g, dropFont(), p.wellInk, chosenOne != nullptr ? chosenOne->name : juce::String("Choose a controller"), dropArea.getX() + 10.0f,
+                    letterCaps(g, dropFont(), p.wellInk, chosenOne != nullptr ? chosenOne->name : card::words().choose, dropArea.getX() + 10.0f,
                                dropArea.getCentreY(), dropArea.getWidth() - 30.0f);
                     triangle(g, p.wellUnit, { dropArea.getRight() - 10.0f - 2.0f, dropArea.getCentreY() }, 10.0f, true);
                 }
@@ -1126,13 +999,14 @@ namespace coolsynth::panel
             for (int i = 0; i < how.size(); ++i)
                 letter(g, howFont(), p.ink, how[i], contentX, howTop + howLine * (static_cast<float>(i) + 0.5f));
             letter(g, type::silk(), p.dim, words[3], contentX, currentMiddle);
-            letter(g, heardFont(), heard.isNotEmpty() ? p.source : p.dim, words[4], contentX, heardTop + heardHeight * 0.5f);
+            letter(g, heardFont(), guided.heard().isNotEmpty() ? p.source : p.dim, words[4], contentX, heardTop + heardHeight * 0.5f);
             g.setColour(p.line);
             g.fillRect(contentX, footLine, contentWidth, 1.0f);
             for (auto* b : { &back, &skip, &cancel, &done })
                 b->paintStill(g, capAreas[b]);
             // the steps as dots: done in the lettering's ink, this one in the sound's colour with its ring, the rest faint
-            for (int i = 0; i < static_cast<int>(steps.size()); ++i)
+            const int step = guided.at();
+            for (int i = 0; i < guided.count(); ++i)
             {
                 const juce::Rectangle<float> dot { dotsX + (dotSize + dotGap) * static_cast<float>(i), footCaps + (capHeight - dotSize) * 0.5f, dotSize, dotSize };
                 if (i == step)
@@ -1158,7 +1032,7 @@ namespace coolsynth::panel
                 { contentX, heardTop, contentWidth, heardHeight } };
             for (std::size_t i = 0; i < stepLines.size(); ++i)
             {
-                stepLines[i].say(stepping ? words[static_cast<int>(i)] : juce::String());
+                stepLines[i].say(stepping() ? words[static_cast<int>(i)] : juce::String());
                 stepLines[i].setBounds(whole(areas[i]));
             }
         }
@@ -1166,7 +1040,6 @@ namespace coolsynth::panel
         /** What was heard, on the page, on its text element, and said (WP12, TODO 56). */
         void setHeard(const juce::String& words)
         {
-            heard = words;
             remake();
             showStepLines();
             if (words.isNotEmpty())
@@ -1174,16 +1047,8 @@ namespace coolsynth::panel
                     board->sayLater("setup.heard", [words] { return words; }, 0);
         }
 
-        juce::StringArray stepTexts() const
-        {
-            if (steps.empty())
-                return { {}, {}, {}, {}, {} };
-            const auto place = steps[static_cast<std::size_t>(step)];
-            const auto* link = cm::ControllerSetup::instance().map().linkOf(place);
-            return { "Step " + juce::String(step + 1) + " of " + juce::String(static_cast<int>(steps.size())), stepName(place), stepHow(place),
-                     "Current: " + (link != nullptr ? shortControl(link->control) : juce::String("not mapped")),
-                     heard.isNotEmpty() ? heard : juce::String(juce::CharPointer_UTF8("Waiting for input\xe2\x80\xa6")) };
-        }
+        [[nodiscard]] bool stepping() const noexcept { return guided.active(); }
+        [[nodiscard]] juce::StringArray stepTexts() const { return guided.texts(); }
 
         void openList()
         {
@@ -1210,39 +1075,21 @@ namespace coolsynth::panel
         // ---- the guided setup (D211, its steps D404, D411) ----
         void beginSteps()
         {
-            using cm::Place;
             learned.stopListening(); // a row's Learn gives way to the guided setup
             confirmingLearned = false;
-            steps = guidedSteps();
-            before = cm::ControllerSetup::instance().keep();
-            stepping = true;
             confirming = false;
-            goToStep(0);
+            guided.start();
         }
 
-        void endSteps()
-        {
-            listenNoMore();
-            stepping = false;
-            layOut();
-            owner.resized();
-        }
+        /** Done, Escape: back to the card. */
+        void endSteps() { guided.done(); }
 
-        void goToStep(int next)
+        /** A new step of the shared flow: shown and said. */
+        void showStep()
         {
-            next = std::max(0, next);
-            if (next >= static_cast<int>(steps.size()))
-            {
-                endSteps();
-                return;
-            }
-            step = next;
-            heard = {};
-            advanceAt = 0;
-            back.setEnabled(step > 0);
+            back.setEnabled(guided.at() > 0);
             layOut();
             owner.resized();
-            listen();
             // the step said (WP12, TODO 56): "Step 4 of 17. Knob 1: Turn the knob a little right, then left, and release."
             if (auto* board = findParentComponentOfClass<Board>())
             {
@@ -1252,86 +1099,10 @@ namespace coolsynth::panel
             }
         }
 
-        void listen()
-        {
-            const auto place = steps[static_cast<std::size_t>(step)];
-            auto& setup = cm::ControllerSetup::instance();
-            juce::Component::SafePointer<Plate> self(this);
-            listening = true;
-            waitingForOther = false;
-            learnToken = setup.learn(&synth.getControllerInput(),
-                                     cm::isButtonPlace(place) ? cm::ControllerSetup::Expect::press : cm::ControllerSetup::Expect::turn,
-                                     [self, place](const cm::ControllerSetup::Heard& h)
-                                     {
-                                         if (self != nullptr)
-                                             self->heardControl(place, h);
-                                     },
-                                     [self](const juce::String& progress)
-                                     {
-                                         if (self != nullptr)
-                                             self->setHeard(progressWords(progress));
-                                     });
-        }
-
-        void listenNoMore()
-        {
-            if (listening)
-                cm::ControllerSetup::instance().stopLearning(learnToken);
-            listening = false;
-            waitingForOther = false;
-        }
-
-        void heardControl(cm::Place place, const cm::ControllerSetup::Heard& h)
-        {
-            listening = false;
-            auto& setup = cm::ControllerSetup::instance();
-            auto next = setup.map();
-            using cm::Place;
-            if (h.button && ! cm::isButtonPlace(place))
-            {
-                if (place != Place::mainTurn)
-                {
-                    setHeard("That was a button, but this needs a knob. Turn a knob, or press Skip.");
-                    listen();
-                    return;
-                }
-                // no knob for browsing: two buttons, left and right
-                next.forget(Place::mainTurn);
-                next.link(Place::mainLeft, h.control, cm::Encoding::absolute);
-                if (step + 1 >= static_cast<int>(steps.size()) || steps[static_cast<std::size_t>(step + 1)] != Place::mainRight)
-                    steps.insert(steps.begin() + step + 1, Place::mainRight);
-                place = Place::mainLeft;
-            }
-            else
-                next.link(place, h.control, h.encoding);
-            if (next.name.isEmpty() || setup.origin() == cm::ControllerSetup::Origin::none)
-                next.name = "Your controller";
-            setup.setMap(std::move(next));
-            advanceAt = juce::Time::getMillisecondCounter() + 900; // a moment to read it, then the next step
-            setHeard("Got it: " + shortControl(h.control) + ".");
-        }
-
         void tick()
         {
-            // another CoolSynth window started learning meanwhile: this step waits until it is done, then listens again
+            guided.tick(); // the next step after a heard control's pause; another window's learn waited for
             auto& setup = cm::ControllerSetup::instance();
-            if (listening && ! setup.learningWith(learnToken))
-            {
-                listening = false;
-                waitingForOther = true;
-                setHeard("Another CoolSynth window is learning: this step waits for it.");
-            }
-            if (waitingForOther && stepping && ! setup.isLearning())
-            {
-                waitingForOther = false;
-                setHeard({});
-                listen();
-            }
-            if (advanceAt != 0 && static_cast<juce::int32>(juce::Time::getMillisecondCounter() - advanceAt) >= 0)
-            {
-                advanceAt = 0;
-                goToStep(step + 1);
-            }
             learned.tick();
             bool moved = false; // a switch's state is in the kept image (WP41): made again when one moved
             for (auto* b : allCaps())
@@ -1340,7 +1111,7 @@ namespace coolsynth::panel
             if (moved)
                 remake();
             // a controller plugged in or out, another program's save: the words again
-            if (! stepping && setup.revision() != shownSerial)
+            if (! stepping() && setup.revision() != shownSerial)
             {
                 shownSerial = setup.revision();
                 layOut();
@@ -1373,13 +1144,10 @@ namespace coolsynth::panel
         std::vector<Item> shown;
         juce::Rectangle<float> dropArea;
         float height = 300.0f, colsBottom = 0.0f, dotsX = 0.0f;
-        bool confirming = false, stepping = false, listening = false, waitingForOther = false;
-        int chosen = -1, learnToken = 0, step = 0;
-        std::vector<cm::Place> steps;
-        cm::ControllerSetup::Kept before; // the setup as it was at Start, for Cancel (K14)
-        juce::String heard;
-        juce::uint32 advanceAt = 0;
+        bool confirming = false;
+        int chosen = -1;
         int shownSerial = -1;
+        card::GuidedSetup guided; // the guided setup's flow, shared with the web page's box
     };
 
     ControllerCard::ControllerCard(Section::Context context, SynthAudioProcessor& s, UiMap& names) : synth(s), map(names)
@@ -1468,19 +1236,15 @@ namespace coolsynth::panel
     }
 
     Section& ControllerCard::plateSection() noexcept { return *plate; }
-    bool ControllerCard::stepping() const noexcept { return plate->stepping; }
+    bool ControllerCard::stepping() const noexcept { return plate->stepping(); }
 
     void ControllerCard::show()
     {
         plate->confirming = false;
         plate->confirmingLearned = false;
-        plate->stepping = false;
+        plate->guided.stop();
         const auto& setup = cm::ControllerSetup::instance();
-        plate->chosen = -1;
-        if (const auto* p = cm::readyProfile(setup.map().profileId))
-            for (std::size_t i = 0; i < cm::readyProfiles().size(); ++i)
-                if (cm::readyProfiles()[i].id == p->id)
-                    plate->chosen = static_cast<int>(i);
+        plate->chosen = card::presetInUse();
         plate->shownSerial = setup.revision();
         plate->layOut();
         setVisible(true);
@@ -1506,7 +1270,7 @@ namespace coolsynth::panel
         map.add("controller.single", p->singleSpot, []
         {
             const auto n = static_cast<int>(cm::ControllerSetup::instance().map().settings.size());
-            return "words, Learned controls: " + (n == 0 ? juce::String("none") : juce::String(n))
+            return "words, " + card::words().learnedTitle + ": " + (n == 0 ? card::words().learnedNone : juce::String(n))
                    + "; right-click a knob on the panel and choose MIDI learn to add one";
         });
         map.add("controller.learned.removeAll", p->learnedAll, button("asks to remove every learned control (the guided setup's mappings stay)"));
@@ -1540,10 +1304,9 @@ namespace coolsynth::panel
 
     void ControllerCard::hide()
     {
-        plate->listenNoMore();
+        plate->guided.stop();
         plate->learned.stopListening();
         plate->confirmingLearned = false;
-        plate->stepping = false;
         plate->confirming = false;
         stopTimer();
         setVisible(false);
@@ -1563,7 +1326,7 @@ namespace coolsynth::panel
         if (getHeight() != laidOutHeight)
         {
             laidOutHeight = getHeight();
-            if (isVisible() && ! plate->stepping)
+            if (isVisible() && ! plate->stepping())
                 plate->layOut();
         }
         // centred in the board, on whole pixels; never drawn smaller (it fits the closed window, 546 with the keys hidden)
@@ -1579,7 +1342,7 @@ namespace coolsynth::panel
     void ControllerCard::mouseDown(const juce::MouseEvent& e)
     {
         // a click beside the card closes it (not while a step listens: a click is too easy then)
-        if (! plate->stepping && ! plateArea().contains(e.getEventRelativeTo(getParentComponent()).position))
+        if (! plate->stepping() && ! plateArea().contains(e.getEventRelativeTo(getParentComponent()).position))
             hide();
     }
 
@@ -1597,7 +1360,7 @@ namespace coolsynth::panel
     std::vector<ControllerCard::Row> ControllerCard::rows() const
     {
         std::vector<Row> out;
-        if (plate->stepping)
+        if (plate->stepping())
             return out;
         const auto origin = plateArea().getPosition();
         for (const auto& item : plate->shown)
@@ -1621,7 +1384,7 @@ namespace coolsynth::panel
 
     juce::StringArray ControllerCard::stepWords() const
     {
-        if (! plate->stepping)
+        if (! plate->stepping())
             return {};
         auto words = plate->stepTexts();
         juce::StringArray out { words[0], words[1] };
@@ -1661,7 +1424,7 @@ namespace coolsynth::panel
 
     void ControllerCard::hearForTesting(const juce::String& progress)
     {
-        plate->setHeard(progressWords(progress)); // as the learning's progress does: shown, on its text element, said
+        plate->guided.hear(progress); // as the learning's progress does: shown, on its text element, said
     }
 
     std::vector<ControllerCard::LearnedRow> ControllerCard::learnedRows() const

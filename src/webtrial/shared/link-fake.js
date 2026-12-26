@@ -8,7 +8,8 @@
    lanes' cards, the topic pictures made-up lines for the cards' pictures. The sound browser (topic browser) lists
    the six made-up sounds and two saved ones, filtered and searched here as the synth's SoundCatalog does it. The
    Matrix (topic routes) has a few routings per sound and each layer's fixed ones; view=matrix in the address starts
-   on it, and LinkFake.menuRow(id, "modulate") stands in for a knob menu's Modulate with.
+   on it, and LinkFake.menuRow(id, "modulate") stands in for a knob menu's Modulate with. MIDI controller setup (topic
+   controller) has three ready setups, two learned controls and the guided setup's steps; menuRow(id, "setup") opens it.
    Nothing here is the synth's real wording: the texts
    are approximations. */
 (function () {
@@ -630,6 +631,61 @@
       return { ok: true, is: "saved", name, words: "" }; },
   });
 
+  // ---- MIDI controller setup (LinkBridge.cpp's controller topic and actions) ------------------------------------------
+  // the card's words and rows as the synth's (ControllerSetupCard.cpp), three ready setups, two learned controls, the
+  // guided setup's seventeen steps; LinkFake.controllerMoved() is a control heard by a step
+  const CW = { title: "MIDI controller", guidedTitle: "MIDI controller \u00B7 Guided setup", choose: "Choose a controller", load: "Load", start: "Start\u2026",
+    on: "On", off: "Off", resetAll: "Remove all mappings\u2026", remove: "Remove", cancel: "Cancel", back: "Back", skip: "Skip", done: "Done",
+    learnedTitle: "Learned controls", learnedNone: "none", removeAllLearned: "Remove all\u2026", controllerColumn: "Controller", movesColumn: "Moves",
+    rangeColumn: "Range, lowest to highest" };
+  const PRESETS = [{ name: "Akai MPK mini mk3", note: "Program 1 on the keyboard. Its pads are not used." },
+    { name: "Arturia KeyLab Essential 49", note: "Arturia mode, the DAW button off." }, { name: "Novation Launchkey 37 mk3", note: "Its knobs on Device." }];
+  const STEP_NAMES = ["Knob 1", "Knob 2", "Knob 3", "Knob 4", "Knob 5", "Knob 6", "Knob 7", "Knob 8", "Browse knob", "Browse knob press", "Page button",
+    "Layer A", "Layer B", "FX Mix", "Volume", "Shift", "Back"];
+  const howOf = (n) => /^Knob/.test(n) ? "Turn the knob a little right, then left, and release." : /^(Layer|FX|Volume)/.test(n) ? "Move the fader or knob for this volume up and down."
+    : "Press the button for " + n + ".";
+  const ct = { open: false, driver: true, chosen: -1, inUse: -1, askReset: false, askLearned: false, mapped: {}, step: -1, heard: "", before: null,
+    learned: [{ id: "pA.p1.cutoff", control: "CC 74 ch 1", moves: "A \u00B7 Ladder \u00B7 Cutoff", low: "20 Hz", high: "20.0 kHz" },
+      { id: "space", control: "CC 91 ch 1", moves: "Space", low: "0 %", high: "100 %" }] };
+  let advance = 0; // counts the steps shown: a heard control's pause moves on only from its own step
+  const statusOf = () => (ct.inUse >= 0 ? PRESETS[ct.inUse].name + " (detected)." : Object.keys(ct.mapped).length + ct.learned.length
+    ? "Custom mapping: " + (Object.keys(ct.mapped).length + ct.learned.length) + " controls." : "None. Keys play notes; knobs and faders are not mapped.")
+    + " Shared by the app and the plugin, in every project.";
+  TOPICS.controller = () => !ct.open ? { open: false } : Object.assign({
+    open: true, words: CW, driver: ct.driver, presets: PRESETS.map((p) => p.name), chosen: ct.chosen, askReset: ct.askReset,
+    rows: [{ key: "status", label: "Status", says: statusOf(), column: 0 },
+      { key: "presets", label: "Controller presets", says: ct.chosen >= 0 ? PRESETS[ct.chosen].note : "Pick your keyboard and click Load.", column: 0 },
+      { key: "guided", label: "Guided setup", says: "Maps the browse knob, the knobs, the faders, Shift and Back one by one. Skip what your keyboard lacks.", column: 0 },
+      { key: "driver", label: "MiniLab 3 driver", says: ct.driver ? "On: CoolSynth drives the MiniLab's screen and knobs." : "Off: the MiniLab 3 works like any other keyboard.", column: 1 },
+      { key: "reset", label: "Reset", says: ct.askReset ? "Removes every mapping on this computer. Continue?" : "Removes the guided setup's and the learned ones.", column: 1 }],
+    learned: ct.learned.map((l) => Object.assign({ turned: false }, l)),
+    learnedEmpty: "No learned controls yet: right-click a control and choose MIDI learn, then move a knob or fader on your keyboard.",
+    askLearned: ct.askLearned && ct.learned.length ? "Remove all " + ct.learned.length + " learned controls? The guided setup's stay." : "",
+  }, ct.step < 0 ? {} : { steps: { at: ct.step, count: STEP_NAMES.length, number: "Step " + (ct.step + 1) + " of " + STEP_NAMES.length, place: STEP_NAMES[ct.step],
+    how: howOf(STEP_NAMES[ct.step]), current: "Current: " + (ct.mapped[STEP_NAMES[ct.step]] || "not mapped"), heard: ct.heard || "Waiting for input\u2026", waiting: !ct.heard } });
+  const goStep = (n) => { advance++; ct.heard = ""; ct.step = n >= STEP_NAMES.length ? -1 : Math.max(0, n); };
+  const endSteps = () => { advance++; ct.step = -1; ct.heard = ""; };
+  Object.assign(ACTIONS, {
+    "controller.open": () => { endSteps(); ct.open = true; ct.askReset = ct.askLearned = false; ct.chosen = ct.inUse; },
+    "controller.close": () => { endSteps(); ct.open = false; ct.askReset = ct.askLearned = false; },
+    "controller.escape": () => (ct.step >= 0 ? (endSteps(), { ok: true, closed: false }) : (ACTIONS["controller.close"](), { ok: true, closed: true })),
+    "controller.driver": (a) => { ct.driver = !!a.on; },
+    "controller.choose": (a) => { const i = Number(a.index); if (!(i >= -1 && i < PRESETS.length)) return { ok: false, error: "no ready setup " + a.index }; ct.chosen = i; },
+    "controller.load": () => { if (ct.chosen < 0) return { ok: true, loaded: false }; ct.inUse = ct.chosen; ct.mapped = {}; return { ok: true, loaded: true }; },
+    "controller.reset": () => { ct.askReset = true; },
+    "controller.reset.cancel": () => { ct.askReset = false; },
+    "controller.reset.remove": () => { ct.askReset = false; ct.inUse = -1; ct.mapped = {}; ct.learned = []; },
+    "controller.learned.remove": (a) => { const had = ct.learned.length; ct.learned = ct.learned.filter((l) => l.id !== a.id); if (had === ct.learned.length) return { ok: false, error: "no learned control " + a.id }; },
+    "controller.learned.removeAll": () => { ct.askLearned = ct.learned.length > 0; },
+    "controller.learned.removeAll.cancel": () => { ct.askLearned = false; },
+    "controller.learned.removeAll.remove": () => { ct.askLearned = false; const removed = ct.learned.length > 0; ct.learned = []; return { ok: true, removed }; },
+    "controller.guided": () => { ct.askReset = ct.askLearned = false; ct.before = { mapped: Object.assign({}, ct.mapped), inUse: ct.inUse }; goStep(0); },
+    "controller.step.back": () => { if (ct.step >= 0) goStep(ct.step - 1); },
+    "controller.step.skip": () => { if (ct.step >= 0) goStep(ct.step + 1); },
+    "controller.step.done": () => { endSteps(); },
+    "controller.step.cancel": () => { if (ct.step < 0) return; ct.mapped = ct.before.mapped; ct.inUse = ct.before.inUse; endSteps(); },
+  });
+
   // ---- the calls and the tick -----------------------------------------------------------------------------------------
   function emit(event, payload) { for (const fn of listeners[event] || []) fn(payload); }
   const CALLS = {
@@ -688,6 +744,7 @@
     menuRow(id, row) {
       if (row === "learn") { learnId = id; emit("link.notice", { words: "MIDI learn " + ((settings.get(id) || {}).name || id) + ": turn a knob right, then left · Esc: cancel", ms: 0 }); }
       if (row === "rename") emit("link.type", { id, text: "Macro " + id.slice(-1), action: "macro.rename", maxLength: 12 });
+      if (row === "setup") ACTIONS["controller.open"](); // MIDI controller setup…: the page's box opens (the topic controller)
       // menuRow(id, "modulate"): Modulate with › LFO 1 on it, a matrix row of its layer at +25 %; the page opens the
       // setting's routes beside its knob (route.made)
       if (row === "modulate") {
@@ -712,6 +769,15 @@
       if (row === "A" || row === "B") { endAudition(); load(s.id); }
     },
     controllerMoved() {
+      // the guided setup's step hears it: saved at once, the next step after a moment, as the synth's
+      if (ct.step >= 0) {
+        const at = ct.step;
+        ct.mapped[STEP_NAMES[at]] = "CC " + (21 + at) + " ch 1";
+        ct.heard = "Got it: " + ct.mapped[STEP_NAMES[at]] + ".";
+        const shown = ++advance;
+        setTimeout(() => { if (advance === shown) goStep(at + 1); }, 900);
+        return;
+      }
       if (!learnId) return;
       emit("link.notice", { words: ((settings.get(learnId) || {}).name || learnId) + ": CC 74 ch 1", ms: 6000 });
       learnId = "";
