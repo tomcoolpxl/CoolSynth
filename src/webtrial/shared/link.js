@@ -1,7 +1,8 @@
 /* The link's page half (docs/design/web-ui-trial.md, "The link"): the one binder between a web page and the synth.
    A page loads ../shared/kit/facts.js, kit.js, the look, then this file, and needs no wiring of its own: every kit
    element carrying setting="<id>" is bound by itself (value in, drags out with begin and end, double-click reset,
-   the synth's text shown), also elements added later. Inside CoolSynth it talks through JUCE's library
+   the synth's text shown, its hint line the synth's, a right-click its menu, Ctrl-click typing a value), also
+   elements added later. Inside CoolSynth it talks through JUCE's library
    (./juce/index.js beside this file) to src/webtrial/LinkBridge.cpp; in a plain browser it runs on a made-up synth
    fed from the kit's facts, so any setting id works there too.
 
@@ -16,6 +17,9 @@
      setText(id, text)         -> promise of the value the synth took
      begin(id), end(id)        a drag: one host gesture, one undo step
      reset(id)                 back to its default
+     menu(el)                  the bound element's right-click menu: the synth's entries (setting.menu), each done
+                               through setting.do, Enter value… typing on its value line
+     type(el)                  a value typed on the bound element's value line, Return sets it, Escape leaves it
      subscribe(topic, fn)      fn(data) now and at each change; returns a function that stops it
      action(name, args)        -> promise of { ok, ... }
      onStructure(fn)           fn({ present, absent }) after the settings or the chain changed and every id was
@@ -62,7 +66,15 @@
     if (data.absent) e.absent = true; else if (full) e.absent = false;
     if (sentAt.has(id) && !data.absent) { stats.rtt.push(now() - sentAt.get(id)); sentAt.delete(id); }
     for (const el of e.els) show(el, e);
+    // the hint line follows the synth's words for the control under the pointer or being dragged (the value, what
+    // moves it), as the panel's does
+    if (data.hint !== undefined) for (const el of e.els) if (e.dragging || hovered(el)) sayHint(el);
     for (const fn of e.fns) { try { fn(e); } catch (err) { console.error(err); } }
+  }
+  const hovered = (el) => { try { return !!el.matches && el.matches(":hover"); } catch (_) { return false; } };
+  function sayHint(el) {
+    const line = document.querySelector("cs-hint");
+    if (line && line.say && el.hintText) line.say(el.hintText());
   }
 
   // watches made in one go: every id asked for in the same turn, one call
@@ -134,6 +146,7 @@
 
   function show(el, e) {
     if (!e.known) return;
+    if (el.querySelector && el.querySelector(".link-typing")) return; // a value being typed keeps its box (type)
     el.classList.toggle("link-absent", !!e.absent);
     if (el.dataset.linkIdle !== "off") {
       const idle = e.absent ? "not in this sound" : e.idle || "";
@@ -186,6 +199,11 @@
     const b = el._link = { id, off: [] };
     const on = (type, fn, opts) => { el.addEventListener(type, fn, opts); b.off.push(() => el.removeEventListener(type, fn, opts)); };
     e.els.add(el);
+    // its hint line the synth's words (the panel's Knob::hint), the kit's own until they come
+    const kitHint = el.hintText;
+    el.hintText = () => entryOf(id).hint || (kitHint ? kitHint.call(el) : el.textContent.trim().replace(/\s+/g, " "));
+    b.off.push(() => { if (kitHint) el.hintText = kitHint; else delete el.hintText; });
+    on("contextmenu", (ev) => { ev.preventDefault(); ev.stopPropagation(); menu(el); });
     if (kind === "valued") {
       // the kit's drag, Shift and wheel call move(n) with the new place: ours sends it to the synth. With
       // data-link-moves="<action>" the moves go to that action instead, which moves the setting and what goes with it
@@ -212,6 +230,8 @@
       on("lostpointercapture", up);
       // the kit puts its own default back at a double-click; the synth's comes back as a value
       on("dblclick", () => { if (via) action(via, { norm: entryOf(id).default }); else reset(id); show(el, entryOf(id)); });
+      // Ctrl-click (Cmd-click on a Mac) types a value, as the panel's knob (Knob::mouseUp)
+      on("click", (ev) => { if (ev.ctrlKey || ev.metaKey) type(el); });
     } else if (kind === "switch") {
       // after the kit's own click (registered first): a lamp's on, a pair's or pill's option by its text
       on("click", () => {
@@ -262,6 +282,66 @@
     return Link.ready.then(() => backend.call("linkSetText", id, String(text))).then((v) => { if (v) take(id, v, false); return v; });
   }
   function reset(id) { sentAt.set(id, now()); Link.ready.then(() => backend.call("linkReset", id)); }
+
+  /* The right-click menu of a bound element: the synth's entries for its setting (LinkBridge menuOf, the panel's knob
+     menu rows the link can do), in one kit cs-menu: a rule an <hr>, an entry with children a heading with its rows
+     after it, its right-hand words the row's key=. A row does its action through setting.do; Enter value… (type)
+     types on the element's value line. */
+  async function menu(el) {
+    const id = el._link && el._link.id;
+    if (!id) return;
+    const m = await action("setting.menu", { id });
+    if (!m || m.absent || !Array.isArray(m.entries)) return;
+    const old = document.getElementById("settingMenu");
+    if (old) old.remove();
+    const make = (tag, attrs = {}, text) => { const x = document.createElement(tag); for (const k in attrs) if (attrs[k] !== false && attrs[k] !== undefined && attrs[k] !== "") x.setAttribute(k, attrs[k] === true ? "" : attrs[k]); if (text) x.textContent = text; return x; };
+    const box = make("cs-menu", { id: "settingMenu", head: m.head || entryOf(id).name || id });
+    const row = (it) => {
+      if (it.rule) return make("hr");
+      const r = make("cs-item", { key: it.right, dim: it.enabled === false, chosen: !!it.ticked }, it.text);
+      if (it.enabled !== false) r.addEventListener("click", () => {
+        box.removeAttribute("open");
+        if (it.action === "type") type(el);
+        else if (it.action) action("setting.do", { id, action: it.action, index: it.index || 0 });
+      });
+      return r;
+    };
+    for (const it of m.entries) {
+      if (Array.isArray(it.children)) { box.append(make("cs-item", { heading: true }, it.text)); for (const c of it.children) box.append(row(c)); }
+      else box.append(row(it));
+    }
+    (el.closest("cs-panel") || document.body).append(box);
+    if (box.openAt) box.openAt(el); else box.setAttribute("open", "");
+  }
+
+  /* A value typed on a bound element's value line (its .cs-value), as the panel's typing box over its number: the
+     text selected, Return sets it through setText (the synth reads it as its own words), Escape or leaving puts the
+     value back. */
+  function type(el) {
+    const id = el._link && el._link.id, at = el.querySelector && el.querySelector(".cs-value");
+    if (!id || !at || el.querySelector(".link-typing")) return;
+    const box = document.createElement("input");
+    box.className = "link-typing";
+    box.value = (entryOf(id).text || "").trim();
+    at.textContent = "";
+    at.append(box);
+    box.focus();
+    box.select();
+    let done = false;
+    const close = (text) => {
+      if (done) return;
+      done = true;
+      box.remove();
+      if (text !== undefined && text !== "") setText(id, text); else show(el, entryOf(id));
+    };
+    box.addEventListener("keydown", (ev) => {
+      ev.stopPropagation(); // the page's own keys (the computer keys, the octave) wait
+      if (ev.key === "Enter") close(box.value);
+      else if (ev.key === "Escape") close();
+    });
+    box.addEventListener("pointerdown", (ev) => ev.stopPropagation()); // no drag of the control under it
+    box.addEventListener("blur", () => close());
+  }
 
   function on(id, fn) {
     const e = entryOf(id);
@@ -367,7 +447,7 @@
   const Link = window.Link = {
     live: inJuce, ready: null, stats, lastReport: null,
     watch, unwatch: (ids) => { for (const id of [].concat(ids)) { const e = entries.get(id); if (e) { e.fns.clear(); unwatchIfUnused(e); } } },
-    on, get: (id) => entries.get(id), set, setText, begin, end, reset, subscribe, action,
+    on, get: (id) => entries.get(id), set, setText, begin, end, reset, subscribe, action, menu, type,
     onStructure: (fn) => { structureFns.add(fn); return () => structureFns.delete(fn); },
     list: () => Link.ready.then(() => backend.call("linkList")),
     bind, unbind,
@@ -387,6 +467,15 @@
     requestAnimationFrame(countDraws);
     return Link;
   })();
+  // how a value control moves, as the panel's knobs (the knobs topic): the kit's drag and wheel read the panel's
+  // drag-px=, fine-px= and wheel-step=
+  Link.ready.then(() => subscribe("knobs", (k) => {
+    for (const p of document.querySelectorAll("cs-panel")) {
+      if (k.dragPixels) p.setAttribute("drag-px", k.dragPixels);
+      if (k.fineDragPixels) p.setAttribute("fine-px", k.fineDragPixels);
+      if (k.wheelStep) p.setAttribute("wheel-step", k.wheelStep);
+    }
+  }));
   Link.ready.then(observe).catch((err) => {
     const el = document.getElementById("trialLine");
     if (el) { el.hidden = false; el.textContent = "link failed: " + err; }

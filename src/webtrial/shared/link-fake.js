@@ -53,9 +53,9 @@
   }
   const settingOf = (id) => genericOf(id) || settings.get(id);
   // a description item's words, as the synth's (LinkBridge.cpp settingItem): a choice's or a switch's, none for a number;
-  // only the choices the synth offers (SlotParameters.cpp offersChoice: a layer's Play Mode has no Kit; the facts list
-  // every stored choice)
-  const offered = (id, i) => !(/^p[AB]\.play\.mode$/.test(id) && i === 4);
+  // only the choices the synth offers (SlotParameters.cpp offersChoice): a fact's own `offered`, the indexes of its
+  // choices a menu offers, where the facts give one; else every choice the facts list
+  const offered = (id, i) => { const s = settingOf(id), o = s && s.offered; return !Array.isArray(o) || o.includes(i); };
   function wordsOf(id) {
     const s = settingOf(id);
     if (!s) return {};
@@ -71,6 +71,8 @@
 
   const values = new Map();   // id -> norm, set ones only
   const watched = new Set(), subscribed = new Map(), dirty = new Set(), listeners = {};
+  const locked = new Set(), pinned = new Map(); // made-up locks and pins (setting.menu, setting.do)
+  let octave = 0, bend = 0, mod = 0;              // the keys' octave shift, the wheels as heard
   const held = new Set(), arpNotes = new Array(16).fill(null).map(() => ({ note: -1, octave: 0 }));
   let sound = startSound, edited = false, tempo = 120;
 
@@ -121,6 +123,10 @@
   function valueOf(id) {
     const s = settingOf(id), n = normOf(id), text = textOf(s, n);
     const out = { id, norm: n, value: plainOf(s, n), text, idle: idleOf(id) };
+    // the synth's hint line (LinkBridge hintOf, the panel's Knob::hint): made up in its shape
+    const where = s.layer || "", idle = out.idle, dot = " \u00b7 ";
+    out.hint = (where ? where + dot : "") + s.name.replace(/^[AB] /, "") + ": " + text + (idle ? dot + "idle: " + idle : "") + (locked.has(id) ? dot + "locked" : "")
+      + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu";
     // a made-up short form for a long choice, as the synth sends the panel's own (D439) where it has one
     if (s.choices && text.length > 9) out.short = text.slice(0, 7) + ".";
     return out;
@@ -216,7 +222,15 @@
       const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
       return { low, high, who: 1, stage: scopeAsked.code >= 0 ? scopeAsked.code : (scopeAsked.layer === "B" ? 16 : 0) + 6, hz: 220, note, words: note < 0 ? "No note" : NAMES[note % 12] + (Math.floor(note / 12) - 1) + " · 220.0 Hz" };
     },
-    keys: () => ({ held: [...held].sort((a, b) => a - b), newest: held.size ? [...held].pop() : -1 }),
+    keys: () => {
+      // as the synth's: the keys' first key (C0 moved by the octave), the wheels with the panel's words, the arp's note now
+      const a = TOPICS.arp().layers[0];
+      const tenths = Math.round(bend * 2 * 10);
+      return { held: [...held].sort((x, y) => x - y), newest: held.size ? [...held].pop() : -1, arp: a.on && a.notes.length ? [a.notes[Math.floor(performance.now() / 125) % a.notes.length]] : [],
+        first: Math.max(0, Math.min(36, 12 + 12 * octave)), span: 81, octave, maxOctave: 3, bend, mod,
+        bendWords: "Pitch bend: " + (tenths === 0 ? "0" : (tenths > 0 ? "+" : "") + (tenths / 10).toFixed(1) + " st"), modWords: "Mod wheel: " + Math.round(mod * 100) + " %" };
+    },
+    knobs: () => ({ dragPixels: 180, fineDragPixels: 800, wheelStep: 1 / 50 }),
     arp: () => {
       const one = { on: normOf("arpEnabled") >= 0.5, steps: 0, length: 0, euclidStep: -1, notes: [...held], step: -1, stepNotes: new Array(16).fill(-1) };
       return { layers: [one, Object.assign({}, one, { on: false })], stepNotes: arpNotes.map((n, i) => ({ step: i + 1, note: n.note, octave: n.octave })) };
@@ -390,6 +404,32 @@
     "note.on": (a) => { held.add(Number(a.note)); },
     "note.off": (a) => { held.delete(Number(a.note)); },
     panic: () => { held.clear(); },
+    "keys.octave": (a) => { octave = Math.max(-3, Math.min(3, octave + (Number(a.steps) || 0))); },
+    "wheel.pitch": (a) => { bend = Math.max(-1, Math.min(1, Number(a.value) || 0)); },
+    "wheel.mod": (a) => { mod = Math.max(0, Math.min(1, Number(a.value) || 0)); },
+    // a setting's right-click menu, in the synth's shape (LinkBridge menuOf): Reset, Enter value…, Pin to knob, Lock
+    "setting.menu": (a) => {
+      const id = String(a.id || "");
+      if (absent(id)) return { id, absent: true };
+      const s = settingOf(id), on = pinned.get(id) || 0;
+      const entries = [{ action: "reset", text: "Reset", right: "Double-click", enabled: true }, { action: "type", text: "Enter value\u2026", right: "Ctrl-click", enabled: true }];
+      if (count(s) < 2) {
+        entries.push({ action: "", text: "Pin to knob", enabled: true, children: Array.from({ length: 8 }, (_, k) => ({ action: "pin", index: k + 1, text: "Knob " + (k + 1) + (on === k + 1 ? ": pinned here" : ": Free"), ticked: on === k + 1, enabled: true })) });
+        if (on) entries.push({ action: "unpin", text: "Unpin from knob " + on, enabled: true });
+      }
+      entries.push({ rule: true }, { action: "lock", text: locked.has(id) ? "Unlock" : "Lock through sound changes", enabled: true });
+      return { id, head: (s.layer ? s.layer + " \u00b7 " : "") + s.name.replace(/^[AB] /, ""), entries };
+    },
+    "setting.do": (a) => {
+      const id = String(a.id || "");
+      if (absent(id)) return { ok: false, error: "no setting " + id };
+      if (a.action === "reset") setNorm(id, defaultNorm(settingOf(id)));
+      else if (a.action === "pin") pinned.set(id, Number(a.index));
+      else if (a.action === "unpin") pinned.delete(id);
+      else if (a.action === "lock") { if (locked.has(id)) locked.delete(id); else locked.add(id); dirty.add(id); }
+      else return { ok: false, error: "no menu action " + a.action };
+      return { ok: true };
+    },
     "scope.show": (a) => { scopeAsked.code = Math.max(-1, Math.min(48, Number(a.code))); scopeAsked.layer = a.layer === "B" ? "B" : "A"; },
     "slot.setType": (a) => {
       const prefix = String(a.slot || ""), type = storedOf(prefix, String(a.type || ""));

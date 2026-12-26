@@ -90,7 +90,8 @@ What came from the kit as it is:
 - `kit/kit.js`, `kit/kit.css`, `kit/facts.js` and `kit/panel-looks.js` are unchanged copies of `docs/design/prototyping/kit/` at commit 1aff88d4 (the kit of 0.35.1, `CS.version` 1.0); `kit/fonts/` holds the eleven font files the look loads, with their licences.
 - The look is the kit's `panel-ice`, with the designer's Inter and JetBrains Mono.
 - The chain is `cs-chain variant="line"`, the scope `cs-scope variant="lock"`, the faders `cs-fader variant="lettered"` in `cs-faders`, the four knobs `cs-knob` bound to their settings, the sound's name the kit's `.cs-seg`, `cs-button.cs-arrowkey` and `.cs-soundname`, all on `cs-face`, `cs-box` and `cs-plate`.
-- The kit's own drag, Shift and wheel move the controls, so the kit's 200 px for the whole travel (2000 with Shift) replace the panel's 180 and 800.
+- The kit's own drag, Shift and wheel move the controls. The link's pages give them the panel's numbers (the `knobs` topic: 180 px for the whole travel, 800 with Shift, a wheel notch 1/50) through the panel's `drag-px=`, `fine-px=` and `wheel-step=`; without them the kit's 200, 2000 and 1/100.
+- The kit measures in its elements' own pixels (`boxOf`, 26 December): a box from getBoundingClientRect is in the viewport's pixels, which the page's CSS zoom scales, so it is divided by the element's `currentCSSZoom` before it becomes a width or a place. The chain's chips, the raised card and the menus measure that way; the screenshot bounds and the page's height stay in the viewport's pixels.
 - The drawing aids are off by the kit's own switch: the page adds `clean=1` to its address before kit.js reads it, and that hides the red rings and the box of problems.
 
 What needed wiring, all in `wire.js`, from outside the kit:
@@ -146,6 +147,7 @@ Then, in the body:
 - `data-link-moves="<action>"` on a knob sends its drag to that action instead of the setting (`{ phase: "begin" }`, `{ norm }` once a frame, `{ phase: "end" }`; a double-click `{ norm }` of the default); its value and text still come from `setting=`. The Layers card's Split uses it in Split mode.
 - A knob letters the whole text where it fits its value's place, else the entry's `short`, else its place cuts it with an ellipsis (page-play's style.css).
 - `data-link-name` makes the element take the synth's name for the setting (a slot's generic knob changes its name with the type); without it the kit's name stays.
+- The hint line says the entry's `hint` over a bound element, and again while it is dragged; a right-click opens its menu (`Link.menu`), Ctrl-click types a value on its value line (`Link.type`).
 - `data-link-idle="off"` keeps the page's own `idle=`; otherwise `idle=` is the synth's idle words, empty while the setting acts.
 - A setting that does not exist now gets the class `link-absent` and `idle="not in this sound"`.
 - While a drag is held the place on the page is the page's; only the text follows the synth. At the drag's end the synth's place comes back.
@@ -164,6 +166,8 @@ All on `window.Link`:
 - `Link.setText(id, text)`: a promise of the value the synth took ("-6 dB", "Mono").
 - `Link.begin(id)`, `Link.end(id)`: a drag; end sends the last value first. Bound elements do this themselves.
 - `Link.reset(id)`.
+- `Link.menu(el)`: the bound element's right-click menu, one kit `cs-menu` from the synth's entries (`setting.menu`): a rule a line, an entry with children a heading with its rows after it; a row does its entry through `setting.do`, Enter value… types.
+- `Link.type(el)`: a text box on the element's value line, Return sets it by `setText`, Escape or leaving puts the value back.
 - `Link.subscribe(topic, fn)`: fn gets the data now and at each change; returns a function that stops it.
 - `Link.action(name, args)`: a promise of `{ ok: true, ... }` or `{ ok: false, error }`.
 - `Link.onStructure(fn)`: after the settings or the chain changed, once every watched id was described again; fn gets `{ present, absent }`.
@@ -179,8 +183,9 @@ An entry, as watch gives it:
 - `norm` is the parameter's own 0 to 1, the host's, curve included; `value` its plain value; `text` as the panel prints it; `short` the panel's short form of that text (D439, `mainKnobs::shortForm`), only where it has one.
 - A stepped setting adds `steps` and, up to 128 of them, `choices`: the text of each step in order. A bool is 2 steps, `["Off", "On"]`.
 - `where` is the panel's short place ("A Ladder"), empty for the sound's own settings.
+- `hint` is the panel's hint line for it, as its knob on a card says it: place, name and value, what moves it, idle, locked, the mouse's words ("A · VA 1 · Cutoff: 12.0 kHz · mod: LFO 1 25 % · drag · Shift: fine · double-click: reset · right-click: menu"). From `settingWords::describe` (Rack.h, the Rack's own describe moved out of it) and `Knob::hintLine`, which the panel's knob calls too; sent again with each value and four times a second.
 - An id that does not exist now: `{ id, absent: true }`. A slot's generic value its type does not use is absent, and so is End on anything but a Sample.
-- The changes that follow carry only `norm`, `value`, `text`, `short` and `idle`.
+- The changes that follow carry only `norm`, `value`, `text`, `short`, `idle` and `hint`.
 
 ### The calls underneath
 
@@ -217,7 +222,8 @@ Sent when they change, the live ones with each new live record:
   - `output`: `{ card: "OUT", scope: 48, stage: "Output" }`.
 - `meters`, live: `{ a: [l, r], b, fx, out, clip, voices, voiceLimit, levels }`, linear peaks; `levels` the panel's meter rules (LevelBar.h `levels`): `{ low: -60, high: 0, fallDbPerSecond, peakHoldSeconds, clipHoldSeconds, clipWords: "Clip", clipMeter: "out" }`.
 - `scope`, live: `{ low: [192], high: [192], who, stage, hz, note, words }`, -127 to 127 of the window's peak; who 0 none, 1 a voice, 2 a bus; stage 48 the output; `words` as the panel's scope says them ("E4 · 329.6 Hz", "No note"; `PlayStrip::scopeWords`).
-- `keys`, each tick: `{ held: [notes], newest }`.
+- `keys`, each tick: `{ held: [notes], newest, arp: [notes], first, span, octave, maxOctave, bend, mod, bendWords, modWords }`: `held` the keys down (the page's, the panel's, a keyboard's); `arp` the note each arp's step just played; `first` the first key shown and `span` the keys after it, the panel's (`KeysRow::firstShown`, C0 moved by the octave shift); `bend` -1 to 1 and `mod` 0 to 1 as the sound heard them, their words the panel's strips' (`KeysRow::wheelWords`, the bend by the range of the layer in view, `bendRangeInView`).
+- `knobs`: `{ dragPixels, fineDragPixels, wheelStep }`, how the panel's knob moves (Knob); link.js gives them to every value control.
 - `arp`, with each record: `{ layers: [{ on, steps, length, euclidStep, notes, step, stepNotes: [16] }, B], stepNotes: [{ step: 1..16, note, octave }] }`; a step note of -1 follows the order.
 - `arpPattern`, each tick: the page of 16 steps the arp plays, as the full view's pattern screen makes it (`arppattern::make`, Euclid's first pick aligned): `{ steps: [{ rest, range, notes, low, high }], low, high, example, playing, page, pages, pattern }`; the notes held, or C E G with `example` true; `playing` the step lit on this page, -1 while the arp is off.
 - `chord`, four times a second: `{ on, type, typeText, custom, learning, semitones }`, the notes as the Chord's keys draw them on C.
@@ -241,16 +247,18 @@ Sent when they change, the live ones with each new live record:
 - `arp.setNote { step: 1..16, note, octave }` (note -1 gives the step back to the order), `arp.clearNotes`.
 - `undo`, `redo` answer `{ done }`; `tempo.set { bpm }`, refused in a host.
 - `layer.add` answers `{ added }`: "+ Layer B", the Init layer into an empty layer B, one undo step (`Board::addLayerB` while a panel is open, else `addLayer`).
+- `setting.menu { id }`: the knob menu's rows the link can do, in the panel's order and words (`knobMenuWords`, PanelEditor.h, which showKnobMenu reads): `{ id, head, entries: [{ action, text, right, enabled, ticked, index, children }, { rule: true }] }`; the idle step, Reset, Enter value… (`type`, done on the page), Pin to knob with its eight knobs, Unpin, Lock or Unlock. `setting.do { id, action, index }` does one. Left out, as the link cannot do them yet: Modulate with, Remove modulation, MIDI learn, Remove MIDI mapping, MIDI controller setup…, Host, a macro's Rename… and Clear, an idle step that opens the sound list; no notice after a pin or a lock.
+- `keys.octave { steps }`: the panel's octave ‹ › (`shiftOctave`). `wheel.pitch { value }` (-1 to 1) and `wheel.mod { value }` (0 to 1): sent as the panel's Pitch and Mod strips send them, a bend and CC 1.
 - `layer.split { phase, norm }`: the Layers card's Split in Split mode, B's Low key at the note and A's High key under it, one undo step for a drag (`mainKnobs::splitPlaces`, the panel's own, D665, D673).
 - Adding one is a line in `LinkBridge::addActions`: a name and a function from the JSON arguments to the JSON answer. A topic is a line in `addTopics`, with its rate.
 
 ### The made-up synth
 
 - link.js loads `shared/link-fake.js` when no CoolSynth is there; it answers the same calls and sends the same events.
-- Every setting of the kit's facts (`facts/settings.json` through `kit/facts.js`) works: name, range, default, choices, a text in its unit.
+- Every setting of the kit's facts (`facts/settings.json` through `kit/facts.js`) works: name, range, default, choices, a text in its unit. A fact's `offered`, the indexes of the choices a menu offers, narrows its choices where the facts give one; they give none yet (the facts' generator, PrototypingFactsTests, would need it), so a layer's Play Mode shows Kit here.
 - The texts are near the synth's, not the same.
 - The sound is VA, Ladder, Amp and Chorus on layer A with Reverb on the master; a slot without a type has its values absent, and slot.setType changes it with a structure event.
-- Meters and scope are a slow sine; note.on fills keys; layer B's settings are idle, the arp's while the Arp is off.
+- Meters and scope are a slow sine; note.on fills keys, the wheels and the octave answer as the synth's, the arp's note walks the held ones; each value has a made-up hint, each setting a menu of Reset, Enter value…, Pin to knob and Lock; layer B's settings are idle, the arp's while the Arp is off.
 - A slot's generic knobs take their type's name, range and choices from `facts/modules.json`; slot.describe answers from its cardKnobs and restKnobs, slot.clear and view.set work, and each sound has a few modulators in use.
 - Juno Pad and Deep Field (sounds 3 and 4) have a layer B; Five Fx (sound 5) has five effects in layer A, more than the Fx strip holds; Init and Revert work; Rotate and the loops are idle while Euclid is off, the Chord's settings while it is off; the chord topic's notes follow the Chord knob.
 
@@ -294,7 +302,7 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 - The Arp lane, the whole row: Arp, Plays (A, B, A+B), Hold, Div, Pattern, Oct, Gate, Swing, Chance, Euclid, Rotate, the trigger loop and the note loop with their upright captions, and the pattern's picture at its end.
 - The Chord lane: Chord, Learn, the Chord knob, Strum; its wide arrow (the cards' own, component.js) makes it wide with its keys, the chord on C lit and its root marked.
 - The Arp's and the Chord's cards are made as the Layer lane's: from the synth's description (the topics `arpLane` and `chordLane`) by the strip and component parts; the pattern and the keys are declared parts of the lane's description (lanes.js).
-- The hint line, the kit's: the name and value of what the pointer is on.
+- The hint line: the synth's words for a bound control (its `hint`), else the kit's; the octave's ‹ › at its right.
 - The keys, from C0, played with the mouse.
 
 ### What is live
@@ -307,7 +315,9 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 - Previous, next, Init, Revert.
 - The pattern's picture, its step playing lit.
 - The chord's keys, from the chord topic.
-- The keys: a press sends note.on, louder the lower on a key; a drag glides from key to key; held keys light from the keys topic, the synth's own too.
+- The keys: a press sends note.on, louder the lower on a key; a drag glides from key to key; held keys light from the keys topic, the synth's own, a keyboard's and the arp's note too. They start where the topic's first key says; the octave's ‹ › move them.
+- The wheels: Pitch springs back to the middle when let go, Mod stays; drawn where the sound heard them, a keyboard's too; their words the panel's.
+- A right-click on any bound control opens the synth's menu for it; Ctrl-click or Enter value… types a value.
 - Layer A or B in the title bar swaps the Layer lane's cards for that layer's; it follows the app's picked layer when that changes. The Layers card's Split is layer B's Low key in Split mode, moving A's High key with it (`layer.split`), the velocity split otherwise, as in the app.
 - A lane card is made again only when its description changes (Unison's settings coming with Mode, Split with the Layer Mode, the other layer); the others stay.
 - The cards show their main settings; one with rest settings (the Voices card's Accent, Threshold, Slide, Glide Mode, Priority and, in Unison, Unison's Voices, Detune and Spread; the Layers card's Detune and Spread) has the wide arrow at its right edge, as every card (see A component and its views). A lane wider than the page then folds cards from the right to their head (strip.js).
@@ -316,7 +326,7 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 - Save: it opens a dialog in the app; drawn, dim, its lamp lit while edited.
 - Matrix: dim, its view is not on the page.
-- The sound's name: no list opens. The gear, the wheels.
+- The sound's name: no list opens. The gear.
 
 ### Left out
 
@@ -429,8 +439,8 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - Modulation routing, dragging a source onto a knob, the rings of modulated values, the LFO editor, the modulators' "+".
 - The sample screen and the browser; a chooser opens a plain list of its choices.
 - The Matrix, copy between layers.
-- Two strips of a row share it: one whose cards and "+" do not fit takes the room it lacks from the other while that one keeps its own (synth.js); cards that fit in neither fold from the right, where the app grows its lanes.
-- A folded card is whole or nothing: its lamp and its whole name, upright where it fits, else across with the card as wide as its name; no picture, control, × or arrow. A row folds until nothing is cut at its edge, by the widths and, laid out, by what it draws; the card kept last folds too when it alone does not fit.
+- The strips of a row share its width by their content (style.css, a `.strip-row` of synth.js's list in lists): each starts as wide as its cards and the room left is shared out, so no strip has a fixed share. Where the row's cards need more than its real width, strip.js gives up room one step at a time from the right, only until the row fits: a wide card narrows, then a card folds; a strip's only card never folds, it drops its picture, then shows a knob fewer, the rest reached by its arrow (the kit's own step to all its settings, raised over the strips). The card last opened or widened gives up its room last. A row fits again when its width changes.
+- A folded card is whole or nothing: its lamp and its whole name, upright where it fits, else across with the card as wide as its name; no picture, control, × or arrow.
 
 ### Files and lines
 
@@ -449,6 +459,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - 26 December, the cards' wide arrow: the stand-in run with checks for the Voices card's arrow and its rest settings when wide, the arrow's way back, the wide state kept when the card is made again, a card with no rest settings without an arrow, VA's and the Amp env's arrows, the Chord's arrow and keys; all passed. JavaScript and CSS only. Not seen in a browser or the app.
 - 26 December, the top card from the panel's code: the standalone and the VST3 built (Debug, web trial) with the chain's chips, the meters' rules and `scope.show`; the stand-in run three times (the plain page, two retired option names in the address, `clip=1`) with checks for the chips' cards and order, the filter's mode, "+" and the combine word, a slot switched off left out, the scope's ring, colour, click and lock words, Clip in Volume's value line, no red peak mark; all passed. The sliders' shared width, the red dot and the pictures not seen in a browser or the app.
 - 26 December, the lanes from the synth, the pictures served, folding, short forms and choices: the standalone and the VST3 built (Debug, web trial); the stand-in run three times with checks for the Arp and Chord lanes made by the strip and component from their topics, Plays an upright switch and Oct a knob, Learn a lamp, the captions, the pattern part, the Chord's keys part and its width, a folded card's whole name with no control, VA drawn from served points; all passed. The panel's moved code (`cardScreen`, `arpKnobs`, `shortWords`) changes nothing it draws. Not seen in a browser or the app.
+- 26 December, the zoom, the rows, the hints, the menu and the keys: the standalone and the VST3 built (Debug, web trial). The cause of the chip without its mode: the chain measured its width with getBoundingClientRect, which the page's zoom shrinks, so the chips got narrower than their room and dropped the mode while room was left; fixed in the kit (`boxOf`). Master fx folding its only card: the old split gave a strip room only when the other could spare all it lacked; the rows now share by content. A Node check of `boxOf` under a zoom; the stand-in run three times with checks for a strip's only card never folded, no more cards folded than the row needs, the hint from the entry, the menu from the served entries with Lock through `setting.do`, the pitch wheel springing back, the mod wheel staying, the octave; all passed. The panel's moved code (`settingWords`, `Knob::hintLine`, `knobMenuWords`, `KeysRow::firstShown` and `wheelWords`, `bendRangeInView`, settingWhere's `between`) says and does what it did. Not seen in a browser or the app.
 
 ## Options and the compare page
 
@@ -476,7 +487,7 @@ The made-up synth starts on `sound=<n>` and in the Synth view with `view=synth`,
 No option is declared now. The four of 26 December were picked by the owner the same day and are plain code:
 
 - `choices` as by-count (component.js): two to four choices an upright switch with its words, more a knob, a number always a knob, from the description's `choices` alone. Only the cards the component makes follow it; the Arp and Chord lanes are written by hand. The upright switch rather than joined buttons: the kit's card lays out only knobs, upright switches, amounts, readouts and hair lines in its row. From four positions its words are set tight (line height 1). The made-up synth's Play Mode has five words (Kit included), so there it is a knob; in the app it has four.
-- `cardrows` as fold (strip.js): no scrolling; a wide card narrows first, then cards fold from the right to the kit's folded card (its on/off and name, no picture) until the row fits; the card last opened or widened stays; a click on a folded card opens it and folds another. For the Synth view's strips and the Layer lane alike.
+- `cardrows` as fold (strip.js): no scrolling; a wide card narrows first, then cards fold from the right to the kit's folded card (its on/off and name, no picture) until the row fits, a strip's only card never (see The Synth view page, Left out); the card last opened or widened stays; a click on a folded card opens it and folds another. For the Synth view's rows and the Layer lane alike.
 - `savebuttons` as light: Init, Save and Revert as light raised buttons.
 - `arplane` as wide: the Arp lane the whole width with the pattern's picture.
 
