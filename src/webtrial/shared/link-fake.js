@@ -35,7 +35,8 @@
   const TYPES = Object.assign({}, LAYOUTS[startSound]);
   // the modulators each sound has in use, per layer (the Synth view page's modulation lane)
   const MODS = [{ A: ["lfo1"] }, { A: ["velocity"] }, { A: ["env3", "lfo1"] }, { A: ["glfo1"], B: ["velocity"] }, { A: ["step"], B: ["lfo2"] }, { A: ["lfo1"] }];
-  const layerBEmpty = () => ![1, 2, 3].some((i) => TYPES["pB.g" + i] || TYPES["pB.p" + i]);
+  const layerEmpty = (L) => ![1, 2, 3].some((i) => TYPES["p" + L + ".g" + i] || TYPES["p" + L + ".p" + i]);
+  const layerBEmpty = () => layerEmpty("B");
   const clamp = (x) => Math.min(1, Math.max(0, Number(x) || 0));
 
   // ---- the modules (facts/modules.json): a slot's type and its knobs, for the Synth view page's cards ---------------
@@ -129,10 +130,13 @@
   function valueOf(id) {
     const s = settingOf(id), n = normOf(id), text = textOf(s, n);
     const out = { id, norm: n, value: plainOf(s, n), text, idle: idleOf(id) };
-    // the synth's hint line (LinkBridge hintOf, the panel's Knob::hint): made up in its shape
+    // the synth's hint line (LinkBridge hintsOf, the panel's Knob::hintLine): made up in its shape
     const where = s.layer || "", idle = out.idle, dot = " \u00b7 ";
-    out.hint = (where ? where + dot : "") + s.name.replace(/^[AB] /, "") + ": " + text + (idle ? dot + "idle: " + idle : "")
-      + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu";
+    // a switch's line (clickHint) says what a click does, the choice after this one, in place of the drag's words
+    const says = (where ? where + dot : "") + s.name.replace(/^[AB] /, "") + ": " + text + (idle ? dot + "idle: " + idle : "");
+    const words = wordsOf(id).choices || [], next = words.length >= 2 ? words[(Math.max(0, words.indexOf(text)) + 1) % words.length] : "";
+    out.hint = says + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu";
+    out.clickHint = next ? says + dot + "click: " + next + dot + "right-click: menu" : "";
     // a made-up short form for a long choice, as the synth sends the panel's own (D439) where it has one
     if (s.choices && text.length > 9) out.short = text.slice(0, 7) + ".";
     return out;
@@ -305,12 +309,14 @@
       via: r.via, viaName: r.via ? SOURCE_NAMES[r.via] : "None", curve: r.curve, curveName: CURVE_NAMES[r.curve] || "Linear",
       tag: r.tag, target: r.target, targetName: r.tag + dot + r.target, targetId: r.to, amount: r.fixed ? "" : r.key + ".amount",
       bypassed: !!r.bypassed, stale: false, slotEmpty: !!r.slotEmpty, idle: r.slotEmpty ? "idle: slot empty" : "" }));
+    // a group shows while its layer is there (RouteLines layerThere), an effects group only with a route in it
+    const layerThere = (g) => g === GROUP_NAMES.length - 1 || !layerEmpty(g % 2 ? "B" : "A");
     const groups = GROUP_NAMES.map((name, g) => {
       const n = list.filter((r) => r.group === g && !r.fixed).length, fixed = list.filter((r) => r.group === g && r.fixed).length;
-      return { name, head: name + dot + n + (g < 2 ? " of 24" : ""), used: n, free: g < 2 ? 24 - n : 0, shown: g < 2 || n > 0, fixed: fixed + " fixed" };
+      return { name, head: name + dot + n + (g < 2 ? " of 24" : ""), used: n, free: g < 2 ? 24 - n : 0, shown: layerThere(g) && (g < 2 || n > 0), fixed: fixed + " fixed" };
     });
     const sourceGroups = ["Envelopes", "LFOs and random", "Playing", "Macros"].map((name, g) => ({ name, sources: SOURCE_NAMES.map((s, i) => i).filter((i) => i > 0 && familyOf(SOURCE_NAMES[i]) === g) }));
-    return { groups, routes: list, sourceGroups, curves: CURVE_NAMES, empty: "No modulation yet. Right-click a knob \u203A Modulate with to add one." };
+    return { groups, routes: list, sourceGroups, curves: CURVE_NAMES, columns: ["Modulator", "Amount", "Moves", "Scaled by", "Curve"], empty: "No modulation yet. Right-click a knob \u203A Modulate with to add one." };
   }
   TOPICS.routes = routeTopic;
   routesFor(startSound);
@@ -561,7 +567,9 @@
   const KINDS = ["Bass", "Lead", "Pad", "Keys", "Pluck", "Brass", "Strings", "Bell", "FX", "Drum"];
   const FILTERS = [{ key: "room", name: "Room", all: "All rooms", values: ["Basses", "Keys", "Pads", "Leads"], soundsOnly: true },
     { key: "kind", name: "Kind", all: "All kinds", values: KINDS }, { key: "made", name: "Made with", all: "Anything", values: ["VA", "FM", "WT", "Noise"] }];
-  const stars = new Map(); // a sound's stars by its name
+  // a sound's stars by its name, made-up ratings that differ; Quill Tines' instrument not installed (its row greyed)
+  const stars = new Map([["Basic Saw", 4], ["Acid", 2], ["Juno Pad", 5], ["Five Fx", 3], ["My Bass", 1]]);
+  const MISSING = { "Quill Tines": "Steinway Grand" };
   const br = { open: false, tab: "sounds", search: "", chosen: { room: "", kind: "", made: "" }, into: -1, auditioning: -1, playing: -1, ask: null, typed: "" };
   const listed = () => (br.tab === "mine" ? mineList() : FACTORY).filter((s) => (br.tab !== "sounds" || !br.chosen.room || s.room === br.chosen.room)
     && (!br.chosen.kind || s.kind === br.chosen.kind) && (!br.chosen.made || s.pills.includes(br.chosen.made))
@@ -574,7 +582,7 @@
     open: true, tab: br.tab, search: br.search, into: br.into === 0 ? "A" : br.into === 1 ? "B" : "whole",
     filters: FILTERS.filter((f) => !f.soundsOnly || br.tab === "sounds").map((f) => ({ key: f.key, name: f.name, all: f.all, values: f.values, chosen: br.chosen[f.key] })),
     rows: listed().map((s) => ({ id: s.id, name: s.name, room: s.room, kind: s.kind, pills: s.pills, stars: stars.get(s.name) || 0,
-      marks: s.id === sound ? (s.pills.includes("A+B") ? "AB" : "A") : "", missing: s.name === "Five Fx" ? "Steinway Grand" : "" })),
+      marks: s.id === sound ? (s.pills.includes("A+B") ? "AB" : "A") : "", missing: MISSING[s.name] || "" })),
     empty: br.tab === "mine" && mine.length === 0, loaded: sound, auditioning: br.auditioning, playing: br.playing,
   }, br.ask ? { ask: br.ask } : {});
   const step = (to) => { const ids = listed().map((s) => s.id); const now = ids.indexOf(sound);

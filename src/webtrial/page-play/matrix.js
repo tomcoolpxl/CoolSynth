@@ -68,20 +68,31 @@ Link.ready.then(() => {
     return el;
   }
 
+  // the head line over the first group: the synth's word for each column (the panel list's: source, amount, target,
+  // what scales it, curve), laid on a row's own columns (style.css), the lamp's and the ×'s left empty
+  function columnsLine(words) {
+    const el = make("div", "route-columns");
+    const fields = ["source", "amount", "target", "via", "curve"];
+    el.append(make("span"), ...fields.map((f, k) => make("span", "route-" + f, words[k] || "")), make("span"));
+    return el;
+  }
+
   // ---- the list -------------------------------------------------------------------------------------------------------
   // the rows are made again only when the routes changed (the topic's data): the amounts move by their setting=
   let drawn = "";
   function draw() {
     if (!data) return;
-    const now = JSON.stringify(data.routes) + JSON.stringify(data.groups) + [...opened].join();
+    const now = JSON.stringify(data.routes) + JSON.stringify(data.groups) + JSON.stringify(data.columns) + [...opened].join();
     if (now === drawn) return;
     drawn = now;
     const out = [];
     const routes = data.routes || [];
     if (!routes.some((r) => !r.fixed)) out.push(make("div", "route-empty", data.empty));
+    let headed = false;
     (data.groups || []).forEach((g, i) => {
       const mine = routes.filter((r) => r.group === i), free = mine.filter((r) => !r.fixed), fixed = mine.filter((r) => r.fixed);
       if (!g.shown) return;
+      if (!headed) { headed = true; out.push(columnsLine(data.columns || [])); }
       out.push(make("div", "route-head", g.head));
       for (const r of free) out.push(rowOf(r, false));
       if (!fixed.length) return;

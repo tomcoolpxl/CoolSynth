@@ -64,7 +64,10 @@ namespace coolsynth::panel
         [[nodiscard]] static constexpr bool effectGroup(int group) noexcept { return routes::effectGroup(group); }
         /** The number in a group's head: a layer's matrix rows in use, or the effect routes. */
         [[nodiscard]] int groupCount(int group) const;
-        [[nodiscard]] bool groupShown(int group) const { return routes::groupShown(group, groupCount(group)); }
+        [[nodiscard]] bool groupShown(int group) const
+        {
+            return routes::groupShown(group, groupCount(group), layersThere[static_cast<std::size_t>(juce::jlimit(0, groupTotal - 1, group))]);
+        }
         /** The routings as text under their groups, for the MCP's read_screen. */
         [[nodiscard]] juce::String says() const;
         /** A line's amount as its setting reads it ("-35 %"); empty for a connection the engine always makes. */
@@ -296,6 +299,7 @@ namespace coolsynth::panel
         std::vector<std::unique_ptr<Socket>> socketPool;
         std::vector<std::unique_ptr<FixedRing>> ringPool;
         std::vector<Line> shown;
+        std::array<bool, groupTotal> layersThere {}; // each group's layer there as shown (routes::layerThere), read with the lines
         std::vector<int> listed;                  // the list's rows: the line each shows
         std::vector<int> lineY;                   // each listed row's top in the list's content
         std::array<int, groupTotal> groupY {};

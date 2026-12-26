@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "interface/InterfaceModel.h"
 #include "interface/PartNames.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/panel/MainKnobs.h"
@@ -38,6 +39,12 @@ namespace coolsynth::panel::routes
         // a layer's effects in the rack's words for their row ("Layer A effects"; 0.12.2)
         static const char* const names[groupTotal] { "Layer A", "Layer B", "Layer A effects", "Layer B effects", "Master effects" };
         return names[juce::jlimit(0, groupTotal - 1, group)];
+    }
+
+    bool layerThere(const coolsynth::ui::InterfaceModel& model, int group)
+    {
+        const int layer = groupLayer(group);
+        return layer < 0 || ! model.layerEmpty(layer);
     }
 
     int groupRoom(int group) { return effectGroup(group) ? 0 : sv3::matrixSlotCount; }

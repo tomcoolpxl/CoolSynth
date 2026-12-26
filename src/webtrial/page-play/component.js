@@ -161,11 +161,12 @@
       const choices = s.choices && s.choices.length ? s.choices : ["Off", "On"];
       // three positions and more take the designer's wider column (Consolidate: Target 60 wide, a knob 54)
       return make("cs-switch", { variant: "pill", setting: s.id, name: s.name, options: choices.join("|"), labels: choices.map(shortWord).join("|"),
-                                 span: choices.length > 2 ? (60 / 54).toFixed(4) : null, hint: s.wholeName });
+                                 span: choices.length > 2 ? (60 / 54).toFixed(4) : null });
     }
     if (kind === "chooser") return chooser(s);
-    // a lamp: a round button lit while on (the kit's lamp switch), in the hair line that opens its group
-    if (kind === "lamp") return Object.assign(make("cs-switch", { variant: "lamp", setting: s.id, name: s.name, line: LAMP_LINE, hint: s.wholeName }), { textContent: s.name });
+    // a lamp: a round button lit while on (the kit's lamp switch), in the hair line that opens its group. A switch's and a
+    // lamp's hint line is the synth's (link.js: its value and what a click does), as a knob's
+    if (kind === "lamp") return Object.assign(make("cs-switch", { variant: "lamp", setting: s.id, name: s.name, line: LAMP_LINE }), { textContent: s.name });
     // moves: its drag through that action (the Layers card's Split in Split, layer.split; link.js data-link-moves)
     return make("cs-knob", { setting: s.id, name: s.name, "data-link-moves": s.moves || null });
   }

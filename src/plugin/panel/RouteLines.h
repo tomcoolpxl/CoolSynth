@@ -7,6 +7,8 @@
 #include "interface/ModRoutings.h"
 #include "plugin/panel/Menu.h"
 
+namespace coolsynth::ui { class InterfaceModel; }
+
 /*
     The routes as the Matrix lists them, shared by every view of them: the panel's Matrix (Matrix.cpp) and the web
     trial's link (the topic routes, LinkBridge.cpp). The lines and their groups, the target's words, the one order the
@@ -36,8 +38,20 @@ namespace coolsynth::panel::routes
     [[nodiscard]] juce::String groupName(int group);
     /** A group of effect routes (a layer's effects or the master effects), not of matrix rows. */
     [[nodiscard]] constexpr bool effectGroup(int group) noexcept { return group >= 2; }
-    /** 0.22.0: a group's head shows: the layers' always, an effects group only with a route in it. */
-    [[nodiscard]] constexpr bool groupShown(int group, int routes) noexcept { return ! effectGroup(group) || routes > 0; }
+    /** The layer a group's routes are in, 0 or 1; -1 for the master effects'. */
+    [[nodiscard]] constexpr int groupLayer(int group) noexcept { return group == groupTotal - 1 ? -1 : group % 2; }
+    /** Whether a group's layer is there: a layer's groups while it has a sound (InterfaceModel::layerEmpty, the one or
+        two layers the strip shows), the master effects' always. */
+    [[nodiscard]] bool layerThere(const coolsynth::ui::InterfaceModel&, int group);
+    /** 0.22.0: a group's head shows: a layer's only while that layer is there (layerThere), an effects group only with a
+        route in it. */
+    [[nodiscard]] constexpr bool groupShown(int group, int routes, bool layerIsThere) noexcept
+    {
+        return layerIsThere && (! effectGroup(group) || routes > 0);
+    }
+    /** The list's head line, a word over each column of a row: its source, amount, target, what scales it, its curve
+        (0.25.0, D604: his "Modulator" and "Moves"; Scaled by kept, D591). The panel's list letters the first four. */
+    inline constexpr const char* columnWords[] { "Modulator", "Amount", "Moves", "Scaled by", "Curve" };
     /** How many routes a group holds at most: a layer's matrix rows (24); 0 for an effects group, which counts its
         routes alone. */
     [[nodiscard]] int groupRoom(int group);

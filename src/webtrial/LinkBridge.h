@@ -60,7 +60,7 @@ namespace coolsynth::webtrial
         struct Watched
         {
             float norm = -1.0f;
-            juce::String idle, hint;
+            juce::String idle, hint, clickHint;
             bool present = false;
         };
         struct Topic
@@ -73,8 +73,13 @@ namespace coolsynth::webtrial
         juce::var describe(const juce::String& id);
         juce::var valueOf(const juce::String& id, juce::RangedAudioParameter&, bool withIdle);
         /** The panel's hint line for a setting (Knob::hintLine of settingWords::describe), its name as a served card
-            letters it where one did. */
-        juce::String hintOf(const juce::String& id, juce::RangedAudioParameter&) const;
+            letters it where one did: `drag` a knob's; `click` a page's switch's, what a click does (the choice it goes to)
+            in place of the drag's words, empty for a setting that is no choice. */
+        struct Hints { juce::String drag, click; };
+        Hints hintsOf(const juce::String& id, juce::RangedAudioParameter&) const;
+        /** A setting's named positions: a choice's, a switch's, a slot value's with option names (InterfaceModel's
+            optionCount); 0 for a number. */
+        int choiceSteps(const juce::String& id, juce::RangedAudioParameter&) const;
         /** A setting's right-click menu, the panel's (settingMenu::build), opened as JUCE's PopupMenu over the web view at
             the page's point: { id, x, y, width, height }, x and y in the page's viewport, width and height its size. */
         juce::var showMenu(const juce::var& args);

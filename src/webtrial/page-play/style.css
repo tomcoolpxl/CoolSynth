@@ -152,7 +152,9 @@ cs-search > input, .browser-row input.row-rename { flex: 1; min-width: 0; paddin
 cs-search > input::placeholder { color: var(--cs-well-dim); }
 .browser-row input.row-rename { outline: 1px solid var(--cs-hair); }
 .browser-body { flex: 1; min-height: 0; display: flex; gap: var(--cs-gap); }
-/* a filter list each, 150 wide, its head over it; the lists scroll in their own wells, never the page */
+/* a filter list each, 150 wide, its head over it, side by side as columns left of the rows (the filters' holder no box
+   of its own: its columns are the body's); the lists scroll in their own wells, never the page */
+.browser-filters { display: contents; }
 .browser-column { flex: none; width: 150px; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .browser-column > cs-list, .browser-body > cs-list.browser-rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .browser-body cs-list > .cs-scroll { display: none; }
@@ -170,8 +172,10 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .browser-row .row-kind, .browser-row .row-room { color: var(--cs-well-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--cs-weight-label); }
 .browser-row .row-pills { display: flex; gap: 4px; overflow: hidden; }
 .browser-row .cs-pill-tag { height: 15px; padding: 0 4px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--cs-well-dim); font: var(--cs-weight-label-bold) 9px/15px var(--cs-font-label); color: var(--cs-well-dim); }
+/* the stars given lit in the amber the kit has for a well (the look's own amber is a card's, too dark on the well), the
+   rest in the well's dim ink (the panel's: amber on Ice, the others faint) */
 .browser-row .row-stars { display: flex; gap: 1px; color: var(--cs-well-dim); font-size: 11px; cursor: pointer; }
-.browser-row .row-stars .lit { color: var(--cs-amber); }
+.browser-row .row-stars .lit { color: var(--cs-amber-on-well); }
 .browser-row .row-ask { grid-column: 2 / 5; }
 .browser-row cs-button { height: 20px; }
 .browser-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
@@ -195,8 +199,12 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .route-head { height: 18px; margin-top: 8px; color: var(--cs-dim); font: var(--cs-weight-label-bold) 10px/18px var(--cs-font-label); }
 .route-empty { padding: 12px 0; color: var(--cs-dim); font: var(--cs-weight-label) 11px/1.4 var(--cs-font-label); }
 .route-fold { height: 24px; margin-top: 4px; color: var(--cs-dim); font: var(--cs-weight-label) 10px/24px var(--cs-font-label); cursor: pointer; }
-.route { display: grid; align-items: center; column-gap: var(--cs-gap); height: 30px; margin-top: 4px; border-radius: 4px;
+/* a row's columns, one definition for the rows and the head line over the first group (its words the synth's) */
+.route, .route-columns { display: grid; align-items: center; column-gap: var(--cs-gap);
   grid-template-columns: var(--route-lamp) var(--route-source) var(--route-amount) minmax(0, 1fr) var(--route-via) var(--route-curve) var(--route-remove); }
+.route { height: 30px; margin-top: 4px; border-radius: 4px; }
+.route-columns { height: 18px; color: var(--cs-dim); font: var(--cs-weight-label) 10px/18px var(--cs-font-label); white-space: nowrap; }
+.route-columns > :is(.route-source, .route-via, .route-curve) { padding: 0 8px; }
 .route[idle] { opacity: var(--cs-idle-opacity); }
 .route[bypassed] > :not(.route-lamp):not(.route-remove) { opacity: var(--cs-off-opacity); }
 .route[lit] { background: var(--cs-selection); }
