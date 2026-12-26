@@ -1,29 +1,18 @@
-/* The Arp lane's parts that are no setting (docs/design/web-ui-trial.md, "The Play view page"): the loops' upright
-   captions, set by each caption's hair line (cs-sep data-caption=), and the pattern's picture from the topic
-   arpPattern: a column a step of the page of 16 the step playing is on, each note a block at its pitch between the
-   lowest and the highest, a rest a dot, a random step its span, the step playing lit; the order's name under it, with
-   "on C E G" while no notes are held (the full view's pattern screen's example). */
+/* The Arp lane's part that is no setting (docs/design/web-ui-trial.md, "The Play view page"), at the lane's end
+   (lanes.js): the pattern's picture from the topic arpPattern, a column a step of the page of 16 the step playing is
+   on, each note a block at its pitch between the lowest and the highest, a rest a dot, a random step its span, the step
+   playing lit; the order's name under it, with "on C E G" while no notes are held (the full view's pattern screen's
+   example). The captions and the hair lines are the card's own (component.js, the groups the synth gives). */
 (function () {
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
-  const W = 244, H = 69, X0 = 6, TOP = 6, FOOT = 50;
+  const W = 244, H = 69, X0 = 6, TOP = 6, FOOT = 50; // the app's pattern screen in the lane, 244 by 69
   const el = (tag, attrs, text) => {
     const e = document.createElementNS(NS, tag);
     for (const k in attrs) e.setAttribute(k, attrs[k]);
     if (text !== undefined) e.textContent = text;
     return e;
   };
-
-  function captions(card) {
-    for (const sep of card.querySelectorAll("cs-sep[data-caption]")) {
-      const w = Number(sep.getAttribute("width")) || 16, line = Number(sep.getAttribute("line")) || 8;
-      const cap = document.createElement("span");
-      cap.className = "cap";
-      cap.textContent = sep.dataset.caption;
-      cap.style.left = Math.round(parseFloat(sep.style.left) - w / 2 + line + 3.5) + "px"; // the card puts a sep's middle at its left
-      card.append(cap);
-    }
-  }
 
   function draw(box, p) {
     const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
@@ -43,17 +32,16 @@
     box.replaceChildren(svg);
   }
 
-  // the lane the whole face wide, the pattern's picture at its right (the owner's pick of 26 December)
-  Link.ready.then(() => {
-    const card = document.getElementById("arpCard");
-    captions(card);
-    const box = document.getElementById("arpPattern");
-    let last = "";
-    Link.subscribe("arpPattern", (p) => {
-      const now = JSON.stringify(p);
-      if (now === last) return;
-      last = now;
-      draw(box, p);
-    });
+  SynthComponent.definePart("arpPattern", {
+    make(box) {
+      box.setAttribute("hint", "The pattern: the notes the arp plays, a column a step, the step playing lit");
+      let last = "";
+      return Link.subscribe("arpPattern", (p) => {
+        const now = JSON.stringify(p);
+        if (now === last) return;
+        last = now;
+        draw(box, p);
+      });
+    },
   });
 })();

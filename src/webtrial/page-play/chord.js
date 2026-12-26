@@ -1,26 +1,27 @@
-/* The Chord lane's parts that are no setting (docs/design/web-ui-trial.md, "The Play view page"): its wide arrow, the
-   cards' own (component.js), makes the card wide, as the app's does, with the chord's keys beside its settings (the
-   kit's cs-keys, two octaves from C3): the chord topic's notes on C lit, the root marked. */
+/* The Chord card's part that is no setting (docs/design/web-ui-trial.md, "The Play view page"), shown beside its
+   settings while the card is wide (lanes.js, component.js): the chord's keys, the kit's cs-keys, two octaves from C3,
+   the chord topic's notes on C lit, the root marked. */
 (function () {
   "use strict";
-  const NORMAL = 259, WIDE = 443; // the app's 238 and its 21 side column; wide 184 more (ClosedLid.h)
+  const ROOM = 184; // the room the keys take in the wide card, as the app's (ClosedLid.h: wide 184 more)
   const C3 = 48;
 
-  Link.ready.then(() => {
-    const card = document.getElementById("chordCard"), keys = document.getElementById("chordKeys");
-    let notes = new Set([C3]);
-    const show = () => {
-      PlayKeys.light(keys, notes);
-      for (const k of PlayKeys.keysOf(keys)) k.toggleAttribute("data-root", Number(k.dataset.note) === C3);
-    };
-    Link.subscribe("chord", (c) => {
-      notes = new Set((c.semitones && c.semitones.length ? c.semitones : [0]).map((s) => C3 + s));
-      show();
-    });
-    SynthComponent.wide(card, "chord", {
-      part: "chord.more", hint: "The Chord with its keys beside it",
-      onWide: (on) => { card.setAttribute("width", on ? WIDE : NORMAL); keys.hidden = !on; show(); },
-    });
-    keys.hidden = !card.hasAttribute("wide");
+  SynthComponent.definePart("chordKeys", {
+    width: ROOM,
+    make(box) {
+      const keys = document.createElement("cs-keys");
+      for (const [k, v] of Object.entries({ class: "chordkeys", wheels: "none", from: "3", whites: "15", "keys-x": "0", "keys-right": "168",
+                                            hint: "The chord on C, its notes lit, the root marked" })) keys.setAttribute(k, v);
+      box.append(keys);
+      let notes = new Set([C3]);
+      const show = () => {
+        PlayKeys.light(keys, notes);
+        for (const k of PlayKeys.keysOf(keys)) k.toggleAttribute("data-root", Number(k.dataset.note) === C3);
+      };
+      return Link.subscribe("chord", (c) => {
+        notes = new Set((c.semitones && c.semitones.length ? c.semitones : [0]).map((s) => C3 + s));
+        show();
+      });
+    },
   });
 })();

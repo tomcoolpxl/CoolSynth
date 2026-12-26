@@ -1,14 +1,17 @@
 /* The one component part (docs/design/web-ui-trial.md, "The Synth view page"): a module type described once, as the
-   link's slot.describe gives it, { type, name, detail, group, settings: [{ id, name, wholeName, main, control, choices }],
-   types }, and drawn in one of several views of that one description:
+   link's slot.describe gives it, { type, name, detail, group, settings: [{ id, name, wholeName, main, control, choices,
+   group }], types, groups, picture }, and drawn in one of several views of that one description:
      card   the lane's card: built here, with its wide state: a card with rest settings shows the kit's single arrow
             at its right edge, which widens it to its rest settings after the main ones and turns to go back (arrow())
      tile   the chain's tile: not built; the chain stays the kit's cs-chain
      big    the full view: not built
    A view is an entry in VIEWS, { element(desc, opts), wire(el, desc, opts) }: a later worker adds one there, or with
    SynthComponent.addView, without touching the description or the other views. Nothing here knows a type: a view
-   draws the description's name, group colour and settings; a picture only where pictures.js has one for the type.
-   SynthComponent.menu is the type menu the card's head and the strips' "+" tiles share. */
+   draws the description's name, group colour and settings; a picture where the description names one (picture=, the
+   synth's lines, pictures.js); settings in groups (group=, a hair line between two, a group's caption in its line,
+   a lamp in the line that opens its group, as the panel's Arp and Chord cards); a part where a lane gives one
+   (opts.part, a drawing registered by definePart: the Chord's keys). SynthComponent.menu is the type menu the card's
+   head and the strips' "+" tiles share. */
 (function () {
   "use strict";
   const make = (tag, attrs) => { const e = document.createElement(tag); for (const k in attrs) if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) e.setAttribute(k, attrs[k] === true ? "" : attrs[k]); return e; };
@@ -21,15 +24,23 @@
      slot, else its name), attrs (the kit card's other attributes, a lane's frame). */
   function element(desc, opts = {}) {
     const main = desc.settings.filter((x) => x.main), rest = desc.settings.filter((x) => !x.main);
+    const name = desc.name || desc.type || "";
     const card = make("cs-card", Object.assign({
       // sub: the description's words dim after the name (none since D604), never the kit's own "Env 1" and "Env 2"
-      name: desc.name || desc.type || " ", sub: desc.detail || "", kind: opts.kind || desc.group, slot: opts.slot || null,
+      name: name || " ", sub: desc.detail || "", kind: opts.kind || desc.group, slot: opts.slot || null,
       nofold: true, nochoose: true, arrows: "none", nodot: !opts.dot, noclose: !opts.clear, menu: opts.menu ? "#typeMenu" : null,
-      "data-type": desc.type,
-    }, window.SynthPictures.has(desc.type) ? { path: "M0 0", view: `${SynthPictures.size.w} ${SynthPictures.size.h}`, "line-w": "2" }
+      "data-type": desc.type, "data-head": !!name, // a card with a name has its head row (style.css)
+    }, window.SynthPictures.has(desc) ? { path: "M0 0", view: `${SynthPictures.size.w} ${SynthPictures.size.h}`, "line-w": "2" }
       : { picture: "none", "knob-x": "40" }, opts.attrs || {}));
-    for (const s of main.concat(rest)) card.append(control(s));
-    if (rest.length) {
+    let group = null, line = null;
+    for (const s of main.concat(rest)) {
+      // a new group: the hair line that opens it, after another group or for a lamp of its own
+      const lamp = kindOf(s) === "lamp";
+      if (s.group !== undefined && s.group !== group && (group !== null || lamp)) card.append(line = sep((desc.groups || [])[s.group] || {}, desc.settings, s.group));
+      group = s.group;
+      (lamp && line ? line : card).append(control(s));
+    }
+    if (rest.length || opts.part) {
       card._counts = { main: main.length, all: main.length + rest.length };
       arrowed(card);
       card.setAttribute("knobs", main.length);
@@ -39,6 +50,28 @@
     return card;
   }
   const keyOf = (desc, opts) => opts.key || opts.slot || desc.name;
+
+  /* The hair line between two groups (the kit's cs-sep), as wide as the panel's (ArpBox): a plain one, one with its
+     group's caption upright beside the line, one holding its group's lamp (the Chord's Learn) over its middle. */
+  const SEP = 21, CAPTIONED = 36, LAMPED = 63, SEP_LINE = 10.5, LAMP_LINE = 19;
+  function sep(g, settings, at) {
+    const lamped = settings.some((s) => s.group === at && kindOf(s) === "lamp");
+    const el = make("cs-sep", { width: lamped ? LAMPED : g.caption ? CAPTIONED : SEP, line: SEP_LINE });
+    if (g.caption) el.append(Object.assign(make("span", { class: "cap" }), { textContent: g.caption }));
+    return el;
+  }
+
+  /* A part of a card or a lane that is no setting, drawn by its own file (the Chord's keys, the Arp's pattern):
+     definePart(name, { width, make(el) }), make filling el and answering a function that lets it go; width the room
+     a card's part takes beside its settings while the card is wide. */
+  const PARTS = new Map();
+  function definePart(name, impl) { PARTS.set(name, impl); }
+  function partOf(name, el) {
+    const p = PARTS.get(name);
+    if (!p) { console.error(`no part "${name}"; parts: ${[...PARTS.keys()].join(", ")}`); return { width: 0, stop: () => {} }; }
+    el.setAttribute("data-part", name);
+    return { width: p.width || 0, stop: p.make(el) || (() => {}) };
+  }
 
   /* ---- wide: the kit's single arrow (arrows="one", its "›" glyph in the side column at the card's right edge) widens
      the card in its row and, turned, brings it back; the kit's own step to all its settings (raised over the lanes) is
@@ -50,10 +83,23 @@
     card.toggleAttribute("wide", on);
     if (card._counts) card.setAttribute("knobs", on ? card._counts.all : card._counts.main);
     if (card._onWide) card._onWide(on);
+    if (card._part) partShown(card, on);
     if (card.render) card.render();
   }
+  /* A card's part shown while it is wide, in the room it takes beside the settings, at the side column's edge. */
+  function partShown(card, on) {
+    const p = card._part;
+    p.el.hidden = !on;
+    card.removeAttribute("width");
+    if (!on || !card.render) return;
+    card.render();
+    const w = parseFloat(card.style.width);
+    if (w) card.setAttribute("width", Math.round(w + p.width));
+    p.el.style.right = (card._sideLine && card._sideLine.style.right) || "0px";
+  }
   /* After the kit built the card: its arrow's click widens or narrows it and keeps that, then tells its row
-     (card-size, which bubbles). opts: hint (the arrow's words), onWide(on). Returns a function that lets it go. */
+     (card-size, which bubbles). opts: hint (the arrow's words), part (its part name for the hint line and the MCP),
+     onWide(on). Returns a function that lets it go. */
   function arrow(card, key, opts = {}) {
     if (!card._grow) return () => {};
     card._onWide = opts.onWide || null;
@@ -74,7 +120,7 @@
     };
     card.addEventListener("click", click, true);
     if (wideOf.has(key) && wideOf.get(key) !== card.hasAttribute("wide")) setWide(card, wideOf.get(key));
-    else hint();
+    else { if (card._part) partShown(card, card.hasAttribute("wide")); hint(); }
     return () => { card.removeEventListener("click", click, true); card.render = kitRender; };
   }
 
@@ -98,7 +144,7 @@
      has none, stepped or not (Voices). */
   function kindOf(s) {
     const words = s.choices || [];
-    if (s.control === "chooser") return "chooser";
+    if (s.control === "chooser" || s.control === "lamp") return s.control;
     if (words.length >= 2) return words.length <= PILL_MOST ? "switch" : "knob";
     return s.control === "switch" ? "switch" : "knob";
   }
@@ -112,6 +158,8 @@
                                  span: choices.length > 2 ? (60 / 54).toFixed(4) : null, hint: s.wholeName });
     }
     if (kind === "chooser") return chooser(s);
+    // a lamp: a round button lit while on (the kit's lamp switch), in the hair line that opens its group
+    if (kind === "lamp") return Object.assign(make("cs-switch", { variant: "lamp", setting: s.id, name: s.name, line: LAMP_LINE, hint: s.wholeName }), { textContent: s.name });
     // moves: its drag through that action (the Layers card's Split in Split, layer.split; link.js data-link-moves)
     return make("cs-knob", { setting: s.id, name: s.name, "data-link-moves": s.moves || null });
   }
@@ -148,7 +196,15 @@
       el.addEventListener("click", () => menu(el, el.getAttribute("name"), choices.map((c) => ({ name: c, chosen: c === (Link.get(id) || {}).text })), (c) => Link.setText(id, c)));
     }
     stops.push(window.SynthPictures.attach(card, desc));
-    if (card._counts) stops.push(arrow(card, keyOf(desc, opts)));
+    if (opts.part) {
+      const el = make("div", { class: "card-part" });
+      card.append(el);
+      const p = partOf(opts.part, el);
+      card._part = { el, width: p.width };
+      el.hidden = true;
+      stops.push(p.stop);
+    }
+    if (card._counts) stops.push(arrow(card, keyOf(desc, opts), { hint: opts.partHint }));
     return () => stops.forEach((f) => f());
   }
 
@@ -198,13 +254,12 @@
     return { el, wire: () => v.wire(el, desc, opts) };
   }
 
-  // wide(card, key, opts): the wide arrow for a card written by hand (the Chord's, its HTML with the same arrows="one"
-  // arrow="›" grows-always as arrowed() gives a made card), the same as a made card's; isWide(key): what is kept;
-  // keptWide(card) and showWide(card, on), for a strip that narrows a wide card for room and widens it again
-  // (strip.js), the kept choice untouched
+  // isWide(key): what is kept; keptWide(card) and showWide(card, on), for a strip that narrows a wide card for room
+  // and widens it again (strip.js), the kept choice untouched; definePart and part(name, el), a card's or a lane's
+  // part (strip.js)
   window.SynthComponent = {
     make: makeView, addView: (name, impl) => { VIEWS[name] = impl; }, views: () => Object.keys(VIEWS), menu,
-    wide: arrow, isWide: (key) => !!wideOf.get(key),
+    definePart, part: partOf, isWide: (key) => !!wideOf.get(key),
     keptWide: (card) => !!(card._wideKey && wideOf.get(card._wideKey)),
     showWide: (card, on) => { if (card._wideKey && card.hasAttribute("wide") !== on) setWide(card, on); },
   };

@@ -223,8 +223,10 @@ Sent when they change, the live ones with each new live record:
 - `chord`, four times a second: `{ on, type, typeText, custom, learning, semitones }`, the notes as the Chord's keys draw them on C.
 - `tempo`: `{ bpm, app, clock, settable, low, high, reset, dragPixels, fineDragPixels, wheelStep, fineWheelStep }`: `app` the app's tempo; `settable` true in the app, where the page may change it, false in a host, where it is the host's (`bpm`) and read only; the rest the panel's tempo's range, reset, drag and wheel (TempoWell, Knob).
 - `view`, the panel's views: `{ controls, play, editor, keys, tab: "A" | "B" | "matrix", layer, twoLayers }`.
-- `modulators`, four times a second: `{ layers: [{ letter, list: [{ key, name, family, shape, settings }] }, B] }`, the modulators in use in each layer (a routing from them with a destination and an amount, as the Mods lane's tiles); `settings` as in `slot.describe`, the drawn ones `main`, from the settings card's own list (`sources::cardSettings`, Sources.cpp).
+- `modulators`, four times a second: `{ layers: [{ letter, list: [{ key, name, family, shape, settings, picture }] }, B] }`, the modulators in use in each layer (a routing from them with a destination and an amount, as the Mods lane's tiles); `settings` as in `slot.describe`, the drawn ones `main`, from the settings card's own list (`sources::cardSettings`, Sources.cpp); `picture` its key in `pictures` while its settings fix a shape.
 - `layerLane`, four times a second: `{ layers: [{ letter, cards: [{ code, name, settings }] }, B] }`, the Layer lane's cards that show now, as the panel's (`mainKnobs::laneCards`, `layerCardShown`: one layer Output and Voices, two also Range and Layers), their settings from `mainKnobs::layerSettings` as in `slot.describe`; Unison's three only while Mode is Unison, the Split knob by the Layer Mode, with `moves: "layer.split"` in Split.
+- `arpLane` and `chordLane`, four times a second: `{ cards: [{ code: "ARP" | "CHORD", name: "", settings, groups: [{ caption }] }] }`, the Arp's and the Chord's card as the panel's ArpBox lays them out (`mainKnobs::playCardGroups`): each setting with its `group`, a group's caption ("Trigger loop"), the Chord's Learn with `control: "lamp"`.
+- `pictures`, each tick: `{ cards: { key: { lines: [[x, y, ...]], fill } } }`, every card's picture as the panel draws it, by the key its description gives: each line points from 0 to 1 across and down the picture's box. The slots and the envelopes by the card's own plan (Rack.h `cardScreen`, shared with the panel's card screen, and `screens::pictureOf`), the modulators by `sources::shapeOf`.
 
 ### Actions
 
@@ -289,8 +291,9 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 - The meters by the panel's rules from the topic (-60 to 0 dB, 20 dB in 1.7 s, the peak held a second), "Clip" in Volume's value line for 1.5 s after a clip.
 - At its right the sound, previous, name and next, then Init, Save and Revert.
 - The Layer lane, the first row under the top card in the Play and the Synth view alike, with one layer too: the home of the picked layer's settings. One layer shows Output and Voices; two also Range and Layers. Its cards come from the synth (the topic `layerLane`), each showing its main settings.
-- The Arp lane: Arp, Plays (A, B, A+B), Hold, Div, Pattern, Oct, Gate, Swing, Chance, Euclid, Rotate, the trigger loop and the note loop with their upright captions, and the pattern's picture at its right.
+- The Arp lane, the whole row: Arp, Plays (A, B, A+B), Hold, Div, Pattern, Oct, Gate, Swing, Chance, Euclid, Rotate, the trigger loop and the note loop with their upright captions, and the pattern's picture at its end.
 - The Chord lane: Chord, Learn, the Chord knob, Strum; its wide arrow (the cards' own, component.js) makes it wide with its keys, the chord on C lit and its root marked.
+- The Arp's and the Chord's cards are made as the Layer lane's: from the synth's description (the topics `arpLane` and `chordLane`) by the strip and component parts; the pattern and the keys are declared parts of the lane's description (lanes.js).
 - The hint line, the kit's: the name and value of what the pointer is on.
 - The keys, from C0, played with the mouse.
 
@@ -321,7 +324,8 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 ### The link additions
 
-- Topics `load`, `arpPattern` and `layerLane`; `canRedo` in `sound`; actions `sound.init` and `sound.revert` (see Topics and Actions above).
+- Topics `load`, `arpPattern`, `layerLane`, `arpLane` and `chordLane`; `canRedo` in `sound`; actions `sound.init` and `sound.revert` (see Topics and Actions above).
+- MainKnobs gained `arpKnobs` (ArpBox's table of the eleven knobs, moved) and `playCardGroups`, the Arp's and the Chord's groups; ArpBox uses the moved table.
 - MainKnobs gained `laneCards`, `layerCardName`, `layerCardShown`, `unisonMode` and `splitByKeyMode`, which the panel's Rack::viewOf now calls too, so the rule of which cards show is in one place.
 - The play page gets the link's events alone, as link does.
 - The made-up synth: two sounds with a layer B, Init and Revert, the Euclid and Chord idle words, the chord's notes, the two new topics.
@@ -330,8 +334,8 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 - `index.html`: the parts; `style.css`: the page's layout.
 - `page.js`: the synth's state as the panel's states (`layers`, `arp`, `euclid`, `chord`, `edited`, `layer`, `view`), for when= and the CSS.
-- `titlebar.js`, `topcard.js`, `arp.js`, `chord.js`, `layer.js`, `keys.js`: only what is not a setting, one file a part; layer.js makes the Layer lane's cards from the `layerLane` topic.
-- Lines: index.html 192, style.css 96, page.js 59, titlebar.js 59, topcard.js 105, arp.js 57, chord.js 26, layer.js 22, keys.js 74; 690 in all.
+- `lanes.js`: the descriptions of the Layer, Arp and Chord lanes, for strip.js.
+- `titlebar.js`, `topcard.js`, `arp.js`, `chord.js`, `keys.js`: only what is not a setting, one file a part; arp.js and chord.js each register a part (the pattern, the keys).
 
 ### How the Synth view plugs in
 
@@ -358,7 +362,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - Each filled slot is a card: its type's name in its group's colour, its on/off dot, its × on hover, its main settings as knobs, upright switches or a chooser.
 - The type's name opens a menu of the types that slot takes (the Filters strip in two columns, Filters and Shapers); a pick is slot.setType.
 - A "+" tile ends Sources, Filters, Fx and Master fx while a slot there is free; its menu adds a type in the first free slot.
-- Ladder, SVF and Diode draw their curve from Cutoff, Resonance and Mode; the envelopes draw their shape; both follow the knobs live.
+- Every card the panel draws a picture on has the panel's own picture, served by the synth (the topic `pictures`) and redrawn as its settings move: the filters' curves, the envelopes, VA's wave, Delay's taps, Reverb's decay, the types' pictures and the modulators' shapes.
 - The Mods strip: a tile for each modulator in use in the layer (a routing from it with a destination and an amount); the chosen one's settings as a card under the tiles.
 - Layer A or B in the title bar picks the layer shown, and the app's layer tab follows.
 - Play, Synth and the layer follow the app's view both ways (the view topic and view.set).
@@ -372,7 +376,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 
 - strip.js makes one kit lane (`cs-lane`) from a description; the Synth view's strips are the list `STRIPS` at the top of synth.js, seven lines.
 - A description: `id`; `title`, the words on the name strip; `kind`, the kit's lane kind for its colours and width; `part`, for the hint line.
-- `holds` says what is in it: `slots` with `group` (sources, filters, effects, or the fixed slots amp and eg), `master`, `modulators`, or `html` with the content as an HTML string.
+- `holds` says what is in it: `slots` with `group` (sources, filters, effects, or the fixed slots amp and eg), `master`, `modulators`, `html` with the content as an HTML string, or `topic`: the cards a topic describes (the Layer, Arp and Chord lanes), with `cardsOf`, `watch`, a card `frame`, `parts` at the lane's end and a `cardPart` shown while a card is wide.
 - `add` gives it a "+" tile, `{ head, words }`; its menu offers the types the synth names for that strip's slots.
 - What fills a strip is its holder's: synth.js the slots and the master effects, mods.js the modulators; an html strip's controls are bound by link.js like any other.
 
@@ -382,7 +386,8 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - Only the card view is built. Its place is the table `VIEWS` in component.js, `{ card: { element, wire } }`.
 - Its wide state, as the panel's since 0.32.0: a card with rest settings shows the kit's single arrow (`arrows="one"`, the "›" glyph) in a side column at its right edge; a click widens the card in its row to its rest settings after the main ones (the kit's `knobs=` count) and turns the arrow to go back. The kit's own click there (all settings raised over the lanes) is not used.
   - Kept per card while the page lives (a slot by its place, a Layer lane card by its code), also when the card is made again.
-  - The same for every card: the Synth view's, the modulator's, the Layer lane's (layer.js now makes them through component.js) and the Chord's, whose wide state shows its keys (`SynthComponent.wide`).
+  - The same for every card: the Synth view's, the modulator's, the Layer lane's and the Chord's, whose wide state shows its keys (a card part, `SynthComponent.definePart`).
+- Settings in groups (the Arp's, the Chord's): a hair line between two groups, a group's caption upright in its line, a lamp (Learn) in the line that opens its group, at the panel's widths.
 - A later worker adds `tile` (the chain's tile) or `big` (the full view) as another entry there, or with `SynthComponent.addView`, without touching the description or the card.
 - Asking for a view that is not built says so and names the views there are. The chain's tiles stay the kit's own `cs-chain`.
 
@@ -391,26 +396,25 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - The description comes from the synth: `slot.describe`, built in LinkBridge.cpp from the panel's own tables.
 - Those tables: the card's settings and their order from `mainKnobs::settingsOf` (MainKnobs.cpp), the type's name from `names::shownType`, the card's name from `names::nameOf`, the types a slot takes from `pv::offersType`, a setting's value and words from the MCP's lookups (SynthLookups).
 - In a plain browser the made-up synth answers the same shape from the kit's facts: modules.json's cardKnobs, restKnobs and sourceExtras, and settings.json.
-- A description: `{ type, name, detail, group, settings: [{ id, name, wholeName, main, control, choices }], types: [{ name, head }] }`.
+- A description: `{ type, name, detail, group, settings: [{ id, name, wholeName, main, control, choices, group }], types: [{ name, head }], groups, picture }`; `picture` the card's key in the topic `pictures`, where the panel draws one.
 - `detail`: the words dim after the card's name, as the panel's card head's; empty on every card since D604, so the envelope cards no longer show the kit's "Env 1" and "Env 2".
-- `control` is `knob`, `switch` (an upright switch) or `chooser` (a sample or file chosen from a list, never turned): how the panel draws it.
+- `control` is `knob`, `switch` (an upright switch), `chooser` (a sample or file chosen from a list, never turned) or `lamp` (the Chord's Learn): how the panel draws it.
 - `choices`: a choice's words, on every setting that is a choice (a choice parameter, a switch, a slot value with named positions, as InterfaceModel's optionCount), only the ones the panel offers (Play Mode's Kit is not), up to 128; a number has none, stepped or not (Voices). The page's option `choices` picks the control from it.
 - The card shows the `main` settings in their order, each bound by its `setting=`; the modulator's card too (its drawn ones).
-- Nothing in script names a type, outside the picture table: a new module type appears with no page work.
+- Nothing in script names a type: a new module type appears with no page work.
 - A card is made again only when its slot's type changes, or when a structure event finds the same type described with other settings; the other cards stay, a drag in them held. A name that changes ("VA" to "VA 1") is set on the card in place.
 
 ### Giving a type a picture
 
-- pictures.js has the table `PICTURE_OF`, a type's name to a drawing, and `DRAW`, each drawing with the setting names it reads.
-- A type's picture is one line in `PICTURE_OF`; a new kind of drawing is one entry in `DRAW`: the names it reads and a function from their values to a path in a 68 by 70 box.
-- The card draws it through the kit's own picture (its `path=`) and redraws it once a frame while those settings move.
+- No page work: the synth serves every picture the panel draws, worked out by the panel's own drawing code (the topic `pictures`). The card screen's choice of drawing and settings moved out of Rack.cpp's RackScreen into `cardScreen::planOf` and `lineOf`, which the panel's screen and the link both call.
+- pictures.js only scales the served lines into the kit's picture box (its `path=`); the kit draws no fill.
+- Not served: a combined source's cycle, the values in use while a note sounds, a file's or an instrument's outline, the Layer cards' pictures (they paint themselves), the step sequencer's bars.
 
 ### What moved in the Play view and what did not
 
-- The Arp and Chord lanes stay the hand-written lanes of index.html. The Layer lane's cards are made from the `layerLane` topic (layer.js), the lane itself sits between the top card and the views.
-- They are the kit's closed lanes, with a label on top and no upright name strip; the eye's place, the foot of a name strip, is not there.
-- arp.js, chord.js, layer.js and style.css find their parts by id and class inside them, and the Chord's wide card widens its lane (style.css, by the card's `wide`).
-- Moving them is an `html` strip each with that content and those classes, and a look for a closed lane's fold; not done, to keep the Play view as it is.
+- The Layer, Arp and Chord lanes are topic strips (lanes.js); the Layer lane sits between the top card and the views.
+- They are the kit's closed lanes, with a label on top and no upright name strip; they have no eye.
+- A lane is as wide as what it holds, the Arp's and the Layer's the whole row; nothing there names a setting or a pixel of its own.
 - The title bar, the top card, the hint line and the keys stay hand-written.
 
 ### The link additions
@@ -425,7 +429,8 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - Modulation routing, dragging a source onto a knob, the rings of modulated values, the LFO editor, the modulators' "+".
 - The sample screen and the browser; a chooser opens a plain list of its choices.
 - The Matrix, copy between layers.
-- Two strips of a row share it: one whose cards and "+" do not fit takes the room it lacks from the other while that one keeps its own (synth.js); cards that fit in neither fold from the right to their head, where the app grows its lanes.
+- Two strips of a row share it: one whose cards and "+" do not fit takes the room it lacks from the other while that one keeps its own (synth.js); cards that fit in neither fold from the right, where the app grows its lanes.
+- A folded card is whole or nothing: its lamp and its whole name, upright where it fits, else across with the card as wide as its name; no picture, control, × or arrow. A row folds until nothing is cut at its edge, by the widths and, laid out, by what it draws; the card kept last folds too when it alone does not fit.
 
 ### Files and lines
 
@@ -439,10 +444,11 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - Node's syntax check on every script.
 - A stand-in DOM run under Node with link.js and the made-up synth, the Play view's checks first, then: the view switch both ways; each strip's cards from their descriptions, bound and none absent; the filter curve and the envelope drawn and redrawn by a knob; a type change from the head's menu with the other cards kept; a "+" adding VA 2 while VA 1 stays the same card; the dot; the ×; a Sample's chooser and its list; the Mods tiles and card; layer B's cards and modulators; a strip folded and opened with its cards kept; an html strip bound; a view not built refused.
 - Not run in the app or a browser.
-- 26 December, eight faults repaired (the measurements and "not on this page" hints out of the player's view, the scope's words, Split, the tempo in a host, long values, the envelope cards' "Env 1", the modulator's card, "(edited)", "+ Layer B" and the Arp button): the standalone and the test host built (Debug); the same stand-in run with a check for each, all passed. The panel's own code moved to be shared changed nothing there: `PlayStrip::scopeWords`, `mainKnobs::shortForm` and `splitPlaces`, TempoWell's wheel steps. Not seen in a browser or the app. The knobs' own short forms (a knob's `shortValues` in ArpBox, Rack and Sources, "Rnd walk") are per-knob tables in the panel and are not served; those values are cut with an ellipsis where they do not fit.
+- 26 December, eight faults repaired (the measurements and "not on this page" hints out of the player's view, the scope's words, Split, the tempo in a host, long values, the envelope cards' "Env 1", the modulator's card, "(edited)", "+ Layer B" and the Arp button): the standalone and the test host built (Debug); the same stand-in run with a check for each, all passed. The panel's own code moved to be shared changed nothing there: `PlayStrip::scopeWords`, `mainKnobs::shortForm` and `splitPlaces`, TempoWell's wheel steps. Not seen in a browser or the app. The knobs' own short forms ("Rnd walk", "Dom 7", Strum's whole ms) are served since: the panel's tables moved into `mainKnobs::shortWords` and `strumShort`, which ArpBox, Rack and Sources take, and the link sends `mainKnobs::shortValueOf`. link.js measures a value again when it is laid out, so a card made while its view is hidden letters its short form too.
 - 26 December, the Layer lane in both views and the top card's two sliders: the standalone and the VST3 built (Debug, web trial); the stand-in run with checks for the top card, the lane first in both views, two cards with one layer and four with two, Unison's settings only in Unison; all passed. Not seen in a browser or the app.
 - 26 December, the cards' wide arrow: the stand-in run with checks for the Voices card's arrow and its rest settings when wide, the arrow's way back, the wide state kept when the card is made again, a card with no rest settings without an arrow, VA's and the Amp env's arrows, the Chord's arrow and keys; all passed. JavaScript and CSS only. Not seen in a browser or the app.
 - 26 December, the top card from the panel's code: the standalone and the VST3 built (Debug, web trial) with the chain's chips, the meters' rules and `scope.show`; the stand-in run three times (the plain page, two retired option names in the address, `clip=1`) with checks for the chips' cards and order, the filter's mode, "+" and the combine word, a slot switched off left out, the scope's ring, colour, click and lock words, Clip in Volume's value line, no red peak mark; all passed. The sliders' shared width, the red dot and the pictures not seen in a browser or the app.
+- 26 December, the lanes from the synth, the pictures served, folding, short forms and choices: the standalone and the VST3 built (Debug, web trial); the stand-in run three times with checks for the Arp and Chord lanes made by the strip and component from their topics, Plays an upright switch and Oct a knob, Learn a lamp, the captions, the pattern part, the Chord's keys part and its width, a folded card's whole name with no control, VA drawn from served points; all passed. The panel's moved code (`cardScreen`, `arpKnobs`, `shortWords`) changes nothing it draws. Not seen in a browser or the app.
 
 ## Options and the compare page
 
