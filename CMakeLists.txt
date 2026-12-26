@@ -148,6 +148,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/HintPopup.cpp
     src/plugin/panel/Editor.cpp
     src/plugin/panel/Matrix.cpp
+    src/plugin/panel/RouteLines.cpp
     src/plugin/panel/MainKnobs.cpp
     src/plugin/panel/Rack.cpp
     src/plugin/panel/Screens.cpp

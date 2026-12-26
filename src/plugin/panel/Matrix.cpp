@@ -41,7 +41,13 @@ namespace coolsynth::panel
         const juce::String arrowWord(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
         /** D404: what does nothing now ends its hint line with the reason; a modulation whose target's slot is Off,
             " · idle: slot empty" (as WP11's "idle: layer empty"; 0.9.6). */
-        juce::String idleWords(const coolsynth::ui::RoutingRow& row) { return row.slotEmpty ? dot + "idle: slot empty" : juce::String(); }
+        juce::String idleWords(const coolsynth::ui::RoutingRow& row)
+        {
+            const auto idle = routes::idleWords(row);
+            return idle.isEmpty() ? juce::String() : dot + idle;
+        }
+        using routes::slotTag;
+        using routes::sourceRank;
         const juce::String times(juce::CharPointer_UTF8("\xc3\x97"));
 
         // WP42 (0.18.0), the designer's Matrix lane: 10 under the tab row (or the Pinned bar), to 13 over the hint line as
@@ -109,21 +115,6 @@ namespace coolsynth::panel
         juce::Font numberFont() { return kit::cssFont(kit::Face::mono, 10.0f); }          // .kv, .mh .no, the grid's .knum
         juce::Font boxNumberFont() { return kit::cssFont(kit::Face::mono, 12.0f); }       // the knob's box's amount (.num 12px)
 
-        /** A source's place among the columns (WP16: the source menu's order, D402): the macros, the envelopes, the LFOs
-            and random, then what is played; any other after them by its number. */
-        int sourceRank(int source)
-        {
-            using S = sv3::ModSource;
-            static const S order[] { S::macro1, S::macro2, S::macro3, S::macro4, S::macro5, S::macro6, S::macro7, S::macro8,
-                                     S::env1, S::env2, S::env3, S::genv, S::follower, S::lfo1, S::lfo2, S::glfo1, S::glfo2, S::step, S::chaos,
-                                     S::drift, S::noteRandom, S::velocity, S::releaseVelocity, S::key, S::aftertouch, S::wheel,
-                                     S::bend, S::expression };
-            for (int i = 0; i < static_cast<int>(std::size(order)); ++i)
-                if (static_cast<int>(order[i]) == source)
-                    return i;
-            return 100 + source;
-        }
-
         /** A point on a knob's travel (-135 to 135 degrees, 0 at the top) from its middle, `n` from 0 to 1. */
         juce::Point<float> onTravel(juce::Point<float> c, float radius, float n)
         {
@@ -165,44 +156,6 @@ namespace coolsynth::panel
 
         /** A tag as the Matrix draws it (.tag): its lettering's width and 5 each side, 16 high. */
         float tagWidth(const juce::String& tag) { return std::ceil(widthOf(kit::tagFont(), tag) + 10.0f); } // whole pixels (D406)
-
-        /** A slot's code as a target's tag: "G2", "P1", "I3", "F2" (not "AMP", "ENV", "LFO"). */
-        bool slotTag(const juce::String& tag)
-        {
-            return tag.length() >= 2 && juce::String("GPIF").containsChar(tag[0]) && tag.substring(1).containsOnly("0123456789");
-        }
-
-        /** The tag's words (0.11.0, WP34 bundle 3): a slot by its name as the rule gives it, "VA 2", "Reverb 2"; any
-            other tag as it is ("AMP", "ENV", "LFO"). */
-        juce::String tagWordsOf(const juce::AudioProcessorValueTreeState& state, const Matrix::Line& l)
-        {
-            const auto& tag = l.row.targetTag;
-            if (! slotTag(tag))
-                return tag;
-            return coolsynth::ui::names::nameOf(state, coolsynth::ui::names::prefixOf(l.row.layer, tag));
-        }
-
-        /** A slot's setting in the panel's words (0.11.0 repair, MainKnobs::panelName): the Ladder's "G3 To Cutoff" as
-            "Source 3 To Cutoff"; the cells' MCP names keep the routing's own. Any other line's setting as it is. */
-        juce::String settingWordsOf(const juce::AudioProcessorValueTreeState& state, const Matrix::Line& l)
-        {
-            if (! slotTag(l.row.targetTag))
-                return l.row.targetSetting;
-            namespace mk = coolsynth::panel::mainKnobs;
-            const auto prefix = coolsynth::ui::names::prefixOf(l.row.layer, l.row.targetTag);
-            const int section = coolsynth::ui::names::sectionOf(prefix);
-            const auto* type = dynamic_cast<const juce::AudioParameterChoice*>(state.getParameter(prefix + ".type"));
-            if (type == nullptr || section < 0)
-                return l.row.targetSetting;
-            const auto kind = section == 0 ? mk::Kind::source : section == 1 ? mk::Kind::filter : mk::Kind::effect;
-            return mk::panelName(kind, type->getCurrentChoiceName(), l.row.targetSetting);
-        }
-
-        /** What follows the tag: the setting alone under a slot's name (its type is in the name), else the target. */
-        juce::String afterTagOf(const juce::AudioProcessorValueTreeState& state, const Matrix::Line& l)
-        {
-            return slotTag(l.row.targetTag) ? settingWordsOf(state, l) : l.target();
-        }
 
 
         /** True when the component and every parent under the window are visible (the window's own flag is the host's
@@ -316,20 +269,6 @@ namespace coolsynth::panel
     }
 
     // ---- A line ----------------------------------------------------------------------------------------------------
-
-    juce::String Matrix::Line::target() const
-    {
-        return row.targetType.isEmpty() ? row.targetSetting : row.targetType + dot + row.targetSetting;
-    }
-
-    bool Matrix::Line::sameStill(const Line& o) const
-    {
-        const auto& a = row;
-        const auto& b = o.row;
-        return a.kind == b.kind && a.layer == b.layer && a.index == b.index && a.source == b.source && a.via == b.via && a.curve == b.curve
-               && a.targetName == b.targetName && a.targetTag == b.targetTag && a.targetType == b.targetType && a.targetSetting == b.targetSetting
-               && a.stale == b.stale && a.bypassed == b.bypassed && group == o.group && source == o.source && via == o.via && curve == o.curve && owner == o.owner && fixed == o.fixed;
-    }
 
     juce::String Matrix::amountText(int line) const
     {
@@ -872,7 +811,7 @@ namespace coolsynth::panel
             const auto& at = owner.shown[static_cast<std::size_t>(l)];
             const auto arrow = juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe"));
             const auto viaText = (at.via.isEmpty() ? juce::String("None") : at.via) + arrow, curveText = at.curve + arrow;
-            const auto head = at.source + arrowWord + settingWordsOf(owner.synth.getValueTreeState(), at); // the panel's words (0.11.0 repair)
+            const auto head = at.source + arrowWord + routes::settingWords(owner.synth.getValueTreeState(), at); // the panel's words (0.11.0 repair)
             // a slot by its place, "Master · Reverb 2" (0.11.0, WP34 bundle 3); else "A · AMP"
             const auto where = slotTag(at.row.targetTag)
                                    ? coolsynth::ui::names::placeOf(owner.synth.getValueTreeState(), coolsynth::ui::names::prefixOf(at.row.layer, at.row.targetTag))
@@ -1359,13 +1298,6 @@ namespace coolsynth::panel
         rebuild(); // the grid's fixed rings come and go with the fold too
     }
 
-    juce::String Matrix::groupName(int group)
-    {
-        // a layer's effects in the rack's words for their row ("Layer A effects"; 0.12.2)
-        static const char* const names[groupTotal] { "Layer A", "Layer B", "Layer A effects", "Layer B effects", "Master effects" };
-        return names[juce::jlimit(0, groupTotal - 1, group)];
-    }
-
     int Matrix::groupCount(int group) const
     {
         int n = 0;
@@ -1394,18 +1326,18 @@ namespace coolsynth::panel
         // As the drawing's source chips colour them: the macros their own, envelopes --env, LFOs, the step sequencer
         // and chaos --lfo, the rest --text. The sources the drawing has no chip for (D382): Drift the LFOs'; aftertouch,
         // MPE, pitch bend and expression --text, with velocity, key and the wheel
+        // (routes::hueOf, shared with the web trial): the sound's 8 macros each its own (D380), the follower with the
+        // envelopes (0.27.0), the step sequencer's lime (0.29.0, as its tile)
         const auto& p = skin().colours;
-        using S = sv3::ModSource;
-        for (int k = 0; k < sv3::macroCount; ++k) // the sound's 8 macros, each its own (D380)
-            if (source == static_cast<int>(sv3::macroSource(k)))
-                return p.macro[static_cast<std::size_t>(k)];
-        switch (static_cast<S>(source))
+        switch (routes::hueOf(source))
         {
-            case S::env1: case S::env2: case S::env3: case S::genv: case S::follower: return p.envelope; // the follower 0.27.0
-            case S::lfo1: case S::lfo2: case S::glfo1: case S::glfo2: return p.lfo;
-            case S::step: case S::chaos: case S::drift: return p.seqHue; // 0.29.0: the step sequencer's lime, as its tile
-            default: return p.ink;
+            case routes::Hue::macro: return p.macro[static_cast<std::size_t>(routes::macroOf(source))];
+            case routes::Hue::envelope: return p.envelope;
+            case routes::Hue::lfo: return p.lfo;
+            case routes::Hue::seq: return p.seqHue;
+            case routes::Hue::ink: break;
         }
+        return p.ink;
     }
 
     juce::Colour Matrix::tagColour(const juce::String& tag) const
@@ -1433,35 +1365,12 @@ namespace coolsynth::panel
         return nullptr; // a connection the engine always makes: no amount to drag (the package)
     }
 
-    std::vector<Matrix::Line> Matrix::linesNow()
-    {
-        std::vector<Line> out;
-        const auto& curves = pv::modCurveNames();
-        for (const auto& r : routings.rows())
-        {
-            Line l;
-            l.row = r;
-            // an effect route under its layer's effects, or under the master effects when it moves one (0.12.2)
-            l.group = r.kind == Kind::effectRoute ? (r.targetTag.startsWith("F") ? 4 : (r.layer == 1 ? 3 : 2)) : (r.layer == 1 ? 1 : 0);
-            l.source = routings.sourceName(r.layer, r.source);
-            l.via = r.via > 0 ? routings.sourceName(r.layer, r.via) : juce::String();
-            l.curve = curves[juce::jlimit(0, curves.size() - 1, r.curve)];
-            l.fixed = r.kind == Kind::builtIn;
-            // D431: which layer an effect route belongs to is not printed, the source's name alone; its grid letter is
-            // "M" on a master effect, as the drawing's, and the layer's on an insert
-            l.owner = r.targetTag.startsWith("F") ? "M" : (r.layer == 1 ? "B" : "A");
-            out.push_back(std::move(l));
-        }
-        std::stable_sort(out.begin(), out.end(), [](const Line& a, const Line& b) { return a.group < b.group; });
-        return out;
-    }
-
     void Matrix::lookAgain() { refresh(); }
     void Matrix::readValues() { refresh(); }
 
     void Matrix::refresh()
     {
-        auto now = linesNow();
+        auto now = routes::linesOf(routings);
         bool same = now.size() == shown.size();
         for (std::size_t i = 0; same && i < now.size(); ++i)
             same = now[i].sameStill(shown[i]);
@@ -1647,8 +1556,8 @@ namespace coolsynth::panel
         {
             auto& fold = *folds[static_cast<std::size_t>(layer)];
             const bool open = view.fixedRowsOpen[static_cast<std::size_t>(layer)];
-            fold.setTitle(juce::String(fixedCount(layer)) + " fixed");
-            fold.setHelpText(juce::String(fixedCount(layer)) + " fixed" + dot + (open ? "click: hide" : "click: show"));
+            fold.setTitle(routes::fixedWords(fixedCount(layer)));
+            fold.setHelpText(routes::fixedWords(fixedCount(layer)) + dot + (open ? "click: hide" : "click: show"));
         }
         setScroll(scroll, gridScrollX, gridScrollY);
         placeRows();
@@ -1712,7 +1621,6 @@ namespace coolsynth::panel
 
         /** A group head's fold words in the grid ("6 fixed", after its ▸): their place's width, the mark's included. */
         constexpr float foldMark = 0.66f * 9.5f;
-        juce::String foldWords(int count) { return juce::String(count) + " fixed"; }
     }
 
     void Matrix::layOutGrid()
@@ -2079,7 +1987,7 @@ namespace coolsynth::panel
             else
             {
                 const int count = fixedCount(layer);
-                const float w = foldMark + widthOf(kit::cssFont(kit::Face::measure, 10.0f), foldWords(count)); // 0.13.0: the old room
+                const float w = foldMark + widthOf(kit::cssFont(kit::Face::measure, 10.0f), routes::fixedWords(count)); // 0.13.0: the old room
                 const int y = gridGroupY[static_cast<std::size_t>(layer)] - gridScrollY + G::headHeight / 2 - 8;
                 fold.setBounds(juce::roundToInt(rightEdge - w) - 3, y, juce::roundToInt(std::ceil(w)) + 6, 16);
                 fold.setVisible(count > 0 && y + 16 > 0 && y < gridArea->getHeight());
@@ -2679,13 +2587,8 @@ namespace coolsynth::panel
             return false;
         }
         bringIntoView(index);
-        const auto row = shown[static_cast<std::size_t>(index)].row;
-        if (menu == Menu::source)
-            routings.setSource(row, found);
-        else if (menu == Menu::via)
-            routings.setVia(row, found);
-        else
-            routings.setCurve(row, found);
+        routes::choose(routings, shown[static_cast<std::size_t>(index)].row,
+                       menu == Menu::source ? routes::Field::source : menu == Menu::via ? routes::Field::via : routes::Field::curve, found);
         if (changed)
             changed();
         return true;
@@ -2851,65 +2754,16 @@ namespace coolsynth::panel
         }
         if (! juce::isPositiveAndBelow(index, static_cast<int>(shown.size())) || shown[static_cast<std::size_t>(index)].fixed)
             return;
-        // the etched menu (D402): a choice, the current one's lens lit
-        const auto& row = shown[static_cast<std::size_t>(index)].row;
-        const auto names = choicesFor(index, which);
-        // the menu's first item is the choice `first`: a source's menu leaves Off out (D378)
-        const int first = which == Menu::source ? 1 : 0;
-        const int current = which == Menu::source ? row.source : which == Menu::via ? row.via : row.curve;
-        using Etched = coolsynth::panel::Menu;
-        Etched::Spec spec;
-        spec.choice = true;
-        const auto itemOf = [&](int i) { return Etched::Item { Etched::Item::Kind::row, names[i], {}, i + 1, true, i + first == current }; };
-        if (which == Menu::source || which == Menu::via)
-        {
-            // in four groups side by side, as the page has them (D402); a source the page does not list (MPE's pressure
-            // and slide) stands under Playing. Scaled by in the same groups, "None" a row above them (D405)
-            if (which == Menu::via)
-            {
-                spec.head = "Scaled by";
-                spec.above.push_back(itemOf(0));
-            }
-            spec.columns = { { "Macros", {} }, { "Envelopes", {} }, { "LFOs and random", {} }, { "Playing", {} } };
-            using S = sv3::ModSource;
-            const std::vector<std::vector<S>> groups {
-                { S::macro1, S::macro2, S::macro3, S::macro4, S::macro5, S::macro6, S::macro7, S::macro8 },
-                { S::env1, S::env2, S::env3, S::genv, S::follower }, // the follower 0.27.0
-                { S::lfo1, S::lfo2, S::glfo1, S::glfo2, S::step, S::chaos, S::drift, S::noteRandom },
-                { S::velocity, S::releaseVelocity, S::key, S::aftertouch, S::wheel, S::bend, S::expression } };
-            std::vector<bool> placedAlready(static_cast<std::size_t>(names.size()), false);
-            if (which == Menu::via)
-                placedAlready[0] = true; // None, above
-            for (std::size_t g = 0; g < groups.size(); ++g)
-                for (const auto s : groups[g])
-                    if (const int i = static_cast<int>(s) - first; juce::isPositiveAndBelow(i, names.size()))
-                    {
-                        spec.columns[g].items.push_back(itemOf(i));
-                        placedAlready[static_cast<std::size_t>(i)] = true;
-                    }
-            for (int i = 0; i < names.size(); ++i)
-                if (! placedAlready[static_cast<std::size_t>(i)])
-                    spec.columns[3].items.push_back(itemOf(i));
-        }
-        else
-        {
-            spec.head = "Curve";
-            spec.columns.push_back({});
-            for (int i = 0; i < names.size(); ++i)
-                spec.columns.front().items.push_back(itemOf(i));
-        }
+        // the row's menu, shared with the web trial (routes::menuOf): the sources in the one order the knob menu's
+        // Modulate with has them; a row's id its choice plus 1
+        const auto row = shown[static_cast<std::size_t>(index)].row;
+        const auto field = which == Menu::source ? routes::Field::source : which == Menu::via ? routes::Field::via : routes::Field::curve;
         juce::Component::SafePointer<Matrix> self(this);
-        Etched::showFor(near, std::move(spec), [self, row, which, first](int chosen)
+        coolsynth::panel::Menu::showFor(near, routes::menuOf(routings, row, field), [self, row, field](int chosen)
         {
             if (self == nullptr || chosen == 0)
                 return;
-            const int choice = chosen - 1 + first;
-            if (which == Menu::source)
-                self->routings.setSource(row, choice); // one undo step
-            else if (which == Menu::via)
-                self->routings.setVia(row, choice);
-            else
-                self->routings.setCurve(row, choice);
+            routes::choose(self->routings, row, field, chosen - 1); // one undo step
             if (self->changed)
                 self->changed();
         });
@@ -3139,7 +2993,7 @@ namespace coolsynth::panel
         const bool open = view.fixedRowsOpen[static_cast<std::size_t>(layer)];
         // the rack's fold lines' inset: the arrow and the words 11 in (D406)
         triangle(g, p.dim, { plate.getX() + 11.0f + 0.66f * 9.5f * 0.5f, middle }, 9.5f, open);
-        letter(g, type::silk(), p.dim, juce::String(fixedCount(layer)) + " fixed", plate.getX() + 11.0f + 0.66f * 9.5f, middle);
+        letter(g, type::silk(), p.dim, routes::fixedWords(fixedCount(layer)), plate.getX() + 11.0f + 0.66f * 9.5f, middle);
     }
 
     void Matrix::paintLine(juce::Graphics& g, int place, float y)
@@ -3199,8 +3053,8 @@ namespace coolsynth::panel
             // his target as words, "→ VA 2 · Detune", Inter 12 Medium: the slot's name and the setting (0.11.0's tag words)
             // a slot by its name ("VA 2 · Detune"); any other target whose words name their part as they are ("Env 1 ·
             // Times", "LFO 1 · Rate"), else after its section ("Amp · Pitch")
-            const auto after = afterTagOf(synth.getValueTreeState(), l);
-            const auto named = slotTag(tag) ? tagWordsOf(synth.getValueTreeState(), l) + dot + after
+            const auto after = routes::afterTag(synth.getValueTreeState(), l);
+            const auto named = slotTag(tag) ? routes::tagWords(synth.getValueTreeState(), l) + dot + after
                                : after.contains(dot) ? after
                                                      : (tag == "AMP" ? juce::String("Amp") : tag) + dot + after;
             // 0.32.0: in a half row no Scaled by column: a route's Scaled by follows its target's words
@@ -3364,8 +3218,8 @@ namespace coolsynth::panel
         const auto silk = type::silk();
         // 0.11.0 (WP34 bundle 3): a slot's tag its name, no type line over the setting (the name holds the type)
         name.code = l.row.targetTag;
-        name.tag = tagWordsOf(synth.getValueTreeState(), l);
-        name.setting = settingWordsOf(synth.getValueTreeState(), l); // the panel's words (0.11.0 repair)
+        name.tag = routes::tagWords(synth.getValueTreeState(), l);
+        name.setting = routes::settingWords(synth.getValueTreeState(), l); // the panel's words (0.11.0 repair)
         name.type = slotTag(l.row.targetTag) ? juce::String() : l.row.targetType;
         const float top = static_cast<float>((gridArea != nullptr ? gridArea->getY() : 0) - gridScrollY + row.y);
         const float middle = top + G::knobMiddle, tx = static_cast<float>(rowX) + numberX, w = tagWidth(name.tag);
@@ -3410,7 +3264,7 @@ namespace coolsynth::panel
             float end = rightEdge;
             if (const int fixed = group < 2 ? fixedCount(group) : 0; fixed > 0)
             {
-                const auto words = foldWords(fixed);
+                const auto words = routes::fixedWords(fixed);
                 const float wx = rightEdge - widthOf(silk, words);
                 triangle(g, p.dim, { wx - foldMark * 0.5f, middle }, 9.5f, view.fixedRowsOpen[static_cast<std::size_t>(group)]);
                 letter(g, silk, p.dim, words, wx, middle);

@@ -22,6 +22,7 @@
 #include "plugin/panel/SettingMenu.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/RouteLines.h"
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/Sources.h"
 #include "plugin/panel/TempoWell.h"
@@ -709,11 +710,20 @@ namespace coolsynth::webtrial
         opener.fullWords = [this, id, layer](int) { return Rack::slotsFullWords(synth.getModRoutings(), layer, id); };
         opener.modulateWith = [this, id, layer](int source)
         {
-            // as the rack's drop (Rack::modulateWith): +25 % or -25 % by the room above the value, one undo step
+            // as the rack's drop (Rack::modulateWith): +25 % or -25 % by the room above the value, one undo step; then
+            // the page opens the setting's routes beside its knob (route.made), as the panel's knob box
             auto& routings = synth.getModRoutings();
             auto* q = coolsynth::mcp::parameter(synth, id);
-            if (q != nullptr && routings.reach(layer, source, id) == coolsynth::ui::ModRoutings::Reach::yes)
-                (void) routings.add(layer, source, id, Rack::dropAmount(q->getValue(), source));
+            if (q == nullptr || routings.reach(layer, source, id) != coolsynth::ui::ModRoutings::Reach::yes)
+                return;
+            const int index = routings.add(layer, source, id, Rack::dropAmount(q->getValue(), source));
+            for (const auto& r : routings.rows())
+                if (index >= 0 && r.index == index && r.layer == layer && r.targetId == id && r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                {
+                    lastSlow = 0.0; // the routes topic first, with the next tick
+                    emit("route.made", object({ { "key", coolsynth::panel::routes::keyOf(r) }, { "id", id } }));
+                    break;
+                }
         };
         opener.removeModulations = [this](const std::vector<coolsynth::ui::RoutingRow>& rows)
         {
@@ -731,23 +741,114 @@ namespace coolsynth::webtrial
             return menu;
         };
         auto built = sm::build(synth, std::move(opener));
+        popupAt(a, *place, coolsynth::panel::Menu::popupOf(built.spec), [living, picked = std::move(built.picked)](int chosen)
+        {
+            if (! living.expired() && picked)
+                picked(chosen);
+        });
+        return object({ { "ok", true } });
+    }
 
+    void LinkBridge::popupAt(const juce::var& a, juce::Component& place, juce::PopupMenu menu, std::function<void(int)> picked)
+    {
         // the page's point in the web view's own pixels: the page's viewport (its CSS pixels, its zoom included) spans
         // the web view, so a share of the one is that share of the other whatever the screen's or the host's scale
         const double width = a["width"], height = a["height"];
         const double x = a["x"], y = a["y"];
         const auto local = width > 0.0 && height > 0.0
-                               ? juce::Point<double>(x / width * place->getWidth(), y / height * place->getHeight())
+                               ? juce::Point<double>(x / width * place.getWidth(), y / height * place.getHeight())
                                : juce::Point<double>(x, y);
-        const auto screen = place->localPointToGlobal(local.toFloat()).roundToInt();
-        coolsynth::panel::Menu::popupOf(built.spec).showMenuAsync(juce::PopupMenu::Options()
-                                                    .withTargetComponent(place)
-                                                    .withTargetScreenArea(juce::Rectangle<int>().withPosition(screen)),
-                                                [living, picked = std::move(built.picked)](int chosen)
-                                                {
-                                                    if (! living.expired() && picked)
-                                                        picked(chosen);
-                                                });
+        const auto screen = place.localPointToGlobal(local.toFloat()).roundToInt();
+        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&place).withTargetScreenArea(juce::Rectangle<int>().withPosition(screen)),
+                           std::move(picked));
+    }
+
+    // ---- the routes: the Matrix's list (routes::linesOf, the panel Matrix's own) --------------------------------------
+
+    /** The topic routes: the groups with their heads, every routing with what the page shows of it, the source groups
+        and the curves' names. A route by its key, its parameters' prefix ("pA.mod3"); its amount the setting
+        "<key>.amount", watched as any. */
+    juce::var LinkBridge::routeList() const
+    {
+        namespace routes = coolsynth::panel::routes;
+        auto& routings = synth.getModRoutings();
+        const auto& state = synth.getValueTreeState();
+        const auto lines = routes::linesOf(routings);
+        std::array<int, routes::groupTotal> used {}, fixed {};
+        for (const auto& l : lines)
+            (l.fixed ? fixed : used)[static_cast<std::size_t>(l.group)]++;
+        juce::Array<juce::var> groups, list, sourceGroups;
+        for (int g = 0; g < routes::groupTotal; ++g)
+        {
+            const auto n = used[static_cast<std::size_t>(g)];
+            groups.add(object({ { "name", routes::groupName(g) }, { "head", routes::headWords(g, n) }, { "used", n },
+                                { "free", routes::groupRoom(g) > 0 ? routes::groupRoom(g) - n : 0 },
+                                { "shown", routes::groupShown(g, n) }, { "fixed", routes::fixedWords(fixed[static_cast<std::size_t>(g)]) } }));
+        }
+        // a source's colour by the look's name for it, as the panel's skin names it (Matrix::sourceColour)
+        static constexpr const char* hues[] { "macro", "envelope", "lfo", "seqHue", "ink" };
+        for (const auto& l : lines)
+        {
+            const auto& r = l.row;
+            const auto hue = routes::hueOf(r.source);
+            const int macro = routes::macroOf(r.source);
+            const auto colour = hue == routes::Hue::macro ? "macro" + juce::String(macro + 1) : juce::String(hues[static_cast<int>(hue)]);
+            list.add(object({ { "key", l.key }, { "group", l.group }, { "layer", r.layer == 1 ? "B" : "A" }, { "fixed", l.fixed },
+                              { "kind", r.kind == coolsynth::ui::RoutingRow::Kind::matrix ? "matrix" : r.kind == coolsynth::ui::RoutingRow::Kind::effectRoute ? "effect" : "fixed" },
+                              { "source", r.source }, { "sourceName", l.source },
+                              { "colour", colour },
+                              { "via", r.via }, { "viaName", l.via.isEmpty() ? juce::String("None") : l.via },
+                              { "curve", r.curve }, { "curveName", l.curve },
+                              { "tag", routes::tagWords(state, l) }, { "target", routes::afterTag(state, l) },
+                              { "targetName", r.targetName }, { "targetId", r.targetId },
+                              { "amount", routes::amountId(r) }, { "bypassed", r.bypassed }, { "stale", r.stale },
+                              { "slotEmpty", r.slotEmpty }, { "idle", routes::idleWords(r) } }));
+        }
+        for (const auto& g : routes::sourceGroups())
+        {
+            juce::Array<juce::var> ids;
+            for (const int s : g.sources)
+                ids.add(s);
+            sourceGroups.add(object({ { "name", g.name }, { "sources", ids } }));
+        }
+        juce::Array<juce::var> curves;
+        for (const auto& c : pv::modCurveNames())
+            curves.add(c);
+        return object({ { "groups", groups }, { "routes", list }, { "sourceGroups", sourceGroups }, { "curves", curves },
+                        { "empty", routes::emptyWords() } });
+    }
+
+    /** A route found again by its key ("pA.mod3"), as the routings stand now. */
+    std::optional<coolsynth::ui::RoutingRow> LinkBridge::routeOf(const juce::String& key) const
+    {
+        for (const auto& r : synth.getModRoutings().rows())
+            if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn && coolsynth::panel::routes::keyOf(r) == key)
+                return r;
+        return std::nullopt;
+    }
+
+    /** A route's Source, Scaled by or Curve menu: routes::menuOf, the panel Matrix's own, over the web view at the
+        page's point: { key, field, x, y, width, height }. */
+    juce::var LinkBridge::showRouteMenu(const juce::var& a)
+    {
+        namespace routes = coolsynth::panel::routes;
+        const auto row = routeOf(a["key"].toString());
+        const auto word = a["field"].toString();
+        auto* place = menuPlace.getComponent();
+        if (! row.has_value())
+            return object({ { "ok", false }, { "error", "no route " + a["key"].toString() } });
+        if (word != "source" && word != "via" && word != "curve")
+            return object({ { "ok", false }, { "error", "a route's menus: source, via, curve" } });
+        if (place == nullptr || ! place->isShowing())
+            return object({ { "ok", false }, { "error", "no web view to open a menu over" } });
+        const auto field = word == "source" ? routes::Field::source : word == "via" ? routes::Field::via : routes::Field::curve;
+        auto& routings = synth.getModRoutings();
+        std::weak_ptr<bool> living = alive;
+        popupAt(a, *place, coolsynth::panel::Menu::popupOf(routes::menuOf(routings, *row, field)), [this, living, row = *row, field](int chosen)
+        {
+            if (! living.expired() && chosen > 0)
+                routes::choose(synth.getModRoutings(), row, field, chosen - 1); // one undo step
+        });
         return object({ { "ok", true } });
     }
 
@@ -1022,6 +1123,7 @@ namespace coolsynth::webtrial
         topics["arpPattern"] = { Rate::tick, [this] { return arpPattern(); } };
         topics["chain"] = { Rate::slow, [this] { return chain(); } };
         topics["modulators"] = { Rate::slow, [this] { return modulators(); } };
+        topics["routes"] = { Rate::slow, [this] { return routeList(); } };
         topics["layerLane"] = { Rate::slow, [this] { return layerLane(); } };
         topics["arpLane"] = { Rate::slow, [this] { return playLane(coolsynth::panel::mainKnobs::PlayCard::arp); } };
         topics["chordLane"] = { Rate::slow, [this] { return playLane(coolsynth::panel::mainKnobs::PlayCard::chord); } };
@@ -1161,6 +1263,36 @@ namespace coolsynth::webtrial
             juce::PopupMenu::dismissAllActiveMenus();
             return object({ { "ok", true } });
         };
+        // the Matrix's routes: a field set as the panel Matrix sets it ({ key, field: source|via|curve|bypass, value }),
+        // a route removed with the panel's words on the hint line ({ key }), a route's menu ({ key, field, x, y, ... })
+        actions["route.set"] = [this, ok, no](const juce::var& a)
+        {
+            namespace routes = coolsynth::panel::routes;
+            const auto row = routeOf(a["key"].toString());
+            const auto field = a["field"].toString();
+            if (! row.has_value())
+                return no("no route " + a["key"].toString());
+            auto& routings = synth.getModRoutings();
+            if (field == "bypass")
+                routings.setBypass(*row, static_cast<bool>(a["value"]));
+            else if (field == "source" || field == "via" || field == "curve")
+                routes::choose(routings, *row, field == "source" ? routes::Field::source : field == "via" ? routes::Field::via : routes::Field::curve,
+                               static_cast<int>(a["value"]));
+            else
+                return no("a route's fields: source, via, curve, bypass");
+            lastSlow = 0.0; // the topic with the next tick
+            return ok();
+        };
+        actions["route.remove"] = [this, ok, no](const juce::var& a)
+        {
+            const auto row = routeOf(a["key"].toString());
+            if (! row.has_value())
+                return no("no route " + a["key"].toString());
+            notice(coolsynth::panel::Rack::removeModulationsFrom(synth.getModRoutings(), { *row }), coolsynth::panel::HintLine::undoMilliseconds);
+            lastSlow = 0.0;
+            return ok();
+        };
+        actions["route.menu"] = [this](const juce::var& a) { return showRouteMenu(a); };
         // the menu's MIDI learn stopped (the page's Escape), as the panel's Escape: only the page's own learn
         actions["learn.cancel"] = [this, ok](const juce::var&)
         {
@@ -1202,6 +1334,12 @@ namespace coolsynth::webtrial
             if (panel == nullptr)
                 return no("no panel open");
             auto& board = panel->board();
+            // the Matrix: the board's tab 2, as the title bar's Matrix button (it opens the editor too)
+            if (a["view"].toString() == "matrix")
+            {
+                board.showTab(2);
+                return ok();
+            }
             if (a.hasProperty("view"))
                 board.showPair(a["view"].toString() == "synth");
             auto& view = synth.getViewState();
@@ -1381,13 +1519,8 @@ namespace coolsynth::webtrial
         if (place == nullptr || ! place->isShowing())
             return object({ { "ok", false }, { "error", "no web view to open a menu over" } });
         const auto name = s->name;
-        const double width = a["width"], height = a["height"], x = a["x"], y = a["y"];
-        const auto local = width > 0.0 && height > 0.0 ? juce::Point<double>(x / width * place->getWidth(), y / height * place->getHeight())
-                                                       : juce::Point<double>(x, y);
-        const auto screen = place->localPointToGlobal(local.toFloat()).roundToInt();
         std::weak_ptr<bool> living = alive;
-        coolsynth::panel::Menu::popupOf(catalog::rowMenu(synth.getInterfaceModel(), id, name))
-            .showMenuAsync(juce::PopupMenu::Options().withTargetComponent(place).withTargetScreenArea(juce::Rectangle<int>().withPosition(screen)),
+        popupAt(a, *place, coolsynth::panel::Menu::popupOf(catalog::rowMenu(synth.getInterfaceModel(), id, name)),
                            [this, living, id, name](int chosen)
                            {
                                if (living.expired())

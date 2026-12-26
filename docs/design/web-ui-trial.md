@@ -243,6 +243,7 @@ Sent when they change, the live ones with each new live record:
 - `layerLane`, four times a second: `{ layers: [{ letter, cards: [{ code, name, settings }] }, B] }`, the Layer lane's cards that show now, as the panel's (`mainKnobs::laneCards`, `layerCardShown`: one layer Output and Voices, two also Range and Layers), their settings from `mainKnobs::layerSettings` as in `slot.describe`; Unison's three only while Mode is Unison, the Split knob by the Layer Mode, with `moves: "layer.split"` in Split.
 - `arpLane` and `chordLane`, four times a second: `{ cards: [{ code: "ARP" | "CHORD", name: "", settings, groups: [{ caption }] }] }`, the Arp's and the Chord's card as the panel's ArpBox lays them out (`mainKnobs::playCardGroups`): each setting with its `group`, a group's caption ("Trigger loop"), the Chord's Learn with `control: "lamp"`.
 - `browser`, four times a second and after each of its actions: the sound browser's state, see The sound browser under The Play view page.
+- `routes`, four times a second: the Matrix's groups, routes, source groups and curves, see The Matrix view under The Play view page.
 - `pictures`, each tick: `{ cards: { key: { lines: [[x, y, ...]], fill } } }`, every card's picture as the panel draws it, by the key its description gives: each line points from 0 to 1 across and down the picture's box. The slots and the envelopes by the card's own plan (Rack.h `cardScreen`, shared with the panel's card screen, and `screens::pictureOf`), the modulators by `sources::shapeOf`.
 
 ### Actions
@@ -255,7 +256,8 @@ Sent when they change, the live ones with each new live record:
 - `slot.setType { slot: "pA.g1", type: "Sample" }` answers `{ changed, words }`, the MCP's words.
 - `slot.describe { slot }`: a slot's description for the Synth view page (see there); "pA.amp" and "pA.eg" are the envelopes.
 - `slot.clear { slot }` answers `{ cleared, words }`: the card's ×, as the panel's (`clip::clear`).
-- `view.set { view: "play" | "synth", layer: "A" | "B" }`, either or both: the panel's Play or Synth (`Board::showPair`) and its layer tab (`showTab`, B only with two layers); no panel open answers an error.
+- `view.set { view: "play" | "synth" | "matrix", layer: "A" | "B" }`, either or both: the panel's Play or Synth (`Board::showPair`), its Matrix tab (`showTab(2)`) and its layer tab (`showTab`, B only with two layers); no panel open answers an error.
+- The Matrix's: `route.set`, `route.remove`, `route.menu`, see The Matrix view.
 - `arp.setNote { step: 1..16, note, octave }` (note -1 gives the step back to the order), `arp.clearNotes`.
 - `undo`, `redo` answer `{ done }`; `tempo.set { bpm }`, refused in a host.
 - `layer.add` answers `{ added }`: "+ Layer B", the Init layer into an empty layer B, one undo step (`Board::addLayerB` while a panel is open, else `addLayer`).
@@ -273,7 +275,8 @@ MIDI learn, Rename… and Clear call the same functions as the panel's (`setting
 The notices the panel puts on its hint line come as the event `link.notice { words, ms }` and stand on the page's hint line over the mouse's words, ms 0 until the next, one that offers Undo 8 s.
 The `learn` topic `{ id, tag }` names the setting a MIDI learn waits for, the page's or the panel's: link.js marks that control `data-link-learning`, its value line the tag in amber, until a control is heard or Escape (`learn.cancel`, the page's own learn only).
 Rename… is `link.type { id, text, action: "macro.rename", maxLength }`: the name typed on the control's name line from the panel's start, Return sends `macro.rename { id, text }`, an empty name the plain one back.
-Left out, as they need a panel part the web editor lacks: MIDI controller setup… (the board's etched card, a Section with the board's context and map), an idle step that opens the sound list, and the knob's box after Modulate with (the rack's KnobBox, a Section on the board that needs the Rack, its routings rows and the knob's place; the routing itself is added).
+After Modulate with the link sends `route.made { key, id }`, the route it added, and the page opens that setting's routes beside its knob (see The Matrix view), in the place of the panel's knob box.
+Left out, as they need a panel part the web editor lacks: MIDI controller setup… (the board's etched card, a Section with the board's context and map) and an idle step that opens the sound list.
 No page shows a macro's knob yet, so Rename… and Clear are reached only where a page binds `macro1` to `macro8`.
 A click into the page closes an open menu (`menu.close`): the web view's own window takes that click, and JUCE's menu closes on a click it does not see only once the pointer has been over it.
 
@@ -286,6 +289,7 @@ A click into the page closes an open menu (`menu.close`): the web view's own win
 - Meters and scope are a slow sine; note.on fills keys, the wheels and the octave answer as the synth's, the arp's note walks the held ones; each value has a made-up hint; there is no right-click menu (no `menu.show`), and the browser's own is kept off, but `LinkFake.menuRow(id, "learn" | "rename")` and `LinkFake.controllerMoved()` stand in for its rows that answer the page (the learn topic, `learn.cancel`, `macro.rename`, `link.notice`); layer B's settings are idle, the arp's while the Arp is off.
 - The browser lists the six sounds with made-up rooms, kinds and engines and two saved ones, filters and searches them as the synth does; its row menu opens nothing, `LinkFake.browserRow(id, "rename" | "delete" | "A" | "B")` stands in for its rows; Save saves into the made-up list.
 - A slot's generic knobs take their type's name, range and choices from `facts/modules.json`; slot.describe answers from its cardKnobs and restKnobs, slot.clear and view.set work, and each sound has a few modulators in use.
+- Each sound has a few routes and each layer two fixed ones (the routes topic); bypass, a pick and remove work; its route menu opens nothing, `LinkFake.routeMenu(key, "source" | "via" | "curve", value)` stands in for a pick, and `LinkFake.menuRow(id, "modulate")` for Modulate with on a setting (a route from LFO 1 and `route.made`).
 - Juno Pad and Deep Field (sounds 3 and 4) have a layer B; Five Fx (sound 5) has five effects in layer A, more than the Fx strip holds; Init and Revert work; Rotate and the loops are idle while Euclid is off, the Chord's settings while it is off; the chord topic's notes follow the Chord knob.
 
 ### What came from the MCP server
@@ -349,7 +353,6 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 ### What is still
 
-- Matrix: dim, its view is not on the page.
 - The gear.
 
 ### Left out
@@ -376,6 +379,24 @@ Save, while the sound is edited, opens a box under it: the name proposed, its Ki
 
 Left out: the Samples tab, the panel browser's foot (its Undo, Clear layer and the locks), the head's lines naming the layers and the browser's own hint line.
 
+### The Matrix view
+
+Matrix in the title bar shows every route of the sound, the panel's Matrix tab (`view.set` matrix, the view topic's tab), with the Synth view's Mods strip under the list; `view=matrix` in the address starts on it.
+What it lists and says is the panel Matrix's own code, moved into `src/plugin/panel/RouteLines.cpp` and called by both: the lines and their groups, the target's words, the fixed fold's and the empty list's words, the idle words, a source's colour, the one order the sources are offered in (the knob menu's Modulate with, Source and Scaled by) and the Source, Scaled by and Curve menus with their picks.
+
+- Groups Layer A, Layer B, Layer A effects, Layer B effects and Master effects, a head each ("Layer A · 5 of 24"); an effects group only with a route in it.
+- A row, 30 high: the bypass lamp (lit while the route moves its target), the source in its colour as a button, the amount (`cs-amount`, bound by its `setting=`, "pA.mod3.amount"), the target's tag and words, Scaled by, Curve and ×.
+- The source, Scaled by and Curve buttons open the synth's menus as JUCE's PopupMenu over the page, as the setting's menu; × removes the route, its words on the hint line.
+- A route whose slot is empty is dimmed, its hint "idle: slot empty".
+- A layer's fixed routes last, folded into "N fixed", which opens into read-only rows.
+- With no route: "No modulation yet. Right-click a knob › Modulate with to add one."
+- The list scrolls in its own box; the page does not.
+- After a knob menu's Modulate with, a box opens beside the knob with every route to that setting, the new one lit, made of the same rows; ×, Escape or a press outside closes it. In a plain browser: right-click a knob, then `LinkFake.menuRow("<its setting id>", "modulate")` in the console.
+- The topic: `{ groups: [{ name, head, used, free, shown, fixed }], routes: [{ key, group, layer, fixed, kind, source, sourceName, colour, via, viaName, curve, curveName, tag, target, targetName, targetId, amount, bypassed, stale, slotEmpty, idle }], sourceGroups: [{ name, sources }], curves, empty }`; `key` the route's parameters' prefix ("pA.mod3", "pA.fx2"; a fixed one "pA.fixed1"), `colour` the look's name for the source's colour ("macro3", "envelope", "lfo", "seqHue", "ink").
+- The actions: `route.set { key, field: source | via | curve | bypass, value }`, the panel Matrix's setters (one undo step); `route.remove { key }`, as the Matrix's ×; `route.menu { key, field, x, y, width, height }`. The event `route.made { key, id }`.
+
+Left out: the grid, reorder, the Add route row, the fixed routes' amounts, the Env 2 target, a global off, the curve pictures, copying between layers, a drag onto a knob.
+
 ### The link additions
 
 - Topics `load`, `arpPattern`, `layerLane`, `arpLane` and `chordLane`; `canRedo` in `sound`; actions `sound.init` and `sound.revert` (see Topics and Actions above).
@@ -390,6 +411,8 @@ Left out: the Samples tab, the panel browser's foot (its Undo, Clear layer and t
 - `page.js`: the synth's state as the panel's states (`layers`, `arp`, `euclid`, `chord`, `edited`, `layer`, `view`), for when= and the CSS.
 - `lanes.js`: the descriptions of the Layer, Arp and Chord lanes, for strip.js.
 - `browser.js`: the sound browser and the Save box, on the browser topic.
+- `matrix.js`: the Matrix view and a setting's routes box, on the routes topic.
+- Every script runs from the head, before the body exists, so each starts in `Link.ready`, which waits for the document.
 - `titlebar.js`, `topcard.js`, `arp.js`, `chord.js`, `keys.js`: only what is not a setting, one file a part; arp.js and chord.js each register a part (the pattern, the keys).
 
 ### How the Synth view plugs in
@@ -403,6 +426,7 @@ Left out: the Samples tab, the panel browser's foot (its Undo, Clear layer and t
 - Node's syntax check on every script.
 - A stand-in DOM run under Node with link.js and the made-up synth: every element bound and none absent; one and two layers; Arp, Euclid and Chord on and their idle words; a drag; Revert; a key and its light; the chord's notes and the wide card; layer B's settings; Split's setting by mode; Init; the views.
 - Not run in the app or a browser yet.
+- 26 December, the Matrix view and the routes box: the standalone and the VST3 built (Debug, web trial), the panel's standalone and the Matrix's and the menus' panel tests (the three checks of the Matrix menu's old column order deleted: its sources now come in the knob menu's order, Macros last). The stand-in run with checks for the groups, a row's parts and words, the bound amount, the colour, the fold, bypass, the menus' actions, a pick, remove and its notice, the empty line, the master effects group, an idle route, the views both ways, the Mods strip moving, and the box (opened by Modulate with, the new route lit, Escape, a press outside, ×); a run with `view=matrix`; and a run with the scripts loaded before the body exists, which the old browser.js fails as a real browser did. Not seen in a browser or the app: the menus' place over the page, the row's look, the box's place beside a knob.
 
 ## The Synth view page
 
@@ -484,7 +508,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - Big screens and full views, the big view, drag to reorder, folding cards by hand (the cards are `nofold`; a strip folds whole).
 - Modulation routing, dragging a source onto a knob, the rings of modulated values, the LFO editor, the modulators' "+".
 - The sample screen and the browser; a chooser opens a plain list of its choices.
-- The Matrix, copy between layers.
+- Copy between layers; the Matrix is a view of its own (The Matrix view).
 - The strips of a row share its width by their content (style.css, a `.strip-row` of synth.js's list in lists): each starts as wide as its cards and the room left is shared out, so no strip has a fixed share. Where the row's cards need more than its real width, strip.js gives up room one step at a time from the right, only until the row fits: a wide card narrows, then a card folds; a strip's only card never folds, it drops its picture, then shows a knob fewer, the rest reached by its arrow (the kit's own step to all its settings, raised over the strips). The card last opened or widened gives up its room last. A row fits again when its width changes or a card in it changes size by something else (the kit drawing it after the fit measured).
   - The split by need, set by that fitting pass on the lanes: each as wide as its whole cards, the room left to the strip whose cards gave up room (none given up: shared evenly), so Five Fx's folded Fx gets the room Master fx's one card leaves. A strip gives up room only while the row lacks it or its own cards are cut, never for another strip's. Each card's whole width is measured once, open, before anything folds; after the steps, as many folded cards open again as those widths fit in the final split, from the left, so the result does not hang on the order the steps and the layout ran in.
   - A strip's cards count as fitting by their own right edges against its inner width as laid out after the split, in CSS px over the zoom, to a part of a pixel; not by scrollWidth, whole pixels at a zoom and counting what a card's parts draw past it, which folded a card more than needed.

@@ -5,12 +5,14 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <vector>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
+#include "interface/ModRoutings.h"
 #include "interface/SoundCatalog.h"
 #include "synth/v3/LiveTap.h"
 
@@ -76,6 +78,13 @@ namespace coolsynth::webtrial
         /** A setting's right-click menu, the panel's (settingMenu::build), opened as JUCE's PopupMenu over the web view at
             the page's point: { id, x, y, width, height }, x and y in the page's viewport, width and height its size. */
         juce::var showMenu(const juce::var& args);
+        /** JUCE's PopupMenu over the web view at the page's point { x, y, width, height } (the page's viewport and its
+            size): every menu the page opens. */
+        void popupAt(const juce::var& args, juce::Component& place, juce::PopupMenu, std::function<void(int)> picked);
+        /** The Matrix's routes (RouteLines.h, the panel's): the topic routes, a route by its key, its menus. */
+        juce::var routeList() const;
+        std::optional<coolsynth::ui::RoutingRow> routeOf(const juce::String& key) const;
+        juce::var showRouteMenu(const juce::var& args);
         /** The sound browser and Save (SoundCatalog's, as the panel's): the topic browser and its actions. */
         void addBrowser();
         juce::var browserState();

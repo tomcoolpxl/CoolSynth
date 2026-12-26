@@ -186,6 +186,45 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .savebox .box-foot { display: flex; gap: var(--cs-gap); align-items: center; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--cs-hair); }
 .savebox .box-ask { margin-right: auto; color: var(--cs-ink); font: var(--cs-weight-label-bold) 12px/1 var(--cs-font-label); }
 
+/* the Matrix (matrix.js): the route list in its box, scrolling there, never the page; a group's head 18 high, a row
+   30 high and 34 apart: the bypass lamp, the source in its colour, the amount with its value, the target taking the
+   room left, Scaled by, Curve, × */
+#matrixView { --route-source: 140px; --route-amount: 220px; --route-via: 140px; --route-curve: 96px; --route-lamp: 16px; --route-remove: 24px; }
+.matrix { padding: 6px 12px; }
+.route-list { height: var(--matrix-list-height, 360px); overflow-y: auto; scrollbar-width: thin; }
+.route-head { height: 18px; margin-top: 8px; color: var(--cs-dim); font: var(--cs-weight-label-bold) 10px/18px var(--cs-font-label); }
+.route-empty { padding: 12px 0; color: var(--cs-dim); font: var(--cs-weight-label) 11px/1.4 var(--cs-font-label); }
+.route-fold { height: 24px; margin-top: 4px; color: var(--cs-dim); font: var(--cs-weight-label) 10px/24px var(--cs-font-label); cursor: pointer; }
+.route { display: grid; align-items: center; column-gap: var(--cs-gap); height: 30px; margin-top: 4px; border-radius: 4px;
+  grid-template-columns: var(--route-lamp) var(--route-source) var(--route-amount) minmax(0, 1fr) var(--route-via) var(--route-curve) var(--route-remove); }
+.route[idle] { opacity: var(--cs-idle-opacity); }
+.route[bypassed] > :not(.route-lamp):not(.route-remove) { opacity: var(--cs-off-opacity); }
+.route[lit] { background: var(--cs-selection); }
+.route > cs-button { width: 100%; justify-content: flex-start; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; }
+.route > cs-button.route-source { color: var(--route-hue); box-shadow: inset 0 0 0 1px var(--route-hue); }
+.route > .route-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 8px; color: var(--cs-dim); font: var(--cs-weight-label) 11px/1 var(--cs-font-label); }
+.route > .route-name.route-source { color: var(--route-hue); }
+.route > cs-button.route-remove { padding: 0; justify-content: center; }
+/* the lamp alone, lit while the route moves its target */
+.route > cs-switch.route-lamp { width: var(--route-lamp); padding: 0; background: none; box-shadow: none; color: var(--cs-ink); }
+/* the amount on one line: its bar, then its value */
+.route > cs-amount { width: var(--route-amount) !important; height: 30px; }
+.route > cs-amount .cs-bar { top: 12px; right: 64px; }
+.route > cs-amount .cs-name { display: none; }
+.route > cs-amount .cs-value { left: auto; right: 0; top: 9px; width: 56px; text-align: right; }
+.route-target { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.route-target .cs-pill-tag { flex: none; height: 15px; padding: 0 4px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--cs-dim); color: var(--cs-dim);
+  font: var(--cs-weight-label-bold) 9px/15px var(--cs-font-label); }
+.route-target .route-words { overflow: hidden; text-overflow: ellipsis; color: var(--cs-ink); font: var(--cs-weight-label) 11px/1 var(--cs-font-label); }
+/* a setting's routes beside its knob: about 560 wide, over what is below; its head names the setting, so its rows
+   leave the target out and give its room to the amount */
+.route-box { position: absolute; z-index: 45; width: 560px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px;
+  background: var(--cs-float-ground); box-shadow: var(--cs-float-shadow), inset 0 0 0 1px var(--cs-box-edge);
+  --route-source: 110px; --route-via: 110px; --route-curve: 80px; --route-lamp: 16px; --route-remove: 24px; }
+.route-box .route { grid-template-columns: var(--route-lamp) var(--route-source) minmax(0, 1fr) var(--route-via) var(--route-curve) var(--route-remove); }
+.route-box .route-target { display: none; }
+.route-box .route > cs-amount { width: auto !important; }
+
 /* the hint line and the keys (panel.html) */
 cs-hint { padding: 8px 16px 12px; height: auto; line-height: normal; }
 cs-keys#keys { margin: -6px 0 12px; }
