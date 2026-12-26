@@ -6975,19 +6975,21 @@ namespace coolsynth::panel
         }
     }
 
-    juce::String Rack::envKnobId(int layer) { return pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2ToP1"); }
-
-    juce::String Rack::egIntWords(int layer) const
+    // ---- a setting's words for the hint line, of the synth alone (the panel's Rack and the web trial's link) ----------
+    namespace settingWords
     {
-        // 0.18.1: EG int is the first filter's Env, by the filter's card name ("the first filter's Env (Ladder)")
-        const auto slots = interfaceModel.slotsOf(1, layer);
-        if (slots.empty() || slots[0].empty)
-            return "the first filter's Env";
-        return "the first filter's Env (" + coolsynth::ui::names::nameOf(synth.getValueTreeState(), slots[0].typeId.upToLastOccurrenceOf(".", false, false), false) + ")";
+    namespace
+    {
+        juce::RangedAudioParameter* parameterOf(SynthAudioProcessor& synth, const juce::String& id)
+        {
+            return id.isEmpty() ? nullptr : synth.getValueTreeState().getParameter(id);
+        }
     }
 
-    juce::String Rack::envMoves(int layer) const
+    juce::String envMoves(SynthAudioProcessor& synth, int layer)
     {
+        auto& modRoutings = synth.getModRoutings();
+        auto& interfaceModel = synth.getInterfaceModel();
         // what Env 2 moves through the knob: the EG card's Target (D582), else P1's first setting, as the Matrix's fixed row
         // names it
         if (auto* target = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(
@@ -6998,7 +7000,7 @@ namespace coolsynth::panel
             if (target->getIndex() == sv3::env2Target::cutoffPitch)
                 return "Cutoff and Pitch";
         }
-        for (const auto& r : const_cast<coolsynth::ui::ModRoutings&>(modRoutings).rows())
+        for (const auto& r : modRoutings.rows())
             if (r.kind == RoutingRow::Kind::builtIn && r.layer == layer && r.source == static_cast<int>(sv3::ModSource::env2) && r.targetSetting.isNotEmpty())
                 return r.targetSetting;
         const auto slots = interfaceModel.slotsOf(1, layer);
@@ -7010,6 +7012,133 @@ namespace coolsynth::panel
         }
         return "Filter 1";
     }
+
+    juce::String ownFileWords(SynthAudioProcessor& synth, const Place& place)
+    {
+        const auto parameter = [&synth](const juce::String& id) { return parameterOf(synth, id); };
+        // 0.26.0: a source slot's Tune ("pA.g1.tune"): the note found in the player's file; its Files ("pA.g1.files"): how
+        // the folder plays
+        const auto& id = place.setting.id;
+        if (! id.startsWith("p") || id.length() < 6 || id.substring(2, 4) != ".g")
+            return {};
+        const int layer = id[1] == 'B' ? 1 : 0, slot = id.substring(4, 5).getIntValue();
+        const auto file = slot >= 1 && slot <= 3 ? synth.getUserFile(layer, slot) : juce::String();
+        if (file.isEmpty() || ! coolsynth::samples::cardOf(synth, { layer, slot }).has_value())
+            return {};
+        const auto onDisk = sv3::UserLibrary::instance().fileFor(file);
+        auto* p = parameter(id);
+        if (id.endsWith(".tune"))
+        {
+            if (onDisk.isDirectory())
+                return {};
+            if (synth.userFileMeasuring(layer, slot))
+                return "pitch: measuring";
+            const double note = synth.getUserFileNote(layer, slot);
+            if (note < -1.5)
+                return {}; // a sound saved before Tune, Tune Off: never measured
+            if (note < 0.0)
+                return "no clear pitch: plays at C4";
+            const bool off = p != nullptr && p->getValue() < 0.5f;
+            const auto named = sv3::fileNames::describe(note);
+            return (synth.userFileNoteByName(layer, slot) ? named.upToFirstOccurrenceOf(" ", false, false) + " from its name" : "found " + named)
+                   + (off ? " when on" : "");
+        }
+        if (! onDisk.isDirectory())
+            return {};
+        const auto members = sv3::UserLibrary::kitFiles(onDisk);
+        const int count = members.size();
+        const int mode = p != nullptr ? juce::roundToInt(p->convertFrom0to1(p->getValue())) : 0;
+        const auto files = juce::String(count) + (count == 1 ? " file" : " files");
+        if (mode == sv3::folderMode::keymap)
+        {
+            int named = 0;
+            for (const auto& m : members)
+                if (sv3::fileNames::noteIn(m.getFileNameWithoutExtension()) >= 0)
+                    ++named;
+            if (named == 0)
+                return files + ", none with a note name: played as a kit";
+            return juce::String(named) + " files on their keys" + (named < count ? ", " + juce::String(count - named) + " without a note name left out" : juce::String());
+        }
+        if (mode == sv3::folderMode::roundRobin)
+            return files + " in turn";
+        if (mode == sv3::folderMode::random)
+            return files + " at random";
+        return files + ", one a key";
+    }
+
+    juce::String gainWords(SynthAudioProcessor& synth, const Place& place)
+    {
+        const auto parameter = [&synth](const juce::String& id) { return parameterOf(synth, id); };
+        // a source slot's Normalize ("pA.g1.norm") or its Sample (the chooser of a Sample or Grain card) with the player's
+        // file in it: the gain the file was levelled by (D446 showed none; WP15 bundle 7)
+        const auto& id = place.setting.id;
+        if (id.endsWith(".tune") || id.endsWith(".files"))
+            return ownFileWords(synth, place);
+        const bool normalize = id.endsWith(".norm");
+        const bool sample = place.setting.name == "Sample" && place.setting.chooser;
+        if (! (normalize || sample) || ! id.startsWith("p") || id.length() < 6 || id.substring(2, 4) != ".g")
+            return {};
+        const int layer = id[1] == 'B' ? 1 : 0, slot = id.substring(4, 5).getIntValue();
+        if (slot < 1 || slot > 3 || synth.getUserFile(layer, slot).isEmpty())
+            return {};
+        if (! coolsynth::samples::cardOf(synth, { layer, slot }).has_value())
+            return {}; // levelled only as a Sample or Grain card plays it (a Wavetable's file is not)
+        if (synth.userFileMeasuring(layer, slot))
+            return "gain: measuring";
+        const float db = synth.getUserFileGain(layer, slot);
+        const auto amount = (std::abs(db) < 0.05f ? juce::String("0.0") : (db > 0.0f ? "+" : "") + juce::String(db, 1)) + " dB";
+        auto* on = parameter(id.upToLastOccurrenceOf(".", true, false) + "norm");
+        return "gain " + amount + (on != nullptr && on->getValue() < 0.5f ? " when on" : "");
+    }
+
+    juce::String describe(SynthAudioProcessor& synth, const Place& place)
+    {
+        auto& modRoutings = synth.getModRoutings();
+        const auto parameter = [&synth](const juce::String& id) { return parameterOf(synth, id); };
+        // WP11's line before the mouse's words: "A · P2 Ladder · Cutoff: 12.0 kHz · mod: Warmth -35 %, Env 2"
+        auto* p = parameter(place.setting.id);
+        juce::String text = place.where + dot + place.setting.name + ": " + (p != nullptr ? p->getCurrentValueAsText() : juce::String());
+        for (int envLayer = 0; envLayer < 2; ++envLayer)
+            if (p != nullptr && place.setting.id == Rack::envKnobId(envLayer))
+            {
+                // WP34 bundle 2: "A · Ladder · Env: +20 % · how far Env 2 moves Cutoff", signed as it runs both ways
+                const auto value = p->getCurrentValueAsText();
+                text = place.where + dot + place.setting.name + ": " + (p->convertFrom0to1(p->getValue()) >= 0.005f && ! value.startsWith("+") ? "+" + value : value)
+                       + dot + "how far Env 2 moves " + envMoves(synth, envLayer); // 0.34.0 (D664): "A · Filter Env · Env Amount: +20 % · how far Env 2 moves Cutoff"
+            }
+        // 0.19.0 (D582): the designer's two words for his two new parts
+        if (place.setting.id.endsWith(".voice.env2Target"))
+            text << dot << "what the envelope moves: every filter's cutoff, every source's pitch or both";
+        else if (place.setting.id.endsWith(".voice.wheelToGlfo1"))
+            text << dot << "how far the mod wheel raises Layer LFO 1's depth";
+        else if (place.setting.id.endsWith(".voice.velToP1")) // 0.34.0 (D664): Velocity to Cutoff follows every cutoff, as the envelope
+            text << dot << "how far velocity moves every filter's cutoff";
+        juce::StringArray by;
+        for (const auto& row : modRoutings.movers(place.setting.id))
+            by.add(modRoutings.sourceName(row.layer, row.source) + (row.kind == RoutingRow::Kind::builtIn ? juce::String() : " " + percent(row.amount)));
+        if (! by.isEmpty())
+            text << dot << "mod: " << by.joinIntoString(", ");
+        if (const auto wide = soundWideWords(place.setting.id); wide.isNotEmpty())
+            text << dot << wide; // WP15 E10: the Notes card's arp with Own arp off plays both layers
+        if (const auto gain = gainWords(synth, place); gain.isNotEmpty())
+            text << dot << gain; // WP15 bundle 7: what Normalize levelled the player's file by
+        return text;
+    }
+
+    }
+
+    juce::String Rack::envKnobId(int layer) { return pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2ToP1"); }
+
+    juce::String Rack::egIntWords(int layer) const
+    {
+        // 0.18.1: EG int is the first filter's Env, by the filter's card name ("the first filter's Env (Ladder)")
+        const auto slots = interfaceModel.slotsOf(1, layer);
+        if (slots.empty() || slots[0].empty)
+            return "the first filter's Env";
+        return "the first filter's Env (" + coolsynth::ui::names::nameOf(synth.getValueTreeState(), slots[0].typeId.upToLastOccurrenceOf(".", false, false), false) + ")";
+    }
+
+    juce::String Rack::envMoves(int layer) const { return settingWords::envMoves(synth, layer); }
 
     CardView Rack::viewOf(int row, int place) const
     {
@@ -7807,37 +7936,7 @@ namespace coolsynth::panel
         names.add(name, k, [this, &k, place] { return knobSays(k, place); });
     }
 
-    juce::String Rack::describe(const Place& place) const
-    {
-        // WP11's line before the mouse's words: "A · P2 Ladder · Cutoff: 12.0 kHz · mod: Warmth -35 %, Env 2"
-        auto* p = parameter(place.setting.id);
-        juce::String text = place.where + dot + place.setting.name + ": " + (p != nullptr ? p->getCurrentValueAsText() : juce::String());
-        for (int envLayer = 0; envLayer < 2; ++envLayer)
-            if (p != nullptr && place.setting.id == envKnobId(envLayer))
-            {
-                // WP34 bundle 2: "A · Ladder · Env: +20 % · how far Env 2 moves Cutoff", signed as it runs both ways
-                const auto value = p->getCurrentValueAsText();
-                text = place.where + dot + place.setting.name + ": " + (p->convertFrom0to1(p->getValue()) >= 0.005f && ! value.startsWith("+") ? "+" + value : value)
-                       + dot + "how far Env 2 moves " + envMoves(envLayer); // 0.34.0 (D664): "A · Filter Env · Env Amount: +20 % · how far Env 2 moves Cutoff"
-            }
-        // 0.19.0 (D582): the designer's two words for his two new parts
-        if (place.setting.id.endsWith(".voice.env2Target"))
-            text << dot << "what the envelope moves: every filter's cutoff, every source's pitch or both";
-        else if (place.setting.id.endsWith(".voice.wheelToGlfo1"))
-            text << dot << "how far the mod wheel raises Layer LFO 1's depth";
-        else if (place.setting.id.endsWith(".voice.velToP1")) // 0.34.0 (D664): Velocity to Cutoff follows every cutoff, as the envelope
-            text << dot << "how far velocity moves every filter's cutoff";
-        juce::StringArray by;
-        for (const auto& row : const_cast<coolsynth::ui::ModRoutings&>(modRoutings).movers(place.setting.id))
-            by.add(modRoutings.sourceName(row.layer, row.source) + (row.kind == RoutingRow::Kind::builtIn ? juce::String() : " " + percent(row.amount)));
-        if (! by.isEmpty())
-            text << dot << "mod: " << by.joinIntoString(", ");
-        if (const auto wide = soundWideWords(place.setting.id); wide.isNotEmpty())
-            text << dot << wide; // WP15 E10: the Notes card's arp with Own arp off plays both layers
-        if (const auto gain = gainWords(place); gain.isNotEmpty())
-            text << dot << gain; // WP15 bundle 7: what Normalize levelled the player's file by
-        return text;
-    }
+    juce::String Rack::describe(const Place& place) const { return settingWords::describe(synth, place); }
 
     juce::String Rack::headStateWords(const Place& place) const
     {
@@ -7849,81 +7948,9 @@ namespace coolsynth::panel
         return text;
     }
 
-    juce::String Rack::gainWords(const Place& place) const
-    {
-        // a source slot's Normalize ("pA.g1.norm") or its Sample (the chooser of a Sample or Grain card) with the player's
-        // file in it: the gain the file was levelled by (D446 showed none; WP15 bundle 7)
-        const auto& id = place.setting.id;
-        if (id.endsWith(".tune") || id.endsWith(".files"))
-            return ownFileWords(place);
-        const bool normalize = id.endsWith(".norm");
-        const bool sample = place.setting.name == "Sample" && place.setting.chooser;
-        if (! (normalize || sample) || ! id.startsWith("p") || id.length() < 6 || id.substring(2, 4) != ".g")
-            return {};
-        const int layer = id[1] == 'B' ? 1 : 0, slot = id.substring(4, 5).getIntValue();
-        if (slot < 1 || slot > 3 || synth.getUserFile(layer, slot).isEmpty())
-            return {};
-        if (! coolsynth::samples::cardOf(synth, { layer, slot }).has_value())
-            return {}; // levelled only as a Sample or Grain card plays it (a Wavetable's file is not)
-        if (synth.userFileMeasuring(layer, slot))
-            return "gain: measuring";
-        const float db = synth.getUserFileGain(layer, slot);
-        const auto amount = (std::abs(db) < 0.05f ? juce::String("0.0") : (db > 0.0f ? "+" : "") + juce::String(db, 1)) + " dB";
-        auto* on = parameter(id.upToLastOccurrenceOf(".", true, false) + "norm");
-        return "gain " + amount + (on != nullptr && on->getValue() < 0.5f ? " when on" : "");
-    }
+    juce::String Rack::gainWords(const Place& place) const { return settingWords::gainWords(synth, place); }
 
-    juce::String Rack::ownFileWords(const Place& place) const
-    {
-        // 0.26.0: a source slot's Tune ("pA.g1.tune"): the note found in the player's file; its Files ("pA.g1.files"): how
-        // the folder plays
-        const auto& id = place.setting.id;
-        if (! id.startsWith("p") || id.length() < 6 || id.substring(2, 4) != ".g")
-            return {};
-        const int layer = id[1] == 'B' ? 1 : 0, slot = id.substring(4, 5).getIntValue();
-        const auto file = slot >= 1 && slot <= 3 ? synth.getUserFile(layer, slot) : juce::String();
-        if (file.isEmpty() || ! coolsynth::samples::cardOf(synth, { layer, slot }).has_value())
-            return {};
-        const auto onDisk = sv3::UserLibrary::instance().fileFor(file);
-        auto* p = parameter(id);
-        if (id.endsWith(".tune"))
-        {
-            if (onDisk.isDirectory())
-                return {};
-            if (synth.userFileMeasuring(layer, slot))
-                return "pitch: measuring";
-            const double note = synth.getUserFileNote(layer, slot);
-            if (note < -1.5)
-                return {}; // a sound saved before Tune, Tune Off: never measured
-            if (note < 0.0)
-                return "no clear pitch: plays at C4";
-            const bool off = p != nullptr && p->getValue() < 0.5f;
-            const auto named = sv3::fileNames::describe(note);
-            return (synth.userFileNoteByName(layer, slot) ? named.upToFirstOccurrenceOf(" ", false, false) + " from its name" : "found " + named)
-                   + (off ? " when on" : "");
-        }
-        if (! onDisk.isDirectory())
-            return {};
-        const auto members = sv3::UserLibrary::kitFiles(onDisk);
-        const int count = members.size();
-        const int mode = p != nullptr ? juce::roundToInt(p->convertFrom0to1(p->getValue())) : 0;
-        const auto files = juce::String(count) + (count == 1 ? " file" : " files");
-        if (mode == sv3::folderMode::keymap)
-        {
-            int named = 0;
-            for (const auto& m : members)
-                if (sv3::fileNames::noteIn(m.getFileNameWithoutExtension()) >= 0)
-                    ++named;
-            if (named == 0)
-                return files + ", none with a note name: played as a kit";
-            return juce::String(named) + " files on their keys" + (named < count ? ", " + juce::String(count - named) + " without a note name left out" : juce::String());
-        }
-        if (mode == sv3::folderMode::roundRobin)
-            return files + " in turn";
-        if (mode == sv3::folderMode::random)
-            return files + " at random";
-        return files + ", one a key";
-    }
+    juce::String Rack::ownFileWords(const Place& place) const { return settingWords::ownFileWords(synth, place); }
 
     juce::Colour Rack::sourceColour(int source) const
     {

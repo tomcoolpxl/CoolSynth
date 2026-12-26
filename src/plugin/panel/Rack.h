@@ -111,6 +111,18 @@ namespace coolsynth::panel
         juce::String where; // "A · G1 VA", "Master · F1 Delay"
     };
 
+    /** A setting's words for the hint line, of the synth alone, so the panel's Rack and the web trial's link say the
+        same: describe the line before the mouse's words ("A · Ladder · Cutoff: 12.0 kHz · mod: Warmth -35 %"); envMoves
+        what Env 2 moves through a layer's Env knob ("Cutoff"); gainWords and ownFileWords a source slot's player's file
+        words (Rack's members of the same names call them). */
+    namespace settingWords
+    {
+        [[nodiscard]] juce::String describe(SynthAudioProcessor&, const Place&);
+        [[nodiscard]] juce::String envMoves(SynthAudioProcessor&, int layer);
+        [[nodiscard]] juce::String gainWords(SynthAudioProcessor&, const Place&);
+        [[nodiscard]] juce::String ownFileWords(SynthAudioProcessor&, const Place&);
+    }
+
     /** A card as it shows: its slot and what it holds. Compared on "look again"; a difference makes it anew. */
     struct CardView
     {

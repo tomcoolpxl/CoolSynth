@@ -53,7 +53,7 @@ namespace coolsynth::webtrial
         struct Watched
         {
             float norm = -1.0f;
-            juce::String idle;
+            juce::String idle, hint;
             bool present = false;
         };
         struct Topic
@@ -65,6 +65,12 @@ namespace coolsynth::webtrial
 
         juce::var describe(const juce::String& id);
         juce::var valueOf(const juce::String& id, juce::RangedAudioParameter&, bool withIdle);
+        /** The panel's hint line for a setting (Knob::hintLine of settingWords::describe), its name as a served card
+            letters it where one did. */
+        juce::String hintOf(const juce::String& id, juce::RangedAudioParameter&) const;
+        /** The right-click menu's entries the link can do for a setting, and one done (PanelEditor::settingMenu). */
+        juce::var menuOf(const juce::String& id);
+        juce::var doMenu(const juce::String& id, const juce::String& action, int index);
         juce::var watch(const juce::var& ids);
         void set(const juce::String& id, float normalised);
         juce::var subscribe(const juce::var& names);
@@ -95,6 +101,12 @@ namespace coolsynth::webtrial
         int reader = 1;
         bool ready = false;
         std::map<juce::String, Watched> watched;
+        struct Served
+        {
+            juce::String name;
+            bool chooser = false;
+        };
+        mutable std::map<juce::String, Served> servedSettings; // the settings the cards served, by id: their name and chooser
         std::set<juce::String> gestures;          // ids with a drag begun and not ended
         std::set<int> pageNotes;                  // keys the page holds down
         std::map<juce::String, Topic> topics;

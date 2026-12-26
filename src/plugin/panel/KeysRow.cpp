@@ -799,7 +799,19 @@ namespace coolsynth::panel
         owner.repaints().ask(*this);
     }
 
-    int KeysRow::Strip::bendValue() const noexcept { return juce::jlimit(0, 16383, 8192 + juce::roundToInt(shown * 8191.0f)); }
+    int KeysRow::Strip::bendValue() const noexcept { return bendOf(shown); }
+
+    int KeysRow::bendOf(float shown) noexcept { return juce::jlimit(0, 16383, 8192 + juce::roundToInt(shown * 8191.0f)); }
+
+    juce::String KeysRow::wheelWords(bool pitch, float shown, float bendRange)
+    {
+        // the bend in semitones as the engine bends (the MIDI value from the middle over 8192, times the range), one decimal
+        if (! pitch)
+            return "Mod wheel: " + juce::String(juce::roundToInt(shown * 100.0f)) + " %";
+        const float semitones = static_cast<float>(bendOf(shown) - 8192) / 8192.0f * bendRange;
+        const auto tenths = juce::roundToInt(semitones * 10.0f);
+        return "Pitch bend: " + (tenths == 0 ? juce::String("0") : (tenths > 0 ? "+" : "") + juce::String(static_cast<float>(tenths) / 10.0f, 1) + " st");
+    }
 
     bool KeysRow::Strip::setFromOutside(float travel, juce::String& said)
     {
@@ -915,16 +927,7 @@ namespace coolsynth::panel
         // the name and the value, no mouse words (D406). The bend in semitones by the bend range of the layer in view, as
         // the engine bends (the MIDI value from the middle over 8192, times the range), one decimal: "Pitch bend: +1.5 st",
         // "-2.0 st"; "0" at rest (D414)
-        juce::String words;
-        if (pitch)
-        {
-            const float range = owner.bendRange ? owner.bendRange() : 2.0f;
-            const float semitones = static_cast<float>(bendValue() - 8192) / 8192.0f * range;
-            const auto tenths = juce::roundToInt(semitones * 10.0f);
-            words = "Pitch bend: " + (tenths == 0 ? juce::String("0") : (tenths > 0 ? "+" : "") + juce::String(static_cast<float>(tenths) / 10.0f, 1) + " st");
-        }
-        else
-            words = "Mod wheel: " + juce::String(juce::roundToInt(shown * 100.0f)) + " %";
+        const auto words = wheelWords(pitch, shown, pitch && owner.bendRange ? owner.bendRange() : 2.0f);
         if (words != getHelpText())
             setHelpText(words);
     }
@@ -1093,7 +1096,9 @@ namespace coolsynth::panel
         return text;
     }
 
-    void KeysRow::poll()
+    int KeysRow::shownSpan() noexcept { return shownKeySpan; }
+
+    int KeysRow::firstShown(const coolsynth::ui::InterfaceModel& model)
     {
         // C0 to A6 (0.31.0; C1 to A7 from 0.25.1). Without a MiniLab the octave shifts them; with one they move, by whole octaves, only as far
         // as needed to keep its 25 keys in sight (the old panel's D192); the first key a C, from C-1 to C2
@@ -1107,6 +1112,12 @@ namespace coolsynth::panel
             while (low < start && start >= 12)
                 start -= 12;
         }
+        return start;
+    }
+
+    void KeysRow::poll()
+    {
+        const int start = firstShown(model);
         if (start != shownStart)
         {
             shownStart = start;

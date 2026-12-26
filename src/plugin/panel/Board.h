@@ -48,6 +48,10 @@ namespace coolsynth::panel
     class Browser;
     class SaveSound;
 
+    /** The bend range in semitones of the layer in view (D414): the tab's, or the layer tab last in view; the keys' Pitch
+        strip words its bend by it (KeysRow), the web trial's keys topic too. */
+    [[nodiscard]] float bendRangeInView(SynthAudioProcessor&);
+
     class Board final : public juce::Component, public juce::FileDragAndDropTarget, private juce::Timer
     {
     public:
