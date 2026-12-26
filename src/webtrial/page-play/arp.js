@@ -43,9 +43,21 @@
     box.replaceChildren(svg);
   }
 
+  // the lane's width: the whole face with the pattern's picture at its right, or ending after its controls
+  const ARPLANE = Options.declare("arplane", {
+    about: "The Play view's Arp lane",
+    values: { wide: "The whole width, the pattern's picture at its right, as today", narrow: "The card ends after its controls, no picture" },
+    default: "wide",
+    see: { view: "play" },
+  });
+
   Link.ready.then(() => {
-    captions(document.getElementById("arpCard"));
+    const card = document.getElementById("arpCard");
+    // narrow: the kit's own width from the card's controls (style.css lets the lane follow it and hides the picture)
+    if (ARPLANE === "narrow") { card.removeAttribute("width"); if (card.render) card.render(); }
+    captions(card);
     const box = document.getElementById("arpPattern");
+    if (ARPLANE === "narrow") return;
     let last = "";
     Link.subscribe("arpPattern", (p) => {
       const now = JSON.stringify(p);

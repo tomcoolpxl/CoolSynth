@@ -13,14 +13,16 @@
   const settings = new Map();
   for (const s of (window.CS_FACTS && window.CS_FACTS.settings && window.CS_FACTS.settings.settings) || []) settings.set(s.id, s);
 
-  const SOUNDS = ["Basic Saw", "Quill Tines", "Acid", "Juno Pad", "Deep Field"];
-  // each sound's slots; Juno Pad and Deep Field have a layer B (the Play view page's two-layer form)
+  const SOUNDS = ["Basic Saw", "Quill Tines", "Acid", "Juno Pad", "Deep Field", "Five Fx"];
+  // each sound's slots; Juno Pad and Deep Field have a layer B (the Play view page's two-layer form); Five Fx more
+  // effects than the Fx strip's width holds (page-play's option cardrows)
   const LAYOUTS = [
     { "pA.g1": "VA", "pA.p1": "Ladder", "pA.i1": "Chorus", f1: "Reverb" },
     { "pA.g1": "FM2", "pA.i1": "Delay", f1: "Reverb" },
     { "pA.g1": "VA", "pA.p1": "Ladder", "pA.i1": "Distortion" },
     { "pA.g1": "VA", "pA.g2": "VA", "pA.p1": "Ladder", "pB.g1": "Wavetable", "pB.p1": "SVF", f1: "Reverb", f2: "Delay" },
     { "pA.g1": "Noise", "pA.p1": "Comb", "pB.g1": "VA", "pB.i1": "Chorus", f1: "Reverb" },
+    { "pA.g1": "VA", "pA.p1": "Ladder", "pA.i1": "Chorus", "pA.i2": "Delay", "pA.i3": "Phaser", "pA.i4": "Flanger", "pA.i5": "Drive", f1: "Reverb" },
   ];
   // sound=<n> and view=synth in the address: the made-up synth starts on that sound and in its Synth view (for
   // page-play's compare.html, which shows an option where it is seen)
@@ -28,7 +30,7 @@
   const startSound = Math.abs(Number(START.get("sound")) || 0) % SOUNDS.length;
   const TYPES = Object.assign({}, LAYOUTS[startSound]);
   // the modulators each sound has in use, per layer (the Synth view page's modulation lane)
-  const MODS = [{ A: ["lfo1"] }, { A: ["velocity"] }, { A: ["env3", "lfo1"] }, { A: ["glfo1"], B: ["velocity"] }, { A: ["step"], B: ["lfo2"] }];
+  const MODS = [{ A: ["lfo1"] }, { A: ["velocity"] }, { A: ["env3", "lfo1"] }, { A: ["glfo1"], B: ["velocity"] }, { A: ["step"], B: ["lfo2"] }, { A: ["lfo1"] }];
   const layerBEmpty = () => ![1, 2, 3].some((i) => TYPES["pB.g" + i] || TYPES["pB.p" + i]);
   const clamp = (x) => Math.min(1, Math.max(0, Number(x) || 0));
 
@@ -49,6 +51,13 @@
     return k ? { id, name: k.name, kind: k.choices ? "choice" : "float", min: k.min, max: k.max, default: k.default, unit: k.unit || "", choices: k.choices || null } : null;
   }
   const settingOf = (id) => genericOf(id) || settings.get(id);
+  // a description item's words, as the synth's (LinkBridge.cpp settingItem): a choice's or a switch's, none for a number
+  function wordsOf(id) {
+    const s = settingOf(id);
+    if (!s) return {};
+    if (s.kind === "bool") return { choices: ["Off", "On"] };
+    return s.kind === "choice" && s.choices ? { choices: s.choices.slice() } : {};
+  }
   // a slot's name on its card: its shown type, numbered where its group holds two of it ("VA 1", "VA 2")
   function nameOf(prefix) {
     const shown = shownOf(prefix), group = prefix.replace(/\d$/, "");
@@ -217,8 +226,7 @@
       const unison = textNow(`p${L}.play.mode`) === "Unison";
       const item = (main) => ([field, name, control]) => {
         const id = field === "split" ? (byKey ? "pB.mix.keyLow" : "part.velSplit") : c.shared ? field : `p${L}.${field}`;
-        const out = { id, name, wholeName: name, main, control: control || "knob" };
-        if (control === "switch") out.choices = settings.get(id).choices;
+        const out = Object.assign({ id, name, wholeName: name, main, control: control || "knob" }, wordsOf(id));
         if (field === "split" && byKey) out.moves = "layer.split";
         return out;
       };
@@ -242,7 +250,7 @@
     for (const r of MOD_SETTINGS[family] || []) { if (typeof r === "number") drawn = rows.length; else rows.push([key + "." + r[0], r[1], rows.length < drawn]); }
     const items = rows.filter(([id]) => settings.has(`p${L}.${id}`)).map(([id, name], i) => {
       const s = settings.get(`p${L}.${id}`), sw = s.kind === "bool";
-      return Object.assign({ id: `p${L}.${id}`, name, wholeName: name, main: i < drawn, control: sw ? "switch" : "knob" }, sw ? { choices: ["Off", "On"] } : {});
+      return Object.assign({ id: `p${L}.${id}`, name, wholeName: name, main: i < drawn, control: sw ? "switch" : "knob" }, wordsOf(`p${L}.${id}`));
     });
     return { key, name: MOD_NAMES[key] || key, family: family === "env" ? "envelope" : family === "flat" ? "hands" : "lfo", shape: family, settings: items };
   }
@@ -259,7 +267,7 @@
       const rest = (amp ? [] : [["sustain", "Sustain"], ["release", "Release"]]).concat([["velocity", "Velocity"], ["times", "Times"], ["delay", "Delay"], ["hold", "Hold"]])
         .map(([f, n]) => [`${p}.${e}.${f}`, n]);
       const item = (main) => ([id, name, short]) => Object.assign({ id, name: short || name, wholeName: name, main, control: /env2Target$/.test(id) ? "switch" : "knob" },
-        /env2Target$/.test(id) ? { choices: settings.get(id).choices } : {});
+        wordsOf(id));
       const type = amp ? "Amp Env" : "Filter Env";
       return { ok: true, slot, type, name: type, detail: "", group: "envelope", settings: main.map(item(true)).concat(rest.map(item(false))), types: [] };
     }
@@ -278,8 +286,9 @@
       if (!k && !x) return;
       taken.add(name);
       const control = (CHOOSERS[f.type] || []).includes(name) && kind === "source" ? "chooser" : "knob";
-      out.settings.push({ id: `${slot}.${k ? k.slot : x.suffix}`, name: (k && k.lettered) || (name === "Octave" ? "Oct" : name === "Resonance" ? "Res" : name),
-                          wholeName: name, main, control });
+      const id = `${slot}.${k ? k.slot : x.suffix}`;
+      out.settings.push(Object.assign({ id, name: (k && k.lettered) || (name === "Octave" ? "Oct" : name === "Resonance" ? "Res" : name),
+                                        wholeName: name, main, control }, wordsOf(id)));
     };
     (f.cardKnobs || []).forEach((n) => add(n, true));
     (f.restKnobs || []).concat((f.knobs || []).map((k) => k.name)).forEach((n) => add(n, false));

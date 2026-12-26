@@ -246,7 +246,7 @@ Sent when they change, the live ones with each new live record:
 - The sound is VA, Ladder, Amp and Chorus on layer A with Reverb on the master; a slot without a type has its values absent, and slot.setType changes it with a structure event.
 - Meters and scope are a slow sine; note.on fills keys; layer B's settings are idle, the arp's while the Arp is off.
 - A slot's generic knobs take their type's name, range and choices from `facts/modules.json`; slot.describe answers from its cardKnobs and restKnobs, slot.clear and view.set work, and each sound has a few modulators in use.
-- Juno Pad and Deep Field (sounds 3 and 4) have a layer B; Init and Revert work; Rotate and the loops are idle while Euclid is off, the Chord's settings while it is off; the chord topic's notes follow the Chord knob.
+- Juno Pad and Deep Field (sounds 3 and 4) have a layer B; Five Fx (sound 5) has five effects in layer A, more than the Fx strip holds; Init and Revert work; Rotate and the loops are idle while Euclid is off, the Chord's settings while it is off; the chord topic's notes follow the Chord knob.
 
 ### What came from the MCP server
 
@@ -385,7 +385,8 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - In a plain browser the made-up synth answers the same shape from the kit's facts: modules.json's cardKnobs, restKnobs and sourceExtras, and settings.json.
 - A description: `{ type, name, detail, group, settings: [{ id, name, wholeName, main, control, choices }], types: [{ name, head }] }`.
 - `detail`: the words dim after the card's name, as the panel's card head's; empty on every card since D604, so the envelope cards no longer show the kit's "Env 1" and "Env 2".
-- `control` is `knob`, `switch` (an upright switch, with its `choices`) or `chooser` (a sample or file chosen from a list, never turned).
+- `control` is `knob`, `switch` (an upright switch) or `chooser` (a sample or file chosen from a list, never turned): how the panel draws it.
+- `choices`: a choice's words, on every setting that is a choice (a choice parameter, a switch, a slot value with named positions, as InterfaceModel's optionCount), only the ones the panel offers (Play Mode's Kit is not), up to 128; a number has none, stepped or not (Voices). The page's option `choices` picks the control from it.
 - The card shows the `main` settings in their order, each bound by its `setting=`; the modulator's card too (its drawn ones).
 - Nothing in script names a type, outside the picture table: a new module type appears with no page work.
 - A card is made again only when its slot's type changes, or when a structure event finds the same type described with other settings; the other cards stay, a drag in them held. A name that changes ("VA" to "VA 1") is set on the card in place.
@@ -457,7 +458,22 @@ Side by side, or one at a time with the labels as tabs (`layout=tabs`).
 It reads the declarations from the page itself, loaded once in a hidden frame, so it needs a server (a file link cannot read the frame).
 The made-up synth starts on `sound=<n>` and in the Synth view with `view=synth`, for the comparisons; in the app both do nothing.
 
-No option is declared now, so the compare page's list is empty.
+Four options are declared now (26 December), each a setting of a shared part:
+
+- `choices` (component.js): the control for a choice setting, from the description's `choices` alone. `knob` is today's (the panel's own upright switches stay). `by-count`: two to four choices an upright switch with its words, more a knob, a number always a knob. `buttons`: an upright switch wherever the words fit as they are (at most four, each at most seven letters, the word column's), else a knob. Seen in the Synth view (VA's Shape, the Ladder's Mode) and on the Layer lane's wide Voices card.
+  - The upright switch rather than joined buttons: the kit's card lays out only knobs, upright switches, amounts, readouts and hair lines in its row, so joined buttons would not take a place in a card; the upright switch keeps a card's pitch. From four positions its words are set tight (line height 1) to share the pill's height.
+  - Only the cards the component makes follow it; the Arp and Chord lanes are written by hand.
+  - The made-up synth's Play Mode has five words (Kit included; the facts do not say which the panel offers), so there it stays a knob under `by-count`; in the app it has four.
+- `cardrows` (strip.js): a strip with more cards than its width. `scroll` is today's. `fold`: no scrolling; a wide card narrows first, then cards fold from the right to the kit's folded card (its on/off and name, no picture) until the row fits; the card last opened or widened stays; a click on a folded card opens it and folds another. From the kit's card widths and the strip's own, for the Synth view's strips (after a row's two strips shared their room) and the Layer lane alike. Seen with `sound=5` (Five Fx) in the Synth view.
+- `savebuttons` (topcard.js, style.css): Init, Save and Revert as today's light raised buttons, or one dark joined block in the colours of the name's box beside it.
+- `arplane` (arp.js, style.css): the Arp lane the whole width with the pattern's picture, as today, or `narrow`, the card ending after its controls with no picture.
+
+The page's height does not change with any of them: a wide card stays one row (the kit's normal size), a folded one keeps the card's height.
+
+How others do it, read 26 December: Diva names its voice modes (poly, duophonic, mono, legato) as one choice ([u-he](https://u-he.com/products/diva/), [KVR](https://www.kvraudio.com/forum/viewtopic.php?p=6983781)); Pigments has Mono and Legato and the voice count side by side in a Mode section ([KVR thread](https://www.kvraudio.com/forum/viewtopic.php?p=8097477)); Ableton folds a device to its title bar by a double-click or Fold, and a long chain scrolls ([Live manual](https://www.ableton.com/en/live-manual/12/working-with-instruments-and-effects/)); Bitwig's device header carries the device's on/off and name ([user guide](https://www.bitwig.com/userguide/latest/introduction_to_devices)), nothing found on folding there.
+
+Checked (26 December): the standalone and the VST3 built (Debug, web trial) with LinkBridge's `choices`; the stand-in run three times (the defaults; by-count, fold, dark, narrow; buttons, fold), with checks for each option's root class, the control kind for 2, 3, 4 and 6 choices and a number per `choices` value, a switch sending its word, Five Fx folding from the right, a folded card opened with another folded, a wide card narrowed first and its choice kept, the Layer lane folding, the narrow Arp card; all passed. Not seen in a browser or the app.
+
 The first three were settled by the owner on 26 December and are plain code: `rows` as Mods above Fx; `idle` as the whole knob fading (the Ice look's idleWhole); `layerlane` replaced by the Layer lane as the first row of both views, with one layer too.
 
 In the app the page's address is made in WebTrialView.cpp (`index.html?load=…&fit=…&tall=…`) and takes nothing else, so the words cannot reach it yet.
@@ -568,7 +584,7 @@ Only in the trial build (`COOLSYNTH_WEB_TRIAL`); with the option off nothing of 
   - After that the frame is fixed and the page fits a taller state by its zoom; the new height is kept for the next editor.
   - Chosen as steadier than an editor that follows its content: hosts handle a plugin that resizes itself while open badly, and the tallest state is reached by folding and opening strips, which would resize the window back and forth.
 - The second window (`--web-trial=play`) opens 1280 by the same measurement and fits the same way at any size it is given; a plain browser fits the page to its window too (`fit=0` in the address turns all of it off).
-- What still scrolls inside itself: a Synth view strip's row of cards, sideways, when its cards fit in neither strip of the row.
+- What still scrolls inside itself: a Synth view strip's row of cards, sideways, when its cards fit in neither strip of the row, and the Layer lane when a wide card makes it wider than the page (with `opt.cardrows=fold` neither: cards fold instead).
 - Screen scaling is WebView2's own: JUCE gives it the editor's area in the window's pixels.
 
 ### The log

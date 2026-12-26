@@ -62,9 +62,79 @@
   function build(box, list) {
     const out = {};
     // the eye again after the kit built the lane: its build moves every child into the row of cards
-    for (const d of list) { const lane = element(d); box.append(lane); if (lane._eye) lane.append(lane._eye); out[d.id] = lane; }
+    for (const d of list) { const lane = element(d); box.append(lane); if (lane._eye) lane.append(lane._eye); follow(lane); out[d.id] = lane; }
     return out;
   }
 
-  window.SynthStrip = { element, build, isFolded: (id) => !!folded.get(id) };
+  /* ---- a row of more cards than its strip holds ---------------------------------------------------------------------
+     scroll: the row scrolls sideways inside the strip. fold: no scrolling; a wide card narrows first, then cards fold
+     from the right to their head (the kit's folded card: its on/off and its name) until the row fits; the card last
+     opened or widened stays as it is. A click on a folded card opens it and folds another. From measured widths: the
+     kit sets each card's width, the strip's own from its style, for any strip (a cs-lane with its cards in .cs-cards or
+     straight in it, the Layer lane's). */
+  const CARDROWS = Options.declare("cardrows", {
+    about: "A strip holding more cards than fit its width",
+    values: {
+      scroll: "The row scrolls sideways inside the strip, as today",
+      fold: "No scrolling: wide cards narrow, then cards fold from the right to their head; a click on one opens it and folds another",
+    },
+    default: "scroll",
+    see: { view: "synth", sound: "5" }, // the made-up synth's Five Fx: five effects in the Fx strip
+  });
+  const px = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
+  const css = (el) => (typeof getComputedStyle === "function" ? getComputedStyle(el) : null);
+  const boxOf = (lane) => lane.querySelector(":scope > .cs-cards") || lane;
+  const itemsOf = (lane) => [...boxOf(lane).children].filter((el) => !el.hidden && (el.tagName === "CS-CARD" || el.tagName === "CS-ADD"));
+  const cardsOf = (lane) => itemsOf(lane).filter((el) => el.tagName === "CS-CARD");
+  /* The width a strip's row needs: its padding, its cards' widths (the kit's style), its "+" and the gaps. */
+  function need(lane) {
+    const kids = itemsOf(lane), cs = css(boxOf(lane)), ls = css(lane);
+    const gap = cs ? px(cs.columnGap, 6) : 6;
+    const chrome = ls ? px(ls.paddingLeft, 28) + px(ls.paddingRight, 6) : 34;
+    const w = kids.reduce((sum, el) => sum + (px(el.style.width, NaN) || (el.tagName === "CS-ADD" ? px(css(el) && css(el).width, 22) : el.offsetWidth || 0)), 0);
+    return chrome + w + gap * Math.max(0, kids.length - 1);
+  }
+  const widthOf = (lane) => { const s = css(lane); return s ? px(s.width, 0) : 0; };
+  const size = (card, v) => { if ((card.getAttribute("size") || "normal") !== v) { card.setAttribute("size", v); if (card.render) card.render(); } };
+  /* Every card open again, a wide one as it was kept. */
+  function open(lane) {
+    if (CARDROWS !== "fold") return;
+    for (const c of cardsOf(lane)) { size(c, "normal"); SynthComponent.showWide(c, SynthComponent.keptWide(c)); }
+  }
+  /* The row made to fit its strip, from open. */
+  function foldRow(lane) {
+    if (CARDROWS !== "fold" || lane.hasAttribute("folded")) return;
+    open(lane);
+    const room = widthOf(lane);
+    if (!room) return; // no layout (a stand-in run)
+    const fits = () => need(lane) <= room + 0.5;
+    const keep = cardsOf(lane).includes(lane._keep) ? lane._keep : null;
+    const order = cardsOf(lane).reverse().filter((c) => c !== keep);
+    for (const c of order) { if (fits()) return; if (c.hasAttribute("wide")) SynthComponent.showWide(c, false); }
+    for (const c of order) { if (fits()) return; size(c, "folded"); }
+    if (!fits() && keep) SynthComponent.showWide(keep, false);
+  }
+  /* A strip's clicks: a folded card opened, a card widened or narrowed (card-size, component.js) becomes the one that
+     stays; then its row fits again, and the strips of its view share again (strip-fold, synth.js). */
+  function follow(lane) {
+    let opening = null;
+    const refit = (card) => {
+      lane._keep = card;
+      foldRow(lane);
+      if (typeof Event === "function") document.dispatchEvent(new Event("strip-fold"));
+    };
+    lane.addEventListener("click", (ev) => {
+      const c = ev.target.closest && ev.target.closest("cs-card");
+      opening = c && c.getAttribute("size") === "folded" ? c : null;
+    }, true);
+    lane.addEventListener("click", () => {
+      if (!opening) return;
+      const c = opening; opening = null;
+      size(c, "normal"); // the kit's own click opened it already
+      refit(c);
+    });
+    lane.addEventListener("card-size", (ev) => refit(ev.target.closest ? ev.target.closest("cs-card") : null));
+  }
+
+  window.SynthStrip = { element, build, isFolded: (id) => !!folded.get(id), need, open, foldRow, follow };
 })();

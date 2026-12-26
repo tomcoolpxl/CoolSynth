@@ -40,6 +40,11 @@ cs-chain cs-chip[off] { filter: grayscale(1); opacity: .55; }
 .lowrow cs-button.saving { gap: 6px; }
 .lowrow cs-button.saving::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--cs-lamp-off, #53626c); }
 cs-panel[edited="on"] .lowrow cs-button.saving::before { background: var(--cs-lamp-on, #ff3d7a); }
+/* the option savebuttons dark (topcard.js): the group one dark joined block in the colours of the name's box and its
+   arrows beside it (the kit's .cs-soundname and .cs-arrowkey) */
+.opt-savebuttons-dark .lowrow .sound-buttons { box-shadow: none; }
+.opt-savebuttons-dark .lowrow .sound-buttons > cs-button { background: var(--cs-top-button, #1a2127); color: var(--cs-top-ink, #dfe7eb); }
+.opt-savebuttons-dark .lowrow .sound-buttons > cs-button[dim] { color: var(--cs-top-dim, #9fb0ba); }
 
 /* the Play view (panel.html, ClosedLid.h): rows of lanes 10 apart, a lane 97 high, its card 85, 28 in */
 cs-closed { height: auto; flex-wrap: wrap; gap: 0 10px; margin-top: 0; }
@@ -47,12 +52,20 @@ cs-closed > .brk { flex: none; width: 100%; height: 0; }
 cs-closed > .brk + cs-lane { margin-top: 10px; }
 cs-closed > cs-lane[closed] { height: 97px; padding: 6px 6px 6px 28px; flex: none; }
 cs-closed > cs-lane.arplane { width: 1240px !important; }
+/* the option arplane narrow (arp.js): the lane as wide as its card, the card ending after its controls, no picture */
+.opt-arplane-narrow cs-closed > cs-lane.arplane { width: auto !important; }
+.opt-arplane-narrow .arp-pattern { display: none; }
 cs-closed > cs-lane.chordlane { width: 293px !important; height: 97px !important; }
 cs-closed > cs-lane.chordlane:has(> cs-card[wide]) { width: 477px !important; }
 /* the Layer lane, under the top card: the first row of the Play view and of the Synth view (layer.js) */
 cs-lane.layerlane[closed] { width: 1240px !important; height: 104px; padding: 6px 6px 6px 28px; flex: none; display: flex; gap: 8px; }
 /* its cards wider than the lane (a card made wide): the row scrolls sideways inside it, as the Synth view's strips */
 cs-lane.layerlane[closed] { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+/* the option cardrows fold (strip.js): no scrolling, the row's cards fold to their head instead; a folded card shows
+   its on/off and its name, not its picture */
+.opt-cardrows-fold cs-lane.layerlane[closed], .opt-cardrows-fold #synthView cs-lane > .cs-cards { overflow-x: hidden; }
+.opt-cardrows-fold cs-card[size="folded"] > .cs-in > .cs-screen { display: none; }
+.opt-cardrows-fold cs-card[size="folded"] { cursor: pointer; }
 cs-lane.layerlane > cs-card { height: 92px; }
 /* the upright switches (panel.html): the pill 8 under the knobs' middle, its name a knob's name line 8 lower */
 cs-closed cs-switch[variant="pill"] { width: 44px; }
@@ -86,7 +99,7 @@ cs-panel[chord="off"] cs-keys.chordkeys { opacity: var(--cs-idle-opacity, .4); }
 
 /* the Synth view (panel.html's editor): rows of lanes 8 apart; Sources, Filters and Fx 874 wide, Amp env, Filter env
    and Master fx 358 beside them (synth.js moves room between the two of a row so a "+" shows); the Mods lane the whole
-   width, its tiles over the chosen one's card. Cards that fit in neither scroll sideways (no growing or folding here) */
+   width, its tiles over the chosen one's card. Cards that fit in neither scroll sideways, or fold (strip.js, cardrows) */
 #synthView { --synth-gap: 8px; }
 #synthView cs-lanes { gap: var(--synth-gap); margin-top: 0; }
 #synthView cs-lane[kind="sources"], #synthView cs-lane[kind="filters"], #synthView cs-lane[kind="effects"] { width: 874px; }
@@ -99,6 +112,9 @@ cs-panel[chord="off"] cs-keys.chordkeys { opacity: var(--cs-idle-opacity, .4); }
 /* an upright switch's words never wrap (a wrapped "Cutoff + Pitch" printed four lines over three places); component.js
    gives them short words, and its value under it is cut at its column rather than running into the next control's */
 cs-switch[variant="pill"] .cs-opts { white-space: nowrap; }
+/* four positions (component.js, the option choices): the words set tight, a line their own height, so four share the
+   pill's height as three do */
+cs-switch[variant="pill"] .cs-opts:has(> :nth-child(4)) { line-height: 1; }
 cs-card cs-switch[variant="pill"] .cs-value { overflow: hidden; text-overflow: ellipsis; }
 /* a knob's value: whole where it fits its place, else the synth's short form (link.js), else cut there with an
    ellipsis, as the panel's (D438, D439) */

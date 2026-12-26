@@ -103,4 +103,11 @@
     $("revert").addEventListener("click", () => Link.action("sound.revert"));
     requestAnimationFrame(animate);
   });
+
+  // the Init, Save and Revert group beside the sound's name: CSS only, on the group (style.css, .sound-buttons)
+  Options.declare("savebuttons", {
+    about: "The Init, Save and Revert buttons beside the sound's name",
+    values: { light: "Light raised buttons, as today", dark: "One dark joined block, as the name's box beside it" },
+    default: "light",
+  });
 })();
