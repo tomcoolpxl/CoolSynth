@@ -101,8 +101,11 @@
   }
 
   function valueOf(id) {
-    const s = settingOf(id), n = normOf(id);
-    return { id, norm: n, value: plainOf(s, n), text: textOf(s, n), idle: idleOf(id) };
+    const s = settingOf(id), n = normOf(id), text = textOf(s, n);
+    const out = { id, norm: n, value: plainOf(s, n), text, idle: idleOf(id) };
+    // a made-up short form for a long choice, as the synth sends the panel's own (D439) where it has one
+    if (s.choices && text.length > 9) out.short = text.slice(0, 7) + ".";
+    return out;
   }
   function describe(id) {
     if (absent(id)) return { id, absent: true };
@@ -168,7 +171,9 @@
     scope: () => {
       const t = (performance.now() - t0) / 1000, low = [], high = [];
       for (let c = 0; c < 192; c++) { const v = Math.round(127 * Math.sin((c / 192) * 4 * Math.PI + t * 0.5)); low.push(v - 4); high.push(v + 4); }
-      return { low, high, who: 1, stage: 6, hz: 220, note: held.size ? Math.max(...held) : -1 };
+      const note = held.size ? Math.max(...held) : -1;
+      const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+      return { low, high, who: 1, stage: 6, hz: 220, note, words: note < 0 ? "No note" : NAMES[note % 12] + (Math.floor(note / 12) - 1) + " · 220.0 Hz" };
     },
     keys: () => ({ held: [...held].sort((a, b) => a - b), newest: held.size ? [...held].pop() : -1 }),
     arp: () => {
@@ -179,7 +184,9 @@
                     typeText: settings.has("chord.type") ? textOf(settings.get("chord.type"), normOf("chord.type")) : "",
                     custom: plainOf(settings.get("chord.type") || { min: 0, max: 0 }, normOf("chord.type")) >= 12, learning: normOf("chord.learn") >= 0.5,
                     semitones: CHORDS[plainOf(settings.get("chord.type") || { min: 0, max: 0 }, normOf("chord.type"))] || [0] }),
-    tempo: () => ({ bpm: tempo, app: tempo, clock: 0 }),
+    // host=1 in the address: the tempo as a host's, read only
+    tempo: () => ({ bpm: tempo, app: tempo, clock: 0, settable: !/[?&]host=1(&|$)/.test(location.search), low: 40, high: 240, reset: 120, dragPixels: 180, fineDragPixels: 800,
+                    wheelStep: 1, fineWheelStep: 0.1 }),
     view: () => ({ controls: true, play: view.play, editor: !view.play, keys: true, tab: view.layer, layer: view.layer, twoLayers: !layerBEmpty() }),
     modulators: () => ({ layers: ["A", "B"].map((L) => ({ letter: L, list: L === "B" && layerBEmpty() ? [] : ((MODS[Math.max(0, sound)] || {})[L] || []).map((key) => modulator(L, key)) })) }),
   };
@@ -219,13 +226,13 @@
       const item = (main) => ([id, name, short]) => Object.assign({ id, name: short || name, wholeName: name, main, control: /env2Target$/.test(id) ? "switch" : "knob" },
         /env2Target$/.test(id) ? { choices: settings.get(id).choices } : {});
       const type = amp ? "Amp Env" : "Filter Env";
-      return { ok: true, slot, type, name: type, group: "envelope", settings: main.map(item(true)).concat(rest.map(item(false))), types: [] };
+      return { ok: true, slot, type, name: type, detail: "", group: "envelope", settings: main.map(item(true)).concat(rest.map(item(false))), types: [] };
     }
     const kind = kindOf(slot);
     if (!kind) return { ok: false, error: "No slot " + slot };
     const types = typesOf(slot).filter((t) => t.type !== "Off").map((t) => ({
       name: (t.shownNames && t.shownNames[kind]) || t.shownName || t.type, head: kind !== "filter" ? "" : ["Crusher", "Folder", "Drive"].includes(t.type) ? "Shapers" : "Filters" }));
-    const out = { ok: true, slot, type: TYPES[slot] ? shownOf(slot) : "", name: TYPES[slot] ? nameOf(slot) : "", group: groupOf(kind), settings: [], types };
+    const out = { ok: true, slot, type: TYPES[slot] ? shownOf(slot) : "", name: TYPES[slot] ? nameOf(slot) : "", detail: "", group: groupOf(kind), settings: [], types };
     const f = factsOf(slot);
     if (!f) return out;
     const taken = new Set(), extras = MODULES.sourceExtras || [];
@@ -300,7 +307,24 @@
     "arp.clearNotes": () => { arpNotes.forEach((n) => { n.note = -1; n.octave = 0; }); },
     undo: () => ({ ok: true, done: false }),
     redo: () => ({ ok: true, done: false }),
-    "tempo.set": (a) => { tempo = Math.min(240, Math.max(40, Number(a.bpm) || 120)); },
+    "tempo.set": (a) => {
+      if (!TOPICS.tempo().settable) return { ok: false, error: "the tempo is the host's" };
+      tempo = Math.min(240, Math.max(40, Number(a.bpm) || 120));
+    },
+    // "+ Layer B": a VA in layer B; the Split in Split mode: B's Low key at the note, A's High key under it
+    "layer.add": () => {
+      if (!layerBEmpty()) return { ok: true, added: false };
+      TYPES["pB.g1"] = "VA"; edited = true; structure();
+      return { ok: true, added: true };
+    },
+    "layer.split": (a) => {
+      const lo = settings.get("pB.mix.keyLow"), hi = settings.get("pA.mix.keyHigh");
+      if (!lo || !hi) return { ok: false, error: "no split" };
+      if (a.norm === undefined) return;
+      setNorm("pB.mix.keyLow", a.norm);
+      const under = Math.max(0, plainOf(lo, normOf("pB.mix.keyLow")) - 1);
+      setNorm("pA.mix.keyHigh", (under - Number(hi.min)) / (Number(hi.max) - Number(hi.min)));
+    },
   };
 
   // ---- the calls and the tick -----------------------------------------------------------------------------------------

@@ -34,13 +34,14 @@
   const clamp = (x) => Math.min(1, Math.max(0, Number(x) || 0));
   const now = () => performance.now();
   const here = document.currentScript ? document.currentScript.src : location.href;
+  const debug = /[?&]debug=1(&|$)/.test(location.search); // the measurements' line shown on a page that hides it
 
   const entries = new Map();   // id -> { id, ...description, norm, value, text, idle, absent, els: Set, fns: Set, dragging }
   const topics = new Map();    // name -> { data, fns: Set }
   const structureFns = new Set();
   let backend = null;          // { call(name, ...args) -> promise, listen(event, fn) }
   let watchQueue = null, subscribeQueue = null;
-  const pendingSets = new Map();
+  const pendingSets = new Map(), pendingMoves = new Map();
   let flushQueued = false;
   const sentAt = new Map();
   const stats = { ticks: 0, draws: 0, rtt: [] };
@@ -55,6 +56,7 @@
   function take(id, data, full) {
     const e = entryOf(id);
     if (full) { for (const k of Object.keys(e)) if (!["id", "els", "fns", "dragging", "known"].includes(k)) delete e[k]; }
+    else if (data.text !== undefined && !("short" in data)) delete e.short; // a new text without a short form of its own
     Object.assign(e, data);
     e.known = true;
     if (data.absent) e.absent = true; else if (full) e.absent = false;
@@ -91,6 +93,14 @@
   function set(id, norm) {
     if (!sentAt.has(id)) sentAt.set(id, now());
     pendingSets.set(id, clamp(norm));
+    queueFlush();
+  }
+  // a move through an action (data-link-moves): its newest place, once per frame as a set's
+  function actionMove(name, norm) {
+    pendingMoves.set(name, clamp(norm));
+    queueFlush();
+  }
+  function queueFlush() {
     if (flushQueued) return;
     flushQueued = true;
     requestAnimationFrame(flush);
@@ -100,7 +110,10 @@
   function flush() {
     if (!flushQueued) return;
     flushQueued = false;
-    if (!pendingSets.size || !backend) return;
+    if (!backend) return;
+    for (const [name, norm] of pendingMoves) backend.call("linkAction", name, { norm });
+    pendingMoves.clear();
+    if (!pendingSets.size) return;
     const values = Object.fromEntries(pendingSets);
     pendingSets.clear();
     backend.call("linkSet", values);
@@ -130,10 +143,17 @@
     if ("linkName" in el.dataset && e.name) el.setAttribute("name", e.name);
     const kind = kindOf(el);
     if (kind === "valued") {
-      // the kit letters text= while the element holds no value of its own (_value); its place is _norm
+      // the kit letters text= while the element holds no value of its own (_value); its place is _norm. The whole
+      // text where it fits its value's place, else the panel's short form where the synth gave one (D439); past that
+      // the value's place cuts it with an ellipsis (style.css)
       if (!e.dragging) el._norm = e.norm;
       el._value = undefined;
       el.setAttribute("text", e.text);
+      if (e.short && el.render) {
+        el.render();
+        const v = el.querySelector && el.querySelector(".cs-value");
+        if (v && v.scrollWidth > v.clientWidth) el.setAttribute("text", e.short);
+      }
     } else if (kind === "switch") {
       const v = el.getAttribute("variant");
       if (v === "pair" || v === "pill") el.setAttribute("value", e.text);
@@ -154,18 +174,31 @@
     const on = (type, fn, opts) => { el.addEventListener(type, fn, opts); b.off.push(() => el.removeEventListener(type, fn, opts)); };
     e.els.add(el);
     if (kind === "valued") {
-      // the kit's drag, Shift and wheel call move(n) with the new place: ours sends it to the synth
+      // the kit's drag, Shift and wheel call move(n) with the new place: ours sends it to the synth. With
+      // data-link-moves="<action>" the moves go to that action instead, which moves the setting and what goes with it
+      // as one gesture (layer.split): { phase: "begin" }, { norm } once a frame, { phase: "end" }; its value and text
+      // still come from setting=
+      const via = el.dataset.linkMoves;
       const kitMove = el.move;
-      el.move = (n) => { el._norm = clamp(n); el.render(); set(id, n); };
+      el.move = (n) => { el._norm = clamp(n); el.render(); if (via) actionMove(via, n); else set(id, n); };
       b.off.push(() => { el.move = kitMove; });
       let down = false;
-      on("pointerdown", (ev) => { if (ev.button === 0 && !down) { down = true; begin(id); } });
-      const up = () => { if (down) { down = false; end(id); } };
+      const press = () => { if (!via) return begin(id); entryOf(id).dragging++; action(via, { phase: "begin" }); };
+      const release = () => {
+        if (!via) return end(id);
+        flush();
+        const e2 = entryOf(id);
+        if (e2.dragging > 0) e2.dragging--;
+        action(via, { phase: "end" });
+        if (!e2.dragging) show(el, e2);
+      };
+      on("pointerdown", (ev) => { if (ev.button === 0 && !down) { down = true; press(); } });
+      const up = () => { if (down) { down = false; release(); } };
       on("pointerup", up);
       on("pointercancel", up);
       on("lostpointercapture", up);
       // the kit puts its own default back at a double-click; the synth's comes back as a value
-      on("dblclick", () => { reset(id); show(el, entryOf(id)); });
+      on("dblclick", () => { if (via) action(via, { norm: entryOf(id).default }); else reset(id); show(el, entryOf(id)); });
     } else if (kind === "switch") {
       // after the kit's own click (registered first): a lamp's on, a pair's or pill's option by its text
       on("click", () => {
@@ -282,8 +315,11 @@
       topics: topics.size,
     };
     Link.lastReport = line;
+    // the line at the foot: shown where the page does not hide it, or with debug=1 in the address; in the app the
+    // numbers go to the log either way (report)
     const el = document.getElementById("trialLine");
-    if (el) el.textContent = (inJuce ? "live (link)" : "no synth: made-up data (link)")
+    if (el && debug) el.hidden = false;
+    if (el && !el.hidden) el.textContent = (inJuce ? "live (link)" : "no synth: made-up data (link)")
       + " · " + line.framesPerSecond + " ticks/s in · " + line.drawsPerSecond + " draws/s · " + line.watched + " settings watched"
       + (rtt.length ? " · round trip median " + line.dragRoundTripMs.median + " ms, p95 " + line.dragRoundTripMs.p95 + " ms" : "");
     if (inJuce) backend.call("report", line);
@@ -339,7 +375,7 @@
   })();
   Link.ready.then(observe).catch((err) => {
     const el = document.getElementById("trialLine");
-    if (el) el.textContent = "link failed: " + err;
+    if (el) { el.hidden = false; el.textContent = "link failed: " + err; }
     console.error(err);
   });
 })();

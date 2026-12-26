@@ -669,30 +669,8 @@ namespace coolsynth::panel
                        ? juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6")) : juce::String("...");
         }
 
-        /** D439, the user's short forms: a long list value or a blend on a compact bar, used only where its full text
-            does not fit the bar on its own. A blend of materials or waves takes both words short, set close, with its
-            percentage ("Metal > Glass 85 %" as "Mtl>Glss 85%"); Formant's blends fit and keep their form. Anything else
-            has none. */
-        static juce::String shortForm(const juce::String& value)
-        {
-            static const std::map<juce::String, juce::String> lists { { "Tri+Saw+Pulse", "Tri+Saw+Pls" }, { "Buzz Triangle", "Buzz Tri" },
-                                                                      { "Stack Plus One", "Stack + One" }, { "One Into Three", "One Into Thr" } };
-            if (const auto found = lists.find(value); found != lists.end())
-                return found->second;
-            static const std::map<juce::String, juce::String> words { { "Wood", "Wd" },  { "Metal", "Mtl" }, { "Glass", "Glss" },
-                                                                      { "Tine", "Tn" },  { "Sine", "Sin" },  { "Triangle", "Tri" },
-                                                                      { "Saw", "Saw" }, { "Pulse", "Pls" } };
-            // "<word> > <word> <n> %"
-            if (! value.contains(" > ") || ! value.endsWith(" %"))
-                return {};
-            const auto from = value.upToFirstOccurrenceOf(" > ", false, false);
-            const auto rest = value.fromFirstOccurrenceOf(" > ", false, false).dropLastCharacters(2); // "<word> <n>"
-            const auto to = rest.upToLastOccurrenceOf(" ", false, false), amount = rest.fromLastOccurrenceOf(" ", false, false);
-            const auto a = words.find(from), b = words.find(to);
-            if (a == words.end() || b == words.end() || amount.isEmpty() || ! amount.containsOnly("0123456789"))
-                return {};
-            return a->second + ">" + b->second + " " + amount + "%";
-        }
+        /** D439, the user's short forms (mainKnobs::shortForm). */
+        static juce::String shortForm(const juce::String& value) { return mainKnobs::shortForm(value); }
 
         /** The value as the bar letters it: whole where it fits the bar on its own, else its short form (D439), else
             cut at its end with an ellipsis, the panel's own cut (D438: "Steinway Gr…"). The hint line, the menu, the
@@ -7346,9 +7324,9 @@ namespace coolsynth::panel
                 t.text = [bLow] { return bLow->getCurrentValueAsText(); };
                 t.moveTo = [this, bLow, aHigh](float at)
                 {
-                    const int note = juce::roundToInt(bLow->convertFrom0to1(juce::jlimit(0.0f, 1.0f, at)));
-                    model().dragTo(*bLow, bLow->convertTo0to1(static_cast<float>(note)));
-                    model().dragTo(*aHigh, aHigh->convertTo0to1(static_cast<float>(juce::jmax(0, note - 1))));
+                    const auto places = mainKnobs::splitPlaces(*bLow, *aHigh, at);
+                    model().dragTo(*bLow, places.bLow);
+                    model().dragTo(*aHigh, places.aHigh);
                 };
                 t.fromText = [bLow](const juce::String& typed) -> std::optional<float>
                 {

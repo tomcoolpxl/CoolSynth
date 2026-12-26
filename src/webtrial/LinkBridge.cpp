@@ -15,7 +15,9 @@
 #include "plugin/panel/ArpPattern.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/MainKnobs.h"
+#include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Sources.h"
+#include "plugin/panel/TempoWell.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "synth/SynthParameters.h"
@@ -104,7 +106,9 @@ namespace coolsynth::webtrial
     /** A card's description from the panel's own tables (docs/design/web-ui-trial.md, "The Synth view page"): a slot's
         main four and the rest as its card stands them (MainKnobs.cpp settingsOf, in the panel's words), the types its
         menu offers (the type parameter's choices less Off and the retired sources, offersType, in the shown words); the
-        layer's two envelope cards by "pA.amp" and "pA.eg" (ampEgSettings, egSettings). */
+        layer's two envelope cards by "pA.amp" and "pA.eg" (ampEgSettings, egSettings). `detail`: the words dim after a
+        card's name, as the panel's card head's (Rack.cpp Head::detail): none on any card since D604, which took Amp Env's
+        "Env 1" and Filter Env's "Env 2" away. */
     juce::var LinkBridge::describeSlot(const juce::String& slot)
     {
         namespace mk = coolsynth::panel::mainKnobs;
@@ -136,8 +140,8 @@ namespace coolsynth::webtrial
             const int layer = slot.startsWith("pB.") ? 1 : 0;
             addAll(amp ? mk::ampEgSettings(layer) : mk::egSettings(layer));
             const juce::String type = amp ? "Amp Env" : "Filter Env";
-            return object({ { "ok", true }, { "slot", slot }, { "type", type }, { "name", type }, { "group", "envelope" }, { "settings", list },
-                            { "types", juce::Array<juce::var>() } });
+            return object({ { "ok", true }, { "slot", slot }, { "type", type }, { "name", type }, { "detail", "" }, { "group", "envelope" },
+                            { "settings", list }, { "types", juce::Array<juce::var>() } });
         }
         auto* type = dynamic_cast<juce::AudioParameterChoice*>(coolsynth::mcp::parameter(synth, slot + ".type"));
         const int section = names::sectionOf(slot);
@@ -156,7 +160,7 @@ namespace coolsynth::webtrial
                 types.add(object({ { "name", names::shownType(section, type->choices[i]) },
                                    { "head", section != 1 ? "" : shapers.contains(type->choices[i]) ? "Shapers" : "Filters" } }));
         return object({ { "ok", true }, { "slot", slot }, { "type", empty ? juce::String() : names::shownType(section, stored) },
-                        { "name", empty ? juce::String() : names::nameOf(state, slot, false) },
+                        { "name", empty ? juce::String() : names::nameOf(state, slot, false) }, { "detail", "" },
                         { "group", section == 0 ? "source" : section == 1 ? "filter" : "effect" }, { "settings", list }, { "types", types } });
     }
 
@@ -207,6 +211,9 @@ namespace coolsynth::webtrial
     }
 
     LinkBridge::~LinkBridge() { pageGone(); }
+
+    /** The app's own tempo, which the page may change; in a host the host's (PanelEditor's appOwnsTempo). */
+    bool LinkBridge::tempoSettable() const { return synth.isApp() && ! synth.inDaw(); }
 
     juce::WebBrowserComponent::Options LinkBridge::addTo(juce::WebBrowserComponent::Options options)
     {
@@ -312,7 +319,11 @@ namespace coolsynth::webtrial
     juce::var LinkBridge::valueOf(const juce::String& id, juce::RangedAudioParameter& p, bool withIdle)
     {
         const float norm = p.getValue();
-        auto v = object({ { "id", id }, { "norm", norm }, { "value", p.convertFrom0to1(norm) }, { "text", p.getCurrentValueAsText() } });
+        const auto text = p.getCurrentValueAsText();
+        auto v = object({ { "id", id }, { "norm", norm }, { "value", p.convertFrom0to1(norm) }, { "text", text } });
+        // the panel's short form (D439) where it has one, for a control too narrow for the whole text
+        if (const auto shorter = coolsynth::panel::mainKnobs::shortForm(text); shorter.isNotEmpty())
+            v.getDynamicObject()->setProperty("short", shorter);
         if (withIdle)
             v.getDynamicObject()->setProperty("idle", synth.getInterfaceModel().idleOf(id).words());
         return v;
@@ -444,7 +455,8 @@ namespace coolsynth::webtrial
             low.add(static_cast<int>(s.minMax[static_cast<std::size_t>(2 * c)]));
             high.add(static_cast<int>(s.minMax[static_cast<std::size_t>(2 * c + 1)]));
         }
-        return object({ { "low", low }, { "high", high }, { "who", s.who }, { "stage", s.stage }, { "hz", s.hz }, { "note", s.note } });
+        return object({ { "low", low }, { "high", high }, { "who", s.who }, { "stage", s.stage }, { "hz", s.hz }, { "note", s.note },
+                        { "words", coolsynth::panel::PlayStrip::scopeWords(s) } });
     }
 
     juce::var LinkBridge::keys() const
@@ -572,7 +584,14 @@ namespace coolsynth::webtrial
         topics["chord"] = { Rate::slow, [this] { return chord(); } };
         topics["tempo"] = { Rate::slow, [this]
         {
-            return object({ { "bpm", synth.tempoBpm() }, { "app", synth.appTempo() }, { "clock", synth.followedClockTempo() } });
+            // settable: the app's own tempo, which the page may change (the panel's appOwnsTempo); in a host the host's,
+            // read only. The drag, the wheel and the reset as the panel's tempo (TempoWell)
+            using TW = coolsynth::panel::TempoWell;
+            using Knob = coolsynth::controls::Knob;
+            return object({ { "bpm", synth.tempoBpm() }, { "app", synth.appTempo() }, { "clock", synth.followedClockTempo() },
+                            { "settable", tempoSettable() }, { "low", TW::lowest }, { "high", TW::highest }, { "reset", TW::reset },
+                            { "dragPixels", Knob::dragPixels }, { "fineDragPixels", Knob::fineDragPixels },
+                            { "wheelStep", TW::wheelStep }, { "fineWheelStep", TW::fineWheelStep } });
         } };
         topics["view"] = { Rate::slow, [this]
         {
@@ -692,7 +711,68 @@ namespace coolsynth::webtrial
         actions["arp.clearNotes"] = [this, ok](const juce::var&) { synth.clearArpStepNotes(); return ok(); };
         actions["undo"] = [this, ok](const juce::var&) { return ok(object({ { "done", synth.undo() } })); };
         actions["redo"] = [this, ok](const juce::var&) { return ok(object({ { "done", synth.redo() } })); };
-        actions["tempo.set"] = [this, ok](const juce::var& a) { synth.chooseAppTempo(static_cast<double>(a["bpm"])); return ok(); };
+        actions["tempo.set"] = [this, ok, no](const juce::var& a)
+        {
+            if (! tempoSettable())
+                return no("the tempo is the host's");
+            synth.chooseAppTempo(static_cast<double>(a["bpm"]));
+            return ok();
+        };
+        // "+ Layer B" (Board::addLayerB, D647): the Init layer into layer B, one undo step; the panel's own, with its
+        // notice and its tab, while a panel is open
+        actions["layer.add"] = [this, ok](const juce::var&)
+        {
+            if (! synth.getInterfaceModel().layerEmpty(1))
+                return ok(object({ { "added", false } }));
+            if (auto* panel = findPanel(synth.getActiveEditor()))
+                panel->board().addLayerB();
+            else
+                synth.addLayer(1);
+            return ok(object({ { "added", true } }));
+        };
+        // the Layers card's Split in Split mode (D665, D673): the split note moves B's Key Low and A's Key High under it
+        // together, one undo step, as the panel's Split knob (mainKnobs::splitPlaces). { phase: "begin" } and
+        // { phase: "end" } hold one gesture over both; { norm } (B's Key Low's own 0 to 1) moves them, in a gesture or
+        // as a step of its own
+        actions["layer.split"] = [this, ok, no](const juce::var& a)
+        {
+            namespace mk = coolsynth::panel::mainKnobs;
+            const juce::String ids[] { mk::splitId(true), mk::splitHighId() };
+            auto* bLow = coolsynth::mcp::parameter(synth, ids[0]);
+            auto* aHigh = coolsynth::mcp::parameter(synth, ids[1]);
+            if (bLow == nullptr || aHigh == nullptr)
+                return no("no split");
+            auto& model = synth.getInterfaceModel();
+            const auto phase = a["phase"].toString();
+            const auto begin = [&]
+            {
+                for (const auto& id : ids)
+                    if (gestures.insert(id).second)
+                        model.beginDrag(*coolsynth::mcp::parameter(synth, id));
+            };
+            const auto end = [&]
+            {
+                for (int i = 1; i >= 0; --i)
+                    if (gestures.erase(ids[i]) > 0)
+                        model.endDrag(*coolsynth::mcp::parameter(synth, ids[i]));
+            };
+            if (phase == "begin")
+                begin();
+            if (a.hasProperty("norm"))
+            {
+                const bool own = gestures.count(ids[0]) == 0;
+                if (own)
+                    begin();
+                const auto places = mk::splitPlaces(*bLow, *aHigh, static_cast<float>(a["norm"]));
+                model.dragTo(*bLow, places.bLow);
+                model.dragTo(*aHigh, places.aHigh);
+                if (own)
+                    end();
+            }
+            if (phase == "end")
+                end();
+            return ok();
+        };
     }
 
     juce::var LinkBridge::act(const juce::String& name, const juce::var& args)

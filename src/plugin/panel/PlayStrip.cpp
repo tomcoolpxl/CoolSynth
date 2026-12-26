@@ -838,16 +838,11 @@ namespace coolsynth::panel
                     lo[c] = static_cast<float>(s.minMax[2 * c]) / 127.0f;
                     hi[c] = static_cast<float>(s.minMax[2 * c + 1]) / 127.0f;
                 }
-            // the words under the box: "E4 · 329.6 Hz", "on E4 · 329.6 Hz" for all voices, "E4 · no pitch"; "No note"
-            juce::String words { "No note" }, sync;
+            // the words under the box (scopeWords)
+            juce::String sync;
             if (! rest)
-            {
-                if (s.note >= 0)
-                    words = (s.who == 2 ? juce::String("on ") : juce::String()) + juce::MidiMessage::getMidiNoteName(s.note, true, true, 4) + dot
-                            + (s.hz > 0.0f ? hzWords(s.hz) : juce::String("no pitch"));
                 sync = s.hz > 0.0f ? juce::String("synced to its pitch") : juce::String("free-running");
-            }
-            showDrawn(rest, lo, hi, words, sync);
+            showDrawn(rest, lo, hi, scopeWords(s), sync);
         }
 
         /** Nothing to show: at rest. */
@@ -2227,6 +2222,14 @@ namespace coolsynth::panel
     juce::String PlayStrip::hzWords(float hz)
     {
         return juce::String(hz, 1) + " Hz";
+    }
+
+    juce::String PlayStrip::scopeWords(const coolsynth::synth::v3::LiveScope& s)
+    {
+        if (s.who == 0 || s.note < 0)
+            return "No note"; // no voice, or a trace with no note
+        return (s.who == 2 ? juce::String("on ") : juce::String()) + juce::MidiMessage::getMidiNoteName(s.note, true, true, 4) + dot
+               + (s.hz > 0.0f ? hzWords(s.hz) : juce::String("no pitch"));
     }
 
     PlayStrip::ScopeReading PlayStrip::scopeShown() const

@@ -142,6 +142,8 @@ Then, in the body:
 - `cs-button` with a setting: a click flips it, `chosen` shows it on.
 - Elements added later (a card's generated knobs, a page's own rows) are bound when they appear, and let go when they leave; a changed `setting=` rebinds.
 - `data-link="off"` keeps an element out.
+- `data-link-moves="<action>"` on a knob sends its drag to that action instead of the setting (`{ phase: "begin" }`, `{ norm }` once a frame, `{ phase: "end" }`; a double-click `{ norm }` of the default); its value and text still come from `setting=`. The Layers card's Split uses it in Split mode.
+- A knob letters the whole text where it fits its value's place, else the entry's `short`, else its place cuts it with an ellipsis (page-play's style.css).
 - `data-link-name` makes the element take the synth's name for the setting (a slot's generic knob changes its name with the type); without it the kit's name stays.
 - `data-link-idle="off"` keeps the page's own `idle=`; otherwise `idle=` is the synth's idle words, empty while the setting acts.
 - A setting that does not exist now gets the class `link-absent` and `idle="not in this sound"`.
@@ -173,11 +175,11 @@ An entry, as watch gives it:
     { id: "arpGate", name: "Arp Gate", where: "", norm: 0.5, value: 0.5, text: "50 %", idle: "arp off, turn on Arp",
       default: 0.5, defaultText: "50 %", unit: "", min: 0, max: 1, stepped: false }
 
-- `norm` is the parameter's own 0 to 1, the host's, curve included; `value` its plain value; `text` as the panel prints it.
+- `norm` is the parameter's own 0 to 1, the host's, curve included; `value` its plain value; `text` as the panel prints it; `short` the panel's short form of that text (D439, `mainKnobs::shortForm`), only where it has one.
 - A stepped setting adds `steps` and, up to 128 of them, `choices`: the text of each step in order. A bool is 2 steps, `["Off", "On"]`.
 - `where` is the panel's short place ("A Ladder"), empty for the sound's own settings.
 - An id that does not exist now: `{ id, absent: true }`. A slot's generic value its type does not use is absent, and so is End on anything but a Sample.
-- The changes that follow carry only `norm`, `value`, `text` and `idle`.
+- The changes that follow carry only `norm`, `value`, `text`, `short` and `idle`.
 
 ### The calls underneath
 
@@ -211,12 +213,12 @@ Sent when they change, the live ones with each new live record:
   - A slot: `{ slot: "pA.g1", code: "G1", group: "source" | "filter" | "effect", type: "VA", name: "VA 1", empty, on }`; an empty slot's type is ""; `name` is the card's, numbered where a group holds two of a type.
   - The Amp is not listed; the panel draws it after the filters.
 - `meters`, live: `{ a: [l, r], b, fx, out, clip, voices, voiceLimit }`, linear peaks.
-- `scope`, live: `{ low: [192], high: [192], who, stage, hz, note }`, -127 to 127 of the window's peak; who 0 none, 1 a voice, 2 a bus; stage 48 the output.
+- `scope`, live: `{ low: [192], high: [192], who, stage, hz, note, words }`, -127 to 127 of the window's peak; who 0 none, 1 a voice, 2 a bus; stage 48 the output; `words` as the panel's scope says them ("E4 · 329.6 Hz", "No note"; `PlayStrip::scopeWords`).
 - `keys`, each tick: `{ held: [notes], newest }`.
 - `arp`, with each record: `{ layers: [{ on, steps, length, euclidStep, notes, step, stepNotes: [16] }, B], stepNotes: [{ step: 1..16, note, octave }] }`; a step note of -1 follows the order.
 - `arpPattern`, each tick: the page of 16 steps the arp plays, as the full view's pattern screen makes it (`arppattern::make`, Euclid's first pick aligned): `{ steps: [{ rest, range, notes, low, high }], low, high, example, playing, page, pages, pattern }`; the notes held, or C E G with `example` true; `playing` the step lit on this page, -1 while the arp is off.
 - `chord`, four times a second: `{ on, type, typeText, custom, learning, semitones }`, the notes as the Chord's keys draw them on C.
-- `tempo`: `{ bpm, app, clock }`.
+- `tempo`: `{ bpm, app, clock, settable, low, high, reset, dragPixels, fineDragPixels, wheelStep, fineWheelStep }`: `app` the app's tempo; `settable` true in the app, where the page may change it, false in a host, where it is the host's (`bpm`) and read only; the rest the panel's tempo's range, reset, drag and wheel (TempoWell, Knob).
 - `view`, the panel's views: `{ controls, play, editor, keys, tab: "A" | "B" | "matrix", layer, twoLayers }`.
 - `modulators`, four times a second: `{ layers: [{ letter, list: [{ key, name, family, shape, settings }] }, B] }`, the modulators in use in each layer (a routing from them with a destination and an amount, as the Mods lane's tiles); `settings` as in `slot.describe`, the drawn ones `main`, from the settings card's own list (`sources::cardSettings`, Sources.cpp).
 
@@ -230,7 +232,9 @@ Sent when they change, the live ones with each new live record:
 - `slot.clear { slot }` answers `{ cleared, words }`: the card's ×, as the panel's (`clip::clear`).
 - `view.set { view: "play" | "synth", layer: "A" | "B" }`, either or both: the panel's Play or Synth (`Board::showPair`) and its layer tab (`showTab`, B only with two layers); no panel open answers an error.
 - `arp.setNote { step: 1..16, note, octave }` (note -1 gives the step back to the order), `arp.clearNotes`.
-- `undo`, `redo` answer `{ done }`; `tempo.set { bpm }`.
+- `undo`, `redo` answer `{ done }`; `tempo.set { bpm }`, refused in a host.
+- `layer.add` answers `{ added }`: "+ Layer B", the Init layer into an empty layer B, one undo step (`Board::addLayerB` while a panel is open, else `addLayer`).
+- `layer.split { phase, norm }`: the Layers card's Split in Split mode, B's Low key at the note and A's High key under it, one undo step for a drag (`mainKnobs::splitPlaces`, the panel's own, D665, D673).
 - Adding one is a line in `LinkBridge::addActions`: a name and a function from the JSON arguments to the JSON answer. A topic is a line in `addTopics`, with its rate.
 
 ### The made-up synth
@@ -272,7 +276,7 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 ### What is on it
 
-- The title bar: the logo; Layer A and Layer B; Play, Synth and Matrix; the tempo; undo and redo; the voices and CPU reading; Panic; the gear.
+- The title bar: the logo; Layer A and Layer B; Play, Synth and Matrix; the tempo; undo and redo; the Arp with its lamp (the kit's `arplamp`, bound to arpEnabled); the voices and CPU reading; Panic; the gear.
 - The top card: the chain with the scope; the four faders with their meters; the low row.
 - The low row with one layer: two lines of small knobs, layer A's own settings as the app's (Brightness to Unison); with two layers Brightness and Space as sliders.
 - At its right the sound, previous, name and next, then Init, Save and Revert.
@@ -286,23 +290,24 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 - Every knob, fader, slider and switch, by its `setting=` alone, with the synth's idle words.
 - The page's states follow the synth: one or two layers, Arp off pale, Rotate and the loops pale while Euclid is off, Chord off pale, the sound edited (Revert and Save's lamp), a slot switched off greyed in the chain.
-- The chain, meters, scope, the sound's name, the tempo (drag it, double-click for 120), undo and redo dimmed when there is nothing to do, Panic, the reading.
+- The chain, meters, scope and its words, the sound's name (a long one shortened, "(edited)" kept whole after it, as the panel's D656), the tempo (in the app drag it, the wheel, double-click for 120, the numbers from the tempo topic; in a host the host's, still), undo and redo dimmed when there is nothing to do, Panic, the reading.
+- "+ Layer B" adds layer B (`layer.add`) and picks it.
+- The line of measurements at the foot is hidden; `debug=1` in the address shows it, and in the app the numbers go to the log either way.
 - Previous, next, Init, Revert.
 - The pattern's picture, its step playing lit.
 - The chord's keys, from the chord topic.
 - The keys: a press sends note.on, louder the lower on a key; a drag glides from key to key; held keys light from the keys topic, the synth's own too.
-- Layer A or B in the title bar swaps the Layer lane's settings; it follows the app's picked layer when that changes. The Layers card's Split is layer B's Low key in Split mode, the velocity split otherwise, as in the app.
+- Layer A or B in the title bar swaps the Layer lane's settings; it follows the app's picked layer when that changes. The Layers card's Split is layer B's Low key in Split mode, moving A's High key with it (`layer.split`), the velocity split otherwise, as in the app.
 
 ### What is still
 
 - Save: it opens a dialog in the app; drawn, dim, its lamp lit while edited.
-- "+ Layer B" with one layer: adding a layer is the app's.
 - Matrix: dim, its view is not on the page.
 - The sound's name: no list opens. The gear, the wheels.
 
 ### Left out
 
-- The Arp's and the Chord's full views, the layer's big screen (the low row's More), the sound list and browser, Preferences, About, the MiniLab marks, the Controls and Keys buttons and the Arp button of the title bar (the Arp lane has its switch).
+- The Arp's and the Chord's full views, the layer's big screen (the low row's More), the sound list and browser, Preferences, About, the MiniLab marks, the Controls and Keys buttons of the title bar.
 
 ### The link additions
 
@@ -371,9 +376,10 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - The description comes from the synth: `slot.describe`, built in LinkBridge.cpp from the panel's own tables.
 - Those tables: the card's settings and their order from `mainKnobs::settingsOf` (MainKnobs.cpp), the type's name from `names::shownType`, the card's name from `names::nameOf`, the types a slot takes from `pv::offersType`, a setting's value and words from the MCP's lookups (SynthLookups).
 - In a plain browser the made-up synth answers the same shape from the kit's facts: modules.json's cardKnobs, restKnobs and sourceExtras, and settings.json.
-- A description: `{ type, name, group, settings: [{ id, name, wholeName, main, control, choices }], types: [{ name, head }] }`.
+- A description: `{ type, name, detail, group, settings: [{ id, name, wholeName, main, control, choices }], types: [{ name, head }] }`.
+- `detail`: the words dim after the card's name, as the panel's card head's; empty on every card since D604, so the envelope cards no longer show the kit's "Env 1" and "Env 2".
 - `control` is `knob`, `switch` (an upright switch, with its `choices`) or `chooser` (a sample or file chosen from a list, never turned).
-- The card shows the `main` settings in their order, each bound by its `setting=`; the modulator's card shows all of its settings.
+- The card shows the `main` settings in their order, each bound by its `setting=`; the modulator's card too (its drawn ones).
 - Nothing in script names a type, outside the picture table: a new module type appears with no page work.
 - A card is made again only when its slot's type changes, or when a structure event finds the same type described with other settings; the other cards stay, a drag in them held. A name that changes ("VA" to "VA 1") is set on the card in place.
 
@@ -417,6 +423,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - Node's syntax check on every script.
 - A stand-in DOM run under Node with link.js and the made-up synth, the Play view's checks first, then: the view switch both ways; each strip's cards from their descriptions, bound and none absent; the filter curve and the envelope drawn and redrawn by a knob; a type change from the head's menu with the other cards kept; a "+" adding VA 2 while VA 1 stays the same card; the dot; the ×; a Sample's chooser and its list; the Mods tiles and card; layer B's cards and modulators; a strip folded and opened with its cards kept; an html strip bound; a view not built refused.
 - Not run in the app or a browser.
+- 26 December, eight faults repaired (the measurements and "not on this page" hints out of the player's view, the scope's words, Split, the tempo in a host, long values, the envelope cards' "Env 1", the modulator's card, "(edited)", "+ Layer B" and the Arp button): the standalone and the test host built (Debug); the same stand-in run with a check for each, all passed. The panel's own code moved to be shared changed nothing there: `PlayStrip::scopeWords`, `mainKnobs::shortForm` and `splitPlaces`, TempoWell's wheel steps. Not seen in a browser or the app. The knobs' own short forms (a knob's `shortValues` in ArpBox, Rack and Sources, "Rnd walk") are per-knob tables in the panel and are not served; those values are cut with an ellipsis where they do not fit.
 
 ## The designer's styling
 

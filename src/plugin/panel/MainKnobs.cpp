@@ -1,5 +1,7 @@
 #include "plugin/panel/MainKnobs.h"
 
+#include <map>
+
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
@@ -338,6 +340,35 @@ namespace coolsynth::panel::mainKnobs
     juce::String splitId(bool splitByKey)
     {
         return splitByKey ? pv::mixParameterId(pv::Part::b, "keyLow") : juce::String(pv::velocitySplitParameterId);
+    }
+
+    juce::String splitHighId() { return pv::mixParameterId(pv::Part::a, "keyHigh"); }
+
+    SplitPlaces splitPlaces(const juce::RangedAudioParameter& bLow, const juce::RangedAudioParameter& aHigh, float at)
+    {
+        const int note = juce::roundToInt(bLow.convertFrom0to1(juce::jlimit(0.0f, 1.0f, at)));
+        return { bLow.convertTo0to1(static_cast<float>(note)), aHigh.convertTo0to1(static_cast<float>(juce::jmax(0, note - 1))) };
+    }
+
+    juce::String shortForm(const juce::String& value)
+    {
+        static const std::map<juce::String, juce::String> lists { { "Tri+Saw+Pulse", "Tri+Saw+Pls" }, { "Buzz Triangle", "Buzz Tri" },
+                                                                  { "Stack Plus One", "Stack + One" }, { "One Into Three", "One Into Thr" } };
+        if (const auto found = lists.find(value); found != lists.end())
+            return found->second;
+        static const std::map<juce::String, juce::String> words { { "Wood", "Wd" },  { "Metal", "Mtl" }, { "Glass", "Glss" },
+                                                                  { "Tine", "Tn" },  { "Sine", "Sin" },  { "Triangle", "Tri" },
+                                                                  { "Saw", "Saw" }, { "Pulse", "Pls" } };
+        // "<word> > <word> <n> %"
+        if (! value.contains(" > ") || ! value.endsWith(" %"))
+            return {};
+        const auto from = value.upToFirstOccurrenceOf(" > ", false, false);
+        const auto rest = value.fromFirstOccurrenceOf(" > ", false, false).dropLastCharacters(2); // "<word> <n>"
+        const auto to = rest.upToLastOccurrenceOf(" ", false, false), amount = rest.fromLastOccurrenceOf(" ", false, false);
+        const auto a = words.find(from), b = words.find(to);
+        if (a == words.end() || b == words.end() || amount.isEmpty() || ! amount.containsOnly("0123456789"))
+            return {};
+        return a->second + ">" + b->second + " " + amount + "%";
     }
 
     Settings layerSettings(LayerCard card, int layer, bool unison, bool splitByKey)

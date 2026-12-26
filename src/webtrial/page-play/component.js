@@ -1,5 +1,5 @@
 /* The one component part (docs/design/web-ui-trial.md, "The Synth view page"): a module type described once, as the
-   link's slot.describe gives it, { type, name, group, settings: [{ id, name, wholeName, main, control, choices }],
+   link's slot.describe gives it, { type, name, detail, group, settings: [{ id, name, wholeName, main, control, choices }],
    types }, and drawn in one of several views of that one description:
      card   the lane's card: built here
      tile   the chain's tile: not built; the chain stays the kit's cs-chain
@@ -19,7 +19,8 @@
      opens the type menu), all (every setting, not only the main ones), kind (the kit's section, else the group). */
   function element(desc, opts = {}) {
     const card = make("cs-card", {
-      name: desc.name || desc.type || " ", kind: opts.kind || desc.group, slot: opts.slot || null,
+      // sub: the description's words dim after the name (none since D604), never the kit's own "Env 1" and "Env 2"
+      name: desc.name || desc.type || " ", sub: desc.detail || "", kind: opts.kind || desc.group, slot: opts.slot || null,
       nofold: true, nochoose: true, arrows: "none", nodot: !opts.dot, noclose: !opts.clear, menu: opts.menu ? "#typeMenu" : null,
       "data-type": desc.type,
     });

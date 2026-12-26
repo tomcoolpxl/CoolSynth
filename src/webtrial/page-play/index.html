@@ -37,8 +37,9 @@
 <cs-panel look="panel-ice" view="play" layer="A" tab="layer" layers="one" arp="off" euclid="off" chord="off" chordwide="off" edited="off">
 
   <!-- the title bar: the logo, the layers and the view switch (titlebar.js moves nothing: CSS order puts them after
-       the logo), the tempo, undo and redo; the reading, Panic and the gear at its right -->
-  <cs-topbar items="logo tempo history | load panic gear">
+       the logo), the tempo, undo and redo, the Arp with its lamp (bound to arpEnabled); the reading, Panic and the gear
+       at its right -->
+  <cs-topbar items="logo tempo history arplamp | load panic gear">
     <span class="nav">
       <span class="cs-seg">
         <cs-button part="tab.layerA" sets="layer:A" follows="layer:A" hint="Layer A: the layer the Layer lane shows">Layer A</cs-button>
@@ -47,7 +48,7 @@
       <span class="cs-seg">
         <cs-button part="view.play" sets="view:play" follows="view:play" hint="Play: the Arp, the Chord and the Layer lane">Play</cs-button>
         <cs-button part="view.editor" data-view-button="synth" sets="view:synth" follows="view:synth" hint="Synth: the layer's cards">Synth</cs-button>
-        <cs-button part="tab.matrix" data-view-button="matrix" dim hint="Matrix: every route of the sound (not on this page yet)">Matrix</cs-button>
+        <cs-button part="tab.matrix" data-view-button="matrix" dim hint="Matrix: every route of the sound">Matrix</cs-button>
       </span>
     </span>
   </cs-topbar>
@@ -98,14 +99,14 @@
         <cs-plate variant="inset">
           <span class="cs-seg">
             <cs-button part="sound.previous" class="cs-arrowkey" id="previous" hint="The sound before in its room">&#8249;</cs-button>
-            <span class="cs-soundname" part="sound.name" id="soundName" hint="The sound (its list is not on this page)"><b>-</b><i>&#9662;</i></span>
+            <span class="cs-soundname" part="sound.name" id="soundName" hint="The sound"><span class="name"><b>-</b><span class="edited"></span></span><i>&#9662;</i></span>
             <cs-button part="sound.next" class="cs-arrowkey" id="next" hint="The sound after in its room">&#8250;</cs-button>
           </span>
         </cs-plate>
         <cs-plate variant="inset">
           <span class="cs-seg raised">
             <cs-button part="sound.init" class="cs-plain" id="init" hint="Init: load the plain starting sound · click">Init</cs-button>
-            <cs-button part="play.save" class="cs-plain saving" id="save" dim hint="Save: opens Save sound in the app's own panel only, not here">Save</cs-button>
+            <cs-button part="play.save" class="cs-plain saving" id="save" dim hint="Save the sound">Save</cs-button>
             <cs-button part="play.revert" class="cs-plain" id="revert" dim hint="Revert: each layer back as it was loaded · click">Revert</cs-button>
           </span>
         </cs-plate>
@@ -198,6 +199,7 @@
   <cs-hint part="hintLine" text="Point at a control to see what it does." right=""></cs-hint>
   <cs-keys id="keys" part="keyboard" whites="48" from="0" keys-x="108" keys-right="1264" hint="The keys: click to play, louder the lower on a key"></cs-keys>
 </cs-panel>
-<footer class="trial-line" id="trialLine">starting</footer>
+<!-- the measurements' line: hidden from the player; debug=1 in the address shows it (link.js) -->
+<footer class="trial-line" id="trialLine" hidden></footer>
 </body>
 </html>
