@@ -26,7 +26,19 @@
       cardPart: { name: "chordKeys", hint: "The Chord with its keys beside it" }, attrs: { "idle-when": "chord:off" } },
   ];
 
+  /* The Layer lane at the panel's height where the facts serve it (ViewState.h layerLane, Rack.cpp laneTopPad; the
+     made-up synth serves them, shared/link-fake.js): its cards the lane less a card's distance from its top and foot
+     twice (the panel's 91 in 99), that distance its padding over and under them */
+  function layerAtPanel() {
+    const m = (window.CS_FACTS && window.CS_FACTS.looks && window.CS_FACTS.looks.measures) || {};
+    const lane = Number(m["designHeights::layerLane"]), pad = Number(m["designHeights::laneTopPad"]);
+    if (!isFinite(lane) || !isFinite(pad)) return;
+    LAYER.frame = Object.assign({}, LAYER_FRAME, { height: lane - 2 * pad });
+    LAYER.pad = pad;
+  }
+
   Link.ready.then(() => {
+    layerAtPanel();
     const play = document.querySelector('.view[data-view="play"]');
     if (Options.get("play") === "picture") {
       // picture and knobs: under the Play view's lens and knobs (pinned.js, lens.js; the view's CSS order puts it first)

@@ -28,6 +28,7 @@
      movesTo the id of a lane in another row: while its own row cannot hold it beside the others (their cards whole,
              the parts that grow at their least), it leaves that row for the end of that lane's row, and comes back
              when it fits again (settle()); there it is a guest: the row's own lanes take its spare room first
+     pad     a topic lane's distance from its cards to its top and foot, in px (else the stylesheet's 6)
      attrs   the lane's other attributes (idle-when=)
      add     a "+" tile at its end while a slot is free: { head, words }, its menu the types the synth offers there
              (the slots' descriptions); none when left out
@@ -65,8 +66,10 @@
     if (desc.holds === "modulators") lane.append(make("cs-modchips"), make("div", { class: "modcard" }));
     if (desc.holds === "html") lane.innerHTML = desc.html || "";
     lane._desc = desc;
-    // its cards' height from their frame, which a folded lane keeps (style.css)
+    // its cards' height from their frame, which a folded lane keeps (style.css); a topic lane's distance from its
+    // cards to its top and foot (pad, else the stylesheet's)
     if (desc.frame && desc.frame.height) lane.style.setProperty("--lane-card-h", desc.frame.height + "px");
+    if (typeof desc.pad === "number") lane.style.setProperty("--lane-frame-pad", desc.pad + "px");
     if (desc.fold === false) return lane;
     const button = make("span", { class: "strip-eye", part: desc.part ? desc.part + ".fold" : null });
     button.append(eye());

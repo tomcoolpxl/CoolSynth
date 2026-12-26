@@ -19,7 +19,10 @@
    Outside CoolSynth (no window of the page's shape) the page lays out at the window's one design size whatever the
    sound, view or viewport: 1280 by the panel's fullest height (designHeight(), from the facts), which the zoom scales
    into the viewport whole, letterboxed, at the top. Content taller than that is cut at the frame's foot, as in that
-   window; the root's data-fit-over says by how many px. */
+   window; the root's data-fit-over says by how many px in the state shown now (its view, its rows, its sound), set at
+   every fit: once the page has laid out, at every change of the content's size (the panel observed, which grows past
+   the frame while the body keeps its height) and every two seconds, a timer standing in where a hidden page gets no
+   animation frames. */
 (function () {
   "use strict";
 
@@ -90,6 +93,7 @@
      100vh with the fit off). While the root carries data-fit-measuring the page drops that fill, so the tallest state
      measured is its content's own height, never the window's, and the zoom does not creep. */
   const MEASURING = "data-fit-measuring";
+  // { now: the content's height in the state shown, most: the tallest state's }
   function measureTallest() {
     if (root.setAttribute) root.setAttribute(MEASURING, "");
     try { return measureContent(); } finally { if (root.removeAttribute) root.removeAttribute(MEASURING); }
@@ -151,17 +155,17 @@
     } finally {
       for (let i = undo.length - 1; i >= 0; i--) undo[i]();
     }
-    return most;
+    return { now, most };
   }
 
   function fit() {
     if (!fitOn) return;
     const design = live() ? 0 : designHeight();
     if (design) root.setAttribute(FIXED, ""); else if (root.removeAttribute) root.removeAttribute(FIXED);
-    const now = started ? Math.ceil(measureTallest()) : 0;
-    if (started) measured = Math.max(measured, now);
-    // outside CoolSynth the design size, whatever was measured; the content's overflow past it said on the root
-    if (design && started) root.setAttribute(OVER, String(Math.max(0, now - design)));
+    const got = started ? measureTallest() : null;
+    if (got) measured = Math.max(measured, Math.ceil(got.most));
+    // outside CoolSynth the design size, whatever was measured; the shown state's overflow past it said on the root
+    if (design && got) root.setAttribute(OVER, String(Math.max(0, Math.ceil(got.now) - design)));
     const tallest = design || Math.max(measured, floor) || 900; // 900 only until the page is drawn and measured
     const w = window.innerWidth || pageWidth, h = window.innerHeight || tallest;
     const zoom = Math.round(Math.max(0.25, Math.min(4, w / pageWidth, (h - 1) / tallest)) * 10000) / 10000;
@@ -186,7 +190,9 @@
     window.addEventListener("resize", fit);
     fit();
     // measured from when the kit has drawn, the link is up and the fonts are in; then at every change of the
-    // content's size, and every two seconds for what changes in a hidden view (a card made while Play shows)
+    // content's size, and every two seconds for what changes in a hidden view (a card made while Play shows). The
+    // body and what it holds are observed: outside CoolSynth the body keeps the frame's height, the panel in it grows
+    // past it. A refit waits for the next animation frame, or a timer where none comes (a page in the background)
     const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
     const linked = window.Link && Link.ready ? Link.ready : Promise.resolve();
     Promise.all([fonts, linked.catch(() => {})]).then(() => {
@@ -195,10 +201,16 @@
       const soon = () => {
         if (queued) return;
         queued = true;
-        const run = () => { queued = false; fit(); };
-        if (typeof requestAnimationFrame === "function") requestAnimationFrame(run); else setTimeout(run, 16);
+        let done = false;
+        const run = () => { if (done) return; done = true; queued = false; fit(); };
+        if (typeof requestAnimationFrame === "function") requestAnimationFrame(run);
+        setTimeout(run, 100);
       };
-      if (typeof ResizeObserver === "function" && document.body) new ResizeObserver(soon).observe(document.body);
+      if (typeof ResizeObserver === "function" && document.body) {
+        const watch = new ResizeObserver(soon);
+        watch.observe(document.body);
+        for (const el of document.body.children || []) watch.observe(el);
+      }
       setInterval(soon, 2000);
       fit();
     });

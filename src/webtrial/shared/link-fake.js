@@ -19,6 +19,15 @@
   const settings = new Map();
   for (const s of (window.CS_FACTS && window.CS_FACTS.settings && window.CS_FACTS.settings.settings) || []) settings.set(s.id, s);
 
+  // the lanes' heights the panel draws (ViewState.h tightLane, tightModulationLane, layerLane; Rack.cpp laneTopPad, a
+  // card 4 under a lane's top and 4 over its foot), served by this made-up synth as facts in a mock-up step: the C++
+  // facts generator still serves designHeights::lane 109 and modulationLane 158, the heights before 0.34.0, and none of
+  // the others (TODO.md). The page takes them as tokens (page-play/page.js)
+  {
+    const m = window.CS_FACTS && window.CS_FACTS.looks && window.CS_FACTS.looks.measures;
+    if (m) Object.assign(m, { "designHeights::lane": 102, "designHeights::modulationLane": 150, "designHeights::layerLane": 99, "designHeights::laneTopPad": 4 });
+  }
+
   const SOUNDS = ["Basic Saw", "Quill Tines", "Acid", "Juno Pad", "Deep Field", "Five Fx", "Static Hit", "Velour Stack"];
   // each sound's slots; Juno Pad and Deep Field have a layer B (the Play view page's two-layer form); Five Fx more
   // effects than the Fx strip's width holds (page-play's strips fold their cards to fit); Static Hit and Velour Stack

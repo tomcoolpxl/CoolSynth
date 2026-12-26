@@ -69,7 +69,11 @@ cs-chain cs-chip[missing]::after, .lens-stages cs-chip[missing]::after { content
   width: 6px; height: 6px; border-radius: 50%; background: var(--cs-alarm, #ff4a3d); }
 
 /* the low row: Brightness and Space as sliders, then the sound */
-.topcard > cs-row.lowrow { align-items: center; gap: var(--space-8); padding: 0 0 0 var(--space-6); min-height: 28px; }
+/* at the panel's low row height, what the card's foot leaves under its plates, their gap and its padding (page.js, the
+   served topLayout measures: 216 - 176 - 6 - 6 = 28), its plates as high as their buttons: no padding over and under */
+.topcard > cs-row.lowrow { align-items: center; gap: var(--space-8); padding: 0 0 0 var(--space-6);
+  min-height: calc(var(--card-bottom) - var(--plates-bottom) - var(--plates-gap) - var(--card-pad)); }
+.topcard > cs-row.lowrow > cs-plate[variant="inset"] { padding-top: 0; padding-bottom: 0; }
 /* Brightness and Space share the row's free width: each slider an equal share, its travel what its name and value leave */
 .lowrow .sliders { flex: 1; min-width: 0; display: flex; gap: var(--space-18); align-items: center; }
 .lowrow .sliders > cs-slider { flex: 1 1 0; min-width: 0; }
@@ -89,7 +93,8 @@ cs-panel[edited="on"] .lowrow cs-button.saving::before { background: var(--cs-la
 cs-closed { height: auto; flex-wrap: wrap; gap: var(--space-10); margin-top: 0; }
 /* a lane of the cards a topic describes (strip.js, lanes.js): as high as its cards and its padding, its cards in a row,
    its parts after them at its end; the whole row wide with fill, else as wide as what it holds */
-cs-lane[closed][data-holds="topic"] { width: auto; height: auto; padding: var(--space-6) var(--space-6) var(--space-6) var(--space-28); flex: none; display: flex; gap: var(--space-8); align-items: center; }
+cs-lane[closed][data-holds="topic"] { width: auto; height: auto; padding: var(--lane-frame-pad, var(--space-6)) var(--space-6) var(--lane-frame-pad, var(--space-6)) var(--space-28);
+  flex: none; display: flex; gap: var(--space-8); align-items: center; }
 cs-lane[closed][data-holds="topic"][data-fill] { width: 100%; box-sizing: border-box; }
 cs-lane[data-holds="topic"] > cs-card { height: var(--cs-card-height); }
 cs-lane[data-holds="topic"] > .lane-part { margin-left: auto; border-radius: var(--radius-4); overflow: hidden; background: var(--cs-screen-fill, var(--cs-well, #10161a)); }
@@ -196,7 +201,7 @@ cs-knob.knob-large .cs-name { font-size: var(--text-12); }
 /* a lane of the cards a topic describes folded by its eye (strip.js): its tag alone, as wide as the tag and its insets,
    as high as its cards and its padding (--lane-card-h, its frame's card height); the eye at the tag's foot */
 cs-lane[closed][data-holds="topic"][folded], .strip-row > cs-lane[closed][data-holds="topic"][folded] { flex: none; padding: 0; box-sizing: border-box;
-  width: calc(var(--cs-lane-label) + 2 * var(--cs-label-inset, 4px)); min-height: calc(var(--lane-card-h, var(--cs-card-height)) + 2 * var(--space-6)); }
+  width: calc(var(--cs-lane-label) + 2 * var(--cs-label-inset, 4px)); min-height: calc(var(--lane-card-h, var(--cs-card-height)) + 2 * var(--lane-frame-pad, var(--space-6))); }
 cs-lane[closed] > .strip-eye { left: var(--cs-label-inset, 4px); width: var(--cs-lane-label); bottom: calc(var(--cs-label-inset, 4px) + var(--space-4)); }
 
 /* the stage lens (lens.js): the chain's stages along its top (the kit's chain chips, slim) with the amp envelope and
@@ -249,12 +254,19 @@ cs-lane[closed] > .strip-eye { left: var(--cs-label-inset, 4px); width: var(--cs
    chosen one's card. A row's lanes (strip.js, synth.js's list) share its width by their content: each starts as wide
    as its cards and the room left is shared out; where they need more than the row holds, strip.js folds cards to fit */
 #synthView { --synth-gap: var(--space-8); }
+/* its lanes at the panel's height (page.js, the served measures: lane, laneTopPad), the cards a lane less their
+   distance from its top and foot twice (102: 94 and 4 over and under; the sides keep the kit's padding); the Mods
+   lane that distance round its tiles (the look's tile height) and its card, and between them (150) */
+#synthView { --cs-card-height: calc(var(--lane-h) - 2 * var(--lane-pad-y, var(--space-6))); }
+#synthView cs-lane:not([kind="modulation"]) { --cs-lane-height: var(--lane-h); }
+#synthView cs-lane:not([folded]) { padding-top: var(--lane-pad-y, var(--space-6)); padding-bottom: var(--lane-pad-y, var(--space-6)); }
+#synthView cs-lane[kind="modulation"] { --cs-modulation-gap: var(--lane-pad-y, var(--space-6)); }
 #synthView cs-lanes { gap: var(--synth-gap); margin-top: 0; }
 .strip-row { display: flex; gap: var(--synth-gap, var(--cs-gap)); width: 100%; min-width: 0; }
 .strip-row > cs-lane { flex: 1 1 auto; width: auto; min-width: 0; }
 .strip-row > cs-lane[folded] { flex: none; }
 #synthView cs-lane[kind="modulation"] { height: auto; min-height: 60px; }
-#synthView cs-modchips { display: flex; gap: var(--space-6); align-items: center; min-height: 48px; }
+#synthView cs-modchips { display: flex; gap: var(--space-6); align-items: center; min-height: var(--cs-tile-height); }
 #synthView cs-modchips .none { font: var(--cs-weight-label) var(--text-11) var(--cs-font-label); color: var(--cs-dim); }
 #synthView .modcard:empty, cs-panel[modcard="hidden"] #synthView .modcard { display: none; }
 /* an upright switch's words never wrap (a wrapped "Cutoff + Pitch" printed four lines over three places); component.js
@@ -419,8 +431,9 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .route-box .route-target { display: none; }
 .route-box .route > cs-amount { width: auto !important; }
 
-/* the hint line and the keys (panel.html): the keys 6 under the hint line's words, by its own padding */
-cs-hint { padding: var(--space-8) var(--space-16) var(--space-6); height: auto; line-height: normal; }
+/* the hint line and the keys (panel.html): the hint line the panel's height (page.js, the served hintLine), the keys
+   6 under its words, by its own padding; its words keep their size, their line centred in what the padding leaves */
+cs-hint { padding: var(--space-8) var(--space-16) var(--space-6); height: var(--hint-line-h, auto); line-height: normal; }
 cs-keys#keys { margin: 0 0 var(--space-12); }
 cs-keys#keys .cs-white, cs-keys#keys .cs-black { cursor: pointer; }
 cs-keys#keys .cs-wheel { cursor: ns-resize; }
