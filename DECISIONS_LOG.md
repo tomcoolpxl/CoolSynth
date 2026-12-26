@@ -13633,3 +13633,21 @@ The owner settled the three points D677 left open, each by pick list with the pa
 - MIDI controller setup on the page: rebuilt as a page box over the views, from the kit, with its words and state served from shared C++.
   - Not taken (recommended): the panel's own card in its own window over the page.
   - Not taken: leave it out of the trial.
+
+## D679: the web UI trial's window, Play view, scope and way of working (2026-12-26)
+
+Picked by the owner, each from a pick list with the thing shown.
+
+- The window: one shape, scaled as a whole, and the page fills its height. The other options were a window that changes height with the view, and a window the player resizes freely with the page reflowing. The owner picked the first with comments, to be worked on separately: a fixed window leaves the Play view sparse, so the Play view is redesigned to use the room.
+- The Play view: "picture and knobs", a large scope, the eight pinned knobs at double size as the main row, the Arp on its own row, Layer and Chord compact, thin keys with a hide switch. The other sketches were big cards in a row, a two-row Arp as the centre, a sound browser in the view, and the present view stretched.
+- The scope: the stage lens, one large still trace of the chosen stage at its true level with the stage before it faint behind, the chain's stages along its top as the selector, and the amp envelope's dot as the only moving extra. The others were stacked lanes per stage, the wave over a spectrum, and a ribbon of the eight knobs' live values.
+- The way of working for new UI: a sketch of labelled blocks at true size, then a mock-up in the real page with real kit parts on the stand-in's made-up data and no C++, then the build with C++ serving the data, checked in the app. Each step starts only after the cheaper one is approved.
+
+Taken as recommended, without asking.
+
+- The page's spacing, type sizes and radii are named tokens holding the values in use; a new scale was not designed.
+- Layout tables the page copied from C++ (the Synth view's strips, the lane frames) will be served by C++ instead of kept twice.
+- Table columns size to their content by one shared rule.
+- Escape goes to the newest box shown, so the controller box closes before the sound browser under it, and Escape outside the name field closes Save.
+
+Parked in TODO.md: the window sizing work with the owner, a sketch mode for the kit, and a new pull-request flow with the designer after the kit and layout decisions.
