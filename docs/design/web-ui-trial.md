@@ -156,7 +156,7 @@ Then, in the body:
 - `data-link-moves="<action>"` on a knob sends its drag to that action instead of the setting (`{ phase: "begin" }`, `{ norm }` once a frame, `{ phase: "end" }`; a double-click `{ norm }` of the default); its value and text still come from `setting=`. The Layers card's Split uses it in Split mode.
 - A knob letters the whole text where it fits its value's place, else the entry's `short`, else its place cuts it with an ellipsis (page-play's style.css).
 - `data-link-name` makes the element take the synth's name for the setting (a slot's generic knob changes its name with the type); without it the kit's name stays.
-- The hint line says the entry's `hint` over a bound element, and again while it is dragged; a right-click opens its menu (`Link.menu`), Ctrl-click types a value on its value line (`Link.type`).
+- The hint line says the entry's `hint` over a bound element, and again while it is dragged; a right-click opens its menu (`Link.menu`), Ctrl-click types a value on its value line (`Link.type`). A value control types at the release of a Ctrl press that moved nothing, not at a click: the release draws the control anew, which takes the pressed part out of the page, and a browser then fires no click.
 - `data-link-idle="off"` keeps the page's own `idle=`; otherwise `idle=` is the synth's idle words, empty while the setting acts.
 - A setting that does not exist now gets the class `link-absent` and `idle="not in this sound"`.
 - While a drag is held the place on the page is the page's; only the text follows the synth. At the drag's end the synth's place comes back.
@@ -435,6 +435,20 @@ Checked: the standalone and the VST3 built (Debug, web trial) and the panel's st
 - `controller.js`: MIDI controller setup, on the controller topic.
 - Every script runs from the head, before the body exists, so each starts in `Link.ready`, which waits for the document.
 - `titlebar.js`, `topcard.js`, `arp.js`, `chord.js`, `keys.js`: only what is not a setting, one file a part; arp.js and chord.js each register a part (the pattern, the keys).
+- `../shared/box.js`: a box's head, × and Escape (see A box).
+
+### The page's tokens
+
+The spacing, type sizes and corners of style.css are named once at its top, after the values the page uses (`--space-4` to `--space-28`, `--text-9` to `--text-22`, `--radius-2` to `--radius-12`), and every gap, padding, margin, font size and radius takes one; `--card-lamp` is the kit's 12 px card lamp a folded card is built round.
+The kit's own (`--cs-gap`, `--cs-card-height`, `--cs-lane-strip`) stay where the rules used them; `--cs-gap` is the look's measure (10 in Ice), so the page's 8 and 10 are not mapped onto it.
+Named, not changed: put back as values, the file is the one before (26 December). Left as written: line heights tied to a row's height, the card's insides and placements, and four hairline spacings (the stars' 1, the octave arrows' 2, the chord root dot's -3, the debug line).
+
+### A box
+
+`shared/box.js` gives a box its head (a title, or the box's own head row marked `data-box-head`), its × (the box's part with `.close`), Escape and, where asked, closing at a press outside; the body stays the box's own script.
+Its anchor is `data-box=`: `views` over the views, which keep their place hidden under it; `under` its opener; `beside` an element (`Box.place`). The look is one block in style.css.
+Escape goes to the newest box shown, after the kit's menus had it; the box's own step comes first (the controller's guided setup goes back, an audition ends, Save's Replace step goes back to the name).
+The sound browser, Save, the routes box and MIDI controller setup use it.
 
 ### How the Synth view plugs in
 
@@ -581,6 +595,9 @@ Side by side, or one at a time with the labels as tabs (`layout=tabs`).
 `compare.html` alone lists every option with its line and a link to compare it.
 It reads the declarations from the page itself, loaded once in a hidden frame, so it needs a server (a file link cannot read the frame).
 The made-up synth starts on `sound=<n>` and in the Synth view with `view=synth`, for the comparisons; in the app both do nothing.
+
+The owner's way of working on the page (26 December) has three steps: a sketch of labelled blocks at true size, a mock-up in the real page from the kit's real parts on the made-up synth with no C++, then the build with C++ serving the data, checked in the app.
+Each step starts only after the cheaper one is approved; the sketch mode is not built yet (TODO.md).
 
 No option is declared now. The four of 26 December were picked by the owner the same day and are plain code:
 

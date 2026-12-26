@@ -229,9 +229,9 @@
       // still come from setting=
       const via = el.dataset.linkMoves;
       const kitMove = el.move;
-      el.move = (n) => { el._norm = clamp(n); el.render(); if (via) actionMove(via, n); else set(id, n); };
+      let down = false, moved = false; // a press held, and whether the kit moved the control during it
+      el.move = (n) => { if (down) moved = true; el._norm = clamp(n); el.render(); if (via) actionMove(via, n); else set(id, n); };
       b.off.push(() => { el.move = kitMove; });
-      let down = false;
       const press = () => { if (!via) return begin(id); entryOf(id).dragging++; action(via, { phase: "begin" }); };
       const release = () => {
         if (!via) return end(id);
@@ -241,14 +241,22 @@
         action(via, { phase: "end" });
         if (!e2.dragging) show(el, e2);
       };
-      on("pointerdown", (ev) => { if (ev.button === 0 && !down) { down = true; press(); } });
-      const up = () => { if (down) { down = false; release(); } };
+      on("pointerdown", (ev) => { if (ev.button === 0 && !down) { down = true; moved = false; press(); } });
+      const up = (ev) => {
+        if (!down) return;
+        down = false;
+        release();
+        // Ctrl-click (Cmd-click on a Mac) types a value, as the panel's knob (Knob::mouseUp): at the release of a press
+        // that moved nothing. Not from click: the release draws the control anew (show, the kit's render), which takes
+        // the pressed part out of the page, and a browser then fires no click for that press (UI Events)
+        if (ev.type === "pointerup" && (ev.ctrlKey || ev.metaKey) && !moved) type(el);
+      };
       on("pointerup", up);
       on("pointercancel", up);
       on("lostpointercapture", up);
       // the kit puts its own default back at a double-click; the synth's comes back as a value
       on("dblclick", () => { if (via) action(via, { norm: entryOf(id).default }); else reset(id); show(el, entryOf(id)); });
-      // Ctrl-click (Cmd-click on a Mac) types a value, as the panel's knob (Knob::mouseUp)
+      // a Ctrl-click with no press before it (a script's): the same; typing already open stays as it is
       on("click", (ev) => { if (ev.ctrlKey || ev.metaKey) type(el); });
     } else if (kind === "switch") {
       // after the kit's own click (registered first): a lamp's on, a pair's or pill's option by its text

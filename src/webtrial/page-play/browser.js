@@ -18,24 +18,24 @@ Link.ready.then(() => {
   const STAR = "\u2605", PLAY = "\u25B6", STOP = "\u25A0";
 
   // ---- the browser ----------------------------------------------------------------------------------------------------
-  const box = $("browser"), views = $("views"), search = $("browserSearch"), rowsEl = $("browserRows");
+  const search = $("browserSearch"), rowsEl = $("browserRows");
   let state = { open: false }, stop = null, typingSearch = false, shownLoaded = null;
   let renameTaken = false; // the row's Rename: the name typed is in use, Enter replaces
 
   function open() {
     if (stop) return;
-    box.hidden = false;
-    views.setAttribute("browsing", "");
+    box.show(true);
     act("browser.open").then(() => { if (!stop) stop = Link.subscribe("browser", draw); });
   }
   function closed() {
     if (stop) { stop(); stop = null; }
-    box.hidden = true;
-    views.removeAttribute("browsing");
+    box.show(false);
     state = { open: false };
     shownLoaded = null;
   }
   const close = () => act("browser.close").then(closed);
+  // its head, ×, Escape and place over the views (shared/box.js); Escape ends an audition first, else closes
+  const box = Box.wire($("browser"), { close, escape: () => act("browser.escape").then((r) => { if (r && r.closed) closed(); }) });
 
   function draw(s) {
     if (!s || !s.open) { closed(); return; }
@@ -153,21 +153,20 @@ Link.ready.then(() => {
   // the head: the tabs, the search, Load into, ×
   for (const b of $("browserTabs").children) b.addEventListener("click", () => act("browser.tab", { tab: b.dataset.tab }));
   for (const b of $("browserInto").children) b.addEventListener("click", () => act("sound.loadInto", { layer: Number(b.dataset.layer) }));
-  $("browserClose").addEventListener("click", close);
   $("browserShowFolder").addEventListener("click", () => act("mySounds.showFolder"));
   search.addEventListener("focus", () => { typingSearch = true; });
   search.addEventListener("blur", () => { typingSearch = false; });
   search.addEventListener("input", () => act("browser.search", { text: search.value }));
 
   // the browser's keys (the panel browser's): the arrows load the row above or below, Enter keeps the sound and closes,
-  // Escape ends an audition, else closes; Ctrl+F the search; a letter jumps to the next sound starting with it
+  // Escape (the box's, above) ends an audition, else closes; Ctrl+F the search; a letter jumps to the next sound
+  // starting with it
   function key(ev) {
     if (!state.open || ev.defaultPrevented) return;
     const inSearch = ev.target === search;
     const used = () => { if (ev.preventDefault) ev.preventDefault(); };
     if (ev.key === "ArrowUp" || ev.key === "ArrowDown") { used(); act("browser.step", { step: ev.key === "ArrowUp" ? -1 : 1 }); }
     else if (ev.key === "Enter") { used(); act("browser.enter").then(closed); }
-    else if (ev.key === "Escape") { used(); act("browser.escape").then((r) => { if (r && r.closed) closed(); }); }
     else if ((ev.ctrlKey || ev.metaKey) && (ev.key === "f" || ev.key === "F")) { used(); if (search.focus) search.focus(); if (search.select) search.select(); }
     else if (!inSearch && ev.key && ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { used(); act("browser.type", { key: ev.key }); }
   }
@@ -178,7 +177,7 @@ Link.ready.then(() => {
   if (/[?&]browser=1(&|$)/.test(location.search)) open();
 
   // ---- Save sound -----------------------------------------------------------------------------------------------------
-  const save = $("saveBox"), saveName = $("saveName");
+  const saveName = $("saveName");
   let saving = { kind: "", ownTempo: false, asking: "" };
 
   function showKind() { $("saveKind").textContent = saving.kind || "No kind"; }
@@ -215,13 +214,13 @@ Link.ready.then(() => {
       tempo.toggleAttribute("chosen", saving.ownTempo);
       tempo.setAttribute("hint", r.tempoWords || "");
       showStep();
-      save.hidden = false;
+      save.show(true);
       nameTyped();
       if (saveName.focus) saveName.focus();
       if (saveName.select) saveName.select();
     });
   }
-  const hideSave = () => { save.hidden = true; saving.asking = ""; };
+  const hideSave = () => { save.show(false); saving.asking = ""; };
   function pressSave() {
     act("sound.save", { name: saveName.value, kind: saving.kind, ownTempo: saving.ownTempo, replace: !!saving.asking }).then((r) => {
       if (!r) return;
@@ -235,11 +234,12 @@ Link.ready.then(() => {
     if (saving.asking) { saving.asking = ""; showStep(); } // Cancel in the step: back to the name
     else hideSave();
   }
+  // its head, × and place under Save (shared/box.js); Escape as Cancel, the Replace step back to the name first
+  const save = Box.wire($("saveBox"), { close: hideSave, escape: cancelSave });
   $("save").addEventListener("click", () => { if (!$("save").hasAttribute("dim")) openSave(); }); // only while edited, as the panel's
   $("saveTempo").addEventListener("click", () => { saving.ownTempo = !saving.ownTempo; $("saveTempo").toggleAttribute("chosen", saving.ownTempo); });
   $("saveSave").addEventListener("click", pressSave);
   $("saveCancel").addEventListener("click", cancelSave);
-  $("saveClose").addEventListener("click", hideSave);
   saveName.addEventListener("input", nameTyped);
   saveName.addEventListener("keydown", (ev) => {
     ev.stopPropagation(); // typed, not played
