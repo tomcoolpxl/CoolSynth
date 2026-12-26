@@ -21,6 +21,17 @@
    own, the Layer and the Chord side by side (lanes.js), the keys thin (style.css, the root class opt-play-picture). */
 (function () {
   "use strict";
+  // the panel's measures the facts serve (ViewState.h designHeights), as tokens for style.css: the window's sections
+  // 8 apart and 8 under the bar (sectionGap), the rows of the views 8 apart (laneGap), the hint line 6 under the last
+  // (effectsToHint), the pinned row's height (controls); where the facts have none the stylesheet's own stand
+  {
+    const m = (window.CS_FACTS && window.CS_FACTS.looks && window.CS_FACTS.looks.measures) || {};
+    const TOKENS = { "--section-gap": "sectionGap", "--row-gap": "laneGap", "--hint-gap": "effectsToHint", "--pinned-row-h": "controls" };
+    for (const [token, name] of Object.entries(TOKENS)) {
+      const v = Number(m["designHeights::" + name]);
+      if (isFinite(v) && document.documentElement.style.setProperty) document.documentElement.style.setProperty(token, v + "px");
+    }
+  }
   Options.declare("play", {
     about: "The Play view: as today, or the stage lens (a large scope) and the eight pinned knobs large, thin keys",
     values: { today: "Today", picture: "Picture and knobs" },

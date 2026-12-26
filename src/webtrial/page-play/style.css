@@ -32,7 +32,9 @@
 
 body { margin: 0; background: #050708; }
 cs-panel { background: #0d1114; border-radius: 0 0 var(--radius-12) var(--radius-12); }
-cs-panel > cs-face { margin: 0 var(--space-10); padding: var(--space-10); display: flex; flex-direction: column; gap: var(--space-10); }
+/* its sections the panel's distances (page.js, the served measures): 8 under the bar and apart, the hint line 6 under the last */
+cs-panel > cs-face { margin: 0 var(--space-10); padding: var(--section-gap, var(--space-10)) var(--space-10) var(--hint-gap, var(--space-10)); display: flex; flex-direction: column;
+  gap: var(--section-gap, var(--space-10)); }
 /* the height rule (docs/design/web-ui-trial.md, "The height rule"): the page as high as the window, the title bar at
    its top, the views' area taking the rest, the hint line and the keys at its foot. The window's height in the page's
    own px at its zoom is the fit's --fit-height (shared/editor.js), 100vh with the fit off; while the fit measures
@@ -235,6 +237,9 @@ cs-lane[closed] > .strip-eye { left: var(--cs-label-inset, 4px); width: var(--cs
 .lens-foot .lens-reading { margin-left: auto; font-family: var(--cs-font-mono); }
 .pinned-knobs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-items: center; align-items: start;
   padding: var(--space-12) var(--space-12) var(--space-8); border-radius: var(--radius-8); }
+/* the Synth view's row at the panel's pinned row height (the served measure), its knobs whole in its middle: no padding
+   over and under them, so a knob taller than the row makes it as tall as the knob, never cuts it */
+#pinnedSynth { box-sizing: border-box; min-height: var(--pinned-row-h, auto); padding-block: 0; align-items: center; }
 /* the keys thin: the key bed, the keys and the wheels the token's height */
 .opt-play-picture cs-panel > cs-keys { --cs-keys-height: var(--keys-thin); --cs-white-key-h: var(--keys-thin); --cs-black-key-h: var(--keys-thin-black); }
 .opt-play-picture cs-panel > cs-keys .cs-wheel { height: var(--keys-thin); }
@@ -280,7 +285,7 @@ cs-lane[folded] > :not(.cs-strip):not(.cs-label):not(.strip-eye) { display: none
 cs-card cs-readout[data-chooser] { cursor: pointer; }
 
 /* the views under the top card, 10 apart as the face's rows */
-.views { position: relative; display: flex; flex-direction: column; gap: var(--space-10); }
+.views { position: relative; display: flex; flex-direction: column; gap: var(--row-gap, var(--space-10)); }
 /* a box (shared/box.js: its head, ×, Escape and anchor; its body its own). Over the views (data-box="views": the sound
    browser, MIDI controller setup) the views keep their place under it, so nothing moves and the page's height stays,
    the newest such box the one shown; under its opener (Save) or beside it (a setting's routes) it floats */
