@@ -4,7 +4,19 @@
    mode and the velocity split otherwise, as the app's Layers card (MainKnobs.cpp splitId, splitPlaces). The lane's name, "Layer {layer}", is the kit's. */
 (function () {
   "use strict";
+  // option layerlane (options.js): the same lane also heads the Synth view, as the panel's editor (D665); it is moved,
+  // not copied, so one lane, its knobs and their bindings serve both views
+  const layerLane = Options.declare("layerlane", {
+    about: "With two layers, whether the Synth view starts with the Layer lane (Output, Range, Voices, Layers), as the panel's editor (D665)",
+    values: { "play-only": "In the Play view only (today)", "synth-too": "Also the Synth view's first row (the panel, D665)" },
+    default: "play-only",
+    see: { view: "synth", sound: "3" },
+  });
   Link.ready.then(() => {
+    if (layerLane === "synth-too") {
+      const lane = document.querySelector("cs-lane.layerlane"), home = lane.parentNode, after = lane.nextSibling, synth = document.getElementById("synthView");
+      Play.onState("view", (v) => { if (v === "synth") synth.prepend(lane); else home.insertBefore(lane, after); });
+    }
     Play.onState("layer", (layer) => {
       const p = layer === "B" ? "pB." : "pA.";
       for (const k of document.querySelectorAll("[data-layer][setting]")) {

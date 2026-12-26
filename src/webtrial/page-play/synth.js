@@ -15,6 +15,15 @@
     { id: "laneMaster", kind: "master", title: "Master fx", part: "rack.M.effects", holds: "master", add: { head: "Add a master effect", words: "+ Add a master effect" } },
     { id: "laneMods", kind: "modulation", title: "Mods", part: "modrow", holds: "modulators", fold: false },
   ];
+  // option rows (options.js): where the Mods strip sits; it only reorders the list above
+  const rows = Options.declare("rows", {
+    about: "The order of the Synth view's strips: Mods at the foot, or above Fx as the panel has it (Rack::layOut, D665)",
+    values: { "mods-low": "Mods at the foot (today)", "mods-above-fx": "Mods above Fx (the panel, D665)" },
+    default: "mods-low",
+    see: { view: "synth" },
+  });
+  const at = (id) => STRIPS.findIndex((s) => s.id === id);
+  if (rows === "mods-above-fx") STRIPS.splice(at("laneEffects"), 0, ...STRIPS.splice(at("laneMods"), 1));
   // a strip's slots in the picked layer: the chain topic's, the envelopes one fixed slot each
   function slotsOf(strip, layer, chain, L) {
     if (strip.holds === "master") return chain.master;

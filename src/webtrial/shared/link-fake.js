@@ -21,7 +21,11 @@
     { "pA.g1": "VA", "pA.g2": "VA", "pA.p1": "Ladder", "pB.g1": "Wavetable", "pB.p1": "SVF", f1: "Reverb", f2: "Delay" },
     { "pA.g1": "Noise", "pA.p1": "Comb", "pB.g1": "VA", "pB.i1": "Chorus", f1: "Reverb" },
   ];
-  const TYPES = Object.assign({}, LAYOUTS[0]);
+  // sound=<n> and view=synth in the address: the made-up synth starts on that sound and in its Synth view (for
+  // page-play's compare.html, which shows an option where it is seen)
+  const START = new URLSearchParams(location.search);
+  const startSound = Math.abs(Number(START.get("sound")) || 0) % SOUNDS.length;
+  const TYPES = Object.assign({}, LAYOUTS[startSound]);
   // the modulators each sound has in use, per layer (the Synth view page's modulation lane)
   const MODS = [{ A: ["lfo1"] }, { A: ["velocity"] }, { A: ["env3", "lfo1"] }, { A: ["glfo1"], B: ["velocity"] }, { A: ["step"], B: ["lfo2"] }];
   const layerBEmpty = () => ![1, 2, 3].some((i) => TYPES["pB.g" + i] || TYPES["pB.p" + i]);
@@ -54,7 +58,7 @@
   const values = new Map();   // id -> norm, set ones only
   const watched = new Set(), subscribed = new Map(), dirty = new Set(), listeners = {};
   const held = new Set(), arpNotes = new Array(16).fill(null).map(() => ({ note: -1, octave: 0 }));
-  let sound = 0, edited = false, tempo = 120;
+  let sound = startSound, edited = false, tempo = 120;
 
   // ---- one setting, from the facts --------------------------------------------------------------------------------
   const count = (s) => s.choices ? s.choices.length : s.kind === "bool" ? 2 : s.kind === "int" ? Number(s.max) - Number(s.min) + 1 : 0;
@@ -190,7 +194,7 @@
     view: () => ({ controls: true, play: view.play, editor: !view.play, keys: true, tab: view.layer, layer: view.layer, twoLayers: !layerBEmpty() }),
     modulators: () => ({ layers: ["A", "B"].map((L) => ({ letter: L, list: L === "B" && layerBEmpty() ? [] : ((MODS[Math.max(0, sound)] || {})[L] || []).map((key) => modulator(L, key)) })) }),
   };
-  const view = { play: true, layer: "A" };
+  const view = { play: START.get("view") !== "synth", layer: "A" };
 
   // a modulator as the modulation lane shows it: its name, its picture's shape and its settings card's settings, the
   // drawn ones its main ones (as Sources.cpp's cardSettings; the ids from the facts)

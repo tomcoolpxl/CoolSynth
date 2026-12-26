@@ -57,8 +57,9 @@ cs-closed > cs-lane[closed] { height: 97px; padding: 6px 6px 6px 28px; flex: non
 cs-closed > cs-lane.arplane { width: 1240px !important; }
 cs-closed > cs-lane.chordlane { width: 293px !important; height: 97px !important; }
 cs-panel[chordwide="on"] cs-closed > cs-lane.chordlane { width: 477px !important; }
-cs-closed > cs-lane.layerlane { width: 1240px !important; height: 104px; display: flex; gap: 8px; }
-cs-closed > cs-lane.layerlane > cs-card { height: 92px; }
+/* the Layer lane, in the Play view or (option layerlane, layer.js) heading the Synth view */
+cs-lane.layerlane[closed] { width: 1240px !important; height: 104px; padding: 6px 6px 6px 28px; flex: none; display: flex; gap: 8px; }
+cs-lane.layerlane > cs-card { height: 92px; }
 /* the upright switches (panel.html): the pill 8 under the knobs' middle, its name a knob's name line 8 lower */
 cs-closed cs-switch[variant="pill"] { width: 44px; }
 cs-closed cs-switch[variant="pill"] .cs-value { display: none; }
@@ -93,7 +94,9 @@ cs-panel[chord="off"] cs-keys.chordkeys { opacity: var(--cs-idle-opacity, .4); }
 /* the Synth view (panel.html's editor): rows of lanes 8 apart; Sources, Filters and Fx 874 wide, Amp env, Filter env
    and Master fx 358 beside them (synth.js moves room between the two of a row so a "+" shows); the Mods lane the whole
    width, its tiles over the chosen one's card. Cards that fit in neither scroll sideways (no growing or folding here) */
-#synthView cs-lanes { gap: 8px; margin-top: 0; }
+#synthView { --synth-gap: 8px; }
+#synthView cs-lanes { gap: var(--synth-gap); margin-top: 0; }
+#synthView > cs-lane.layerlane { margin-bottom: var(--synth-gap); }
 #synthView cs-lane[kind="sources"], #synthView cs-lane[kind="filters"], #synthView cs-lane[kind="effects"] { width: 874px; }
 #synthView cs-lane[kind="ampenv"], #synthView cs-lane[kind="filterenv"], #synthView cs-lane[kind="master"] { width: 358px; }
 #synthView cs-lane > .cs-cards { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
@@ -124,6 +127,12 @@ cs-lane[folded] > :not(.cs-strip):not(.cs-label):not(.strip-eye) { display: none
 #typeMenu .menu-col { display: flex; flex-direction: column; min-width: 120px; }
 /* a chooser: its words in the readout's well, a click opens the list */
 cs-card cs-readout[data-chooser] { cursor: pointer; }
+
+/* option idle=knob (options.js, declared in page.js): an idle knob as the panel's (D483), the knob at the look's idle
+   strength, its name and value whole in the dim ink, where the Ice look (idleWhole) fades the knob whole */
+.opt-idle-knob cs-panel[idle-whole] cs-knob[idle] { opacity: 1; }
+.opt-idle-knob cs-panel[idle-whole] cs-knob[idle] .cs-dial { opacity: var(--cs-idle-opacity); }
+.opt-idle-knob cs-panel[idle-whole] cs-knob[idle] .cs-name, .opt-idle-knob cs-panel[idle-whole] cs-knob[idle] .cs-value { color: var(--cs-dim); }
 
 /* the hint line and the keys (panel.html) */
 cs-hint { padding: 8px 16px 12px; height: auto; line-height: normal; }
