@@ -26,7 +26,8 @@
               "default": 2,
               "unit": "",
               "skew": "linear",
-              "choices": [ "Sine", "Triangle", "Saw", "Pulse" ]
+              "choices": [ "Sine", "Triangle", "Saw", "Pulse" ],
+              "blends": true
             },
             { "slot": "p2", "id": "pw", "name": "Pulse Width", "min": 0.05, "max": 0.95, "default": 0.5, "unit": "%", "skew": "linear" },
             { "slot": "p3", "id": "unison", "name": "Unison", "min": 1, "max": 7, "default": 1, "unit": "", "skew": "linear" },
@@ -227,7 +228,8 @@
               "default": 0,
               "unit": "",
               "skew": "linear",
-              "choices": [ "Wood", "Metal", "Glass", "Tine" ]
+              "choices": [ "Wood", "Metal", "Glass", "Tine" ],
+              "blends": true
             },
             { "slot": "p2", "id": "decay", "name": "Decay", "min": 0.05, "max": 10, "default": 1, "unit": "", "skew": "logarithmic" },
             { "slot": "p3", "id": "hard", "name": "Hardness", "min": 0, "max": 1, "default": 0.4, "unit": "%", "skew": "linear" },
@@ -581,7 +583,8 @@
               "default": 0,
               "unit": "",
               "skew": "linear",
-              "choices": [ "A", "E", "I", "O", "U" ]
+              "choices": [ "A", "E", "I", "O", "U" ],
+              "blends": true
             },
             { "slot": "p2", "id": "size", "name": "Size", "min": 0.5, "max": 2, "default": 1, "unit": "", "skew": "logarithmic" },
             { "slot": "p3", "id": "res", "name": "Resonance", "lettered": "Res", "min": 0, "max": 1, "default": 0.5, "unit": "%", "skew": "linear" },

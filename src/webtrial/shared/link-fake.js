@@ -49,18 +49,21 @@
     const m = /^((?:p[AB]\.)?[gpif]\d)\.(p\d+)$/.exec(id);
     if (!m || !TYPES[m[1]]) return null;
     const k = ((factsOf(m[1]) || {}).knobs || []).find((x) => x.slot === m[2]);
-    return k ? { id, name: k.name, kind: k.choices ? "choice" : "float", min: k.min, max: k.max, default: k.default, unit: k.unit || "", choices: k.choices || null } : null;
+    return k ? { id, name: k.name, kind: k.choices ? "choice" : "float", min: k.min, max: k.max, default: k.default, unit: k.unit || "", choices: k.choices || null,
+                 blends: !!k.blends } : null;
   }
   const settingOf = (id) => genericOf(id) || settings.get(id);
   // a description item's words, as the synth's (LinkBridge.cpp settingItem): a choice's or a switch's, none for a number;
   // only the choices the synth offers (SlotParameters.cpp offersChoice): a fact's own `offered`, the indexes of its
-  // choices a menu offers, where the facts give one; else every choice the facts list
+  // choices a menu offers, where the facts give one; else every choice the facts list; `blends` where the facts say its
+  // choices are stops on a value it blends between (modules.json, pv::blendsBetweenNames: VA's Shape)
   const offered = (id, i) => { const s = settingOf(id), o = s && s.offered; return !Array.isArray(o) || o.includes(i); };
   function wordsOf(id) {
     const s = settingOf(id);
     if (!s) return {};
     if (s.kind === "bool") return { choices: ["Off", "On"] };
-    return s.kind === "choice" && s.choices ? { choices: s.choices.filter((c, i) => offered(id, i)) } : {};
+    if (s.kind !== "choice" || !s.choices) return {};
+    return Object.assign({ choices: s.choices.filter((c, i) => offered(id, i)) }, s.blends ? { blends: true } : {});
   }
   // a slot's name on its card: its shown type, numbered where its group holds two of it ("VA 1", "VA 2")
   function nameOf(prefix) {

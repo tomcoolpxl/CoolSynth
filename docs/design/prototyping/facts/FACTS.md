@@ -7,7 +7,7 @@ After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and comm
 ## The files
 
 - settings.json: every parameter of the plugin, in the host's order: id, the name a DAW shows, group, layer, kind, range, default, unit, choices; offered: the indexes of the choices the app offers, where it offers fewer (Play Mode's Kit is not).
-- modules.json: every module type per slot kind (sources, filters and shapers, a layer's effects, master effects) with its knobs, as the engine describes them and the panel names them.
+- modules.json: every module type per slot kind (sources, filters and shapers, a layer's effects, master effects) with its knobs, as the engine describes them and the panel names them; blends: a knob whose choices name stops on a value it blends between (VA's Shape).
   - cardKnobs: the knobs a card shows at normal size, in the card's order.
   - firstSlotCardKnobs: a filter's card in P1, the Env knob second; firstSlotEnv is the setting Env moves (layer A's id).
   - restKnobs: the knobs behind a card's arrow, in order; shown: a setting's words at its lowest and highest value.

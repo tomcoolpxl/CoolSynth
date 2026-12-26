@@ -219,6 +219,22 @@ namespace coolsynth::parameters::v3
         return formatGeneric(units);
     }
 
+    bool blendsBetweenNames(const ParameterDescriptor& descriptor) noexcept
+    {
+        return descriptor.options != nullptr && descriptor.unit != Unit::choice;
+    }
+
+    bool blendsBetweenNames(const juce::RangedAudioParameter& parameter)
+    {
+        auto* generic = dynamic_cast<const GenericSlotParameter*>(&parameter);
+        if (generic == nullptr)
+            return false;
+        // the ID ends in ".p<n>": the n-th value of the slot's current type
+        const int n = parameter.getParameterID().fromLastOccurrenceOf(".p", false, false).getIntValue();
+        const auto& d = generic->currentDescriptor();
+        return n >= 1 && n <= d.usedParams && blendsBetweenNames(d.params[static_cast<std::size_t>(n - 1)]);
+    }
+
     bool parseDescriptorValue(const ParameterDescriptor& descriptor, const juce::String& text, float& units)
     {
         const juce::String trimmed = text.trim();

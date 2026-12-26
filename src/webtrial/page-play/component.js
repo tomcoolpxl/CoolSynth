@@ -142,13 +142,15 @@
   // the most positions an upright switch has, its words set tight from four on (style.css)
   const PILL_MOST = 4;
 
-  /* Which control a setting gets, from the setting's own description, never its name (the owner's pick of 26 December,
+  /* Which control a setting gets, from the setting's own description, never its name (the owner's picks of 26 December,
      by the number of choices): two to four choices an upright switch with its words, more choices a knob, a number a
-     knob. The link gives a choice's words in choices= (a choice, a switch, a slot value with named positions); a number
-     has none, stepped or not (Voices). */
+     knob; a value that blends between its named positions (blends=, VA's Shape at 40 % from Saw to Pulse) a knob
+     whatever their count, only a true either-or choice a switch. The link gives a choice's words in choices= (a choice,
+     a switch, a slot value with named positions); a number has none, stepped or not (Voices). */
   function kindOf(s) {
     const words = s.choices || [];
     if (s.control === "chooser" || s.control === "lamp") return s.control;
+    if (s.blends) return "knob";
     if (words.length >= 2) return words.length <= PILL_MOST ? "switch" : "knob";
     return s.control === "switch" ? "switch" : "knob";
   }
