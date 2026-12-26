@@ -149,11 +149,8 @@
       if (!e.dragging) el._norm = e.norm;
       el._value = undefined;
       el.setAttribute("text", e.text);
-      if (e.short && el.render) {
-        el.render();
-        const v = el.querySelector && el.querySelector(".cs-value");
-        if (v && v.scrollWidth > v.clientWidth) el.setAttribute("text", e.short);
-      }
+      el._short = e.short && el.render ? { text: e.text, short: e.short } : null;
+      if (el._short) fitShort(el);
     } else if (kind === "switch") {
       const v = el.getAttribute("variant");
       if (v === "pair" || v === "pill") el.setAttribute("value", e.text);
@@ -162,6 +159,22 @@
       el.toggleAttribute("chosen", e.norm >= 0.5);
     }
     if (el.render) el.render();
+  }
+
+  /* The short form where the whole text does not fit the value's place. Measured when the element has its size: one
+     made while hidden (a view not shown) is measured again once it is laid out, and whenever its size changes. */
+  function fitShort(el) {
+    const s = el._short;
+    if (!s) return;
+    if (!el._shortWatch && typeof ResizeObserver === "function") {
+      el._shortWatch = new ResizeObserver(() => fitShort(el));
+      el._shortWatch.observe(el);
+    }
+    el.setAttribute("text", s.text);
+    el.render();
+    const v = el.querySelector && el.querySelector(".cs-value");
+    // not laid out yet (clientWidth 0): the observer measures it when it is
+    if (v && v.clientWidth && v.scrollWidth > v.clientWidth) { el.setAttribute("text", s.short); el.render(); }
   }
 
   function bind(el) {
@@ -216,6 +229,7 @@
     if (!b) return;
     for (const f of b.off) f();
     delete el._link;
+    if (el._shortWatch) { el._shortWatch.disconnect(); delete el._shortWatch; }
     const e = entries.get(b.id);
     if (e) { e.els.delete(el); unwatchIfUnused(e); }
   }

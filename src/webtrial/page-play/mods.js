@@ -15,9 +15,9 @@
       if (card && card.key === key) return;
       if (card) { card.stop(); card.el.remove(); card = null; }
       if (!m) return;
-      // the modulator as a description: its name, an envelope's picture for the envelopes, its settings; the card shows
-      // the drawn ones (main), as every card
-      const desc = { type: m.family === "envelope" ? "Envelope" : m.name, name: m.name, group: "modulation", settings: m.settings, types: [] };
+      // the modulator as a description: its name, its shape's picture where the synth serves one, its settings; the card
+      // shows the drawn ones (main), as every card
+      const desc = { type: m.name, name: m.name, group: "modulation", settings: m.settings, types: [], picture: m.picture };
       const made = SynthComponent.make(desc, "card", { kind: "modulation" });
       holder.append(made.el);
       card = { key, el: made.el, stop: made.wire() };

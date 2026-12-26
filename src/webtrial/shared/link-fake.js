@@ -4,7 +4,8 @@
    so any setting id the facts know works: its name, range, default, choices and a text in its unit. Live meters and
    a scope are a slow sine; the chain is VA > Ladder > Amp > Chorus with Reverb on the master, and slot.setType
    changes it. A slot's generic knobs take their type's name, range and choices from modules.json, and slot.describe
-   answers the Synth view page from its cardKnobs and restKnobs; the topic layerLane gives the Layer lane's cards.
+   answers the Synth view page from its cardKnobs and restKnobs; the topics layerLane, arpLane and chordLane give the
+   lanes' cards, the topic pictures made-up lines for the cards' pictures.
    Nothing here is the synth's real wording: the texts
    are approximations. */
 (function () {
@@ -51,12 +52,15 @@
     return k ? { id, name: k.name, kind: k.choices ? "choice" : "float", min: k.min, max: k.max, default: k.default, unit: k.unit || "", choices: k.choices || null } : null;
   }
   const settingOf = (id) => genericOf(id) || settings.get(id);
-  // a description item's words, as the synth's (LinkBridge.cpp settingItem): a choice's or a switch's, none for a number
+  // a description item's words, as the synth's (LinkBridge.cpp settingItem): a choice's or a switch's, none for a number;
+  // only the choices the synth offers (SlotParameters.cpp offersChoice: a layer's Play Mode has no Kit; the facts list
+  // every stored choice)
+  const offered = (id, i) => !(/^p[AB]\.play\.mode$/.test(id) && i === 4);
   function wordsOf(id) {
     const s = settingOf(id);
     if (!s) return {};
     if (s.kind === "bool") return { choices: ["Off", "On"] };
-    return s.kind === "choice" && s.choices ? { choices: s.choices.slice() } : {};
+    return s.kind === "choice" && s.choices ? { choices: s.choices.filter((c, i) => offered(id, i)) } : {};
   }
   // a slot's name on its card: its shown type, numbered where its group holds two of it ("VA 1", "VA 2")
   function nameOf(prefix) {
@@ -128,7 +132,7 @@
       name: s.name.replace(/^[AB] /, ""), where: s.layer ? s.layer : "", default: d, defaultText: textOf(s, d),
       unit: s.unit || "", min: Number(s.min), max: Number(s.max), stepped: k >= 2,
     });
-    if (k >= 2) { out.steps = k; if (k <= 128) out.choices = Array.from({ length: k }, (_, i) => textOf(s, i / (k - 1))); }
+    if (k >= 2) { out.steps = k; if (k <= 128) out.choices = Array.from({ length: k }, (_, i) => textOf(s, i / (k - 1))).filter((c, i) => offered(id, i)); }
     return out;
   }
   function setNorm(id, n) {
@@ -228,6 +232,9 @@
     modulators: () => ({ layers: ["A", "B"].map((L) => ({ letter: L, list: L === "B" && layerBEmpty() ? [] : ((MODS[Math.max(0, sound)] || {})[L] || []).map((key) => modulator(L, key)) })) }),
   };
   TOPICS.layerLane = layerLane;
+  TOPICS.arpLane = () => playLane("ARP");
+  TOPICS.chordLane = () => playLane("CHORD");
+  TOPICS.pictures = pictures;
   const view = { play: START.get("view") !== "synth", layer: "A" };
 
   // the Layer lane of each layer, the shape of the synth's (LinkBridge.cpp layerLane, from the panel's
@@ -258,6 +265,44 @@
     }) })) };
   }
 
+  // the Arp's and the Chord's card, the shape of the synth's (LinkBridge.cpp playLane, from the panel's
+  // mainKnobs::playCardGroups): the settings in groups, a group's caption, the Chord's Learn a lamp. Made-up here
+  const PLAY_CARDS = {
+    ARP: [["", [["arpEnabled", "Arp"], ["arpLayers", "Plays"], ["arpLatch", "Hold"]]],
+          ["", [["arpRateDivision", "Div"], ["arpPattern", "Pattern"], ["arpOctaveRange", "Oct"], ["arpGate", "Gate"], ["arpSwing", "Swing"], ["arpChance", "Chance"]]],
+          ["", [["arpRhythm", "Euclid"], ["arpOffset", "Rotate"]]],
+          ["Trigger loop", [["arpEuclideanSteps", "Length"], ["arpEuclideanPulses", "Triggers"]]],
+          ["Note loop", [["arpNoteSteps", "Length"], ["arpNotePulses", "Triggers"]]]],
+    CHORD: [["", [["chord.on", "Chord"]]], ["", [["chord.learn", "Learn", "lamp"], ["chord.type", "Chord"], ["chord.strum", "Strum"]]]],
+  };
+  function playLane(code) {
+    const groups = PLAY_CARDS[code], items = [];
+    groups.forEach(([caption, list], g) => list.forEach(([id, name, control]) => {
+      if (settings.has(id)) items.push(Object.assign({ id, name, wholeName: caption ? caption + " " + name : name, main: true, control: control || "knob", group: g }, wordsOf(id)));
+    }));
+    return { cards: [{ code, name: "", settings: items, groups: groups.map(([caption]) => ({ caption })) }] };
+  }
+
+  // the cards' pictures, the shape of the synth's (LinkBridge.cpp pictures): a key's lines, points 0 to 1 across and
+  // down; made-up here: an envelope from its four times, a filter's slope from its cutoff, a cycle for the rest
+  function pictures() {
+    const cards = {}, n = (id) => (settings.has(id) || genericOf(id) ? normOf(id) : 0.5);
+    const env = (p) => { const a = 0.05 + 0.25 * n(p + ".attack"), d = a + 0.05 + 0.25 * n(p + ".decay"), su = 0.9 - 0.8 * n(p + ".sustain"), r = Math.max(d, 1 - 0.3 * n(p + ".release"));
+                         return [[0.04, 0.91, a, 0.11, d, su, r, su, 0.96, 0.91]]; };
+    const cycle = (k) => [Array.from({ length: 33 }, (_, i) => [i / 32, 0.5 - 0.35 * Math.sin((i / 32) * 2 * Math.PI * k)]).flat()];
+    for (const L of ["A", "B"]) {
+      cards[`p${L}.amp`] = { lines: env(`p${L}.env1`), fill: true };
+      cards[`p${L}.eg`] = { lines: env(`p${L}.env2`), fill: true };
+      for (const m of ((MODS[Math.max(0, sound)] || {})[L] || []))
+        if (/env|lfo/.test(m)) cards[`p${L}.mod.${m}`] = { lines: /env/.test(m) ? env(`p${L}.${m}`) : cycle(1), fill: false };
+    }
+    for (const prefix of Object.keys(TYPES)) {
+      const c = genericOf(prefix + ".p1"), cut = c ? normOf(c.id) : 0.5;
+      cards[prefix] = kindOf(prefix) === "filter" ? { lines: [[0, 0.4, cut, 0.4, Math.min(1, cut + 0.3), 0.95]], fill: true } : { lines: cycle(1 + (prefix.length % 2)), fill: false };
+    }
+    return { cards };
+  }
+
   // a modulator as the modulation lane shows it: its name, its picture's shape and its settings card's settings, the
   // drawn ones its main ones (as Sources.cpp's cardSettings; the ids from the facts)
   const MOD_SETTINGS = {
@@ -275,7 +320,8 @@
       const s = settings.get(`p${L}.${id}`), sw = s.kind === "bool";
       return Object.assign({ id: `p${L}.${id}`, name, wholeName: name, main: i < drawn, control: sw ? "switch" : "knob" }, wordsOf(`p${L}.${id}`));
     });
-    return { key, name: MOD_NAMES[key] || key, family: family === "env" ? "envelope" : family === "flat" ? "hands" : "lfo", shape: family, settings: items };
+    return { key, name: MOD_NAMES[key] || key, family: family === "env" ? "envelope" : family === "flat" ? "hands" : "lfo", shape: family, settings: items,
+             picture: family === "env" || family === "lfo" ? `p${L}.mod.${key}` : null };
   }
 
   // a card's description, as the synth's slot.describe gives it from the panel's tables: here from modules.json's
@@ -292,13 +338,14 @@
       const item = (main) => ([id, name, short]) => Object.assign({ id, name: short || name, wholeName: name, main, control: /env2Target$/.test(id) ? "switch" : "knob" },
         wordsOf(id));
       const type = amp ? "Amp Env" : "Filter Env";
-      return { ok: true, slot, type, name: type, detail: "", group: "envelope", settings: main.map(item(true)).concat(rest.map(item(false))), types: [] };
+      return { ok: true, slot, type, name: type, detail: "", group: "envelope", settings: main.map(item(true)).concat(rest.map(item(false))), types: [], picture: slot };
     }
     const kind = kindOf(slot);
     if (!kind) return { ok: false, error: "No slot " + slot };
     const types = typesOf(slot).filter((t) => t.type !== "Off").map((t) => ({
       name: (t.shownNames && t.shownNames[kind]) || t.shownName || t.type, head: kind !== "filter" ? "" : ["Crusher", "Folder", "Drive"].includes(t.type) ? "Shapers" : "Filters" }));
-    const out = { ok: true, slot, type: TYPES[slot] ? shownOf(slot) : "", name: TYPES[slot] ? nameOf(slot) : "", detail: "", group: groupOf(kind), settings: [], types };
+    const out = { ok: true, slot, type: TYPES[slot] ? shownOf(slot) : "", name: TYPES[slot] ? nameOf(slot) : "", detail: "", group: groupOf(kind), settings: [], types,
+                  picture: TYPES[slot] ? slot : null };
     const f = factsOf(slot);
     if (!f) return out;
     const taken = new Set(), extras = MODULES.sourceExtras || [];
