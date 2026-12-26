@@ -1061,7 +1061,8 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
    #else
     const juce::String typeClick("Ctrl-click");
    #endif
-    column.items = { row(knobRowReset, "Reset", "Double-click", parameter != nullptr), row(knobRowType, "Enter value" + ellipsis, typeClick, control->canType()) };
+    column.items = { row(knobRowReset, coolsynth::panel::knobMenuWords::reset(), coolsynth::panel::knobMenuWords::resetClick(), parameter != nullptr),
+                     row(knobRowType, coolsynth::panel::knobMenuWords::enterValue(), typeClick, control->canType()) };
     // an idle knob's menu starts with its step where one action does it (WP26 pick 2 A): "Turn on Arp", "Choose a sound
     // for B…", a rule after it; none where the step needs a choice ("lower Mix")
     coolsynth::ui::Idle idle;
@@ -1188,7 +1189,7 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     if (macro < 0 && parameterId.isNotEmpty() && synth.canPin(parameterId))
     {
         pinnedOn = model.pinnedKnobOf(parameterId);
-        auto pin = row(knobRowPin, "Pin to knob");
+        auto pin = row(knobRowPin, coolsynth::panel::knobMenuWords::pin());
         pin.name = "pin";
         for (int k = 1; k <= coolsynth::synth::v3::macroCount; ++k)
         {
@@ -1199,7 +1200,7 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
         column.items.push_back(std::move(pin));
         if (pinnedOn > 0)
         {
-            auto unpin = row(knobRowUnpin, "Unpin from knob " + juce::String(pinnedOn));
+            auto unpin = row(knobRowUnpin, coolsynth::panel::knobMenuWords::unpinFrom(pinnedOn));
             unpin.name = "unpin";
             column.items.push_back(std::move(unpin));
         }
@@ -1208,7 +1209,7 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
                                        row(knobRowLearn, "MIDI learn", mapped.has_value() ? mappingWords(*mapped) : juce::String(), learnable),
                                        row(knobRowForget, "Remove MIDI mapping", {}, mapped.has_value()), row(knobRowSetup, "MIDI controller setup" + ellipsis), rule,
                                        // Lock through sound changes (WP11 bundle 3, D447): "Unlock" while locked
-                                       row(knobRowLock, parameterId.isNotEmpty() && synth.isLocked(parameterId) ? "Unlock" : "Lock through sound changes", {}, parameterId.isNotEmpty()) })
+                                       row(knobRowLock, coolsynth::panel::knobMenuWords::lock(parameterId.isNotEmpty() && synth.isLocked(parameterId)), {}, parameterId.isNotEmpty()) })
         column.items.push_back(std::move(r));
     if (parameter != nullptr)
         if (auto hosts = hostRows(*parameter); ! hosts.empty())

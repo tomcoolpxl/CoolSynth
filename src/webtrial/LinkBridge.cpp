@@ -14,12 +14,14 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/panel/ArpPattern.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/KeysRow.h"
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/Sources.h"
 #include "plugin/panel/TempoWell.h"
+#include "ui/controls/Knob.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "synth/SynthParameters.h"
@@ -227,12 +229,19 @@ namespace coolsynth::webtrial
                 return juce::String("switch");
             return juce::String("knob");
         };
+        // each one kept by id with its card's name for it, so its hint line says what the panel's would (hintOf)
         for (const auto& m : s.main)
             if (m.id.isNotEmpty())
+            {
+                servedSettings[m.id] = { m.name, m.chooser };
                 list.add(settingItem(m.id, m.name, m.lettered, true, controlOf(m)));
+            }
         for (const auto& r : s.rest)
             if (r.id.isNotEmpty())
+            {
+                servedSettings[r.id] = { r.name, r.chooser };
                 list.add(settingItem(r.id, r.name, r.lettered, false, controlOf(r)));
+            }
         return list;
     }
 
@@ -565,6 +574,26 @@ namespace coolsynth::webtrial
         return v;
     }
 
+    juce::String LinkBridge::hintOf(const juce::String& id, juce::RangedAudioParameter& p) const
+    {
+        // as a card's knob on the panel says it (Rack::describe through Knob::hint): its place, name and value, what
+        // moves it, idle, locked, the mouse's words; the place as the cards word it ("A · VA 2"), none for the sound's own
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        auto& model = synth.getInterfaceModel();
+        coolsynth::panel::Place place;
+        place.setting.id = id;
+        const auto it = servedSettings.find(id);
+        place.setting.name = it != servedSettings.end() ? it->second.name : pv::settingNameOf(p);
+        place.setting.chooser = it != servedSettings.end() && it->second.chooser;
+        place.where = model.settingWhere(id, dot);
+        auto says = coolsynth::panel::settingWords::describe(synth, place);
+        if (place.where.isEmpty())
+            says = says.fromFirstOccurrenceOf(dot, false, false);
+        const auto idle = model.idleOf(id);
+        const bool locked = model.isLocked(p);
+        return coolsynth::controls::Knob::hintLine(says, idle.idle() ? idle.words() : juce::String(), locked, locked ? juce::String() : model.lockElsewhere(p), true);
+    }
+
     /** All a page needs to draw one setting, or {id, absent: true} when it does not exist now. */
     juce::var LinkBridge::describe(const juce::String& id)
     {
@@ -576,6 +605,7 @@ namespace coolsynth::webtrial
         const float def = p->getDefaultValue();
         o->setProperty("name", pv::settingNameOf(*p));
         o->setProperty("where", synth.getInterfaceModel().settingWhere(id));
+        o->setProperty("hint", hintOf(id, *p));
         o->setProperty("default", def);
         o->setProperty("defaultText", p->getText(def, 64));
         o->setProperty("unit", p->getLabel());
@@ -599,6 +629,79 @@ namespace coolsynth::webtrial
         return d;
     }
 
+    /** The knob menu's rows the link can do for a setting, in the panel's order and words (PanelEditor::showKnobMenu,
+        knobMenuWords): its idle step, Reset, Enter value…, Pin to knob › with the eight knobs, Unpin, Lock. Each entry
+        { action, text, right, enabled, ticked, index, children }, a rule { rule: true }. Left out, as the link cannot do
+        them yet: Modulate with ›, Remove modulation, MIDI learn, Remove MIDI mapping, MIDI controller setup…, Host ›,
+        a macro's Rename… and Clear, an idle step that opens the sound list. */
+    juce::var LinkBridge::menuOf(const juce::String& id)
+    {
+        namespace words = coolsynth::panel::knobMenuWords;
+        auto* p = coolsynth::mcp::parameter(synth, id);
+        if (p == nullptr || ! coolsynth::mcp::settingInUse(synth, id))
+            return object({ { "id", id }, { "absent", true } });
+        auto& model = synth.getInterfaceModel();
+        const auto entry = [](const juce::String& action, const juce::String& text, const juce::String& right = {}, bool enabled = true)
+        { return object({ { "action", action }, { "text", text }, { "right", right }, { "enabled", enabled } }); };
+        const auto rule = object({ { "rule", true } });
+        juce::Array<juce::var> rows;
+        if (const auto idle = model.idleOf(id); idle.idle() && idle.action.isNotEmpty() && idle.chooseSoundFor < 0)
+        {
+            rows.add(entry("wake", idle.action));
+            rows.add(rule);
+        }
+        // Enter value… names its click as the panel's hint does (HintPopup.cpp)
+        const auto typeClick = (juce::SystemStats::getOperatingSystemType() & juce::SystemStats::MacOSX) != 0 ? "Cmd-click" : "Ctrl-click";
+        rows.add(entry("reset", words::reset(), words::resetClick()));
+        rows.add(entry("type", words::enterValue(), typeClick));
+        if (synth.canPin(id))
+        {
+            const int pinnedOn = model.pinnedKnobOf(id);
+            juce::Array<juce::var> knobs;
+            for (int k = 1; k <= sv3::macroCount; ++k)
+            {
+                auto r = entry("pin", model.pinRowWords(k, id));
+                r.getDynamicObject()->setProperty("index", k);
+                r.getDynamicObject()->setProperty("ticked", k == pinnedOn);
+                knobs.add(r);
+            }
+            auto pin = entry("", words::pin());
+            pin.getDynamicObject()->setProperty("children", knobs);
+            rows.add(pin);
+            if (pinnedOn > 0)
+                rows.add(entry("unpin", words::unpinFrom(pinnedOn)));
+        }
+        rows.add(rule);
+        rows.add(entry("lock", words::lock(synth.isLocked(id))));
+        return object({ { "id", id }, { "head", model.settingWhere(id, juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "))) }, { "entries", rows } });
+    }
+
+    /** One of menuOf's entries done, as the panel's menu does it (one undo step each where the panel's is). */
+    juce::var LinkBridge::doMenu(const juce::String& id, const juce::String& action, int index)
+    {
+        auto* p = coolsynth::mcp::parameter(synth, id);
+        if (p == nullptr)
+            return object({ { "ok", false }, { "error", "no setting " + id } });
+        auto& model = synth.getInterfaceModel();
+        const int pinnedOn = model.pinnedKnobOf(id);
+        if (action == "wake")
+            return object({ { "ok", model.wake(model.idleOf(id)) } });
+        if (action == "reset")
+            model.resetToDefault(*p);
+        else if (action == "pin" && synth.canPin(id) && index >= 1 && index <= sv3::macroCount)
+        {
+            if (index != pinnedOn)
+                synth.pinToKnob(id, index - 1);
+        }
+        else if (action == "unpin" && pinnedOn > 0)
+            synth.unpinKnob(pinnedOn - 1);
+        else if (action == "lock")
+            synth.setLocked(id, ! synth.isLocked(id));
+        else
+            return object({ { "ok", false }, { "error", "no menu action " + action } });
+        return object({ { "ok", true } });
+    }
+
     juce::var LinkBridge::watch(const juce::var& ids)
     {
         auto* all = new juce::DynamicObject();
@@ -609,6 +712,7 @@ namespace coolsynth::webtrial
             w.present = ! d["absent"];
             w.norm = w.present ? static_cast<float>(d["norm"]) : -1.0f;
             w.idle = w.present ? d["idle"].toString() : juce::String();
+            w.hint = w.present ? d["hint"].toString() : juce::String();
             all->setProperty(id, d);
         }
         return juce::var(all);
@@ -731,7 +835,25 @@ namespace coolsynth::webtrial
         for (int n = 0; n < 128; ++n)
             if (k.isNoteOnForChannels(0xffff, n))
                 held.add(n);
-        return object({ { "held", held }, { "newest", frameAny ? frame.scope.note : -1 } });
+        // the note each layer's arp plays now (its step just played), lit as a held key is
+        juce::Array<juce::var> arp;
+        if (frameAny)
+            for (std::size_t l = 0; l < 2; ++l)
+                if (const auto& st = frame.arpSteps[l]; frame.arps[l].on != 0 && st.slot >= 0 && st.slot < static_cast<int>(st.notes.size()))
+                    if (const int n = st.notes[static_cast<std::size_t>(st.slot)]; n >= 0 && ! arp.contains(n))
+                        arp.add(n);
+        // the keys' first key and span as the panel's (KeysRow::firstShown), its octave shift; the wheels as the sound
+        // heard them (a keyboard's or the page's), with the panel's words for them
+        using KR = coolsynth::panel::KeysRow;
+        auto& model = synth.getInterfaceModel();
+        const auto w = synth.wheelsHeard();
+        const float bend = w.bend >= 0 ? juce::jlimit(-1.0f, 1.0f, static_cast<float>(w.bend - 8192) / 8191.0f) : 0.0f;
+        const float mod = w.mod >= 0 ? static_cast<float>(w.mod) / 127.0f : 0.0f;
+        return object({ { "held", held }, { "newest", frameAny ? frame.scope.note : -1 }, { "arp", arp },
+                        { "first", KR::firstShown(model) }, { "span", KR::shownSpan() }, { "octave", model.octaveShift() },
+                        { "maxOctave", coolsynth::ui::InterfaceModel::maxOctaveShift },
+                        { "bend", bend }, { "mod", mod },
+                        { "bendWords", KR::wheelWords(true, bend, coolsynth::panel::bendRangeInView(synth)) }, { "modWords", KR::wheelWords(false, mod, 2.0f) } });
     }
 
     juce::var LinkBridge::arp() const
@@ -862,6 +984,13 @@ namespace coolsynth::webtrial
                             { "dragPixels", Knob::dragPixels }, { "fineDragPixels", Knob::fineDragPixels },
                             { "wheelStep", TW::wheelStep }, { "fineWheelStep", TW::fineWheelStep } });
         } };
+        // how a knob moves on the panel (Knob): the pixels of its whole travel, Shift's finer ones, a wheel's notch;
+        // link.js gives them to the kit's drag and wheel of every value control
+        topics["knobs"] = { Rate::slow, []
+        {
+            using Knob = coolsynth::controls::Knob;
+            return object({ { "dragPixels", Knob::dragPixels }, { "fineDragPixels", Knob::fineDragPixels }, { "wheelStep", Knob::wheelStep } });
+        } };
         topics["view"] = { Rate::slow, [this]
         {
             const auto& v = synth.getViewState();
@@ -927,6 +1056,25 @@ namespace coolsynth::webtrial
             pageNotes.erase(note(a));
             return ok();
         };
+        // the keys' octave (the panel's ‹ › and Z, X: InterfaceModel::shiftOctave) and the wheels, sent as the panel's
+        // Pitch and Mod strips send them (KeysRow::Strip::set: a bend, CC 1), so the keys topic's wheels follow
+        actions["keys.octave"] = [this, ok](const juce::var& a)
+        {
+            synth.getInterfaceModel().shiftOctave(static_cast<int>(a["steps"]));
+            return ok();
+        };
+        actions["wheel.pitch"] = [this, ok](const juce::var& a)
+        {
+            const float v = juce::jlimit(-1.0f, 1.0f, static_cast<float>(a["value"]));
+            (void) synth.pushPanelMidi(juce::MidiMessage::pitchWheel(1, coolsynth::panel::KeysRow::bendOf(v)));
+            return ok();
+        };
+        actions["wheel.mod"] = [this, ok](const juce::var& a)
+        {
+            const float v = juce::jlimit(0.0f, 1.0f, static_cast<float>(a["value"]));
+            (void) synth.pushPanelMidi(juce::MidiMessage::controllerEvent(1, 1, juce::roundToInt(v * 127.0f)));
+            return ok();
+        };
         actions["panic"] = [this, ok](const juce::var&)
         {
             for (const int n : pageNotes)
@@ -942,6 +1090,9 @@ namespace coolsynth::webtrial
         };
         // the Synth view page: a card's description, the card's ×, the view switch
         actions["slot.describe"] = [this](const juce::var& a) { return describeSlot(a["slot"].toString()); };
+        // a setting's right-click menu (menuOf) and one of its entries done
+        actions["setting.menu"] = [this](const juce::var& a) { return menuOf(a["id"].toString()); };
+        actions["setting.do"] = [this](const juce::var& a) { return doMenu(a["id"].toString(), a["action"].toString(), static_cast<int>(a["index"])); };
         actions["slot.clear"] = [this, ok, no](const juce::var& a)
         {
             // as the card's × (Rack::clearSlot): Clear, the slot's settings and the routings ending in it, one undo step
@@ -1094,15 +1245,20 @@ namespace coolsynth::webtrial
             if (p == nullptr || ! w.present)
                 continue; // an absent one comes back by the structure event and a watch again
             const float norm = p->getValue();
-            juce::String idle = w.idle;
+            juce::String idle = w.idle, hint = w.hint;
+            // the idle words and the hint (what moves it, a lock) again four times a second, the hint with each value too
             if (slow)
                 idle = synth.getInterfaceModel().idleOf(id).words();
-            if (norm == w.norm && idle == w.idle)
+            if (slow || norm != w.norm)
+                hint = hintOf(id, *p);
+            if (norm == w.norm && idle == w.idle && hint == w.hint)
                 continue;
             w.norm = norm;
             w.idle = idle;
+            w.hint = hint;
             auto v = valueOf(id, *p, false);
             v.getDynamicObject()->setProperty("idle", idle);
+            v.getDynamicObject()->setProperty("hint", hint);
             values->setProperty(id, v);
         }
 

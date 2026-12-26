@@ -540,6 +540,15 @@ namespace coolsynth::panel
         bool dragging = false, refused = false;
     };
 
+    float bendRangeInView(SynthAudioProcessor& synth)
+    {
+        // the bend range of the layer in view (D414): the tab's, or the layer tab last in view
+        const auto& view = synth.getViewState();
+        const auto part = (view.tab == 2 ? view.lastLayerTab : view.tab) == 1 ? coolsynth::parameters::v3::Part::b : coolsynth::parameters::v3::Part::a;
+        const auto* range = synth.getValueTreeState().getRawParameterValue(coolsynth::parameters::v3::playParameterId(part, "bendRange"));
+        return range != nullptr ? range->load() : 2.0f;
+    }
+
     Board::Board(SynthAudioProcessor& s, Host h)
         : synth(s), model(s.getInterfaceModel()), host(std::move(h)),
           frameClock(*this, [this](double now) { frame(now); })
@@ -727,16 +736,7 @@ namespace coolsynth::panel
         saidSound = synth.getPatchName();
         keys = std::make_unique<KeysRow>(context, synth.getKeyboardState(), model, names,
                                          [this](const juce::MidiMessage& m) { (void) synth.pushPanelMidi(m); }, // the message thread's own queue (L13)
-                                         [this]
-                                         {
-                                             // the bend range of the layer in view (D414): the tab's, or the layer tab last in view
-                                             const auto& view = synth.getViewState();
-                                             const auto part = (view.tab == 2 ? view.lastLayerTab : view.tab) == 1 ? coolsynth::parameters::v3::Part::b
-                                                                                                                  : coolsynth::parameters::v3::Part::a;
-                                             const auto* range = synth.getValueTreeState().getRawParameterValue(
-                                                 coolsynth::parameters::v3::playParameterId(part, "bendRange"));
-                                             return range != nullptr ? range->load() : 2.0f;
-                                         });
+                                         [this] { return bendRangeInView(synth); });
         typingKeys = std::make_unique<ComputerKeys>(synth.getKeyboardState(), model);
         // the Pitch and Mod strips follow a keyboard's wheels as the sound hears them (0.9.5, TODO 41)
         keys->wheels = [this]

@@ -13,6 +13,18 @@ class SynthAudioProcessor;
 namespace coolsynth::ui { class InterfaceModel; struct Idle; }
 namespace coolsynth::panel { class Board; }
 
+/** The knob menu's words (PanelEditor::showKnobMenu), in one place so the web trial's link serves the same for the
+    rows it can do. */
+namespace coolsynth::panel::knobMenuWords
+{
+    inline juce::String reset() { return "Reset"; }
+    inline juce::String resetClick() { return "Double-click"; }
+    inline juce::String enterValue() { return "Enter value" + juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6")); }
+    inline juce::String pin() { return "Pin to knob"; }
+    inline juce::String unpinFrom(int knob) { return "Unpin from knob " + juce::String(knob); }
+    inline juce::String lock(bool locked) { return locked ? "Unlock" : "Lock through sound changes"; }
+}
+
 /*
     The panel (D375, docs/design/INTERFACE_ARCHITECTURE.md, interface package WP04): a thin editor round the board,
     which holds the new panel at its design size (1280 wide, ViewState::designHeight() high) and is scaled to the

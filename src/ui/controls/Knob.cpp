@@ -687,17 +687,22 @@ namespace coolsynth::controls
     {
         // WP11's grammar (D393, D400): name and value, then the mouse, every knob the same tail; a double-click resets
         // all over it, its number too (WP15 bundle 6)
-        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         if (binding.parameter == nullptr)
             return describe ? describe() : name + ": not assigned";
         // a lock waiting for another type than the slot holds says where it is, and draws no padlock (WP15 E7)
         const auto waiting = lockedNow ? juce::String() : model.lockElsewhere(*binding.parameter);
-        // idle: the reason and the step right after the value, before the mouse words (WP26 pick 1 A)
-        auto text = (describe ? describe() : name + ": " + binding.text) + (idle() ? dot + "idle: " + idleWords() : juce::String())
-                    + (lockedNow ? dot + "locked" : waiting.isNotEmpty() ? dot + waiting : juce::String())
-                    + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset";
         juce::ignoreUnused(overNumber);
-        if (onMenu)
+        return hintLine(describe ? describe() : name + ": " + binding.text, idle() ? idleWords() : juce::String(), lockedNow, waiting, onMenu != nullptr);
+    }
+
+    juce::String Knob::hintLine(const juce::String& says, const juce::String& idleWords, bool locked, const juce::String& waiting, bool menu)
+    {
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        // idle: the reason and the step right after the value, before the mouse words (WP26 pick 1 A)
+        auto text = says + (idleWords.isNotEmpty() ? dot + "idle: " + idleWords : juce::String())
+                    + (locked ? dot + "locked" : waiting.isNotEmpty() ? dot + waiting : juce::String())
+                    + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset";
+        if (menu)
             text << dot << "right-click: menu";
         return text;
     }

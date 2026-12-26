@@ -277,8 +277,9 @@ namespace coolsynth::ui
         /** The knob's name: a rename, a pin's setting's ("Cutoff"), a default's ("Glide A"), a macro's; "Macro N" or
             "Free" otherwise. */
         [[nodiscard]] juce::String knobName(int knobNumber) const;
-        /** Where a setting lives, short: "A Ladder", "B Env 2", "Master Reverb"; empty for the sound's own settings. */
-        [[nodiscard]] juce::String settingWhere(const juce::String& parameterId) const;
+        /** Where a setting lives, short: "A Ladder", "B Env 2", "Master Reverb"; empty for the sound's own settings.
+            between: the words between its layer and its slot's name (" · " for the panel's card words, "A · Ladder"). */
+        [[nodiscard]] juce::String settingWhere(const juce::String& parameterId, const juce::String& between = " ") const;
         /** The setting a knob's turns are worked out for: a pinned or default knob's target (a list steps, semitones step,
             WP31), else the knob's own. */
         [[nodiscard]] static const juce::RangedAudioParameter& stepRuleOf(const juce::RangedAudioParameter& p);

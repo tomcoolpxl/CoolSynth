@@ -2203,8 +2203,9 @@ namespace coolsynth::ui
         return macroIsFree(knobNumber - 1) ? juce::String("Free") : "Macro " + juce::String(knobNumber);
     }
 
-    juce::String InterfaceModel::settingWhere(const juce::String& id) const
+    juce::String InterfaceModel::settingWhere(const juce::String& id, const juce::String& between) const
     {
+        const auto join = [&between](const juce::String& a, const juce::String& b) { return a.isEmpty() ? b : a + between + b; };
         const bool layered = id.startsWith("pA.") || id.startsWith("pB.");
         const juce::String layer = layered ? juce::String(id.startsWith("pB.") ? "B" : "A") : juce::String();
         const auto rest = layered ? id.substring(3) : id;
@@ -2213,16 +2214,16 @@ namespace coolsynth::ui
         const auto slot = rest.upToFirstOccurrenceOf(".", false, false);
         const auto slotPrefix = (layered ? id.substring(0, 3) : juce::String()) + slot;
         if (parameter(slotPrefix + ".type") != nullptr) // the slot's name, "A VA 2", "Master Distortion" (0.11.0, WP34 bundle 3)
-            return (layered ? layer : juce::String("Master")) + " " + names::nameOf(state, slotPrefix);
+            return join(layered ? layer : juce::String("Master"), names::nameOf(state, slotPrefix));
         const auto number = slot.retainCharacters("0123456789");
         if (slot.startsWith("genv"))
-            return (layer + " " + pv::layerEnvelopeName).trim(); // 0.16.1: the designer's name; the DAW's too since 0.30.0
+            return join(layer, pv::layerEnvelopeName); // 0.16.1: the designer's name; the DAW's too since 0.30.0
         if (slot.startsWith("glfo"))
-            return (layer + " Layer LFO " + number).trim();
+            return join(layer, "Layer LFO " + number);
         if (slot.startsWith("env")) // the panel's words (0.34.0, D664): "A Amp Env", "A Filter Env", "A Env 3"
-            return (layer + " " + pv::envelopeName(number.getIntValue())).trim();
+            return join(layer, pv::envelopeName(number.getIntValue()));
         if (slot.startsWith("lfo"))
-            return (layer + " Voice LFO " + number).trim();
+            return join(layer, "Voice LFO " + number);
         return layer;
     }
 

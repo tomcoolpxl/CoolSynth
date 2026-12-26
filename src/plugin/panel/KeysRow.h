@@ -158,6 +158,16 @@ namespace coolsynth::panel
         /** The keys with their margin under them: the designer's 56 and 12 (0.25.1; 69 with a frame's edge before). */
         static constexpr int height = 68;
 
+        /** The first key shown (a C): C0 moved by the octave shift, or with a MiniLab as far as its keys need; the keys
+            show it and shownSpan() keys after it (poll, and the web trial's keys topic). */
+        [[nodiscard]] static int firstShown(const coolsynth::ui::InterfaceModel&);
+        [[nodiscard]] static int shownSpan() noexcept;
+        /** A wheel's words on the hint line (D406, D414), no mouse words: "Pitch bend: +1.5 st" by the bend range of the
+            layer in view, "0" at rest; "Mod wheel: 40 %". shown: Pitch -1 to 1, Mod 0 to 1. */
+        [[nodiscard]] static juce::String wheelWords(bool pitch, float shown, float bendRange);
+        /** The Pitch strip's MIDI bend, 0 to 16383, for its place -1 to 1. */
+        [[nodiscard]] static int bendOf(float shown) noexcept;
+
         [[nodiscard]] juce::Component& keyboard() noexcept;
         [[nodiscard]] juce::String says() const;
         /** The computer keys' letters on the keys they play (0.9.5): a note's letter, empty for none; read on each frame. */
