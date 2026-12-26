@@ -14,6 +14,11 @@
 
 class SynthAudioProcessor;
 
+namespace coolsynth::panel::mainKnobs
+{
+    struct Settings;
+}
+
 /*
     The link (docs/design/web-ui-trial.md, "The link"): one general channel between the synth and a web page, so a
     page shows any setting by its id with no C++ per control. Native functions the page calls (link*), and two events
@@ -77,6 +82,8 @@ namespace coolsynth::webtrial
         juce::var modulators() const;
         bool tempoSettable() const;
         juce::var describeSlot(const juce::String& slot);
+        juce::var layerLane() const;
+        juce::Array<juce::var> cardItems(const coolsynth::panel::mainKnobs::Settings&) const;
         juce::var settingItem(const juce::String& id, const juce::String& name, const juce::String& lettered, bool main,
                               const juce::String& control) const;
 

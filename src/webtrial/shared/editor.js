@@ -80,7 +80,7 @@
     let viewsHeight = shownHeight, lowHeight = lowNow;
     try {
       for (const v of views) { unhide(v); v.querySelectorAll("[when][hidden]").forEach(unhide); }
-      if (lowrow) lowrow.querySelectorAll("[when][hidden]").forEach(unhide); // one layer's grid, two layers' sliders
+      if (lowrow) lowrow.querySelectorAll("[when][hidden]").forEach(unhide); // any part of the low row shown by a state
       document.querySelectorAll(".view cs-lane[folded]").forEach((l) => { l.removeAttribute("folded"); undo.push(() => l.setAttribute("folded", "")); });
       document.querySelectorAll(".view .modcard").forEach((m) => { const d = m.style.display; m.style.display = "block"; undo.push(() => { m.style.display = d; }); });
       viewsHeight = Math.max(shownHeight, ...views.map((v) => heightOf(v, k)));

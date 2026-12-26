@@ -6982,9 +6982,7 @@ namespace coolsynth::panel
             // Layers only while layer B holds anything (one layer: Output and Voices); no slot, never folded
             const bool two = ! interfaceModel.layerEmpty(1);
             static const char* const codes[] { "OUTPUT", "RANGE", "VOICES", "LAYERS" };
-            static const char* const labels[] { "Output", "Range", "Voices", "Layers" };
-            static const mainKnobs::LayerCard which[] { mainKnobs::LayerCard::output, mainKnobs::LayerCard::range, mainKnobs::LayerCard::voices,
-                                                        mainKnobs::LayerCard::layers };
+            const auto& which = mainKnobs::laneCards;
             if (place == 5)
             {
                 // 0.35.0: the chosen modulator's big screen, opened by the modulator row's ›; never in the lane
@@ -7011,35 +7009,30 @@ namespace coolsynth::panel
                 // of the lane (with two layers the lane's four hold it all)
                 v.kind = mainKnobs::Kind::layer;
                 v.named = "Layer";
-                v.empty = two;
+                v.empty = ! mainKnobs::layerCardShown(mainKnobs::LayerCard::more, two);
                 v.code = "MORE"; // empty or not: never named in the lane (Card::show)
-                if (! two)
+                if (! v.empty)
                 {
                     v.label = "Layer " + juce::String(l == 1 ? "B" : "A");
-                    const auto at = [&state](const juce::String& id) { auto* p = state.getRawParameterValue(id); return p == nullptr ? 0.0f : p->load(); };
-                    const bool unison = juce::roundToInt(at(pv::playParameterId(l == 1 ? pv::Part::b : pv::Part::a, "mode"))) == 3;
-                    v.settings = mainKnobs::layerSettings(mainKnobs::LayerCard::more, l, unison);
+                    v.settings = mainKnobs::layerSettings(mainKnobs::LayerCard::more, l, mainKnobs::unisonMode(state, l));
                 }
                 return v;
             }
-            if (place < 0 || place > 3 || (! two && (place == 1 || place == 3)))
+            if (place < 0 || place > 3 || ! mainKnobs::layerCardShown(which[place], two))
             {
                 v.empty = true;
                 v.kind = mainKnobs::Kind::layer;
-                v.named = juce::String(place >= 0 && place <= 3 ? labels[place] : "Layer");
+                v.named = juce::String(place >= 0 && place <= 3 ? mainKnobs::layerCardName(which[place]) : "Layer");
                 return v;
             }
             v.empty = false;
             v.kind = mainKnobs::Kind::layer;
             v.code = codes[place];
-            v.label = labels[place];
+            v.label = mainKnobs::layerCardName(which[place]);
             v.named = v.label;
             if (place == 3)
                 v.owner = "AB"; // both layers': the Layers card names no layer
-            const auto value = [&state](const juce::String& id) { auto* p = state.getRawParameterValue(id); return p == nullptr ? 0.0f : p->load(); };
-            const bool unison = juce::roundToInt(value(pv::playParameterId(l == 1 ? pv::Part::b : pv::Part::a, "mode"))) == 3; // Poly, Mono, Legato, Unison, Kit
-            const bool splitByKey = juce::roundToInt(value(pv::partModeParameterId)) == 1;
-            v.settings = mainKnobs::layerSettings(which[place], l, unison, splitByKey);
+            v.settings = mainKnobs::layerSettings(which[place], l, mainKnobs::unisonMode(state, l), mainKnobs::splitByKeyMode(state));
             return v;
         }
         if (row < 2 && place == 3)

@@ -4,7 +4,8 @@
    so any setting id the facts know works: its name, range, default, choices and a text in its unit. Live meters and
    a scope are a slow sine; the chain is VA > Ladder > Amp > Chorus with Reverb on the master, and slot.setType
    changes it. A slot's generic knobs take their type's name, range and choices from modules.json, and slot.describe
-   answers the Synth view page from its cardKnobs and restKnobs. Nothing here is the synth's real wording: the texts
+   answers the Synth view page from its cardKnobs and restKnobs; the topic layerLane gives the Layer lane's cards.
+   Nothing here is the synth's real wording: the texts
    are approximations. */
 (function () {
   "use strict";
@@ -194,7 +195,37 @@
     view: () => ({ controls: true, play: view.play, editor: !view.play, keys: true, tab: view.layer, layer: view.layer, twoLayers: !layerBEmpty() }),
     modulators: () => ({ layers: ["A", "B"].map((L) => ({ letter: L, list: L === "B" && layerBEmpty() ? [] : ((MODS[Math.max(0, sound)] || {})[L] || []).map((key) => modulator(L, key)) })) }),
   };
+  TOPICS.layerLane = layerLane;
   const view = { play: START.get("view") !== "synth", layer: "A" };
+
+  // the Layer lane of each layer, the shape of the synth's (LinkBridge.cpp layerLane, from the panel's
+  // mainKnobs::layerSettings): its cards with one layer Output and Voices, with two also Range and Layers; Unison's
+  // three while Mode is Unison; the Split knob by the Layer Mode, its moves through layer.split in Split. Made-up here
+  const LANE_CARDS = [
+    { code: "OUTPUT", name: "Output", main: [["mix.level", "Volume"], ["mix.pan", "Pan"], ["mix.transpose", "Transpose"], ["mix.fine", "Fine"]] },
+    { code: "RANGE", name: "Range", two: true, main: [["mix.keyLow", "Low key"], ["mix.keyHigh", "High key"], ["mix.velLow", "Low vel"], ["mix.velHigh", "High vel"]] },
+    { code: "VOICES", name: "Voices", main: [["play.mode", "Mode"], ["play.voices", "Voices"], ["voice.glide", "Glide"], ["play.bendRange", "Bend"]],
+      unison: [["play.unison", "Voices"], ["play.unisonDetune", "Detune"], ["play.unisonSpread", "Spread"]],
+      rest: [["voice.accent", "Accent"], ["voice.accentThreshold", "Threshold"], ["voice.slide", "Slide"], ["voice.glideMode", "Glide Mode"], ["play.priority", "Priority"]] },
+    { code: "LAYERS", name: "Layers", two: true, shared: true, main: [["part.mode", "Mode", "switch"], ["split", "Split"], ["part.balance", "Balance"], ["part.velFade", "Fade"]],
+      rest: [["part.detune", "Detune"], ["part.spread", "Spread"]] },
+  ];
+  const textNow = (id) => settings.has(id) ? textOf(settings.get(id), normOf(id)) : "";
+  function layerLane() {
+    const two = !layerBEmpty(), byKey = textNow("part.mode") === "Split";
+    return { layers: ["A", "B"].map((L) => ({ letter: L, cards: LANE_CARDS.filter((c) => two || !c.two).map((c) => {
+      const unison = textNow(`p${L}.play.mode`) === "Unison";
+      const item = (main) => ([field, name, control]) => {
+        const id = field === "split" ? (byKey ? "pB.mix.keyLow" : "part.velSplit") : c.shared ? field : `p${L}.${field}`;
+        const out = { id, name, wholeName: name, main, control: control || "knob" };
+        if (control === "switch") out.choices = settings.get(id).choices;
+        if (field === "split" && byKey) out.moves = "layer.split";
+        return out;
+      };
+      const rest = (unison && c.unison ? c.unison : []).concat(c.rest || []);
+      return { code: c.code, name: c.name, settings: c.main.map(item(true)).concat(rest.map(item(false))).filter((s) => settings.has(s.id)) };
+    }) })) };
+  }
 
   // a modulator as the modulation lane shows it: its name, its picture's shape and its settings card's settings, the
   // drawn ones its main ones (as Sources.cpp's cardSettings; the ids from the facts)

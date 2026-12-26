@@ -109,6 +109,18 @@ namespace coolsynth::panel::mainKnobs
         both layers'): Mode (`part.mode`), Split (`splitId`: the split note in Split, else `part.velSplit`), Balance,
         then Fade, Detune, Spread. */
     [[nodiscard]] Settings layerSettings(LayerCard, int layer, bool unison = false, bool splitByKey = false);
+    /** The Layer lane's four cards in its order. */
+    inline constexpr LayerCard laneCards[] { LayerCard::output, LayerCard::range, LayerCard::voices, LayerCard::layers };
+    /** A Layer lane card's name: Output, Range, Voices, Layers (Layer for more). */
+    [[nodiscard]] const char* layerCardName(LayerCard);
+    /** Whether a Layer lane card shows (D665): Output and Voices always; Range and Layers only with two layers (layer B
+        holding anything); more, one layer's whole screen, only with one. */
+    [[nodiscard]] bool layerCardShown(LayerCard, bool twoLayers);
+    /** Whether the layer's Mode (`pX.play.mode`: Poly, Mono, Legato, Unison, Kit) is Unison now, which brings the Voices
+        card its Unison settings. */
+    [[nodiscard]] bool unisonMode(const juce::AudioProcessorValueTreeState&, int layer);
+    /** Whether the Layer Mode (`part.mode`: Layer, Split, Velocity) is Split now, which makes the Split knob the split note. */
+    [[nodiscard]] bool splitByKeyMode(const juce::AudioProcessorValueTreeState&);
     /** The Layers card's Split knob's setting: B's Key Low in Split (its travel moves A's Key High with it), else the
         velocity split. */
     [[nodiscard]] juce::String splitId(bool splitByKey);

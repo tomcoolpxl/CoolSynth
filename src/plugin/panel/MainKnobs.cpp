@@ -425,6 +425,52 @@ namespace coolsynth::panel::mainKnobs
         return out;
     }
 
+    const char* layerCardName(LayerCard card)
+    {
+        switch (card)
+        {
+            case LayerCard::output: return "Output";
+            case LayerCard::range: return "Range";
+            case LayerCard::voices: return "Voices";
+            case LayerCard::layers: return "Layers";
+            case LayerCard::more: break;
+        }
+        return "Layer";
+    }
+
+    bool layerCardShown(LayerCard card, bool twoLayers)
+    {
+        switch (card)
+        {
+            case LayerCard::output:
+            case LayerCard::voices: return true;
+            case LayerCard::range:
+            case LayerCard::layers: return twoLayers;
+            case LayerCard::more: break;
+        }
+        return ! twoLayers;
+    }
+
+    namespace
+    {
+        // the choices' places in their parameters (PartParameters.cpp): Mode's Poly, Mono, Legato, Unison, Kit; the
+        // Layer Mode's Layer, Split, Velocity
+        constexpr int unisonChoice = 3, splitChoice = 1;
+
+        int choiceOf(const juce::AudioProcessorValueTreeState& state, const juce::String& id)
+        {
+            auto* p = state.getRawParameterValue(id);
+            return p == nullptr ? 0 : juce::roundToInt(p->load());
+        }
+    }
+
+    bool unisonMode(const juce::AudioProcessorValueTreeState& state, int layer)
+    {
+        return choiceOf(state, pv::playParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "mode")) == unisonChoice;
+    }
+
+    bool splitByKeyMode(const juce::AudioProcessorValueTreeState& state) { return choiceOf(state, pv::partModeParameterId) == splitChoice; }
+
     Settings notesSettings(int layer)
     {
         const auto part = layer == 1 ? pv::Part::b : pv::Part::a;

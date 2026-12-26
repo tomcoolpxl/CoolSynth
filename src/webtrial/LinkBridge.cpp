@@ -109,31 +109,67 @@ namespace coolsynth::webtrial
         layer's two envelope cards by "pA.amp" and "pA.eg" (ampEgSettings, egSettings). `detail`: the words dim after a
         card's name, as the panel's card head's (Rack.cpp Head::detail): none on any card since D604, which took Amp Env's
         "Env 1" and Filter Env's "Env 2" away. */
+    /** A card's settings as description items: the main ones, then the rest. */
+    juce::Array<juce::var> LinkBridge::cardItems(const coolsynth::panel::mainKnobs::Settings& s) const
+    {
+        namespace mk = coolsynth::panel::mainKnobs;
+        juce::Array<juce::var> list;
+        const auto controlOf = [](const mk::Setting& one)
+        {
+            // the panel's upright switches on a card (Rack.cpp shapeCardKnob): Env Amount's Target and the Layers
+            // card's Mode; a Sample's or Grain's sample is chosen from a list
+            if (one.chooser)
+                return juce::String("chooser");
+            if (one.id.endsWith(".voice.env2Target") || one.id == pv::partModeParameterId)
+                return juce::String("switch");
+            return juce::String("knob");
+        };
+        for (const auto& m : s.main)
+            if (m.id.isNotEmpty())
+                list.add(settingItem(m.id, m.name, m.lettered, true, controlOf(m)));
+        for (const auto& r : s.rest)
+            if (r.id.isNotEmpty())
+                list.add(settingItem(r.id, r.name, r.lettered, false, controlOf(r)));
+        return list;
+    }
+
+    /** The Layer lane of each layer, as the panel's (Rack::viewOf, row 3): the cards it shows now (mainKnobs::laneCards,
+        layerCardShown: with one layer Output and Voices), each with its settings from mainKnobs::layerSettings, Unison's
+        while Mode is Unison and the Split knob by the Layer Mode. In Split the split note's moves go through the action
+        layer.split (`moves`), which moves A's High key with it. */
+    juce::var LinkBridge::layerLane() const
+    {
+        namespace mk = coolsynth::panel::mainKnobs;
+        auto& state = synth.getValueTreeState();
+        const bool two = ! synth.getInterfaceModel().layerEmpty(1), splitByKey = mk::splitByKeyMode(state);
+        juce::Array<juce::var> layers;
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            juce::Array<juce::var> cards;
+            for (const auto card : mk::laneCards)
+            {
+                if (! mk::layerCardShown(card, two))
+                    continue;
+                auto items = cardItems(mk::layerSettings(card, layer, mk::unisonMode(state, layer), splitByKey));
+                if (splitByKey)
+                    for (auto& item : items)
+                        if (item["id"].toString() == mk::splitId(true))
+                            item.getDynamicObject()->setProperty("moves", "layer.split");
+                const juce::String name = mk::layerCardName(card);
+                cards.add(object({ { "code", name.toUpperCase() }, { "name", name }, { "settings", items } }));
+            }
+            layers.add(object({ { "letter", layer == 0 ? "A" : "B" }, { "cards", cards } }));
+        }
+        return object({ { "layers", layers } });
+    }
+
     juce::var LinkBridge::describeSlot(const juce::String& slot)
     {
         namespace mk = coolsynth::panel::mainKnobs;
         namespace names = coolsynth::ui::names;
         auto& state = synth.getValueTreeState();
         juce::Array<juce::var> list;
-        const auto addAll = [&](const mk::Settings& s)
-        {
-            const auto controlOf = [&](const mk::Setting& one)
-            {
-                // the panel's upright switches on a card (Rack.cpp shapeCardKnob): Env Amount's Target and the Layers
-                // card's Mode; a Sample's or Grain's sample is chosen from a list
-                if (one.chooser)
-                    return juce::String("chooser");
-                if (one.id.endsWith(".voice.env2Target") || one.id == pv::partModeParameterId)
-                    return juce::String("switch");
-                return juce::String("knob");
-            };
-            for (const auto& m : s.main)
-                if (m.id.isNotEmpty())
-                    list.add(settingItem(m.id, m.name, m.lettered, true, controlOf(m)));
-            for (const auto& r : s.rest)
-                if (r.id.isNotEmpty())
-                    list.add(settingItem(r.id, r.name, r.lettered, false, controlOf(r)));
-        };
+        const auto addAll = [&](const mk::Settings& s) { list.addArray(cardItems(s)); };
         const bool amp = slot.endsWith(".amp"), eg = slot.endsWith(".eg");
         if ((amp || eg) && (slot.startsWith("pA.") || slot.startsWith("pB.")))
         {
@@ -577,6 +613,7 @@ namespace coolsynth::webtrial
         topics["arpPattern"] = { Rate::tick, [this] { return arpPattern(); } };
         topics["chain"] = { Rate::slow, [this] { return chain(); } };
         topics["modulators"] = { Rate::slow, [this] { return modulators(); } };
+        topics["layerLane"] = { Rate::slow, [this] { return layerLane(); } };
         topics["meters"] = { Rate::frame, [this] { return meters(); } };
         topics["scope"] = { Rate::frame, [this] { return scope(); } };
         topics["keys"] = { Rate::tick, [this] { return keys(); } };

@@ -72,26 +72,8 @@
         </cs-plate>
       </cs-row>
       <cs-row class="lowrow">
-        <!-- one layer: two lines of eight small knobs, layer A's own settings (the last cell, More, is left out) -->
-        <span class="grid" when="layers:one">
-          <cs-knob size="small" setting="brightness" name="Brightness"></cs-knob>
-          <cs-knob size="small" setting="space" name="Space"></cs-knob>
-          <cs-knob size="small" setting="pA.voice.glide" name="Glide"></cs-knob>
-          <cs-knob size="small" setting="pA.mix.pan" name="Pan"></cs-knob>
-          <cs-knob size="small" setting="pA.mix.transpose" name="Transpose"></cs-knob>
-          <cs-knob size="small" setting="pA.mix.fine" name="Fine"></cs-knob>
-          <cs-knob size="small" setting="pA.play.mode" name="Mode"></cs-knob>
-          <cs-knob size="small" setting="pA.play.voices" name="Voices"></cs-knob>
-          <cs-knob size="small" setting="pA.play.bendRange" name="Bend"></cs-knob>
-          <cs-knob size="small" setting="pA.voice.glideMode" name="Glide mode"></cs-knob>
-          <cs-knob size="small" setting="pA.play.priority" name="Priority"></cs-knob>
-          <cs-knob size="small" setting="pA.voice.accent" name="Accent"></cs-knob>
-          <cs-knob size="small" setting="pA.voice.accentThreshold" name="Threshold"></cs-knob>
-          <cs-knob size="small" setting="pA.voice.slide" name="Slide"></cs-knob>
-          <cs-knob size="small" setting="pA.play.unison" name="Unison"></cs-knob>
-        </span>
-        <!-- two layers: Brightness and Space as sliders; the layer's settings are on the Layer lane -->
-        <span class="sliders" when="layers:two">
+        <!-- Brightness and Space as sliders, with one layer and two; the layer's settings are on the Layer lane -->
+        <span class="sliders">
           <cs-slider setting="brightness" width="34"></cs-slider>
           <cs-slider setting="space" width="40"></cs-slider>
         </span>
@@ -113,7 +95,11 @@
       </cs-row>
     </cs-box>
 
-    <!-- the views under the top card; one shows, by the panel's state view= -->
+    <!-- the Layer lane: the first row of the Play view and of the Synth view, with one layer too; its cards and their
+         settings come from the synth (layer.js, the link's topic layerLane) -->
+    <cs-lane kind="voices" name="Layer {layer}" part="lane.layer" class="layerlane"></cs-lane>
+
+    <!-- the views under the top card and the Layer lane; one shows, by the panel's state view= -->
     <div class="view" data-view="play" when="view:play">
       <cs-closed>
         <!-- the Arp: one for the sound; pale while it is off (the synth's idle words), Rotate and the loops also while
@@ -156,34 +142,6 @@
             <cs-keys id="chordKeys" class="chordkeys" when="chordwide:on" wheels="none" from="3" whites="15" keys-x="0" keys-right="168"
                      hint="The chord on C, its notes lit, the root marked"></cs-keys>
             <span class="side" part="chord.more" toggles="chordwide:off|on" hint="The Chord with its keys beside it, or without">&#8250;</span>
-          </cs-card>
-        </cs-lane>
-        <span class="brk" when="layers:two"></span>
-        <!-- the Layer lane, with two layers: the picked layer's settings (layer.js swaps pA. and pB.) -->
-        <cs-lane kind="voices" name="Layer {layer}" part="lane.layer" class="layerlane" when="layers:two">
-          <cs-card kind="voices" name="Output" nodot noclose nochoose nofold picture="none" arrows="none" knob-x="34" knob-y="40" pitch="54" width="230" height="92" part="layer.output">
-            <cs-knob setting="pA.mix.level" name="Volume" data-layer></cs-knob>
-            <cs-knob setting="pA.mix.pan" name="Pan" data-layer></cs-knob>
-            <cs-knob setting="pA.mix.transpose" name="Transpose" data-layer></cs-knob>
-            <cs-knob setting="pA.mix.fine" name="Fine" data-layer></cs-knob>
-          </cs-card>
-          <cs-card kind="voices" name="Range" nodot noclose nochoose nofold picture="none" arrows="none" knob-x="34" knob-y="40" pitch="54" width="230" height="92" part="layer.range">
-            <cs-knob setting="pA.mix.keyLow" name="Low key" data-layer></cs-knob>
-            <cs-knob setting="pA.mix.keyHigh" name="High key" data-layer></cs-knob>
-            <cs-knob setting="pA.mix.velLow" name="Low vel" data-layer></cs-knob>
-            <cs-knob setting="pA.mix.velHigh" name="High vel" data-layer></cs-knob>
-          </cs-card>
-          <cs-card kind="voices" name="Voices" nodot noclose nochoose nofold picture="none" arrows="none" knob-x="34" knob-y="40" pitch="54" width="230" height="92" part="layer.voices">
-            <cs-knob setting="pA.play.mode" name="Mode" data-layer></cs-knob>
-            <cs-knob setting="pA.play.voices" name="Voices" data-layer></cs-knob>
-            <cs-knob setting="pA.voice.glide" name="Glide" data-layer></cs-knob>
-            <cs-knob setting="pA.play.bendRange" name="Bend" data-layer></cs-knob>
-          </cs-card>
-          <cs-card kind="voices" name="Layers" nodot noclose nochoose nofold picture="none" arrows="none" knob-x="34" knob-y="40" pitch="54" width="230" height="92" part="layer.layers">
-            <cs-switch variant="pill" span="0.8889" setting="part.mode" name="Mode" labels="Layer|Split|Vel"></cs-switch>
-            <cs-knob setting="part.velSplit" name="Split" id="split"></cs-knob>
-            <cs-knob setting="part.balance" name="Balance"></cs-knob>
-            <cs-knob setting="part.velFade" name="Fade"></cs-knob>
           </cs-card>
         </cs-lane>
       </cs-closed>

@@ -1,6 +1,6 @@
 /* The Play view page's own styles: the kit's panel.html page styles for the parts it lays out (the top bar, the top
-   card, the Play lanes, the hint line and the keys), and the few the kit has no layout for (the low row's grid of
-   small knobs, the pattern's picture, the chord's keys in its card). Widths that panel.html takes from 0.32.0 are the
+   card, the Play lanes, the hint line and the keys), and the few the kit has no layout for (the pattern's picture,
+   the chord's keys in its card). Widths that panel.html takes from 0.32.0 are the
    page's own here: the face is 1240 inside, the Arp and Layer lanes take all of it. */
 body { margin: 0; background: #050708; }
 cs-panel { background: #0d1114; border-radius: 0 0 12px 12px; }
@@ -26,17 +26,9 @@ cs-topbar cs-button[dim] { pointer-events: none; }
 .scope-words { position: absolute; right: 20px; bottom: 14px; font: 10px/1 var(--cs-font-mono); color: var(--cs-well-dim, #9fb0ba); pointer-events: none; }
 cs-chain cs-chip[off] { filter: grayscale(1); opacity: .55; }
 
-/* the low row: with one layer two lines of eight cells, each a small knob with its name over its value (the kit's
-   small knob has no words: they are its own name= and text=, which the link keeps) */
+/* the low row: Brightness and Space as sliders, then the sound */
 .topcard > cs-row.lowrow { align-items: center; gap: 8px; padding: 0 0 0 6px; min-height: 28px; }
 .lowrow .spring { flex: 1; }
-.lowrow .grid { display: grid; grid-template-columns: repeat(8, 92px); grid-auto-rows: 28px; row-gap: 4px; }
-.lowrow .grid cs-knob[size="small"] { width: 92px; height: 28px; }
-.lowrow .grid cs-knob .cs-dial { left: 15px; top: 5px; }
-.lowrow .grid cs-knob::before, .lowrow .grid cs-knob::after { position: absolute; left: 30px; right: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
-.lowrow .grid cs-knob::before { content: attr(name); top: 2px; font: var(--cs-weight-label) 10px/12px var(--cs-font-label); color: var(--cs-dim); }
-.lowrow .grid cs-knob::after { content: attr(text); top: 14px; font: var(--cs-weight-mono) 10px/12px var(--cs-font-mono); color: var(--cs-ink); }
-.lowrow .grid cs-knob[idle]::after { color: var(--cs-dim); }
 .lowrow .sliders { display: flex; gap: 18px; align-items: center; }
 .lowrow .cs-soundname { width: 220px; }
 /* the name cut with an ellipsis where it is too long, "(edited)" after it whole (the panel's shownName, D656) */
@@ -57,7 +49,7 @@ cs-closed > cs-lane[closed] { height: 97px; padding: 6px 6px 6px 28px; flex: non
 cs-closed > cs-lane.arplane { width: 1240px !important; }
 cs-closed > cs-lane.chordlane { width: 293px !important; height: 97px !important; }
 cs-panel[chordwide="on"] cs-closed > cs-lane.chordlane { width: 477px !important; }
-/* the Layer lane, in the Play view or (option layerlane, layer.js) heading the Synth view */
+/* the Layer lane, under the top card: the first row of the Play view and of the Synth view (layer.js) */
 cs-lane.layerlane[closed] { width: 1240px !important; height: 104px; padding: 6px 6px 6px 28px; flex: none; display: flex; gap: 8px; }
 cs-lane.layerlane > cs-card { height: 92px; }
 /* the upright switches (panel.html): the pill 8 under the knobs' middle, its name a knob's name line 8 lower */
@@ -96,7 +88,6 @@ cs-panel[chord="off"] cs-keys.chordkeys { opacity: var(--cs-idle-opacity, .4); }
    width, its tiles over the chosen one's card. Cards that fit in neither scroll sideways (no growing or folding here) */
 #synthView { --synth-gap: 8px; }
 #synthView cs-lanes { gap: var(--synth-gap); margin-top: 0; }
-#synthView > cs-lane.layerlane { margin-bottom: var(--synth-gap); }
 #synthView cs-lane[kind="sources"], #synthView cs-lane[kind="filters"], #synthView cs-lane[kind="effects"] { width: 874px; }
 #synthView cs-lane[kind="ampenv"], #synthView cs-lane[kind="filterenv"], #synthView cs-lane[kind="master"] { width: 358px; }
 #synthView cs-lane > .cs-cards { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
@@ -127,12 +118,6 @@ cs-lane[folded] > :not(.cs-strip):not(.cs-label):not(.strip-eye) { display: none
 #typeMenu .menu-col { display: flex; flex-direction: column; min-width: 120px; }
 /* a chooser: its words in the readout's well, a click opens the list */
 cs-card cs-readout[data-chooser] { cursor: pointer; }
-
-/* option idle=knob (options.js, declared in page.js): an idle knob as the panel's (D483), the knob at the look's idle
-   strength, its name and value whole in the dim ink, where the Ice look (idleWhole) fades the knob whole */
-.opt-idle-knob cs-panel[idle-whole] cs-knob[idle] { opacity: 1; }
-.opt-idle-knob cs-panel[idle-whole] cs-knob[idle] .cs-dial { opacity: var(--cs-idle-opacity); }
-.opt-idle-knob cs-panel[idle-whole] cs-knob[idle] .cs-name, .opt-idle-knob cs-panel[idle-whole] cs-knob[idle] .cs-value { color: var(--cs-dim); }
 
 /* the hint line and the keys (panel.html) */
 cs-hint { padding: 8px 16px 12px; height: auto; line-height: normal; }
