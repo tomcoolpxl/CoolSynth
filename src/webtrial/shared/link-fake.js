@@ -15,7 +15,7 @@
 
   const SOUNDS = ["Basic Saw", "Quill Tines", "Acid", "Juno Pad", "Deep Field", "Five Fx"];
   // each sound's slots; Juno Pad and Deep Field have a layer B (the Play view page's two-layer form); Five Fx more
-  // effects than the Fx strip's width holds (page-play's option cardrows)
+  // effects than the Fx strip's width holds (page-play's strips fold their cards to fit)
   const LAYOUTS = [
     { "pA.g1": "VA", "pA.p1": "Ladder", "pA.i1": "Chorus", f1: "Reverb" },
     { "pA.g1": "FM2", "pA.i1": "Delay", f1: "Reverb" },

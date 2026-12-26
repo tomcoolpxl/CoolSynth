@@ -133,8 +133,8 @@
     }
 
     /* The strips side by side share their row: a strip whose cards and "+" do not fit in its own width takes what it
-       lacks from the strip beside it, while that one keeps room for its own; cards that fit in neither scroll, or fold
-       (strip.js, the option cardrows), each strip within the width it got. Widths from the cards' own style (the kit sets
+       lacks from the strip beside it, while that one keeps room for its own; cards that fit in neither fold (strip.js),
+       each strip within the width it got. Widths from the cards' own style (the kit sets
        each card's width), so it works while the view is hidden. */
     const ROWS = [["laneSources", "laneAmp"], ["laneFilters", "laneFilterEnv"], ["laneEffects", "laneMaster"]];
     const px = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };

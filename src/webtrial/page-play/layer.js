@@ -41,7 +41,7 @@
       els.forEach((el, i) => { const at = lane.querySelectorAll(":scope > cs-card")[i]; if (at !== el) lane.insertBefore(el, at || null); });
       wire.forEach((w) => w());
       if (lane.render) lane.render();
-      SynthStrip.foldRow(lane); // more cards than its width: the strips' own rule (strip.js, cardrows)
+      SynthStrip.foldRow(lane); // more cards than its width: the strips' own rule (strip.js)
     }
     SynthStrip.follow(lane);
 

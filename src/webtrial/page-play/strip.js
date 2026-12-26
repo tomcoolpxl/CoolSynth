@@ -66,21 +66,11 @@
     return out;
   }
 
-  /* ---- a row of more cards than its strip holds ---------------------------------------------------------------------
-     scroll: the row scrolls sideways inside the strip. fold: no scrolling; a wide card narrows first, then cards fold
-     from the right to their head (the kit's folded card: its on/off and its name) until the row fits; the card last
-     opened or widened stays as it is. A click on a folded card opens it and folds another. From measured widths: the
-     kit sets each card's width, the strip's own from its style, for any strip (a cs-lane with its cards in .cs-cards or
-     straight in it, the Layer lane's). */
-  const CARDROWS = Options.declare("cardrows", {
-    about: "A strip holding more cards than fit its width",
-    values: {
-      scroll: "The row scrolls sideways inside the strip, as today",
-      fold: "No scrolling: wide cards narrow, then cards fold from the right to their head; a click on one opens it and folds another",
-    },
-    default: "scroll",
-    see: { view: "synth", sound: "5" }, // the made-up synth's Five Fx: five effects in the Fx strip
-  });
+  /* ---- a row of more cards than its strip holds (the owner's pick of 26 December) ----------------------------------
+     No scrolling: a wide card narrows first, then cards fold from the right to their head (the kit's folded card: its
+     on/off and its name) until the row fits; the card last opened or widened stays as it is. A click on a folded card
+     opens it and folds another. From measured widths: the kit sets each card's width, the strip's own from its style,
+     for any strip (a cs-lane with its cards in .cs-cards or straight in it, the Layer lane's). */
   const px = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
   const css = (el) => (typeof getComputedStyle === "function" ? getComputedStyle(el) : null);
   const boxOf = (lane) => lane.querySelector(":scope > .cs-cards") || lane;
@@ -98,12 +88,11 @@
   const size = (card, v) => { if ((card.getAttribute("size") || "normal") !== v) { card.setAttribute("size", v); if (card.render) card.render(); } };
   /* Every card open again, a wide one as it was kept. */
   function open(lane) {
-    if (CARDROWS !== "fold") return;
     for (const c of cardsOf(lane)) { size(c, "normal"); SynthComponent.showWide(c, SynthComponent.keptWide(c)); }
   }
   /* The row made to fit its strip, from open. */
   function foldRow(lane) {
-    if (CARDROWS !== "fold" || lane.hasAttribute("folded")) return;
+    if (lane.hasAttribute("folded")) return;
     open(lane);
     const room = widthOf(lane);
     if (!room) return; // no layout (a stand-in run)
