@@ -47,7 +47,7 @@
     if (card._arrowed) {
       arrowed(card);
       card.setAttribute("knobs", main.length);
-      card.toggleAttribute("wide", !!wideOf.get(keyOf(desc, opts)));
+      card.toggleAttribute("wide", wideAt(keyOf(desc, opts)));
       if (card.hasAttribute("wide")) card.setAttribute("knobs", card._counts.all);
     }
     return card;
@@ -83,13 +83,43 @@
      not used. Whether a card is wide is kept per key while the page lives. A card the component made widens to its rest
      settings (knobs=); a hand-written one (the Chord) says what its wide state shows by onWide. */
   const wideOf = new Map(); // key -> wide
+  // open=all in the address: every card starts wide, as if its arrow were pressed (the kept state a strip may still
+  // narrow for room, strip.js); a card the player narrows stays narrow
+  const OPEN_ALL = typeof location !== "undefined" && new URLSearchParams(location.search || "").get("open") === "all";
+  const wideAt = (key) => (wideOf.has(key) ? !!wideOf.get(key) : OPEN_ALL);
   function arrowed(card) { card.setAttribute("arrows", "one"); card.setAttribute("arrow", "\u203a"); card.setAttribute("grows-always", ""); }
   function setWide(card, on) {
     card.toggleAttribute("wide", on);
     if (card._counts) card.setAttribute("knobs", on ? card._counts.all : card._counts.main);
     if (card._onWide) card._onWide(on);
-    if (card._part) partShown(card, on);
+    if (card._part) partShown(card, on && !card._partHidden);
     if (card.render) card.render();
+  }
+  /* Whether the card shows open as the player opened it: wide, or whole by the row's room given to it (strip.js), and
+     not narrowed by knobs or its picture. */
+  const shownOpen = (card) => !card._shrunk && !card._dropped && (card.hasAttribute("wide") || card.hasAttribute("data-opened"));
+  /* A card the player opened (strip.js: it wins its row's room): whole, its arrow shown turned so it can go back, a card
+     without rest settings too; let go, its arrow as the card has it (none for a card with no rest settings, nor for a
+     fixed open one). */
+  function opened(card, on) {
+    on = !!on;
+    if (!on && !card._opened) return;
+    card._opened = on;
+    card.toggleAttribute("data-opened", on);
+    if (on) { unshrink(card); arrowed(card); }
+    else if (card._fixedOpen || (!card._arrowed && !card._shrunk)) card.setAttribute("arrows", "none");
+    if (card.render) card.render();
+  }
+  /* A card's part that grows hidden for room (strip.js), the card at its settings' width; shown again while it is wide.
+     True when it changed. */
+  function hidePart(card, on) {
+    on = !!on;
+    if (!card._part || !card._part.el.hasAttribute("data-grow") || !!card._partHidden === on) return false;
+    card._partHidden = on;
+    card.toggleAttribute("data-part-hidden", on);
+    partShown(card, card.hasAttribute("wide") && !on);
+    if (card.render) card.render();
+    return true;
   }
   /* A card's part shown while it is wide, in the room it takes beside the settings, at the side column's edge. */
   function partShown(card, on) {
@@ -128,7 +158,7 @@
     card.toggleAttribute("data-open-fixed", on);
     if (on) card.setAttribute("arrows", "none");
     else if (card._arrowed) arrowed(card);
-    setWide(card, on || (card._wideKey ? !!wideOf.get(card._wideKey) : card.hasAttribute("wide")));
+    setWide(card, on || (card._wideKey ? wideAt(card._wideKey) : card.hasAttribute("wide")));
   }
   /* After the kit built the card: its arrow's click widens or narrows it and keeps that, then tells its row
      (card-size, which bubbles). opts: hint (the arrow's words), part (its part name for the hint line and the MCP),
@@ -139,22 +169,32 @@
     card._wideKey = key;
     const part = opts.part || (card.getAttribute("part") ? card.getAttribute("part") + ".more" : null); // for the hint line and the MCP
     if (part) card._grow.setAttribute("part", part);
-    const hint = () => { if (card._grow && !card._shrunk) card._grow.setAttribute("hint", card.hasAttribute("wide") ? "Back to its main settings" : opts.hint || "Its other settings beside these"); };
+    // narrowed by knobs (shrink) the kit's own words stand ("All settings · 4 more")
+    const hint = () => {
+      if (!card._grow || (card._shrunk && !shownOpen(card))) return;
+      card._grow.setAttribute("hint", !shownOpen(card) ? opts.hint || "Its other settings beside these"
+        : card.hasAttribute("wide") && card._counts.all > card._counts.main ? "Back to its main settings" : "Back to fewer settings, as its row has room");
+    };
     const kitRender = card.render;
     card.render = function () { kitRender.call(this); hint(); }; // the kit letters its own words on the arrow at each render
-    // before the kit's own click on its arrow (registered on the arrow at its build): the capture on the card comes first
+    // before the kit's own click on its arrow (registered on the arrow at its build): the capture on the card comes first.
+    // The kit's own step to all its settings (raised over the strips) is never used: a card narrowed for room (by knobs,
+    // its picture, its fixed open state let go) opens whole in its row as one with rest settings widens, and the row
+    // makes room for it (strip.js, the card's ask, card._asked); a second click puts it back
     const click = (ev) => {
       if (!ev.target.closest || ev.target.closest(".cs-grow") !== card._grow) return;
-      if (card._shrunk) return; // narrowed by knobs (shrink): the kit's own step shows all its settings over the strips
       ev.stopPropagation();
-      const on = !card.hasAttribute("wide");
-      wideOf.set(key, on);
-      setWide(card, on);
+      const on = !shownOpen(card);
+      card._asked = on;
+      if (card._arrowed) wideOf.set(key, on);
+      if (on) { unshrink(card); if (card._arrowed) setWide(card, true); }
+      else if (card._fixedOpen) fixOpen(card, false);
+      else if (card._arrowed) setWide(card, false);
       if (typeof CustomEvent === "function") card.dispatchEvent(new CustomEvent("card-size", { bubbles: true }));
     };
     card.addEventListener("click", click, true);
-    if (wideOf.has(key) && wideOf.get(key) !== card.hasAttribute("wide")) setWide(card, wideOf.get(key));
-    else { if (card._part) partShown(card, card.hasAttribute("wide")); hint(); }
+    if ((wideOf.has(key) || OPEN_ALL) && wideAt(key) !== card.hasAttribute("wide")) setWide(card, wideAt(key));
+    else { if (card._part) partShown(card, card.hasAttribute("wide") && !card._partHidden); hint(); }
     return () => { card.removeEventListener("click", click, true); card.render = kitRender; };
   }
 
@@ -292,8 +332,8 @@
   }
 
   /* ---- narrowed for room: a strip's only card, which never folds, gives up room by its picture first, then a knob at
-     a time from the right; the hidden ones reached by its arrow, the kit's own step to all its settings (raised over
-     the strips, back by its other arrow). shrink(card) takes one such step, false when none is left (one knob shown);
+     a time from the right; the hidden ones reached by its arrow, which opens it whole in its row (arrow(), strip.js).
+     shrink(card) takes one such step, false when none is left (one knob shown);
      unshrink(card) gives the card back as described. */
   function shrink(card) {
     if (!card._counts || card._fixedOpen) return false;
@@ -331,9 +371,9 @@
   // part (strip.js)
   window.SynthComponent = {
     make: makeView, addView: (name, impl) => { VIEWS[name] = impl; }, views: () => Object.keys(VIEWS), menu,
-    definePart, part: partOf, isWide: (key) => !!wideOf.get(key),
-    keptWide: (card) => !!(card._wideKey && wideOf.get(card._wideKey)),
-    shrink, unshrink, fixOpen, isFixedOpen: (card) => !!card._fixedOpen,
+    definePart, part: partOf, isWide: wideAt,
+    keptWide: (card) => !!(card._wideKey && wideAt(card._wideKey)),
+    shrink, unshrink, fixOpen, isFixedOpen: (card) => !!card._fixedOpen, opened, hidePart, shownOpen,
     // a fixed open card stays wide whatever a strip asks
     showWide: (card, on) => { on = on || !!card._fixedOpen; if (card._wideKey && card.hasAttribute("wide") !== on) setWide(card, on); },
   };

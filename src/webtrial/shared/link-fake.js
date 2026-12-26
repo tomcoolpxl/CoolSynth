@@ -19,9 +19,12 @@
   const settings = new Map();
   for (const s of (window.CS_FACTS && window.CS_FACTS.settings && window.CS_FACTS.settings.settings) || []) settings.set(s.id, s);
 
-  const SOUNDS = ["Basic Saw", "Quill Tines", "Acid", "Juno Pad", "Deep Field", "Five Fx"];
+  const SOUNDS = ["Basic Saw", "Quill Tines", "Acid", "Juno Pad", "Deep Field", "Five Fx", "Full House", "Static Hit", "Velour Stack"];
   // each sound's slots; Juno Pad and Deep Field have a layer B (the Play view page's two-layer form); Five Fx more
-  // effects than the Fx strip's width holds (page-play's strips fold their cards to fit)
+  // effects than the Fx strip's width holds (page-play's strips fold their cards to fit). Full House the most the
+  // synth allows (fullHouse(), below); Static Hit and Velour Stack the factory's sounds with the fewest and the most
+  // parts (resources/presets: 03-arcade.csbank and 01-atelier.csbank), their slots and types as there
+  const FULL = SOUNDS.indexOf("Full House");
   const LAYOUTS = [
     { "pA.g1": "VA", "pA.p1": "Ladder", "pA.i1": "Chorus", f1: "Reverb" },
     { "pA.g1": "FM2", "pA.i1": "Delay", f1: "Reverb" },
@@ -29,14 +32,21 @@
     { "pA.g1": "VA", "pA.g2": "VA", "pA.p1": "Ladder", "pB.g1": "Wavetable", "pB.p1": "SVF", f1: "Reverb", f2: "Delay" },
     { "pA.g1": "Noise", "pA.p1": "Comb", "pB.g1": "VA", "pB.i1": "Chorus", f1: "Reverb" },
     { "pA.g1": "VA", "pA.p1": "Ladder", "pA.i1": "Chorus", "pA.i2": "Delay", "pA.i3": "Phaser", "pA.i4": "Flanger", "pA.i5": "Drive", f1: "Reverb" },
+    null, // Full House: fullHouse()
+    { "pA.g1": "Noise" },
+    { "pA.g1": "VA", "pA.g2": "VA", "pA.g3": "VA", "pA.p1": "Ladder", "pB.g1": "Wavetable", "pB.p1": "SVF", f1: "Chorus", f2: "Delay", f3: "Reverb" },
   ];
   // sound=<n> and view=synth in the address: the made-up synth starts on that sound and in its Synth view (for
   // page-play's compare.html, which shows an option where it is seen)
   const START = new URLSearchParams(location.search);
   const startSound = Math.abs(Number(START.get("sound")) || 0) % SOUNDS.length;
-  const TYPES = Object.assign({}, LAYOUTS[startSound]);
-  // the modulators each sound has in use, per layer (the Synth view page's modulation lane)
-  const MODS = [{ A: ["lfo1"] }, { A: ["velocity"] }, { A: ["env3", "lfo1"] }, { A: ["glfo1"], B: ["velocity"] }, { A: ["step"], B: ["lfo2"] }, { A: ["lfo1"] }];
+  const TYPES = {}; // the start sound's, once its parts below are known (layoutOf)
+  // the modulators each sound has in use, per layer (the Synth view page's modulation lane); every one the synth shows
+  // a tile for, in its order (Sources.cpp sources::all(), but Amp Env and Filter Env, which have their cards), for Full House
+  const MOD_KEYS = ["env3", "genv", "follower", "lfo1", "lfo2", "glfo1", "glfo2", "step", "chaos", "drift", "velocity", "releaseVelocity", "key",
+                    "random", "aftertouch", "wheel", "bend", "expression"];
+  const MODS = [{ A: ["lfo1"] }, { A: ["velocity"] }, { A: ["env3", "lfo1"] }, { A: ["glfo1"], B: ["velocity"] }, { A: ["step"], B: ["lfo2"] }, { A: ["lfo1"] },
+                { A: MOD_KEYS, B: MOD_KEYS }, { A: ["random"] }, { A: ["lfo1", "glfo1", "aftertouch"], B: ["glfo1", "wheel"] }];
   const layerEmpty = (L) => ![1, 2, 3].some((i) => TYPES["p" + L + ".g" + i] || TYPES["p" + L + ".p" + i]);
   const layerBEmpty = () => layerEmpty("B");
   const clamp = (x) => Math.min(1, Math.max(0, Number(x) || 0));
@@ -50,6 +60,21 @@
   const factsOf = (prefix) => typesOf(prefix).find((t) => t.type === TYPES[prefix]);
   const storedOf = (prefix, word) => { const t = typesOf(prefix).find((x) => x.type === word || x.shownName === word); return t ? t.type : word; };
   const shownOf = (prefix) => { const f = factsOf(prefix); return f ? (f.shownNames && f.shownNames[kindOf(prefix)]) || f.shownName || f.type : ""; };
+  // Full House: every slot the synth has (each slot's type setting in the facts: three sources, three filters and six
+  // Fx per layer, six master fx), each with the type of its kind with the most settings (as describeSlot counts them)
+  const settingsCount = (t) => new Set((t.cardKnobs || []).concat(t.restKnobs || [], (t.knobs || []).map((k) => k.name))).size;
+  function fullHouse() {
+    const out = {};
+    for (const id of settings.keys()) {
+      const m = /^((?:p[AB]\.)?[gpif]\d)\.type$/.exec(id);
+      if (!m || !kindOf(m[1])) continue;
+      const most = typesOf(m[1]).filter((t) => t.type !== "Off").sort((a, b) => settingsCount(b) - settingsCount(a))[0];
+      if (most) out[m[1]] = most.type;
+    }
+    return out;
+  }
+  const layoutOf = (index) => (index === FULL ? fullHouse() : LAYOUTS[index]);
+  Object.assign(TYPES, layoutOf(startSound));
   // a slot's generic knob (pA.g1.p3) as its type has it: name, range, unit, choices; null when the type has none there
   function genericOf(id) {
     const m = /^((?:p[AB]\.)?[gpif]\d)\.(p\d+)$/.exec(id);
@@ -116,6 +141,20 @@
     }
   }
   const normOf = (id) => values.has(id) ? values.get(id) : defaultNorm(settingOf(id));
+  // a setting's value for its words ("Unison", "On", "40 %"), null when they are none of its
+  function normForText(id, text) {
+    const s = settingOf(id), k = count(s);
+    let n = null;
+    if (k >= 2) { for (let i = 0; i < k; i++) if (textOf(s, i / (k - 1)).toLowerCase() === String(text).toLowerCase()) n = i / (k - 1); }
+    if (n === null) { const x = parseFloat(text); if (!isNaN(x)) { const max = Number(s.max), min = Number(s.min); const v = s.unit === "%" && max <= 1.0001 ? x / 100 : x; n = max > min ? (v - min) / (max - min) : 0; } }
+    return n;
+  }
+  // the settings a sound sets away from their defaults, by their words: Full House plays Unison with Arp and Chord on
+  const SETS = { [FULL]: { arpEnabled: "On", "chord.on": "On", "pA.play.mode": "Unison", "pB.play.mode": "Unison" } };
+  function setsFor(index) {
+    for (const [id, text] of Object.entries(SETS[index] || {})) { const n = settings.has(id) ? normForText(id, text) : null; if (n !== null) values.set(id, n); }
+  }
+  setsFor(startSound);
   const idleOf = (id) => id.startsWith("pB.") && layerBEmpty() ? "layer B empty"
     : id.startsWith("arp") && id !== "arpEnabled" && normOf("arpEnabled") < 0.5 ? "arp off, turn on Arp"
     : /^arp(Offset|Euclidean|Note)/.test(id) && normOf("arpRhythm") < 0.5 ? "Euclid off, turn on Euclid"
@@ -408,7 +447,7 @@
     // host=1 in the address: the tempo as a host's, read only
     tempo: () => ({ bpm: tempo, app: tempo, clock: 0, settable: !/[?&]host=1(&|$)/.test(location.search), low: 40, high: 240, reset: 120, dragPixels: 180, fineDragPixels: 800,
                     wheelStep: 1, fineWheelStep: 0.1 }),
-    view: () => ({ controls: true, play: view.play, editor: !view.play, keys: view.keys, tab: view.matrix ? "matrix" : view.layer, layer: view.layer, twoLayers: !layerBEmpty() }),
+    view: () => ({ controls: view.controls, play: view.play, editor: !view.play, keys: view.keys, tab: view.matrix ? "matrix" : view.layer, layer: view.layer, twoLayers: !layerBEmpty() }),
     learn: () => ({ id: learnId, tag: "Learn" }),
     modulators: () => ({ layers: ["A", "B"].map((L) => ({ letter: L, list: L === "B" && layerBEmpty() ? [] : ((MODS[Math.max(0, sound)] || {})[L] || []).map((key) => modulator(L, key)) })) }),
   };
@@ -417,7 +456,7 @@
   TOPICS.chordLane = () => playLane("CHORD");
   TOPICS.pictures = pictures;
   TOPICS.pinned = pinned;
-  const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A", keys: true };
+  const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A", keys: true, controls: false };
 
   /* The eight knobs (the topic pinned), the shape LinkBridge.cpp could serve straight from InterfaceModel's eight knobs
      (InterfaceModel.h, "The eight knobs: pins"): each knob's kind as its KnobKind (pin; default, a free 5 to 8 showing
@@ -457,12 +496,52 @@
      { source: "Voice LFO 2", layer: "B", tag: "VA", target: "Pitch", to: "pB.g1.p1", amount: 0.05, curve: 4 }],
     [{ source: "Voice LFO 1", tag: "Chorus", target: "Rate", to: "pA.i1.p1", amount: 0.3 },
      { source: "Macro 2", tag: "VA 2", target: "Level", to: "pA.g2.p1", amount: 0.5, slotEmpty: true }],
+    null, // Full House: fullRoutes()
+    // Static Hit's and Velour Stack's own (their mod and fx lines in the bank); a route at a slot's knob by at and knob
+    [{ source: "Macro 1", at: "pA.g1", knob: "Tone", amount: -0.3 }, { source: "Macro 2", at: "pA.g1", knob: "Clock", amount: -0.125 },
+     { source: "Macro 3", tag: "AMP", target: "Times", to: "pA.env1.times", amount: 0.3 }, { source: "Random", at: "pA.g1", knob: "Clock", amount: 0.1, via: "Macro 4" }],
+    [{ source: "Filter Env", at: "pA.p1", knob: "Cutoff", amount: 0.25 }, { source: "Filter Env", at: "pA.p1", knob: "Cutoff", amount: 0.1, via: "Velocity" },
+     { source: "Layer LFO 1", at: "pA.p1", knob: "Cutoff", amount: 0.08 }, { source: "Voice LFO 1", tag: "VA 1", target: "Pitch", to: "pA.g1.p1", amount: 0.002 },
+     { source: "Aftertouch", tag: "LFO 1", target: "Rate", to: "pA.lfo1.rate", amount: 0.25 }, { source: "Macro 2", at: "pA.p1", knob: "Cutoff", amount: 0.2 },
+     { source: "Layer LFO 1", at: "pA.p1", knob: "Cutoff", amount: 0.1, via: "Macro 3" }, { source: "Macro 4", tag: "AMP", target: "Times", to: "pA.env1.times", amount: 0.3 },
+     { source: "Macro 4", tag: "ENV", target: "Times", to: "pA.env2.times", amount: 0.3 }, { source: "Voice LFO 1", tag: "VA 1", target: "Pitch", to: "pA.g1.p1", amount: 0.003, via: "Macro 7" },
+     { source: "Layer LFO 1", layer: "B", at: "pB.g1", knob: "Position", amount: 0.15 }, { source: "Mod Wheel", layer: "B", at: "pB.g1", knob: "Position", amount: 0.4 },
+     { source: "Macro 1", layer: "B", tag: "Wavetable", target: "Level", to: "pB.g1.level", amount: 0.35 }, { source: "Macro 1", layer: "B", at: "pB.g1", knob: "Position", amount: 0.3 },
+     { source: "Macro 1", layer: "B", at: "pB.p1", knob: "Cutoff", amount: 0.25 }, { source: "Macro 2", layer: "B", at: "pB.p1", knob: "Cutoff", amount: 0.2 },
+     { source: "Macro 4", layer: "B", tag: "AMP", target: "Times", to: "pB.env1.times", amount: 0.3 },
+     { source: "Macro 5", effect: true, master: true, at: "f3", knob: "Shimmer", amount: 0.4 }, { source: "Macro 6", effect: true, master: true, at: "f1", knob: "Mix", amount: 0.4 },
+     { source: "Macro 8", effect: true, master: true, at: "f3", knob: "Mix", amount: 0.25 }, { source: "Macro 8", effect: true, master: true, at: "f3", knob: "Size", amount: 0.15 }],
   ];
   // the connections the engine always makes, a layer's last rows (the fixed fold)
   const FIXED = [{ source: "Amp Env", tag: "AMP", target: "Amp · Level", to: "pA.amp.level" }, { source: "Filter Env", tag: "ENV", target: "Filter Env · Amount", to: "pA.eg.amount" }];
+  // a route at a slot's knob (at, knob): its card's name, the knob's name and id as the slot's type has them
+  const knobsAt = (slot) => ((factsOf(slot) || {}).knobs || []).map((k) => ({ at: slot, knob: k.name, slot: k.slot }));
+  const placed = (r) => {
+    if (!r.at) return r;
+    const k = knobsAt(r.at).find((x) => x.knob === r.knob);
+    return Object.assign({ tag: nameOf(r.at), target: r.knob, to: r.at + "." + (k ? k.slot : "p1") }, r);
+  };
+  // Full House: every matrix row and every effect route a layer has (the facts' pA.mod<n> and pA.fx<n> settings), the
+  // sources in their order, the matrix rows at the layer's sources' and filters' knobs, the effect routes at its Fx's and
+  // the master fx's
+  const rowsOf = (what) => [...settings.keys()].filter((id) => new RegExp("^pA\\." + what + "\\d+\\.amount$").test(id)).length;
+  function fullRoutes() {
+    const out = [], names = SOURCE_NAMES.slice(1);
+    for (const layer of ["A", "B"]) {
+      const at = (re) => Object.keys(TYPES).filter((p) => re.test(p)).flatMap(knobsAt);
+      const voice = at(new RegExp("^p" + layer + "\\.[gp]\\d$")), fx = [at(new RegExp("^p" + layer + "\\.i\\d$")), at(/^f\d$/)];
+      for (let i = 0; i < rowsOf("mod") && voice.length; i++) out.push(Object.assign({ source: names[i % names.length], layer, amount: 0.3 }, voice[i % voice.length]));
+      // the effect routes half on the layer's own Fx, half on the master fx, each at a knob of a card further on
+      for (let i = 0; i < rowsOf("fx") && fx[i % 2].length; i++) {
+        const list = fx[i % 2], k = list[(i * 7) % list.length];
+        out.push(Object.assign({ source: names[(i + 5) % names.length], layer, effect: true, master: /^f\d$/.test(k.at), amount: 0.3 }, k));
+      }
+    }
+    return out;
+  }
   let routes = [];
   function routesFor(index) {
-    const set = ROUTE_SETS[index >= 0 && index < ROUTE_SETS.length ? index : 0] || [];
+    const set = (index === FULL ? fullRoutes() : ROUTE_SETS[index >= 0 && index < ROUTE_SETS.length ? index : 0] || []).map(placed);
     const used = { A: 0, B: 0 }, fx = { A: 0, B: 0 };
     routes = set.map((r) => {
       const layer = r.layer === "B" ? "B" : "A", key = r.effect ? "p" + layer + ".fx" + ++fx[layer] : "p" + layer + ".mod" + ++used[layer];
@@ -571,7 +650,10 @@
     lfo: [["shape", "Shape"], ["rate", "Rate"], ["delay", "Delay"], ["fade", "Fade"], 4, ["sync", "Sync"], ["division", "Division"], ["phase", "Phase"], ["retrigger", "Retrigger"], ["oneShot", "One Shot"]],
     step: [["division", "Division"], ["length", "Length"], ["glide", "Glide"], ["retrigger", "Retrigger"]],
   };
-  const MOD_NAMES = { env3: "Env 3", lfo1: "Voice LFO 1", lfo2: "Voice LFO 2", glfo1: "Layer LFO 1", glfo2: "Layer LFO 2", step: "Step seq", velocity: "Velocity" };
+  const MOD_NAMES = { env3: "Env 3", lfo1: "Voice LFO 1", lfo2: "Voice LFO 2", glfo1: "Layer LFO 1", glfo2: "Layer LFO 2", step: "Step seq", velocity: "Velocity",
+    // the rest as the synth names them (Sources.cpp sources::all)
+    genv: "Layer Env", follower: "Env Follower", chaos: "Chaos", drift: "Drift", releaseVelocity: "Rel Velocity", key: "Key", random: "Random",
+    aftertouch: "Aftertouch", wheel: "Mod Wheel", bend: "Pitch Bend", expression: "Expression" };
   function modulator(L, key) {
     const family = /env/.test(key) ? "env" : /lfo/.test(key) ? "lfo" : key === "step" ? "step" : "flat";
     const rows = key === "velocity" ? [["env1.velocity", "Velocity", true], ["voice.velToP1", "Cutoff", true]] : [];
@@ -639,8 +721,8 @@
   function load(index) {
     sound = index;
     for (const k of Object.keys(TYPES)) delete TYPES[k];
-    Object.assign(TYPES, index < 0 ? { "pA.g1": "VA" } : LAYOUTS[index >= MINE_BASE ? 0 : index]);
-    values.clear(); edited = false; view.layer = "A"; routesFor(index); structure();
+    Object.assign(TYPES, index < 0 ? { "pA.g1": "VA" } : layoutOf(index >= MINE_BASE ? 0 : index));
+    values.clear(); setsFor(index); edited = false; view.layer = "A"; routesFor(index); structure();
   }
   const routeOf = (key) => routes.find((r) => r.key === key && !r.fixed);
   const ACTIONS = {
@@ -705,6 +787,8 @@
       if (a.layer !== undefined && !view.play && (a.layer === "A" || !layerBEmpty())) view.layer = a.layer === "B" ? "B" : "A";
       // the panel's Keys shown or hidden (Board::toggleKeys, ViewState keysFolded); the view topic's keys follows
       if (a.keys !== undefined) view.keys = !!a.keys;
+      // the panel's pinned row, its Controls view (Board::toggleMacros, ViewState macrosOpen); hidden at start here
+      if (a.controls !== undefined) view.controls = !!a.controls;
     },
     "arp.setNote": (a) => {
       const step = Number(a.step);
@@ -745,8 +829,9 @@
   // ---- the sound browser and Save (LinkBridge.cpp's browser topic and actions) -------------------------------------
   // the factory's six with made-up rooms, kinds and engines; two saved sounds (ids from the synth's mySoundBase)
   const MINE_BASE = 1000000;
-  const FACTORY = SOUNDS.map((name, id) => ({ id, name, room: ["Basses", "Keys", "Basses", "Pads", "Pads", "Leads"][id],
-    kind: ["Bass", "Keys", "Bass", "Pad", "Pad", "Lead"][id], pills: [["VA"], ["FM"], ["VA"], ["A+B", "VA", "WT"], ["A+B", "Noise", "VA"], ["VA"]][id] }));
+  const FACTORY = SOUNDS.map((name, id) => ({ id, name, room: ["Basses", "Keys", "Basses", "Pads", "Pads", "Leads", "Leads", "Leads", "Pads"][id],
+    kind: ["Bass", "Keys", "Bass", "Pad", "Pad", "Lead", "Lead", "FX", "Pad"][id],
+    pills: [["VA"], ["FM"], ["VA"], ["A+B", "VA", "WT"], ["A+B", "Noise", "VA"], ["VA"], ["A+B"], ["Noise"], ["A+B", "VA", "WT"]][id] }));
   let mine = [{ name: "My Bass", kind: "Bass", pills: ["VA"] }, { name: "Night Pad", kind: "Pad", pills: ["WT"] }];
   const mineList = () => mine.slice().sort((a, b) => a.name.localeCompare(b.name)).map((m, k) => Object.assign({ id: MINE_BASE + k, room: "" }, m));
   const mineOf = (id) => mineList().find((m) => m.id === id);
@@ -879,10 +964,7 @@
     linkSet: (vals) => { for (const id in vals || {}) setNorm(id, vals[id]); },
     linkSetText: (id, text) => {
       if (absent(id)) return { id, absent: true };
-      const s = settingOf(id), k = count(s);
-      let n = null;
-      if (k >= 2) { for (let i = 0; i < k; i++) if (textOf(s, i / (k - 1)).toLowerCase() === String(text).toLowerCase()) n = i / (k - 1); }
-      if (n === null) { const x = parseFloat(text); if (!isNaN(x)) { const max = Number(s.max), min = Number(s.min); const v = s.unit === "%" && max <= 1.0001 ? x / 100 : x; n = max > min ? (v - min) / (max - min) : 0; } }
+      const n = normForText(id, text);
       if (n !== null) setNorm(id, n);
       dirty.delete(id);
       return valueOf(id);

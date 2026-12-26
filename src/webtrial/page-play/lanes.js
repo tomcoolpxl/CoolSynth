@@ -37,9 +37,10 @@
       // card with its rest settings, the Chord with its keys, no arrow, never folded. The Arp beside the views, shown in
       // the Play view (when=), and measured with it by the fit (shared/editor.js, a part of the views' area that belongs
       // to a view). Where the Layer row cannot hold both with their cards whole (Unison's wider Voices card, a second
-      // layer's cards), the Chord moves to the Arp row's end (movesTo), at its own width there, the pattern the room left
+      // layer's cards), the Chord moves to the Arp row's end (movesTo), at its own width there, the pattern the room left.
+      // The Arp and the Chord fold by the eye at their tag's foot, as the Synth view's lanes (fold, strip.js)
       const [ARP, CHORD] = PLAY;
-      const inPlay = (d, more) => Object.assign({}, d, more, { attrs: Object.assign({ when: "view:play" }, d.attrs) });
+      const inPlay = (d, more) => Object.assign({}, d, more, { fold: true, attrs: Object.assign({ when: "view:play" }, d.attrs) });
       SynthStrip.build(play.parentElement, [[Object.assign({}, LAYER, { open: "view:play", fill: false, hug: true }),
         inPlay(CHORD, { open: "view:play", fill: true, movesTo: ARP.id, cardPart: Object.assign({}, CHORD.cardPart, { grow: true }) })]], play);
       SynthStrip.build(play.parentElement, [[inPlay(ARP, { growParts: true })]], play);

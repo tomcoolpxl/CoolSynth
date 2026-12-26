@@ -65,14 +65,19 @@
     if (desc.holds === "modulators") lane.append(make("cs-modchips"), make("div", { class: "modcard" }));
     if (desc.holds === "html") lane.innerHTML = desc.html || "";
     lane._desc = desc;
+    // its cards' height from their frame, which a folded lane keeps (style.css)
+    if (desc.frame && desc.frame.height) lane.style.setProperty("--lane-card-h", desc.frame.height + "px");
     if (desc.fold === false) return lane;
     const button = make("span", { class: "strip-eye", part: desc.part ? desc.part + ".fold" : null });
     button.append(eye());
+    // its name as its tag letters it (the kit's own words for its kind where it has no title, "Arp")
+    const name = () => desc.title || (lane._tag && lane._tag.textContent) || desc.kind;
     const show = () => {
       const f = !!folded.get(desc.id);
       lane.toggleAttribute("folded", f);
-      button.setAttribute("hint", (f ? "Open " : "Fold ") + (desc.title || desc.kind) + (f ? "" : " to its name"));
+      button.setAttribute("hint", (f ? "Open " : "Fold ") + name() + (f ? "" : " to its name"));
     };
+    lane._showFold = show;
     button.addEventListener("click", (ev) => {
       ev.stopPropagation(); folded.set(desc.id, !folded.get(desc.id)); show();
       fit(lane); // the lanes of its row share again
@@ -96,7 +101,7 @@
         const lane = element(d);
         if (row) row.append(lane); else box.insertBefore(lane, before || null);
         // the eye again after the kit built the lane: its build moves every child into the row of cards
-        if (lane._eye) lane.append(lane._eye);
+        if (lane._eye) { lane.append(lane._eye); lane._showFold(); }
         follow(lane);
         made.push(d);
         out[d.id] = lane;
@@ -175,6 +180,7 @@
     const opened = () => desc.open === true || (typeof desc.open === "string" && holds(desc.open));
     const fixOpen = () => { const on = opened(); for (const c of cardsNow()) SynthComponent.fixOpen(c, on); };
     lane._fixOpen = fixOpen; // again at each fit, for a card that gave its fixed open state up for room (release)
+    lane._fixedNow = opened; // whether its cards are fixed open now (a narrowed one widened again, giveWay)
     Link.subscribe(desc.topic, (d) => { data = d; show(); });
     if (desc.watch) desc.watch(show);
     if (typeof desc.open === "string") Play.onState(desc.open.split(":")[0], () => { if (!data) return; fixOpen(); fit(lane); });
@@ -264,10 +270,20 @@
     card.setAttribute("folded-w", Math.ceil(t.offsetLeft + t.scrollWidth + (card._dot ? card._dot.offsetLeft : t.offsetLeft)));
     if (card.render) card.render();
   }
-  /* Every card of a lane whole again, a wide one as it was kept, a fixed open one fixed open again (open=). */
+  /* The parts that grow (stretchy): a lane's (growParts) and a card's (cardPart grow) while they show. */
+  const growPartsOf = (lane) => [...cardsBox(lane).children].filter((el) => el.classList && el.classList.contains("lane-part") && el.hasAttribute("data-grow"));
+  const isStretchy = (el) => (el.classList && el.classList.contains("lane-part") && el.hasAttribute("data-grow")) ||
+    (el.tagName === "CS-CARD" && el.hasAttribute("data-part-grow") && el.hasAttribute("wide") && !el._partHidden);
+  // a stretchy part hidden for room, and shown again
+  const hideStretchy = (el, on) => { if (el.tagName === "CS-CARD") return SynthComponent.hidePart(el, on); if (el.hidden === on) return false; el.hidden = on; return true; };
+  /* Every card of a lane whole again, a wide one as it was kept, a fixed open one fixed open again (open=), its parts
+     that grow shown. */
   function open(lane) {
     if (lane._fixOpen) lane._fixOpen();
-    for (const c of cardsOf(lane)) { c._released = false; size(c, "normal"); SynthComponent.unshrink(c); SynthComponent.showWide(c, SynthComponent.keptWide(c)); }
+    for (const p of growPartsOf(lane)) p.hidden = false;
+    for (const c of cardsOf(lane)) {
+      c._released = false; size(c, "normal"); SynthComponent.unshrink(c); SynthComponent.hidePart(c, false); SynthComponent.showWide(c, SynthComponent.keptWide(c));
+    }
   }
   /* The steps a card gives up room by, in order; each true when it took one (a lane's only card never folds). */
   // a fixed open card (a lane's open=) takes none of them
@@ -293,7 +309,8 @@
   };
   /* Whether a lane gave up room: a card of it folded, narrowed from its kept wide or fixed open state, or shrunk
      (component.js). */
-  const gave = (lane) => cardsOf(lane).some((c) => c.getAttribute("size") === "folded" || c._shrunk || c._dropped || c._released || (SynthComponent.keptWide(c) && !c.hasAttribute("wide")));
+  const givenUp = (c) => !!(c._shrunk || c._dropped || c._released || (SynthComponent.keptWide(c) && !c.hasAttribute("wide")));
+  const gave = (lane) => growPartsOf(lane).some((p) => p.hidden) || cardsOf(lane).some((c) => c.getAttribute("size") === "folded" || c._partHidden || givenUp(c));
   /* The row's split by need, set on its lanes in its one fitting pass: each open lane as wide as its whole cards need,
      the room left over (or still lacking) to the lanes that gave up room, shared evenly; with none given up, to every
      open lane evenly. So a lane whose cards are whole keeps them whole, and the spare goes to the lane whose cards are
@@ -312,7 +329,12 @@
     const needs = new Map(open.map((l) => [l, need(l)]));
     const spare = room - lanes.reduce((sum, l) => sum + (needs.has(l) ? needs.get(l) : need(l)), 0);
     const hugging = open.filter((l) => l.hasAttribute("data-hug"));
-    const takers = giving.length ? giving : spare < 0 && hugging.length ? hugging : filling.length ? filling : open;
+    // room left over where some gave up room goes first to the lanes with a part that grows still shown (the Arp's
+    // pattern), which take it in, else to those that gave; either way the row's own before a guest
+    const own = (ls) => (spare > 0 && ls.some((l) => !isGuest(l)) ? ls.filter((l) => !isGuest(l)) : ls);
+    const usable = spare > 0 && giving.length ? open.filter((l) => itemsOf(l).some(isStretchy)) : [];
+    const takers = usable.length ? own(usable)
+      : giving.length ? own(giving) : spare < 0 && hugging.length ? hugging : filling.length ? filling : open;
     for (const l of open) {
       l.style.flex = "none";
       l.style.width = Math.max(0, needs.get(l) + (takers.includes(l) ? spare / takers.length : 0)) + "px";
@@ -320,8 +342,8 @@
   }
   /* ---- a lane that moves (movesTo) ---------------------------------------------------------------------------------
      The order a row too tight gives up room in: the parts that grow shrink to their least (need() counts them so), then
-     a lane that may move leaves for the end of the row it names, then the cards narrow and fold (fitRow), the fixed
-     open ones last (release). Where a lane is is decided at its home row's every fit, from the widths its lanes need
+     a lane that may move leaves for the end of the row it names, then the parts that grow hide, then the cards narrow
+     and fold, the fixed open ones last (release); a card the player opened gives up nothing (giveWay). Where a lane is is decided at its home row's every fit, from the widths its lanes need
      whole, wherever it is now, never from how they were laid out last, so the move does not swing back and forth; a fit
      of the row it joined decides at its home row. A lane hidden by a state is at home; a home row not laid out (a
      hidden view) keeps it where it is. */
@@ -374,24 +396,68 @@
     }
     fitRow(first);
   }
+  /* ---- a card the player opens (its arrow) wins its row's room ----------------------------------------------------
+     A card narrowed for room (by knobs, its picture, its fixed open state let go, its kept wide state) opens whole by its
+     arrow (component.js), as a card with rest settings widens; that card then wins: the rest of its row gives way, in
+     the row's own order (giveWay), and its arrow, turned, puts the row back. One such card a row, kept while the page
+     lives by its key (its wide state's); where even all the rest gives way it does not fit, it is let go and its arrow
+     is not offered (data-no-open, style.css). */
+  const won = new Map(); // a card's key -> opened by the player
+  const keyOf = (c) => c._wideKey || null;
+  function setWon(card, on, lane) {
+    const key = keyOf(card);
+    if (!key) return;
+    if (!on) { won.delete(key); return; }
+    const row = rowBox(lane);
+    for (const l of row ? lanesIn(row) : [lane]) for (const c of cardsOf(l)) won.delete(keyOf(c));
+    won.set(key, true);
+  }
   function fitRow(first) {
     const { lanes, room } = rowOf(first);
     const unfolded = lanes.filter((l) => !l.hasAttribute("folded"));
+    const cards = unfolded.flatMap(cardsOf);
+    let winner = cards.find((c) => won.get(keyOf(c))) || null;
+    for (const c of cards) c.removeAttribute("data-no-open");
+    if (!giveWay(lanes, unfolded, room, winner) && winner) {
+      won.delete(keyOf(winner));
+      winner = null;
+      giveWay(lanes, unfolded, room, null);
+    }
+    if (!room) return;
+    // the arrows that would open a card narrowed for room: offered only where the rest of the row can give way to it
+    // (each tried as the winner, then the row as it was)
+    const asks = cards.filter((c) => c !== winner && givenUp(c) && c.getAttribute("arrows") === "one" && c.getAttribute("size") !== "folded");
+    if (!asks.length) return;
+    const cannot = asks.filter((c) => !giveWay(lanes, unfolded, room, c));
+    giveWay(lanes, unfolded, room, winner);
+    for (const c of cannot) c.setAttribute("data-no-open", "");
+  }
+  /* The row made to fit, from open, the card W (the player's, or null) whole and never giving up room; true when it fits.
+     The order a row too tight gives way in, each step only while it still lacks room: the parts that grow at their
+     least (need() counts them so); a lane that may move gone (settle, before this); the parts that grow hidden, from the
+     right; cards narrow and fold (STEPS); the fixed open ones let go (release) and the steps again. Then what is left
+     over goes back, in the opposite order, from the left: folded cards open, narrowed cards widen, hidden parts that
+     grow show, each only where the row still fits, so no band is left empty while a card there is narrowed. */
+  function giveWay(lanes, unfolded, room, W) {
     unfolded.forEach(open);
+    for (const c of unfolded.flatMap(cardsOf)) SynthComponent.opened(c, c === W);
     watchItems(lanes);
     split(lanes, room);
-    if (!room) return; // no layout (a stand-in run without widths, a hidden view)
+    if (!room) return true; // no layout (a stand-in run without widths, a hidden view)
     // by the widths, and where the page is laid out, by what it draws: nothing cut at a strip's edge (drawn)
     const short = () => lanes.reduce((sum, l) => sum + need(l), 0) > room + 0.5;
-    if (!short() && unfolded.every(drawn)) return;
+    if (!short() && unfolded.every(drawn)) return true;
     // from the right: the last lane's last card first; the kept ones (the card last opened or widened) after all others.
     // A lane gives up room only while the row lacks it or its own cards are cut, so one lane's cut never folds another's
     // cards; the split follows each step
     const lacks = (l) => short() || !drawn(l);
     const keep = (l) => (cardsOf(l).includes(l._keep) ? l._keep : null);
-    const order = (kept) => unfolded.slice().reverse().flatMap((l) => cardsOf(l).reverse().filter((c) => (c === keep(l)) === kept).map((c) => [c, l]));
+    const order = (kept) => unfolded.slice().reverse().flatMap((l) => cardsOf(l).reverse().filter((c) => c !== W && (c === keep(l)) === kept).map((c) => [c, l]));
     // each card's whole width, measured once, open, before anything folds
     const whole = new Map(unfolded.flatMap((l) => cardsOf(l).map((c) => [c, itemWidth(c)])));
+    // the parts that grow hidden, from the right (W's own stays)
+    const stretchy = unfolded.flatMap((l) => itemsOf(l).filter((el) => isStretchy(el) && el !== W).map((el) => [el, l]));
+    for (const [el, l] of stretchy.slice().reverse()) if (lacks(l) && hideStretchy(el, true)) split(lanes, room);
     const steps = () => {
       for (const kept of [false, true])
         for (const step of STEPS)
@@ -407,6 +473,7 @@
           if (lacks(l) && release(c)) split(lanes, room);
       steps();
     }
+    const fitsNow = !unfolded.some(lacks);
     // then, by those widths against the room as split at the end, folded cards open again from the left (the owner's
     // "fold from the right"); one that does not fit whole opens narrowed step by step, and where the row still does not
     // fit it folds back and reopening stops. The folds follow the widths, not the order the steps and the layout ran in
@@ -428,6 +495,33 @@
       size(c, "normal");
       split(lanes, room);
     }
+    // the narrowed cards widen again from the left, each whole, then giving up room in its own order only until the row
+    // fits: first its rest settings a knob at a time from the right while it still shows more than its main ones (the
+    // arrow back), then its fixed open state, its wide state, its picture and a knob at a time. So the room a later,
+    // larger step freed (the Voices card's rest settings) goes back to a card narrowed before it (the Layers card's),
+    // and a card that cannot widen whole shows what of its rest settings fits rather than leave the band empty
+    if (fitsNow) {
+      const ok = () => fits() && unfolded.every(drawn);
+      const lessWide = (c) => {
+        if (!c._counts || !c.hasAttribute("wide")) return false;
+        if (SynthComponent.isFixedOpen(c)) { release(c); SynthComponent.showWide(c, true); return true; }
+        if (Number(c.getAttribute("knobs")) > c._counts.main + 1) return SynthComponent.shrink(c);
+        SynthComponent.unshrink(c); // down to its main ones: the narrow state, below
+        return false;
+      };
+      for (const l of unfolded)
+        for (const c of cardsOf(l)) {
+          if (c === W || c.getAttribute("size") === "folded" || !givenUp(c)) continue;
+          if (c._released && l._fixedNow && l._fixedNow()) { c._released = false; SynthComponent.fixOpen(c, true); }
+          SynthComponent.unshrink(c); SynthComponent.showWide(c, SynthComponent.keptWide(c));
+          split(lanes, room);
+          for (const step of [lessWide, release, narrowWide, SynthComponent.shrink])
+            while (!ok() && step(c)) split(lanes, room);
+        }
+      // then the hidden parts that grow, from the left, each only where the row still fits
+      for (const [el] of stretchy) if (hideStretchy(el, false)) { split(lanes, room); if (!ok()) { hideStretchy(el, true); split(lanes, room); } }
+    }
+    return fitsNow;
   }
   /* A row's room watched: when its width changes (the view shown, the window), or a card in it changes size by
      something other than the fit (the kit drew it after the fit measured, a font came in), it fits again, once a frame.
@@ -468,7 +562,12 @@
       size(c, "normal"); // the kit's own click opened it already
       refit(c);
     });
-    lane.addEventListener("card-size", (ev) => refit(ev.target.closest ? ev.target.closest("cs-card") : null));
+    // a card's arrow: the player opened it (it wins its row's room) or put it back (component.js, card._asked)
+    lane.addEventListener("card-size", (ev) => {
+      const c = ev.target.closest ? ev.target.closest("cs-card") : null;
+      if (c && c._asked !== undefined) { setWon(c, c._asked, lane); c._asked = undefined; }
+      refit(c);
+    });
   }
 
   /* Every row and lone lane built, fitted now: the fit's measuring pass (shared/editor.js, through page.js's

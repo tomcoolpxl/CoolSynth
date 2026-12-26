@@ -120,7 +120,7 @@
     const mk = (cls, text, hint, part) => { const s = document.createElement("span"); s.className = cls; s.textContent = text; if (hint) s.setAttribute("hint", hint); if (part) s.setAttribute("part", part); return s; };
     const down = mk("oct-arrow", "\u2039", "", "keys.octave.down"), up = mk("oct-arrow", "\u203a", "", "keys.octave.up"), reading = mk("oct-reading", "", "", "keys.octave");
     oct.append(mk("oct-word", "Octave"), down, reading, up);
-    if (line) line.insertBefore(oct, line.querySelector(".cs-right"));
+    if (line) line.insertBefore(oct, line._right || line.querySelector(".cs-right")); // before the kit's own switch for the keys
     down.addEventListener("click", () => Link.action("keys.octave", { steps: -1 }));
     up.addEventListener("click", () => Link.action("keys.octave", { steps: 1 }));
 
