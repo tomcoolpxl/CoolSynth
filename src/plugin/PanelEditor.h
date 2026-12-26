@@ -13,18 +13,6 @@ class SynthAudioProcessor;
 namespace coolsynth::ui { class InterfaceModel; struct Idle; }
 namespace coolsynth::panel { class Board; }
 
-/** The knob menu's words (PanelEditor::showKnobMenu), in one place so the web trial's link serves the same for the
-    rows it can do. */
-namespace coolsynth::panel::knobMenuWords
-{
-    inline juce::String reset() { return "Reset"; }
-    inline juce::String resetClick() { return "Double-click"; }
-    inline juce::String enterValue() { return "Enter value" + juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6")); }
-    inline juce::String pin() { return "Pin to knob"; }
-    inline juce::String unpinFrom(int knob) { return "Unpin from knob " + juce::String(knob); }
-    inline juce::String lock(bool locked) { return locked ? "Unlock" : "Lock through sound changes"; }
-}
-
 /*
     The panel (D375, docs/design/INTERFACE_ARCHITECTURE.md, interface package WP04): a thin editor round the board,
     which holds the new panel at its design size (1280 wide, ViewState::designHeight() high) and is scaled to the
@@ -120,17 +108,6 @@ public:
     /** Tests: whether the window has the keyboard's focus (a test's editor has no window): false lets the computer keys go. */
     std::optional<bool> windowActiveForTesting;
 
-    /** The knob menu's rows' ids; the host's rows from knobRowHostFirst on. */
-    enum KnobRow { knobRowReset = 1, knobRowType, knobRowLearn, knobRowForget, knobRowSetup, knobRowLock, knobRowHost, knobRowModulate, knobRowRemoveAll,
-                   knobRowRename /* a macro's Rename… (WP15 E16) */,
-                   knobRowWake /* an idle knob's first row, its step done ("Turn on Arp", WP26 pick 2 A) */,
-                   knobRowPin /* Pin to knob › (WP31) */, knobRowUnpin /* Unpin from knob N, the strip's Unpin Cutoff */, knobRowClear /* a macro's Clear (after 0.11.0) */,
-                   knobRowRemoveModulation /* Remove modulation, greyed or with its rows (0.25.1, D619) */,
-                   knobRowPinFirst = 20 /* Pin to knob ›'s rows: 20 plus the knob, 0 to 7 */,
-                   knobRowHostFirst = 100,
-                   knobRowRemoveFirst = 200 /* a modulation's Remove (WP15 E13): 200 plus its place in the list */,
-                   knobRowModFirst = 300 /* Modulate with ›'s rows: 300 plus the source (WP12) */ };
-
     [[nodiscard]] coolsynth::panel::Board& board() noexcept { return *panelBoard; }
 
     static constexpr int designWidth = 1280;
@@ -186,8 +163,6 @@ private:
     /** The window is the app's own (the standalone's, or a test's), not a host's. */
     [[nodiscard]] juce::ResizableWindow* ownWindow() const;
 
-    /** The host's rows for a setting, flat, their actions kept in hostActions. */
-    std::vector<coolsynth::panel::Menu::Item> hostRows(juce::RangedAudioParameter&);
     void learn(int place, const juce::String& parameterId, const juce::String& settingLabel);
     /** A macro's Rename… (WP15 E16): the Rename box under its knob's name, its name to start from; an empty name gives
         its plain name back. `macro` 0 to 7. */
@@ -239,7 +214,6 @@ private:
     juce::Point<int> wholeAsked; // 0.18.4: the size keepOnScreen last asked for whole pixels, asked once only
     bool menuKeyHeld = false;    // the Menu key down: one menu a press
     int lettersRead = 0;         // frames since the computer keys' letters were read again
-    std::vector<std::function<void()>> hostActions; // the open knob menu's host rows
     static constexpr int menuKeyCode = 0x5D | 0x10000; // VK_APPS with JUCE's extendedKeyModifier: read as it is
     static inline int shownSetupNotice = 0; // the controller setup's last notice shown, by any panel in this program
 };

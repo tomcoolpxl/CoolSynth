@@ -17,8 +17,8 @@
      setText(id, text)         -> promise of the value the synth took
      begin(id), end(id)        a drag: one host gesture, one undo step
      reset(id)                 back to its default
-     menu(el)                  the bound element's right-click menu: the synth's entries (setting.menu), each done
-                               through setting.do, Enter value… typing on its value line
+     menu(el, ev)              the bound element's right-click menu: the synth's own, opened by C++ at the pointer
+                               (menu.show); its Enter value… types on the element's value line (link.type)
      type(el)                  a value typed on the bound element's value line, Return sets it, Escape leaves it
      subscribe(topic, fn)      fn(data) now and at each change; returns a function that stops it
      action(name, args)        -> promise of { ok, ... }
@@ -210,7 +210,7 @@
     const kitHint = el.hintText;
     el.hintText = () => entryOf(id).hint || (kitHint ? kitHint.call(el) : el.textContent.trim().replace(/\s+/g, " "));
     b.off.push(() => { if (kitHint) el.hintText = kitHint; else delete el.hintText; });
-    on("contextmenu", (ev) => { ev.preventDefault(); ev.stopPropagation(); menu(el); });
+    on("contextmenu", (ev) => { ev.preventDefault(); ev.stopPropagation(); menu(el, ev); });
     if (kind === "valued") {
       // the kit's drag, Shift and wheel call move(n) with the new place: ours sends it to the synth. With
       // data-link-moves="<action>" the moves go to that action instead, which moves the setting and what goes with it
@@ -290,35 +290,30 @@
   }
   function reset(id) { sentAt.set(id, now()); Link.ready.then(() => backend.call("linkReset", id)); }
 
-  /* The right-click menu of a bound element: the synth's entries for its setting (LinkBridge menuOf, the panel's knob
-     menu rows the link can do), in one kit cs-menu: a rule an <hr>, an entry with children a heading with its rows
-     after it, its right-hand words the row's key=. A row does its action through setting.do; Enter value… (type)
-     types on the element's value line. */
-  async function menu(el) {
+  /* The right-click menu of a bound element: the synth's own, the panel's (LinkBridge showMenu), opened by C++ over
+     the page at the pointer: menu.show with the setting, the point in the viewport and the viewport's size, which C++
+     maps onto the web view. Its Enter value… comes back as the event link.type, which types on the element last
+     right-clicked for that setting. The made-up synth has no menu.show, so nothing opens; the browser's own menu never
+     does. A press anywhere in the page closes an open menu (menu.close): the web view's window takes that press, and
+     JUCE's menu does not see it. */
+  const menuOpener = new Map(); // id -> the element whose right-click opened its menu
+  let menuOpen = false;
+  function menu(el, ev) {
     const id = el._link && el._link.id;
     if (!id) return;
-    const m = await action("setting.menu", { id });
-    if (!m || m.absent || !Array.isArray(m.entries)) return;
-    const old = document.getElementById("settingMenu");
-    if (old) old.remove();
-    const make = (tag, attrs = {}, text) => { const x = document.createElement(tag); for (const k in attrs) if (attrs[k] !== false && attrs[k] !== undefined && attrs[k] !== "") x.setAttribute(k, attrs[k] === true ? "" : attrs[k]); if (text) x.textContent = text; return x; };
-    const box = make("cs-menu", { id: "settingMenu", head: m.head || entryOf(id).name || id });
-    const row = (it) => {
-      if (it.rule) return make("hr");
-      const r = make("cs-item", { key: it.right, dim: it.enabled === false, chosen: !!it.ticked }, it.text);
-      if (it.enabled !== false) r.addEventListener("click", () => {
-        box.removeAttribute("open");
-        if (it.action === "type") type(el);
-        else if (it.action) action("setting.do", { id, action: it.action, index: it.index || 0 });
-      });
-      return r;
-    };
-    for (const it of m.entries) {
-      if (Array.isArray(it.children)) { box.append(make("cs-item", { heading: true }, it.text)); for (const c of it.children) box.append(row(c)); }
-      else box.append(row(it));
-    }
-    (el.closest("cs-panel") || document.body).append(box);
-    if (box.openAt) box.openAt(el); else box.setAttribute("open", "");
+    menuOpener.set(id, el);
+    const at = ev || {};
+    menuOpen = true;
+    action("menu.show", { id, x: at.clientX || 0, y: at.clientY || 0, width: window.innerWidth, height: window.innerHeight });
+  }
+  function closeMenu() {
+    if (!menuOpen) return;
+    menuOpen = false;
+    action("menu.close");
+  }
+  function typeFromMenu(e) {
+    const el = e && menuOpener.get(e.id);
+    if (el && el.isConnected) type(el);
   }
 
   /* A value typed on a bound element's value line (its .cs-value), as the panel's typing box over its number: the
@@ -469,6 +464,8 @@
     backend = inJuce ? await juceBackend() : window.LinkFake.backend();
     backend.listen("link.tick", onTick);
     backend.listen("link.structure", onStructure);
+    backend.listen("link.type", typeFromMenu);
+    document.addEventListener("pointerdown", closeMenu, true);
     if (inJuce) await backend.call("ready"); // C++ sends nothing before this
     setInterval(report, 2000);
     requestAnimationFrame(countDraws);

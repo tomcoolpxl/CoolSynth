@@ -77,6 +77,10 @@ namespace coolsynth::panel
             the board has no room under it, its bottom left there, upward (coolsynth-etched-questions-7.html?q=6). */
         void showAt(Spec spec, juce::Point<float> at, std::function<void(int)> picked);
         void close(int id = 0);
+        /** The same menu as JUCE's PopupMenu, for a place with no board (the web trial's page, LinkBridge): the head and
+            the columns' heads as section heads, a row's own rows a submenu, its right-hand words its shortcut's place,
+            a dim row with no id (words only) a section head. */
+        [[nodiscard]] static juce::PopupMenu popupOf(const Spec&);
         [[nodiscard]] bool showing() const noexcept { return isVisible(); }
         /** What opened it (`show`'s `near`), for the focus to go back to when it closes (WP12); null after showAt. */
         [[nodiscard]] juce::Component* opener() const noexcept { return openedBy.getComponent(); }

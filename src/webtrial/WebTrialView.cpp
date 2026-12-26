@@ -266,6 +266,7 @@ namespace coolsynth::webtrial
                 browser = std::make_unique<Browser>(options);
                 browser->onPageLoad = [this] { pageGone(); };
                 addAndMakeVisible(*browser);
+                link->setMenuPlace(browser.get()); // a setting's menu opens over the web view (menu.show)
                 for (auto* p : parameters)
                     if (p != nullptr)
                         p->addListener(this);
@@ -286,6 +287,7 @@ namespace coolsynth::webtrial
                         p->removeListener(this);
                 ready = false;       // emit() sends nothing from here
                 attachments.clear(); // before the browser and the relays
+                link->setMenuPlace(nullptr);
                 browser = nullptr;   // the web view goes before what its native functions call (this, the link)
                 link = nullptr;      // its open gestures ended, the page's held keys let go
                 typing.releaseAll(); // the computer keys' notes
