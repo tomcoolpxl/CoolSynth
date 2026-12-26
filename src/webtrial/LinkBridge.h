@@ -48,6 +48,9 @@ namespace coolsynth::webtrial
         void tick();
         /** link.tick events sent since the last call. */
         int takeTicksSent() noexcept;
+        /** The component the page shows in (the web view): a setting's menu opens over it (menu.show), and the host's
+            rows come from the editor it lies in. Null: no menu opens. */
+        void setMenuPlace(juce::Component* place) { menuPlace = place; }
 
     private:
         struct Watched
@@ -68,9 +71,9 @@ namespace coolsynth::webtrial
         /** The panel's hint line for a setting (Knob::hintLine of settingWords::describe), its name as a served card
             letters it where one did. */
         juce::String hintOf(const juce::String& id, juce::RangedAudioParameter&) const;
-        /** The right-click menu's entries the link can do for a setting, and one done (PanelEditor::settingMenu). */
-        juce::var menuOf(const juce::String& id);
-        juce::var doMenu(const juce::String& id, const juce::String& action, int index);
+        /** A setting's right-click menu, the panel's (settingMenu::build), opened as JUCE's PopupMenu over the web view at
+            the page's point: { id, x, y, width, height }, x and y in the page's viewport, width and height its size. */
+        juce::var showMenu(const juce::var& args);
         juce::var watch(const juce::var& ids);
         void set(const juce::String& id, float normalised);
         juce::var subscribe(const juce::var& names);
@@ -117,6 +120,8 @@ namespace coolsynth::webtrial
         juce::String stamp;
         double lastSlow = 0.0;
         int ticksSent = 0;
+        juce::Component::SafePointer<juce::Component> menuPlace;
+        std::shared_ptr<bool> alive = std::make_shared<bool>(true); // an open menu's choice comes back only while the bridge lives
     };
 }
 

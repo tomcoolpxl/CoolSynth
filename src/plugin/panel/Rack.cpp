@@ -6771,7 +6771,8 @@ namespace coolsynth::panel
         return all;
     }
 
-    int Rack::layer() const { return (viewState.tab == 2 ? viewState.lastLayerTab : viewState.tab) == 1 ? 1 : 0; }
+    int Rack::layer() const { return layerOf(viewState); }
+    int Rack::layerOf(const coolsynth::ui::ViewState& v) { return (v.tab == 2 ? v.lastLayerTab : v.tab) == 1 ? 1 : 0; }
 
     Rack::Measures Rack::measures() const
     {
@@ -10130,16 +10131,19 @@ namespace coolsynth::panel
                         return from + arrow + target + ": " + signedPercent(row.amount) + dot + "drop: modulation";
                 return from + arrow + target + dot + "drop: modulation";
             case Reach::full:
-            {
-                RoutingRow::Kind kind = RoutingRow::Kind::matrix;
-                (void) modRoutings.rowKindFor(l, id, kind);
-                return "Layer " + juce::String(l == 1 ? "B" : "A") + ": all "
-                       + (kind == RoutingRow::Kind::effectRoute ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
-            }
+                return slotsFullWords(modRoutings, l, id);
             case Reach::cannot:
                 break;
         }
         return from + " can't modulate " + target + ".";
+    }
+
+    juce::String Rack::slotsFullWords(coolsynth::ui::ModRoutings& routings, int l, const juce::String& id)
+    {
+        RoutingRow::Kind kind = RoutingRow::Kind::matrix;
+        (void) routings.rowKindFor(l, id, kind);
+        return "Layer " + juce::String(l == 1 ? "B" : "A") + ": all "
+               + (kind == RoutingRow::Kind::effectRoute ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
     }
 
     std::vector<DragLayer::Lit> Rack::lightUp(const std::function<bool(juce::Component&)>& passes, juce::StringArray& found, bool anyOnCard,
@@ -10755,6 +10759,18 @@ namespace coolsynth::panel
 
     juce::String Rack::removeModulations(const std::vector<RoutingRow>& asked)
     {
+        const auto words = removeModulationsFrom(modRoutings, asked);
+        if (words.isEmpty())
+            return {};
+        if (actions.notice)
+            actions.notice(words);
+        if (actions.changed)
+            actions.changed();
+        return words;
+    }
+
+    juce::String Rack::removeModulationsFrom(coolsynth::ui::ModRoutings& routings, const std::vector<RoutingRow>& asked)
+    {
         std::vector<RoutingRow> gone;
         for (const auto& r : asked)
             if (r.kind != RoutingRow::Kind::builtIn)
@@ -10764,16 +10780,11 @@ namespace coolsynth::panel
         // the step and the notice named by what goes (WP15 E9's grammar: the step carries its layer and slot)
         const auto& first = gone.front();
         const auto target = first.targetName;
-        const auto from = modRoutings.sourceName(first.layer, first.source);
+        const auto from = routings.sourceName(first.layer, first.source);
         const bool one = gone.size() == 1;
-        modRoutings.remove(gone, one ? "Remove " + from + dot + target : "Remove all modulation" + dot + target);
-        const auto words = undoNotice::of(one ? "Modulation removed: " + from + arrow + target
-                                              : juce::String(static_cast<int>(gone.size())) + " modulations removed from " + target);
-        if (actions.notice)
-            actions.notice(words);
-        if (actions.changed)
-            actions.changed();
-        return words;
+        routings.remove(gone, one ? "Remove " + from + dot + target : "Remove all modulation" + dot + target);
+        return undoNotice::of(one ? "Modulation removed: " + from + arrow + target
+                                  : juce::String(static_cast<int>(gone.size())) + " modulations removed from " + target);
     }
 
     bool Rack::startCardDrag(const juce::Component& part)

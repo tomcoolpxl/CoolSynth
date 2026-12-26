@@ -595,6 +595,8 @@ namespace coolsynth::panel
         [[nodiscard]] KnobBox& box() { return *knobBox; }
         /** The layer whose cards show: the layer tab in view, else the one last in view. */
         [[nodiscard]] int layer() const;
+        /** layer()'s rule for any view: 0 or 1. */
+        [[nodiscard]] static int layerOf(const coolsynth::ui::ViewState&);
         /** The rack as text for the MCP's read_screen. */
         [[nodiscard]] juce::String says() const;
         /** 0.22.0: the modulation section alone (the tiles, the settings card, the knob's box), for the Matrix tab. */
@@ -906,6 +908,11 @@ namespace coolsynth::panel
             A · P2 Ladder · Cutoff", "2 modulations removed from A · P2 Ladder · Cutoff"); fixed connections stay. Returns
             the notice, empty when nothing was removed. */
         juce::String removeModulations(const std::vector<coolsynth::ui::RoutingRow>&);
+        /** removeModulations' step without the rack's notice and repaint (the web trial's link): the words, empty when
+            nothing was removed. */
+        static juce::String removeModulationsFrom(coolsynth::ui::ModRoutings&, const std::vector<coolsynth::ui::RoutingRow>&);
+        /** The words while a layer's modulation slots for `parameterId` are all in use ("Layer A: all 24 mod slots in use."). */
+        [[nodiscard]] static juce::String slotsFullWords(coolsynth::ui::ModRoutings&, int layer, const juce::String& parameterId);
         /** An amount in the hint line's words, signed: "+25 %", "-10 %". */
         [[nodiscard]] static juce::String amountWords(float amount);
 

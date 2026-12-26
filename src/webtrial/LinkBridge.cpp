@@ -16,6 +16,8 @@
 #include "plugin/panel/Board.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/MainKnobs.h"
+#include "plugin/panel/Menu.h"
+#include "plugin/panel/SettingMenu.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/Screens.h"
@@ -624,76 +626,86 @@ namespace coolsynth::webtrial
         return d;
     }
 
-    /** The knob menu's rows the link can do for a setting, in the panel's order and words (PanelEditor::showKnobMenu,
-        knobMenuWords): its idle step, Reset, Enter value…, Pin to knob › with the eight knobs, Unpin, Lock. Each entry
-        { action, text, right, enabled, ticked, index, children }, a rule { rule: true }. Left out, as the link cannot do
-        them yet: Modulate with ›, Remove modulation, MIDI learn, Remove MIDI mapping, MIDI controller setup…, Host ›,
-        a macro's Rename… and Clear, an idle step that opens the sound list. */
-    juce::var LinkBridge::menuOf(const juce::String& id)
+    /** A setting's right-click menu: the panel's own (settingMenu::build, as PanelEditor::showKnobMenu builds it), as
+        JUCE's PopupMenu over the web view where the page was clicked. The rows the link does: the idle step (not one
+        that opens the sound list), Reset, Enter value… (the page types on its value line: the event link.type), Modulate
+        with ›, Remove modulation, Pin to knob ›, Unpin, Remove MIDI mapping, Lock, Host › in a host. The page hears the
+        results through the settings and topics it watches. The menu is a window of its own on the desktop, so it may
+        reach past the editor; scaled as the web view (withTargetComponent). */
+    juce::var LinkBridge::showMenu(const juce::var& a)
     {
-        namespace words = coolsynth::panel::knobMenuWords;
+        namespace sm = coolsynth::panel::settingMenu;
+        using Rack = coolsynth::panel::Rack;
+        const auto id = a["id"].toString();
         auto* p = coolsynth::mcp::parameter(synth, id);
         if (p == nullptr || ! coolsynth::mcp::settingInUse(synth, id))
-            return object({ { "id", id }, { "absent", true } });
-        auto& model = synth.getInterfaceModel();
-        const auto entry = [](const juce::String& action, const juce::String& text, const juce::String& right = {}, bool enabled = true)
-        { return object({ { "action", action }, { "text", text }, { "right", right }, { "enabled", enabled } }); };
-        const auto rule = object({ { "rule", true } });
-        juce::Array<juce::var> rows;
-        if (const auto idle = model.idleOf(id); idle.idle() && idle.action.isNotEmpty() && idle.chooseSoundFor < 0)
-        {
-            rows.add(entry("wake", idle.action));
-            rows.add(rule);
-        }
-        // Enter value… names its click as the panel's hint does (HintPopup.cpp)
-        const auto typeClick = (juce::SystemStats::getOperatingSystemType() & juce::SystemStats::MacOSX) != 0 ? "Cmd-click" : "Ctrl-click";
-        rows.add(entry("reset", words::reset(), words::resetClick()));
-        rows.add(entry("type", words::enterValue(), typeClick));
-        if (synth.canPin(id))
-        {
-            const int pinnedOn = model.pinnedKnobOf(id);
-            juce::Array<juce::var> knobs;
-            for (int k = 1; k <= sv3::macroCount; ++k)
-            {
-                auto r = entry("pin", model.pinRowWords(k, id));
-                r.getDynamicObject()->setProperty("index", k);
-                r.getDynamicObject()->setProperty("ticked", k == pinnedOn);
-                knobs.add(r);
-            }
-            auto pin = entry("", words::pin());
-            pin.getDynamicObject()->setProperty("children", knobs);
-            rows.add(pin);
-            if (pinnedOn > 0)
-                rows.add(entry("unpin", words::unpinFrom(pinnedOn)));
-        }
-        rows.add(rule);
-        rows.add(entry("lock", words::lock(synth.isLocked(id))));
-        return object({ { "id", id }, { "head", model.settingWhere(id, juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "))) }, { "entries", rows } });
-    }
-
-    /** One of menuOf's entries done, as the panel's menu does it (one undo step each where the panel's is). */
-    juce::var LinkBridge::doMenu(const juce::String& id, const juce::String& action, int index)
-    {
-        auto* p = coolsynth::mcp::parameter(synth, id);
-        if (p == nullptr)
             return object({ { "ok", false }, { "error", "no setting " + id } });
+        auto* place = menuPlace.getComponent();
+        if (place == nullptr || ! place->isShowing())
+            return object({ { "ok", false }, { "error", "no web view to open a menu over" } });
         auto& model = synth.getInterfaceModel();
-        const int pinnedOn = model.pinnedKnobOf(id);
-        if (action == "wake")
-            return object({ { "ok", model.wake(model.idleOf(id)) } });
-        if (action == "reset")
-            model.resetToDefault(*p);
-        else if (action == "pin" && synth.canPin(id) && index >= 1 && index <= sv3::macroCount)
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        const auto served = servedSettings.find(id);
+
+        sm::Opener opener;
+        opener.parameter = p;
+        opener.label = served != servedSettings.end() ? served->second.name : pv::settingNameOf(*p);
+        const auto where = model.settingWhere(id, dot);
+        opener.head = where.isEmpty() ? opener.label : where + dot + opener.label; // as a rack knob's (Rack.cpp, D448)
+        opener.shownIdle = model.idleOf(id).idle();
+        // the layer whose sources move it: its own, else the layer in view, as the rack's
+        opener.modLayer = id.startsWith("pB.") ? 1 : id.startsWith("pA.") ? 0 : Rack::layerOf(synth.getViewState());
+        const int layer = opener.modLayer;
+        opener.resetIt = [this, id]
         {
-            if (index != pinnedOn)
-                synth.pinToKnob(id, index - 1);
-        }
-        else if (action == "unpin" && pinnedOn > 0)
-            synth.unpinKnob(pinnedOn - 1);
-        else if (action == "lock")
-            synth.setLocked(id, ! synth.isLocked(id));
-        else
-            return object({ { "ok", false }, { "error", "no menu action " + action } });
+            if (auto* q = coolsynth::mcp::parameter(synth, id))
+                synth.getInterfaceModel().resetToDefault(*q);
+        };
+        opener.typeIt = [this, id] { emit("link.type", object({ { "id", id } })); };
+        opener.wakeIt = [this](const coolsynth::ui::Idle& idle) { return synth.getInterfaceModel().wake(idle); };
+        opener.fullWords = [this, id, layer](int) { return Rack::slotsFullWords(synth.getModRoutings(), layer, id); };
+        opener.modulateWith = [this, id, layer](int source)
+        {
+            // as the rack's drop (Rack::modulateWith): +25 % or -25 % by the room above the value, one undo step
+            auto& routings = synth.getModRoutings();
+            auto* q = coolsynth::mcp::parameter(synth, id);
+            if (q != nullptr && routings.reach(layer, source, id) == coolsynth::ui::ModRoutings::Reach::yes)
+                (void) routings.add(layer, source, id, Rack::dropAmount(q->getValue(), source));
+        };
+        opener.removeModulations = [this](const std::vector<coolsynth::ui::RoutingRow>& rows)
+        {
+            (void) Rack::removeModulationsFrom(synth.getModRoutings(), rows);
+        };
+        // the host's own rows, in a host: from the editor the web view lies in (the web editor)
+        juce::Component::SafePointer<juce::Component> safePlace(place);
+        opener.hostMenu = [safePlace](juce::RangedAudioParameter& q)
+        {
+            juce::PopupMenu menu;
+            if (auto* editor = safePlace != nullptr ? safePlace->findParentComponentOfClass<juce::AudioProcessorEditor>() : nullptr)
+                if (auto* context = editor->getHostContext())
+                    if (const auto found = context->getContextMenuForParameter(&q))
+                        menu = found->getEquivalentPopupMenu();
+            return menu;
+        };
+        auto built = sm::build(synth, std::move(opener));
+
+        // the page's point in the web view's own pixels: the page's viewport (its CSS pixels, its zoom included) spans
+        // the web view, so a share of the one is that share of the other whatever the screen's or the host's scale
+        const double width = a["width"], height = a["height"];
+        const double x = a["x"], y = a["y"];
+        const auto local = width > 0.0 && height > 0.0
+                               ? juce::Point<double>(x / width * place->getWidth(), y / height * place->getHeight())
+                               : juce::Point<double>(x, y);
+        const auto screen = place->localPointToGlobal(local.toFloat()).roundToInt();
+        std::weak_ptr<bool> living = alive;
+        coolsynth::panel::Menu::popupOf(built.spec).showMenuAsync(juce::PopupMenu::Options()
+                                                    .withTargetComponent(place)
+                                                    .withTargetScreenArea(juce::Rectangle<int>().withPosition(screen)),
+                                                [living, picked = std::move(built.picked)](int chosen)
+                                                {
+                                                    if (! living.expired() && picked)
+                                                        picked(chosen);
+                                                });
         return object({ { "ok", true } });
     }
 
@@ -1085,9 +1097,14 @@ namespace coolsynth::webtrial
         };
         // the Synth view page: a card's description, the card's ×, the view switch
         actions["slot.describe"] = [this](const juce::var& a) { return describeSlot(a["slot"].toString()); };
-        // a setting's right-click menu (menuOf) and one of its entries done
-        actions["setting.menu"] = [this](const juce::var& a) { return menuOf(a["id"].toString()); };
-        actions["setting.do"] = [this](const juce::var& a) { return doMenu(a["id"].toString(), a["action"].toString(), static_cast<int>(a["index"])); };
+        // a setting's right-click menu, the panel's, over the web view (showMenu); a click into the page closes it, as
+        // the web view's own window takes the click and JUCE's menu does not see it
+        actions["menu.show"] = [this](const juce::var& a) { return showMenu(a); };
+        actions["menu.close"] = [](const juce::var&)
+        {
+            juce::PopupMenu::dismissAllActiveMenus();
+            return object({ { "ok", true } });
+        };
         actions["slot.clear"] = [this, ok, no](const juce::var& a)
         {
             // as the card's × (Rack::clearSlot): Clear, the slot's settings and the routings ending in it, one undo step

@@ -25,6 +25,7 @@
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Prefs.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/SettingMenu.h"
 #include "plugin/panel/SmallBox.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
@@ -50,13 +51,6 @@ namespace
 
     /** A control as WP11 writes it: "CC 74 ch 1". */
     juce::String shortControl(const coolsynth::midi::ControlId& control) { return control.describe().replace(", channel ", " ch "); }
-
-    /** A mapping at MIDI learn's right in the knob menu (D448): "CC 74", the channel only when it is not 1. */
-    juce::String mappingWords(const coolsynth::midi::ControlId& control)
-    {
-        const auto words = shortControl(control);
-        return words.endsWith(" ch 1") ? words.dropLastCharacters(5) : words;
-    }
 
     /** A learn's progress in WP11's words (D403). The controller setup's card keeps ControllerSetup's own words, which
         are read here by their fixed starts and put in the list's. */
@@ -1013,12 +1007,10 @@ bool PanelEditor::cancelLearning()
 
 void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, int placeNumber)
 {
-    // One knob menu for every knob (WP11 bundle 1, D402's drawing, D448's picks): its head the place, Reset (as a
-    // double-click), Enter value…, MIDI learn with the mapping at its right, Remove MIDI mapping, MIDI controller setup…,
-    // Lock through sound changes, and Host › with the host's own rows for the setting where the host gives any. On a
-    // rack's knob Modulate with › and its modulations, each with Remove, and Remove all modulation (WP15 E13).
-    namespace cm = coolsynth::midi;
-    using Item = coolsynth::panel::Menu::Item;
+    // The setting's menu (settingMenu::build, SettingMenu.h), the one the web trial's link opens too; here the board's
+    // own menu beside the knob, and the rows only the panel can do: typing on the knob, the rack's modulation, MIDI
+    // learn and its card, a macro's Rename and Clear, the host's rows.
+    namespace sm = coolsynth::panel::settingMenu;
     // a knob, or the lid's Balance, Detune and Spread (WP15 bundle 6): the same menu, the rack's rows on a rack's knob only
     auto* control = dynamic_cast<coolsynth::controls::SettingControl*>(&near);
     if (control == nullptr)
@@ -1026,323 +1018,69 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     auto* knob = &near;
     auto* parameter = control->parameter();
     const auto parameterId = parameter != nullptr ? parameter->getParameterID() : juce::String();
-    // a knob that learns a controller's place (the faders: Layer A, Layer B, Effects 10 to 12, Volume 9), else its setting
-    const bool byPlace = placeNumber >= 9 && placeNumber <= 12;
-    const auto place = placeNumber == 9 ? cm::Place::fader4
-                                        : static_cast<cm::Place>(static_cast<int>(cm::Place::fader1) + juce::jlimit(0, 2, placeNumber - 10));
-    const auto& map = cm::ControllerSetup::instance().map();
-    std::optional<cm::ControlId> mapped;
-    if (byPlace)
-    {
-        if (const auto* link = map.linkOf(place))
-            mapped = link->control;
-    }
-    else if (parameterId.isNotEmpty())
-        if (const auto* link = map.linkOf(parameterId))
-            mapped = link->control;
-
-    const auto row = [](int id, const juce::String& text, const juce::String& right = {}, bool enabled = true)
-    {
-        Item i;
-        i.text = text;
-        i.right = right;
-        i.id = id;
-        i.enabled = enabled;
-        return i;
-    };
-    Item rule;
-    rule.kind = Item::Kind::separator;
-    const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
-    const bool learnable = byPlace || parameterId.isNotEmpty();
-    coolsynth::panel::Menu::Column column;
-    // Enter value… names its click (WP15 bundle 6), as Reset names the double-click
-   #if JUCE_MAC
-    const juce::String typeClick("Cmd-click");
-   #else
-    const juce::String typeClick("Ctrl-click");
-   #endif
-    column.items = { row(knobRowReset, coolsynth::panel::knobMenuWords::reset(), coolsynth::panel::knobMenuWords::resetClick(), parameter != nullptr),
-                     row(knobRowType, coolsynth::panel::knobMenuWords::enterValue(), typeClick, control->canType()) };
-    // an idle knob's menu starts with its step where one action does it (WP26 pick 2 A): "Turn on Arp", "Choose a sound
-    // for B…", a rule after it; none where the step needs a choice ("lower Mix")
-    coolsynth::ui::Idle idle;
-    if (auto* shown = dynamic_cast<coolsynth::controls::Knob*>(&near); shown != nullptr && shown->idle() && parameterId.isNotEmpty())
-        idle = model.idleOf(parameterId);
-    if (idle.action.isNotEmpty())
-        column.items.insert(column.items.begin(), { row(knobRowWake, idle.action), rule });
-    // a macro's knob on the Play strip: Rename… (WP15 E16), as Surge XT and Phase Plant rename a macro from its menu
-    int macro = -1;
-    if (parameterId.startsWith("macro") && parameterId.length() == 6 && ! panelBoard->rack().placeOf(*knob).has_value())
-        macro = juce::jlimit(-1, coolsynth::synth::v3::macroCount - 1, static_cast<int>(parameterId.getLastCharacter() - '1'));
-    if (macro >= 0)
-    {
-        auto rename = row(knobRowRename, "Rename" + ellipsis);
-        rename.name = "rename";
-        column.items.push_back(std::move(rename));
-        // a pinned knob's own menu (WP31): "Unpin Cutoff" between rules
-        if (model.knobKind(macro + 1) == coolsynth::ui::InterfaceModel::KnobKind::pin)
-        {
-            auto unpin = row(knobRowUnpin, "Unpin " + model.knobName(macro + 1));
-            unpin.name = "unpin";
-            column.items.push_back(rule);
-            column.items.push_back(std::move(unpin));
-        }
-        // a real macro's Clear (after 0.11.0), in its own group: the place emptied, Free with its "+" (the slot menu's
-        // word for emptying a place)
-        if (model.knobKind(macro + 1) == coolsynth::ui::InterfaceModel::KnobKind::macro)
-        {
-            auto clear = row(knobRowClear, "Clear");
-            clear.name = "clear";
-            column.items.push_back(rule);
-            column.items.push_back(std::move(clear));
-        }
-    }
-    // Modulate with › (WP12 "Making a routing without a mouse"), on a rack's knob or bar a source can reach: the source
-    // strip's groups, then the macros by their names, a rule between; ticked when it moves the knob already, left out
-    // when it cannot reach it; with the layer's slots in use, its rows dim under the notice's words
     auto& rack = panelBoard->rack();
-    const int modLayer = rack.layer();
-    if (parameterId.isNotEmpty() && rack.placeOf(*knob).has_value())
-    {
-        using Reach = coolsynth::ui::ModRoutings::Reach;
-        namespace src = coolsynth::panel::sources;
-        auto& routings = rack.routings();
-        std::vector<std::vector<int>> groups(4);
-        for (const auto& s : src::all())
-            groups[static_cast<std::size_t>(s.family == src::Family::envelope ? 0 : s.family == src::Family::lfo ? 1 : 2)].push_back(s.id);
-        for (int m = 0; m < coolsynth::synth::v3::macroCount; ++m)
-            groups[3].push_back(static_cast<int>(coolsynth::synth::v3::macroSource(m)));
-        std::vector<Item> sourcesRows;
-        juce::String fullWords;
-        // each group named for a screen reader as the Matrix's Source menu heads its columns (0.9.6, TODO 57)
-        const std::array<const char*, 4> groupNames { "Envelopes", "LFOs and random", "Playing", "Macros" };
-        for (std::size_t g = 0; g < groups.size(); ++g)
-        {
-            const auto& group = groups[g];
-            std::vector<Item> found;
-            for (const int source : group)
-            {
-                const auto reach = routings.reach(modLayer, source, parameterId);
-                if (reach == Reach::cannot)
-                    continue;
-                auto r = row(knobRowModFirst + source, routings.sourceName(modLayer, source), {}, reach != Reach::full);
-                r.ticked = reach == Reach::already;
-                r.group = groupNames[g];
-                if (reach == Reach::full && fullWords.isEmpty())
-                    fullWords = rack.dragWordsOver(source, knob);
-                found.push_back(std::move(r));
-            }
-            if (found.empty())
-                continue;
-            if (! sourcesRows.empty())
-                sourcesRows.push_back(rule);
-            for (auto& r : found)
-                sourcesRows.push_back(std::move(r));
-        }
-        if (! sourcesRows.empty())
-        {
-            if (fullWords.isNotEmpty()) // the slots in use: said above the dim rows, itself dim
-                sourcesRows.insert(sourcesRows.begin(), { row(0, fullWords.trimCharactersAtEnd("."), {}, false), rule });
-            auto modulate = row(knobRowModulate, "Modulate with");
-            modulate.children = std::move(sourcesRows);
-            column.items.push_back(std::move(modulate));
-        }
-    }
-    // Remove modulation (0.25.1, D619), right under Modulate with as Serum 2's knob menu keeps its sources and removes
-    // together: with one modulation a plain row that removes it, its source and amount at the right; with several, its
-    // rows, each source with its amount, then All; greyed with none. The engine's fixed connections are not listed.
-    std::vector<coolsynth::ui::RoutingRow> removable;
-    if (parameterId.isNotEmpty() && rack.placeOf(*knob).has_value())
-    {
-        auto& routings = rack.routings();
-        for (const auto& r : routings.movers(parameterId))
-            if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
-                removable.push_back(r);
-        const auto wordsOf = [&removable, &routings](std::size_t i)
-        {
-            const auto& r = removable[i];
-            auto words = routings.sourceName(r.layer, r.source);
-            // a master effect's setting moved by both layers' same source: "LFO 1 (A)", "LFO 1 (B)"
-            for (std::size_t j = 0; j < removable.size(); ++j)
-                if (j != i && removable[j].source == r.source && removable[j].layer != r.layer)
-                    words << (r.layer == 1 ? " (B)" : " (A)");
-            return words;
-        };
-        const bool offered = column.items.back().id == knobRowModulate;
-        if (removable.size() == 1)
-            column.items.push_back(row(knobRowRemoveFirst, "Remove modulation", wordsOf(0) + " " + coolsynth::panel::Rack::amountWords(removable[0].amount)));
-        else if (removable.size() >= 2)
-        {
-            auto remove = row(knobRowRemoveModulation, "Remove modulation");
-            for (std::size_t i = 0; i < removable.size(); ++i)
-                remove.children.push_back(row(knobRowRemoveFirst + static_cast<int>(i), wordsOf(i), coolsynth::panel::Rack::amountWords(removable[i].amount)));
-            remove.children.push_back(rule);
-            remove.children.push_back(row(knobRowRemoveAll, "All"));
-            column.items.push_back(std::move(remove));
-        }
-        else if (offered)
-            column.items.push_back(row(knobRowRemoveModulation, "Remove modulation", {}, false));
-    }
-    // Pin to knob › (WP31, Fork 1 A): on every setting with a knob but the eight themselves, the Matrix's amounts and
-    // "Scaled by"; its eight rows by what each knob holds now, then "Unpin from knob N" while it is pinned
-    int pinnedOn = 0;
-    if (macro < 0 && parameterId.isNotEmpty() && synth.canPin(parameterId))
-    {
-        pinnedOn = model.pinnedKnobOf(parameterId);
-        auto pin = row(knobRowPin, coolsynth::panel::knobMenuWords::pin());
-        pin.name = "pin";
-        for (int k = 1; k <= coolsynth::synth::v3::macroCount; ++k)
-        {
-            auto r = row(knobRowPinFirst + k - 1, model.pinRowWords(k, parameterId)); // "pinned here ✓" picks nothing
-            r.name = juce::String(k);
-            pin.children.push_back(std::move(r));
-        }
-        column.items.push_back(std::move(pin));
-        if (pinnedOn > 0)
-        {
-            auto unpin = row(knobRowUnpin, coolsynth::panel::knobMenuWords::unpinFrom(pinnedOn));
-            unpin.name = "unpin";
-            column.items.push_back(std::move(unpin));
-        }
-    }
-    for (auto& r : std::vector<Item> { rule,
-                                       row(knobRowLearn, "MIDI learn", mapped.has_value() ? mappingWords(*mapped) : juce::String(), learnable),
-                                       row(knobRowForget, "Remove MIDI mapping", {}, mapped.has_value()), row(knobRowSetup, "MIDI controller setup" + ellipsis), rule,
-                                       // Lock through sound changes (WP11 bundle 3, D447): "Unlock" while locked
-                                       row(knobRowLock, coolsynth::panel::knobMenuWords::lock(parameterId.isNotEmpty() && synth.isLocked(parameterId)), {}, parameterId.isNotEmpty()) })
-        column.items.push_back(std::move(r));
-    if (parameter != nullptr)
-        if (auto hosts = hostRows(*parameter); ! hosts.empty())
-        {
-            // K16 (0.9.6, as drawn): two dim lines over the DAW's own rows, the name the DAW lists and what its lane
-            // follows: a slot's value follows the slot whatever type it holds, every other setting itself
-            namespace pv3 = coolsynth::parameters::v3;
-            // the slot's place without its layer: "Filter 2" from "A Filter 2", "Master Effect 1" as it is
-            const auto hostPlace = pv3::hostPlaceOf(parameterId);
-            const auto slotPlace = hostPlace.startsWith("A ") || hostPlace.startsWith("B ") ? hostPlace.substring(2) : hostPlace;
-            const auto follows = dynamic_cast<const pv3::GenericSlotParameter*>(parameter) != nullptr
-                                     ? "Automation follows " + slotPlace + ", whatever type it holds"
-                                     : juce::String("Automation follows this setting");
-            hosts.insert(hosts.begin(), { row(0, "In your DAW: " + parameter->getName(128), {}, false), row(0, follows, {}, false), rule });
-            auto host = row(knobRowHost, "Host");
-            host.children = std::move(hosts);
-            column.items.push_back(std::move(host));
-        }
-    coolsynth::panel::Menu::Spec spec;
-    spec.head = head;
-    spec.columns.push_back(std::move(column));
-    // its name in the map (D443): the knob's, then ".menu", its rows by their words
-    if (const auto name = panelBoard->map().nameOf(*knob); name.isNotEmpty())
-        spec.mapName = name + ".menu";
-
-    // the setting's name for the notices of a pin (WP31): a card knob's own, a strip knob's pinned setting's
-    const auto pinnedName = macro >= 0 ? model.knobName(macro + 1) : control->settingName();
     juce::Component::SafePointer<PanelEditor> self(this);
     juce::Component::SafePointer<juce::Component> safeKnob(knob);
     const auto controlOf = [](juce::Component* c) { return dynamic_cast<coolsynth::controls::SettingControl*>(c); };
-    const auto label = control->settingName();
-    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, controlOf, byPlace, place, parameterId, label, head, modLayer, removable, macro, idle, pinnedOn, pinnedName](int chosen)
+
+    sm::Opener opener;
+    opener.parameter = parameter;
+    opener.head = head;
+    opener.label = control->settingName();
+    opener.place = placeNumber;
+    opener.canType = control->canType();
+    if (auto* shown = dynamic_cast<coolsynth::controls::Knob*>(&near))
+        opener.shownIdle = shown->idle();
+    opener.opensSoundList = true;
+    // a macro's knob on the Play strip: Rename… (WP15 E16), Unpin, Clear
+    if (parameterId.startsWith("macro") && parameterId.length() == 6 && ! rack.placeOf(*knob).has_value())
+        opener.macro = juce::jlimit(-1, coolsynth::synth::v3::macroCount - 1, static_cast<int>(parameterId.getLastCharacter() - '1'));
+    if (rack.placeOf(*knob).has_value())
+        opener.modLayer = rack.layer();
+    const int macro = opener.macro;
+    const int modLayer = opener.modLayer;
+    opener.resetIt = [safeKnob, controlOf] { if (auto* c = controlOf(safeKnob.getComponent())) c->reset(); };
+    opener.typeIt = [safeKnob, controlOf] { if (auto* c = controlOf(safeKnob.getComponent())) c->startTyping(); };
+    opener.renameIt = [self, safeKnob, macro] { if (self != nullptr && safeKnob != nullptr && macro >= 0) self->renameMacro(macro, *safeKnob); };
+    opener.clearMacro = [self](int k) { if (self != nullptr) (void) self->clearMacro(k); };
+    opener.controllerSetup = [self] { if (self != nullptr) self->showControllerSetup(false); };
+    opener.changed = [self] { if (self != nullptr) self->panelBoard->catchUp(); };
+    opener.wakeIt = [self](const coolsynth::ui::Idle& idle) { return self != nullptr && self->wake(idle); };
+    opener.notice = [self](const juce::String& words, int milliseconds) { if (self != nullptr) self->panelBoard->setNotice(words, milliseconds); };
+    opener.learnIt = [self](int place, const juce::String& id, const juce::String& label) { if (self != nullptr) self->learn(place, id, label); };
+    opener.fullWords = [self, safeKnob](int source) { return self != nullptr ? self->panelBoard->rack().dragWordsOver(source, safeKnob.getComponent()) : juce::String(); };
+    opener.modulateWith = [self, safeKnob, modLayer](int source)
     {
-        if (self == nullptr || chosen == 0)
+        // as a drop (WP12): 25 %, one undo step, the box beside the knob with the focus on the new amount
+        if (self == nullptr || safeKnob == nullptr)
             return;
-        auto& setup = cm::ControllerSetup::instance();
-        auto changed = setup.map();
-        switch (chosen)
-        {
-            case knobRowWake:
-                self->wake(idle);
-                return;
-            case knobRowReset:
-                if (auto* c = controlOf(safeKnob.getComponent()))
-                    c->reset();
-                self->panelBoard->catchUp();
-                return;
-            case knobRowType:
-                if (auto* c = controlOf(safeKnob.getComponent()))
-                    c->startTyping();
-                return;
-            case knobRowRename:
-                if (safeKnob != nullptr && macro >= 0)
-                    self->renameMacro(macro, *safeKnob);
-                return;
-            case knobRowUnpin:
-            {
-                // one undo step (WP31): "Cutoff unpinned from knob 1 · Undo brings it back"
-                const int knob = macro >= 0 ? macro + 1 : pinnedOn;
-                if (knob <= 0)
-                    return;
-                self->synth.unpinKnob(knob - 1);
-                self->panelBoard->setNotice(coolsynth::panel::undoNotice::of(pinnedName + " unpinned from knob " + juce::String(knob)), 4000);
-                self->panelBoard->catchUp();
-                return;
-            }
-            case knobRowClear:
-                if (macro >= 0)
-                    (void) self->clearMacro(macro + 1);
-                return;
-            case knobRowLearn:
-                self->learn(static_cast<int>(byPlace ? place : cm::Place::knob1), byPlace ? juce::String() : parameterId, label);
-                return;
-            case knobRowForget:
-                if (byPlace)
-                    changed.forget(place);
-                else
-                    changed.forget(parameterId);
-                break;
-            case knobRowSetup: self->showControllerSetup(false); return;
-            case knobRowLock:
-            {
-                const bool lock = ! self->synth.isLocked(parameterId);
-                self->synth.setLocked(parameterId, lock);
-                self->panelBoard->setNotice(head + (lock ? ": locked, it keeps its value when a sound loads" : ": unlocked"), 4000);
-                self->panelBoard->catchUp();
-                return;
-            }
-            case knobRowRemoveAll:
-                (void) self->panelBoard->rack().removeModulations(removable); // one undo step, its notice (WP15 E13)
-                self->panelBoard->catchUp();
-                return;
-            default:
-                if (chosen >= knobRowPinFirst && chosen < knobRowPinFirst + coolsynth::synth::v3::macroCount)
-                {
-                    // one undo step that replaces whatever the knob held (WP31, Part 11 A)
-                    const int knob = chosen - knobRowPinFirst + 1;
-                    if (knob != pinnedOn)
-                    {
-                        self->synth.pinToKnob(parameterId, knob - 1);
-                        self->panelBoard->setNotice(pinnedName + " pinned to knob " + juce::String(knob), 4000);
-                    }
-                    self->panelBoard->catchUp();
-                    return;
-                }
-                if (chosen >= knobRowRemoveFirst && chosen < knobRowModFirst)
-                {
-                    if (const auto i = static_cast<std::size_t>(chosen - knobRowRemoveFirst); i < removable.size())
-                        (void) self->panelBoard->rack().removeModulations({ removable[i] });
-                    self->panelBoard->catchUp();
-                    return;
-                }
-                if (chosen >= knobRowModFirst)
-                {
-                    // as a drop (WP12): 25 %, one undo step, the box beside the knob with the focus on the new amount
-                    if (safeKnob == nullptr)
-                        return;
-                    const int source = chosen - knobRowModFirst;
-                    auto& rack = self->panelBoard->rack();
-                    (void) rack.modulateWith(safeKnob.getComponent(), modLayer, source);
-                    rack.box().focusOn(source);
-                    self->panelBoard->catchUp();
-                    return;
-                }
-                if (chosen >= knobRowHostFirst && chosen - knobRowHostFirst < static_cast<int>(self->hostActions.size()))
-                    if (const auto action = self->hostActions[static_cast<std::size_t>(chosen - knobRowHostFirst)])
-                        action();
-                return;
-        }
-        // one undo step (0.9.3); a place a removed setting had taken its control from has it back (K5)
-        self->synth.performUndoableControllerEdit("Remove MIDI mapping " + label, [&setup, &changed] { setup.setMap(std::move(changed)); });
-        self->panelBoard->setNotice("MIDI mapping removed.", 2500);
-    });
+        auto& r = self->panelBoard->rack();
+        (void) r.modulateWith(safeKnob.getComponent(), modLayer, source);
+        r.box().focusOn(source);
+        self->panelBoard->catchUp();
+    };
+    opener.removeModulations = [self](const std::vector<coolsynth::ui::RoutingRow>& rows)
+    {
+        if (self != nullptr)
+            (void) self->panelBoard->rack().removeModulations(rows);
+    };
+    opener.hostMenu = [self](juce::RangedAudioParameter& p)
+    {
+        juce::PopupMenu menu;
+        if (self == nullptr)
+            return menu;
+        if (self->hostMenuForTesting)
+            menu = self->hostMenuForTesting(p);
+        else if (auto* context = self->getHostContext())
+            if (const auto found = context->getContextMenuForParameter(&p))
+                menu = found->getEquivalentPopupMenu();
+        return menu;
+    };
+    auto built = sm::build(synth, std::move(opener));
+    // its name in the map (D443): the knob's, then ".menu", its rows by their words
+    if (const auto name = panelBoard->map().nameOf(*knob); name.isNotEmpty())
+        built.spec.mapName = name + ".menu";
+    panelBoard->menu().show(std::move(built.spec), *knob, std::move(built.picked));
 }
 
 bool PanelEditor::wake(const coolsynth::ui::Idle& idle)
@@ -1413,59 +1151,6 @@ void PanelEditor::renameMacro(int macro, juce::Component& knob)
         return true;
     };
     board.smallBox().showRenameAt(start, { std::round(under.getX()), std::round(under.getBottom() + 4.0f) }, std::move(actions));
-}
-
-std::vector<coolsynth::panel::Menu::Item> PanelEditor::hostRows(juce::RangedAudioParameter& parameter)
-{
-    // The host's own rows for the setting (WP11): JUCE's HostProvidedContextMenu, which the VST3 wrapper and
-    // clap-juce-extensions give (https://docs.juce.com/master/structHostProvidedContextMenu.html); none in the app. A
-    // host's submenus come flat, their names before their rows ("Automation › Show"), as the kit's menus nest one deep.
-    using Item = coolsynth::panel::Menu::Item;
-    hostActions.clear();
-    juce::PopupMenu menu;
-    if (hostMenuForTesting)
-        menu = hostMenuForTesting(parameter);
-    else if (auto* context = getHostContext())
-        if (const auto found = context->getContextMenuForParameter(&parameter))
-            menu = found->getEquivalentPopupMenu();
-    std::vector<Item> out;
-    const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x80\xba "));
-    std::function<void(const juce::PopupMenu&, const juce::String&)> add = [&](const juce::PopupMenu& from, const juce::String& prefix)
-    {
-        for (juce::PopupMenu::MenuItemIterator it(from); it.next();)
-        {
-            const auto& item = it.getItem();
-            if (item.isSeparator)
-            {
-                if (! out.empty() && out.back().kind != Item::Kind::separator)
-                {
-                    Item rule;
-                    rule.kind = Item::Kind::separator;
-                    out.push_back(rule);
-                }
-                continue;
-            }
-            if (item.isSectionHeader)
-                continue;
-            if (item.subMenu != nullptr)
-            {
-                add(*item.subMenu, prefix + item.text + arrow);
-                continue;
-            }
-            Item row;
-            row.text = prefix + item.text;
-            row.enabled = item.isEnabled && item.action != nullptr;
-            row.ticked = item.isTicked;
-            row.lens = item.isTicked;
-            row.id = knobRowHostFirst + static_cast<int>(hostActions.size());
-            hostActions.push_back(item.action);
-            out.push_back(row);
-        }
-    };
-    add(menu, {});
-    while (! out.empty() && out.back().kind == Item::Kind::separator)
-        out.pop_back();
-    return out;
 }
 
 bool PanelEditor::openMenuUnderPointer()
