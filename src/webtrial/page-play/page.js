@@ -41,16 +41,35 @@
 
   window.Play = { state, set, onState };
 
+  // a state's change to the files that follow it
+  function tell(key) {
+    const now = state(key);
+    if (shown[key] === now) return;
+    shown[key] = now;
+    for (const fn of watchers.get(key) || []) { try { fn(now); } catch (err) { console.error(err); } }
+  }
+  /* The fit's measuring pass (shared/editor.js measureContent) sets the view state for each view in one task and has
+     the files that follow it told at once, so a part a script moves with the view (the faders beside the lens, the
+     Mods strip under the Matrix) is where that view has it when measured. While it measures (pass) the app is not told
+     of the view; the view put back is told as any change. The observer below then finds nothing new. Then the page's
+     layout work that a real switch runs a frame later (the strips' rows fitted to the room they get, strip.js
+     fitAll; its settlers) runs now, so the view is measured as it settles when shown. */
+  let measuring = false;
+  const hooks = (window.EditorFit = window.EditorFit || {});
+  hooks.settlers = hooks.settlers || [];
+  hooks.follow = (key, pass) => {
+    measuring = !!pass;
+    try {
+      tell(key);
+      for (const fn of hooks.settlers) { try { fn(); } catch (err) { console.error(err); } }
+    } finally { measuring = false; }
+  };
+
   Link.ready.then(() => {
     document.querySelectorAll(".cs-problems").forEach((box) => box.remove());
     // every change of a panel state, whoever made it (a kit click, this file), to the files that follow it
     new MutationObserver((records) => {
-      for (const r of records) {
-        const key = r.attributeName, now = state(key);
-        if (shown[key] === now) continue;
-        shown[key] = now;
-        for (const fn of watchers.get(key) || []) { try { fn(now); } catch (err) { console.error(err); } }
-      }
+      for (const r of records) tell(r.attributeName);
     }).observe(panel(), { attributes: true });
 
     const onOff = (key) => (e) => { if (!e.absent) set(key, e.norm >= 0.5 ? "on" : "off"); };
@@ -77,7 +96,7 @@
       appLayer = v.layer;
       if (v.layer === "A" || state("layers") === "two") set("layer", v.layer);
     });
-    onState("view", (v) => { if (appView !== null && v !== appView) { appView = v; Link.action("view.set", { view: v, layer: state("layer") }); } });
+    onState("view", (v) => { if (!measuring && appView !== null && v !== appView) { appView = v; Link.action("view.set", { view: v, layer: state("layer") }); } });
     onState("keys", (k) => { if (appKeys !== null && k !== appKeys) { appKeys = k; Link.action("view.set", { keys: k === "shown" }); } });
     onState("layer", (l) => { if (state("view") === "synth" && appLayer !== null && l !== appLayer) { appLayer = l; Link.action("view.set", { layer: l }); } });
   });

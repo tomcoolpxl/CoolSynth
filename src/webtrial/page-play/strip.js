@@ -118,6 +118,7 @@
       }
       const at = row || out[[].concat(entry)[0].id];
       watchRoom(at, at);
+      fitted.push(at);
     }
     for (const d of made) if (d.holds === "topic") fill(out[d.id]);
     list = made;
@@ -470,5 +471,15 @@
     lane.addEventListener("card-size", (ev) => refit(ev.target.closest ? ev.target.closest("cs-card") : null));
   }
 
-  window.SynthStrip = { element, build, isFolded: (id) => !!folded.get(id), need, drawn, open, fit, follow };
+  /* Every row and lone lane built, fitted now: the fit's measuring pass (shared/editor.js, through page.js's
+     EditorFit.follow) runs this in each view it measures, so a view is measured with its rows as its showing makes them
+     (the room observer's fit, a frame later on a real switch), and again with the view put back. */
+  const fitted = [];
+  function fitAll() {
+    for (const at of fitted) if (at.isConnected !== false) fit(at);
+  }
+  const hooks = (window.EditorFit = window.EditorFit || {});
+  (hooks.settlers = hooks.settlers || []).push(fitAll);
+
+  window.SynthStrip = { element, build, isFolded: (id) => !!folded.get(id), need, drawn, open, fit, follow, fitAll };
 })();

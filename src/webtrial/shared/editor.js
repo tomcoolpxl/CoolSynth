@@ -79,10 +79,15 @@
     if (root.setAttribute) root.setAttribute(MEASURING, "");
     try { return measureContent(); } finally { if (root.removeAttribute) root.removeAttribute(MEASURING); }
   }
-  /* The views' area in each view: that view alone shown in it, with the area's own parts that belong to it (an element
-     beside the views with when="view:<name>", the Play view's Arp row in opt.play=picture) and without those that
-     belong to another; a part whose when= names no view keeps its state. With no such part this is each view's own
-     height over the rest of the area, as the measure was before. */
+  /* The page in each view, whichever shows: that view alone shown in the views' area, with the area's own parts that
+     belong to it (an element beside the views with when="view:<name>", the Play view's Arp row in opt.play=picture) and
+     without those that belong to another (a part whose when= names no view keeps its state), and the panel's state
+     view= set to it, so what follows the view outside the area is as that view has it: the stylesheet's (the top card's
+     chain row hidden in the Play view in opt.play=picture) and, by EditorFit.follow (page.js, the page's own files told
+     at once, then its layout work run: the strips' rows fitted), what a script moves (the faders beside the lens, the
+     Mods strip under the Matrix) and what a view's showing settles a frame later. The whole page is
+     measured in each, so the tallest state is the same number whichever view shows or was opened first. With no part
+     following the view it gives the numbers the area alone gave. */
   const viewNamed = (el) => { const m = /(?:^|\s)view:([\w|]+)/.exec(el.getAttribute("when") || ""); return m ? m[1].split("|") : null; };
   function measureContent() {
     const k = scaleNow(), body = document.body;
@@ -91,29 +96,38 @@
     const area = views.length ? views[0].parentElement : null;
     const own = area ? [...area.children].filter((el) => !views.includes(el) && el.hasAttribute && el.hasAttribute("when") && viewNamed(el)) : [];
     const lowrow = document.querySelector(".lowrow");
-    const areaNow = heightOf(area, k), lowNow = heightOf(lowrow, k);
+    const panel = area && area.closest ? area.closest("cs-panel") : null;
+    const viewWas = panel && panel.getAttribute ? panel.getAttribute("view") : null;
+    // the view state set and the page's followers told; pass: a measuring view (the page tells nobody outside it),
+    // else the view put back
+    const asView = (name, pass) => {
+      panel.setAttribute("view", name);
+      const hooks = window.EditorFit;
+      if (hooks && typeof hooks.follow === "function") hooks.follow("view", pass);
+    };
     // the measuring pass: shown, opened and undone in this one task, so the browser never paints it
     const undo = [];
     const keep = (el) => { const was = el.hidden; undo.push(() => { el.hidden = was; }); };
     const unhide = (el) => { if (el.hidden) { el.hidden = false; undo.push(() => { el.hidden = true; }); } };
-    let areaMost = areaNow, lowHeight = lowNow;
+    let most = now;
     try {
+      if (viewWas !== null) undo.push(() => asView(viewWas, false)); // undone last: the page back in its view, as it was
       for (const v of views) v.querySelectorAll("[when][hidden]").forEach(unhide);
       if (lowrow) lowrow.querySelectorAll("[when][hidden]").forEach(unhide); // any part of the low row shown by a state
       document.querySelectorAll(".view cs-lane[folded]").forEach((l) => { l.removeAttribute("folded"); undo.push(() => l.setAttribute("folded", "")); });
       document.querySelectorAll(".view .modcard").forEach((m) => { const d = m.style.display; m.style.display = "block"; undo.push(() => { m.style.display = d; }); });
-      lowHeight = Math.max(lowNow, heightOf(lowrow, k));
       views.concat(own).forEach(keep);
       for (const v of views) {
         const name = v.getAttribute("data-view");
         for (const w of views) w.hidden = w !== v;
         for (const el of own) el.hidden = !viewNamed(el).includes(name);
-        areaMost = Math.max(areaMost, heightOf(area, k));
+        if (viewWas !== null && name) asView(name, true); // after the view shows: its layout work runs in its room
+        most = Math.max(most, heightOf(body, k));
       }
     } finally {
       for (let i = undo.length - 1; i >= 0; i--) undo[i]();
     }
-    return Math.max(now, now - areaNow - lowNow + areaMost + lowHeight);
+    return most;
   }
 
   function fit() {
