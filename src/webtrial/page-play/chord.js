@@ -1,6 +1,6 @@
-/* The Chord lane's parts that are no setting (docs/design/web-ui-trial.md, "The Play view page"): its › makes the
-   card wide, as the app's does, with the chord's keys beside its settings (the kit's cs-keys, two octaves from C3):
-   the chord topic's notes on C lit, the root marked. The wide state is the page's own (chordwide=). */
+/* The Chord lane's parts that are no setting (docs/design/web-ui-trial.md, "The Play view page"): its wide arrow, the
+   cards' own (component.js), makes the card wide, as the app's does, with the chord's keys beside its settings (the
+   kit's cs-keys, two octaves from C3): the chord topic's notes on C lit, the root marked. */
 (function () {
   "use strict";
   const NORMAL = 259, WIDE = 443; // the app's 238 and its 21 side column; wide 184 more (ClosedLid.h)
@@ -17,10 +17,10 @@
       notes = new Set((c.semitones && c.semitones.length ? c.semitones : [0]).map((s) => C3 + s));
       show();
     });
-    Play.onState("chordwide", (v) => {
-      card.setAttribute("width", v === "on" ? WIDE : NORMAL);
-      card.render();
-      show();
+    SynthComponent.wide(card, "chord", {
+      part: "chord.more", hint: "The Chord with its keys beside it",
+      onWide: (on) => { card.setAttribute("width", on ? WIDE : NORMAL); keys.hidden = !on; show(); },
     });
+    keys.hidden = !card.hasAttribute("wide");
   });
 })();
