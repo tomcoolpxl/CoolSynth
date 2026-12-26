@@ -13586,3 +13586,34 @@ The web UI trial, on the owner's word ("build something in the web UI", then "bu
 - Not checked: the look in the real window by eye, a drag on the page timed, a DAW, the Mac and Linux.
 - Left for later: the Play view's Arp, Chord and Layer lanes on the generic strip, the big views, the sound list and browser, the Matrix, modulation routing.
 - The write-up is `docs/design/web-ui-trial.md`.
+
+## D677: the web UI trial's menu, sound browser, Matrix, and the Mac and Linux (26 December)
+
+On the owner's word ("do all of those 4 things", then away, so the recommended option was taken each time):
+
+- Earlier picks by the owner, now plain code: Mods above Fx; the Layer lane first in Play and Synth; whole control fades when idle; a choice of two to four words is a switch; full rows fold from the right; light raised save buttons; the Arp lane full width with its pattern; a blending setting is a knob; the right-click menu is the synth's own.
+- The right-click menu's gaps:
+  - MIDI learn, a macro's Rename and Clear and the panel's notices are on the page, through functions the panel also calls.
+  - MIDI controller setup is left out: it is a card of the panel's board.
+- The Mac and Linux:
+  - The trial configures off Windows, asks for the system's web view there, and has a workflow started by hand that builds it on both.
+  - Not built: a way to choose the web editor in Logic, whose Audio Unit process may not see the environment variable.
+- The sound browser:
+  - Opens from the sound's name, as a box over the views. Not taken: a view of its own (needs view changes), the five-row popup (too small for filters), covering the top card (hides the name and meters).
+  - Filters are lists served by C++ and the filtering happens there. Not taken: tag chips, drop-down menus, filtering in the page (a copy of the rule).
+  - A click loads at once, as the panel since D389. Not taken: double-click to load.
+  - The 1 to 5 stars stay. Not taken: a heart, which would drop saved ratings.
+  - The bank's order, no sorting. Save sound is a box under Save, outside the browser.
+  - Left out: the Samples tab, the panel browser's foot, its layer lines.
+  - The list, filter, mark and save logic moved from the panel's files into `src/interface/SoundCatalog`.
+- The Matrix:
+  - A list of routes over the Mods strip. Not taken: the panel's grid (scrolls both ways, cannot add a target), two columns.
+  - Bypass on every row; lit means the route works.
+  - One order of sources for every menu, the "Modulate with" order. The panel's Matrix menus and grid columns follow it now; three checks pinning the old order are deleted.
+  - No "Add route" row: a route is added from the knob's menu. After "Modulate with" a small box beside the knob lists that setting's routes.
+  - A layer's group shows only when the layer is there. This also holds in the panel's Matrix now.
+  - Left out: the grid, reordering, fixed routes' amounts, curve pictures, drag to a knob.
+  - The route lines and words moved from the panel's Matrix into `src/plugin/panel/RouteLines`.
+- Folded cards are always the rightmost: with spare room cards reopen from the left and stop at the first that does not fit. Consequence: a strip can show fewer open cards than would fit out of order.
+- Checked: both builds, the panel's browser, Matrix and menu tests, the page in a plain browser against the stand-in link.
+- Not checked: any of it in the app's own window or a host, the synth's menus over the page, real file actions of the browser, the Mac and Linux beyond the build, anything by ear.
