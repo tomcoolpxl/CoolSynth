@@ -472,6 +472,24 @@ namespace coolsynth::webtrial
                             { "name", slot.empty ? juce::String() : coolsynth::ui::names::nameOf(state, prefix, false) },
                             { "empty", slot.empty }, { "on", on == nullptr || on->load() >= 0.5f } });
         };
+        // the chips as the panel's chain draws them (PlayStrip::pictureOf and its chip rules): a row a layer, then the
+        // master effects; a slot switched off left out
+        using Strip = coolsynth::panel::PlayStrip;
+        const auto picture = Strip::pictureOf(synth, model);
+        const auto chipsOf = [](const std::vector<Strip::Block>& line, int row)
+        {
+            static const char* const groups[] { "source", "filter", "effect", "amp" };
+            juce::Array<juce::var> out;
+            for (std::size_t i = 0; i < line.size(); ++i)
+            {
+                const auto& b = line[i];
+                out.add(object({ { "card", Strip::chipCardOf(row, b) }, { "code", b.code }, { "group", groups[juce::jlimit(0, 3, b.colour)] },
+                                 { "name", b.colour == 0 && b.numbered.isNotEmpty() ? b.numbered : Strip::chipWordOf(b) },
+                                 { "mode", Strip::chipModeOf(b) }, { "join", Strip::joinBefore(line, i) }, { "missing", b.missing },
+                                 { "scope", Strip::scopeCodeOf(row, b) }, { "stage", Strip::stageWordsOf(row, b) } }));
+            }
+            return out;
+        };
         juce::Array<juce::var> layers;
         for (int layer = 0; layer < 2; ++layer)
         {
@@ -484,21 +502,31 @@ namespace coolsynth::webtrial
             for (std::size_t i = 0; i < inserts.size() && i < static_cast<std::size_t>(pv::partInsertSlots); ++i)
                 effects.add(slotOf(inserts[i], "effect"));
             layers.add(object({ { "letter", layer == 0 ? "A" : "B" }, { "empty", model.layerEmpty(layer) },
-                                { "sources", sources }, { "filters", filters }, { "effects", effects } }));
+                                { "sources", sources }, { "filters", filters }, { "effects", effects },
+                                { "chips", chipsOf(picture.layers[static_cast<std::size_t>(layer)], layer) } }));
         }
         juce::Array<juce::var> master;
         const auto all = model.slotsOf(3, 0);
         for (std::size_t i = static_cast<std::size_t>(pv::partInsertSlots); i < all.size(); ++i)
             master.add(slotOf(all[i], "effect"));
-        return object({ { "layers", layers }, { "master", master } });
+        // the main output, what a click on the scope shows (PlayStrip::chooseOutput, its head "Output")
+        const auto output = object({ { "card", Strip::outputCard }, { "scope", sv3::liveScopeOutput }, { "stage", "Output" } });
+        return object({ { "layers", layers }, { "master", master }, { "masterChips", chipsOf(picture.effects, 2) }, { "output", output } });
     }
 
     juce::var LinkBridge::meters() const
     {
         const auto& m = frame.meters;
+        // the faders' meters' rules, the panel's own (LevelBar.h levels): the scale, the fall, the peak's hold, and the
+        // clip's hold and words on the meter it lights (Volume's, "out")
+        namespace levels = coolsynth::panel::levels;
+        const auto rules = object({ { "low", levels::meterLowDb }, { "high", levels::meterHighDb }, { "fallDbPerSecond", levels::fallDbPerSecond },
+                                           { "peakHoldSeconds", levels::peakHoldSeconds }, { "clipHoldSeconds", levels::lampHoldSeconds },
+                                           { "clipWords", levels::clipWords }, { "clipMeter", "out" } });
         return object({ { "a", pair(m.layerFader[0][0], m.layerFader[0][1]) }, { "b", pair(m.layerFader[1][0], m.layerFader[1][1]) },
                         { "fx", pair(m.effects[0], m.effects[1]) }, { "out", pair(frame.outputPeakLeft, frame.outputPeakRight) },
-                        { "clip", frame.outputClipped != 0 }, { "voices", synth.voicesPlaying() }, { "voiceLimit", synth.voiceLimit() } });
+                        { "clip", frame.outputClipped != 0 }, { "voices", synth.voicesPlaying() }, { "voiceLimit", synth.voiceLimit() },
+                        { "levels", rules } });
     }
 
     juce::var LinkBridge::scope() const
@@ -762,6 +790,14 @@ namespace coolsynth::webtrial
             if (step < 1 || step > coolsynth::synth::maxArpSteps)
                 return no("step 1 to " + juce::String(coolsynth::synth::maxArpSteps));
             synth.setArpStepNote(step - 1, { a.hasProperty("note") ? static_cast<int>(a["note"]) : -1, static_cast<int>(a["octave"]) });
+            return ok();
+        };
+        // the scope: what it shows, as the panel asks the engine (PlayStrip::followScopeAsk): a chip's scope code from the
+        // chain topic, the output's, or -1 the default (the layer in view's Amp); the layer in view with it
+        actions["scope.show"] = [this, ok](const juce::var& a)
+        {
+            const int code = a.hasProperty("code") ? juce::jlimit(-1, sv3::liveScopeOutput, static_cast<int>(a["code"])) : -1;
+            synth.getLiveState().askScope(code, a["layer"].toString() == "B" ? 1 : 0);
             return ok();
         };
         actions["arp.clearNotes"] = [this, ok](const juce::var&) { synth.clearArpStepNotes(); return ok(); };

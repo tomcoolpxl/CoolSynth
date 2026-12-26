@@ -508,7 +508,7 @@ namespace coolsynth::panel
                 lampUntil = now + levels::lampHoldSeconds;
             const bool lit = now < lampUntil;
             if (volume() && lit != lampLit && strip.faders[3] != nullptr)
-                strip.faders[3]->setAlarmWords(lit ? juce::String("Clip") : juce::String()); // Volume's value line
+                strip.faders[3]->setAlarmWords(lit ? juce::String(levels::clipWords) : juce::String()); // Volume's value line
             lampLit = lit;
             showHint();
             if (const auto now_ = drawnNow(); ! (now_ == drawnAs))
@@ -3038,26 +3038,28 @@ namespace coolsynth::panel
         return parts.joinIntoString(dot);
     }
 
-    PlayStrip::Picture PlayStrip::pictureNow() const
+    PlayStrip::Picture PlayStrip::pictureNow() const { return pictureOf(synth, model); }
+
+    PlayStrip::Picture PlayStrip::pictureOf(SynthAudioProcessor& synth, coolsynth::ui::InterfaceModel& model)
     {
         // Every block that sounds, in order (D412): a layer's sources, its filters and shapers, the Amp, its own effects
         // I1 to I6; then the master effects F1 to F6. A filled slot switched off is left out (D417); the others keep
         // their codes. Each block's trace is its slot's in the record (LiveTap.h).
         namespace sv3 = coolsynth::synth::v3;
         Picture now;
-        const auto plays = [this](const auto& slot)
+        const auto plays = [&synth](const auto& slot)
         {
             const auto* on = synth.getValueTreeState().getRawParameterValue(slot.typeId.upToLastOccurrenceOf(".", false, false) + ".on");
             return on == nullptr || on->load() >= 0.5f;
         };
         // 0.11.0 (WP34 bundle 3): a slot's place in words, "A · VA 2", "Master · Reverb 2"; its type as shown
         namespace names = coolsynth::ui::names;
-        const auto placeOfSlot = [this](const auto& slot)
+        const auto placeOfSlot = [&synth](const auto& slot)
         { return names::placeOf(synth.getValueTreeState(), slot.typeId.upToLastOccurrenceOf(".", false, false)); };
         // 0.32.0 (D647): the main value of a tile at its largest, read only while the tiles can be that large: with one
         // layer, the only full-height row (the picture compares it, so a turned knob draws the strip again then only)
         const bool valuesShown = model.layerEmpty(1);
-        const auto valueOf = [this](Block& b, const juce::String& id, const char* name)
+        const auto valueOf = [&synth](Block& b, const juce::String& id, const char* name)
         {
             if (auto* parameter = synth.getValueTreeState().getParameter(id))
             {
@@ -3111,7 +3113,7 @@ namespace coolsynth::panel
                         row.push_back({ slot.code, slot.typeName, section, section * 3 + static_cast<int>(i) });
                         named(row.back(), slot, section);
                         if (section == 0) // 0.25.0 (D604): the designer's source chip, "VA 1", "VA 2"
-                            row.back().numbered = sourceNameOf(layer, slot.code);
+                            row.back().numbered = names::nameOf(synth.getValueTreeState(), names::prefixOf(layer, slot.code)); // sourceNameOf's
                         // the chip's second line (WP29): a filter's Mode, a VA's shape, as the card prints it
                         if (auto* mode = modeSettingOf(synth.getValueTreeState(), slot.typeId.upToLastOccurrenceOf(".", false, false), slot.typeName))
                             row.back().mode = mode->getCurrentValueAsText();
@@ -3194,6 +3196,35 @@ namespace coolsynth::panel
         return mode;
     }
 
+    juce::String PlayStrip::chipWordOf(const Block& b)
+    {
+        const auto name = b.code.isEmpty() ? juce::String("Amp") : b.word.isNotEmpty() ? b.word : b.name;
+        return name == "Lo-Fi" ? juce::String("LoFi") : name;
+    }
+
+    juce::String PlayStrip::chipModeOf(const Block& b)
+    {
+        return b.missing.isEmpty() && ! (b.colour == 0 && b.numbered.isNotEmpty()) ? b.mode : juce::String();
+    }
+
+    juce::String PlayStrip::chipCardOf(int row, const Block& b)
+    {
+        return juce::String(row == 0 ? "A" : row == 1 ? "B" : "M") + "." + (b.code.isEmpty() ? juce::String("AMP") : b.code);
+    }
+
+    juce::String PlayStrip::joinBefore(const std::vector<Block>& line, std::size_t i)
+    {
+        if (i == 0 || i >= line.size() || line[i].colour != 0 || line[i - 1].colour != 0)
+            return {};
+        return line[i].join.isNotEmpty() ? line[i].join : juce::String("+");
+    }
+
+    juce::String PlayStrip::stageWordsOf(int row, const Block& b)
+    {
+        return (row == 2 ? juce::String("Master") : row == 1 ? juce::String("B") : juce::String("A")) + dot
+               + (b.code.isEmpty() ? juce::String("Amp") : b.word.isNotEmpty() ? b.word : b.name);
+    }
+
     juce::String PlayStrip::sourceNameOf(int layer, const juce::String& code) const
     {
         // WP34's words: the type, numbered in slot order when the layer's sources hold two or more of it ("VA 2"); the
@@ -3215,13 +3246,8 @@ namespace coolsynth::panel
         // inside its edge and padding): at the engine's limit the chain takes the 14 before the scope.
         // a chip's word: its type as shown, "Saturator", "Distortion" (0.11.0, WP34 bundle 3); Lo-Fi as the designer
         // letters it, "LoFi" (display only)
-        const auto nameOf = [](const Block& b)
-        {
-            const auto name = b.code.isEmpty() ? juce::String("Amp") : b.word.isNotEmpty() ? b.word : b.name;
-            return name == "Lo-Fi" ? juce::String("LoFi") : name;
-        };
-        const auto cardOf = [](int row, const Block& b)
-        { return juce::String(row == 0 ? "A" : row == 1 ? "B" : "M") + "." + (b.code.isEmpty() ? juce::String("AMP") : b.code); };
+        const auto nameOf = [](const Block& b) { return chipWordOf(b); };
+        const auto cardOf = [](int row, const Block& b) { return chipCardOf(row, b); };
 
         Chain out;
         out.empty = { drawn.layers[0].empty(), drawn.layers[1].empty() };
@@ -3356,8 +3382,8 @@ namespace coolsynth::panel
                 return (shortNameOf(type) != type ? shortNameOf(type) : type).substring(0, 3);
             }
             const auto name = nameOf(b);
-            if (b.mode.isNotEmpty() && b.missing.isEmpty())
-                if (const auto both = name + dot + b.mode; fits(both))
+            if (const auto mode = chipModeOf(b); mode.isNotEmpty())
+                if (const auto both = name + dot + mode; fits(both))
                     return both;
             if (fits(name) || b.code.isEmpty())
                 return name;
@@ -3392,8 +3418,9 @@ namespace coolsynth::panel
                     // before a source: its bridge when it acts on the one before (its mode's word), else (D605,
                     // picks-2026-12-19/sources.html) a "+" in the same room, the two simply mixed; both name the pair
                     // (chain.A.G2.join). Before the rest, from the last source on, a chevron
-                    const bool source = line[i].colour == 0 && line[i - 1].colour == 0;
-                    const bool bridge = source && line[i].join.isNotEmpty();
+                    const auto join = joinBefore(line, i);
+                    const bool source = join.isNotEmpty();
+                    const bool bridge = source && join != "+";
                     const float room = bridge ? std::max(link, flagLink) : link;
                     out.joins.push_back({ { x, y, room, h }, bridge ? bridgeWordOf(line[i].join) : source ? juce::String("+") : juce::String(),
                                           bridge ? 0 : source ? 2 : 1, false, source ? cardOf(r, line[i]) : juce::String() });
@@ -3778,8 +3805,15 @@ namespace coolsynth::panel
         if (chosenStage() == outputCard)
             return coolsynth::synth::v3::liveScopeOutput;
         if (const auto* c = chosenChip(); c != nullptr && c->block.wave >= 0)
-            return c->row < 2 ? c->row * 16 + c->block.wave : coolsynth::synth::v3::liveScopeMaster + c->block.wave;
+            return scopeCodeOf(c->row, c->block);
         return -1;
+    }
+
+    int PlayStrip::scopeCodeOf(int row, const Block& b)
+    {
+        if (b.wave < 0)
+            return -1;
+        return row < 2 ? row * 16 + b.wave : coolsynth::synth::v3::liveScopeMaster + b.wave;
     }
 
     void PlayStrip::followScopeAsk()
@@ -3830,8 +3864,7 @@ namespace coolsynth::panel
         if (chosenStage() == outputCard)
             return "Scope" + dot + "Output";
         if (const auto* c = chosenChip())
-            return "Scope" + dot + (c->row == 2 ? juce::String("Master") : c->row == 1 ? juce::String("B") : juce::String("A")) + dot
-                   + (c->block.code.isEmpty() ? juce::String("Amp") : c->block.word.isNotEmpty() ? c->block.word : c->block.name);
+            return "Scope" + dot + stageWordsOf(c->row, c->block);
         if (defaultOnTail())
             return "Scope" + dot + "Output";
         return "Scope" + dot + (layerInView() == 1 ? juce::String("B") : juce::String("A")) + dot + "Amp";

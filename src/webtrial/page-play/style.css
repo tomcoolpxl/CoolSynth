@@ -24,12 +24,17 @@ cs-topbar cs-button[dim] { pointer-events: none; }
 .chainplate { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 8px; position: relative; }
 .faderplate { width: 252px; flex: none; min-height: 127px; padding: 0 12px; display: flex; align-items: center; border-radius: 8px; }
 .scope-words { position: absolute; right: 20px; bottom: 14px; font: 10px/1 var(--cs-font-mono); color: var(--cs-well-dim, #9fb0ba); pointer-events: none; }
-cs-chain cs-chip[off] { filter: grayscale(1); opacity: .55; }
+/* a chip whose slot misses its file (the chain topic's missing=): a red dot at its name's line, as the panel's chain;
+   the path in its hint */
+cs-chain cs-chip[missing]::after { content: ""; position: absolute; right: var(--cs-chip-name-x, 8px); top: var(--cs-chip-name-y, 7px);
+  width: 6px; height: 6px; border-radius: 50%; background: var(--cs-alarm, #ff4a3d); }
 
 /* the low row: Brightness and Space as sliders, then the sound */
 .topcard > cs-row.lowrow { align-items: center; gap: 8px; padding: 0 0 0 6px; min-height: 28px; }
-.lowrow .spring { flex: 1; }
-.lowrow .sliders { display: flex; gap: 18px; align-items: center; }
+/* Brightness and Space share the row's free width: each slider an equal share, its travel what its name and value leave */
+.lowrow .sliders { flex: 1; min-width: 0; display: flex; gap: 18px; align-items: center; }
+.lowrow .sliders > cs-slider { flex: 1 1 0; min-width: 0; }
+.lowrow .sliders > cs-slider > .cs-travel { flex: 1; width: auto; }
 .lowrow .cs-soundname { width: 220px; }
 /* the name cut with an ellipsis where it is too long, "(edited)" after it whole (the panel's shownName, D656) */
 .lowrow .cs-soundname .name { display: flex; min-width: 0; overflow: hidden; }

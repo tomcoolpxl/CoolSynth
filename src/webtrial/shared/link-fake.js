@@ -154,7 +154,24 @@
       filters: [1, 2, 3].map((i) => slot(`p${L}.p${i}`, "P" + i, "filter")),
       effects: [1, 2, 3, 4, 5, 6].map((i) => slot(`p${L}.i${i}`, "I" + i, "effect")),
     });
-    return { layers: [layer("A"), layer("B")], master: [1, 2, 3, 4, 5, 6].map((i) => slot("f" + i, "F" + i, "effect")) };
+    const rows = [layer("A"), layer("B")], master = [1, 2, 3, 4, 5, 6].map((i) => slot("f" + i, "F" + i, "effect"));
+    rows.forEach((l, row) => { l.chips = chipsOf(row, l.sources.concat(l.filters, [{ slot: "", code: "AMP", group: "amp", type: "Amp", name: "Amp", on: true }], l.effects)); });
+    return { layers: rows, master, masterChips: chipsOf(2, master), output: { card: "OUT", scope: 48, stage: "Output" } };
+  }
+  /* the chips as the synth's chain topic gives them (LinkBridge.cpp chipsOf, from the panel's PlayStrip): a slot
+     switched off left out, a filter's mode on its chip, "+" or the combine word between two sources; made up here:
+     a stage's scope code from its place (row * 16, the master's 32), no file missing */
+  function chipsOf(row, list) {
+    const out = [], L = ["A.", "B.", "M."][row], DOT = " · ";
+    list.forEach((s, place) => {
+      if (s.empty || !s.on) return;
+      const knob = s.group === "filter" ? genericOf(s.slot + ".p5") : null, mode = knob && knob.name === "Mode" ? textOf(knob, normOf(knob.id)) : "";
+      const before = out[out.length - 1], combine = s.group === "source" && settings.has(s.slot + ".combine") ? textNow(s.slot + ".combine") : "Off";
+      const join = before && before.group === "source" && s.group === "source" ? (combine !== "Off" ? combine : "+") : "";
+      out.push({ card: L + s.code, code: s.code, group: s.group, name: s.name, mode, join, missing: "", scope: (row < 2 ? row * 16 : 32) + place,
+                 stage: ["A", "B", "Master"][row] + DOT + s.name });
+    });
+    return out;
   }
   const t0 = performance.now();
   const env = () => 0.5 + 0.5 * Math.sin(((performance.now() - t0) / 1000) * 2.1);
@@ -176,18 +193,24 @@
              page: 0, pages: 1, pattern: s ? textOf(s, normOf("arpPattern")) : "Up" };
   }
   const CHORDS = [[0, 12], [0, 7], [0, 4, 7], [0, 3, 7], [0, 2, 7], [0, 5, 7], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 10], [0, 4, 7, 11, 14], [0, 3, 7, 10, 14], [0, 3, 7, 10, 17]];
+  // the meters' rules as the synth sends them (LevelBar.h levels); clip=1 in the address clips all the time, for a
+  // check of its words; the stage the scope was asked to show (scope.show), -1 the default
+  const LEVELS = { low: -60, high: 0, fallDbPerSecond: 20 / 1.7, peakHoldSeconds: 1, clipHoldSeconds: 1.5, clipWords: "Clip", clipMeter: "out" };
+  const clipNow = () => START.get("clip") === "1";
+  const scopeAsked = { code: -1, layer: "A" };
   const TOPICS = {
     sound: () => ({ name: sound < 0 ? "Init" : SOUNDS[sound], edited, kind: "", program: sound, room: "Made-up", canUndo: edited, canRedo: false }),
     load: () => ({ voices: held.size, voiceLimit: 32, cpu: 3 + held.size }),
     arpPattern,
     chain,
-    meters: () => { const e = env(); return { a: [0.6 * e, 0.55 * e], b: [0, 0], fx: [0.2 * e, 0.25 * e], out: [0.7 * e, 0.65 * e], clip: false, voices: held.size, voiceLimit: 32 }; },
+    meters: () => { const e = env(); return { a: [0.6 * e, 0.55 * e], b: [0, 0], fx: [0.2 * e, 0.25 * e], out: [0.7 * e, 0.65 * e], clip: clipNow(), voices: held.size, voiceLimit: 32,
+                                  levels: LEVELS }; },
     scope: () => {
       const t = (performance.now() - t0) / 1000, low = [], high = [];
       for (let c = 0; c < 192; c++) { const v = Math.round(127 * Math.sin((c / 192) * 4 * Math.PI + t * 0.5)); low.push(v - 4); high.push(v + 4); }
       const note = held.size ? Math.max(...held) : -1;
       const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-      return { low, high, who: 1, stage: 6, hz: 220, note, words: note < 0 ? "No note" : NAMES[note % 12] + (Math.floor(note / 12) - 1) + " · 220.0 Hz" };
+      return { low, high, who: 1, stage: scopeAsked.code >= 0 ? scopeAsked.code : (scopeAsked.layer === "B" ? 16 : 0) + 6, hz: 220, note, words: note < 0 ? "No note" : NAMES[note % 12] + (Math.floor(note / 12) - 1) + " · 220.0 Hz" };
     },
     keys: () => ({ held: [...held].sort((a, b) => a - b), newest: held.size ? [...held].pop() : -1 }),
     arp: () => {
@@ -320,6 +343,7 @@
     "note.on": (a) => { held.add(Number(a.note)); },
     "note.off": (a) => { held.delete(Number(a.note)); },
     panic: () => { held.clear(); },
+    "scope.show": (a) => { scopeAsked.code = Math.max(-1, Math.min(48, Number(a.code))); scopeAsked.layer = a.layer === "B" ? "B" : "A"; },
     "slot.setType": (a) => {
       const prefix = String(a.slot || ""), type = storedOf(prefix, String(a.type || ""));
       if (!settings.has(prefix + ".type")) return { ok: false, error: "No slot " + prefix };

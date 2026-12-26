@@ -38,6 +38,8 @@ namespace coolsynth::panel
         // dBFS" triangle held lampHoldSeconds (the hold of common clip lamps, as the OUT meter's clip since 0.9.7)
         inline constexpr float meterLowDb = -60.0f, meterHighDb = 0.0f;
         inline constexpr double lampHoldSeconds = 1.5;
+        // Volume's value line while its clip is held (the web trial's link serves it with the numbers above)
+        inline constexpr const char* clipWords = "Clip";
 
         /** Where `db` lies up a fader's meter, 0 at its foot, 1 at its top. */
         [[nodiscard]] inline float meterFraction(float db) noexcept

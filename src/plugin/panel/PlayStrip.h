@@ -379,6 +379,24 @@ namespace coolsynth::panel
         };
         /** A combine mode's word as the bridge letters it (the designer's: Sync "Syn", Ring "Rng", the rest whole). */
         [[nodiscard]] static juce::String bridgeWordOf(const juce::String& mode);
+        /** The chain's rows as they sound now (D412, D417: a slot switched off left out), each block with its words, mode,
+            missing file and combine join (pictureNow's; the web trial's link reads the same, LinkBridge::chain). */
+        [[nodiscard]] static Picture pictureOf(SynthAudioProcessor&, coolsynth::ui::InterfaceModel&);
+        /** A chip's word (0.11.0, WP34 bundle 3): its type as shown, "Amp" for the Amp, Lo-Fi lettered "LoFi". */
+        [[nodiscard]] static juce::String chipWordOf(const Block&);
+        /** The mode its one line adds after its name ("Ladder · LP24"): a filter's or shaper's; none for a numbered
+            source (D604) or a missing file (K15). */
+        [[nodiscard]] static juce::String chipModeOf(const Block&);
+        /** Its card, "A.P1", "B.AMP", "M.F2" (row 0 layer A, 1 layer B, 2 the master's). */
+        [[nodiscard]] static juce::String chipCardOf(int row, const Block&);
+        /** What stands before line[i] (D605): its combine mode's word ("FM", "Sync") where it acts on the source before,
+            "+" between two sources simply mixed, empty for a chevron (and for the first). */
+        [[nodiscard]] static juce::String joinBefore(const std::vector<Block>& line, std::size_t i);
+        /** The scope's words for a block ("A · Ladder", "Master · Delay", "B · Amp"), as its head and "Locked to ..." say it. */
+        [[nodiscard]] static juce::String stageWordsOf(int row, const Block&);
+        /** LiveTap::askScope's code for a block (a layer's at layer x 16 + its trace, the master's from liveScopeMaster), -1
+            for none. */
+        [[nodiscard]] static int scopeCodeOf(int row, const Block&);
         struct Chain
         {
             std::vector<Chip> chips;

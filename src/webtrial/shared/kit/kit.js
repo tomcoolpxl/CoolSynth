@@ -1218,16 +1218,17 @@
 
   /* cs-slider: the designer's sideways slider (0.25.0): its name, a groove 64 long filled white to the value (from the
      middle for a setting either side of zero), its ticks, a dark cap with a white line, the value after it. width= the
-     value's room. */
+     value's room. The groove, its fill, ticks and cap are placed in shares of the travel (web trial, 26 December), so a
+     page may widen the travel (kit.css: 76 wide, a groove of 64) and all follow; at 76 they land where they did. */
   class Slider extends Valued(Base) {
     build() { this.wire(false); }
     render() {
-      const f = this.norm, mid = this.bipolar, x = f * 64;
+      const f = this.norm, mid = this.bipolar, p = (v) => (100 * v).toFixed(3) + '%';
       this.textContent = '';
-      const fill = mid ? `left:${Math.min(32, x)}px;width:${Math.abs(x - 32)}px` : `left:0;width:${x}px`;
-      const ticks = (mid ? [[16, ''], [31.5, ' cs-zero'], [48, '']] : [[12.8, ''], [25.6, ''], [38.4, ''], [51.2, '']]).map(([t, c]) => h('span', { class: 'cs-tick' + c, style: `left:${6 + t}px` }));
+      const fill = mid ? `left:${p(Math.min(0.5, f))};width:${p(Math.abs(f - 0.5))}` : `left:0;width:${p(f)}`;
+      const ticks = (mid ? [[16, ''], [31.5, ' cs-zero'], [48, '']] : [[12.8, ''], [25.6, ''], [38.4, ''], [51.2, '']]).map(([t, c]) => h('span', { class: 'cs-tick' + c, style: `left:calc(6px + (100% - 12px) * ${t / 64})` }));
       this.append(h('span', { class: 'cs-name', text: this.label }),
-        h('span', { class: 'cs-travel' }, [h('span', { class: 'cs-groove' }, [h('i', { style: fill }), h('b')]), ...ticks, h('span', { class: 'cs-cap', style: `left:${x}px` })]),
+        h('span', { class: 'cs-travel' }, [h('span', { class: 'cs-groove' }, [h('i', { style: fill }), h('b')]), ...ticks, h('span', { class: 'cs-cap', style: `left:calc((100% - 12px) * ${f})` })]),
         h('span', { class: 'cs-value', text: this.text, style: this.getAttribute('width') ? `min-width:${num(this, 'width', 36)}px` : null }));
     }
   }
