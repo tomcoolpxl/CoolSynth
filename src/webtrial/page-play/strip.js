@@ -13,7 +13,9 @@
                cardsOf  (data) -> its cards now, where the topic holds more than one list (the Layer lane's per layer)
                watch    (redo) -> what else makes it show again (the picked layer)
                cards    the cards' part and key prefix ("layer": "layer.output"), frame the kit card's attributes
-               cardPart { name, hint }: each card's part shown while it is wide (component.js definePart)
+               cardPart { name, hint, grow }: each card's part shown while it is wide (component.js definePart); grow
+                        true: the part is the card's flexible one, the card taking the room its lane leaves and the
+                        part all of it past the settings (component.js partShown)
      parts   names of parts (component.js definePart) at the lane's end, after its cards (the Arp's pattern)
      growParts true: those parts take the room its cards leave, as high as its cards, a gap after them (else at the
              lane's end, as wide as they draw)
@@ -21,6 +23,8 @@
              ("view:play"), while it holds; then each card is in its widest open state with no arrow, and the fitting
              pass never narrows or folds it
      fill    true: the lane the whole row wide; in a row of lanes, the one that takes the room the others leave
+     hug     true: in a row beside a lane that fills, only as wide as its cards need (its normal end padding); where
+             the row lacks room and no card gives any up, it is the one cut at its edge; alone in its row the whole row
      attrs   the lane's other attributes (idle-when=)
      add     a "+" tile at its end while a slot is free: { head, words }, its menu the types the synth offers there
              (the slots' descriptions); none when left out
@@ -51,7 +55,7 @@
      row of cards (.cs-cards) once it is in the page. */
   function element(desc) {
     const lane = make("cs-lane", Object.assign({ id: desc.id, kind: desc.kind, name: desc.title || null, part: desc.part || null, "data-holds": desc.holds,
-                                                 "data-fill": desc.fill ? "" : null }, desc.attrs || {}));
+                                                 "data-fill": desc.fill ? "" : null, "data-hug": desc.hug ? "" : null }, desc.attrs || {}));
     // the modulators' tile row starts with the kit's eye button (the designer's chosen Hide and Show, 25 December
     // 2026): it hides the chosen modulator's card, the tiles stay
     if (desc.holds === "modulators") lane.append(make("cs-modchips"), make("div", { class: "modcard" }));
@@ -120,6 +124,7 @@
     });
     const card = (c) => SynthComponent.make({ name: c.name, settings: c.settings, groups: c.groups }, "card", {
       kind: desc.kind, key: prefix + "." + c.code, part: desc.cardPart && desc.cardPart.name, partHint: desc.cardPart && desc.cardPart.hint,
+      partGrow: !!(desc.cardPart && desc.cardPart.grow),
       attrs: Object.assign({ part: prefix + "." + c.code.toLowerCase(), "data-code": c.code }, desc.frame || {}),
     });
     const cardsNow = () => [...lane.children].filter((el) => el.tagName === "CS-CARD");
@@ -184,7 +189,9 @@
     return chrome + w + gap * Math.max(0, kids.length - 1);
   }
   /* An item's width as drawn, in its own CSS px (a computed width is not scaled by the page's zoom, as a rect is). */
-  const itemWidth = (el) => px(css(el) && css(el).width, NaN) || px(el.style.width, NaN) || el.offsetWidth || 0;
+  // a card whose part grows needs its own width (the kit's, its part at its least), not the room it grew into
+  const itemWidth = (el) => (el.hasAttribute && el.hasAttribute("data-part-grow") && px(el.style.width, NaN)) ||
+    px(css(el) && css(el).width, NaN) || px(el.style.width, NaN) || el.offsetWidth || 0;
   /* A lane's row: its .strip-row's lanes and the room they share, the row's content width less its gaps; a lane in no
      row alone in its own width (0 before the page is laid out, or while its view is hidden). */
   const rowBox = (lane) => (lane.parentElement && lane.parentElement.classList.contains("strip-row") ? lane.parentElement : null);
@@ -251,12 +258,14 @@
     for (const l of lanes) { l.style.flex = ""; l.style.width = ""; }
     // a row with one lane shown (the others hidden by a state) keeps the stylesheet's: its split of before let go
     if (lanes.length < 2 || !room) return;
-    // with none given up, a lane that fills (fill=) takes the room left, the others keep their need at their end
+    // with none given up, a lane that fills (fill=) takes the room left, the others keep their need at their end; a
+    // lack with none given up falls on the lanes that hug (hug=), cut at their edge
     const open = lanes.filter((l) => !l.hasAttribute("folded")), giving = open.filter(gave), filling = open.filter((l) => l.hasAttribute("data-fill"));
-    const takers = giving.length ? giving : filling.length ? filling : open;
     if (!open.length) return;
     const needs = new Map(open.map((l) => [l, need(l)]));
     const spare = room - lanes.reduce((sum, l) => sum + (needs.has(l) ? needs.get(l) : need(l)), 0);
+    const hugging = open.filter((l) => l.hasAttribute("data-hug"));
+    const takers = giving.length ? giving : spare < 0 && hugging.length ? hugging : filling.length ? filling : open;
     for (const l of open) {
       l.style.flex = "none";
       l.style.width = Math.max(0, needs.get(l) + (takers.includes(l) ? spare / takers.length : 0)) + "px";

@@ -31,14 +31,16 @@
     if (Options.get("play") === "picture") {
       // picture and knobs: under the Play view's lens and knobs (pinned.js, lens.js; the view's CSS order puts it first)
       // the Layer row, then the Arp a row of its own the whole width, its pattern taking the room its card leaves. The
-      // Layer row is the Layer lane's place in every view: Layer at its left, taking the room (fill), the Chord at its
-      // right edge only in the Play view. In the Play view both lanes' cards are fixed open (open=): the Voices card
-      // with its rest settings, the Chord with its keys, no arrow, never folded. The Arp beside the views, shown in the
-      // Play view (when=), and measured with it by the fit (shared/editor.js, a part of the views' area that belongs
+      // Layer row is the Layer lane's place in every view: Layer at its left as wide as its cards (hug; the whole row
+      // alone), the Chord only in the Play view, taking the rest to the row's right edge (fill), its keys the card's
+      // part that grows into it (cardPart grow). In the Play view both lanes' cards are fixed open (open=): the Voices
+      // card with its rest settings, the Chord with its keys, no arrow, never folded. The Arp beside the views, shown in
+      // the Play view (when=), and measured with it by the fit (shared/editor.js, a part of the views' area that belongs
       // to a view)
       const [ARP, CHORD] = PLAY;
       const inPlay = (d, more) => Object.assign({}, d, more, { attrs: Object.assign({ when: "view:play" }, d.attrs) });
-      SynthStrip.build(play.parentElement, [[Object.assign({}, LAYER, { open: "view:play" }), inPlay(CHORD, { open: "view:play" })]], play);
+      SynthStrip.build(play.parentElement, [[Object.assign({}, LAYER, { open: "view:play", fill: false, hug: true }),
+        inPlay(CHORD, { open: "view:play", fill: true, cardPart: Object.assign({}, CHORD.cardPart, { grow: true }) })]], play);
       SynthStrip.build(play.parentElement, [inPlay(ARP, { growParts: true })], play);
       return;
     }

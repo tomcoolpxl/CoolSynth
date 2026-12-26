@@ -21,6 +21,9 @@
   --scope-min: 240px; --lens-scale: 44px; --lens-env: 110px; --chip-slim: 22px;
   /* the Chord's keys picture's width: the app's 168 (ClosedLid.h), and in picture and knobs about 55 % of it */
   --chord-keys-w: 168px; --chord-keys-picture: 92px;
+  /* the Chord's keys in a part that grows (chord.js): a white key's width, about the app's 11.2 (168 over 15), and a
+     black key's height in shares of the keys' (its 36 of 58) */
+  --chord-key-w: 12px; --chord-black-h: 62%;
 }
 
 body { margin: 0; background: #050708; }
@@ -136,6 +139,15 @@ cs-card > .card-part { position: absolute; z-index: 2; top: 50%; transform: tran
 cs-keys.chordkeys { width: var(--chord-keys-w); height: 60px; margin: 0; --cs-keys-top: 0px; --cs-white-key-h: 58px; --cs-black-key-h: 36px; }
 cs-keys.chordkeys [data-root]::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: min(var(--space-6), 70%); aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: var(--cs-ink); }
 .opt-play-picture { --chord-keys-w: var(--chord-keys-picture); }
+/* a card's part that grows (strip.js cardPart grow): while it shows, the card takes the room its lane leaves, its plate
+   with it; the part's box from the settings' end to the card's edges, inset as the card's own picture box (component.js
+   partShown: --card-part-x, --card-part-right, --card-inset), under the head where the card has one; what it draws in
+   the box's size, cut at its edges (the Chord's keys there as high as the box) */
+cs-lane[data-holds="topic"] > cs-card[data-part-grow][wide] { flex: 1 0 auto; }
+cs-card[data-part-grow][wide] > .cs-in { width: 100% !important; }
+cs-card > .card-part[data-grow] { left: var(--card-part-x); right: var(--card-part-right); top: var(--card-inset); bottom: var(--card-inset); transform: none; overflow: hidden; }
+cs-card[data-head] > .card-part[data-grow] { top: var(--card-head); }
+.card-part[data-grow] > cs-keys.chordkeys { position: absolute; top: 0; bottom: 0; height: auto; --cs-white-key-h: 100%; --cs-black-key-h: var(--chord-black-h); }
 
 /* a knob size class (pinned.js): the kit's knob at --knob-large across (its diameter= from the same token), its box and
    its name and value lines under the larger dial; a free knob the same box, the look's dotted free mark round a "+",
@@ -164,6 +176,11 @@ cs-knob.knob-large .cs-name { font-size: var(--text-12); }
 .lensrow cs-fader[data-at-box] :is(.cs-travel, .cs-window) { height: auto; }
 /* a row with a lane that fills (strip.js): the others at their own width at its end, before the fit sets the split */
 .strip-row:has(> cs-lane[data-fill]) > cs-lane:not([data-fill]) { flex: none; }
+/* in a row the lane that fills takes the rest, at least its cards; a lane that hugs (strip.js hug) is as wide as its
+   cards beside a lane that fills, alone (the other hidden by a state) the whole row */
+.strip-row > cs-lane[closed][data-holds="topic"][data-fill] { flex: 1 0 auto; width: auto; }
+.strip-row > cs-lane[closed][data-holds="topic"][data-hug] { width: 100%; box-sizing: border-box; }
+.strip-row:has(> cs-lane[data-fill]:not([hidden])) > cs-lane[closed][data-holds="topic"][data-hug] { width: auto; }
 
 /* the stage lens (lens.js): the chain's stages along its top (the kit's chain chips, slim) with the amp envelope and
    the padlock at the right; the level scale and the trace taking the room; the stage's name, the one before it and

@@ -30,6 +30,7 @@
       name: name || " ", sub: desc.detail || "", kind: opts.kind || desc.group, slot: opts.slot || null,
       nofold: true, nochoose: true, arrows: "none", nodot: !opts.dot, noclose: !opts.clear, menu: opts.menu ? "#typeMenu" : null,
       "data-type": desc.type, "data-head": !!name, // a card with a name has its head row (style.css)
+      "data-part-grow": !!(opts.part && opts.partGrow), // its part the flexible one (partShown, style.css)
     }, window.SynthPictures.has(desc) ? { path: "M0 0", view: `${SynthPictures.size.w} ${SynthPictures.size.h}`, "line-w": "2" }
       : NO_PICTURE, opts.attrs || {}));
     let group = null, line = null;
@@ -66,8 +67,8 @@
 
   /* A part of a card or a lane that is no setting, drawn by its own file (the Chord's keys, the Arp's pattern):
      definePart(name, { width, make(el) }), make filling el and answering a function that lets it go; width the room
-     a card's part takes beside its settings while the card is wide, a number or a function of the part's element (a
-     part sized by its own token). */
+     a card's part takes beside its settings while the card is wide (a part that grows: its least), a number or a
+     function of the part's element (a part sized by its own token). */
   const PARTS = new Map();
   function definePart(name, impl) { PARTS.set(name, impl); }
   function partOf(name, el) {
@@ -98,6 +99,19 @@
     if (!on || !card.render) return;
     card.render();
     const w = parseFloat(card.style.width), room = typeof p.width === "function" ? p.width(p.el) : p.width;
+    if (p.el.hasAttribute("data-grow")) {
+      // a part that grows (a lane's cardPart grow): its box from the settings' end to the card's edge, inset as the
+      // card's own picture box is at its left (the kit's picture-x, the look's cardPictureX: where the controls start),
+      // on its left, top, right and foot; the card at least its settings and the part's own width, growing into the
+      // room its lane leaves, the part with it (style.css)
+      const inset = parseFloat(card._pic && card._pic.style.left) || 0;
+      const side = (card.getAttribute("arrows") === "one" && parseFloat(card._sideLine && card._sideLine.style.right)) || 0;
+      card.style.setProperty("--card-inset", inset + "px");
+      card.style.setProperty("--card-part-x", w - side + inset + "px");
+      card.style.setProperty("--card-part-right", side + inset + "px");
+      if (w) card.setAttribute("width", Math.round(w + 2 * inset + room));
+      return;
+    }
     if (w) card.setAttribute("width", Math.round(w + room));
     // at the side column's edge; a card with no arrow (a fixed open one) has no side column
     p.el.style.right = (card.getAttribute("arrows") === "one" && card._sideLine && card._sideLine.style.right) || "0px";
@@ -219,7 +233,7 @@
     }
     stops.push(window.SynthPictures.attach(card, desc));
     if (opts.part) {
-      const el = make("div", { class: "card-part" });
+      const el = make("div", { class: "card-part", "data-grow": !!opts.partGrow });
       card.append(el);
       const p = partOf(opts.part, el);
       card._part = { el, width: p.width };
