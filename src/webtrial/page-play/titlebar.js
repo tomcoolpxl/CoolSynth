@@ -1,34 +1,52 @@
 /* The title bar's parts that are no setting (docs/design/web-ui-trial.md, "The Play view page"): the tempo from the
-   tempo topic, dragged as a knob (tempo.set, a double-click 120); undo and redo (dim from the sound topic); Panic;
-   the reading (the load topic); Layer B as "+ Layer B" while there is none. Play, Synth and Matrix are the kit's
-   sets="view:..." buttons (page.js takes a change to the app); Matrix stays dim, its view is not on the page. */
+   tempo topic, dragged as a knob in the app (tempo.set), the host's and still in a host; undo and redo (dim from the
+   sound topic); Panic; the reading (the load topic); Layer B as "+ Layer B" while there is none (layer.add). Play,
+   Synth and Matrix are the kit's sets="view:..." buttons (page.js takes a change to the app); Matrix stays dim, its
+   view is not on the page. The Arp button is the kit's arplamp, bound by its setting= as any control. */
 (function () {
   "use strict";
   Link.ready.then(() => {
     const bar = document.querySelector("cs-topbar");
     const q = (sel) => bar.querySelector(sel);
 
-    // the tempo: its words, and a drag up or down, 2 px a BPM (Shift: 0.1 a pixel), 40 to 240
+    // the tempo, as the panel's (TempoWell): in the app its own, dragged (the topic's range over its dragPixels, Shift
+    // fineDragPixels), the wheel (wheelStep, Shift fineWheelStep), a double-click its reset; in a host the host's, read
+    // only (settable false). Every number from the tempo topic; the newest drag value goes once a frame
     const tempo = q(".cs-tempo");
-    let bpm = 120, dragging = false;
+    let t = null, dragging = false, want = null;
     const showTempo = (x) => { tempo.firstChild.textContent = x.toFixed(1); };
-    Link.subscribe("tempo", (t) => { bpm = t.bpm; if (!dragging) showTempo(bpm); });
+    const shown = () => (t.settable ? t.app : t.bpm);
+    Link.subscribe("tempo", (x) => {
+      t = x;
+      tempo.classList.toggle("fixed", !t.settable);
+      if (!dragging) showTempo(shown());
+    });
+    const send = (bpm) => {
+      const first = want === null;
+      want = Math.min(t.high, Math.max(t.low, bpm));
+      showTempo(want);
+      if (first) requestAnimationFrame(() => { Link.action("tempo.set", { bpm: Math.round(want * 10) / 10 }); want = null; });
+    };
     tempo.addEventListener("pointerdown", (ev) => {
-      if (ev.button !== 0) return;
+      if (ev.button !== 0 || !t || !t.settable) return;
       tempo.setPointerCapture(ev.pointerId);
       dragging = true;
-      let last = ev.clientY, now = bpm;
+      let last = ev.clientY, now = shown();
       const move = (e) => {
-        now = Math.min(240, Math.max(40, now + (last - e.clientY) * (e.shiftKey ? 0.1 : 0.5)));
+        now = Math.min(t.high, Math.max(t.low, now + ((last - e.clientY) * (t.high - t.low)) / (e.shiftKey ? t.fineDragPixels : t.dragPixels)));
         last = e.clientY;
-        showTempo(now);
-        Link.action("tempo.set", { bpm: Math.round(now * 10) / 10 });
+        send(now);
       };
       const up = () => { dragging = false; tempo.removeEventListener("pointermove", move); tempo.removeEventListener("pointerup", up); };
       tempo.addEventListener("pointermove", move);
       tempo.addEventListener("pointerup", up);
     });
-    tempo.addEventListener("dblclick", () => Link.action("tempo.set", { bpm: 120 }));
+    tempo.addEventListener("wheel", (ev) => {
+      if (!t || !t.settable || !ev.deltaY) return;
+      ev.preventDefault();
+      send((want !== null ? want : shown()) + Math.sign(-ev.deltaY) * (ev.shiftKey ? t.fineWheelStep : t.wheelStep));
+    }, { passive: false });
+    tempo.addEventListener("dblclick", () => { if (t && t.settable) send(t.reset); });
 
     // undo, redo and Panic: the link's actions; undo and redo dim with nothing to take back or do again
     const undo = q('[part="undo"]'), redo = q('[part="redo"]');
@@ -37,7 +55,7 @@
     q('[part="play.panic"]').addEventListener("click", () => Link.action("panic"));
     const gear = q('[part="prefs"]'); // the Preferences are the app's, left out here
     gear.setAttribute("dim", "");
-    gear.setAttribute("hint", "Preferences: in the app only");
+    gear.setAttribute("hint", "Preferences");
     Link.subscribe("sound", (s) => {
       undo.toggleAttribute("dim", !s.canUndo);
       redo.toggleAttribute("dim", !s.canRedo);
@@ -47,13 +65,19 @@
     const load = q(".cs-load");
     Link.subscribe("load", (l) => { load.textContent = `${l.voices}/${l.voiceLimit} voices · CPU ${l.cpu}%`; });
 
-    // Layer B: "+ Layer B", dim and still, while there is no layer B (adding one is the app's)
+    // Layer B: "+ Layer B" while there is none; a click adds it (the link's layer.add, the panel's "+ Layer B") and
+    // picks it once the chain has it
     const b = document.getElementById("layerB");
+    let adding = false;
     Play.onState("layers", (v) => {
       const two = v === "two";
       b.textContent = two ? "Layer B" : "+ Layer B";
-      b.toggleAttribute("dim", !two);
       if (two) b.setAttribute("sets", "layer:B"); else b.removeAttribute("sets");
+      if (two && adding) { adding = false; Play.set("layer", "B"); }
+    });
+    b.addEventListener("click", () => {
+      if (Play.state("layers") === "two") return;
+      Link.action("layer.add").then((r) => { if (r && r.ok && r.added) { adding = true; if (Play.state("layers") === "two") { adding = false; Play.set("layer", "B"); } } });
     });
   });
 })();

@@ -23,6 +23,7 @@ namespace coolsynth::panel
     {
     public:
         static constexpr double lowest = 40.0, highest = 240.0, reset = 120.0;
+        static constexpr double wheelStep = 1.0, fineWheelStep = 0.1; // BPM a wheel notch, with Shift
 
         struct Source
         {
@@ -111,7 +112,7 @@ namespace coolsynth::panel
             if (! settableNow())
                 return;
             if (const int notches = coolsynth::controls::Knob::wheelNotches(wheel, wheelSum); notches != 0)
-                setTempo(bpm() + static_cast<double>(notches) * (e.mods.isShiftDown() ? 0.1 : 1.0));
+                setTempo(bpm() + static_cast<double>(notches) * (e.mods.isShiftDown() ? fineWheelStep : wheelStep));
         }
 
         // ---- the keys ----

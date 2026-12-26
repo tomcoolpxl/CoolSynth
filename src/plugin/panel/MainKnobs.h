@@ -112,6 +112,21 @@ namespace coolsynth::panel::mainKnobs
     /** The Layers card's Split knob's setting: B's Key Low in Split (its travel moves A's Key High with it), else the
         velocity split. */
     [[nodiscard]] juce::String splitId(bool splitByKey);
+    /** The Split knob's travel in Split (0.34.0, D665, D673): the split note `at` (B's Key Low's own 0 to 1) as the two
+        places it sets, B's Key Low at the note and A's Key High at the note under it, each its own 0 to 1. */
+    struct SplitPlaces
+    {
+        float bLow = 0.0f, aHigh = 0.0f;
+    };
+    [[nodiscard]] SplitPlaces splitPlaces(const juce::RangedAudioParameter& bLow, const juce::RangedAudioParameter& aHigh, float at);
+    /** A's Key High, which the split note moves with B's Key Low. */
+    [[nodiscard]] juce::String splitHighId();
+
+    /** D439, the user's short forms: a long list value or a blend on a compact bar, used only where its full text does
+        not fit on its own. A blend of materials or waves takes both words short, set close, with its percentage
+        ("Metal > Glass 85 %" as "Mtl>Glss 85%"); Formant's blends fit and keep their form. Anything else has none
+        (empty). The Rack's bars and the web trial's link. */
+    [[nodiscard]] juce::String shortForm(const juce::String& value);
 
     /** What is wrong with the table, one line each: a type of the engine with no line, a line for no type, a name its
         type does not have. Empty when the table is whole (the package's check). */

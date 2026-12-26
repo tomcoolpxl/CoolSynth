@@ -20,7 +20,7 @@
 
 class SynthAudioProcessor;
 namespace coolsynth::ui { class InterfaceModel; }
-namespace coolsynth::synth::v3 { struct LiveFrame; }
+namespace coolsynth::synth::v3 { struct LiveFrame; struct LiveScope; }
 namespace coolsynth::midi { enum class Place; }
 
 /*
@@ -298,6 +298,9 @@ namespace coolsynth::panel
         static constexpr float scopeColumnsFrom = 2.0f, scopeSwingPixels = 40.0f; // 0.25.0: the box 94 high
         /** The scope's frequency as the line under its box says it: "329.6 Hz". */
         [[nodiscard]] static juce::String hzWords(float hz);
+        /** The words under the scope's box for a record's scope: "E4 · 329.6 Hz", "on E4 · 329.6 Hz" for all voices,
+            "E4 · no pitch"; "No note" at rest. The scope's own and the web trial's link (its scope topic). */
+        [[nodiscard]] static juce::String scopeWords(const coolsynth::synth::v3::LiveScope&);
 
         /** One stage of the chain: its tag (empty for Amp), its colour, its name (its type), its trace. */
         struct Block

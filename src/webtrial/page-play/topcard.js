@@ -1,6 +1,6 @@
 /* The top card's parts that are no setting (docs/design/web-ui-trial.md, "The Play view page"), as page-link's
    page.js draws them: the chain (topic chain, a slot switched off greyed), the faders' meters (meters) and the scope's
-   trace (scope), drawn into the kit's own parts; the sound's name with "(edited)" (sound), its arrows, Init and Revert
+   trace and words (scope), drawn into the kit's own parts; the sound's name with "(edited)" (sound), its arrows, Init and Revert
    (the actions sound.previous, sound.next, sound.init, sound.revert). Save is drawn, lit while edited, and does nothing
    here: its box is the app's. */
 (function () {
@@ -73,8 +73,7 @@
     const el = $("scope"), path = el.querySelector(".cs-box path");
     el.setAttribute("path", d);
     if (path) path.setAttribute("d", d);
-    $("scopeWords").textContent = !scope || scope.who === 0 ? "No note"
-      : (scope.stage === 48 ? "Out" : "stage " + scope.stage) + (scope.hz > 0 ? " · " + scope.hz.toFixed(1) + " Hz" : "");
+    $("scopeWords").textContent = scope ? scope.words || "" : ""; // the panel's own words (PlayStrip::scopeWords)
   }
 
   function animate() {
@@ -92,7 +91,9 @@
     Link.subscribe("meters", onMeters);
     Link.subscribe("scope", (s) => { scope = s; scopeDrawn = false; });
     Link.subscribe("sound", (s) => {
-      $("soundName").querySelector("b").textContent = s.name + (s.edited ? " (edited)" : "");
+      // the name alone is shortened where it is too long; "(edited)" after it stays whole (the panel's shownName, D656)
+      $("soundName").querySelector("b").textContent = s.name;
+      $("soundName").querySelector(".edited").textContent = s.edited ? " (edited)" : "";
       $("revert").toggleAttribute("dim", !s.edited);
       $("save").toggleAttribute("dim", !s.edited);
     });

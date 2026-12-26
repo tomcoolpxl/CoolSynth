@@ -1,6 +1,6 @@
 /* The Synth view's modulation lane (docs/design/web-ui-trial.md, "The Synth view page"): a tile for each modulator in
    use in the picked layer (the link's modulators topic: a routing with it, a destination and an amount), and the
-   chosen one's settings as a component in its card view (component.js), its drawn settings first, in the strip
+   chosen one's drawn settings as a component in its card view (component.js), in the strip
    synth.js made for the modulators. No routing editor, no amounts, no "+". */
 (function () {
   "use strict";
@@ -15,9 +15,10 @@
       if (card && card.key === key) return;
       if (card) { card.stop(); card.el.remove(); card = null; }
       if (!m) return;
-      // the modulator as a description: its name, an envelope's picture for the envelopes, every setting it has
+      // the modulator as a description: its name, an envelope's picture for the envelopes, its settings; the card shows
+      // the drawn ones (main), as every card
       const desc = { type: m.family === "envelope" ? "Envelope" : m.name, name: m.name, group: "modulation", settings: m.settings, types: [] };
-      const made = SynthComponent.make(desc, "card", { all: true, kind: "modulation" });
+      const made = SynthComponent.make(desc, "card", { kind: "modulation" });
       holder.append(made.el);
       card = { key, el: made.el, stop: made.wire() };
     }
