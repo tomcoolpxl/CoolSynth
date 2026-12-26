@@ -66,7 +66,8 @@
 
   /* A part of a card or a lane that is no setting, drawn by its own file (the Chord's keys, the Arp's pattern):
      definePart(name, { width, make(el) }), make filling el and answering a function that lets it go; width the room
-     a card's part takes beside its settings while the card is wide. */
+     a card's part takes beside its settings while the card is wide, a number or a function of the part's element (a
+     part sized by its own token). */
   const PARTS = new Map();
   function definePart(name, impl) { PARTS.set(name, impl); }
   function partOf(name, el) {
@@ -96,9 +97,23 @@
     card.removeAttribute("width");
     if (!on || !card.render) return;
     card.render();
-    const w = parseFloat(card.style.width);
-    if (w) card.setAttribute("width", Math.round(w + p.width));
-    p.el.style.right = (card._sideLine && card._sideLine.style.right) || "0px";
+    const w = parseFloat(card.style.width), room = typeof p.width === "function" ? p.width(p.el) : p.width;
+    if (w) card.setAttribute("width", Math.round(w + room));
+    // at the side column's edge; a card with no arrow (a fixed open one) has no side column
+    p.el.style.right = (card.getAttribute("arrows") === "one" && card._sideLine && card._sideLine.style.right) || "0px";
+  }
+
+  /* A fixed open state (a lane's open=, strip.js): the card shown in its widest open state, its rest settings and its
+     part beside the main ones, with no arrow to narrow it, and the row's fitting pass never narrows, folds or shrinks it.
+     Not kept as the player's choice: let go, the card goes back to the wide state the player kept and its arrow. */
+  function fixOpen(card, on) {
+    on = !!on;
+    if (!!card._fixedOpen === on) return;
+    card._fixedOpen = on;
+    card.toggleAttribute("data-open-fixed", on);
+    if (on) card.setAttribute("arrows", "none");
+    else if (card._arrowed) arrowed(card);
+    setWide(card, on || (card._wideKey ? !!wideOf.get(card._wideKey) : card.hasAttribute("wide")));
   }
   /* After the kit built the card: its arrow's click widens or narrows it and keeps that, then tells its row
      (card-size, which bubbles). opts: hint (the arrow's words), part (its part name for the hint line and the MCP),
@@ -266,7 +281,7 @@
      the strips, back by its other arrow). shrink(card) takes one such step, false when none is left (one knob shown);
      unshrink(card) gives the card back as described. */
   function shrink(card) {
-    if (!card._counts) return false;
+    if (!card._counts || card._fixedOpen) return false;
     if (card.getAttribute("picture") !== "none") {
       card._dropped = { "knob-x": card.getAttribute("knob-x") };
       for (const k in NO_PICTURE) card.setAttribute(k, NO_PICTURE[k]);
@@ -303,7 +318,8 @@
     make: makeView, addView: (name, impl) => { VIEWS[name] = impl; }, views: () => Object.keys(VIEWS), menu,
     definePart, part: partOf, isWide: (key) => !!wideOf.get(key),
     keptWide: (card) => !!(card._wideKey && wideOf.get(card._wideKey)),
-    shrink, unshrink,
-    showWide: (card, on) => { if (card._wideKey && card.hasAttribute("wide") !== on) setWide(card, on); },
+    shrink, unshrink, fixOpen, isFixedOpen: (card) => !!card._fixedOpen,
+    // a fixed open card stays wide whatever a strip asks
+    showWide: (card, on) => { on = on || !!card._fixedOpen; if (card._wideKey && card.hasAttribute("wide") !== on) setWide(card, on); },
   };
 })();

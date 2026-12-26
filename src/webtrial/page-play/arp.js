@@ -6,15 +6,23 @@
 (function () {
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
-  const W = 244, H = 69, X0 = 6, TOP = 6, FOOT = 50; // the app's pattern screen in the lane, 244 by 69
+  // the app's pattern screen in the lane, 244 by 69: its margins, the blocks' foot 50 down and the words' line under it
+  const W0 = 244, H0 = 69, X0 = 6, TOP = 6, FOOT0 = 50, WORDS = 6;
   const el = (tag, attrs, text) => {
     const e = document.createElementNS(NS, tag);
     for (const k in attrs) e.setAttribute(k, attrs[k]);
     if (text !== undefined) e.textContent = text;
     return e;
   };
+  /* The picture's size: the app's 244 by 69, or, in a part that grows (strip.js growParts), its box's own size in CSS
+     px, so it draws sharp at whatever room the lane gives it; the room under the blocks for the words stays the app's. */
+  function sizeOf(box) {
+    if (!box.hasAttribute("data-grow") || !(box.clientWidth > 0 && box.clientHeight > 0)) return { W: W0, H: H0 };
+    return { W: box.clientWidth, H: box.clientHeight };
+  }
 
   function draw(box, p) {
+    const { W, H } = sizeOf(box), FOOT = H - (H0 - FOOT0);
     const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
     const col = (W - 2 * X0) / 16;
     const low = p.low, span = Math.max(1, p.high - p.low);
@@ -28,20 +36,25 @@
         svg.append(el("rect", { x: x + 2, y: y(n) - 1.5, width: col - 4, height: 3, rx: 1.5, style: `fill:var(--cs-well-arp, var(--cs-arp));opacity:${i === p.playing ? 1 : 0.8}` }));
     });
     const words = (p.pattern || "") + (p.example ? " · on C E G" : "") + (p.pages > 1 ? `  ${p.page + 1}/${p.pages}` : "");
-    svg.append(el("text", { x: X0, y: H - 6, style: "fill:var(--cs-well-dim);font:var(--cs-weight-label) 10px var(--cs-font-label)" }, words));
+    svg.append(el("text", { x: X0, y: H - WORDS, style: "fill:var(--cs-well-dim);font:var(--cs-weight-label) 10px var(--cs-font-label)" }, words));
     box.replaceChildren(svg);
   }
 
   SynthComponent.definePart("arpPattern", {
     make(box) {
       box.setAttribute("hint", "The pattern: the notes the arp plays, a column a step, the step playing lit");
-      let last = "";
-      return Link.subscribe("arpPattern", (p) => {
+      let last = "", shown = null, size = "";
+      // a part that grows draws again when its box changes size
+      const ro = box.hasAttribute("data-grow") && typeof ResizeObserver === "function"
+        ? new ResizeObserver(() => { const s = sizeOf(box); if (shown && s.W + "x" + s.H !== size) { size = s.W + "x" + s.H; draw(box, shown); } }) : null;
+      if (ro) ro.observe(box);
+      const stop = Link.subscribe("arpPattern", (p) => {
         const now = JSON.stringify(p);
         if (now === last) return;
-        last = now;
+        last = now; shown = p;
         draw(box, p);
       });
+      return () => { if (ro) ro.disconnect(); stop(); };
     },
   });
 })();

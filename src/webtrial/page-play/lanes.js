@@ -29,14 +29,17 @@
   Link.ready.then(() => {
     const play = document.querySelector('.view[data-view="play"]');
     if (Options.get("play") === "picture") {
-      // picture and knobs: the Arp a row of its own, the whole width as today, the Play view's last (under the lens and
-      // the knobs, pinned.js and lens.js); after the view the Layer and the Chord side by side in one row (a strip row:
-      // they share its width, their cards narrowed and folded by the one fitting pass), the Layer lane's place in every
-      // view, the Chord there only in the Play view. The Arp inside the view, so the fit measures it in every view
-      // (shared/editor.js); the Layer row as high with the Chord as without (the cards' one height)
+      // picture and knobs: under the Play view's lens and knobs (pinned.js, lens.js; the view's CSS order puts it first)
+      // the Layer row, then the Arp a row of its own the whole width, its pattern taking the room its card leaves. The
+      // Layer row is the Layer lane's place in every view: Layer at its left, taking the room (fill), the Chord at its
+      // right edge only in the Play view. In the Play view both lanes' cards are fixed open (open=): the Voices card
+      // with its rest settings, the Chord with its keys, no arrow, never folded. The Arp beside the views, shown in the
+      // Play view (when=), and measured with it by the fit (shared/editor.js, a part of the views' area that belongs
+      // to a view)
       const [ARP, CHORD] = PLAY;
-      SynthStrip.build(play.parentElement, [[LAYER, Object.assign({}, CHORD, { attrs: Object.assign({ when: "view:play" }, CHORD.attrs) })]], play);
-      SynthStrip.build(play, [ARP]);
+      const inPlay = (d, more) => Object.assign({}, d, more, { attrs: Object.assign({ when: "view:play" }, d.attrs) });
+      SynthStrip.build(play.parentElement, [[Object.assign({}, LAYER, { open: "view:play" }), inPlay(CHORD, { open: "view:play" })]], play);
+      SynthStrip.build(play.parentElement, [inPlay(ARP, { growParts: true })], play);
       return;
     }
     SynthStrip.build(play.parentElement, [LAYER], play);

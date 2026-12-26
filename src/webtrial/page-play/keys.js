@@ -33,10 +33,48 @@
     for (const k of keysOf(el)) k.toggleAttribute("lit", notes.has(Number(k.dataset.note)));
   }
 
-  window.PlayKeys = { number, keysOf, light, noteName };
+  /* Every cs-keys of the page drawn as a real keyboard, after each of the kit's renders (the kit's copy is not edited):
+     a black key between its two whites, never wider than the kit's own share of a white key (its width where a look
+     gives none), so black keys keep gaps between them however narrow the keys are; none after E and B, as the kit
+     draws them. The look's black key (Ice's 14) stays where it is narrower than that share (the main keys, 24 a white).
+     With data-fills-box the keys are drawn at their box's size: the key bed from keys-x to the box's right, each key's
+     place and width a share of it, the white keys' gap the kit's own in px. */
+  const BLACK_SHARE = 0.6; // the kit's own black key: this share of a white key (kit.js Keys)
+  function shape(el) {
+    const bed = el.querySelector(".cs-keybed");
+    if (!bed) return;
+    const whites = [...bed.querySelectorAll(".cs-white")], blacks = [...bed.querySelectorAll(".cs-black")];
+    const px = (v) => parseFloat(v), bedW = px(bed.style.width), n = whites.length;
+    if (!(bedW > 0) || !n) return; // nothing drawn in px (a stand-in run)
+    const kw = bedW / n, gap = kw - px(whites[0].style.width);
+    if (!el.hasAttribute("data-fills-box")) {
+      for (const b of blacks) {
+        const w = px(b.style.width), mid = px(b.style.left) + w / 2, to = Math.min(w, kw * BLACK_SHARE);
+        Object.assign(b.style, { left: (mid - to / 2).toFixed(2) + "px", width: to.toFixed(2) + "px" });
+      }
+      return;
+    }
+    const share = (x) => `calc(100% * ${(x / bedW).toFixed(5)})`;
+    bed.style.width = `calc(100% - ${px(bed.style.left) || 0}px)`;
+    whites.forEach((k, i) => Object.assign(k.style, { left: share(i * kw), width: `calc(100% / ${n} - ${gap.toFixed(2)}px)` }));
+    for (const b of blacks) {
+      const mid = px(b.style.left) + px(b.style.width) / 2;
+      Object.assign(b.style, { left: share(mid - (kw * BLACK_SHARE) / 2), width: share(kw * BLACK_SHARE) });
+    }
+  }
+  function asKeyboard(el) {
+    if (el._asKeyboard || !el.render) return;
+    el._asKeyboard = true;
+    const kitRender = el.render;
+    el.render = function () { kitRender.apply(this, arguments); shape(this); };
+    el.render();
+  }
+
+  window.PlayKeys = { number, keysOf, light, noteName, asKeyboard };
 
   Link.ready.then(() => {
     const keys = document.getElementById("keys");
+    asKeyboard(keys);
     let held = new Set(), mine = null, pointer = null, state = null;
     const show = () => light(keys, mine === null ? held : new Set([...held, mine]));
 

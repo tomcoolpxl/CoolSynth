@@ -132,6 +132,37 @@
     };
   }
 
+  /* A lettered fader drawn at its box's height (the kit has no size for it: its travel and meter window are its
+     stylesheet's 91 high, its groove, ticks and cap placed in px of that). After each of the kit's renders the groove,
+     its fill, the ticks and the cap are placed again in shares of the travel, from the kit's own drawing: its groove's
+     inset and length and its cap's height read once from the kit's styles, each tick's and the cap's place turned into
+     its share of the groove. Then data-at-box lets the page's stylesheet give the travel and the window the box's height
+     (style.css, beside the lens); where it does not, they keep the kit's 91 and land where the kit put them. */
+  function atBoxHeight(fader) {
+    const kitRender = fader.render;
+    let kit = null; // the kit's lettered drawing: its travel's height, the groove's inset at top and foot, the cap's height
+    const px = (v) => parseFloat(v);
+    function learn() {
+      const travel = fader.querySelector(".cs-travel"), groove = travel && travel.querySelector(".cs-groove"), cap = travel && travel.querySelector(".cs-cap");
+      if (!groove || !cap || typeof getComputedStyle !== "function") return null;
+      const t = px(getComputedStyle(travel).height), g = getComputedStyle(groove), top = px(g.top), len = px(g.height), capH = px(getComputedStyle(cap).height);
+      return [t, top, len, capH].every((v) => v > 0) ? { top, bottom: t - top - len, len, capH } : null;
+    }
+    fader.render = function () {
+      kitRender.call(this);
+      if (!kit) { kit = learn(); if (kit) this.setAttribute("data-at-box", ""); }
+      if (!kit) return;
+      const groove = this.querySelector(".cs-groove"), fill = groove && groove.querySelector("i"), share = (y) => (y - kit.top) / kit.len;
+      const along = (s, less) => `calc(${kit.top - less}px + (100% - ${kit.top + kit.bottom}px) * ${s.toFixed(4)})`;
+      if (groove) Object.assign(groove.style, { top: kit.top + "px", bottom: kit.bottom + "px", height: "auto" });
+      if (fill) fill.style.height = (this.norm * 100).toFixed(2) + "%";
+      this.querySelectorAll(".cs-tick").forEach((t) => { t.style.top = along(share(px(t.style.top)), 0); });
+      const cap = this.querySelector(".cs-cap");
+      if (cap) cap.style.top = along(share(px(cap.style.top) + kit.capH / 2), kit.capH / 2);
+    };
+    fader.render();
+  }
+
   function drawMeter(m) {
     if (!rules) return;
     m.el.querySelectorAll(".cs-mbar").forEach((bar, ch) => {
@@ -192,6 +223,7 @@
     document.querySelectorAll("cs-fader[data-meter]").forEach((el) => {
       meters[el.dataset.meter] = { el, level: [-Infinity, -Infinity], peak: [-Infinity, -Infinity], peakAt: [0, 0] };
       withAlarm(el);
+      if (el.getAttribute("variant") === "lettered") atBoxHeight(el);
     });
     Link.subscribe("chain", showChain);
     Link.subscribe("meters", onMeters);

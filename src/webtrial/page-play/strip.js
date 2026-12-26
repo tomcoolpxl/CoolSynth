@@ -15,7 +15,12 @@
                cards    the cards' part and key prefix ("layer": "layer.output"), frame the kit card's attributes
                cardPart { name, hint }: each card's part shown while it is wide (component.js definePart)
      parts   names of parts (component.js definePart) at the lane's end, after its cards (the Arp's pattern)
-     fill    true: the lane the whole row wide
+     growParts true: those parts take the room its cards leave, as high as its cards, a gap after them (else at the
+             lane's end, as wide as they draw)
+     open    the cards' fixed open state (component.js fixOpen): true, or a state of the panel as when= has it
+             ("view:play"), while it holds; then each card is in its widest open state with no arrow, and the fitting
+             pass never narrows or folds it
+     fill    true: the lane the whole row wide; in a row of lanes, the one that takes the room the others leave
      attrs   the lane's other attributes (idle-when=)
      add     a "+" tile at its end while a slot is free: { head, words }, its menu the types the synth offers there
              (the slots' descriptions); none when left out
@@ -109,7 +114,7 @@
     const prefix = desc.cards || desc.id;
     let data = null;
     const parts = (desc.parts || []).map((name) => {
-      const el = make("div", { class: "lane-part" });
+      const el = make("div", { class: "lane-part", "data-grow": desc.growParts ? "" : null });
       lane.append(el);
       return { el, stop: SynthComponent.part(name, el).stop };
     });
@@ -135,11 +140,21 @@
       const end = parts.length ? parts[0].el : null;
       els.forEach((el, i) => { const at = cardsNow()[i]; if (at !== el) lane.insertBefore(el, at || end); });
       wire.forEach((w) => w());
+      fixOpen();
       if (lane.render) lane.render();
       fit(lane);
     }
+    // the cards' fixed open state while the lane's open= holds (component.js fixOpen)
+    const opened = () => desc.open === true || (typeof desc.open === "string" && holds(desc.open));
+    const fixOpen = () => { const on = opened(); for (const c of cardsNow()) SynthComponent.fixOpen(c, on); };
     Link.subscribe(desc.topic, (d) => { data = d; show(); });
     if (desc.watch) desc.watch(show);
+    if (typeof desc.open === "string") Play.onState(desc.open.split(":")[0], () => { if (!data) return; fixOpen(); fit(lane); });
+  }
+  /* A state of the panel as when= has it, "key:value|value": whether it holds now. */
+  function holds(cond) {
+    const [key, values] = String(cond).split(":");
+    return values !== undefined && values.split("|").includes(Play.state(key));
   }
 
   /* ---- a row of more cards than it holds (the owner's picks of 26 December) -----------------------------------------
@@ -215,10 +230,11 @@
     for (const c of cardsOf(lane)) { size(c, "normal"); SynthComponent.unshrink(c); SynthComponent.showWide(c, SynthComponent.keptWide(c)); }
   }
   /* The steps a card gives up room by, in order; each true when it took one (a lane's only card never folds). */
-  const narrowWide = (c) => { if (!c.hasAttribute("wide")) return false; SynthComponent.showWide(c, false); return true; };
+  // a fixed open card (a lane's open=) takes none of them
+  const narrowWide = (c) => { if (!c.hasAttribute("wide") || SynthComponent.isFixedOpen(c)) return false; SynthComponent.showWide(c, false); return true; };
   const STEPS = [
     narrowWide,
-    (c, lane) => { if (cardsOf(lane).length < 2 || c.getAttribute("size") === "folded") return false; size(c, "folded"); return true; },
+    (c, lane) => { if (cardsOf(lane).length < 2 || c.getAttribute("size") === "folded" || SynthComponent.isFixedOpen(c)) return false; size(c, "folded"); return true; },
     (c, lane) => cardsOf(lane).length === 1 && SynthComponent.shrink(c),
   ];
   /* The steps a folded card that does not fit whole is opened narrower by: from wide, then its picture and a knob at a
@@ -235,7 +251,9 @@
     for (const l of lanes) { l.style.flex = ""; l.style.width = ""; }
     // a row with one lane shown (the others hidden by a state) keeps the stylesheet's: its split of before let go
     if (lanes.length < 2 || !room) return;
-    const open = lanes.filter((l) => !l.hasAttribute("folded")), giving = open.filter(gave), takers = giving.length ? giving : open;
+    // with none given up, a lane that fills (fill=) takes the room left, the others keep their need at their end
+    const open = lanes.filter((l) => !l.hasAttribute("folded")), giving = open.filter(gave), filling = open.filter((l) => l.hasAttribute("data-fill"));
+    const takers = giving.length ? giving : filling.length ? filling : open;
     if (!open.length) return;
     const needs = new Map(open.map((l) => [l, need(l)]));
     const spare = room - lanes.reduce((sum, l) => sum + (needs.has(l) ? needs.get(l) : need(l)), 0);

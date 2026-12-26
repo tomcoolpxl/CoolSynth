@@ -600,8 +600,13 @@ The owner's way of working on the page (26 December) has three steps: a sketch o
 Each step starts only after the cheaper one is approved; the sketch mode is not built yet (TODO.md).
 
 One option is declared now, `play` (page.js), the redesigned Play view as a mock-up step on the made-up synth, to compare at `compare.html?option=play`: `today`, the default, changes nothing; `picture` is direction A, "picture and knobs".
-In `picture` the Play view's first row is the stage lens with the faders beside it (lens.js, below), then the eight pinned knobs large (pinned.js, the size class `knob-large`: the kit's own `diameter=` from the token `--knob-large`), then the Arp a row of its own the whole width as today; after the view the Layer and the Chord share one strip row with the one fitting pass (lanes.js, the Chord there only while the Play view shows), and the keys are thin (`--keys-thin`).
-The Arp sits inside the Play view so the fit measures it in every view; so the Layer and Chord row comes under it there.
+In `picture` the Play view's first row is the stage lens with the faders beside it (lens.js, below), then the eight pinned knobs large (pinned.js, the size class `knob-large`: the kit's own `diameter=` from the token `--knob-large`), then the Layer row, then the Arp a row of its own the whole width; the keys are thin (`--keys-thin`).
+The Layer row is one strip row (lanes.js): Layer at its left taking the room (`fill`), the Chord at its right edge, only while the Play view shows.
+In the Play view both lanes' cards are fixed open, a lane's `open: "view:play"` (strip.js, component.js `fixOpen`): Output as it is, Voices with its rest settings, the Chord with its keys; no arrow, and the fitting pass never narrows, folds or shrinks them. In the Synth view the Layer lane is as before.
+The Arp is beside the views with `when="view:play"`, after the Layer row; its pattern is a part that grows (`growParts`): the room its card leaves, the lane's one gap after the card, stretched to the card's height, drawn in its box's size (arp.js). The extra gap before was the part's `margin-left: auto` in a lane the whole width wide.
+The Chord's keys are drawn at their box's size (keys.js `asKeyboard`, `data-fills-box`), the box `--chord-keys-w` wide: 168 as the app's, 92 in `picture` (about 55 %).
+Every cs-keys of the page has its black keys no wider than the kit's own share of a white key (0.6), so they keep gaps between them: the Ice look's fixed 14 was wider than the Chord's 11.2 white keys, so they touched. The fault is the kit's; it is fixed page side, in `today` too; the main keys keep the look's 14, narrower than that share there.
+Fits at 1280, worked out from the kit's card geometry, not measured in a browser: the row holds 1230; one layer needs 776 for Layer (Output 226, Voices wide 508) and 373 for the Chord (its card 231, the keys' room 108). With Mode on Unison Voices is 670 and Layer 938, 81 too many; with two layers Layer is about 1358. Those do not fit and are cut at the row's edge, not crammed.
 The knobs come from the topic `pinned`, `{ knobs: [{ number, kind, id, name, tag, text }] }`, the shape C++ could serve straight from InterfaceModel's eight knobs: `kind` its KnobKind (`pin`, `default` for a free 5 to 8 showing its default, `macro`, `free`), `id` the setting it moves (knobTarget, a macro's `macroN`, "" for a free one), `name` knobName, `tag` knobTag, `text` the value's words; a knob with an id is a kit knob bound by `setting=`, a free one a dotted circle with "+". Only the made-up synth serves the topic yet.
 In both values the hint line's right end has the kit's own Keys switch (the state `keys`, shown or hidden), sent as `view.set { keys }` and followed from the view topic's `keys`, the panel's Keys (ViewState keysFolded, Board::toggleKeys); LinkBridge's view.set does not take `keys` yet.
 The made-up synth's pinned knobs come in the order the panel gives after pinning in order: three pins and the macro, three defaults, knob 8 free (made up so a free one shows; the app shows a free 5 to 8's default).
@@ -613,6 +618,8 @@ cs-panel is a flex column with `min-height: var(--fit-height, 100vh)`; the face 
 `--fit-height` is set by the fit (shared/editor.js `fit()`): the window's height less a pixel, over the zoom, so it is the window's height in the page's own px.
 The measuring switch: `measureTallest()` puts `data-fit-measuring` on the root for its pass and takes it off in a `finally`; the stylesheet drops the fill under it (`html[data-fit-measuring] cs-panel { min-height: 0 }`). So the tallest state measured is the content's own height and the zoom does not creep. A new page that fills the window takes the same two rules.
 How the zoom is worked out and what C++ keeps did not change.
+Outside the app (no `__JUCE__`, `Link.live` false: a plain browser, a pane, a compare frame) `--fit-height` is the tallest state itself, not the viewport's height over the zoom (editor.js `fit()`): the page lays out in a frame of the window's shape, 1280 by that height, and the same zoom, min of the width and the height ratio, scales it whole into the viewport, centred across and at the top. Inside the app the branch is the one before, so nothing there changes.
+The tallest state is measured per view of the views' area (editor.js `measureContent`): each view alone, with the parts beside the views whose `when=` names it (the Arp row) and without the others. With no such part, as in `today`, it gives the numbers it gave before.
 
 ### The stage lens
 
@@ -638,7 +645,8 @@ The made-up synth computes believable waves from a few harmonics per source type
 ### The rehoused top
 
 In the `picture` Play view the top card is its low row alone: Brightness and Space, the sound's name with its arrows, Init, Save and Revert.
-Its chain row (the chain and the small scope) is hidden there, its stages being the lens's; the faders' plate moves beside the lens, as tall as it, the kit's faders centred in it at their own size (they are a fixed drawing).
+Its chain row (the chain and the small scope) is hidden there, its stages being the lens's; the faders' plate moves beside the lens, as tall as it, and the faders and their meters are drawn at the plate's height, the value under them as before.
+The kit's lettered fader has no size of its own, so topcard.js `atBoxHeight` places its groove, fill, ticks and cap again in shares of its travel after each of the kit's renders, from the kit's own drawing; in the top card's chain row they keep the kit's 91 and land where it put them.
 In the Synth and Matrix views the top card is as before; lens.js moves the faders back and draws the chain again in its width.
 
 The four of 26 December were picked by the owner the same day and are plain code:
@@ -765,7 +773,7 @@ Only in the trial build (`COOLSYNTH_WEB_TRIAL`); with the option off nothing of 
 - The editor resizes itself only once, and only when no measurement was known yet (900 guessed, the first run on a computer): to the page's first measurement.
   - After that the frame is fixed and the page fits a taller state by its zoom; the new height is kept for the next editor.
   - Chosen as steadier than an editor that follows its content: hosts handle a plugin that resizes itself while open badly, and the tallest state is reached by folding and opening strips, which would resize the window back and forth.
-- The second window (`--web-trial=play`) opens 1280 by the same measurement and fits the same way at any size it is given; a plain browser fits the page to its window too (`fit=0` in the address turns all of it off).
+- The second window (`--web-trial=play`) opens 1280 by the same measurement and fits the same way at any size it is given; a plain browser fits the page to its window too, as a frame of the window's shape scaled whole, never reflowed to the browser's shape (see The height rule; `fit=0` in the address turns all of it off).
 - What still scrolls inside itself: a Synth view strip's row of cards, sideways, when its cards fit in neither strip of the row, and the Layer lane when a wide card makes it wider than the page (with `opt.cardrows=fold` neither: cards fold instead).
 - Screen scaling is WebView2's own: JUCE gives it the editor's area in the window's pixels.
 

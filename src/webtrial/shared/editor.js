@@ -15,7 +15,9 @@
    modulator's card shown, undone before the browser paints. The largest measured while the page lives counts, and
    tall=<px> in the address (what earlier pages measured, from C++) as a floor, so the zoom stays steady when a view
    switches or a strip folds. Inside CoolSynth the page tells C++ what it measured (editorFit). A page that fills the
-   window's height takes --fit-height and lets go of it while data-fit-measuring is on the root (measureTallest). */
+   window's height takes --fit-height and lets go of it while data-fit-measuring is on the root (measureTallest).
+   Outside CoolSynth (no window of the page's shape) --fit-height is the tallest state itself, so the page lays out in a
+   frame of the window's shape, 1280 by that height, which the zoom scales into the viewport whole. */
 (function () {
   "use strict";
 
@@ -77,28 +79,41 @@
     if (root.setAttribute) root.setAttribute(MEASURING, "");
     try { return measureContent(); } finally { if (root.removeAttribute) root.removeAttribute(MEASURING); }
   }
+  /* The views' area in each view: that view alone shown in it, with the area's own parts that belong to it (an element
+     beside the views with when="view:<name>", the Play view's Arp row in opt.play=picture) and without those that
+     belong to another; a part whose when= names no view keeps its state. With no such part this is each view's own
+     height over the rest of the area, as the measure was before. */
+  const viewNamed = (el) => { const m = /(?:^|\s)view:([\w|]+)/.exec(el.getAttribute("when") || ""); return m ? m[1].split("|") : null; };
   function measureContent() {
     const k = scaleNow(), body = document.body;
     const now = heightOf(body, k);
     const views = [...document.querySelectorAll(".view")];
-    const shown = views.find((v) => !v.hidden);
+    const area = views.length ? views[0].parentElement : null;
+    const own = area ? [...area.children].filter((el) => !views.includes(el) && el.hasAttribute && el.hasAttribute("when") && viewNamed(el)) : [];
     const lowrow = document.querySelector(".lowrow");
-    const shownHeight = heightOf(shown, k), lowNow = heightOf(lowrow, k);
+    const areaNow = heightOf(area, k), lowNow = heightOf(lowrow, k);
     // the measuring pass: shown, opened and undone in this one task, so the browser never paints it
     const undo = [];
+    const keep = (el) => { const was = el.hidden; undo.push(() => { el.hidden = was; }); };
     const unhide = (el) => { if (el.hidden) { el.hidden = false; undo.push(() => { el.hidden = true; }); } };
-    let viewsHeight = shownHeight, lowHeight = lowNow;
+    let areaMost = areaNow, lowHeight = lowNow;
     try {
-      for (const v of views) { unhide(v); v.querySelectorAll("[when][hidden]").forEach(unhide); }
+      for (const v of views) v.querySelectorAll("[when][hidden]").forEach(unhide);
       if (lowrow) lowrow.querySelectorAll("[when][hidden]").forEach(unhide); // any part of the low row shown by a state
       document.querySelectorAll(".view cs-lane[folded]").forEach((l) => { l.removeAttribute("folded"); undo.push(() => l.setAttribute("folded", "")); });
       document.querySelectorAll(".view .modcard").forEach((m) => { const d = m.style.display; m.style.display = "block"; undo.push(() => { m.style.display = d; }); });
-      viewsHeight = Math.max(shownHeight, ...views.map((v) => heightOf(v, k)));
       lowHeight = Math.max(lowNow, heightOf(lowrow, k));
+      views.concat(own).forEach(keep);
+      for (const v of views) {
+        const name = v.getAttribute("data-view");
+        for (const w of views) w.hidden = w !== v;
+        for (const el of own) el.hidden = !viewNamed(el).includes(name);
+        areaMost = Math.max(areaMost, heightOf(area, k));
+      }
     } finally {
       for (let i = undo.length - 1; i >= 0; i--) undo[i]();
     }
-    return Math.max(now, now - shownHeight - lowNow + viewsHeight + lowHeight);
+    return Math.max(now, now - areaNow - lowNow + areaMost + lowHeight);
   }
 
   function fit() {
@@ -108,8 +123,13 @@
     const w = window.innerWidth || pageWidth, h = window.innerHeight || tallest;
     const zoom = Math.round(Math.max(0.25, Math.min(4, w / pageWidth, (h - 1) / tallest)) * 10000) / 10000;
     root.style.zoom = String(zoom);
-    // the room the page may fill: the window's height less the pixel the zoom keeps, in CSS px at that zoom
-    if (root.style.setProperty) root.style.setProperty("--fit-height", Math.floor(((h - 1) / zoom) * 100) / 100 + "px");
+    // the room the page may fill. Inside CoolSynth the window's height less the pixel the zoom keeps, in CSS px at that
+    // zoom: the window has the page's shape already (1280 by the tallest state, from tall=), so this is that shape.
+    // Outside it (a plain browser, a pane, a compare frame: no window of that shape) the frame of the window's shape,
+    // pageWidth by the tallest state measured, scaled as a whole by the zoom above into the viewport and letterboxed,
+    // never reflowed to the viewport's own shape
+    const frame = live() ? (h - 1) / zoom : tallest;
+    if (root.style.setProperty) root.style.setProperty("--fit-height", Math.floor(frame * 100) / 100 + "px");
     if (started && live()) {
       const says = tallest + " " + measured;
       if (says !== told) {
