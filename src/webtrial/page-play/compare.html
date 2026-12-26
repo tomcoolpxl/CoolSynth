@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth web trial: compare an option</title>
+<!-- The compare page (docs/design/web-ui-trial.md, "Options and the compare page"): the Play and Synth page once per
+     value of one option (options.js), each in a frame that fits the page as its window does.
+       compare.html                         every declared option, its line and a link to compare it
+       compare.html?option=rows             rows' values side by side; layout=tabs one at a time
+       compare.html?option=rows&view=play&opt.idle=knob   any other words go to every frame as they are
+     The option's own see= words (view=synth, sound=3) are added unless the address gives them. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #050708; color: #dfe7eb; font: 13px/1.4 Inter, "Segoe UI", sans-serif; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid #1f2a31; }
+  header h1 { margin: 0; font-size: 14px; font-weight: 600; }
+  header p { margin: 0; color: #9fb0ba; flex: 1; }
+  a { color: #7fd4ff; }
+  .seg { display: flex; border: 1px solid #53626c; border-radius: 6px; overflow: hidden; }
+  .seg button { font: inherit; color: #9fb0ba; background: none; border: 0; padding: 4px 12px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid #53626c; }
+  .seg button[aria-pressed="true"] { background: #dce5ea; color: #1f2a31; }
+  main { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 12px 16px 16px; }
+  .choice { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .choice .head { display: flex; align-items: baseline; gap: 10px; }
+  .choice .head b { font-weight: 600; }
+  .choice .head code, .list code { font: 11px "JetBrains Mono", Consolas, monospace; color: #9fb0ba; }
+  .choice iframe { flex: 1; width: 100%; border: 1px solid #1f2a31; border-radius: 6px; background: #050708; }
+  /* one at a time: the tabs are the heads; the frame chosen fills the width, the others kept loaded under it */
+  main.tabs { flex-direction: column; gap: 0; }
+  main.tabs .tabrow { display: flex; gap: 6px; margin-bottom: 8px; }
+  main.tabs .choice { position: absolute; inset: 0; visibility: hidden; }
+  main.tabs .choice.chosen { visibility: visible; }
+  main.tabs .frames { position: relative; flex: 1; }
+  main:not(.tabs) .tabrow { display: none; }
+  main:not(.tabs) .frames { display: contents; }
+  .tabrow button { font: inherit; color: #9fb0ba; background: #0d1114; border: 1px solid #53626c; border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+  .tabrow button[aria-pressed="true"] { background: #dce5ea; color: #1f2a31; }
+  .list { padding: 12px 16px; max-width: 900px; }
+  .list section { padding: 10px 0; border-bottom: 1px solid #1f2a31; }
+  .list h2 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+  .list p, .list ul { margin: 4px 0; color: #9fb0ba; }
+  .note { color: #ffd166; }
+</style>
+<script src="compare.js"></script>
+</head>
+<body>
+<header>
+  <h1 id="title">Options</h1>
+  <p id="about"></p>
+  <span class="seg" id="layout" hidden>
+    <button type="button" data-layout="side">Side by side</button>
+    <button type="button" data-layout="tabs">One at a time</button>
+  </span>
+</header>
+<main id="main"></main>
+</body>
+</html>

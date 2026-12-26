@@ -425,6 +425,40 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 - Not run in the app or a browser.
 - 26 December, eight faults repaired (the measurements and "not on this page" hints out of the player's view, the scope's words, Split, the tempo in a host, long values, the envelope cards' "Env 1", the modulator's card, "(edited)", "+ Layer B" and the Arp button): the standalone and the test host built (Debug); the same stand-in run with a check for each, all passed. The panel's own code moved to be shared changed nothing there: `PlayStrip::scopeWords`, `mainKnobs::shortForm` and `splitPlaces`, TempoWell's wheel steps. Not seen in a browser or the app. The knobs' own short forms (a knob's `shortValues` in ArpBox, Rack and Sources, "Rnd walk") are per-knob tables in the panel and are not served; those values are cut with an ellipsis where they do not fit.
 
+## Options and the compare page
+
+A design choice is built into the page's own code as an option, so the value the owner picks simply stays and nothing is converted from a mock-up.
+`page-play/options.js` is the one place the address is read for them.
+
+A part declares its option once, beside the code it switches, with `Options.declare(name, { about, values, default, see })`: a line saying what the choice is about, each value with a short label, the default, and optionally the address words that show it (`see: { view: "synth" }`).
+It gets the value back; `Options.get(name)` gives it again.
+The value comes from the address, `opt.rows=mods-above-fx`, several at once (`?opt.rows=mods-above-fx&opt.idle=knob`), else the default.
+An unknown name or value is logged in the console and the default stands; nothing shows on the page.
+The root element carries the class `opt-<name>-<value>` for CSS.
+
+An option is a setting of a shared part (the strips' list, the one Layer lane, a rule set under the root class), never a copy of a part.
+Keep them few.
+
+Retiring one once the owner picked: delete its declaration and the branches of the values not chosen, in script and CSS, so the chosen behaviour is plain code.
+
+`page-play/compare.html` shows the page once per value of an option, each in a frame that fits the page as its window does, its label above it and a link that opens that value alone.
+Side by side, or one at a time with the labels as tabs (`layout=tabs`).
+`compare.html?option=rows` compares rows; any other words go to every frame as they are (`&view=play&opt.idle=knob`), and the option's `see` words are added where the address does not give them.
+`compare.html` alone lists every option with its line and a link to compare it.
+It reads the declarations from the page itself, loaded once in a hidden frame, so it needs a server (a file link cannot read the frame).
+The made-up synth starts on `sound=<n>` and in the Synth view with `view=synth`, for the comparisons; in the app both do nothing.
+
+The first three:
+
+- `rows`: `mods-low`, the Synth view's strips as today, Mods at the foot; `mods-above-fx`, Mods before the Fx row, as the panel's Rack::layOut (D665). It only reorders synth.js's STRIPS.
+- `layerlane`: `play-only`, today; `synth-too`, with two layers the Play view's Layer lane is moved to head the Synth view while it shows, as the panel's editor (D665), and back for Play (layer.js).
+- `idle`: `whole`, an idle knob faded whole (the Ice look's idleWhole); `knob`, the knob at the idle strength with its name and value whole in the dim ink, as the panel's (D483); three rules in style.css under `opt-idle-knob`.
+
+In the app the page's address is made in WebTrialView.cpp (`index.html?load=…&fit=…&tall=…`) and takes nothing else, so the words cannot reach it yet.
+It would need C++ to append a query, for example from an environment variable such as `COOLSYNTH_WEB_TRIAL_QUERY`.
+
+The fit's tallest state is measured per view where the parts are; with `layerlane=synth-too` the Synth view grows by the lane the first time it shows with two layers, and the zoom gets a little smaller then.
+
 ## The designer's styling
 
 The Play and Synth page wears the designer's values over the kit's Ice look in one stylesheet, `src/webtrial/shared/designer.css`, loaded by page-play after the kit's CSS and style.css.

@@ -27,6 +27,14 @@
 
   window.Play = { state, set, onState };
 
+  // option idle (options.js): the look of a knob whose setting does nothing now; its rules are style.css's, under the
+  // root class opt-idle-knob
+  Options.declare("idle", {
+    about: "How a knob whose setting does nothing now is shown: faded whole, or the knob weak with its name and value readable in dim ink (the panel's, D483)",
+    values: { whole: "The whole knob fades (today)", knob: "The knob weak, name and value dim (the panel, D483)" },
+    default: "whole",
+  });
+
   Link.ready.then(() => {
     document.querySelectorAll(".cs-problems").forEach((box) => box.remove());
     // every change of a panel state, whoever made it (a kit click, this file), to the files that follow it
