@@ -6,15 +6,16 @@
    it is, a drag in it held. */
 (function () {
   "use strict";
+  // a list in the list is a row: its strips side by side, sharing its width by their content (strip.js)
   const STRIPS = [
-    { id: "laneSources", kind: "sources", title: "Sources", part: "rack.sources", holds: "slots", group: "sources", add: { head: "Add a source to Layer {L}" } },
-    { id: "laneAmp", kind: "ampenv", title: "Amp env", part: "rack.ampenv", holds: "slots", group: "amp" },
-    { id: "laneFilters", kind: "filters", title: "Filters", part: "rack.filters", holds: "slots", group: "filters", add: { head: "Add a filter or shaper to Layer {L}" } },
-    { id: "laneFilterEnv", kind: "filterenv", title: "Filter env", part: "rack.filterenv", holds: "slots", group: "eg" },
+    [{ id: "laneSources", kind: "sources", title: "Sources", part: "rack.sources", holds: "slots", group: "sources", add: { head: "Add a source to Layer {L}" } },
+     { id: "laneAmp", kind: "ampenv", title: "Amp env", part: "rack.ampenv", holds: "slots", group: "amp" }],
+    [{ id: "laneFilters", kind: "filters", title: "Filters", part: "rack.filters", holds: "slots", group: "filters", add: { head: "Add a filter or shaper to Layer {L}" } },
+     { id: "laneFilterEnv", kind: "filterenv", title: "Filter env", part: "rack.filterenv", holds: "slots", group: "eg" }],
     // Mods above the Fx row, as the panel's Rack::layOut (D665)
     { id: "laneMods", kind: "modulation", title: "Mods", part: "modrow", holds: "modulators", fold: false },
-    { id: "laneEffects", kind: "effects", title: "Fx", part: "rack.effects", holds: "slots", group: "effects", add: { head: "Add an effect to Layer {L}" } },
-    { id: "laneMaster", kind: "master", title: "Master fx", part: "rack.M.effects", holds: "master", add: { head: "Add a master effect", words: "+ Add a master effect" } },
+    [{ id: "laneEffects", kind: "effects", title: "Fx", part: "rack.effects", holds: "slots", group: "effects", add: { head: "Add an effect to Layer {L}" } },
+     { id: "laneMaster", kind: "master", title: "Master fx", part: "rack.M.effects", holds: "master", add: { head: "Add a master effect", words: "+ Add a master effect" } }],
   ];
   // a strip's slots in the picked layer: the chain topic's, the envelopes one fixed slot each
   function slotsOf(strip, layer, chain, L) {
@@ -25,7 +26,7 @@
 
   Link.ready.then(() => {
     const lanes = SynthStrip.build(document.getElementById("synthLanes"), STRIPS);
-    const filled = STRIPS.filter((s) => s.holds === "slots" || s.holds === "master");
+    const filled = STRIPS.flat().filter((s) => s.holds === "slots" || s.holds === "master");
     const cards = new Map();      // slot -> { el, type, desc, stop }
     const pending = new Map();    // slot -> the type a description was asked for
     const typesOf = new Map();    // strip id -> the types its menu offers (any of its slots' description)
@@ -132,30 +133,10 @@
       fit();
     }
 
-    /* The strips side by side share their row: a strip whose cards and "+" do not fit in its own width takes what it
-       lacks from the strip beside it, while that one keeps room for its own; cards that fit in neither fold (strip.js),
-       each strip within the width it got. Widths from the cards' own style (the kit sets
-       each card's width), so it works while the view is hidden. */
-    const ROWS = [["laneSources", "laneAmp"], ["laneFilters", "laneFilterEnv"], ["laneEffects", "laneMaster"]];
-    const px = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
-    const css = (el) => (typeof getComputedStyle === "function" ? getComputedStyle(el) : null);
+    // each row of strips made to fit (strip.js fit): the lanes share its width by their content, cards fold to fit
     function fit() {
-      for (const ids of ROWS) {
-        const pair = ids.map((id) => lanes[id]);
-        pair.forEach((l) => { l.style.width = ""; SynthStrip.open(l); });
-        const base = pair.map((l) => { const s = css(l); return s ? px(s.width, l.dataset.base || 0) : 0; });
-        if (!base[0] || !base[1]) continue; // no layout (a stand-in run)
-        const total = base[0] + base[1], want = pair.map(SynthStrip.need);
-        for (const i of [0, 1]) {
-          const j = 1 - i;
-          if (pair[i].hasAttribute("folded") || want[i] <= base[i]) continue;
-          const room = total - (pair[j].hasAttribute("folded") ? base[j] : Math.max(want[j], 0));
-          if (room >= want[i]) { pair[i].style.width = Math.ceil(want[i]) + "px"; if (!pair[j].hasAttribute("folded")) pair[j].style.width = (total - Math.ceil(want[i])) + "px"; }
-        }
-        pair.forEach(SynthStrip.foldRow);
-      }
+      for (const box of new Set(Object.values(lanes).map((l) => (l.parentElement.classList.contains("strip-row") ? l.parentElement : l)))) SynthStrip.fit(box);
     }
-    document.addEventListener("strip-fold", fit);
 
     Link.subscribe("chain", (c) => { chain = c; layOut(); });
     Play.onState("layer", () => layOut());

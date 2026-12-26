@@ -99,13 +99,14 @@ cs-card > .card-part { position: absolute; z-index: 2; top: 50%; transform: tran
 cs-keys.chordkeys { width: 168px; height: 60px; margin: 0; --cs-keys-top: 0px; --cs-white-key-h: 58px; --cs-black-key-h: 36px; }
 cs-keys.chordkeys [data-root]::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--cs-ink); }
 
-/* the Synth view (panel.html's editor): rows of lanes 8 apart; Sources, Filters and Fx 874 wide, Amp env, Filter env
-   and Master fx 358 beside them (synth.js moves room between the two of a row so a "+" shows); the Mods lane the whole
-   width, its tiles over the chosen one's card. Cards that fit in neither fold (strip.js) */
+/* the Synth view (panel.html's editor): rows of lanes 8 apart, the Mods lane the whole width, its tiles over the
+   chosen one's card. A row's lanes (strip.js, synth.js's list) share its width by their content: each starts as wide
+   as its cards and the room left is shared out; where they need more than the row holds, strip.js folds cards to fit */
 #synthView { --synth-gap: 8px; }
 #synthView cs-lanes { gap: var(--synth-gap); margin-top: 0; }
-#synthView cs-lane[kind="sources"], #synthView cs-lane[kind="filters"], #synthView cs-lane[kind="effects"] { width: 874px; }
-#synthView cs-lane[kind="ampenv"], #synthView cs-lane[kind="filterenv"], #synthView cs-lane[kind="master"] { width: 358px; }
+.strip-row { display: flex; gap: var(--synth-gap, var(--cs-gap)); width: 100%; min-width: 0; }
+.strip-row > cs-lane { flex: 1 1 auto; width: auto; min-width: 0; }
+.strip-row > cs-lane[folded] { flex: none; }
 #synthView cs-lane[kind="modulation"] { height: auto; min-height: 60px; }
 #synthView cs-modchips { display: flex; gap: 6px; align-items: center; min-height: 48px; }
 #synthView cs-modchips .none { font: var(--cs-weight-label) 11px var(--cs-font-label); color: var(--cs-dim); }
@@ -141,6 +142,15 @@ cs-card cs-readout[data-chooser] { cursor: pointer; }
 cs-hint { padding: 8px 16px 12px; height: auto; line-height: normal; }
 cs-keys#keys { margin: -6px 0 12px; }
 cs-keys#keys .cs-white, cs-keys#keys .cs-black { cursor: pointer; }
+cs-keys#keys .cs-wheel { cursor: ns-resize; }
+/* the keys' octave in the hint line (keys.js): its word, ‹ the first key ›, in the line's right-hand face */
+cs-hint .keys-octave { display: flex; align-items: center; gap: var(--cs-gap); margin-right: calc(2 * var(--cs-gap)); font: var(--cs-hint-right-weight, var(--cs-weight-label-bold)) 10px/1 var(--cs-hint-right-font, var(--cs-font-label)); }
+cs-hint .keys-octave .oct-word { color: var(--cs-dim); }
+cs-hint .keys-octave .oct-arrow { cursor: pointer; padding: 0 2px; }
+cs-hint .keys-octave .oct-arrow[dim] { opacity: .35; pointer-events: none; }
+cs-hint .keys-octave .oct-reading { min-width: 4ch; text-align: center; font-family: var(--cs-font-mono); }
+/* a value typed on a control's value line (link.js type): the line's own face, a hair round it */
+input.link-typing { width: 100%; min-width: 0; padding: 0; border: 0; outline: 1px solid var(--cs-hair); background: transparent; color: inherit; font: inherit; text-align: inherit; }
 
 /* the link's absent mark, and the measurements' line */
 .link-absent { opacity: .35; pointer-events: none; }

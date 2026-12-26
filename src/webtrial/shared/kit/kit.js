@@ -533,6 +533,14 @@
   const sv = (tag, attrs = {}) => { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
   const svgBox = (w, hh) => { const g = sv('svg', { width: w, height: hh, viewBox: `0 0 ${w} ${hh}` }); g.style.overflow = 'visible'; return g; };
   const num = (el, name, dflt) => { const v = el.getAttribute(name); return v === null || v === '' || isNaN(Number(v)) ? dflt : Number(v); };
+  /* An element's box in the CSS pixels its own styles are written in (web trial, 26 December). getBoundingClientRect()
+     answers in the viewport's pixels, which a CSS zoom on the page (or on an ancestor) scales; a width or a place set as
+     left/width px is in the element's own unzoomed pixels. Divided by the element's effective zoom (currentCSSZoom,
+     1 where the browser has none) the two agree at any zoom. Every measure the kit turns into a style goes through it. */
+  const boxOf = (el) => {
+    const r = el.getBoundingClientRect(), z = el.currentCSSZoom || 1;
+    return { left: r.left / z, top: r.top / z, right: r.right / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z };
+  };
   const pt = (c, r, f, sweep) => { const a = (-sweep / 2 + sweep * f) * Math.PI / 180; return [c + r * Math.sin(a), c - r * Math.cos(a)]; };
   function arc(c, r, f0, f1, sweep) {
     if (f1 < f0) [f0, f1] = [f1, f0];
@@ -713,12 +721,16 @@
         ev.preventDefault();
         this.setPointerCapture(ev.pointerId);
         let last = vertical ? ev.clientY : ev.clientX;
-        const step = e => { const now = vertical ? e.clientY : e.clientX; const d = vertical ? last - now : now - last; last = now; if (d) this.move(this.norm + d / (e.shiftKey ? 2000 : 200)); };
+        // the pixels of the whole travel, Shift's finer ones: the panel's drag-px= and fine-px= where a page gives them
+        // (web trial: the synth's own knob numbers), else the kit's 200 and 2000
+        const p = this.panel, travel = s => (p ? num(p, s ? 'fine-px' : 'drag-px', s ? 2000 : 200) : s ? 2000 : 200);
+        const step = e => { const now = vertical ? e.clientY : e.clientX; const d = vertical ? last - now : now - last; last = now; if (d) this.move(this.norm + d / travel(e.shiftKey)); };
         const up = () => { this.removeEventListener('pointermove', step); this.removeEventListener('pointerup', up); };
         this.addEventListener('pointermove', step); this.addEventListener('pointerup', up);
       });
       this.addEventListener('dblclick', () => { this._value = this.setting ? this.setting.default : 0; this._norm = undefined; this.render(); });
-      this.addEventListener('wheel', ev => { ev.preventDefault(); this.move(this.norm + (ev.deltaY < 0 ? 0.01 : -0.01)); }, { passive: false });
+      // a notch: the panel's wheel-step= where a page gives it, else the kit's hundredth
+      this.addEventListener('wheel', ev => { ev.preventDefault(); const s = this.panel ? num(this.panel, 'wheel-step', 0.01) : 0.01; this.move(this.norm + (ev.deltaY < 0 ? s : -s)); }, { passive: false });
     }
   };
 
@@ -944,7 +956,7 @@
       const master = parse(this.getAttribute('master'), 'M').slice(0, 6);
       // the chain's width; a chain that took the 14 before the scope on an earlier pass gives it back first
       const taken = this.dataset.gapTaken ? 14 : 0;
-      const laid = this.getBoundingClientRect().width;
+      const laid = boxOf(this).width;
       let W = laid ? laid - taken : num(this, 'width', 760);
       const n = Math.max(1, rows.A.length, rows.B.length), m = Math.ceil(master.length / 2);
       // 0.25.0, his flex: the chips share the row, at most 131 wide; below 70 the links narrow from 20 (4 a side) to 14
@@ -1764,11 +1776,11 @@
     place() {
       if (this.size !== 'all' || !this._in) return;
       const lane = this.closest('cs-lane') || this.parentElement;
-      const r = this.getBoundingClientRect(), lr = lane.getBoundingClientRect(), w = this._in.offsetWidth;
+      const r = boxOf(this), lr = boxOf(lane), w = this._in.offsetWidth;
       const pad = lane.tagName === 'CS-LANE' ? 4 : 0;
       let left = this._kind === 'envelope' || this.hasAttribute('grows-left') ? r.width - w : 0;
       if (r.left + left + w > lr.right - pad) left = lr.right - pad - w - r.left;
-      const panel = this.panel ? this.panel.getBoundingClientRect() : lr;
+      const panel = this.panel ? boxOf(this.panel) : lr;
       if (r.left + left < panel.left + 16) left = panel.left + 16 - r.left;
       this._in.style.left = left + 'px';
     }
@@ -1883,9 +1895,9 @@
       this.setAttribute('open', '');
       if (this.hasAttribute('fixed')) return;
       const host = this.offsetParent || document.body;
-      const o = opener.getBoundingClientRect(), p = host.getBoundingClientRect();
+      const o = boxOf(opener), p = boxOf(host);
       this.style.left = (o.left - p.left) + 'px'; this.style.top = (o.bottom - p.top + 4) + 'px';
-      const r = this.getBoundingClientRect(), panel = this.panel ? this.panel.getBoundingClientRect() : null;
+      const r = boxOf(this), panel = this.panel ? boxOf(this.panel) : null;
       if (panel && r.right > panel.right - 8) this.style.left = (o.right - p.left - r.width) + 'px';
     }
   }
@@ -1928,8 +1940,11 @@
       const oct = num(this, 'octaves', 5), from = num(this, 'from', 2), wheels = this.getAttribute('wheels') !== 'none';
       const lit = new Set((this.getAttribute('lit') || '').split(/\s+/));
       this.textContent = '';
-      if (wheels) this.append(h('span', { class: 'cs-wheel-name', text: 'Pitch', style: 'left:17px' }), h('span', { class: 'cs-wheel', part: 'keys.pitch', style: 'left:32px' }, [h('b', { style: 'top:25px' })]),
-        h('span', { class: 'cs-wheel-name', text: 'Mod', style: 'left:60px' }), h('span', { class: 'cs-wheel', part: 'keys.mod', style: 'left:75px' }, [h('b', { style: 'bottom:3px' })]));
+      if (wheels) {
+        this._wheels = [h('span', { class: 'cs-wheel', part: 'keys.pitch', style: 'left:32px' }, [h('b')]), h('span', { class: 'cs-wheel', part: 'keys.mod', style: 'left:75px' }, [h('b')])];
+        this.append(h('span', { class: 'cs-wheel-name', text: 'Pitch', style: 'left:17px' }), this._wheels[0], h('span', { class: 'cs-wheel-name', text: 'Mod', style: 'left:60px' }), this._wheels[1]);
+        this.wheelsAt(this._at || [0.5, 0]);
+      }
       const x0 = num(this, 'keys-x', wheels ? 107 : 16), x1 = num(this, 'keys-right', 1261), whites = num(this, 'whites', oct * 7 + 1), kw = (x1 - x0) / whites;
       const gap = lookMeasure(this, 'whiteKeyGap', 1.5), bw = lookMeasure(this, 'blackKeyWidth', kw * 0.6); // a look's key gap and black key width
       const names = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
@@ -1942,6 +1957,15 @@
         if (nm === 'E' || nm === 'B') continue;
         bed.append(h('span', { class: 'cs-black', lit: lit.has(nm + '#' + (from + Math.floor(i / 7))), style: `left:${((i + 1) * kw - bw / 2).toFixed(2)}px;width:${bw.toFixed(2)}px` }));
       }
+    }
+    /* The wheels' handles at their places, 0 to 1 of each wheel's travel up (the pitch wheel's rest its middle, the mod
+       wheel's its foot), without drawing the keys again; the handle 3 inside the wheel's top and foot (web trial). */
+    wheelsAt([pitch, mod]) {
+      this._at = [pitch, mod];
+      (this._wheels || []).forEach((w, i) => {
+        const b = w.firstChild, room = w.clientHeight || 56, handle = b.offsetHeight || 6;
+        b.style.top = (3 + (1 - Math.max(0, Math.min(1, [pitch, mod][i]))) * (room - handle - 6)).toFixed(1) + 'px';
+      });
     }
   }
 

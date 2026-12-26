@@ -31,7 +31,7 @@
       nofold: true, nochoose: true, arrows: "none", nodot: !opts.dot, noclose: !opts.clear, menu: opts.menu ? "#typeMenu" : null,
       "data-type": desc.type, "data-head": !!name, // a card with a name has its head row (style.css)
     }, window.SynthPictures.has(desc) ? { path: "M0 0", view: `${SynthPictures.size.w} ${SynthPictures.size.h}`, "line-w": "2" }
-      : { picture: "none", "knob-x": "40" }, opts.attrs || {}));
+      : NO_PICTURE, opts.attrs || {}));
     let group = null, line = null;
     for (const s of main.concat(rest)) {
       // a new group: the hair line that opens it, after another group or for a lamp of its own
@@ -40,8 +40,10 @@
       group = s.group;
       (lamp && line ? line : card).append(control(s));
     }
-    if (rest.length || opts.part) {
-      card._counts = { main: main.length, all: main.length + rest.length };
+    // the counts on every card, so a strip may also narrow one by whole knobs (shrink)
+    card._counts = { main: main.length, all: main.length + rest.length };
+    card._arrowed = !!(rest.length || opts.part);
+    if (card._arrowed) {
       arrowed(card);
       card.setAttribute("knobs", main.length);
       card.toggleAttribute("wide", !!wideOf.get(keyOf(desc, opts)));
@@ -50,6 +52,7 @@
     return card;
   }
   const keyOf = (desc, opts) => opts.key || opts.slot || desc.name;
+  const NO_PICTURE = { picture: "none", "knob-x": "40" }; // a card without a picture: its first knob's middle 40 in
 
   /* The hair line between two groups (the kit's cs-sep), as wide as the panel's (ArpBox): a plain one, one with its
      group's caption upright beside the line, one holding its group's lamp (the Chord's Learn) over its middle. */
@@ -106,12 +109,13 @@
     card._wideKey = key;
     const part = opts.part || (card.getAttribute("part") ? card.getAttribute("part") + ".more" : null); // for the hint line and the MCP
     if (part) card._grow.setAttribute("part", part);
-    const hint = () => { if (card._grow) card._grow.setAttribute("hint", card.hasAttribute("wide") ? "Back to its main settings" : opts.hint || "Its other settings beside these"); };
+    const hint = () => { if (card._grow && !card._shrunk) card._grow.setAttribute("hint", card.hasAttribute("wide") ? "Back to its main settings" : opts.hint || "Its other settings beside these"); };
     const kitRender = card.render;
     card.render = function () { kitRender.call(this); hint(); }; // the kit letters its own words on the arrow at each render
     // before the kit's own click on its arrow (registered on the arrow at its build): the capture on the card comes first
     const click = (ev) => {
       if (!ev.target.closest || ev.target.closest(".cs-grow") !== card._grow) return;
+      if (card._shrunk) return; // narrowed by knobs (shrink): the kit's own step shows all its settings over the strips
       ev.stopPropagation();
       const on = !card.hasAttribute("wide");
       wideOf.set(key, on);
@@ -254,6 +258,41 @@
     return { el, wire: () => v.wire(el, desc, opts) };
   }
 
+  /* ---- narrowed for room: a strip's only card, which never folds, gives up room by its picture first, then a knob at
+     a time from the right; the hidden ones reached by its arrow, the kit's own step to all its settings (raised over
+     the strips, back by its other arrow). shrink(card) takes one such step, false when none is left (one knob shown);
+     unshrink(card) gives the card back as described. */
+  function shrink(card) {
+    if (!card._counts) return false;
+    if (card.getAttribute("picture") !== "none") {
+      card._dropped = { "knob-x": card.getAttribute("knob-x") };
+      for (const k in NO_PICTURE) card.setAttribute(k, NO_PICTURE[k]);
+    } else {
+      const shown = Number(card.getAttribute("knobs") || card._counts.main);
+      if (shown <= 1) return false;
+      card.setAttribute("knobs", shown - 1);
+      card._shrunk = (card._shrunk || 0) + 1;
+      arrowed(card);
+    }
+    if (card.render) card.render();
+    return true;
+  }
+  function unshrink(card) {
+    if (!card._dropped && !card._shrunk) return;
+    if (card._dropped) {
+      card.removeAttribute("picture");
+      for (const [k, v] of Object.entries(card._dropped)) if (v === null) card.removeAttribute(k); else card.setAttribute(k, v);
+      card._dropped = null;
+    }
+    if (card._shrunk) {
+      card._shrunk = 0;
+      card.setAttribute("knobs", card.hasAttribute("wide") ? card._counts.all : card._counts.main);
+      if (!card._arrowed) card.setAttribute("arrows", "none");
+      if (card.getAttribute("size") === "all") card.setAttribute("size", "normal");
+    }
+    if (card.render) card.render();
+  }
+
   // isWide(key): what is kept; keptWide(card) and showWide(card, on), for a strip that narrows a wide card for room
   // and widens it again (strip.js), the kept choice untouched; definePart and part(name, el), a card's or a lane's
   // part (strip.js)
@@ -261,6 +300,7 @@
     make: makeView, addView: (name, impl) => { VIEWS[name] = impl; }, views: () => Object.keys(VIEWS), menu,
     definePart, part: partOf, isWide: (key) => !!wideOf.get(key),
     keptWide: (card) => !!(card._wideKey && wideOf.get(card._wideKey)),
+    shrink, unshrink,
     showWide: (card, on) => { if (card._wideKey && card.hasAttribute("wide") !== on) setWide(card, on); },
   };
 })();

@@ -1,10 +1,16 @@
 /* The keys (docs/design/web-ui-trial.md, "The Play view page"): the kit's cs-keys, played with the mouse through the
    link's actions note.on and note.off, louder the lower on a key the press lands (as the app's keys), a drag across
-   them glides from key to key; the keys held, the page's or the synth's, lit from the keys topic. The wheels are the
-   kit's, drawn still. window.PlayKeys.number(el) gives any cs-keys' spans their MIDI note (data-note), for chord.js. */
+   them glides from key to key; lit from the keys topic: the keys held (the page's, the panel's, a keyboard's) and the
+   note each arp plays now. Where they start follows the topic's first key (the panel's KeysRow::firstShown: C0 moved
+   by the octave shift); the octave's ‹ › in the hint line move it (keys.octave). The wheels as the panel's strips:
+   Pitch springs back to the middle on release, Mod stays; dragged up or down, sent as a keyboard's wheels
+   (wheel.pitch, wheel.mod), drawn where the sound heard them, their words the panel's. window.PlayKeys.number(el)
+   gives any cs-keys' spans their MIDI note (data-note), for chord.js. */
 (function () {
   "use strict";
   const WHITE = [0, 2, 4, 5, 7, 9, 11];
+  const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const noteName = (n) => NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1); // the app's C0 is 12
 
   /* The kit draws the white keys first, then the black ones (none after E and B); C of octave `from` is MIDI
      12 * (from + 1), so the app's C0 is 12. */
@@ -26,13 +32,83 @@
   function light(el, notes) {
     for (const k of keysOf(el)) k.toggleAttribute("lit", notes.has(Number(k.dataset.note)));
   }
-  window.PlayKeys = { number, keysOf, light };
+
+  window.PlayKeys = { number, keysOf, light, noteName };
 
   Link.ready.then(() => {
     const keys = document.getElementById("keys");
-    let held = new Set(), mine = null, pointer = null;
+    let held = new Set(), mine = null, pointer = null, state = null;
     const show = () => light(keys, mine === null ? held : new Set([...held, mine]));
-    Link.subscribe("keys", (k) => { held = new Set(k.held); show(); });
+
+    /* The wheels: drawn at the topic's places unless the hand holds one (Pitch -1 to 1 drawn 0 to 1). A drag places
+       one from the pointer as the panel's strip (KeysRow::Strip::dragTo, 3 in from its top and foot), sent once a frame;
+       Pitch back to 0 when let go. Found at each press: the kit draws them anew when the keys move. */
+    let at = [0, 0], hand = -1, pending = null;
+    const draw = () => keys.wheelsAt && keys.wheelsAt([(at[0] + 1) / 2, at[1]]);
+    const wheelsNow = () => [...keys.querySelectorAll(".cs-wheel")];
+    const send = () => { if (pending === null || pending.i < 0) return; Link.action(pending.i === 0 ? "wheel.pitch" : "wheel.mod", { value: pending.v }); pending = null; };
+    const placeWheel = (el, i, y) => {
+      const r = el.getBoundingClientRect(), up = Math.max(0, Math.min(1, (r.bottom - 3 - y) / Math.max(1, r.height - 6)));
+      at[i] = i === 0 ? 2 * up - 1 : up;
+      draw();
+      if (pending === null) requestAnimationFrame(send);
+      pending = { i, v: at[i] };
+      const line = document.querySelector("cs-hint");
+      if (line && line.say && state) line.say(i === 0 ? state.bendWords : state.modWords);
+    };
+    keys.addEventListener("pointerdown", (ev) => {
+      const w = ev.button === 0 && ev.target.closest ? ev.target.closest(".cs-wheel") : null;
+      if (!w) return;
+      ev.preventDefault();
+      hand = wheelsNow().indexOf(w);
+      keys.setPointerCapture(ev.pointerId);
+      placeWheel(w, hand, ev.clientY);
+    });
+    keys.addEventListener("pointermove", (ev) => { if (hand >= 0) { const w = wheelsNow()[hand]; if (w) placeWheel(w, hand, ev.clientY); } });
+    const letGo = () => {
+      if (hand < 0) return;
+      if (hand === 0) { at[0] = 0; draw(); pending = { i: 0, v: 0 }; } // the bend springs back, as the panel's and a keyboard's
+      hand = -1;
+      send();
+    };
+    keys.addEventListener("pointerup", letGo);
+    keys.addEventListener("pointercancel", letGo);
+    keys.addEventListener("lostpointercapture", letGo);
+
+    // the octave's ‹ reading › at the hint line's right, before its own words
+    const line = document.querySelector("cs-hint");
+    const oct = document.createElement("span");
+    oct.className = "keys-octave";
+    const mk = (cls, text, hint, part) => { const s = document.createElement("span"); s.className = cls; s.textContent = text; if (hint) s.setAttribute("hint", hint); if (part) s.setAttribute("part", part); return s; };
+    const down = mk("oct-arrow", "\u2039", "", "keys.octave.down"), up = mk("oct-arrow", "\u203a", "", "keys.octave.up"), reading = mk("oct-reading", "", "", "keys.octave");
+    oct.append(mk("oct-word", "Octave"), down, reading, up);
+    if (line) line.insertBefore(oct, line.querySelector(".cs-right"));
+    down.addEventListener("click", () => Link.action("keys.octave", { steps: -1 }));
+    up.addEventListener("click", () => Link.action("keys.octave", { steps: 1 }));
+
+    Link.subscribe("keys", (k) => {
+      state = k;
+      held = new Set([...(k.held || []), ...(k.arp || [])]);
+      // where the keys start: the kit's from= is the first C's octave
+      if (typeof k.first === "number") {
+        const from = String(Math.floor(k.first / 12) - 1);
+        if (keys.getAttribute("from") !== from) { keys.setAttribute("from", from); if (keys.render) keys.render(); number(keys); }
+        const last = k.first + (k.span || 0);
+        reading.textContent = noteName(k.first);
+        reading.setAttribute("hint", "Octave: the keys " + noteName(k.first) + " to " + noteName(last));
+        const most = k.maxOctave || 3;
+        down.toggleAttribute("dim", k.octave <= -most);
+        up.toggleAttribute("dim", k.octave >= most);
+        down.setAttribute("hint", "Octave down: " + noteName(k.first - 12) + " to " + noteName(last - 12) + " \u00b7 click");
+        up.setAttribute("hint", "Octave up: " + noteName(k.first + 12) + " to " + noteName(last + 12) + " \u00b7 click");
+      }
+      const ws = wheelsNow();
+      if (ws[0]) ws[0].setAttribute("hint", k.bendWords || "Pitch");
+      if (ws[1]) ws[1].setAttribute("hint", k.modWords || "Mod");
+      for (const i of [0, 1]) if (hand !== i) at[i] = i === 0 ? k.bend || 0 : k.mod || 0;
+      draw();
+      show();
+    });
 
     const keyAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest && keys.contains(el) ? el.closest("[data-note]") : null; };
     const velocityOf = (key, y) => {
@@ -66,9 +142,9 @@
       const key = keyAt(ev.clientX, ev.clientY);
       if (key && Number(key.dataset.note) !== mine) { lift(); press(key, ev.clientY); }
     });
-    const up = (ev) => { if (ev.pointerId === pointer) { pointer = null; lift(); } };
-    keys.addEventListener("pointerup", up);
-    keys.addEventListener("pointercancel", up);
-    keys.addEventListener("lostpointercapture", up);
+    const upKey = (ev) => { if (ev.pointerId === pointer) { pointer = null; lift(); } };
+    keys.addEventListener("pointerup", upKey);
+    keys.addEventListener("pointercancel", upKey);
+    keys.addEventListener("lostpointercapture", upKey);
   });
 })();
