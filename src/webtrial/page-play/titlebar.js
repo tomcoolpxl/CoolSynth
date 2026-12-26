@@ -52,9 +52,10 @@
     undo.addEventListener("click", () => Link.action("undo"));
     redo.addEventListener("click", () => Link.action("redo"));
     q('[part="play.panic"]').addEventListener("click", () => Link.action("panic"));
-    const gear = q('[part="prefs"]'); // the Preferences are the app's, left out here
-    gear.setAttribute("dim", "");
-    gear.setAttribute("hint", "Preferences");
+    // the gear: MIDI controller setup (controller.js); the rest of Preferences is the app's, left out here
+    const gear = q('[part="prefs"]');
+    gear.setAttribute("hint", "MIDI controller setup");
+    gear.addEventListener("click", () => Link.action("controller.open"));
     Link.subscribe("sound", (s) => {
       undo.toggleAttribute("dim", !s.canUndo);
       redo.toggleAttribute("dim", !s.canRedo);

@@ -143,7 +143,9 @@ cs-card cs-readout[data-chooser] { cursor: pointer; }
 .views { position: relative; display: flex; flex-direction: column; gap: 10px; }
 .views[browsing] > * { visibility: hidden; }
 .views[browsing] > .browser { visibility: visible; }
-.browser { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; min-height: 0; padding: 0 12px 12px; }
+/* MIDI controller setup (controller.js) over the views the same way, over the browser too */
+.views[controlling] > :not(.controller) { visibility: hidden; }
+.browser, .controller { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; min-height: 0; padding: 0 12px 12px; }
 .browser-head { flex: none; height: 40px; display: flex; align-items: center; gap: var(--cs-gap); }
 .browser-head cs-search { flex: none; width: 260px; }
 .browser-head .browser-into { margin-left: auto; color: var(--cs-dim); font: var(--cs-weight-label) 10px/1 var(--cs-font-label); }
@@ -189,6 +191,41 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .savebox .box-row { display: flex; gap: var(--cs-gap); align-items: center; }
 .savebox .box-foot { display: flex; gap: var(--cs-gap); align-items: center; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--cs-hair); }
 .savebox .box-ask { margin-right: auto; color: var(--cs-ink); font: var(--cs-weight-label-bold) 12px/1 var(--cs-font-label); }
+
+/* MIDI controller setup (controller.js): the head as the boxes', two columns 28 apart with a hair line, a row its
+   name, its controls and its words; the learned controls under the columns, scrolling in their own list; a step's
+   place large, its dots in the foot */
+.controller { gap: 14px; padding-top: 12px; }
+/* the box's body scrolls inside the views' area, its head stays: the card, or the guided setup */
+.controller > .box-head { flex: none; }
+.controller-card, .controller-steps { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.controller-card { display: flex; flex-direction: column; gap: 16px; }
+.controller-card > * { flex: none; }
+.controller-columns { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
+.controller-column + .controller-column { padding-left: 28px; border-left: 1px solid var(--cs-hair); }
+.controller-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.controller-row .box-row, .controller-learned-head { display: flex; gap: var(--cs-gap); align-items: center; }
+.controller-says { max-width: 46em; color: var(--cs-dim); font: var(--cs-weight-label) 11px/15px var(--cs-font-label); }
+.controller-drop { flex: 1; min-width: 0; justify-content: flex-start; }
+.controller-learned { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--cs-hair); }
+.controller-learned-head .box-ask { color: var(--cs-ink); font: var(--cs-weight-label) 11px/1 var(--cs-font-label); }
+.controller-count { margin-right: auto; color: var(--cs-dim); font: 11px/1 var(--cs-font-mono); }
+.controller-learned-row { display: grid; grid-template-columns: 22px 150px minmax(0, 1fr) 180px 24px; column-gap: 8px; align-items: center; }
+.controller-learned-columns { color: var(--cs-dim); font: var(--cs-weight-label-bold) 10px/18px var(--cs-font-label); }
+.controller-learned-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.controller-control, .controller-range { font-family: var(--cs-font-mono); }
+.controller-learned-row > cs-button { height: 20px; padding: 0; justify-content: center; }
+.controller-steps { display: flex; flex-direction: column; gap: 10px; }
+.controller-steps > * { flex: none; }
+.controller-place { color: var(--cs-ink); font: var(--cs-weight-title) 22px/1.1 var(--cs-font-title); }
+.controller-how { max-width: 560px; color: var(--cs-ink); font: var(--cs-weight-label) 13px/18px var(--cs-font-label); }
+.controller-heard { color: var(--cs-source, var(--cs-ink)); font: var(--cs-weight-label) 12px/16px var(--cs-font-label); }
+.controller-heard[waiting] { color: var(--cs-dim); }
+.controller-steps .box-foot { display: flex; gap: var(--cs-gap); align-items: center; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--cs-hair); }
+.controller-dots { display: flex; gap: 4px; margin-right: auto; padding-left: 8px; }
+.controller-dots > i { width: 5px; height: 5px; border-radius: 50%; background: var(--cs-hair); }
+.controller-dots > i[done] { background: var(--cs-ink); }
+.controller-dots > i[now] { background: var(--cs-source, var(--cs-ink)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cs-source, var(--cs-ink)) 30%, transparent); }
 
 /* the Matrix (matrix.js): the route list in its box, scrolling there, never the page; a group's head 18 high, a row
    30 high and 34 apart: the bypass lamp, the source in its colour, the amount with its value, the target taking the

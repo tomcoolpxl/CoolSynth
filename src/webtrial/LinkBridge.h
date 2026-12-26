@@ -12,6 +12,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
+#include "interface/ControllerSetupCard.h"
 #include "interface/ModRoutings.h"
 #include "interface/SoundCatalog.h"
 #include "synth/v3/LiveTap.h"
@@ -96,6 +97,11 @@ namespace coolsynth::webtrial
         juce::var browserRows();
         std::vector<int> browserListed() const;
         juce::var showBrowserMenu(const juce::var& args);
+        /** MIDI controller setup (ControllerSetupCard's, as the panel's card): the topic controller and its actions. */
+        void addController();
+        juce::var controllerState();
+        void openController();
+        void closeController();
         /** A notice on the page's hint line, the panel's (HintLine::setNotice): the event link.notice { words, ms }, ms 0
             standing until the next, empty words none; one that offers Undo stands as long as the panel's. */
         void notice(const juce::String& words, int milliseconds);
@@ -157,6 +163,10 @@ namespace coolsynth::webtrial
         juce::String rowsStamp;               // what the rows were made from
         juce::var rowsMade;
         std::map<int, juce::String> missingSeen; // a row's instrument not installed, read once while open
+        // MIDI controller setup
+        coolsynth::ui::controllerCard::GuidedSetup guided { synth };
+        bool controllerOpen = false, askReset = false, askLearned = false;
+        int presetChosen = -1;                // the ready setup the list shows, -1 none
         std::shared_ptr<bool> alive = std::make_shared<bool>(true); // an open menu's choice comes back only while the bridge lives
     };
 }

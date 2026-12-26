@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 
+#include "interface/ControllerSetupCard.h"
 #include "midi/ControllerMap.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/UiMap.h"
@@ -22,11 +23,10 @@ class SynthAudioProcessor;
 */
 namespace coolsynth::panel
 {
-    /** The guided setup's places in order: Browse knob, its press, the Page button, Knob 1 to 8, the four faders (Layer A,
-        Layer B, Effects, Volume), Shift, Back. */
-    [[nodiscard]] std::vector<coolsynth::midi::Place> guidedSteps();
-    /** A step's two lines as the card letters them, its place and what to do: words a screen reader can say (WP12). */
-    [[nodiscard]] juce::StringArray guidedStepLines(coolsynth::midi::Place);
+    /** The guided setup's places and a step's two lines (its place, what to do), shared with the web page's box
+        (interface/ControllerSetupCard.h). */
+    using coolsynth::ui::controllerCard::guidedSteps;
+    using coolsynth::ui::controllerCard::guidedStepLines;
 
     class ControllerCard final : public juce::Component, private juce::Timer
     {

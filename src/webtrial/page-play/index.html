@@ -27,7 +27,7 @@
 </script>
 <script>
   (function () {
-    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "pictures", "component", "strip", "arp", "chord", "lanes", "synth", "mods", "matrix", "browser"];
+    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "pictures", "component", "strip", "arp", "chord", "lanes", "synth", "mods", "matrix", "browser", "controller"];
     document.write('<link rel="stylesheet" href="style.css?t=' + t + '">');
     // the designer's styling over the kit's look (docs/design/web-ui-trial.md, "The designer's styling"); kit=1 in the
     // address leaves it out, for the plain kit look
@@ -159,6 +159,16 @@
           <cs-button id="browserShowFolder" part="browser.showFolder" hint="Show folder: My Sounds in the file window">Show folder</cs-button>
         </div>
       </div>
+    </cs-box>
+    <!-- MIDI controller setup (controller.js), opened by the gear or a control's menu: over the views as the browser;
+         its rows, words and the guided setup's steps the synth's (the link's topic controller) -->
+    <cs-box class="controller" id="controller" part="controller" hidden>
+      <div class="box-head"><span id="controllerTitle"></span><cs-button class="cs-plain" id="controllerClose" part="controller.close" hint="Close · Esc">&#215;</cs-button></div>
+      <div class="controller-card" id="controllerCard">
+        <div class="controller-columns"><div class="controller-column" id="controllerCol0"></div><div class="controller-column" id="controllerCol1"></div></div>
+        <div class="controller-learned" id="controllerLearned"></div>
+      </div>
+      <div class="controller-steps" id="controllerSteps" hidden></div>
     </cs-box>
     <!-- a setting's routes (matrix.js): opened beside its knob after the knob menu's Modulate with, the new one lit -->
     <cs-box class="route-box" id="routeBox" part="matrix.box" hidden>
