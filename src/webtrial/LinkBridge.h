@@ -17,6 +17,7 @@ class SynthAudioProcessor;
 namespace coolsynth::panel::mainKnobs
 {
     struct Settings;
+    enum class PlayCard;
 }
 
 /*
@@ -83,6 +84,8 @@ namespace coolsynth::webtrial
         bool tempoSettable() const;
         juce::var describeSlot(const juce::String& slot);
         juce::var layerLane() const;
+        juce::var playLane(coolsynth::panel::mainKnobs::PlayCard) const;
+        juce::var pictures() const;
         juce::Array<juce::var> cardItems(const coolsynth::panel::mainKnobs::Settings&) const;
         juce::var settingItem(const juce::String& id, const juce::String& name, const juce::String& lettered, bool main,
                               const juce::String& control) const;

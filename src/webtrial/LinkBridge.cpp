@@ -16,6 +16,8 @@
 #include "plugin/panel/Board.h"
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/PlayStrip.h"
+#include "plugin/panel/Rack.h"
+#include "plugin/panel/Screens.h"
 #include "plugin/panel/Sources.h"
 #include "plugin/panel/TempoWell.h"
 #include "parameters/v3/SlotParameters.h"
@@ -51,6 +53,88 @@ namespace coolsynth::webtrial
             a.add(left);
             a.add(right);
             return a;
+        }
+
+        /** A picture's line as the page draws it (pictures.js): each run of points x, y, 0 to 1 across and down its box,
+            w by h, to a thousandth. */
+        juce::var linesOf(const juce::Path& path, float w, float h)
+        {
+            juce::Array<juce::var> lines, run;
+            const auto add = [&run, w, h](float x, float y)
+            {
+                run.add(juce::roundToInt(x / w * 1000.0f) / 1000.0);
+                run.add(juce::roundToInt(y / h * 1000.0f) / 1000.0);
+            };
+            juce::PathFlatteningIterator it(path, {}, 0.5f);
+            float lastX = 0.0f, lastY = 0.0f;
+            bool any = false;
+            while (it.next())
+            {
+                if (! any || it.x1 != lastX || it.y1 != lastY)
+                {
+                    if (run.size() >= 4)
+                        lines.add(run);
+                    run.clear();
+                    add(it.x1, it.y1);
+                }
+                add(it.x2, it.y2);
+                lastX = it.x2;
+                lastY = it.y2;
+                any = true;
+            }
+            if (run.size() >= 4)
+                lines.add(run);
+            return lines;
+        }
+
+        /** The modulators a layer uses, as the modulation lane's tiles (Sources.cpp SourceStrip::refresh): a routing of
+            the layer with the source, a destination and an amount. */
+        std::set<int> sourcesUsed(coolsynth::ui::ModRoutings& routings, int layer)
+        {
+            std::set<int> used;
+            for (const auto& row : routings.rows())
+                if (row.layer == layer && ! row.stale && row.targetName.isNotEmpty() && row.amount != 0.0f)
+                    used.insert(row.source);
+            return used;
+        }
+
+        /** A rack card as the panel sees it, for its picture's plan (Rack::viewOf): a slot by its prefix ("pA.g1"). */
+        coolsynth::panel::CardView slotView(juce::AudioProcessorValueTreeState& state, const juce::String& prefix,
+                                            coolsynth::panel::mainKnobs::Kind kind, const juce::String& typeName, bool empty)
+        {
+            namespace mk = coolsynth::panel::mainKnobs;
+            coolsynth::panel::CardView v;
+            v.code = prefix.fromLastOccurrenceOf(".", false, false).toUpperCase();
+            v.layer = prefix.startsWith("pB.") ? 1 : 0;
+            v.kind = kind;
+            v.typeId = prefix + ".type";
+            v.empty = empty;
+            if (! empty)
+            {
+                v.typeName = typeName;
+                v.settings = mk::panelWords(mk::settingsOf(state, kind, prefix, typeName), kind, typeName);
+            }
+            return v;
+        }
+
+        /** An envelope card as the panel sees it (Rack::viewOf's Amp Env and Filter Env). */
+        coolsynth::panel::CardView envelopeView(int layer, bool amp)
+        {
+            namespace mk = coolsynth::panel::mainKnobs;
+            coolsynth::panel::CardView v;
+            v.code = amp ? "AMP" : "EG";
+            v.layer = layer;
+            v.kind = amp ? mk::Kind::amp : mk::Kind::eg;
+            v.settings = amp ? mk::ampEgSettings(layer) : mk::egSettings(layer);
+            return v;
+        }
+
+        /** Whether a card's picture is one the link serves: the seven drawn screens and the types' pictures; a Layer
+            card's paints itself and has no line. */
+        bool served(const coolsynth::panel::cardScreen::Plan& plan)
+        {
+            using D = coolsynth::panel::cardScreen::Drawing;
+            return plan.drawing != D::none && plan.drawing != D::layer && plan.drawing != D::modulator;
         }
 
         juce::StringArray stringsOf(const juce::var& v)
@@ -182,6 +266,97 @@ namespace coolsynth::webtrial
         return object({ { "layers", layers } });
     }
 
+    /** The Play view's Arp or Chord lane, as the Layer lane's (layerLane): its one card, its settings in the panel's
+        groups (mainKnobs::playCardGroups, ArpBox's layout), each with its group's number, and the groups' captions; the
+        Chord's Learn a lamp. */
+    juce::var LinkBridge::playLane(coolsynth::panel::mainKnobs::PlayCard which) const
+    {
+        namespace mk = coolsynth::panel::mainKnobs;
+        juce::Array<juce::var> items, groups;
+        const auto all = mk::playCardGroups(which);
+        for (std::size_t g = 0; g < all.size(); ++g)
+        {
+            groups.add(object({ { "caption", all[g].caption } }));
+            for (std::size_t i = 0; i < all[g].settings.size(); ++i)
+            {
+                const auto& one = all[g].settings[i];
+                auto item = settingItem(one.id, one.name, one.lettered, true, all[g].lamp[i] ? "lamp" : one.chooser ? "chooser" : "knob");
+                item.getDynamicObject()->setProperty("group", static_cast<int>(g));
+                items.add(item);
+            }
+        }
+        const juce::String code = which == mk::PlayCard::arp ? "ARP" : "CHORD";
+        juce::Array<juce::var> cards;
+        cards.add(object({ { "code", code }, { "name", "" }, { "settings", items }, { "groups", groups } }));
+        return object({ { "cards", cards } });
+    }
+
+    /** Every card's picture as the panel draws it, by the key its description gives (describeSlot's and modulators'
+        picture=): both layers' slots, the master's and the two envelopes by the card's own plan (Rack.h cardScreen,
+        Screens.h pictureOf) from the settings as set; the modulators in use by their shape (Sources.h shapeOf). Not
+        served: a combined source's cycle, the values in use while a note sounds, a file's or an instrument's outline. */
+    juce::var LinkBridge::pictures() const
+    {
+        namespace panel = coolsynth::panel;
+        namespace mk = panel::mainKnobs;
+        namespace cs = panel::cardScreen;
+        namespace src = panel::sources;
+        auto& state = synth.getValueTreeState();
+        auto& model = synth.getInterfaceModel();
+        auto* cards = new juce::DynamicObject();
+        const auto draw = [&](const juce::String& key, const panel::CardView& v)
+        {
+            const auto plan = cs::planOf(v);
+            if (! served(plan))
+                return;
+            std::vector<float> values;
+            juce::StringArray texts;
+            for (std::size_t i = 0; i < plan.ids.size(); ++i)
+            {
+                auto* p = dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(plan.ids[i]));
+                values.push_back(p != nullptr ? p->getValue() : 0.0f);
+                values.push_back(p != nullptr ? cs::unitsOf(*p) : 0.0f);
+                texts.add(p != nullptr && i < static_cast<std::size_t>(plan.names.size()) && cs::readsWords(plan.names[static_cast<int>(i)])
+                              ? p->getCurrentValueAsText() : juce::String());
+            }
+            if (plan.drawing == cs::Drawing::delay) // a synced delay's taps follow the tempo, as the card's
+                values.insert(values.end(), 2, synth.tempoBpm());
+            const auto picture = plan.drawing == cs::Drawing::type
+                                     ? panel::screens::pictureOf(plan.kind, plan.type, cs::readingOf(plan.names, values, texts))
+                                     : cs::lineOf(plan.drawing, plan.type, values, texts, std::nullopt);
+            cards->setProperty(key, object({ { "lines", linesOf(picture.line, panel::screens::boxWidth, panel::screens::boxHeight) },
+                                             { "fill", picture.fill } }));
+        };
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            const juce::String letter = layer == 0 ? "pA" : "pB";
+            draw(letter + ".amp", envelopeView(layer, true));
+            draw(letter + ".eg", envelopeView(layer, false));
+            for (const int section : { 0, 1, 3 })
+            {
+                const auto slots = model.slotsOf(section, layer);
+                for (std::size_t i = 0; i < slots.size(); ++i)
+                {
+                    if (section == 3 && layer == 1 && i >= static_cast<std::size_t>(pv::partInsertSlots))
+                        break; // the master's slots once, with layer A's
+                    const auto kind = section == 0 ? mk::Kind::source : section == 1 ? mk::Kind::filter : mk::Kind::effect;
+                    const auto prefix = slots[i].typeId.upToLastOccurrenceOf(".", false, false);
+                    if (! slots[i].empty)
+                        draw(prefix, slotView(state, prefix, kind, slots[i].typeName, false));
+                }
+            }
+            // a modulator's shape in the modulator row's box, 96 by 40 (Sources.h shapeOf)
+            constexpr float modulatorHeight = 40.0f;
+            const auto used = sourcesUsed(synth.getModRoutings(), layer);
+            for (const auto& s : src::all())
+                if (used.count(s.id) > 0)
+                    if (const auto shape = src::shapeOf(s, src::settingsOf(state, s, layer, synth.tempoBpm()), panel::screens::boxWidth); ! shape.line.isEmpty())
+                        cards->setProperty(letter + ".mod." + s.key, object({ { "lines", linesOf(shape.line, panel::screens::boxWidth, modulatorHeight) },
+                                                                              { "fill", false } }));
+        }
+        return object({ { "cards", juce::var(cards) } });
+    }
+
     juce::var LinkBridge::describeSlot(const juce::String& slot)
     {
         namespace mk = coolsynth::panel::mainKnobs;
@@ -196,7 +371,7 @@ namespace coolsynth::webtrial
             addAll(amp ? mk::ampEgSettings(layer) : mk::egSettings(layer));
             const juce::String type = amp ? "Amp Env" : "Filter Env";
             return object({ { "ok", true }, { "slot", slot }, { "type", type }, { "name", type }, { "detail", "" }, { "group", "envelope" },
-                            { "settings", list }, { "types", juce::Array<juce::var>() } });
+                            { "settings", list }, { "types", juce::Array<juce::var>() }, { "picture", slot } });
         }
         auto* type = dynamic_cast<juce::AudioParameterChoice*>(coolsynth::mcp::parameter(synth, slot + ".type"));
         const int section = names::sectionOf(slot);
@@ -214,9 +389,12 @@ namespace coolsynth::webtrial
             if (pv::offersType(*type, i))
                 types.add(object({ { "name", names::shownType(section, type->choices[i]) },
                                    { "head", section != 1 ? "" : shapers.contains(type->choices[i]) ? "Shapers" : "Filters" } }));
+        // its picture's key in the topic pictures, where the panel draws one for its type
+        const bool drawn = served(coolsynth::panel::cardScreen::planOf(slotView(state, slot, kind, stored, empty)));
         return object({ { "ok", true }, { "slot", slot }, { "type", empty ? juce::String() : names::shownType(section, stored) },
                         { "name", empty ? juce::String() : names::nameOf(state, slot, false) }, { "detail", "" },
-                        { "group", section == 0 ? "source" : section == 1 ? "filter" : "effect" }, { "settings", list }, { "types", types } });
+                        { "group", section == 0 ? "source" : section == 1 ? "filter" : "effect" }, { "settings", list }, { "types", types },
+                        { "picture", drawn ? juce::var(slot) : juce::var() } });
     }
 
     /** The modulators in use in each layer, as the modulation lane's tiles (Sources.cpp SourceStrip::refresh): a routing of
@@ -225,14 +403,13 @@ namespace coolsynth::webtrial
     juce::var LinkBridge::modulators() const
     {
         namespace src = coolsynth::panel::sources;
+        namespace panel = coolsynth::panel;
         auto& routings = synth.getModRoutings();
+        auto& state = synth.getValueTreeState();
         juce::Array<juce::var> layers;
         for (int layer = 0; layer < 2; ++layer)
         {
-            std::set<int> used;
-            for (const auto& row : routings.rows())
-                if (row.layer == layer && ! row.stale && row.targetName.isNotEmpty() && row.amount != 0.0f)
-                    used.insert(row.source);
+            const auto used = sourcesUsed(routings, layer);
             juce::Array<juce::var> list;
             for (const auto& s : src::all())
             {
@@ -250,9 +427,12 @@ namespace coolsynth::webtrial
                     items.add(settingItem(settings[i].id, settings[i].name, {}, main, p->isBoolean() ? "switch" : "knob"));
                 }
                 const auto family = s.family == src::Family::envelope ? "envelope" : s.family == src::Family::lfo ? "lfo" : "hands";
+                // its picture's key in the topic pictures while its settings fix a shape (the modulator row's)
+                const bool shaped = ! src::shapeOf(s, src::settingsOf(state, s, layer, synth.tempoBpm()), panel::screens::boxWidth).line.isEmpty();
                 list.add(object({ { "key", s.key }, { "name", src::lettered(s) }, { "family", family },
                                   { "shape", s.kind == src::Kind::step ? "step" : s.family == src::Family::envelope ? "env" : s.family == src::Family::lfo ? "lfo" : "flat" },
-                                  { "settings", items } }));
+                                  { "settings", items },
+                                  { "picture", shaped ? juce::var(juce::String(layer == 0 ? "pA" : "pB") + ".mod." + s.key) : juce::var() } }));
             }
             layers.add(object({ { "letter", layer == 0 ? "A" : "B" }, { "list", list } }));
         }
@@ -376,8 +556,9 @@ namespace coolsynth::webtrial
         const float norm = p.getValue();
         const auto text = p.getCurrentValueAsText();
         auto v = object({ { "id", id }, { "norm", norm }, { "value", p.convertFrom0to1(norm) }, { "text", text } });
-        // the panel's short form (D439) where it has one, for a control too narrow for the whole text
-        if (const auto shorter = coolsynth::panel::mainKnobs::shortForm(text); shorter.isNotEmpty())
+        // the panel's short value where it has one (its knobs' short words, Strum's, else D439's short form), for a
+        // control too narrow for the whole text
+        if (const auto shorter = coolsynth::panel::mainKnobs::shortValueOf(id, text); shorter.isNotEmpty())
             v.getDynamicObject()->setProperty("short", shorter);
         if (withIdle)
             v.getDynamicObject()->setProperty("idle", synth.getInterfaceModel().idleOf(id).words());
@@ -410,7 +591,8 @@ namespace coolsynth::webtrial
             {
                 juce::Array<juce::var> choices;
                 for (int k = 0; k < steps; ++k)
-                    choices.add(p->getText(static_cast<float>(k) / static_cast<float>(steps - 1), 64));
+                    if (pv::offersChoice(*p, k))
+                        choices.add(p->getText(static_cast<float>(k) / static_cast<float>(steps - 1), 64));
                 o->setProperty("choices", choices);
             }
         }
@@ -661,6 +843,9 @@ namespace coolsynth::webtrial
         topics["chain"] = { Rate::slow, [this] { return chain(); } };
         topics["modulators"] = { Rate::slow, [this] { return modulators(); } };
         topics["layerLane"] = { Rate::slow, [this] { return layerLane(); } };
+        topics["arpLane"] = { Rate::slow, [this] { return playLane(coolsynth::panel::mainKnobs::PlayCard::arp); } };
+        topics["chordLane"] = { Rate::slow, [this] { return playLane(coolsynth::panel::mainKnobs::PlayCard::chord); } };
+        topics["pictures"] = { Rate::tick, [this] { return pictures(); } };
         topics["meters"] = { Rate::frame, [this] { return meters(); } };
         topics["scope"] = { Rate::frame, [this] { return scope(); } };
         topics["keys"] = { Rate::tick, [this] { return keys(); } };

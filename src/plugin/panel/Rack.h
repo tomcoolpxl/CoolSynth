@@ -140,6 +140,40 @@ namespace coolsynth::panel
         bool operator==(const CardView&) const = default;
     };
 
+    /** A card's little screen as data: which settings its picture reads and the line it draws from their values (the
+        card's RackScreen draws by these, and the web trial's link serves the same picture from them). Message thread. */
+    namespace cardScreen
+    {
+        enum class Drawing { none, wave, filter, delay, reverb, envelope, voices, type, layer, modulator };
+        struct Plan
+        {
+            Drawing drawing = Drawing::none;
+            int kind = 0;                // 0 a source, 1 a filter or shaper, 2 an effect (screens::pictureOf's)
+            juce::String type;           // the card's type ("VA")
+            std::vector<juce::String> ids; // the settings read, in order
+            juce::StringArray names;     // their names, where the picture reads them by name
+            int envelopeIndex = 0;       // the envelope drawn: 0 Env 1 (Amp EG), 1 Env 2 (EG)
+            int layerPicture = 0;        // a Layer card's: 0 Output, 1 Range, 2 Voices, 3 Layers
+        };
+        /** The picture's plan for a card: its drawing and the settings it reads (a delay's tempo is appended to the
+            values, twice, after them). */
+        [[nodiscard]] Plan planOf(const CardView&);
+        /** Whether a picture reads a setting of that name by its words ("Mode", "Loop", "Curve", "Grid"). */
+        [[nodiscard]] bool readsWords(const juce::String& name);
+        /** A setting's value as a number in its own units (a slot's value in its type's). */
+        [[nodiscard]] float unitsOf(const juce::RangedAudioParameter&);
+        /** An envelope's settings from the values of an envelope plan (place, units pairs). */
+        [[nodiscard]] screens::Envelope envelopeOf(const std::vector<float>& values);
+        /** A reading of values (place, units pairs, in the order of `names`) and the choices' words, for
+            screens::pictureOf; it refers to its arguments, which outlive it. */
+        [[nodiscard]] screens::Reading readingOf(const juce::StringArray& names, const std::vector<float>& values, const juce::StringArray& texts);
+        /** The line of the seven drawn screens (all but `type`, `layer` and `modulator`) from values; `joined` a combined
+            source's cycle. */
+        [[nodiscard]] screens::Picture lineOf(Drawing, const juce::String& type, const std::vector<float>& values, const juce::StringArray& texts,
+                                              const std::optional<juce::Path>& joined);
+        inline constexpr float envelopeX0 = 4.0f, envelopeX1 = 92.0f, envelopeTop = 8.0f, envelopeFoot = 64.0f;
+    }
+
     /** A row of the rack: 0 the sources, 1 the filters and shapers, 2 the effects; 3 the Layer lane (0.34.0, D665: the
         layer's Output, Range, Voices and the sound's Layers, at the editor's top, shown with the Play view too). */
     class RackRow final : public Section
