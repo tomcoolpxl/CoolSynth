@@ -9,6 +9,7 @@
 #include "interface/PartNames.h"
 #include "interface/SlotClipboard.h"
 #include "mcp/SynthLookups.h"
+#include "midi/ControllerSetup.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
@@ -544,6 +545,9 @@ namespace coolsynth::webtrial
         for (const int note : pageNotes)
             synth.getKeyboardState().noteOff(1, note, 0.5f);
         pageNotes.clear();
+        if (learnToken != 0 && coolsynth::midi::ControllerSetup::instance().learningWith(learnToken))
+            coolsynth::panel::settingMenu::stopLearning(synth, learnToken);
+        learnToken = 0;
         watched.clear();
         subscribed.clear();
         ready = false;
@@ -628,10 +632,13 @@ namespace coolsynth::webtrial
 
     /** A setting's right-click menu: the panel's own (settingMenu::build, as PanelEditor::showKnobMenu builds it), as
         JUCE's PopupMenu over the web view where the page was clicked. The rows the link does: the idle step (not one
-        that opens the sound list), Reset, Enter value… (the page types on its value line: the event link.type), Modulate
-        with ›, Remove modulation, Pin to knob ›, Unpin, Remove MIDI mapping, Lock, Host › in a host. The page hears the
-        results through the settings and topics it watches. The menu is a window of its own on the desktop, so it may
-        reach past the editor; scaled as the web view (withTargetComponent). */
+        that opens the sound list), Reset, Enter value… (the page types on its value line: the event link.type), a
+        macro's Rename… (typed on its name line, link.type with its action) and Clear, Modulate with › (the routing
+        added; the panel's knob box after it is the rack's own), Remove modulation, Pin to knob ›, Unpin, MIDI learn,
+        Remove MIDI mapping, Lock, Host › in a host; MIDI controller setup… is the board's card, left out. Their notices
+        on the page's hint line (link.notice). The page hears the results through the settings and topics it watches.
+        The menu is a window of its own on the desktop, so it may reach past the editor; scaled as the web view
+        (withTargetComponent). */
     juce::var LinkBridge::showMenu(const juce::var& a)
     {
         namespace sm = coolsynth::panel::settingMenu;
@@ -656,12 +663,40 @@ namespace coolsynth::webtrial
         // the layer whose sources move it: its own, else the layer in view, as the rack's
         opener.modLayer = id.startsWith("pB.") ? 1 : id.startsWith("pA.") ? 0 : Rack::layerOf(synth.getViewState());
         const int layer = opener.modLayer;
+        opener.macro = sm::macroOf(id);
+        const int macro = opener.macro;
+        std::weak_ptr<bool> living = alive;
+        opener.notice = [this, living](const juce::String& words, int milliseconds) { if (! living.expired()) notice(words, milliseconds); };
         opener.resetIt = [this, id]
         {
             if (auto* q = coolsynth::mcp::parameter(synth, id))
                 synth.getInterfaceModel().resetToDefault(*q);
         };
         opener.typeIt = [this, id] { emit("link.type", object({ { "id", id } })); };
+        // a macro's Rename…: typed on the page's name line from the panel's start, Return to macro.rename
+        opener.renameIt = [this, id, macro]
+        {
+            emit("link.type", object({ { "id", id }, { "text", sm::renameStart(synth, macro, synth.getInterfaceModel().knobName(macro + 1)) },
+                                       { "action", "macro.rename" }, { "maxLength", sm::macroNameLength } }));
+        };
+        opener.clearMacro = [this](int knob)
+        {
+            if (const auto words = sm::clearMacro(synth, knob); words.isNotEmpty())
+                notice(words, coolsynth::panel::HintLine::undoMilliseconds);
+        };
+        // MIDI learn: the setting waits shown on the page (the learn topic), Escape there stops it (learn.cancel)
+        opener.learnIt = [this, living](int place, const juce::String& learnId, const juce::String& label)
+        {
+            learnToken = sm::midiLearn(synth, place, learnId, label,
+                                   [this, living](const juce::String& words, int milliseconds) { if (! living.expired()) notice(words, milliseconds); },
+                                   [this, living]
+                                   {
+                                       if (living.expired())
+                                           return false;
+                                       learnToken = 0;
+                                       return true;
+                                   });
+        };
         opener.wakeIt = [this](const coolsynth::ui::Idle& idle) { return synth.getInterfaceModel().wake(idle); };
         opener.fullWords = [this, id, layer](int) { return Rack::slotsFullWords(synth.getModRoutings(), layer, id); };
         opener.modulateWith = [this, id, layer](int source)
@@ -697,7 +732,6 @@ namespace coolsynth::webtrial
                                ? juce::Point<double>(x / width * place->getWidth(), y / height * place->getHeight())
                                : juce::Point<double>(x, y);
         const auto screen = place->localPointToGlobal(local.toFloat()).roundToInt();
-        std::weak_ptr<bool> living = alive;
         coolsynth::panel::Menu::popupOf(built.spec).showMenuAsync(juce::PopupMenu::Options()
                                                     .withTargetComponent(place)
                                                     .withTargetScreenArea(juce::Rectangle<int>().withPosition(screen)),
@@ -707,6 +741,15 @@ namespace coolsynth::webtrial
                                                         picked(chosen);
                                                 });
         return object({ { "ok", true } });
+    }
+
+    void LinkBridge::notice(const juce::String& words, int milliseconds)
+    {
+        if (! ready)
+            return;
+        if (coolsynth::panel::undoNotice::offers(words))
+            milliseconds = coolsynth::panel::HintLine::undoMilliseconds;
+        emit("link.notice", object({ { "words", words }, { "ms", milliseconds } }));
     }
 
     juce::var LinkBridge::watch(const juce::var& ids)
@@ -998,6 +1041,12 @@ namespace coolsynth::webtrial
             using Knob = coolsynth::controls::Knob;
             return object({ { "dragPixels", Knob::dragPixels }, { "fineDragPixels", Knob::fineDragPixels }, { "wheelStep", Knob::wheelStep } });
         } };
+        // the setting a MIDI learn waits for, the page's or the panel's (InterfaceModel::learnTargetId), "" none; tag the
+        // word its value line shows meanwhile, as the panel's knob (Knob's Learn tag, WP27 pick 3 A)
+        topics["learn"] = { Rate::tick, [this]
+        {
+            return object({ { "id", synth.getInterfaceModel().learnTargetId() }, { "tag", "Learn" } });
+        } };
         topics["view"] = { Rate::slow, [this]
         {
             const auto& v = synth.getViewState();
@@ -1104,6 +1153,28 @@ namespace coolsynth::webtrial
         {
             juce::PopupMenu::dismissAllActiveMenus();
             return object({ { "ok", true } });
+        };
+        // the menu's MIDI learn stopped (the page's Escape), as the panel's Escape: only the page's own learn
+        actions["learn.cancel"] = [this, ok](const juce::var&)
+        {
+            const bool listening = learnToken != 0 && coolsynth::midi::ControllerSetup::instance().learningWith(learnToken);
+            if (listening)
+            {
+                coolsynth::panel::settingMenu::stopLearning(synth, learnToken);
+                notice({}, 1);
+            }
+            learnToken = 0;
+            return ok(object({ { "stopped", listening } }));
+        };
+        // a macro's Rename… typed on the page (link.type's action): { id, text }, the panel's rename, its notice
+        actions["macro.rename"] = [this, ok, no](const juce::var& a)
+        {
+            namespace sm = coolsynth::panel::settingMenu;
+            const int macro = sm::macroOf(a["id"].toString());
+            if (macro < 0)
+                return no("no macro " + a["id"].toString());
+            notice(sm::renameMacro(synth, macro, a["text"].toString().trim().substring(0, sm::macroNameLength)), 4000);
+            return ok();
         };
         actions["slot.clear"] = [this, ok, no](const juce::var& a)
         {
@@ -1230,6 +1301,12 @@ namespace coolsynth::webtrial
             return;
         if (synth.getLiveState().readFor(reader, frame))
             frameNew = frameAny = true;
+        // the page's learn taken over by another (the panel's, another window's): its prompt goes, as the panel's
+        if (learnToken != 0 && ! coolsynth::midi::ControllerSetup::instance().learningWith(learnToken))
+        {
+            learnToken = 0;
+            notice({}, 1);
+        }
         const auto now = juce::Time::getMillisecondCounterHiRes();
         const bool slow = now - lastSlow >= 250.0;
         if (slow)

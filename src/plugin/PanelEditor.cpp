@@ -49,27 +49,6 @@ namespace
         return juce::jmax(designWidth / 2, width);
     }
 
-    /** A control as WP11 writes it: "CC 74 ch 1". */
-    juce::String shortControl(const coolsynth::midi::ControlId& control) { return control.describe().replace(", channel ", " ch "); }
-
-    /** A learn's progress in WP11's words (D403). The controller setup's card keeps ControllerSetup's own words, which
-        are read here by their fixed starts and put in the list's. */
-    juce::String learnProgressWords(const juce::String& progress, const juce::String& what)
-    {
-        const juce::String escape(juce::CharPointer_UTF8(" \xc2\xb7 Esc: cancel"));
-        if (progress.startsWith("Heard "))
-        {
-            const auto control = progress.fromFirstOccurrenceOf("Heard ", false, false).upToFirstOccurrenceOf(". ", false, false).replace(", channel ", " ch ");
-            if (progress.contains("Now the other way"))
-                return control + " received. Turn the other way, then release" + escape;
-            if (progress.contains("a little more"))
-                return control + " received. Turn a bit more, right then left" + escape;
-        }
-        if (progress.startsWith("That was a knob or fader"))
-            return what + " needs a pad or button, not a knob.";
-        return progress + escape;
-    }
-
     /** What a name in the map is, for read_screen. */
     juce::String kindOf(juce::Component* c)
     {
@@ -999,8 +978,7 @@ bool PanelEditor::cancelLearning()
     if (! learningHere)
         return false;
     learningHere = false;
-    coolsynth::midi::ControllerSetup::instance().stopLearning(learnToken); // only this panel's own (review of D211)
-    model.setLearnTarget({}); // its knob's ring and tag go (WP27 pick 3 A)
+    coolsynth::panel::settingMenu::stopLearning(synth, learnToken);
     panelBoard->setNotice({}, 1);
     return true;
 }
@@ -1033,8 +1011,8 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
         opener.shownIdle = shown->idle();
     opener.opensSoundList = true;
     // a macro's knob on the Play strip: Rename… (WP15 E16), Unpin, Clear
-    if (parameterId.startsWith("macro") && parameterId.length() == 6 && ! rack.placeOf(*knob).has_value())
-        opener.macro = juce::jlimit(-1, coolsynth::synth::v3::macroCount - 1, static_cast<int>(parameterId.getLastCharacter() - '1'));
+    if (! rack.placeOf(*knob).has_value())
+        opener.macro = sm::macroOf(parameterId);
     if (rack.placeOf(*knob).has_value())
         opener.modLayer = rack.layer();
     const int macro = opener.macro;
@@ -1104,23 +1082,16 @@ bool PanelEditor::wake(const coolsynth::ui::Idle& idle)
 
 juce::String PanelEditor::clearMacro(int knob)
 {
-    // a macro's Clear (after 0.11.0): its routings in both layers and the master's effect routes gone, every "scaled by"
-    // naming it set back to None, its plain name and its value 0; one undo step "Clear Swirl", the notice with Undo. An
-    // armed or selected macro ends that state; its MIDI mapping and its lock stay with the place.
+    // a macro's Clear (after 0.11.0, settingMenu::clearMacro), the notice with Undo; an armed or selected macro here ends
+    // that state first; its MIDI mapping and its lock stay with the place
     if (knob < 1 || knob > coolsynth::synth::v3::macroCount || model.knobKind(knob) != coolsynth::ui::InterfaceModel::KnobKind::macro)
         return {};
-    const auto name = model.knobName(knob);
     (void) panelBoard->endArm();
     if (panelBoard->selectedMacro() == knob)
         (void) panelBoard->endMacroSelection();
-    auto& routings = panelBoard->rack().routings();
-    const int source = static_cast<int>(coolsynth::synth::v3::macroSource(knob - 1));
-    int removed = 0, scalings = 0;
-    synth.clearMacro(knob - 1, "Clear " + name, [&] { removed = routings.clearSource(source, scalings); });
-    const int count = removed + scalings;
-    const auto words = "Cleared " + name + (count > 0 ? ": " + juce::String(count) + (count == 1 ? " modulation" : " modulations") + " removed" : juce::String());
+    const auto words = coolsynth::panel::settingMenu::clearMacro(synth, knob);
     panelBoard->catchUp();
-    panelBoard->setNotice(coolsynth::panel::undoNotice::of(words), 8000);
+    panelBoard->setNotice(words, 8000);
     return words;
 }
 
@@ -1131,22 +1102,20 @@ void PanelEditor::renameMacro(int macro, juce::Component& knob)
     auto* k = dynamic_cast<coolsynth::controls::Knob*>(&knob);
     if (k == nullptr || ! juce::isPositiveAndBelow(macro, coolsynth::synth::v3::macroCount))
         return;
-    const auto plain = "Macro " + juce::String(macro + 1);
-    const auto own = synth.macroNames()[static_cast<std::size_t>(macro)];
-    const auto start = own.isNotEmpty() ? own : k->name == "Free" ? plain : k->name;
+    namespace sm = coolsynth::panel::settingMenu;
+    const auto start = sm::renameStart(synth, macro, k->name);
     auto& board = *panelBoard;
     const auto under = board.getLocalArea(k, k->getLocalBounds()).toFloat();
     coolsynth::panel::SmallBox::Rename actions;
     actions.subject = "macro";
     actions.allowEmpty = true;
-    actions.maxLength = 12; // a name under its knob runs no further than the knobs beside it (78 apart)
+    actions.maxLength = sm::macroNameLength;
     juce::Component::SafePointer<PanelEditor> self(this);
-    actions.rename = [self, macro, plain](const juce::String& name, bool)
+    actions.rename = [self, macro](const juce::String& name, bool)
     {
         if (self == nullptr)
             return false;
-        self->synth.renameMacro(macro, name == plain ? juce::String() : name);
-        self->panelBoard->setNotice(name.isEmpty() || name == plain ? plain + ": its plain name back" : plain + " renamed " + name, 4000);
+        self->panelBoard->setNotice(sm::renameMacro(self->synth, macro, name), 4000);
         self->panelBoard->catchUp();
         return true;
     };
@@ -1227,53 +1196,22 @@ bool PanelEditor::keyStateChanged(bool isKeyDown)
 
 void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const juce::String& settingLabel)
 {
-    // Listens for the next control moved, for a place or, with a parameter, for that setting.
-    namespace cm = coolsynth::midi;
-    const auto place = static_cast<cm::Place>(placeNumber);
+    // Listens for the next control moved, for a place or, with a parameter, for that setting (settingMenu::midiLearn); here
+    // it ends pick mode (0.11.0, WP34 bundle 4) and an armed macro (WP35), its words on the board's hint line
     cancelLearning();
-    const bool press = parameterId.isEmpty() && cm::isButtonPlace(place);
-    // WP11: the knob's own name ("MIDI learn Brightness"), else the controller's place
-    (void) panelBoard->endPick(); // MIDI learn ends pick mode (0.11.0, WP34 bundle 4)
-    (void) panelBoard->endArm(); // and an armed macro (WP35)
-    const auto what = settingLabel.isNotEmpty() ? settingLabel : cm::placeName(place);
-    const auto escape = juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Esc: cancel"));
-    panelBoard->setNotice("MIDI learn " + what + ": " + (press ? "press a pad or button" : "turn a knob right, then left")
-                              + escape, 0);
+    (void) panelBoard->endPick();
+    (void) panelBoard->endArm();
     learningHere = true;
-    model.setLearnTarget(parameterId); // the knob waiting: an amber ring and a Learn tag (WP27 pick 3 A)
     juce::Component::SafePointer<PanelEditor> self(this);
-    learnToken = cm::ControllerSetup::instance().learn(
-        &synth.getControllerInput(),
-        press ? cm::ControllerSetup::Expect::press : cm::ControllerSetup::Expect::turn,
-        [self, place, parameterId, what](const cm::ControllerSetup::Heard& h)
+    learnToken = coolsynth::panel::settingMenu::midiLearn(
+        synth, placeNumber, parameterId, settingLabel,
+        [self](const juce::String& words, int milliseconds) { if (self != nullptr) self->panelBoard->setNotice(words, milliseconds); },
+        [self]
         {
             if (self == nullptr)
-                return;
+                return false;
             self->learningHere = false;
-            self->model.setLearnTarget({});
-            auto& setup = cm::ControllerSetup::instance();
-            auto changed = setup.map();
-            if (changed.name.isEmpty())
-                changed.name = "Your controller";
-            if (h.button && (parameterId.isNotEmpty() || ! cm::isButtonPlace(place)))
-            {
-                self->panelBoard->setNotice(what + " needs a knob, not a button. Right-click to retry.", 6000);
-                return;
-            }
-            if (parameterId.isNotEmpty())
-                changed.link(parameterId, h.control, h.encoding);
-            else
-                changed.link(place, h.control, h.encoding);
-            // one undo step (0.9.3): Ctrl+Z gives the mapping back as it was
-            self->synth.performUndoableControllerEdit("MIDI learn " + what, [&setup, &changed] { setup.setMap(std::move(changed)); });
-            // WP11 (D403): "Brightness: CC 74 ch 1", "(relative)" for an endless knob (a knob and a fader look alike)
-            self->panelBoard->setNotice(what + ": " + shortControl(h.control)
-                                            + (! h.button && h.encoding != cm::Encoding::absolute ? juce::String(" (relative)") : juce::String()), 6000);
-        },
-        [self, what](const juce::String& progress)
-        {
-            if (self != nullptr)
-                self->panelBoard->setNotice(learnProgressWords(progress, what), 0);
+            return true;
         });
 }
 

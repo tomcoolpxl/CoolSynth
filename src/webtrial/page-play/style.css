@@ -152,6 +152,8 @@ cs-hint .keys-octave .oct-reading { min-width: 4ch; text-align: center; font-fam
 /* a value typed on a control's value line (link.js type): the line's own face, a hair round it */
 input.link-typing { width: 100%; min-width: 0; padding: 0; border: 0; outline: 1px solid var(--cs-hair); background: transparent; color: inherit; font: inherit; text-align: inherit; }
 
-/* the link's absent mark, and the measurements' line */
+/* the link's absent mark, a MIDI learn's waiting control (its value line the amber Learn tag, as the panel's knob),
+   and the measurements' line */
 .link-absent { opacity: .35; pointer-events: none; }
+[data-link-learning] .cs-value, [data-link-learning] .cs-pvalue { background: var(--cs-amber); color: var(--cs-amber-ink); border-radius: 2px; }
 .trial-line { margin: 4px 22px; color: #9fb0ba; font: 10px var(--cs-font-mono); }

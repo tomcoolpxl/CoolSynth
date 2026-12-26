@@ -18,7 +18,9 @@
      begin(id), end(id)        a drag: one host gesture, one undo step
      reset(id)                 back to its default
      menu(el, ev)              the bound element's right-click menu: the synth's own, opened by C++ at the pointer
-                               (menu.show); its Enter value… types on the element's value line (link.type)
+                               (menu.show); its Enter value… types on the element's value line, a macro's
+                               Rename… on its name line (link.type); its notices on the hint line (link.notice);
+                               a MIDI learn marks the control it waits for (the learn topic), Escape stops it
      type(el)                  a value typed on the bound element's value line, Return sets it, Escape leaves it
      subscribe(topic, fn)      fn(data) now and at each change; returns a function that stops it
      action(name, args)        -> promise of { ok, ... }
@@ -49,6 +51,7 @@
   let flushQueued = false;
   const sentAt = new Map();
   const stats = { ticks: 0, draws: 0, rtt: [] };
+  let learning = { id: "" }; // the learn topic: the setting a MIDI learn waits for, and the tag its value line shows
 
   // ---- entries ----------------------------------------------------------------------------------------------------
   function entryOf(id) {
@@ -147,6 +150,8 @@
   function show(el, e) {
     if (!e.known) return;
     if (el.querySelector && el.querySelector(".link-typing")) return; // a value being typed keeps its box (type)
+    const learnNow = !!learning.id && learning.id === e.id; // a MIDI learn waits for it (learnShown)
+    el.toggleAttribute("data-link-learning", learnNow);
     el.classList.toggle("link-absent", !!e.absent);
     if (el.dataset.linkIdle !== "off") {
       const idle = e.absent ? "not in this sound" : e.idle || "";
@@ -161,8 +166,9 @@
       // the value's place cuts it with an ellipsis (style.css)
       if (!e.dragging) el._norm = e.norm;
       el._value = undefined;
-      el.setAttribute("text", e.text);
-      shortWhereCut(el, e, "text");
+      // while a MIDI learn waits for it, its value line the synth's tag ("Learn"), as the panel's knob
+      el.setAttribute("text", learnNow ? learning.tag : e.text);
+      if (learnNow) el._short = null; else shortWhereCut(el, e, "text");
     } else if (kind === "switch") {
       const v = el.getAttribute("variant");
       if (v === "pair" || v === "pill") el.setAttribute("value", e.text);
@@ -311,20 +317,26 @@
     menuOpen = false;
     action("menu.close");
   }
+  // link.type { id }: Enter value…; { id, text, action, maxLength }: a name typed on the name line (a macro's Rename…)
+  // from the synth's text, Return sends { id, text } to the action
   function typeFromMenu(e) {
     const el = e && menuOpener.get(e.id);
-    if (el && el.isConnected) type(el);
+    if (!el || !el.isConnected) return;
+    if (e.action) type(el, { line: ".cs-name, .cs-pname", text: e.text, most: e.maxLength, done: (text) => action(e.action, { id: e.id, text }) });
+    else type(el);
   }
 
   /* A value typed on a bound element's value line (its .cs-value), as the panel's typing box over its number: the
      text selected, Return sets it through setText (the synth reads it as its own words), Escape or leaving puts the
-     value back. */
-  function type(el) {
-    const id = el._link && el._link.id, at = el.querySelector && el.querySelector(".cs-value");
+     value back. opts (link.type with an action): line, the line typed on; text, what it starts from; most, its
+     letters; done(text), Return's doing in place of setText, an empty text too. */
+  function type(el, opts = {}) {
+    const id = el._link && el._link.id, at = el.querySelector && el.querySelector(opts.line || ".cs-value, .cs-pvalue");
     if (!id || !at || el.querySelector(".link-typing")) return;
     const box = document.createElement("input");
     box.className = "link-typing";
-    box.value = (entryOf(id).text || "").trim();
+    box.value = (opts.text !== undefined ? String(opts.text) : entryOf(id).text || "").trim();
+    if (opts.most) box.maxLength = opts.most;
     at.textContent = "";
     at.append(box);
     box.focus();
@@ -334,7 +346,8 @@
       if (done) return;
       done = true;
       box.remove();
-      if (text !== undefined && text !== "") setText(id, text); else show(el, entryOf(id));
+      if (text !== undefined && opts.done) { opts.done(text); show(el, entryOf(id)); }
+      else if (text !== undefined && text !== "") setText(id, text); else show(el, entryOf(id));
     };
     box.addEventListener("keydown", (ev) => {
       ev.stopPropagation(); // the page's own keys (the computer keys, the octave) wait
@@ -343,6 +356,30 @@
     });
     box.addEventListener("pointerdown", (ev) => ev.stopPropagation()); // no drag of the control under it
     box.addEventListener("blur", () => close());
+  }
+
+  /* The synth's notice (link.notice { words, ms }: a pin, a lock, a MIDI learn's prompt and what it heard, a rename):
+     on the hint line over the mouse's words, as the panel's HintLine, for ms (0: until the next), empty words none. */
+  let notice = null; // { words, until }
+  function onNotice(n) {
+    const line = document.querySelector("cs-hint");
+    if (!line || !line.say) return;
+    if (!line._linkSay) {
+      line._linkSay = line.say;
+      line.say = (t) => line._linkSay.call(line, notice && now() < notice.until ? notice.words : t);
+    }
+    notice = n && n.words ? { words: n.words, until: n.ms > 0 ? now() + n.ms : Infinity } : null;
+    line._linkSay.call(line, notice ? notice.words : "");
+    const mine = notice;
+    if (mine && n.ms > 0) setTimeout(() => { if (notice === mine) { notice = null; line._linkSay.call(line, ""); } }, n.ms);
+  }
+
+  /* The learn topic: the control a MIDI learn waits for marked (data-link-learning, its value line the tag), its old
+     one shown again; Escape stops the page's own learn (learn.cancel), as the panel's. */
+  function learnShown(l) {
+    const was = learning.id;
+    learning = l && l.id ? l : { id: "" };
+    for (const id of new Set([was, learning.id])) { const e = id && entries.get(id); if (e) for (const el of e.els) show(el, e); }
   }
 
   function on(id, fn) {
@@ -465,7 +502,9 @@
     backend.listen("link.tick", onTick);
     backend.listen("link.structure", onStructure);
     backend.listen("link.type", typeFromMenu);
+    backend.listen("link.notice", onNotice);
     document.addEventListener("pointerdown", closeMenu, true);
+    document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && learning.id) action("learn.cancel"); });
     if (inJuce) await backend.call("ready"); // C++ sends nothing before this
     setInterval(report, 2000);
     requestAnimationFrame(countDraws);
@@ -473,6 +512,7 @@
   })();
   // how a value control moves, as the panel's knobs (the knobs topic): the kit's drag and wheel read the panel's
   // drag-px=, fine-px= and wheel-step=
+  Link.ready.then(() => subscribe("learn", learnShown));
   Link.ready.then(() => subscribe("knobs", (k) => {
     for (const p of document.querySelectorAll("cs-panel")) {
       if (k.dragPixels) p.setAttribute("drag-px", k.dragPixels);

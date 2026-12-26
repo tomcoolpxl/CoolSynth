@@ -15,7 +15,7 @@ namespace coolsynth::ui { struct Idle; struct RoutingRow; }
     the panel's knobs (PanelEditor::showKnobMenu shows it on the board) and the web trial's link (LinkBridge shows it
     as JUCE's PopupMenu over the page). The opener says what it knows of the control and does the rows only it can do;
     a row whose doing the opener has not got is left out. What the synth alone does (pin, unpin, lock, remove a MIDI
-    mapping) is done here. Message thread.
+    mapping) is done here, and the shared halves of MIDI learn and a macro's Rename… and Clear below. Message thread.
 */
 namespace coolsynth::panel::settingMenu
 {
@@ -41,6 +41,9 @@ namespace coolsynth::panel::settingMenu
                removeFirst = 200 /* a modulation's Remove (WP15 E13): 200 plus its place in the list */,
                modFirst = 300 /* Modulate with ›'s rows: 300 plus the source (WP12) */ };
 
+    /** A notice on the opener's hint line: its words for `milliseconds`, 0 until the next, empty words none. */
+    using Notice = std::function<void(const juce::String& words, int milliseconds)>;
+
     /** What opens the menu: what it knows of the control, and the rows it can do. An empty doing leaves its row out. */
     struct Opener
     {
@@ -56,7 +59,7 @@ namespace coolsynth::panel::settingMenu
 
         std::function<void()> resetIt, typeIt, renameIt, controllerSetup, changed;
         std::function<bool(const coolsynth::ui::Idle&)> wakeIt;
-        std::function<void(const juce::String& words, int milliseconds)> notice;
+        Notice notice;
         std::function<void(int place, const juce::String& parameterId, const juce::String& label)> learnIt;
         std::function<juce::String(int source)> fullWords;  // the words over Modulate with's rows while the slots are full
         std::function<void(int source)> modulateWith;
@@ -73,4 +76,27 @@ namespace coolsynth::panel::settingMenu
 
     /** The menu of `opener`'s setting, in the panel's order and words, and its doing. */
     [[nodiscard]] Built build(SynthAudioProcessor&, Opener opener);
+
+    // ---- The rows' doing that every opener shares; the opener does only what is its own (its box, its board) ----
+
+    /** The macro a setting is, 0 to 7 ("macro1" 0), else -1. */
+    [[nodiscard]] int macroOf(const juce::String& parameterId);
+    /** A macro's Rename… (WP15 E16): the words its box starts from, its own name, else the name its knob shows
+        (`shown`), a Free one "Macro N"; and the most letters a name under its knob holds (the knobs beside it, 78 apart). */
+    [[nodiscard]] juce::String renameStart(SynthAudioProcessor&, int macro, const juce::String& shown);
+    inline constexpr int macroNameLength = 12;
+    /** The name typed: an empty one, or the plain "Macro N", gives the plain name back. The notice's words. */
+    juce::String renameMacro(SynthAudioProcessor&, int macro, const juce::String& name);
+    /** A macro's Clear (after 0.11.0): its routings in both layers and the master's effect routes gone, every "scaled
+        by" naming it set back to None, its plain name and its value 0; one undo step "Clear Swirl". Knob 1 to 8. The
+        notice's words (with Undo), empty when the knob holds no macro. */
+    juce::String clearMacro(SynthAudioProcessor&, int knob);
+    /** MIDI learn (D211, WP11): listens for the next control moved, for a controller's place (`place`, a
+        midi::Place) or, with `parameterId`, for that setting, which waits shown (InterfaceModel::learnTargetId) until a
+        control comes; what it hears and the mapping (one undo step) said by `notice`. `heard` is asked first when a
+        control came: false, the opener went, nothing done. The learning's token. */
+    int midiLearn(SynthAudioProcessor&, int place, const juce::String& parameterId, const juce::String& label, Notice notice,
+              std::function<bool()> heard);
+    /** Stops the learning with `token`, if it still listens; no setting waits shown. */
+    void stopLearning(SynthAudioProcessor&, int token);
 }

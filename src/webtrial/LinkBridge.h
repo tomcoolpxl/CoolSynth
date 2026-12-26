@@ -74,6 +74,9 @@ namespace coolsynth::webtrial
         /** A setting's right-click menu, the panel's (settingMenu::build), opened as JUCE's PopupMenu over the web view at
             the page's point: { id, x, y, width, height }, x and y in the page's viewport, width and height its size. */
         juce::var showMenu(const juce::var& args);
+        /** A notice on the page's hint line, the panel's (HintLine::setNotice): the event link.notice { words, ms }, ms 0
+            standing until the next, empty words none; one that offers Undo stands as long as the panel's. */
+        void notice(const juce::String& words, int milliseconds);
         juce::var watch(const juce::var& ids);
         void set(const juce::String& id, float normalised);
         juce::var subscribe(const juce::var& names);
@@ -120,6 +123,7 @@ namespace coolsynth::webtrial
         juce::String stamp;
         double lastSlow = 0.0;
         int ticksSent = 0;
+        int learnToken = 0; // the page's MIDI learn listening (settingMenu::midiLearn), 0 none
         juce::Component::SafePointer<juce::Component> menuPlace;
         std::shared_ptr<bool> alive = std::make_shared<bool>(true); // an open menu's choice comes back only while the bridge lives
     };
