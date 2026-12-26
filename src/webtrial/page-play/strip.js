@@ -264,15 +264,16 @@
       for (const step of STEPS)
         for (const [c, l] of order(kept))
           while (lacks(l) && step(c, l)) split(lanes, room);
-    // then, by those widths against the room as split at the end, as many folded cards open again as fit, from the left:
-    // the folds follow the widths, not the order the steps and the layout ran in
+    // then, by those widths against the room as split at the end, folded cards open again from the left until the first
+    // that does not fit whole (the owner's "fold from the right"): the open cards the leftmost, the folded the rightmost,
+    // and the folds follow the widths, not the order the steps and the layout ran in
     const total = () => lanes.reduce((sum, l) => sum + need(l), 0);
-    for (const l of unfolded)
-      for (const c of cardsOf(l))
-        if (c.getAttribute("size") === "folded" && whole.has(c) && total() - itemWidth(c) + whole.get(c) <= room + 0.5) {
-          size(c, "normal");
-          split(lanes, room);
-        }
+    const folds = unfolded.flatMap((l) => cardsOf(l).filter((c) => c.getAttribute("size") === "folded" && whole.has(c)));
+    for (const c of folds) {
+      if (total() - itemWidth(c) + whole.get(c) > room + 0.5) break;
+      size(c, "normal");
+      split(lanes, room);
+    }
   }
   /* A row's room watched: when its width changes (the view shown, the window), or a card in it changes size by
      something other than the fit (the kit drew it after the fit measured, a font came in), it fits again, once a frame.

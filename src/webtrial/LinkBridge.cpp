@@ -178,20 +178,7 @@ namespace coolsynth::webtrial
                              { "control", control } });
         if (auto* p = coolsynth::mcp::parameter(synth, id))
         {
-            int steps = 0;
-            if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(p))
-                steps = choice->choices.size();
-            else if (p->isBoolean())
-                steps = 2;
-            else if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(p))
-            {
-                // the ID ends in ".p<n>": the n-th value of the slot's current type, a choice where it names its positions
-                const int n = id.fromLastOccurrenceOf(".p", false, false).getIntValue();
-                const auto& descriptor = generic->currentDescriptor();
-                if (n >= 1 && n <= descriptor.usedParams)
-                    if (const char* options = descriptor.params[static_cast<std::size_t>(n - 1)].options)
-                        steps = juce::StringArray::fromTokens(options, "|", {}).size();
-            }
+            const int steps = choiceSteps(id, *p);
             if (steps >= 2 && steps <= 128)
             {
                 juce::Array<juce::var> choices;
@@ -229,7 +216,7 @@ namespace coolsynth::webtrial
                 return juce::String("switch");
             return juce::String("knob");
         };
-        // each one kept by id with its card's name for it, so its hint line says what the panel's would (hintOf)
+        // each one kept by id with its card's name for it, so its hint line says what the panel's would (hintsOf)
         for (const auto& m : s.main)
             if (m.id.isNotEmpty())
             {
@@ -584,7 +571,25 @@ namespace coolsynth::webtrial
         return v;
     }
 
-    juce::String LinkBridge::hintOf(const juce::String& id, juce::RangedAudioParameter& p) const
+    int LinkBridge::choiceSteps(const juce::String& id, juce::RangedAudioParameter& p) const
+    {
+        if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(&p))
+            return choice->choices.size();
+        if (p.isBoolean())
+            return 2;
+        if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(&p))
+        {
+            // the ID ends in ".p<n>": the n-th value of the slot's current type, a choice where it names its positions
+            const int n = id.fromLastOccurrenceOf(".p", false, false).getIntValue();
+            const auto& descriptor = generic->currentDescriptor();
+            if (n >= 1 && n <= descriptor.usedParams)
+                if (const char* options = descriptor.params[static_cast<std::size_t>(n - 1)].options)
+                    return juce::StringArray::fromTokens(options, "|", {}).size();
+        }
+        return 0;
+    }
+
+    LinkBridge::Hints LinkBridge::hintsOf(const juce::String& id, juce::RangedAudioParameter& p) const
     {
         // as a card's knob on the panel says it (Rack::describe through Knob::hint): its place, name and value, what
         // moves it, idle, locked, the mouse's words; the place as the cards word it ("A · VA 2"), none for the sound's own
@@ -601,7 +606,20 @@ namespace coolsynth::webtrial
             says = says.fromFirstOccurrenceOf(dot, false, false);
         const auto idle = model.idleOf(id);
         const bool locked = model.isLocked(p);
-        return coolsynth::controls::Knob::hintLine(says, idle.idle() ? idle.words() : juce::String(), locked, locked ? juce::String() : model.lockElsewhere(p), true);
+        // a switch's click goes to the next position the panel offers, from the last back to the first (Knob::flip)
+        juce::String clickTo;
+        if (const int steps = choiceSteps(id, p); steps >= 2)
+        {
+            const int now = juce::jlimit(0, steps - 1, juce::roundToInt(p.getValue() * static_cast<float>(steps - 1)));
+            for (int k = 1; k < steps && clickTo.isEmpty(); ++k)
+                if (const int at = (now + k) % steps; pv::offersChoice(p, at))
+                    clickTo = p.getText(static_cast<float>(at) / static_cast<float>(steps - 1), 64);
+        }
+        const auto idleWords = idle.idle() ? idle.words() : juce::String();
+        const auto waiting = locked ? juce::String() : model.lockElsewhere(p);
+        using Knob = coolsynth::controls::Knob;
+        return { Knob::hintLine(says, idleWords, locked, waiting, true),
+                 clickTo.isEmpty() ? juce::String() : Knob::hintLine(says, idleWords, locked, waiting, true, clickTo) };
     }
 
     /** All a page needs to draw one setting, or {id, absent: true} when it does not exist now. */
@@ -615,7 +633,9 @@ namespace coolsynth::webtrial
         const float def = p->getDefaultValue();
         o->setProperty("name", pv::settingNameOf(*p));
         o->setProperty("where", synth.getInterfaceModel().settingWhere(id));
-        o->setProperty("hint", hintOf(id, *p));
+        const auto hints = hintsOf(id, *p);
+        o->setProperty("hint", hints.drag);
+        o->setProperty("clickHint", hints.click); // a switch's line (link.js takes it for a switch)
         o->setProperty("default", def);
         o->setProperty("defaultText", p->getText(def, 64));
         o->setProperty("unit", p->getLabel());
@@ -783,7 +803,7 @@ namespace coolsynth::webtrial
             const auto n = used[static_cast<std::size_t>(g)];
             groups.add(object({ { "name", routes::groupName(g) }, { "head", routes::headWords(g, n) }, { "used", n },
                                 { "free", routes::groupRoom(g) > 0 ? routes::groupRoom(g) - n : 0 },
-                                { "shown", routes::groupShown(g, n) }, { "fixed", routes::fixedWords(fixed[static_cast<std::size_t>(g)]) } }));
+                                { "shown", routes::groupShown(g, n, routes::layerThere(synth.getInterfaceModel(), g)) }, { "fixed", routes::fixedWords(fixed[static_cast<std::size_t>(g)]) } }));
         }
         // a source's colour by the look's name for it, as the panel's skin names it (Matrix::sourceColour)
         static constexpr const char* hues[] { "macro", "envelope", "lfo", "seqHue", "ink" };
@@ -814,8 +834,12 @@ namespace coolsynth::webtrial
         juce::Array<juce::var> curves;
         for (const auto& c : pv::modCurveNames())
             curves.add(c);
+        // the head line's words over a row's columns, the panel list's (RouteLines.h columnWords)
+        juce::Array<juce::var> columns;
+        for (const auto* w : routes::columnWords)
+            columns.add(juce::String(w));
         return object({ { "groups", groups }, { "routes", list }, { "sourceGroups", sourceGroups }, { "curves", curves },
-                        { "empty", routes::emptyWords() } });
+                        { "columns", columns }, { "empty", routes::emptyWords() } });
     }
 
     /** A route found again by its key ("pA.mod3"), as the routings stand now. */
@@ -872,6 +896,7 @@ namespace coolsynth::webtrial
             w.norm = w.present ? static_cast<float>(d["norm"]) : -1.0f;
             w.idle = w.present ? d["idle"].toString() : juce::String();
             w.hint = w.present ? d["hint"].toString() : juce::String();
+            w.clickHint = w.present ? d["clickHint"].toString() : juce::String();
             all->setProperty(id, d);
         }
         return juce::var(all);
@@ -1792,20 +1817,26 @@ namespace coolsynth::webtrial
             if (p == nullptr || ! w.present)
                 continue; // an absent one comes back by the structure event and a watch again
             const float norm = p->getValue();
-            juce::String idle = w.idle, hint = w.hint;
+            juce::String idle = w.idle, hint = w.hint, clickHint = w.clickHint;
             // the idle words and the hint (what moves it, a lock) again four times a second, the hint with each value too
             if (slow)
                 idle = synth.getInterfaceModel().idleOf(id).words();
             if (slow || norm != w.norm)
-                hint = hintOf(id, *p);
-            if (norm == w.norm && idle == w.idle && hint == w.hint)
+            {
+                const auto hints = hintsOf(id, *p);
+                hint = hints.drag;
+                clickHint = hints.click;
+            }
+            if (norm == w.norm && idle == w.idle && hint == w.hint && clickHint == w.clickHint)
                 continue;
             w.norm = norm;
             w.idle = idle;
             w.hint = hint;
+            w.clickHint = clickHint;
             auto v = valueOf(id, *p, false);
             v.getDynamicObject()->setProperty("idle", idle);
             v.getDynamicObject()->setProperty("hint", hint);
+            v.getDynamicObject()->setProperty("clickHint", clickHint);
             values->setProperty(id, v);
         }
 

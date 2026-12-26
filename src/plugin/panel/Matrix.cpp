@@ -95,7 +95,7 @@ namespace coolsynth::panel
         }
         constexpr float viaChipHeight = 22.0f;
         juce::Font viaChipFont() { return kit::cssFont(kit::Face::labelBold, 10.5f); }
-        const char* const headWords[] { "Modulator", "Amount", "Moves", "Scaled by" }; // 0.25.0 (D604): his "Modulator" (was "Source"); Scaled by kept (D591)
+        const auto& headWords = routes::columnWords; // the head line's words, shared with the web trial (RouteLines.h)
         juce::Font wellWordsFont() { return kit::cssFont(kit::Face::labelBold, 11.0f); } // his source well: Inter 11 SemiBold
         juce::Font targetFont() { return kit::cssFont(kit::Face::label, 12.0f); }        // his target: Inter 12 Medium
         using G = Matrix::Grid;
@@ -1371,11 +1371,16 @@ namespace coolsynth::panel
     void Matrix::refresh()
     {
         auto now = routes::linesOf(routings);
-        bool same = now.size() == shown.size();
+        // a layer's groups show while it is there: a layer added or emptied lays the list out again
+        std::array<bool, groupTotal> there {};
+        for (int g = 0; g < groupTotal; ++g)
+            there[static_cast<std::size_t>(g)] = routes::layerThere(synth.getInterfaceModel(), g);
+        bool same = now.size() == shown.size() && there == layersThere;
         for (std::size_t i = 0; same && i < now.size(); ++i)
             same = now[i].sameStill(shown[i]);
         if (! same)
         {
+            layersThere = there;
             shown = std::move(now);
             rebuild();
             return;

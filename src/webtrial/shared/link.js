@@ -216,9 +216,10 @@
     const b = el._link = { id, off: [] };
     const on = (type, fn, opts) => { el.addEventListener(type, fn, opts); b.off.push(() => el.removeEventListener(type, fn, opts)); };
     e.els.add(el);
-    // its hint line the synth's words (the panel's Knob::hint), the kit's own until they come
+    // its hint line the synth's words (the panel's Knob::hint), the kit's own until they come; a switch, moved by a
+    // click, the synth's line for a click (clickHint: the choice it goes to, in place of the drag's words)
     const kitHint = el.hintText;
-    el.hintText = () => entryOf(id).hint || (kitHint ? kitHint.call(el) : el.textContent.trim().replace(/\s+/g, " "));
+    el.hintText = () => (kind === "switch" && entryOf(id).clickHint) || entryOf(id).hint || (kitHint ? kitHint.call(el) : el.textContent.trim().replace(/\s+/g, " "));
     b.off.push(() => { if (kitHint) el.hintText = kitHint; else delete el.hintText; });
     on("contextmenu", (ev) => { ev.preventDefault(); ev.stopPropagation(); menu(el, ev); });
     if (kind === "valued") {

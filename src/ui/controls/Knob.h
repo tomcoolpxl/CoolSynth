@@ -116,9 +116,10 @@ namespace coolsynth::controls
         [[nodiscard]] juce::String hint(bool overNumber = false) const;
         /** hint()'s line from its parts, for a page that says the same (the web trial's link): the setting's words
             (name and value, or a describe's), its idle words (empty when not idle), "locked" or where a lock waits
-            (empty for neither), and whether a right-click opens its menu. */
+            (empty for neither), and whether a right-click opens its menu. A switch, which a click moves rather than a drag,
+            gives the position a click goes to (`clickTo`, "LP12"): its line says that click in place of the drag's words. */
         [[nodiscard]] static juce::String hintLine(const juce::String& says, const juce::String& idleWords, bool locked,
-                                                   const juce::String& waiting, bool menu);
+                                                   const juce::String& waiting, bool menu, const juce::String& clickTo = {});
         /** What the hint line says with the mouse at `local` (its own coordinates): a ring's line on a drawn ring and
             while one is dragged, else hint(). */
         [[nodiscard]] juce::String hintAt(juce::Point<float> local) const;
