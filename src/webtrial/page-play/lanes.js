@@ -64,6 +64,7 @@
     title.textContent = "Arp";
     plate.append(title);
     play.append(plate);
+    if (window.ArpNotes) ArpNotes.attach(title); // the arp's own notes per step, its Notes button on the title (arp.js)
     SynthStrip.build(play.parentElement, [[inPlay(ARP, { growParts: true, partsIn: plate.id })]], play);
   });
 })();

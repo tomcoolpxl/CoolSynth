@@ -412,7 +412,7 @@ Left out: the grid, reorder, the Add route row, the fixed routes' amounts, the E
 
 ### MIDI controller setup
 
-The gear, or MIDI controller setup… in a control's menu, opens it over the views as the sound browser; `controller=1` in the address opens it from the start.
+Preferences' Set up…, or MIDI controller setup… in a control's menu, opens it over the views as the sound browser; `controller=1` in the address opens it from the start.
 Its words and doings are the panel card's own, moved into `src/interface/ControllerSetupCard.cpp` and called by both: the rows and their words, the ready setups, Load, Remove all mappings, the learned controls and their removal, and the guided setup's steps with Back, Skip, Done, Cancel and the pause after a heard control.
 The learned list's words for none name what the page has (a control's menu, MIDI learn), from the same file.
 
@@ -423,6 +423,42 @@ The learned list's words for none name what the page has (a control's menu, MIDI
 
 Left out: a learned row's Learn and its range drag (the range shows as words).
 Checked: the standalone and the VST3 built (Debug, web trial) and the panel's standalone; the stand-in run with checks for opening by the gear, a menu row and the address, the driver, a pick and Load, Reset and Remove all asking first, a row's ×, the steps, Escape and ×. Not seen in a browser or the app.
+
+### Preferences and About
+
+The gear opens Preferences over the views, as the sound browser; `prefs=1` in the address opens it from the start, `prefs=audio` with Audio and MIDI in it. The logo opens About, a small box beside it (`about=1`). prefs.js.
+The rows, their names, choices and the words under a row are the panel's (Prefs.cpp, its two columns); the values and the words that change are the synth's.
+
+- Left: Audio and MIDI (the standalone only), MIDI controller with Set up… (closes Preferences, opens MIDI controller setup), Keyboard size, MIDI clock in (the standalone only), Reset with Reset sound… asking first, Quality.
+- Right: Multicore, Velocity curve, Theme (Ice, Fresh: the page's look follows the topic), MCP server (where the app has one).
+- The foot: the two CPU lines and the version.
+- Audio and MIDI shows the standalone's devices in the box in place of the rows: Device type, Output, Sample rate, Buffer size, each MIDI input on or off, the device playing under them; Back or Escape returns. The panel opened a window of its own for them.
+- About: CoolSynth, the version, Close; a click outside, Escape or the logo again closes it.
+- Left out of the panel's rows: Save sound… (the top card has Save), Window size (the page has one size, TODO.md) and Knob value arcs.
+- Topic `prefs`: `{ app, audio, controller, keyboard, keyboardSays, multicore, quality, velocity, clock, clockBpm, theme, mcp: { on, says }, cpu: [two lines], version }`; `audio`, `clock` and `mcp` null where they do not apply. Action `prefs.set { key, value }` for keyboard, multicore, quality, velocity, clock, theme and mcp; `sound.reset`.
+- Topic `audio` (the standalone's): `{ type, types, output, outputs, rate, rates, buffer, buffers, midiInputs: [{ id, name, on }], says }`; actions `audio.set { type | output | rate | buffer }` and `audio.midi { id, on }`.
+
+A part's action whose refusal the player must see goes through `Link.act(name, args, what)`: the synth's reason on the hint line as "what: why", held as a notice is, so it wins over a notice just before it.
+
+### A layer's menu, Clear layer, the computer keys
+
+A right click on Layer A or Layer B (B's while there is one) opens the panel's layer menu (Editor::showLayerMenu): Copy to Layer B, Delete layer, Swap A and B, Double, the other layer an octave down or up, Solo, Copy layer, Paste into layer A or B, and a second column copying one card into the other layer.
+`layer.menu { layer }` answers the slot menu's row shape with a `head` on each row naming its column; `layer.do { layer, key }` does a row and answers `{ ok, words }`, its words a notice.
+The sound browser's foot has Clear layer A or B, the layer the topic's `clearLayer` names (the panel browser's foot: Load into's layer, on Whole B while it has a sound): `layer.clear { layer }`.
+The hint line has the computer keys before the octave, as the panel's: Keys on or off, then Velocity and Hold while they are on; from the keys topic's `computer: { on, hold, velocity }` (null in a host, where none shows), `keys.computer { on }` and `keys.hold { on }`.
+
+### The Samples tab and Add files
+
+The browser's third tab, Samples, as the panel browser's: Source (Instruments, Your files, Recent, no All row) and Family as its filters, the rows' Name, Style, Family and Rating, "Into" A or B (no Whole), and the For words in the head naming the slot a click fills ("For A · Source 2 (empty)", "No Sample slot free in A").
+A row's click is `sound.load { id }` with the sample's id, which puts it in that slot, an edit of the sound; ▶ and the stars as the sounds'.
+While Source is Your files, Add files… under the list asks the app for its own open window (`files.add`; the page opens none); what it added comes back as a notice.
+The topic `browser` on that tab: `rows: [{ id, name, style, family, stars, marks, missing }]`, `for`, `forHint`, `addFiles`; `clearLayer` on every tab.
+
+### The arp's own notes
+
+Notes… on the Arp plate's title opens a box beside the plate (`arpnotes=1`): a column a step, its note (Order, 1st to 8th note held) and its octave (−2 to +2 oct), each a menu; Clear edits with its count. From the arp topic's `stepNotes`; a pick is `arp.setNote { step, note, octave }` (no note: the order's), Clear edits `arp.clearNotes`; both are the bridge's already. The steps shown are the arp's, all 16 while it has none.
+
+Checked (27 December): the stand-in run at the usual addresses plus `host=1`, `prefs=1`, `prefs=audio`, `about=1` and `arpnotes=1`, with checks for each part's rows, a pick and its action, Reset's ask, the theme, the devices and Escape, the layer menu's copy and delete, the Samples tab's For words, a sample's load, Add files, Clear layer and its refusal, the computer keys and the arp notes. No heights: the stand-in has no layout, so the hint line's width with the computer keys and the boxes' sizes are not measured. Not seen in a browser or the app.
 
 ### The link additions
 

@@ -61,4 +61,71 @@
       return () => { if (ro) ro.disconnect(); stop(); };
     },
   });
+
+  /* The arp's own notes per step (the panel's Notes lane, ArpStepGrid; kept with the sound, D672): a box beside the
+     Arp's plate, opened by Notes on its title; a step follows the order, or plays a held note (1st the lowest; past the
+     notes held it counts round) shifted by whole octaves, -2 to +2. From the arp topic's stepNotes; a pick is
+     arp.setNote { step, note, octave } (note left out: the order's), one undo step; Clear edits arp.clearNotes. The
+     steps shown: the arp's steps (layer A's), all of them while it has none. */
+  const NOTES = 8, OCTAVES = [-2, -1, 0, 1, 2];
+  const ordinal = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
+  const octWords = (o) => (o === 0 ? "0 oct" : (o > 0 ? "+" : "\u2212") + Math.abs(o) + " oct");
+  const noteWords = (s) => (s.note < 0 ? "Order" : ordinal(s.note + 1));
+  function attach(title) {
+    const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    const open = make("cs-button", "cs-plain side-more", "Notes\u2026");
+    open.setAttribute("part", "arp.notes");
+    open.setAttribute("hint", "Notes: each step's own note, or the order's");
+    title.append(open);
+    const box = make("cs-box", "arp-notes");
+    for (const [k, v] of Object.entries({ id: "arpNotes", part: "arp.notes.box", "data-box": "beside", "data-box-title": "Arp notes", hidden: "" })) box.setAttribute(k, v);
+    const grid = make("div", "arp-notes-steps"), foot = make("div", "box-row"), clear = make("cs-button", "", "Clear edits");
+    clear.setAttribute("part", "arp.notes.clear");
+    clear.addEventListener("click", () => { if (!clear.hasAttribute("dim")) Link.act("arp.clearNotes", {}, "Clear edits"); });
+    foot.append(clear);
+    box.append(grid, foot);
+    document.getElementById("views").append(box);
+    const wired = Box.wire(box, { close: () => show(false) }); // ×, Escape or Notes again close it (its menus are outside it)
+    let stop = null, last = "";
+    function show(on) {
+      wired.show(on);
+      if (!on) { if (stop) { stop(); stop = null; } last = ""; return; }
+      if (!stop) stop = Link.subscribe("arp", draw);
+      Box.place(box, title.parentElement);
+    }
+    open.addEventListener("click", (ev) => { ev.stopPropagation(); show(!wired.shown()); });
+    function draw(a) {
+      const own = (a && a.stepNotes) || [], count = (a && a.layers && a.layers[0] && a.layers[0].steps) || own.length;
+      const shown = own.slice(0, count), now = JSON.stringify(shown);
+      if (now === last) return;
+      last = now;
+      const edited = own.filter((s) => s.note >= 0).length;
+      clear.textContent = "Clear edits" + (edited ? " (" + edited + (edited === 1 ? " step)" : " steps)") : "");
+      clear.toggleAttribute("dim", !edited);
+      grid.replaceChildren(...shown.map((s) => {
+        const col = make("div", "arp-notes-step");
+        const note = make("cs-button", "", noteWords(s)), oct = make("cs-button", "", octWords(s.octave));
+        note.setAttribute("part", "arp.notes." + s.step);
+        note.toggleAttribute("chosen", s.note >= 0);
+        note.setAttribute("hint", "Step " + s.step + ": " + (s.note < 0 ? "the order's note" : ordinal(s.note + 1) + " note held") + " \u00B7 click: choose");
+        oct.setAttribute("part", "arp.notes." + s.step + ".octave");
+        oct.toggleAttribute("dim", s.note < 0);
+        const set = (n, o) => Link.act("arp.setNote", n < 0 ? { step: s.step, octave: 0 } : { step: s.step, note: n, octave: o }, "Step " + s.step);
+        note.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const items = [{ name: "Order", chosen: s.note < 0, n: -1 }].concat(Array.from({ length: NOTES }, (_, i) => ({ name: ordinal(i + 1) + " note", chosen: s.note === i, n: i })));
+          SynthComponent.menu(note, "Step " + s.step, items, (_, it) => set(it.n, s.octave), { open: true });
+        });
+        oct.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          if (s.note < 0) return;
+          SynthComponent.menu(oct, "Step " + s.step, OCTAVES.map((o) => ({ name: octWords(o), chosen: s.octave === o, o })), (_, it) => set(s.note, it.o), { open: true });
+        });
+        col.append(make("span", "box-label", String(s.step)), note, oct);
+        return col;
+      }));
+    }
+    if (/[?&]arpnotes=1(&|$)/.test(location.search)) show(true);
+  }
+  window.ArpNotes = { attach };
 })();
