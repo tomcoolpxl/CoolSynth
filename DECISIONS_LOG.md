@@ -13651,3 +13651,18 @@ Taken as recommended, without asking.
 - Escape goes to the newest box shown, so the controller box closes before the sound browser under it, and Escape outside the name field closes Save.
 
 Parked in TODO.md: the window sizing work with the owner, a sketch mode for the kit, and a new pull-request flow with the designer after the kit and layout decisions.
+
+## D680: the web UI trial's rows, window height and pinned row, after the owner's review (2026-12-27)
+
+All of this is the mock-up step: the page on the stand-in, no C++.
+
+- A tight row keeps its pictures. Picked by the owner from three variants of the real page: "Pictures stay" (recommended), over "Knobs stay" (both pictures hide before any card narrows) and "Pattern stays" (only the Chord's keys hide). The order when a row lacks room: parts that grow shrink to their least, a lane moves, cards narrow, cards fold, fixed-open cards let go, and only then the pictures hide.
+- A card the player opens by its arrow wins its row and shows whole; the rest of the row gives way, pictures included; pressing again puts the row back. The owner found the Arp's arrow doing nothing; the cause was a refit that undid the click.
+- A row with spare room widens its narrowed cards again before it leaves a band empty.
+- The Arp and Chord lanes get the eye of the Synth view's lanes, the same property and code (the owner's wish).
+- The Synth view has the row of pinned knobs under the top card, shown at start, with Hide pinned in the hint line (the owner's wish; the lead had it hidden at start first, which was wrong).
+- Outside the app the page has one fixed size, 1280 by 987, the fullest panel of ViewState.h, whatever the browser, sound or view; taller content is cut at the foot as in the real window and the root says by how much. Before, the height was the tallest state measured and changed with the sound and the browser, so the owner judged a wrong shape twice.
+- The page takes the panel's own heights so the Synth view with the pinned row fits: lanes 102, Mods 150, the Layer row 99, the hint line 26; only padding went, no knob or text got smaller. Taken by the lead as consistency with the panel, not a design choice. The stand-in serves these; the C++ facts generator still serves 109 and 158 (in TODO.md).
+- Three sounds for comparison in the stand-in: Static Hit (the factory's smallest, 2 parts), Velour Stack (the fullest, 15 parts) and Deep Field. A made-up worst case (69 parts) was built and removed at the owner's word.
+- Open, the owner is thinking: rows combined in their drawn order; rows collapsed into a strip of titles and how the freed room is filled (both in TODO.md). What others do, told to him with sources: Live and Bitwig fold devices in place in a fixed order and offer two or three sizes; Serum 2 uses fixed slots and tabs; forum opinion prefers everything in a fixed place on one page.
+- Not fitting yet: with the old Play variant's thick keys the Synth view is 15 over; the page's pinned knobs are 70 high against the panel's places of 60.
