@@ -57,6 +57,7 @@
       let notes = new Set([C3]);
       const show = () => {
         const first = grows ? layout(keys, box, [...notes]) : null;
+        if (grows) PlayKeys.fitLength(keys); // the keys' length from their width now (keys.js)
         PlayKeys.light(keys, notes);
         for (const k of PlayKeys.keysOf(keys)) {
           k.toggleAttribute("data-root", Number(k.dataset.note) === C3);

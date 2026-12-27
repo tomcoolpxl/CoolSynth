@@ -62,15 +62,27 @@
       Object.assign(b.style, { left: share(mid - (kw * BLACK_SHARE) / 2), width: share(kw * BLACK_SHARE) });
     }
   }
+  /* A keyboard drawn at its box's size (data-fills-box) as long as a real one: its white keys the token
+     --white-key-length times as long as they are wide, at most the height of the room its box gives, as --keys-length
+     (style.css puts it to use where the keys sit in such a room). Again after each render and when the box changes size
+     (chord.js). Nothing where the token or the sizes are not there (a stand-in run). */
+  function fitLength(el) {
+    if (!el.hasAttribute("data-fills-box") || typeof getComputedStyle !== "function") return;
+    const ratio = parseFloat(getComputedStyle(el).getPropertyValue("--white-key-length"));
+    const n = el.querySelectorAll(".cs-white").length, w = el.clientWidth, room = el.parentElement ? el.parentElement.clientHeight : 0;
+    if (!(ratio > 0) || !n || !(w > 0)) return;
+    const length = (ratio * w) / n;
+    el.style.setProperty("--keys-length", (room > 0 ? Math.min(length, room) : length).toFixed(2) + "px");
+  }
   function asKeyboard(el) {
     if (el._asKeyboard || !el.render) return;
     el._asKeyboard = true;
     const kitRender = el.render;
-    el.render = function () { kitRender.apply(this, arguments); shape(this); };
+    el.render = function () { kitRender.apply(this, arguments); shape(this); fitLength(this); };
     el.render();
   }
 
-  window.PlayKeys = { number, keysOf, light, noteName, asKeyboard };
+  window.PlayKeys = { number, keysOf, light, noteName, asKeyboard, fitLength };
 
   Link.ready.then(() => {
     const keys = document.getElementById("keys");

@@ -26,9 +26,11 @@
   /* the Chord's keys in a part that grows (chord.js): a white key's width, about the app's 11.2 (168 over 15), and a
      black key's height in shares of the keys' (its 36 of 58) */
   --chord-key-w: 12px; --chord-black-h: 62%;
+  /* a small keyboard's white key: this many times as long as it is wide (keys.js fitLength; a real key is about 4 to 5) */
+  --white-key-length: 4.5;
   /* the Arp's pattern in a part that grows (arp.js): its least width, half the app's 244 (16 columns of about 7) */
   --arp-pattern-least: 122px;
-  /* the Arp window beside the lens (arpwindow=beside): its share of the lens's height, at most half */
+  /* the Arp window beside the lens (picture's Play view): its share of the lens's height, at most half */
   --arp-window-share: 0.5;
 }
 
@@ -162,7 +164,10 @@ cs-lane[data-holds="topic"] > cs-card[data-part-grow][wide]:not([data-part-hidde
 cs-card[data-part-grow][wide] > .cs-in { width: 100% !important; }
 cs-card > .card-part[data-grow] { left: var(--card-part-x); right: var(--card-part-right); top: var(--card-inset); bottom: var(--card-inset); transform: none; overflow: hidden; }
 cs-card[data-head] > .card-part[data-grow] { top: var(--card-head); }
-.card-part[data-grow] > cs-keys.chordkeys { position: absolute; top: 0; bottom: 0; height: auto; --cs-white-key-h: 100%; --cs-black-key-h: var(--chord-black-h); }
+/* a small keyboard in such a box: as long as a real one by its keys' width (keys.js fitLength, --white-key-length), at
+   most the box's height, centred in it from top to foot */
+.card-part[data-grow] > cs-keys[data-fills-box] { position: absolute; top: 50%; bottom: auto; height: var(--keys-length, 100%); transform: translateY(-50%);
+  --cs-white-key-h: 100%; --cs-black-key-h: var(--chord-black-h); }
 
 /* a knob size class (pinned.js): the kit's knob at --knob-large across (its diameter= from the same token), its box and
    its name and value lines under the larger dial; a free knob the same box, the look's dotted free mark round a "+",
@@ -190,7 +195,7 @@ cs-knob.knob-large .cs-name { font-size: var(--text-12); }
    the last at the lens's foot; the faders take the room the others leave */
 .lens-side { flex: none; display: flex; flex-direction: column; gap: var(--space-6); }
 .lens-side > .faderplate { flex: 1 1 0; min-height: 0; align-items: stretch; padding-block: var(--space-10); }
-/* the Arp window (lanes.js, arpwindow=beside): a plate as the faders', the Arp's title in its lane's hue, the pattern
+/* the Arp window (lanes.js, picture's Play view): a plate as the faders', the Arp's title in its lane's hue, the pattern
    (arp.js) at the plate's size under it; at most a share of the lens's height (--arp-window-share), idle as the Arp
    lane is (its idle-when=, the rule below) */
 .side-plate { flex: none; height: calc(var(--arp-window-share) * (100% - var(--space-6))); display: flex; flex-direction: column; gap: var(--space-6);

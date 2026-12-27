@@ -19,16 +19,6 @@
     cardsOf: (d) => (d.layers.find((l) => l.letter === Play.state("layer")) || d.layers[0]).cards,
     watch: (redo) => Play.onState("layer", redo),
   };
-  /* The option arpwindow (options.js; the owner chooses): where the Arp's pattern sits in picture and knobs' Play view.
-     row: at the Arp row's end, the room its card leaves (as before). beside: in a plate of its own beside the stage lens,
-     under the faders (lens.js, a part beside the lens), the Arp's title on it in the lane's hue, idle as the lane is; the
-     Arp row then holds its card alone. Nothing changes in the Synth view or in today's Play view. */
-  const ARP_WINDOW = Options.declare("arpwindow", {
-    about: "Where the Arp's pattern window sits",
-    values: { row: "In the Arp row", beside: "Beside the scope" },
-    default: "row",
-    see: { sound: "4", "opt.play": "picture" },
-  });
   const PLAY = [
     { id: "arpLane", kind: "arp", part: "lane.arp", holds: "topic", topic: "arpLane", fold: false, fill: true, cards: "arp", frame: PLAY_FRAME,
       parts: ["arpPattern"], attrs: { "idle-when": "arp:off" } },
@@ -52,32 +42,30 @@
     const play = document.querySelector('.view[data-view="play"]');
     if (Options.get("play") === "picture") {
       // picture and knobs: under the Play view's lens and knobs (pinned.js, lens.js; the view's CSS order puts it first)
-      // the Layer row, then the Arp a row of its own the whole width, its pattern taking the room its card leaves. The
+      // the Layer row, then the Arp a row of its own the whole width. The
       // Layer row is the Layer lane's place in every view: Layer at its left as wide as its cards (hug; the whole row
       // alone), the Chord only in the Play view, taking the rest to the row's right edge (fill), its keys the card's
       // part that grows into it (cardPart grow). In the Play view both lanes' cards are fixed open (open=): the Voices
       // card with its rest settings, the Chord with its keys, no arrow, never folded. The Arp beside the views, shown in
       // the Play view (when=), and measured with it by the fit (shared/editor.js, a part of the views' area that belongs
       // to a view). Where the Layer row cannot hold both with their cards whole (Unison's wider Voices card, a second
-      // layer's cards), the Chord moves to the Arp row's end (movesTo), at its own width there, the pattern the room left.
-      // The Arp and the Chord fold by the eye at their tag's foot, as the Synth view's lanes (fold, strip.js)
+      // layer's cards), the Chord moves to the Arp row's end (movesTo), at its own width there.
+      // The Arp and the Chord fold by the eye at their tag's foot, as the Synth view's lanes (fold, strip.js).
+      // The Arp's pattern is beside the stage lens, under the faders (the owner's pick, 27 December): a plate of its own
+      // that lens.js puts in the column beside the lens (data-beside), the Arp's title on it in the lane's hue, idle as
+      // the lane is; the lane's parts go in it (partsIn), so the Arp row holds its card alone
       const [ARP, CHORD] = PLAY;
       const inPlay = (d, more) => Object.assign({}, d, more, { fold: true, attrs: Object.assign({ when: "view:play" }, d.attrs) });
       SynthStrip.build(play.parentElement, [[Object.assign({}, LAYER, { open: "view:play", fill: false, hug: true }),
         inPlay(CHORD, { open: "view:play", fill: true, movesTo: ARP.id, cardPart: Object.assign({}, CHORD.cardPart, { grow: true }) })]], play);
-      // beside: the pattern's plate, which lens.js puts beside the lens under the faders (data-beside), the lane's parts in it
-      let arp = inPlay(ARP, { growParts: true });
-      if (ARP_WINDOW === "beside") {
-        const plate = document.createElement("cs-plate");
-        for (const [k, v] of Object.entries({ class: "side-plate", id: "arpWindow", part: "arpWindow", "data-beside": "lens" })) plate.setAttribute(k, v);
-        const title = document.createElement("span");
-        title.className = "side-title";
-        title.textContent = "Arp";
-        plate.append(title);
-        play.append(plate);
-        arp = Object.assign(arp, { partsIn: plate.id });
-      }
-      SynthStrip.build(play.parentElement, [[arp]], play);
+      const plate = document.createElement("cs-plate");
+      for (const [k, v] of Object.entries({ class: "side-plate", id: "arpWindow", part: "arpWindow", "data-beside": "lens" })) plate.setAttribute(k, v);
+      const title = document.createElement("span");
+      title.className = "side-title";
+      title.textContent = "Arp";
+      plate.append(title);
+      play.append(plate);
+      SynthStrip.build(play.parentElement, [[inPlay(ARP, { growParts: true, partsIn: plate.id })]], play);
       return;
     }
     SynthStrip.build(play.parentElement, [LAYER], play);
