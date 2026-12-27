@@ -19,15 +19,6 @@
   const settings = new Map();
   for (const s of (window.CS_FACTS && window.CS_FACTS.settings && window.CS_FACTS.settings.settings) || []) settings.set(s.id, s);
 
-  // the lanes' heights the panel draws (ViewState.h tightLane, tightModulationLane, layerLane; Rack.cpp laneTopPad, a
-  // card 4 under a lane's top and 4 over its foot), served by this made-up synth as facts in a mock-up step: the C++
-  // facts generator still serves designHeights::lane 109 and modulationLane 158, the heights before 0.34.0, and none of
-  // the others (TODO.md). The page takes them as tokens (page-play/page.js)
-  {
-    const m = window.CS_FACTS && window.CS_FACTS.looks && window.CS_FACTS.looks.measures;
-    if (m) Object.assign(m, { "designHeights::lane": 102, "designHeights::modulationLane": 150, "designHeights::layerLane": 99, "designHeights::laneTopPad": 4 });
-  }
-
   const SOUNDS = ["Basic Saw", "Quill Tines", "Acid", "Juno Pad", "Deep Field", "Five Fx", "Static Hit", "Velour Stack"];
   // each sound's slots; Juno Pad and Deep Field have a layer B (the Play view page's two-layer form); Five Fx more
   // effects than the Fx strip's width holds (page-play's strips fold their cards to fit); Static Hit and Velour Stack
@@ -248,10 +239,12 @@
   const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
   /* ---- the stage lens: the scope topic's fields for the Play view's large scope (docs/design/web-ui-trial.md, "The
-     stage lens"), what C++ could serve from the engine's live frame. Made up here from a few harmonics per source type,
-     a two-pole filter per filter (its first knob the cutoff, its second the resonance), the amp envelope's level and a
-     small change per effect, one cycle at a time, synced to the newest note's pitch as the engine's scope is:
-       trace     { low, high }: 1024 columns of two cycles of the stage shown, min and max, 1 the full scale (0 dB)
+     stage lens"), as LinkBridge.cpp addLens serves them from the engine's live frame. Made up here from a few harmonics
+     per source type, a two-pole filter per filter (its first knob the cutoff, its second the resonance), the amp
+     envelope's level and a small change per effect, one cycle at a time, synced to the newest note's pitch as the
+     engine's scope is:
+       trace     { low, high }: 1024 columns of two cycles of the stage shown, min and max, 1 the full scale (0 dB); the
+                 synth serves the engine's 192, the page draws either at its size
        before    { card, name, kind, points }: the stage before it, 128 points as the engine's per-stage traces; after
                  the sources their mix, named "VA + Noise"; null for a source
        stages    [{ card, code, name, kind }]: the layer in view's chain, then the master's, then the output; code the
@@ -444,14 +437,15 @@
   TOPICS.pinned = pinned;
   const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A", keys: true, controls: true }; // the pinned row shown at start, as the synth's Controls (ViewState macrosOpen)
 
-  /* The eight knobs (the topic pinned), the shape LinkBridge.cpp could serve straight from InterfaceModel's eight knobs
+  /* The eight knobs (the topic pinned), the shape LinkBridge.cpp pinned() serves from InterfaceModel's eight knobs
      (InterfaceModel.h, "The eight knobs: pins"): each knob's kind as its KnobKind (pin; default, a free 5 to 8 showing
      its default; macro; free), the setting it moves (knobTarget: a pin's, a default's, a macro's own macroN; "" for a
      free one), its name (knobName), its tag (knobTag) and its value's words. Made up here: two pins on the layer A
      filter's first two settings, a macro, knob 4 free, 5 to 8 their defaults (Glide A, Brightness, Space, Volume); a pin
      whose setting is not there now is free */
   // in the order the panel gives them after pinning in order: the pins and the macro first, then the defaults, the free
-  // knob last (made up: knob 8 is left free so a free one shows; the app shows a free 5 to 8's default)
+  // knob last (made up: knob 8 is left free so a free one shows; the app has had no defaults since WP40, D566, so
+  // there a knob is a pin, a macro or free)
   const PINS = [["pin", "pA.p1.p1"], ["pin", "pA.p1.p2"], ["macro", "macro3", "Swell"], ["pin", "pA.env1.decay", "Decay", "A \u00b7 Amp Env"],
                 ["default", "pA.voice.glide", "Glide A"], ["default", "brightness", "Brightness"], ["default", "space", "Space"], ["free"]];
   function pinned() {
@@ -853,7 +847,7 @@
     "keys.octave": (a) => { octave = Math.max(-3, Math.min(3, octave + (Number(a.steps) || 0))); },
     "wheel.pitch": (a) => { bend = Math.max(-1, Math.min(1, Number(a.value) || 0)); },
     "wheel.mod": (a) => { mod = Math.max(0, Math.min(1, Number(a.value) || 0)); },
-    // locked: the page's padlock holds what it asked (the stage lens's locked); LinkBridge.cpp takes code and layer
+    // locked: the page's padlock holds what it asked (the stage lens's locked), as LinkBridge.cpp's
     "scope.show": (a) => { scopeAsked.code = Math.max(-1, Math.min(48, Number(a.code))); scopeAsked.layer = a.layer === "B" ? "B" : "A"; scopeAsked.locked = !!a.locked; },
     "slot.setType": (a) => {
       const prefix = String(a.slot || ""), type = storedOf(prefix, String(a.type || ""));

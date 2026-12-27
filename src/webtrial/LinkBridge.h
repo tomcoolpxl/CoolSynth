@@ -2,6 +2,7 @@
 
 #if COOLSYNTH_WEB_TRIAL
 
+#include <array>
 #include <functional>
 #include <map>
 #include <memory>
@@ -56,6 +57,9 @@ namespace coolsynth::webtrial
         /** The component the page shows in (the web view): a setting's menu opens over it (menu.show), and the host's
             rows come from the editor it lies in. Null: no menu opens. */
         void setMenuPlace(juce::Component* place) { menuPlace = place; }
+        /** The page's linkSubscribe and linkAction (the tests call them too): topics' data by name, an action's answer. */
+        juce::var subscribe(const juce::var& names);
+        juce::var act(const juce::String& name, const juce::var& args);
 
     private:
         struct Watched
@@ -107,8 +111,6 @@ namespace coolsynth::webtrial
         void notice(const juce::String& words, int milliseconds);
         juce::var watch(const juce::var& ids);
         void set(const juce::String& id, float normalised);
-        juce::var subscribe(const juce::var& names);
-        juce::var act(const juce::String& name, const juce::var& args);
         juce::String structureStamp() const;
         void addTopics();
         void addActions();
@@ -116,6 +118,11 @@ namespace coolsynth::webtrial
         juce::var chain() const;
         juce::var meters() const;
         juce::var scope() const;
+        /** The scope's stage lens fields (docs/design/web-ui-trial.md, "The stage lens") added to `into`: the trace, the
+            stage before, the stages of the layer shown, the chosen one, the lock, the note and the amp envelope. */
+        void addLens(juce::DynamicObject& into) const;
+        /** The eight knobs as the panel's pinned row has them: the topic pinned. */
+        juce::var pinned() const;
         juce::var keys() const;
         juce::var arp() const;
         juce::var chord() const;
@@ -148,6 +155,16 @@ namespace coolsynth::webtrial
         std::map<juce::String, Action> actions;
         coolsynth::synth::v3::LiveFrame frame {}; // the newest live record
         bool frameNew = false, frameAny = false;
+        int lastNote = -1;              // the newest note the scope heard, kept while it rings out and after
+        int scopeLayer = -1;            // the layer in view scope.show named, -1 none yet (the view's)
+        bool scopeLocked = false;       // the page's padlock, as scope.show said it
+        struct LensStages
+        {
+            double madeAt = -1.0;                // lastSlow when made: made again four times a second
+            std::array<juce::var, 2> stages;     // per layer: its chips, the master's, the output, as the chain topic's
+            std::array<juce::var, 2> envelope;   // per layer: the amp envelope's times and sustain
+        };
+        mutable LensStages lensStages;
         juce::String stamp;
         double lastSlow = 0.0;
         int ticksSent = 0;

@@ -93,6 +93,8 @@ namespace coolsynth::ui
         inline constexpr double stripTop = 216.0, bar = 0.0, sectionGap = 8.0, controls = 68.0, play = 216.0;
         inline constexpr double arpEnhancedExtra = 112.0; // 0.33.0 (D655): the enhanced Arp row, one row (104) and a gap more
         inline constexpr double tightLane = 102.0, layerLane = 99.0, tightModulationLane = 150.0, tightGap = 8.0;
+        /** A lane's cards 4 under its top and 4 over its foot (Rack.cpp takes it from here, the facts serve it). */
+        inline constexpr double laneTopPad = 4.0;
         /** The Layer lane and the gap over it: shown with the Editor's layer tabs, or with the Play view alone. */
         inline constexpr double layerRoom = tightGap + layerLane;
         inline constexpr double editorLanes = layerRoom + tightGap + tightLane + tightGap + tightLane + tightGap + tightModulationLane + tightGap + tightLane; // 595

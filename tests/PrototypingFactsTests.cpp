@@ -989,8 +989,11 @@ namespace prototypingFacts
         put("designHeights::keysHidden", h::keysHidden);
         put("designHeights::effectsToHint", h::effectsToHint);
         put("designHeights::laneGap", h::laneGap);
-        put("designHeights::lane", h::lane);
-        put("designHeights::modulationLane", h::modulationLane);
+        // the lanes as the panel draws them since 0.34.0 (D666): 102, the Mods lane 150, the Layer lane 99, a card 4 in
+        put("designHeights::lane", h::tightLane);
+        put("designHeights::modulationLane", h::tightModulationLane);
+        put("designHeights::layerLane", h::layerLane);
+        put("designHeights::laneTopPad", h::laneTopPad);
         put("designHeights::modulatorLine", h::modulatorLine);
         put("designHeights::modulatorRowFolded", h::modulatorRowFolded);
         put("PlayStrip::height", coolsynth::panel::PlayStrip::height);
@@ -1529,6 +1532,21 @@ public:
         }
         for (const auto& f : fonts)
             expect(f.file.isNotEmpty(), "the font file of " + f.role);
+
+        beginTest("The facts' lane heights are the panel's: the editor's lanes add up from them");
+        {
+            const auto m = pf::measuresOf();
+            const auto of = [&m](const char* key)
+            {
+                for (std::size_t i = 0; i < m.keys.size(); ++i)
+                    if (m.keys[i] == key)
+                        return m.items[i].value;
+                return -1.0;
+            };
+            expectEquals(of("designHeights::editorLanes"), 5.0 * of("designHeights::laneGap") + of("designHeights::layerLane")
+                                                               + 3.0 * of("designHeights::lane") + of("designHeights::modulationLane"));
+            expect(of("designHeights::laneTopPad") > 0.0, "a card's distance from its lane's top");
+        }
 
         const std::vector<std::pair<juce::String, std::string>> files {
             { "settings.json", pf::jsonText(pf::settingsJson(settings)) },

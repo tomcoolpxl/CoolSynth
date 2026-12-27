@@ -26,9 +26,9 @@
       cardPart: { name: "chordKeys", hint: "The Chord with its keys beside it" }, attrs: { "idle-when": "chord:off" } },
   ];
 
-  /* The Layer lane at the panel's height where the facts serve it (ViewState.h layerLane, Rack.cpp laneTopPad; the
-     made-up synth serves them, shared/link-fake.js): its cards the lane less a card's distance from its top and foot
-     twice (the panel's 91 in 99), that distance its padding over and under them */
+  /* The Layer lane at the panel's height where the facts serve it (ViewState.h layerLane and laneTopPad): its cards
+     the lane less a card's distance from its top and foot twice (the panel's 91 in 99), that distance its padding over
+     and under them */
   function layerAtPanel() {
     const m = (window.CS_FACTS && window.CS_FACTS.looks && window.CS_FACTS.looks.measures) || {};
     const lane = Number(m["designHeights::layerLane"]), pad = Number(m["designHeights::laneTopPad"]);

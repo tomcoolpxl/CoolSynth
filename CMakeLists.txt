@@ -270,7 +270,7 @@ target_link_libraries(CoolSynth
         juce::juce_recommended_warning_flags)
 
 if(BUILD_TESTING)
-    juce_add_console_app(CoolSynthMidiLearnTests)
+    juce_add_console_app(CoolSynthMidiLearnTests NEEDS_WEBVIEW2 ${COOLSYNTH_WEB_TRIAL}) # the trial's link tests, below
 
     target_sources(CoolSynthMidiLearnTests
         PRIVATE
@@ -452,6 +452,20 @@ if(BUILD_TESTING)
             coolsynth_counted_new # its operator new counts (D408)
             juce::juce_recommended_warning_flags
     )
+
+    # The web UI trial's link (tests/LinkBridgeTests.cpp), only in the trial's build: the program then holds the trial
+    # as the plugin does, its sources and defines, so every file sees one LiveState and one standalone app
+    if (COOLSYNTH_WEB_TRIAL)
+        target_sources(CoolSynthMidiLearnTests PRIVATE src/webtrial/WebTrialView.cpp src/webtrial/WebTrialWindow.cpp src/webtrial/WebEditor.cpp
+                                                       src/webtrial/HostKeys.cpp src/webtrial/LinkBridge.cpp tests/LinkBridgeTests.cpp)
+        target_compile_definitions(CoolSynthMidiLearnTests
+            PRIVATE
+                JUCE_WEB_BROWSER=1
+                JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
+                COOLSYNTH_WEB_TRIAL=1
+                COOLSYNTH_WEB_TRIAL_PAGE_DIR="${COOLSYNTH_WEB_TRIAL_PAGE_DIR}")
+        target_link_libraries(CoolSynthMidiLearnTests PRIVATE juce::juce_gui_extra)
+    endif()
 
     add_test(NAME CoolSynthMidiLearnTests COMMAND CoolSynthMidiLearnTests)
     # Its every-preset groups grow with the bank: a plain ctest runs the suite and the bank-wide click guard in one go,

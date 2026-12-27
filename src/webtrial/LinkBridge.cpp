@@ -134,6 +134,22 @@ namespace coolsynth::webtrial
             return plan.drawing != D::none && plan.drawing != D::layer && plan.drawing != D::modulator;
         }
 
+        /** A picture plan's values as the card's screen reads them: each setting's place and its value in its units. */
+        std::vector<float> planValues(juce::AudioProcessorValueTreeState& state, const coolsynth::panel::cardScreen::Plan& plan)
+        {
+            std::vector<float> values;
+            for (const auto& id : plan.ids)
+            {
+                auto* p = dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(id));
+                values.push_back(p != nullptr ? p->getValue() : 0.0f);
+                values.push_back(p != nullptr ? coolsynth::panel::cardScreen::unitsOf(*p) : 0.0f);
+            }
+            return values;
+        }
+
+        /** A number for the page to a thousandth, so a trace of hundreds of points stays short. */
+        double thousandths(float v) { return juce::roundToInt(v * 1000.0f) / 1000.0; }
+
         juce::StringArray stringsOf(const juce::var& v)
         {
             juce::StringArray out;
@@ -305,13 +321,11 @@ namespace coolsynth::webtrial
             const auto plan = cs::planOf(v);
             if (! served(plan))
                 return;
-            std::vector<float> values;
+            auto values = planValues(state, plan);
             juce::StringArray texts;
             for (std::size_t i = 0; i < plan.ids.size(); ++i)
             {
                 auto* p = dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(plan.ids[i]));
-                values.push_back(p != nullptr ? p->getValue() : 0.0f);
-                values.push_back(p != nullptr ? cs::unitsOf(*p) : 0.0f);
                 texts.add(p != nullptr && i < static_cast<std::size_t>(plan.names.size()) && cs::readsWords(plan.names[static_cast<int>(i)])
                               ? p->getCurrentValueAsText() : juce::String());
             }
@@ -548,6 +562,7 @@ namespace coolsynth::webtrial
         browserAsk = juce::var();
         closeController(); // a guided setup's step stops listening with the page
         subscribed.clear();
+        scopeLocked = false; // the padlock was the page's
         ready = false;
     }
 
@@ -1012,8 +1027,162 @@ namespace coolsynth::webtrial
             low.add(static_cast<int>(s.minMax[static_cast<std::size_t>(2 * c)]));
             high.add(static_cast<int>(s.minMax[static_cast<std::size_t>(2 * c + 1)]));
         }
-        return object({ { "low", low }, { "high", high }, { "who", s.who }, { "stage", s.stage }, { "hz", s.hz }, { "note", s.note },
-                        { "words", coolsynth::panel::PlayStrip::scopeWords(s) } });
+        auto out = object({ { "low", low }, { "high", high }, { "who", s.who }, { "stage", s.stage }, { "hz", s.hz }, { "note", s.note },
+                            { "words", coolsynth::panel::PlayStrip::scopeWords(s) } });
+        addLens(*out.getDynamicObject());
+        return out;
+    }
+
+    /** The stage lens's fields from the live record as the engine has it (LiveTap.h): the scope's 192 columns as the
+        trace (the engine's resolution; the page draws them at its own size), the per-stage traces' 128 points for the
+        stage before, the layer's Amp Env for the envelope. The stages are the chain topic's chips, made again four times
+        a second with the Amp Env's times, not with each record. */
+    void LinkBridge::addLens(juce::DynamicObject& into) const
+    {
+        const auto& s = frame.scope;
+        auto& view = synth.getViewState();
+        // the layer whose chain the lens lists: the one the stage shown lies in, else the one scope.show named, else the
+        // layer in view
+        const int layer = s.stage >= 0 && s.stage < sv3::liveScopeMaster ? s.stage / 16
+                          : scopeLayer >= 0 ? scopeLayer : (view.lastLayerTab == 1 ? 1 : 0);
+        if (lensStages.madeAt != lastSlow || lensStages.stages[0].isVoid())
+        {
+            lensStages.madeAt = lastSlow;
+            const auto c = chain();
+            for (int l = 0; l < 2; ++l)
+            {
+                juce::Array<juce::var> list;
+                const auto add = [&list](const juce::var& chips)
+                {
+                    if (const auto* a = chips.getArray())
+                        for (const auto& x : *a)
+                        {
+                            const auto mode = x["mode"].toString();
+                            list.add(object({ { "card", x["card"] }, { "code", x["scope"] },
+                                              { "name", x["name"].toString() + (mode.isNotEmpty() ? juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + mode : juce::String()) },
+                                              { "kind", x["group"] } }));
+                        }
+                };
+                add(c["layers"][l]["chips"]);
+                add(c["masterChips"]);
+                list.add(object({ { "card", c["output"]["card"] }, { "code", c["output"]["scope"] }, { "name", "Out" }, { "kind", "out" } }));
+                lensStages.stages[static_cast<std::size_t>(l)] = list;
+                // the Amp Env's times and sustain, as its card's picture reads them (cardScreen::envelopeOf)
+                namespace cs = coolsynth::panel::cardScreen;
+                const auto e = cs::envelopeOf(planValues(synth.getValueTreeState(), cs::planOf(coolsynth::panel::envelopeCardView(l, true))));
+                lensStages.envelope[static_cast<std::size_t>(l)] = object({ { "attack", e.attack }, { "decay", e.decay }, { "sustain", e.sustain }, { "release", e.release } });
+            }
+        }
+        const auto& stages = *lensStages.stages[static_cast<std::size_t>(layer)].getArray();
+
+        // the trace: the scope's columns in the full scale's units (minMax are -127..127 of max(peak, 0.001))
+        const float full = std::max(s.peak, 0.001f) / 127.0f;
+        juce::Array<juce::var> low, high;
+        for (int c = 0; c < sv3::liveScopeColumns; ++c)
+        {
+            low.add(thousandths(s.minMax[static_cast<std::size_t>(2 * c)] * full));
+            high.add(thousandths(s.minMax[static_cast<std::size_t>(2 * c + 1)] * full));
+        }
+        into.setProperty("trace", object({ { "low", low }, { "high", high } }));
+
+        // the stage shown: the chip with the record's stage code, else the layer's Amp, else the output
+        int at = -1, amp = -1;
+        for (int i = 0; i < stages.size(); ++i)
+        {
+            if (static_cast<int>(stages[i]["code"]) == s.stage && at < 0)
+                at = i;
+            if (stages[i]["kind"].toString() == "amp" && amp < 0)
+                amp = i;
+        }
+        if (at < 0)
+            at = amp >= 0 ? amp : stages.size() - 1;
+        const auto& shown = stages[at];
+
+        // a stage's trace by its scope code (LiveTap.h: a layer's G1 .. I6 at layer x 16 + 0 .. 12, the master's F1 .. F6
+        // at 32 + 0 .. 5), in its units; none for the output
+        const auto traceOf = [this](int code) -> const sv3::LiveTrace*
+        {
+            if (code >= 0 && code < sv3::liveScopeMaster && code % 16 < sv3::liveLayerTraces)
+                return &frame.layers[static_cast<std::size_t>(code / 16)].traces[static_cast<std::size_t>(code % 16)];
+            if (code >= sv3::liveScopeMaster && code < sv3::liveScopeMaster + static_cast<int>(frame.masterTraces.size()))
+                return &frame.masterTraces[static_cast<std::size_t>(code - sv3::liveScopeMaster)];
+            return nullptr;
+        };
+        juce::var before;
+        if (shown["kind"].toString() != "source" && at > 0)
+        {
+            // the stage before; after the sources their mix: the engine has no trace of it, so the sources' traces
+            // added point by point (each one is synced to the same voice's pitch), named "VA + Noise"
+            const auto& prev = stages[at - 1];
+            const bool mix = prev["kind"].toString() == "source";
+            std::array<float, sv3::liveTracePoints> sum {};
+            juce::StringArray names;
+            for (int i = 0; i < at; ++i)
+            {
+                const auto& st = stages[i];
+                if (mix ? st["kind"].toString() != "source" : i != at - 1)
+                    continue;
+                names.add(st["name"].toString());
+                if (const auto* t = traceOf(static_cast<int>(st["code"])))
+                    for (int p = 0; p < sv3::liveTracePoints; ++p)
+                        sum[static_cast<std::size_t>(p)] += t->points[static_cast<std::size_t>(p)] / 127.0f * t->peak;
+            }
+            juce::Array<juce::var> points;
+            for (const float v : sum)
+                points.add(thousandths(v));
+            before = object({ { "card", mix ? juce::var("") : prev["card"] }, { "kind", prev["kind"] }, { "name", names.joinIntoString(" + ") },
+                              { "points", points } });
+        }
+        into.setProperty("before", before);
+        into.setProperty("stages", stages);
+        into.setProperty("chosen", shown["card"]);
+        into.setProperty("locked", scopeLocked);
+
+        // the note: the newest voice's, the last one heard while it rings out; its pitch the scope's sync, else the key's
+        const bool sounding = s.who != 0;
+        const int note = s.note >= 0 ? s.note : lastNote;
+        into.setProperty("sounding", sounding);
+        into.setProperty("note", sounding ? note : -1);
+        into.setProperty("pitch", thousandths(s.hz > 0.0f ? s.hz : note >= 0 ? static_cast<float>(juce::MidiMessage::getMidiNoteInHertz(note)) : 0.0f));
+        into.setProperty("noteName", note >= 0 ? juce::MidiMessage::getMidiNoteName(note, true, true, 4) : juce::String());
+        into.setProperty("peak", thousandths(s.peak));
+
+        // the layer's Amp Env (envelope 1) now: the engine's stage (Envelope::Stage: idle, delay, attack, hold, decay,
+        // sustain, release) in the lens's four, a delay at the attack's start and a hold at the decay's; its level over
+        // the note's own peak, as the panel's mark reads it (screens::envelopeMark)
+        const auto& live = frame.layers[static_cast<std::size_t>(layer)];
+        static const char* const stageWords[] { "idle", "attack", "attack", "decay", "decay", "sustain", "release" };
+        const int stage = juce::jlimit(0, 6, static_cast<int>(live.envelopeStage[0]));
+        const bool waiting = stage == 1 || stage == 3; // delay and hold: at their next stage's start
+        const float peak = live.envelopePeak[0];
+        auto env = lensStages.envelope[static_cast<std::size_t>(layer)].getDynamicObject()->clone();
+        env->setProperty("stage", stageWords[stage]);
+        env->setProperty("progress", thousandths(waiting ? 0.0f : live.envelopeProgress[0]));
+        env->setProperty("level", thousandths(juce::jlimit(0.0f, 1.0f, peak > 0.0f ? live.envelopeLevel[0] / peak : live.envelopeLevel[0])));
+        into.setProperty("env", juce::var(env.release()));
+    }
+
+    juce::var LinkBridge::pinned() const
+    {
+        // knob 1 first, as the panel's row: a pin's or a default's setting by its own id (InterfaceModel::knobTarget),
+        // a macro by its own (macroN), "" a free knob; a pin whose slot holds another type now moves nothing, so it is
+        // free here, as the panel's empty place
+        using Kind = coolsynth::ui::InterfaceModel::KnobKind;
+        auto& model = synth.getInterfaceModel();
+        juce::Array<juce::var> knobs;
+        for (int k = 1; k <= sv3::macroCount; ++k)
+        {
+            const auto kind = model.knobKind(k);
+            juce::RangedAudioParameter* p = kind == Kind::free ? nullptr
+                                            : kind == Kind::macro ? coolsynth::mcp::parameter(synth, pv::macroParameterId(k))
+                                                                  : model.knobTarget(k);
+            const char* word = p == nullptr ? "free" : kind == Kind::pin ? "pin" : kind == Kind::defaultPin ? "default" : "macro";
+            knobs.add(object({ { "number", k }, { "kind", word }, { "id", p != nullptr ? p->getParameterID() : juce::String() },
+                               { "name", p != nullptr ? model.knobName(k) : juce::String("Free") },
+                               { "tag", p != nullptr ? model.knobTag(k) : juce::String() },
+                               { "text", p != nullptr ? p->getCurrentValueAsText() : juce::String() } }));
+        }
+        return object({ { "knobs", knobs } });
     }
 
     juce::var LinkBridge::keys() const
@@ -1157,6 +1326,8 @@ namespace coolsynth::webtrial
         topics["arpLane"] = { Rate::slow, [this] { return playLane(coolsynth::panel::mainKnobs::PlayCard::arp); } };
         topics["chordLane"] = { Rate::slow, [this] { return playLane(coolsynth::panel::mainKnobs::PlayCard::chord); } };
         topics["pictures"] = { Rate::tick, [this] { return pictures(); } };
+        // the eight knobs (pinned()): a pin, a macro, a name or a value's words changed shows within a quarter second
+        topics["pinned"] = { Rate::slow, [this] { return pinned(); } };
         topics["meters"] = { Rate::frame, [this] { return meters(); } };
         topics["scope"] = { Rate::frame, [this] { return scope(); } };
         topics["keys"] = { Rate::tick, [this] { return keys(); } };
@@ -1363,6 +1534,15 @@ namespace coolsynth::webtrial
             if (panel == nullptr)
                 return no("no panel open");
             auto& board = panel->board();
+            // the hint line's Keys and the pinned row's switch: the bar's Keys and Controls (Board::toggleKeys,
+            // toggleMacros), only where the view differs; true shows them
+            {
+                const auto& v = synth.getViewState();
+                if (a.hasProperty("keys") && static_cast<bool>(a["keys"]) == v.keysFolded)
+                    board.toggleKeys();
+                if (a.hasProperty("controls") && static_cast<bool>(a["controls"]) != v.macrosOpen)
+                    board.toggleMacros();
+            }
             // the Matrix: the board's tab 2, as the title bar's Matrix button (it opens the editor too)
             if (a["view"].toString() == "matrix")
             {
@@ -1386,11 +1566,14 @@ namespace coolsynth::webtrial
             return ok();
         };
         // the scope: what it shows, as the panel asks the engine (PlayStrip::followScopeAsk): a chip's scope code from the
-        // chain topic, the output's, or -1 the default (the layer in view's Amp); the layer in view with it
+        // chain topic, the output's, or -1 the default (the layer in view's Amp); the layer in view with it; `locked` the
+        // page's padlock, served back in the scope topic (the stage lens)
         actions["scope.show"] = [this, ok](const juce::var& a)
         {
             const int code = a.hasProperty("code") ? juce::jlimit(-1, sv3::liveScopeOutput, static_cast<int>(a["code"])) : -1;
-            synth.getLiveState().askScope(code, a["layer"].toString() == "B" ? 1 : 0);
+            scopeLayer = a["layer"].toString() == "B" ? 1 : 0;
+            scopeLocked = static_cast<bool>(a["locked"]);
+            synth.getLiveState().askScope(code, scopeLayer);
             return ok();
         };
         actions["arp.clearNotes"] = [this, ok](const juce::var&) { synth.clearArpStepNotes(); return ok(); };
@@ -1933,7 +2116,11 @@ namespace coolsynth::webtrial
         if (! ready)
             return;
         if (synth.getLiveState().readFor(reader, frame))
+        {
             frameNew = frameAny = true;
+            if (frame.scope.note >= 0)
+                lastNote = frame.scope.note; // the lens names it while it rings out
+        }
         // the page's learn taken over by another (the panel's, another window's): its prompt goes, as the panel's
         if (learnToken != 0 && ! coolsynth::midi::ControllerSetup::instance().learningWith(learnToken))
         {

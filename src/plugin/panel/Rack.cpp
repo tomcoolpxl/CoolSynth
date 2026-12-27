@@ -97,7 +97,7 @@ namespace coolsynth::panel
         // under it (laneTopPad; the lanes' sides keep lanePad's 6); the Layer lane's cards 91 (no Fold, their values' foot
         // at 85.3), its lane 99 (D665)
         constexpr float cardWidth = 316.0f, cardHeight = 94.0f, compactHeight = 54.0f, plusWidth = 22.0f, wideAddWidth = 176.0f;
-        constexpr float laneTopPad = 4.0f, layerCardHeight = 91.0f;
+        constexpr float laneTopPad = static_cast<float>(coolsynth::ui::designHeights::laneTopPad), layerCardHeight = 91.0f;
         // Inside a card (WP40): the head's middle at 13, the picture 52 by 44 at 8, 26 (his 25.5), Fold 52 by 14 under it at 74; the
         // knobs' middles at 104.75 + 54k and 36.3 down (their boxes' top left 22 before and above); Amp EG's and EG's 10
         // further left (94.75)

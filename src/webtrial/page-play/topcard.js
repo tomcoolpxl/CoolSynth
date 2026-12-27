@@ -100,7 +100,7 @@
     const code = t === output.card ? output.scope : chip ? chip.scope : -1, layer = Play.state("layer") || "A";
     if (asked === code + layer + locked()) return;
     asked = code + layer + locked();
-    // locked: whether the padlock holds it, for the stage lens's topic (LinkBridge.cpp takes code and layer)
+    // locked: whether the padlock holds it, served back in the scope topic for the stage lens
     Link.action("scope.show", { code, layer, locked: locked() });
   }
 

@@ -27,7 +27,7 @@
   // height and a card's distance from a lane's top and foot (lane, laneTopPad: a card is the lane less that twice;
   // the Mods lane its padding, tiles and card, the Layer lane's card lanes.js's); the top card's low row, what its
   // plates and padding leave of it (cardBottom, platesBottom, platesGap, cardPad). Where the facts have none the
-  // stylesheet's own stand. Set again once the link is up: the made-up synth serves some of them (shared/link-fake.js)
+  // stylesheet's own stand. Set again once the link is up
   const PAGE_MEASURES = {
     "--section-gap": "designHeights::sectionGap", "--row-gap": "designHeights::laneGap", "--hint-gap": "designHeights::effectsToHint",
     "--hint-line-h": "designHeights::hintLine", "--pinned-row-h": "designHeights::controls", "--lane-h": "designHeights::lane",
