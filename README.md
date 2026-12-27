@@ -2,7 +2,7 @@
 
 A bi-timbral, multi-engine synthesizer for Windows, Mac and Linux: virtual analog, FM, wavetable, granular, physical modelling, samples and sound chips, with an arpeggiator and chords, as a VST3, CLAP and Audio Unit plugin and a standalone app. Free and open source.
 
-![CoolSynth in the Ice look: the title bar with the navigation, the top card with the chain of both layers, the scope, the faders, the low row with Brightness, Space and the sound's name, the eight Pinned knobs, layer A's Layer lane, and its source, filter, envelope, modulation and effect cards](screenshot.png)
+![CoolSynth in the Ice look: the title bar with the navigation, the top card with the layer's chain, the scope, the faders, the low row with Brightness, Space and the sound's name, the eight Pinned knobs, layer A's Layer lane, and its source, filter, envelope, modulation and effect cards](screenshot.png)
 
 Two layers play at once, layered, split or by velocity.
 
@@ -109,7 +109,7 @@ The hint line at the foot says what the control under the pointer does.
 
 A dot under a knob shows that it is modulated; hover over the knob to see the range.
 
-![CoolSynth in the Play view with one layer: the layer's settings as small knobs in the low row, the arp and the chord lanes](screenshot-lid.png)
+![CoolSynth in the Play view with one layer: the scope with the chain's stages, the faders, the arp's picture, the eight Pinned knobs large, the Layer lane, and the chord and arp lanes](screenshot-lid.png)
 
 Two themes are in Preferences: Ice (light, the default) and Fresh (dark).
 

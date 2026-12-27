@@ -155,7 +155,7 @@ the current state.
   - The download part matches what the latest release holds, for every system the release workflow builds.
   - The MiniLab 3 is one controller among many (the owner, 2026-12-21): the README, the install page and release notes do not single it out; in the README it appears only as one name in the list of controller presets, with no link to its doc pages (the owner refused a "The MiniLab 3 in a DAW" link). It keeps working as it does.
   - Installing is offered in three places, each immediately actionable (the owner, 2026-12-21): the README's Install section, a block to copy per system; `docs/install.md`, the details and how to get Scoop; and every release note's Install section, which leads with Scoop's two lines for Windows and the one-line installers for the Mac and Linux before the setup programs.
-  - Its pictures are 2560 wide (2x), Ice first, of the app's window; never a 1x picture, never a stretched one. Shoot them again when the screen's look changes. The panel's snapshot test that shot them is deleted; how to shoot them from the page at 2x is open (TODO.md).
+  - Its pictures are 2560 wide (2x), Ice first, of the app's window; never a 1x picture, never a stretched one. Shoot them again when the screen's look changes. They are shot from the running app with the MCP server's `screenshot` at scale 2 and cropped to 2560 wide.
   - Before a release is tagged, read the README once against these points and against the release.
 - Prototyping (D557, `docs/design/prototyping/README.md`):
   - The order of work is in `docs/design/prototyping/STATUS.md`, "The order of work": first the questions to
