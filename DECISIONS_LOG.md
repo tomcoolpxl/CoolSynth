@@ -13707,3 +13707,13 @@ The owner's idea, shown as two variants of the real page, and his pick: "Beside 
   - `route.add` on a master-effect setting uses the layer in view.
   - A size the panel's fitting wrote arrives in the page as a player's fold (other option: a separate field; not worth it while the panel is leaving).
 - Open: one undo step per knob drag is by the code, not counted; the live dot on modulated knobs; a finer trace than 192 columns needs an engine change.
+
+## D684: the old C++ UI is removed and the page becomes the only editor, then a release (2026-12-27)
+
+- The owner's words: "next: remove all old UI c++. then release." He was away from then on, so each choice below is the recommended option, with the other named.
+- Checked in the app before starting: Copy and Duplicate from a card's menu, the mix block between two sources, a card dragged to another place. Not confirmed and given to the work below: a modulator tile dragged onto a knob left no route, and a fold was gone after a restart (the copy was ended abruptly).
+- Size, from a read-only inventory: about 65,000 lines of drawing code (the panel, PanelEditor, src/ui), of which 7 to 9 thousand lines are logic the page's bridge still needs and move to src/interface first. About 30 test files test the panel's look or layout and go; about 35 test model behaviour through the panel and are moved to the bridge or the model (other option: delete them with the panel; refused, they are the model's checks).
+- Order: move the logic out; make the bridge work with no panel; build the pages into the binary and drop the trial's switches; bring over the essentials the page lacks; make the page the only editor; delete the panel code; rename and document. Each stage builds and passes its tests on its own (other option: delete first and repair; refused, the app would not run in between).
+- Essential before the release, built on the page: Preferences (audio and MIDI devices in the standalone, Multicore, Quality, Velocity curve, MIDI clock, the MCP server switch, the look), About with the version, clearing and removing layer B, adding files through the app's file dialog, the browser's Samples tab, the computer-keys switch, the My Sounds folder, and the MCP server's read_screen, click and screenshot working on the page.
+- Parked for after the release: the arp's step-lane editor on screen. The steps stay parameters a host can set (other option: hold the release for it; refused, the release has a fixed list).
+- Risks carried: a picture of a web view needs a new capture path for the MCP server's screenshot and the README's pictures; keys reaching a host are checked on Windows in Live only; the Mac and Linux web views have not been run and the pipeline is their first check.
