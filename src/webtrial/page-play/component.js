@@ -20,8 +20,11 @@
      their order (a knob, an upright switch, or a chooser), each bound by its setting= through link.js; the rest
      settings after them, shown while the card is wide (the kit's knobs= count of the controls it shows).
      The element, not yet in the page. opts: slot (its place, "pA.g1"), dot (its on/off), clear (its ×), menu (its head
-     opens the type menu), kind (the kit's section, else the group), key (what its wide state is kept under, else its
-     slot, else its name), attrs (the kit card's other attributes, a lane's frame). */
+     opens the type menu), kind (the kit's section, else the group), key (what its wide and fold states are kept under,
+     else its slot, else its name), attrs (the kit card's other attributes, a lane's frame), fold (its "‹ Fold" under the
+     picture, fold()), oneRow (every setting shown, the rest after the main ones past a hair line, no arrow: the panel's
+     modulator card), lead (controls before the settings, a hair line after them: the modulator's amount bar), under
+     (buttons under the picture, the kit's column there: the modulator's Matrix). */
   function element(desc, opts = {}) {
     const main = desc.settings.filter((x) => x.main), rest = desc.settings.filter((x) => !x.main);
     const name = desc.name || desc.type || "";
@@ -33,16 +36,29 @@
       "data-part-grow": !!(opts.part && opts.partGrow), // its part the flexible one (partShown, style.css)
     }, window.SynthPictures.has(desc) ? { path: "M0 0", view: `${SynthPictures.size.w} ${SynthPictures.size.h}`, "line-w": "2" }
       : NO_PICTURE, opts.attrs || {}));
-    let group = null, line = null;
+    const lead = opts.lead || [];
+    for (const el of lead) card.append(el);
+    if (lead.length && desc.settings.length) card.append(hair());
+    let group = null, line = null, restAt = false;
     for (const s of main.concat(rest)) {
+      // oneRow: the rest settings after the main ones past a hair line, all shown
+      if (opts.oneRow && !s.main && !restAt) { restAt = true; if (main.length) card.append(hair()); }
       // a new group: the hair line that opens it, after another group or for a lamp of its own
       const lamp = kindOf(s) === "lamp";
       if (s.group !== undefined && s.group !== group && (group !== null || lamp)) card.append(line = sep((desc.groups || [])[s.group] || {}, desc.settings, s.group));
       group = s.group;
       (lamp && line ? line : card).append(control(s));
     }
+    // the buttons under the picture (the kit's under column): the player's fold first, as the panel's "‹ Fold"
+    if (opts.fold) {
+      card._fold = make("cs-button", { small: true, slot: "under", class: "card-fold", part: opts.slot ? opts.slot + ".fold" : null, hint: FOLD_HINT });
+      card._fold.textContent = FOLD_WORDS;
+      card.append(card._fold);
+    }
+    for (const el of opts.under || []) { el.setAttribute("slot", "under"); card.append(el); }
     // the counts on every card, so a strip may also narrow one by whole knobs (shrink)
     card._counts = { main: main.length, all: main.length + rest.length };
+    if (opts.oneRow) return card;
     card._arrowed = !!(rest.length || opts.part);
     if (card._arrowed) {
       arrowed(card);
@@ -58,6 +74,7 @@
   /* The hair line between two groups (the kit's cs-sep), as wide as the panel's (ArpBox): a plain one, one with its
      group's caption upright beside the line, one holding its group's lamp (the Chord's Learn) over its middle. */
   const SEP = 21, CAPTIONED = 36, LAMPED = 63, SEP_LINE = 10.5, LAMP_LINE = 19;
+  const hair = () => make("cs-sep", { width: SEP, line: SEP_LINE });
   function sep(g, settings, at) {
     const lamped = settings.some((s) => s.group === at && kindOf(s) === "lamp");
     const el = make("cs-sep", { width: lamped ? LAMPED : g.caption ? CAPTIONED : SEP, line: SEP_LINE });
@@ -198,6 +215,27 @@
     return () => { card.removeEventListener("click", click, true); card.render = kitRender; };
   }
 
+  /* ---- folded: one fold state per card, the kit's size= folded (its lamp and its name, style.css), set by the player's
+     "‹ Fold" under the picture (opts.fold) or by its row's fitting when the row is tight (strip.js). The player's fold is
+     kept per key while the page lives, as the wide state, and a strip keeps that card folded at every fit; one the fitting
+     folded opens again when room returns. A click on a folded card opens it and lets the kept fold go (strip.js follow).
+     The panel keeps the same per slot code and per computer (ViewState cardSizes, "2 folded"). */
+  const FOLD_WORDS = "\u2039 Fold", FOLD_HINT = "Fold the card to its name \u00b7 a click on it opens it again";
+  const foldOf = new Map(); // key -> folded by the player
+  const keptFolded = (card) => !!(card._foldKey && foldOf.get(card._foldKey));
+  function keepFolded(card, on) { if (card._foldKey) foldOf.set(card._foldKey, !!on); }
+  // the "‹ Fold" button's click: the fold kept, its row fits again (card-size, as the arrow's), which folds it
+  function foldButton(card, key) {
+    card._foldKey = key;
+    const click = (ev) => {
+      ev.stopPropagation();
+      keepFolded(card, true);
+      if (typeof CustomEvent === "function") card.dispatchEvent(new CustomEvent("card-size", { bubbles: true }));
+    };
+    card._fold.addEventListener("click", click);
+    return () => card._fold.removeEventListener("click", click);
+  }
+
   /* A choice's words on an upright switch and under it, short enough for its 9 px column beside the pill: up to 7
      letters as they are; "Cutoff + Pitch" its initials ("C + P", as the panel's Rack.cpp shortValues); one long word
      its first three letters ("Velocity" to "Vel"). The hint and the synth keep the whole words. */
@@ -281,7 +319,8 @@
       el.hidden = true;
       stops.push(p.stop);
     }
-    if (card._counts) stops.push(arrow(card, keyOf(desc, opts), { hint: opts.partHint }));
+    if (card._counts && !opts.oneRow) stops.push(arrow(card, keyOf(desc, opts), { hint: opts.partHint }));
+    if (card._fold) stops.push(foldButton(card, keyOf(desc, opts)));
     return () => stops.forEach((f) => f());
   }
 
@@ -303,7 +342,7 @@
       for (const it of group) {
         const row = make("cs-item", { chosen: !!it.chosen });
         row.textContent = it.name;
-        row.addEventListener("click", () => pick(it.name));
+        row.addEventListener("click", () => pick(it.name, it)); // the item too, for rows of the same words
         col.append(row);
       }
       cols.append(col);
@@ -366,12 +405,12 @@
     if (card.render) card.render();
   }
 
-  // isWide(key): what is kept; keptWide(card) and showWide(card, on), for a strip that narrows a wide card for room
+  // keptFolded(card) and keepFolded(card, on): the player's fold (strip.js); isWide(key): what is kept; keptWide(card) and showWide(card, on), for a strip that narrows a wide card for room
   // and widens it again (strip.js), the kept choice untouched; definePart and part(name, el), a card's or a lane's
   // part (strip.js)
   window.SynthComponent = {
     make: makeView, addView: (name, impl) => { VIEWS[name] = impl; }, views: () => Object.keys(VIEWS), menu,
-    definePart, part: partOf, isWide: wideAt,
+    definePart, part: partOf, isWide: wideAt, keptFolded, keepFolded,
     keptWide: (card) => !!(card._wideKey && wideAt(card._wideKey)),
     shrink, unshrink, fixOpen, isFixedOpen: (card) => !!card._fixedOpen, opened, hidePart, shownOpen,
     // a fixed open card stays wide whatever a strip asks

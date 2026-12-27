@@ -1,0 +1,98 @@
+/* The rings on modulated knobs (docs/design/web-ui-trial.md, "The Synth view page"), the panel's (src/ui/kit/Draw.cpp
+   the rest dot and the spans, src/ui/controls/Knob.cpp restDot and spansShown): every knob of the page whose setting a
+   route moves (the routes topic, its target's id), in every view, pinned ones too, wears a layer of the page's own over
+   the kit's dial, drawn again after each of the kit's renders:
+     the rest dot   in the gap under the ring at 6 o'clock, in its source's colour; several sources the ink
+     the reach      the span on the track its routes swing the value over together, while the pointer is on the knob
+                    or it has the focus (style.css), in its source's colour, several the ink
+   The live dot (the value in use, moving with the modulation) needs the modulated values per tick, which the link does
+   not serve: not drawn. The geometry is read from the kit's own drawn track, so the layer follows any knob size. */
+(function () {
+  "use strict";
+  const SVG = "http://www.w3.org/2000/svg";
+  // the rest dot's radius, a share of the ring's outer radius, and its least (Draw.cpp geo.dot: 4 across on the 38.72
+  // ring); the span's width, the track's less 1 each side and at least its share (Draw.cpp spanWidth)
+  const REST_DOT_SHARE = 0.1033, REST_DOT_LEAST = 1.25, SPAN_INSET = 2, SPAN_LEAST_SHARE = 0.4;
+  const colourOf = (name) => "var(--cs-" + String(name || "ink").replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()) + ")";
+  const sv = (tag, attrs) => { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+
+  Link.ready.then(() => {
+    let byTarget = new Map(); // setting id -> its active routes
+    let stops = [];
+
+    // the kit's dial: its size, its track's radius and width, its sweep (from the track's start point)
+    function geometry(dial) {
+      const size = parseFloat(dial.style.width), track = dial.querySelector("path");
+      if (!(size > 0) || !track) return null;
+      const m = /^M\s*([-\d.]+)\s+([-\d.]+)\s*A\s*([\d.]+)/.exec(track.getAttribute("d") || "");
+      if (!m) return null;
+      const c = size / 2, tr = Number(m[3]), width = (Number(track.getAttribute("stroke-width")) || 1) - 1;
+      const sweep = -2 * Math.asin(Math.max(-1, Math.min(1, (Number(m[1]) - c) / tr))) * 180 / Math.PI;
+      return { size, c, mid: tr + 0.5, width, outer: tr + 0.5 + width / 2, sweep };
+    }
+    const at = (g, r, f) => { const a = (-g.sweep / 2 + g.sweep * f) * Math.PI / 180; return [g.c + r * Math.sin(a), g.c - r * Math.cos(a)]; };
+    function span(g, f0, f1) {
+      const [x0, y0] = at(g, g.mid, f0), [x1, y1] = at(g, g.mid, f1);
+      return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${g.mid} ${g.mid} 0 ${(f1 - f0) * g.sweep > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+    }
+
+    function draw(knob) {
+      const old = knob.querySelector(".mod-ring");
+      if (old) old.remove();
+      const rows = byTarget.get(knob.getAttribute("setting")) || [];
+      knob.toggleAttribute("data-modulated", rows.length > 0);
+      if (!rows.length) return;
+      const sources = new Set(rows.map((r) => r.source));
+      const hue = sources.size > 1 ? colourOf("ink") : colourOf(rows[0].colour);
+      const dial = knob.querySelector(".cs-dial");
+      const ring = sv("svg", { class: "mod-ring", "aria-hidden": "true" });
+      (dial || knob).append(ring);
+      const g = dial && geometry(dial);
+      if (!g) return; // no drawn dial (a stand-in run): the layer stands, empty
+      for (const [k, v] of [["width", g.size], ["height", g.size], ["viewBox", `0 0 ${g.size} ${g.size}`]]) ring.setAttribute(k, v);
+      // the reach of all its routes together: each one's swing below and above the value added up
+      const v = Number(knob.norm) || 0;
+      let below = 0, above = 0;
+      for (const r of rows) {
+        const e = r.amount ? Link.get(r.amount) : null, to = clamp(v + (e && Number.isFinite(e.norm) ? 2 * e.norm - 1 : 0));
+        below += Math.max(0, v - Math.min(v, to)); above += Math.max(0, Math.max(v, to) - v);
+      }
+      const f0 = clamp(v - below), f1 = clamp(v + above);
+      if (f1 - f0 > 1e-4) ring.append(sv("path", { class: "reach", d: span(g, f0, f1), fill: "none", "stroke-width": Math.max(g.width * SPAN_LEAST_SHARE, g.width - SPAN_INSET), style: `stroke:${hue}` }));
+      const rDot = Math.max(REST_DOT_LEAST, g.outer * REST_DOT_SHARE);
+      ring.append(sv("circle", { class: sources.size > 1 ? "rest" : "rest rim", cx: g.c, cy: g.c + g.mid, r: rDot, style: `fill:${hue}` }));
+    }
+    // a knob's ring drawn again after each of the kit's renders (the kit empties the knob at each)
+    function ensure(knob) {
+      if (!knob._ringed) {
+        knob._ringed = true;
+        const kitRender = knob.render;
+        if (typeof kitRender === "function") knob.render = function () { kitRender.apply(this, arguments); draw(this); };
+      }
+      draw(knob);
+    }
+    const knobs = (root) => (root.nodeType === 1 ? (root.matches && root.matches("cs-knob[setting]") ? [root] : []).concat(root.querySelectorAll("cs-knob[setting]")) : []);
+    const all = () => knobs(document.body).forEach(ensure);
+
+    Link.subscribe("routes", (d) => {
+      byTarget = new Map();
+      for (const r of (d && d.routes) || []) {
+        if (r.fixed || r.bypassed || !r.targetId) continue;
+        if (!byTarget.has(r.targetId)) byTarget.set(r.targetId, []);
+        byTarget.get(r.targetId).push(r);
+      }
+      // a route's amount moved: its knob's reach again
+      stops.forEach((f) => f());
+      stops = [...byTarget].flatMap(([id, rows]) => rows.filter((r) => r.amount).map((r) => Link.on(r.amount, () => document.querySelectorAll(`cs-knob[setting="${id}"]`).forEach(ensure))));
+      all();
+    });
+    // the knobs made later (a card made, a view filled), and a knob given another setting (the Layer lane's Split)
+    new MutationObserver((records) => {
+      for (const rec of records) {
+        if (rec.type === "attributes") { if (rec.target.localName === "cs-knob") ensure(rec.target); continue; }
+        for (const n of rec.addedNodes) knobs(n).forEach(ensure);
+      }
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["setting"] });
+  });
+})();

@@ -431,7 +431,7 @@
                     wheelStep: 1, fineWheelStep: 0.1 }),
     view: () => ({ controls: view.controls, play: view.play, editor: !view.play, keys: view.keys, tab: view.matrix ? "matrix" : view.layer, layer: view.layer, twoLayers: !layerBEmpty() }),
     learn: () => ({ id: learnId, tag: "Learn" }),
-    modulators: () => ({ layers: ["A", "B"].map((L) => ({ letter: L, list: L === "B" && layerBEmpty() ? [] : ((MODS[Math.max(0, sound)] || {})[L] || []).map((key) => modulator(L, key)) })) }),
+    modulators: () => ({ layers: ["A", "B"].map((L) => { const keys = modsShown(L); return { letter: L, list: keys.map((key) => modulator(L, key)), addable: L === "B" && layerBEmpty() ? [] : addable(L, keys) }; }) }),
   };
   TOPICS.layerLane = layerLane;
   TOPICS.arpLane = () => playLane("ARP");
@@ -503,9 +503,12 @@
     return Object.assign({ tag: nameOf(r.at), target: r.knob, to: r.at + "." + (k ? k.slot : "p1") }, r);
   };
   let routes = [];
+  // the tiles the player added since the sound loaded, per layer (the panel's kept chips, SourceStrip addSource)
+  const shownMods = { A: [], B: [] };
   function routesFor(index) {
     const set = (ROUTE_SETS[index >= 0 && index < ROUTE_SETS.length ? index : 0] || []).map(placed);
     const used = { A: 0, B: 0 }, fx = { A: 0, B: 0 };
+    shownMods.A = []; shownMods.B = []; // the tiles added since the last load go
     routes = set.map((r) => {
       const layer = r.layer === "B" ? "B" : "A", key = r.effect ? "p" + layer + ".fx" + ++fx[layer] : "p" + layer + ".mod" + ++used[layer];
       values.set(key + ".amount", clamp((r.amount + 1) / 2));
@@ -626,9 +629,36 @@
       const s = settings.get(`p${L}.${id}`), sw = s.kind === "bool";
       return Object.assign({ id: `p${L}.${id}`, name, wholeName: name, main: i < drawn, control: sw ? "switch" : "knob" }, wordsOf(`p${L}.${id}`));
     });
-    return { key, name: MOD_NAMES[key] || key, family: family === "env" ? "envelope" : family === "flat" ? "hands" : "lfo", shape: family, settings: items,
-             picture: family === "env" || family === "lfo" ? `p${L}.mod.${key}` : null };
+    // source: the engine's source number, the routes' source; idleWords: what its card says while no route has it
+    // (Sources.cpp unusedWords: Velocity and the Mod wheel move their cards' knobs all the same)
+    return { key, name: MOD_NAMES[key] || key, source: sourceOfKey(key), family: family === "env" ? "envelope" : family === "flat" ? "hands" : "lfo", shape: family, settings: items,
+             picture: family === "env" || family === "lfo" ? `p${L}.mod.${key}` : null,
+             idleWords: [key === "velocity" || key === "wheel" ? "No Matrix use." : "Not used.", "Drag onto a knob."] };
   }
+  // a modulator's key's source number, by its name as the routes letter it (spaces and case aside: "Step seq")
+  const bare = (s) => String(s).toLowerCase().replace(/\s+/g, "");
+  const sourceOfKey = (key) => Math.max(0, SOURCE_NAMES.findIndex((n) => bare(n) === bare(MOD_NAMES[key] || key)));
+  // the add tile's menu: the sources without a tile in the panel's four groups (Sources.cpp sources::groups), Env 1
+  // and Env 2 left out (they are the envelope cards)
+  const MOD_GROUPS = [["Envelopes", ["env1", "env2", "env3", "genv", "follower"]], ["LFOs", ["lfo1", "lfo2", "glfo1", "glfo2"]],
+    ["Sequencers and random", ["step", "chaos", "drift", "random"]], ["Performance", ["velocity", "releaseVelocity", "key", "aftertouch", "wheel", "bend", "expression"]]];
+  const modsShown = (L) => (L === "B" && layerBEmpty() ? [] : [...new Set(((MODS[Math.max(0, sound)] || {})[L] || []).concat(shownMods[L]))]);
+  const addable = (L, shown) => MOD_GROUPS.map(([head, keys]) => ({ head, items: keys.filter((k) => !shown.includes(k) && k !== "env1" && k !== "env2").map((key) => ({ key, name: MOD_NAMES[key] || key })) }))
+    .filter((g) => g.items.length);
+  // a route the player made (a tile dropped on a knob, Modulate with): a matrix row of the setting's layer from the
+  // source, +25 % or -25 % by the room above the value (Rack::dropAmount); its key
+  function addRoute(id, source) {
+    const layer = id.startsWith("pB.") ? "B" : "A";
+    let n = 1;
+    while (routes.some((r) => r.key === "p" + layer + ".mod" + n)) n++;
+    const key = "p" + layer + ".mod" + n, s = settings.get(id);
+    routes.push({ key, layer, source, via: 0, curve: 0, tag: id.split(".").slice(0, -1).join(".") || id, target: (s && s.name) || id, to: id });
+    values.set(key + ".amount", normOf(id) > 0.75 ? 0.375 : 0.625);
+    edited = true;
+    return key;
+  }
+  // the settings a source can move in a layer (the synth's ModRoutings reach): here every knob of the layer's own
+  const reachable = (L) => [...settings.keys()].filter((id) => id.startsWith("p" + L + ".") && !absent(id) && !/^p[AB]\.mod\d/.test(id) && !["bool", "choice"].includes(settings.get(id).kind));
 
   // a card's description, as the synth's slot.describe gives it from the panel's tables: here from modules.json's
   // cardKnobs and restKnobs, its knobs and the sources' own settings (sourceExtras)
@@ -744,6 +774,22 @@
     },
     // the synth's menu is C++'s: nothing opens here (LinkFake.routeMenu picks a row by hand)
     "route.menu": (a) => (routeOf(String(a.key || "")) ? { ok: true } : { ok: false, error: "no route " + a.key }),
+    // a modulator's tile dropped on a knob (the panel's Rack dropDrag, Rack::modulateWith): a route from the source to
+    // the setting, where the source can move it; no box opens (the drop shows the knob's ring)
+    "route.add": (a) => {
+      const id = String(a.id || ""), source = Number(a.source) || 0, L = id.startsWith("pB.") ? "B" : "A";
+      if (!(source > 0 && source < SOURCE_NAMES.length) || !reachable(L).includes(id)) return { ok: false, error: SOURCE_NAMES[source] + " can't modulate " + id };
+      return { ok: true, key: addRoute(id, source) };
+    },
+    // the settings a source can move in a layer, for a tile's drag to mark them
+    "route.reach": (a) => ({ ok: true, ids: Number(a.source) > 0 ? reachable(a.layer === "B" ? "B" : "A") : [] }),
+    // "+ Add modulator"'s pick: the source's tile shown in the layer (and the page chooses it), no route made
+    "modulator.show": (a) => {
+      const L = a.layer === "B" ? "B" : "A", key = String(a.key || "");
+      if (!MOD_GROUPS.some(([, keys]) => keys.includes(key)) || key === "env1" || key === "env2") return { ok: false, error: "no modulator " + key };
+      if (!shownMods[L].includes(key)) shownMods[L].push(key);
+      return { ok: true };
+    },
     "view.set": (a) => {
       if (a.view === "matrix") { view.play = false; view.matrix = true; return; }
       if (a.view !== undefined) { view.play = a.view !== "synth"; view.matrix = false; }
@@ -978,13 +1024,8 @@
       // menuRow(id, "modulate"): Modulate with › LFO 1 on it, a matrix row of its layer at +25 %; the page opens the
       // setting's routes beside its knob (route.made)
       if (row === "modulate") {
-        const layer = id.startsWith("pB.") ? "B" : "A";
-        let n = 1;
-        while (routes.some((r) => r.key === "p" + layer + ".mod" + n)) n++;
-        const key = "p" + layer + ".mod" + n, s = settings.get(id);
-        routes.push({ key, layer, source: src("Voice LFO 1"), via: 0, curve: 0, tag: id.split(".").slice(0, -1).join(".") || id, target: (s && s.name) || id, to: id });
+        const key = addRoute(id, src("Voice LFO 1"));
         values.set(key + ".amount", 0.625);
-        edited = true;
         emit("route.made", { key, id });
       }
     },

@@ -7,14 +7,17 @@
 (function () {
   "use strict";
   // a list in the list is a row: its strips side by side, sharing its width by their content (strip.js)
+  // a strip's add: its menu's head, the words on its "+" while the strip is empty (the panel's, Rack.cpp placeAdd), and
+  // those while the whole layer is empty (start)
   const STRIPS = [
-    [{ id: "laneSources", kind: "sources", title: "Sources", part: "rack.sources", holds: "slots", group: "sources", add: { head: "Add a source to Layer {L}" } },
+    [{ id: "laneSources", kind: "sources", title: "Sources", part: "rack.sources", holds: "slots", group: "sources",
+       add: { head: "Add a source to Layer {L}", words: "+ Add a source", start: "+ Add a source to start Layer {L}" } },
      { id: "laneAmp", kind: "ampenv", title: "Amp env", part: "rack.ampenv", holds: "slots", group: "amp" }],
-    [{ id: "laneFilters", kind: "filters", title: "Filters", part: "rack.filters", holds: "slots", group: "filters", add: { head: "Add a filter or shaper to Layer {L}" } },
+    [{ id: "laneFilters", kind: "filters", title: "Filters", part: "rack.filters", holds: "slots", group: "filters", add: { head: "Add a filter or shaper to Layer {L}", words: "+ Add a filter or shaper" } },
      { id: "laneFilterEnv", kind: "filterenv", title: "Filter env", part: "rack.filterenv", holds: "slots", group: "eg" }],
     // Mods above the Fx row, as the panel's Rack::layOut (D665)
     { id: "laneMods", kind: "modulation", title: "Mods", part: "modrow", holds: "modulators", fold: false },
-    [{ id: "laneEffects", kind: "effects", title: "Fx", part: "rack.effects", holds: "slots", group: "effects", add: { head: "Add an effect to Layer {L}" } },
+    [{ id: "laneEffects", kind: "effects", title: "Fx", part: "rack.effects", holds: "slots", group: "effects", add: { head: "Add an effect to Layer {L}", words: "+ Add an effect" } },
      { id: "laneMaster", kind: "master", title: "Master fx", part: "rack.M.effects", holds: "master", add: { head: "Add a master effect", words: "+ Add a master effect" } }],
   ];
   // a strip's slots in the picked layer: the chain topic's, the envelopes one fixed slot each
@@ -41,7 +44,7 @@
       const env = desc.group === "envelope";
       const entry = { type: desc.type, desc, stop: () => {} };
       const made = SynthComponent.make(desc, "card", {
-        slot, dot: !env, clear: !env, menu: !env && desc.types.length > 0,
+        slot, dot: !env, clear: !env, menu: !env && desc.types.length > 0, fold: !env, // the envelopes never fold, as the panel's
         onId: env ? null : slot + ".on",
         onClear: () => Link.action("slot.clear", { slot }),
         onTitle: (title) => SynthComponent.menu(title, "Change type", desc.types.map((t) => ({ name: t.name, head: t.head, chosen: t.name === desc.type })),
@@ -76,11 +79,11 @@
 
     // a strip's "+" tile: hidden while no slot of it is free; its menu the strip's types
     // its words only while the strip holds no card, else the narrow "+" (the designer's Consolidate: the master
-    // effects' tile "+ Add a master effect" while there is none)
-    function tile(strip, free, L, empty) {
+    // effects' tile "+ Add a master effect" while there is none); its start words while the layer holds none
+    function tile(strip, free, L, empty, layerEmpty) {
       const box = boxOf(strip.id);
       let t = box.querySelector(":scope > cs-add");
-      const words = strip.add.words && empty ? strip.add.words : "";
+      const words = !empty ? "" : ((layerEmpty && strip.add.start) || strip.add.words || "").replace("{L}", L);
       if (t && (t.getAttribute("words") || "") !== words) {
         if (words) t.setAttribute("words", words); else t.removeAttribute("words");
         t.style.width = "";
@@ -114,6 +117,8 @@
     function layOut() {
       if (!chain) return;
       const L = letter(), layer = chain.layers[L === "B" ? 1 : 0], keep = new Set();
+      // the layer empty: every slot of its strips that the chain lists free (the envelopes are no slots of it)
+      const layerEmpty = filled.every((s) => s.holds !== "slots" || !layer[s.group] || layer[s.group].every((x) => x.empty));
       for (const strip of filled) {
         const slots = slotsOf(strip, layer, chain, L), els = [];
         for (const s of slots) {
@@ -125,7 +130,7 @@
           const name = s.name || "";
           if (name && el.getAttribute("name") !== name) { el.setAttribute("name", name); if (el._title) el.render(); } // "VA" became "VA 1"
         }
-        if (strip.add) els.push(tile(strip, slots.find((s) => s.empty), L, els.length === 0));
+        if (strip.add) els.push(tile(strip, slots.find((s) => s.empty), L, els.length === 0, layerEmpty));
         place(boxOf(strip.id), els);
       }
       for (const [slot, c] of cards) if (!keep.has(slot)) { c.stop(); c.el.remove(); cards.delete(slot); }

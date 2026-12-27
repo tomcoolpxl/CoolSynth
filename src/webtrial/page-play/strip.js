@@ -68,6 +68,15 @@
     if (desc.holds === "modulators") lane.append(make("cs-modchips"), make("div", { class: "modcard" }));
     if (desc.holds === "html") lane.innerHTML = desc.html || "";
     lane._desc = desc;
+    // its tag's click (the kit's lane fold()): every card with a "‹ Fold" folded by the player, or opened again when all
+    // are folded (the panel's tag), then the row fits
+    lane.fold = () => {
+      const cards = cardsOf(lane).filter((c) => c._fold);
+      if (!cards.length) return;
+      const all = cards.every((c) => c.getAttribute("size") === "folded");
+      for (const c of cards) SynthComponent.keepFolded(c, !all);
+      fit(lane);
+    };
     // its cards' height from their frame, which a folded lane keeps (style.css); a topic lane's distance from its
     // cards to its top and foot (pad, else the stylesheet's)
     if (desc.frame && desc.frame.height) lane.style.setProperty("--lane-card-h", desc.frame.height + "px");
@@ -290,12 +299,12 @@
   // a stretchy part hidden for room, and shown again
   const hideStretchy = (el, on) => { if (el.tagName === "CS-CARD") return SynthComponent.hidePart(el, on); if (el.hidden === on) return false; el.hidden = on; return true; };
   /* Every card of a lane whole again, a wide one as it was kept, a fixed open one fixed open again (open=), its parts
-     that grow shown. */
+     that grow shown; a card the player folded stays folded (component.js keptFolded). */
   function open(lane) {
     if (lane._fixOpen) lane._fixOpen();
     for (const p of growPartsOf(lane)) p.hidden = false;
     for (const c of cardsOf(lane)) {
-      c._released = false; size(c, "normal"); SynthComponent.unshrink(c); SynthComponent.hidePart(c, false); SynthComponent.showWide(c, SynthComponent.keptWide(c));
+      c._released = false; size(c, SynthComponent.keptFolded(c) ? "folded" : "normal"); SynthComponent.unshrink(c); SynthComponent.hidePart(c, false); SynthComponent.showWide(c, SynthComponent.keptWide(c));
     }
   }
   /* The steps a card gives up room by, in order; each true when it took one (a lane's only card never folds). */
@@ -305,7 +314,7 @@
   const STEPS = [
     narrowWide,
     (c, lane) => { if (cardsOf(lane).length < 2 || c.getAttribute("size") === "folded" || SynthComponent.isFixedOpen(c)) return false; size(c, "folded"); return true; },
-    (c, lane) => cardsOf(lane).length === 1 && SynthComponent.shrink(c),
+    (c, lane) => cardsOf(lane).length === 1 && c.getAttribute("size") !== "folded" && SynthComponent.shrink(c),
   ];
   /* The steps a folded card that does not fit whole is opened narrower by: from wide, then its picture and a knob at a
      time (shrink, component.js). */
@@ -493,7 +502,8 @@
     // "fold from the right"); one that does not fit whole opens narrowed step by step, and where the row still does not
     // fit it folds back and reopening stops. The folds follow the widths, not the order the steps and the layout ran in
     const total = () => lanes.reduce((sum, l) => sum + need(l), 0);
-    const folds = unfolded.flatMap((l) => cardsOf(l).filter((c) => c.getAttribute("size") === "folded" && whole.has(c)));
+    // (a card the player folded stays folded)
+    const folds = unfolded.flatMap((l) => cardsOf(l).filter((c) => c.getAttribute("size") === "folded" && whole.has(c) && !SynthComponent.keptFolded(c)));
     const fits = () => total() <= room + 0.5;
     // the card open, narrowed until the row fits; folded back as it was where it never does
     const narrowed = (c) => {
@@ -559,8 +569,8 @@
       if (ro) for (const el of itemsOf(l)) ro.observe(el);
     }
   }
-  /* A strip's clicks: a folded card opened, a card widened or narrowed (card-size, component.js) becomes the one that
-     stays; then its row fits again. */
+  /* A strip's clicks: a folded card opened (the player's fold let go), a card widened, narrowed or folded by its
+     button (card-size, component.js) becomes the one that stays; then its row fits again. */
   function follow(lane) {
     let opening = null;
     const refit = (card) => {
@@ -574,6 +584,7 @@
     lane.addEventListener("click", () => {
       if (!opening) return;
       const c = opening; opening = null;
+      SynthComponent.keepFolded(c, false);
       size(c, "normal"); // the kit's own click opened it already
       refit(c);
     });

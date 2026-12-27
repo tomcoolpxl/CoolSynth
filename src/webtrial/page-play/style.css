@@ -121,6 +121,9 @@ cs-card[size="folded"]:not([data-across]) > .cs-in > .cs-title { left: var(--cs-
   bottom: var(--cs-card-dot-y, 7.5px); height: auto; width: var(--card-lamp); max-width: none; overflow: hidden; writing-mode: vertical-rl; transform: rotate(180deg);
   white-space: nowrap; text-align: right; }
 cs-card[size="folded"][data-across] > .cs-in > .cs-title { max-width: none; overflow: visible; }
+/* the buttons under a card's picture (the kit's under column: "‹ Fold", the modulator's Matrix) go with the picture: a
+   card narrowed to no picture (component.js shrink) shows none; folded, the whole card is its Open (strip.js) */
+cs-card[picture="none"] > .cs-in > .cs-under { display: none; }
 /* a card's head, its lamp and name, is a row of its own; the controls' row starts under it, so no control reaches into
    the head whatever its height (a four-word upright switch, a knob, a chooser). The kit lays the controls 22 over its
    knob line (cardKnobY), which puts their top inside the name's line; for the cards the component makes with a name,
@@ -287,6 +290,32 @@ cs-lane[closed] > .strip-eye { left: var(--cs-label-inset, 4px); width: var(--cs
 #synthView cs-modchips { display: flex; gap: var(--space-6); align-items: center; min-height: var(--cs-tile-height); }
 #synthView cs-modchips .none { font: var(--cs-weight-label) var(--text-11) var(--cs-font-label); color: var(--cs-dim); }
 #synthView .modcard:empty, cs-panel[modcard="hidden"] #synthView .modcard { display: none; }
+/* the modulator's card (mods.js): its power dot read only, lit while it moves something; its amount bar's name a menu
+   of its routes where it has several; with none, its words in the bar's column, centred on the knobs' middle line */
+cs-card[data-dot-reads] > .cs-in > .cs-dot { pointer-events: none; cursor: default; }
+cs-card[data-dot-reads]:not([data-moves]) > .cs-in > .cs-dot { background: var(--cs-dot-off); }
+cs-amount[data-menu] .cs-name { cursor: pointer; }
+cs-amount[data-menu] .cs-name::after { content: " \25BE"; }
+cs-amount[data-unused] { pointer-events: none; }
+cs-amount[data-unused] > * { display: none; }
+cs-amount[data-unused]::before { content: attr(data-words); position: absolute; left: calc(-1 * var(--space-6)); right: calc(-1 * var(--space-6)); top: 0; height: var(--knob-normal);
+  display: flex; align-items: center; justify-content: center; text-align: center; white-space: pre-line; font: var(--cs-weight-label) var(--text-10)/1.3 var(--cs-font-label); color: var(--cs-dim); }
+/* a tile dragged toward a knob (mods.js): the line from the tile, the chip at the pointer, the knobs that can take it
+   ringed dashed, the one under the pointer whole */
+.mod-drag-line { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; overflow: visible; }
+.mod-drag-line line { stroke: var(--cs-ink); stroke-width: 1.5; stroke-dasharray: 2 3; }
+.mod-drag-chip { position: fixed; z-index: 61; pointer-events: none; transform: translate(var(--space-8), var(--space-8)); padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-4); background: var(--cs-plate); box-shadow: var(--cs-card-shadow); font: var(--cs-weight-label-bold) var(--text-11) var(--cs-font-label);
+  color: var(--cs-ink); white-space: nowrap; }
+cs-knob[data-takes] .cs-dial { outline: 1.5px dashed var(--cs-ink); outline-offset: 1px; border-radius: 50%; }
+cs-knob[data-drop] .cs-dial { outline-style: solid; }
+/* a modulated knob's ring (rings.js), over the kit's dial: the rest dot always, rimmed in the ink on the light looks;
+   the reach while the pointer is on the knob or it has the focus */
+.mod-ring { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.mod-ring .rim { stroke: var(--cs-ink); stroke-width: 1; }
+cs-panel[look="panel-fresh"] .mod-ring .rim { stroke: none; }
+.mod-ring .reach { opacity: 0; }
+cs-knob:hover .mod-ring .reach, cs-knob:focus .mod-ring .reach, cs-knob:focus-within .mod-ring .reach { opacity: 1; }
 /* an upright switch's words never wrap (a wrapped "Cutoff + Pitch" printed four lines over three places); component.js
    gives them short words, and its value under it is cut at its column rather than running into the next control's */
 cs-switch[variant="pill"] .cs-opts { white-space: nowrap; }
