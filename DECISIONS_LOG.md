@@ -13751,3 +13751,24 @@ Choices in the app:
 Not tested: Add files (it opens a real file window), the Preferences and audio actions that write the settings file or change a real device, the test host, Mac and Linux.
 
 Next: the MCP server's screen tools on the page, the page as the only editor, the panel code and its look tests deleted, Linux build needs (`libwebkit2gtk-4.1`), docs, then the release.
+
+## D686 — 0.36.0 released: the panel deleted, the page the only screen; the choices taken (2026-12-27)
+
+0.36.0 is published for Windows, the Mac and Linux. The C++ panel is deleted (about 92,000 lines, 58,500 in the source and 33,000 in tests) and the web page is the only screen in the app and every plugin format. The owner was away; these are the choices taken, each with the option not taken.
+
+- The MCP server's screen tools work on the page through one page function, `shared/screen.js`. The screenshot is a Windows capture of the web view with PrintWindow. Not taken: CapturePreview (JUCE keeps that interface private), Windows.Graphics.Capture (heavier, draws a border). On the Mac and Linux the screenshot says it is not available.
+- The MCP tools `keys` and `read_access` are removed. Not taken: faking key presses in the page, which would not move the focus as real keys do.
+- Tests that went through the panel were cut down to processor and model checks; 32 files of look, layout and positions were deleted. Not taken: reworking them through the link.
+- `parts.json` and `looks.json` under `docs/design/prototyping/facts/` are no longer written and are stale; they stay because the kit's `make_facts_js.py` still reads them. Not taken: deleting them now. Parked in TODO.md.
+- `src/webtrial` keeps its name for this release. Not taken: renaming it now. Parked in TODO.md.
+- The Linux packages depend on WebKitGTK 4.1 and GTK 3; the workflow `web-trial-other-systems.yml` is deleted, since linux.yml and macos.yml build the page with everything else.
+- A test copy started with `COOLSYNTH_SETTINGS_FILE` now keeps its per-computer options beside that file. Before, it wrote the player's own `plugin.options`; a check of mine folded a card and changed the view there, which I put back by hand.
+- The page follows the theme at once and at start. Before, it changed only while Preferences was open.
+- An MCP screenshot of one part is placed by the page's real scale.
+- A popup or box is pushed back inside the window where boxes are placed; the Arp notes box ran off the right edge before.
+- README pictures are shot from the running app with the MCP server's `screenshot` at scale 2 and cropped to 2560 wide.
+- The release was tagged without the owner's look, as his rule says, after one run each of linux.yml and macos.yml on the final tree, the first builds of the web screen on those systems.
+
+Seen in the Windows app, in test copies: the Play and Synth views from the built-in pages, Preferences with the Audio and MIDI sheet, the layer menu, the Samples tab, the Arp notes box, a folded card kept over a restart, the Fresh look at once and at start, `read_screen`, `click` and `screenshot`.
+
+Not tried by hand: the plugin in a DAW since the removal, the Mac and Linux screens, Add files, the Preferences actions that change a real device, a modulator tile dropped on a knob read back as a route, the page going from Fresh back to Ice in the app.
