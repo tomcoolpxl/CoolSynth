@@ -17,7 +17,8 @@ apt-get install -y --no-install-recommends \
     ca-certificates curl gnupg git python3-pip xz-utils file \
     libstdc++-12-dev libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev \
     libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev \
-    libglu1-mesa-dev mesa-common-dev libegl-dev ladspa-sdk xvfb xauth
+    libglu1-mesa-dev mesa-common-dev libegl-dev ladspa-sdk xvfb xauth \
+    libwebkit2gtk-4.1-dev pkg-config
 
 curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor -o /usr/share/keyrings/llvm.gpg
 echo "deb [signed-by=/usr/share/keyrings/llvm.gpg] https://apt.llvm.org/jammy/ llvm-toolchain-jammy-$clangVersion main" \

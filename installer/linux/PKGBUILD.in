@@ -9,7 +9,7 @@ arch=('x86_64')
 url="https://github.com/tomcoolpxl/CoolSynth"
 license=('MIT')
 groups=('pro-audio' 'vst3-plugins' 'clap-plugins')
-depends=('alsa-lib' 'freetype2' 'fontconfig' 'libx11' 'libxext' 'libxrandr' 'libxinerama' 'libxcursor' 'libxi' 'gcc-libs' 'glibc')
+depends=('alsa-lib' 'freetype2' 'fontconfig' 'libx11' 'libxext' 'libxrandr' 'libxinerama' 'libxcursor' 'libxi' 'webkit2gtk-4.1' 'gtk3' 'gcc-libs' 'glibc')
 optdepends=('vst3-host: to use the VST3 plugin' 'clap-host: to use the CLAP plugin'
             'curl: coolsynth-instruments downloads the recorded instruments'
             'unzip: coolsynth-instruments unpacks them (or bsdtar, which pacman has)')

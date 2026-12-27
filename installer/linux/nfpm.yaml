@@ -55,7 +55,7 @@ contents:
     dst: /usr/share/doc/coolsynth/THIRD_PARTY_NOTICES.txt
     packager: deb
 
-# What the app loads: ALSA, FreeType and Fontconfig linked, the X11 libraries opened when it starts (JUCE).
+# What the app loads: ALSA, FreeType and Fontconfig linked, the X11 libraries opened when it starts (JUCE), WebKitGTK and GTK for the page.
 overrides:
   deb:
     depends:
@@ -68,6 +68,8 @@ overrides:
       - libxinerama1
       - libxcursor1
       - libxi6
+      - libwebkit2gtk-4.1-0
+      - libgtk-3-0 | libgtk-3-0t64
     # coolsynth-instruments: a downloader and an unzipper (it also takes wget, bsdtar or python3)
     recommends:
       - curl | wget
@@ -83,6 +85,8 @@ overrides:
       - libXinerama
       - libXcursor
       - libXi
+      - webkit2gtk4.1
+      - gtk3
     recommends:
       - curl
       - unzip
