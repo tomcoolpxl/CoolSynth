@@ -131,6 +131,17 @@ namespace coolsynth::mcp
                         return textResult("An area is a name read_screen lists or 'x,y,w,h' in the page's pixels.", true);
                     box = { n[0].trim().getIntValue(), n[1].trim().getIntValue(), n[2].trim().getIntValue(), n[3].trim().getIntValue() };
                 }
+                // the page's pixels are not the window's points: the view's size in its own pixels, for the real ratio
+                // (the page's zoom and the web view's own scale both sit between them)
+                juce::Point<double> view;
+                if (! box.isEmpty())
+                {
+                    const auto size = juce::StringArray::fromTokens(run("innerWidth + ',' + innerHeight").text, ",", {});
+                    if (size.size() == 2)
+                        view = { size[0].trim().getDoubleValue(), size[1].trim().getDoubleValue() };
+                    if (view.x <= 0.0 || view.y <= 0.0)
+                        return textResult("The page did not say its size, so an area cannot be placed.", true);
+                }
                 juce::Image image;
                 juce::String error, what;
                 onMessageThread([&]
@@ -143,7 +154,12 @@ namespace coolsynth::mcp
                         return;
                     }
                     auto& pageArea = page->pageArea();
-                    const auto wanted = box.isEmpty() ? top->getLocalBounds() : top->getLocalArea(&pageArea, box);
+                    // the area from the page's pixels to the page area's points, then to the window's
+                    const auto wanted = box.isEmpty() ? top->getLocalBounds()
+                                                      : top->getLocalArea(&pageArea, box.toDouble()
+                                                                                         .transformedBy(juce::AffineTransform::scale(static_cast<float>(pageArea.getWidth() / view.x),
+                                                                                                                                     static_cast<float>(pageArea.getHeight() / view.y)))
+                                                                                         .getSmallestIntegerContainer());
                     image = coolsynth::webtrial::pictureOfWindow(*top, wanted, error);
                     if (image.isValid() && zoom > 0.0)
                         image = image.rescaled(juce::roundToInt(wanted.getWidth() * zoom), juce::roundToInt(wanted.getHeight() * zoom),
