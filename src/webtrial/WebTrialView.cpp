@@ -327,11 +327,11 @@ namespace coolsynth::webtrial
                 {
                     // the lead's note 3: no silent fall back to the old Internet Explorer control
                    #if ! defined(_WIN32)
-                    missing.setText("This system's web view was not found, so the web trial cannot show.",
+                    missing.setText("This system's web view was not found, so CoolSynth's screen cannot show.",
                                     juce::dontSendNotification);
                     log.write("the system's web view NOT found: the trial shows a notice and nothing else");
                    #else
-                    missing.setText("The WebView2 runtime was not found on this computer, so the web trial cannot show.\n"
+                    missing.setText("The WebView2 runtime was not found on this computer, so CoolSynth's screen cannot show.\n"
                                     "Install Microsoft Edge WebView2 Runtime (it comes with Windows 11), then start again.",
                                     juce::dontSendNotification);
                     log.write("WebView2 runtime NOT found: the trial shows a notice and nothing else");
