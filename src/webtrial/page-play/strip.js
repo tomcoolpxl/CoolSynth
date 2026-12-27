@@ -181,7 +181,8 @@
         return m.el;
       });
       for (const [code, m] of made) if (!cards.some((c) => c.code === code)) { m.stop(); m.el.remove(); made.delete(code); }
-      const end = parts.length ? parts[0].el : null;
+      // the cards go before the lane's parts at its end; a part in another box (partsIn) is no anchor
+      const end = (parts.find((p) => p.el.parentElement === lane) || {}).el || null;
       els.forEach((el, i) => { const at = cardsNow()[i]; if (at !== el) lane.insertBefore(el, at || end); });
       wire.forEach((w) => w());
       fixOpen();
