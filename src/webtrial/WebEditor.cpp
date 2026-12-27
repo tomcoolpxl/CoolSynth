@@ -1,5 +1,3 @@
-#if COOLSYNTH_WEB_TRIAL
-
 #include "webtrial/WebEditor.h"
 
 #include <map>
@@ -41,14 +39,6 @@ namespace coolsynth::webtrial
             return { juce::roundToInt(pageWidth * scale), juce::roundToInt(pageHeight * scale) };
         }
 
-        juce::String chosenPage()
-        {
-            const auto v = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_WEB_EDITOR", {}).trim().toLowerCase();
-            if (v.isEmpty() || v == "0" || v == "off" || v == "no")
-                return {};
-            return v == "1" || v == "on" || v == "yes" ? juce::String("play") : v;
-        }
-
         juce::int64 processId()
         {
            #if defined(_WIN32)
@@ -58,9 +48,11 @@ namespace coolsynth::webtrial
            #endif
         }
 
-        /** The log file of this program: every instance's editor writes to it. */
+        /** The log file of this program: every instance's editor writes to it, on a developer's word (logWanted). */
         juce::File logFile()
         {
+            if (! logWanted())
+                return {};
             const auto program = juce::File::getSpecialLocation(juce::File::hostApplicationPath).getFileNameWithoutExtension();
             const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth-webeditor");
             (void) folder.createDirectory();
@@ -163,6 +155,8 @@ namespace coolsynth::webtrial
 
             void write(const juce::String& line)
             {
+                if (file == juce::File())
+                    return;
                 const auto now = juce::Time::getCurrentTime();
                 file.appendText(now.formatted("%H:%M:%S.") + juce::String(now.getMilliseconds()).paddedLeft('0', 3) + " " + tag + " " + line + "\n",
                                 false, false, "\n");
@@ -178,9 +172,12 @@ namespace coolsynth::webtrial
         };
     }
 
-    bool webEditorChosen() { return chosenPage().isNotEmpty(); }
+    bool panelChosen()
+    {
+        // the program's own tests and tools test the panel while it is built; a developer may ask for it in the app or a
+        // host (the MCP server's screen tools read the panel)
+        return juce::SystemStats::getEnvironmentVariable("COOLSYNTH_PANEL_EDITOR", {}).trim() == "1";
+    }
 
-    juce::AudioProcessorEditor* makeEditor(SynthAudioProcessor& synth) { return new WebEditor(synth, chosenPage()); }
+    juce::AudioProcessorEditor* makeEditor(SynthAudioProcessor& synth) { return new WebEditor(synth, "play"); }
 }
-
-#endif

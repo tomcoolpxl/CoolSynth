@@ -1,10 +1,8 @@
 // The web UI trial's link (docs/design/web-ui-trial.md, "The link"): what the Play view's picture needs from the bridge,
-// in the trial's build only. The topic pinned after a pin and a macro, view.set's keys and controls, scope.show's lock
+// The topic pinned after a pin and a macro, view.set's keys and controls, scope.show's lock
 // served back with the stage lens's fields; for the Synth view the Mods lane's tiles and add menu, a route made and
-// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open. Group "Link". One UnitTest class each, the processors on the heap (MSVC
+// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program. Group "Link". One UnitTest class each, the processors on the heap (MSVC
 // Debug frames).
-
-#if COOLSYNTH_WEB_TRIAL
 
 #include <memory>
 
@@ -20,6 +18,8 @@
 #include "presets/FactoryPresets.h"
 #include "synth/v3/LiveTap.h"
 #include "webtrial/LinkBridge.h"
+
+#include <CoolSynthPages.h>
 
 namespace
 {
@@ -469,11 +469,39 @@ public:
     }
 };
 
+class LinkPagesTests final : public juce::UnitTest
+{
+public:
+    LinkPagesTests() : juce::UnitTest("Link: the pages built into the program", "Link") {}
+
+    void runTest() override
+    {
+        // remove-panel stage 3: the web editor's pages are the zip WebTrial.cmake builds in, under their checkout paths
+        beginTest("The Play view page, what its index.html names, the shared folder and the looks' pictures");
+        juce::MemoryInputStream stream(CoolSynthPages::CoolSynthPages_zip, CoolSynthPages::CoolSynthPages_zipSize, false);
+        juce::ZipFile zip(stream);
+        const auto has = [&](const juce::String& path) { return zip.getEntry(path) != nullptr; };
+        const juce::String page = "src/webtrial/page-play/";
+        expect(has(page + "index.html"), "index.html");
+        for (const auto* name : { "style.css", "page.js", "mods.js", "prefs.js" })
+            expect(has(page + name), name);
+        for (const auto* name : { "link.js", "editor.js", "box.js", "designer.css", "kit/kit.js", "kit/facts.js", "kit/panel-looks.js", "juce/index.js" })
+            expect(has(juce::String("src/webtrial/shared/") + name), name);
+        for (const auto* name : { "panel-title.png", "panel-pattern-ice.png", "panel-pattern-fresh.png" })
+            expect(has(juce::String("docs/design/prototyping/kit/") + name), name);
+        for (int i = 0; i < zip.getNumEntries(); ++i)
+        {
+            const auto name = zip.getEntry(i)->filename;
+            expect(name.startsWith(page) || name.startsWith("src/webtrial/shared/") || name.startsWith("docs/design/prototyping/kit/"), name);
+            expect(! name.endsWith(".py") && ! name.endsWith(".md"), "no tools or notes: " + name);
+        }
+    }
+};
+
 static LinkPinnedTests linkPinnedTests;
 static LinkViewTests linkViewTests;
 static LinkNoPanelTests linkNoPanelTests;
 static LinkScopeTests linkScopeTests;
 static LinkModsTests linkModsTests;
 static LinkSlotMenuTests linkSlotMenuTests;
-
-#endif
+static LinkPagesTests linkPagesTests;

@@ -1,5 +1,3 @@
-#if COOLSYNTH_WEB_TRIAL
-
 #include "webtrial/WebTrialWindow.h"
 
 #include "webtrial/WebTrialView.h"
@@ -45,5 +43,3 @@ namespace coolsynth::webtrial
         return std::make_unique<TrialWindow>(synth, page);
     }
 }
-
-#endif

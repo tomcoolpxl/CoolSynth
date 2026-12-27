@@ -1,7 +1,5 @@
 #pragma once
 
-#if COOLSYNTH_WEB_TRIAL
-
 #include <array>
 #include <functional>
 #include <map>
@@ -198,5 +196,3 @@ namespace coolsynth::webtrial
         std::shared_ptr<bool> alive = std::make_shared<bool>(true); // an open menu's choice comes back only while the bridge lives
     };
 }
-
-#endif

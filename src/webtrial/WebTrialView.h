@@ -1,7 +1,5 @@
 #pragma once
 
-#if COOLSYNTH_WEB_TRIAL
-
 #include <functional>
 #include <memory>
 
@@ -13,14 +11,14 @@ class SynthAudioProcessor;
     The web UI trial's view (docs/design/web-ui-trial.md): a page in JUCE's WebBrowserComponent (WebView2), its bridge
     to the synth (the first pages' relays and the link, LinkBridge.h), its log and its keys. One component, shown by the
     standalone's second window (--web-trial, WebTrialWindow.h) and by the plugin's web editor (WebEditor.h). Each view
-    has its own bridge to its own processor. Compiled only with COOLSYNTH_WEB_TRIAL.
+    has its own bridge to its own processor.
 */
 namespace coolsynth::webtrial
 {
     struct ViewSettings
     {
-        /** The page: "" the first page (src/webtrial/page), else src/webtrial/page-<name> when it is there;
-            COOLSYNTH_WEB_TRIAL_DIR wins over both. */
+        /** The page: "" the first page (src/webtrial/page), else src/webtrial/page-<name> when it is there, else
+            page-play; built into the program, or a developer's checkout's (COOLSYNTH_WEB_PAGES). */
         juce::String page;
         /** The log: its file, emptied first or added to, and the words before each line (an instance's number). */
         juce::File logFile;
@@ -38,6 +36,10 @@ namespace coolsynth::webtrial
         std::function<void(int tallest, int measured)> onPageHeight;
     };
 
+    /** A developer's word, COOLSYNTH_WEB_LOG=1 in the environment: the views' and the web editor's log files, with their
+        timing lines, are written. Else none is. */
+    [[nodiscard]] bool logWanted();
+
     /** The view, its page loading. The caller drops it before the processor goes. */
     [[nodiscard]] std::unique_ptr<juce::Component> makeView(SynthAudioProcessor&, ViewSettings);
 
@@ -48,5 +50,3 @@ namespace coolsynth::webtrial
     /** A page's measurement of its tallest state (the view calls it); the largest of this program is kept. */
     void rememberPageHeight(int measured);
 }
-
-#endif

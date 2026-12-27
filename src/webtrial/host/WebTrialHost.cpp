@@ -1,6 +1,6 @@
 /*
     The web UI trial's own test host (docs/design/web-ui-trial.md, "The test host"): checks the plugin's web editor
-    without a DAW. Built only with COOLSYNTH_WEB_TRIAL (target CoolSynthWebTrialHost), Windows only, as the trial.
+    without a DAW. Target CoolSynthWebTrialHost, not part of ALL, Windows only.
 
         CoolSynthWebTrialHost.exe [path to CoolSynth.vst3]
 
@@ -710,10 +710,11 @@ namespace
                 quit();
                 return;
             }
-            // the plugin's web editor, and a test host's quiet (no MiniLab, no flight log), for this program alone
-            SetEnvironmentVariableW(L"COOLSYNTH_WEB_EDITOR", L"1");
+            // the plugin's web editor writing its log (the pages' ready lines this host waits for), and a test host's
+            // quiet (no MiniLab, no flight log), for this program alone
+            SetEnvironmentVariableW(L"COOLSYNTH_WEB_LOG", L"1");
             SetEnvironmentVariableW(L"COOLSYNTH_TEST_HOST", L"1");
-            _putenv_s("COOLSYNTH_WEB_EDITOR", "1");
+            _putenv_s("COOLSYNTH_WEB_LOG", "1");
             _putenv_s("COOLSYNTH_TEST_HOST", "1");
             auto path = commandLine.trim().unquoted();
             juce::File plugin = path.isNotEmpty() && juce::File::isAbsolutePath(path) ? juce::File(path)

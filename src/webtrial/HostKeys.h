@@ -1,13 +1,11 @@
 #pragma once
 
-#if COOLSYNTH_WEB_TRIAL
-
 /*
     The web editor's keys to the host (docs/design/web-ui-trial.md, "The web editor in the plugin"): a key the page does
     not use is posted to the host's window as a Windows key message, as JUCE's own window does with a key a C++ editor
     leaves unused (juce_Windowing_windows.cpp, HWNDComponentPeer::forwardMessageToParent: PostMessage to the parent
     window, GetAncestor GA_PARENT, not the desktop). The focus stays where it is. Windows only, kept in its own file so
-    windows.h meets no JUCE header; elsewhere post sends nothing (Sent::noParent). Compiled only with COOLSYNTH_WEB_TRIAL.
+    windows.h meets no JUCE header; elsewhere post sends nothing (Sent::noParent).
 */
 namespace coolsynth::webtrial::hostkeys
 {
@@ -20,5 +18,3 @@ namespace coolsynth::webtrial::hostkeys
     /** The parent window's class name and handle, for the log ("Ableton Live Window Class", ...). */
     const char* describeParent(void* editorWindow);
 }
-
-#endif

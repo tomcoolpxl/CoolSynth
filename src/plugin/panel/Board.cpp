@@ -2102,7 +2102,6 @@ namespace coolsynth::panel
 
     void Board::showTab(int tab)
     {
-        auto& view = synth.getViewState();
         cards->closeAll();
         const int before = designHeight();
         // D604: a tab of the bar clicked with the Editor view hidden shows it, on that tab

@@ -1,5 +1,3 @@
-#if COOLSYNTH_WEB_TRIAL
-
 #include "webtrial/HostKeys.h"
 
 #if ! defined(_WIN32)
@@ -83,5 +81,3 @@ namespace coolsynth::webtrial::hostkeys
 }
 
 #endif // _WIN32
-
-#endif

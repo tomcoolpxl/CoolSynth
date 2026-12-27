@@ -1,7 +1,6 @@
-# The web UI trial (docs/design/web-ui-trial.md): the top strip as a web page in JUCE's WebBrowserComponent, WebView2 on
-# Windows, the system's web view on the Mac (WKWebView) and Linux (WebKitGTK, NEEDS_WEB_BROWSER in CMakeLists.txt).
-# Included by CMakeLists.txt only with COOLSYNTH_WEB_TRIAL ON, before juce_add_plugin, so JUCE's FindWebView2 finds the
-# package here. Nothing in it is released.
+# The web editor (D684, docs/design/web-ui-trial.md): the page in JUCE's WebBrowserComponent, WebView2 on Windows, the
+# system's web view on the Mac (WKWebView) and Linux (WebKitGTK, NEEDS_WEB_BROWSER in CMakeLists.txt). Included by
+# CMakeLists.txt before juce_add_plugin, so JUCE's FindWebView2 finds the package here.
 #
 # Windows: WebView2's headers and its static loader come in Microsoft's NuGet package. No NuGet client and no
 # installer: the package is a zip, fetched once from nuget.org (Microsoft's package source) into this build folder,
@@ -38,6 +37,30 @@ if(WIN32)
     set(JUCE_WEBVIEW2_PACKAGE_LOCATION "${CMAKE_BINARY_DIR}/nuget/packages")
 endif()
 
-# The page's folder, read from disk while the app runs (COOLSYNTH_WEB_TRIAL_DIR overrides it), so a saved edit shows
-# without a build.
-set(COOLSYNTH_WEB_TRIAL_PAGE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/webtrial/page")
+# The pages, built into the program: the Play view page, the folder every page shares and the looks' three pictures,
+# zipped under their paths in the checkout (src/webtrial/page-play/index.html, ...), as JUCE's WebViewPluginDemo
+# serves its zip (WebTrialView.cpp). COOLSYNTH_WEB_PAGES naming a checkout at run time reads them from its disk instead.
+set(coolsynth_pages_root "${CMAKE_CURRENT_SOURCE_DIR}")
+file(GLOB_RECURSE coolsynth_page_files CONFIGURE_DEPENDS RELATIVE "${coolsynth_pages_root}"
+    "${coolsynth_pages_root}/src/webtrial/page-play/*"
+    "${coolsynth_pages_root}/src/webtrial/shared/*")
+list(FILTER coolsynth_page_files EXCLUDE REGEX "(__pycache__|\\.py$|\\.md$)")
+list(APPEND coolsynth_page_files
+    docs/design/prototyping/kit/panel-title.png
+    docs/design/prototyping/kit/panel-pattern-ice.png
+    docs/design/prototyping/kit/panel-pattern-fresh.png)
+list(JOIN coolsynth_page_files "\n" coolsynth_page_lines)
+set(coolsynth_pages_list "${CMAKE_CURRENT_BINARY_DIR}/coolsynth-pages/files.txt")
+file(CONFIGURE OUTPUT "${coolsynth_pages_list}" CONTENT "${coolsynth_page_lines}\n" @ONLY)
+list(TRANSFORM coolsynth_page_files PREPEND "${coolsynth_pages_root}/" OUTPUT_VARIABLE coolsynth_page_paths)
+set(coolsynth_pages_zip "${CMAKE_CURRENT_BINARY_DIR}/coolsynth-pages/CoolSynthPages.zip")
+add_custom_command(OUTPUT "${coolsynth_pages_zip}"
+    COMMAND "${CMAKE_COMMAND}" -E tar cf "${coolsynth_pages_zip}" --format=zip "--files-from=${coolsynth_pages_list}"
+    WORKING_DIRECTORY "${coolsynth_pages_root}"
+    DEPENDS ${coolsynth_page_paths} "${coolsynth_pages_list}"
+    COMMENT "Zipping the web editor's pages"
+    VERBATIM)
+juce_add_binary_data(CoolSynthPages
+    HEADER_NAME CoolSynthPages.h
+    NAMESPACE CoolSynthPages
+    SOURCES "${coolsynth_pages_zip}")

@@ -40,9 +40,7 @@
 #include "synth/v3/FileNoteNames.h"
 #include "synth/v3/FolderPlay.h"
 #include "synth/v3/UserLibrary.h"
-#if COOLSYNTH_WEB_TRIAL
 #include "webtrial/WebEditor.h"
-#endif
 
 namespace
 {
@@ -3601,14 +3599,11 @@ void SynthAudioProcessor::choosePanelValueMarks(bool on)
 
 juce::AudioProcessorEditor* SynthAudioProcessor::createEditor()
 {
-#if COOLSYNTH_WEB_TRIAL
-    // the web UI trial's web editor in its place, when COOLSYNTH_WEB_EDITOR=1 (docs/design/web-ui-trial.md, "The web
-    // editor in the plugin")
-    if (coolsynth::webtrial::webEditorChosen())
-        return coolsynth::webtrial::makeEditor(*this);
-#endif
-    // The new panel (D375, docs/design/INTERFACE_ARCHITECTURE.md).
-    return new PanelEditor(*this);
+    // D684: the web editor (docs/design/web-ui-trial.md, "The web editor in the plugin"). The C++ panel (D375) only
+    // while it is still built: in the program's own tests, which test it, or on a developer's word (WebEditor.h)
+    if (! madeByHostOrApp() || coolsynth::webtrial::panelChosen())
+        return new PanelEditor(*this);
+    return coolsynth::webtrial::makeEditor(*this);
 }
 
 // ---- CLAP host modulation (0.30.0) ------------------------------------------------------------------------------

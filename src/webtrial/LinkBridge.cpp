@@ -1,5 +1,3 @@
-#if COOLSYNTH_WEB_TRIAL
-
 #include "webtrial/LinkBridge.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -2377,5 +2375,3 @@ namespace coolsynth::webtrial
         ++ticksSent;
     }
 }
-
-#endif

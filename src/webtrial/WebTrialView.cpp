@@ -1,5 +1,3 @@
-#if COOLSYNTH_WEB_TRIAL
-
 #include "webtrial/WebTrialView.h"
 
 #include <array>
@@ -21,6 +19,8 @@
 #include "webtrial/HostKeys.h"
 #include "webtrial/LinkBridge.h"
 
+#include <CoolSynthPages.h>
+
 /*
     How it talks to the page, all JUCE's own bridge (juce_WebBrowserComponent.h, juce_WebControlRelays.h):
     - each control a WebSliderRelay, tied to its parameter by a WebSliderParameterAttachment (both ways, with gestures);
@@ -30,7 +30,8 @@
     Nothing is sent before the page says ready (the lead's note 6: no event before the page and the backend are up);
     a reload stops it until the next ready.
     The link (LinkBridge.h) is there for every page beside these; a link page (--web-trial=link) gets only its events,
-    and ping. /shared/ is served from src/webtrial/shared for every page.
+    and ping. /shared/ is served from src/webtrial/shared for every page; the pages come from the zip built into the
+    program, or a developer's checkout (Pages).
     The keys (docs/design/web-ui-trial.md, "The web editor in the plugin"): the page sends the keys it does not use
     itself (shared/editor.js, editorKey). In the app the computer keys play from them as the panel's do (ComputerKeys,
     the same keyboard state); in a host they are posted to the host's window, as JUCE posts the keys a C++ editor
@@ -43,27 +44,87 @@ namespace coolsynth::webtrial
         namespace pv = coolsynth::parameters::v3;
         namespace ids = coolsynth::parameters::ids;
 
-        /** The page's folder: COOLSYNTH_WEB_TRIAL_DIR, else the checkout's src/webtrial/page baked in at build time, or
-            its sibling page-<name> for --web-trial=<name> (page-kit, page-link) when that folder is there. */
-        juce::File pageFolder(const juce::String& page)
+        /** The pages, under their paths in the checkout ("src/webtrial/page-play/index.html"): from the zip built into
+            the program (WebTrial.cmake, as JUCE's WebViewPluginDemo serves its own), or from the checkout that
+            COOLSYNTH_WEB_PAGES names, an absolute folder, for a developer's edits without a build. Message thread. */
+        class Pages
         {
-            const auto fromEnvironment = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_WEB_TRIAL_DIR", {});
-            if (fromEnvironment.isNotEmpty() && juce::File::isAbsolutePath(fromEnvironment))
-                return juce::File(fromEnvironment);
-            const juce::File first(COOLSYNTH_WEB_TRIAL_PAGE_DIR);
-            if (page.isNotEmpty() && page.containsOnly("abcdefghijklmnopqrstuvwxyz0123456789-"))
-                if (const auto named = first.getSiblingFile("page-" + page); named.isDirectory())
-                    return named;
-            return first;
-        }
+        public:
+            Pages()
+            {
+                const auto named = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_WEB_PAGES", {});
+                if (named.isNotEmpty() && juce::File::isAbsolutePath(named) && juce::File(named).isDirectory())
+                    disk = juce::File(named);
+            }
 
-        /** The folder every page shares, served as /shared/ (src/webtrial/shared: link.js, the kit, JUCE's library):
-            the page folder's sibling, else the checkout's. */
-        juce::File sharedFolder(const juce::File& page)
+            [[nodiscard]] bool fromDisk() const { return disk.has_value(); }
+            [[nodiscard]] juce::String where() const { return disk.has_value() ? disk->getFullPathName() : juce::String("the program's own"); }
+
+            /** A file's bytes by its path under `folder`, a folder of the checkout; none outside that folder. */
+            [[nodiscard]] std::optional<juce::MemoryBlock> read(const juce::String& folder, const juce::String& path) const
+            {
+                juce::MemoryBlock bytes;
+                if (disk.has_value())
+                {
+                    const auto within = disk->getChildFile(folder);
+                    const auto file = within.getChildFile(path);
+                    if (! file.isAChildOf(within) || ! file.existsAsFile() || ! file.loadFileAsData(bytes))
+                        return std::nullopt;
+                    return bytes;
+                }
+                auto* zip = builtIn();
+                const auto* entry = zip != nullptr && ! path.contains("..") ? zip->getEntry(folder + "/" + path) : nullptr;
+                if (entry == nullptr)
+                    return std::nullopt;
+                const std::unique_ptr<juce::InputStream> stream(zip->createStreamForEntry(*entry));
+                if (stream == nullptr)
+                    return std::nullopt;
+                stream->readIntoMemoryBlock(bytes);
+                return bytes;
+            }
+
+            /** A developer's pages on disk: the newest change time of any file under the folders, and their count (a
+                file added or gone); 0 for the program's own, which never change. */
+            [[nodiscard]] juce::int64 stamp(std::initializer_list<juce::String> folders) const
+            {
+                if (! disk.has_value())
+                    return 0;
+                juce::int64 newest = 0;
+                int count = 0;
+                for (const auto& folder : folders)
+                    if (const auto dir = disk->getChildFile(folder); dir.isDirectory())
+                        for (const auto& entry : juce::RangedDirectoryIterator(dir, true, "*", juce::File::findFiles))
+                        {
+                            newest = std::max(newest, entry.getModificationTime().toMilliseconds());
+                            ++count;
+                        }
+                return newest * 1000 + count;
+            }
+
+        private:
+            static juce::ZipFile* builtIn()
+            {
+                static juce::MemoryInputStream stream(CoolSynthPages::CoolSynthPages_zip, CoolSynthPages::CoolSynthPages_zipSize, false);
+                static juce::ZipFile zip(stream);
+                return &zip;
+            }
+
+            std::optional<juce::File> disk;
+        };
+
+        constexpr const char* sharedFolder = "src/webtrial/shared"; // served as /shared/ to every page
+        constexpr const char* kitPictures = "docs/design/prototyping/kit"; // the looks' pictures, where the page names them
+
+        /** The page's folder: src/webtrial/page for the first page, src/webtrial/page-<name> for --web-trial=<name>
+            (page-kit, page-link: a developer's, on disk) when it is there, else the Play view page. */
+        juce::String pageFolder(const Pages& pages, const juce::String& page)
         {
-            if (const auto beside = page.getSiblingFile("shared"); beside.isDirectory())
-                return beside;
-            return juce::File(COOLSYNTH_WEB_TRIAL_PAGE_DIR).getSiblingFile("shared");
+            const juce::String named = page.isEmpty() ? juce::String("src/webtrial/page")
+                                     : page.containsOnly("abcdefghijklmnopqrstuvwxyz0123456789-") ? "src/webtrial/page-" + page
+                                                                                                  : juce::String();
+            if (named.isNotEmpty() && pages.read(named, "index.html").has_value())
+                return named;
+            return "src/webtrial/page-play";
         }
 
         /** A page that talks through the link (src/webtrial/LinkBridge) rather than the first pages' relays. */
@@ -75,24 +136,28 @@ namespace coolsynth::webtrial
         }
 
         /** The measurements, a line a second, in the file the settings name (the window's webtrial-log.txt beside the
-            app, the web editor's in the temp folder, WebEditor.h); each line after the view's tag. */
+            app, the web editor's in the temp folder, WebEditor.h); each line after the view's tag. Only on a developer's
+            word (logWanted); else nothing is written. */
         class TrialLog
         {
         public:
-            TrialLog(const ViewSettings& s, const juce::File& folder) : file(s.logFile), tag(s.logTag)
+            TrialLog(const ViewSettings& s, const juce::String& folder) : file(s.logFile), tag(s.logTag), on(logWanted())
             {
-                if (s.freshLog)
+                if (on && s.freshLog)
                     file.replaceWithText({});
-                write("web UI trial view made; page folder " + folder.getFullPathName());
+                write("web UI trial view made; page folder " + folder);
             }
             void write(const juce::String& line)
             {
+                if (! on)
+                    return;
                 const auto now = juce::Time::getCurrentTime();
                 file.appendText(now.formatted("%H:%M:%S.") + juce::String(now.getMilliseconds()).paddedLeft('0', 3)
                                     + (tag.isNotEmpty() ? " " + tag : juce::String()) + " " + line + "\n", false, false, "\n");
             }
             juce::File file;
             juce::String tag;
+            bool on = false;
         };
 
         /** A key's place among the computer keys (ComputerKeys' scan codes) from the page's KeyboardEvent.code, which
@@ -168,7 +233,7 @@ namespace coolsynth::webtrial
         {
         public:
             StripView(SynthAudioProcessor& s, const ViewSettings& settings)
-                : synth(s), folder(pageFolder(settings.page)), shared(sharedFolder(folder)), log(settings, folder),
+                : synth(s), folder(pageFolder(pages, settings.page)), log(settings, pages.where() + "/" + folder),
                   usesLink(isLinkPage(settings.page)), fit(settings.fit), reader(settings.liveReader), list(controls()),
                   typing(s.getKeyboardState(), s.getInterfaceModel()), onPageHeight(settings.onPageHeight)
             {
@@ -176,7 +241,7 @@ namespace coolsynth::webtrial
                 link = std::make_unique<LinkBridge>(synth, [this](const char* event, const juce::var& payload) { emit(event, payload); }, reader);
                 link->log = [this](const juce::String& line) { log.write(line); };
                 if (usesLink)
-                    log.write("a link page: the link's events only; shared folder " + shared.getFullPathName());
+                    log.write("a link page: the link's events only");
                 // The relays first, then the browser, then (at ready) the attachments (the lead's note 5).
                 for (const auto& c : list)
                 {
@@ -324,21 +389,16 @@ namespace coolsynth::webtrial
                 if (path.isEmpty())
                     path = "index.html";
                 // /shared/... from the shared folder (a page names it ../shared/, which is /shared/ here and works from a
-                // file or a plain server too); everything else from the page's own folder
-                // and the kit's pictures (the looks' title and lane pattern) from the checkout's
+                // file or a plain server too); the kit's pictures (the looks' title and lane pattern) from
                 // docs/design/prototyping/kit/, where the page's looks name them (page-play/index.html), so the app and a
-                // plain server over the checkout read the same files
-                const juce::String kitPictures("docs/design/prototyping/kit/");
-                const bool fromShared = path.startsWith("shared/"), fromKit = path.startsWith(kitPictures);
-                const auto kitRoot = shared.getParentDirectory().getParentDirectory().getParentDirectory().getChildFile(kitPictures);
-                const auto& root = fromShared ? shared : fromKit ? kitRoot : folder;
-                const auto file = root.getChildFile(fromShared ? path.fromFirstOccurrenceOf("shared/", false, false) : fromKit ? path.substring(kitPictures.length()) : path);
-                if (! file.isAChildOf(root) || ! file.existsAsFile())
+                // plain server over the checkout read the same files; everything else from the page's own folder
+                const juce::String kit = juce::String(kitPictures) + "/";
+                const bool fromShared = path.startsWith("shared/"), fromKit = path.startsWith(kit);
+                const auto bytes = pages.read(fromShared ? juce::String(sharedFolder) : fromKit ? juce::String(kitPictures) : folder,
+                                              fromShared ? path.fromFirstOccurrenceOf("shared/", false, false) : fromKit ? path.substring(kit.length()) : path);
+                if (! bytes.has_value())
                     return std::nullopt;
-                juce::MemoryBlock bytes;
-                if (! file.loadFileAsData(bytes))
-                    return std::nullopt;
-                const auto extension = file.getFileExtension().toLowerCase();
+                const auto extension = path.fromLastOccurrenceOf(".", true, false).toLowerCase();
                 const char* mime = extension == ".html" ? "text/html"
                                  : extension == ".css"  ? "text/css"
                                  : extension == ".js"   ? "text/javascript"
@@ -348,25 +408,12 @@ namespace coolsynth::webtrial
                                  : extension == ".woff2" ? "font/woff2"
                                  : extension == ".ttf"  ? "font/ttf"
                                                         : "application/octet-stream";
-                const auto* begin = static_cast<const std::byte*>(bytes.getData());
-                return juce::WebBrowserComponent::Resource { std::vector<std::byte>(begin, begin + bytes.getSize()), mime };
+                const auto* begin = static_cast<const std::byte*>(bytes->getData());
+                return juce::WebBrowserComponent::Resource { std::vector<std::byte>(begin, begin + bytes->getSize()), mime };
             }
 
-            /** The newest change time of any file under the page's folder and the shared folder, and their count (a file
-                added or gone). */
-            juce::int64 pageStamp() const
-            {
-                juce::int64 newest = 0;
-                int count = 0;
-                for (const auto* dir : { &folder, &shared })
-                    if (dir->isDirectory())
-                        for (const auto& entry : juce::RangedDirectoryIterator(*dir, true, "*", juce::File::findFiles))
-                        {
-                            newest = std::max(newest, entry.getModificationTime().toMilliseconds());
-                            ++count;
-                        }
-                return newest * 1000 + count;
-            }
+            /** A developer's pages on disk changed (Pages::stamp); the program's own never do. */
+            juce::int64 pageStamp() const { return pages.stamp({ folder, sharedFolder }); }
 
             void load()
             {
@@ -743,7 +790,8 @@ namespace coolsynth::webtrial
             }
 
             SynthAudioProcessor& synth;
-            juce::File folder, shared; // before the log, which names the folder
+            Pages pages;
+            juce::String folder; // before the log, which names the folder
             TrialLog log;
             bool usesLink = false, fit = false;
             int reader = 1;            // LiveState::readFor's: 0 the panel's place, 1 the second window's
@@ -808,10 +856,14 @@ namespace coolsynth::webtrial
         (void) heightFile().replaceWithText(juce::String(measured) + "\n");
     }
 
+    bool logWanted()
+    {
+        static const bool wanted = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_WEB_LOG", {}).trim() == "1";
+        return wanted;
+    }
+
     std::unique_ptr<juce::Component> makeView(SynthAudioProcessor& synth, ViewSettings settings)
     {
         return std::make_unique<StripView>(synth, settings);
     }
 }
-
-#endif
