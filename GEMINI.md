@@ -180,7 +180,8 @@ the current state.
 - Required checks: the Debug build and the tests the change touches (`ctest --test-dir build -C Debug
   --output-on-failure` for the whole suite; `COOLSYNTH_TEST_ONLY=<part of a test's name>` runs a subset;
   `COOLSYNTH_SETTINGS_FILE=<full path>` gives a test instance of the standalone app its own settings file, its saved
-  sound, faders, device and Prefs, so it neither reads nor writes the player's). The Debug
+  sound, faders, device and Prefs, so it neither reads nor writes the player's; the computer's options, the view
+  and the look among them, go beside it with the suffix `.options` in place of `plugin.options`). The Debug
   configuration is compiled optimised (`coolsynth_config_flags`), so it plays in real time; keep JUCE's recommended
   config flags off CoolSynth targets.
 - Sound checks come in three sizes (D477, WP20):

@@ -32,6 +32,7 @@
 #include "presets/MySounds.h"
 #include "presets/PatchState.h"
 #include "presets/SampleKeys.h"
+#include "standalone/SettingsStore.h"
 #include "synth/v3/AudioWorkers.h"
 #include "synth/v3/EffectRoutes.h"
 #include "synth/v3/InstrumentCatalogue.h"
@@ -570,7 +571,8 @@ void SynthAudioProcessor::chooseVelocityCurve(int curve)
 juce::PropertiesFile& SynthAudioProcessor::pluginOptions()
 {
     // %APPDATA%\CoolSynth\plugin.options (macOS: ~/Library/Application Support/CoolSynth): what the plugin
-    // remembers on this computer. Message thread.
+    // remembers on this computer. Message thread. A test instance given its own settings file (COOLSYNTH_SETTINGS_FILE)
+    // keeps these beside it, same name with ".options", and leaves the player's alone.
     static juce::PropertiesFile file = []
     {
         juce::PropertiesFile::Options options;
@@ -579,6 +581,8 @@ juce::PropertiesFile& SynthAudioProcessor::pluginOptions()
         options.folderName = "CoolSynth";
         options.osxLibrarySubFolder = "Application Support";
         options.storageFormat = juce::PropertiesFile::storeAsXML;
+        if (const auto own = coolsynth::standalone::settingsFileFromEnvironment(); own != juce::File())
+            return juce::PropertiesFile(own.withFileExtension(".options"), options);
         return juce::PropertiesFile(options);
     }();
     return file;
