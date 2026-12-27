@@ -37,6 +37,8 @@
     document.write('<script src="../shared/editor.js?t=' + t + '"><\/script>');
     // a box's head, ×, Escape and anchor (the sound browser, Save, the routes box, MIDI controller setup)
     document.write('<script src="../shared/box.js?t=' + t + '"><\/script>');
+    // the page as the app's MCP server reads and works it (read_screen, click, hover, drag)
+    document.write('<script src="../shared/screen.js?t=' + t + '"><\/script>');
     for (var i = 0; i < own.length; i++) document.write('<script src="' + own[i] + '.js?t=' + t + '"><\/script>');
   })();
 </script>

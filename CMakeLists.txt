@@ -203,7 +203,8 @@ set(COOLSYNTH_SHARED_SOURCES
     src/interface/MiniLab3Driver.cpp
     src/mcp/McpServer.cpp
     src/mcp/SynthLookups.cpp
-    src/mcp/CoolSynthTools.cpp)
+    src/mcp/CoolSynthTools.cpp
+    src/webtrial/WindowPicture.cpp)
 
 target_sources(CoolSynth PRIVATE ${COOLSYNTH_SHARED_SOURCES})
 

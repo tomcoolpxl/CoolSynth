@@ -227,6 +227,7 @@ namespace coolsynth::webtrial
         };
 
         class StripView final : public juce::Component,
+                                public PageAccess,
                                 private juce::Timer,
                                 private juce::AsyncUpdater,
                                 private juce::AudioProcessorParameter::Listener
@@ -381,6 +382,20 @@ namespace coolsynth::webtrial
                     browser->setBounds(getLocalBounds());
                 missing.setBounds(getLocalBounds());
             }
+
+            // ---- the MCP server's way in (PageAccess) ------------------------------------------------------------
+            void evaluate(const juce::String& script, std::function<void(const juce::var&, const juce::String&)> done) override
+            {
+                if (browser == nullptr || ! ready)
+                    return done({}, browser == nullptr ? "the web view is missing on this computer" : "the page is not ready");
+                browser->evaluateJavascript(script, [done](juce::WebBrowserComponent::EvaluationResult r)
+                {
+                    if (const auto* error = r.getError())
+                        return done({}, error->message);
+                    done(r.getResult() != nullptr ? *r.getResult() : juce::var(), {});
+                });
+            }
+            juce::Component& pageArea() override { return *this; }
 
         private:
             // ---- the page's files ---------------------------------------------------------------------------------

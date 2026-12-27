@@ -43,6 +43,32 @@ namespace coolsynth::webtrial
     /** The view, its page loading. The caller drops it before the processor goes. */
     [[nodiscard]] std::unique_ptr<juce::Component> makeView(SynthAudioProcessor&, ViewSettings);
 
+    /** A view's page as the app's MCP server reaches it (src/mcp, shared/screen.js). Message thread. */
+    class PageAccess
+    {
+    public:
+        virtual ~PageAccess() = default;
+        /** Runs a script in the page; `done` later, on the message thread, with its value (a string, a number, an
+            object read from its JSON) or, when the page could not run it, the reason. */
+        virtual void evaluate(const juce::String& script, std::function<void(const juce::var& value, const juce::String& error)> done) = 0;
+        /** The component the page fills: its place in the window is the page's (0, 0). */
+        [[nodiscard]] virtual juce::Component& pageArea() = 0;
+    };
+
+    /** The first view inside `within` (the app's window, an editor), or none. Here, so a program that has no view
+        (the renderer, the normalizer) still links what calls it. */
+    [[nodiscard]] inline PageAccess* findPage(juce::Component* within)
+    {
+        if (within == nullptr)
+            return nullptr;
+        if (auto* page = dynamic_cast<PageAccess*>(within))
+            return page;
+        for (auto* child : within->getChildren())
+            if (auto* page = findPage(child))
+                return page;
+        return nullptr;
+    }
+
     /** The Play view page's width, and the height of its tallest state as a page measured it: the largest this program
         measured, else the last program's (kept in %TEMP%/CoolSynth-webeditor/play-page-height.txt), else 0. */
     constexpr int pageWidth = 1280;

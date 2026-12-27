@@ -20,6 +20,8 @@
 #include "presets/FactoryPresets.h"
 #include "synth/v3/FileNoteNames.h"
 #include "synth/v3/UserLibrary.h"
+#include "webtrial/WebTrialView.h"
+#include "webtrial/WindowPicture.h"
 
 namespace coolsynth::mcp
 {
@@ -47,6 +49,197 @@ namespace coolsynth::mcp
                     return panel;
             return nullptr;
         }
+
+        /** The panel's picture, while the panel is still built (remove-panel step D). Message thread. */
+        juce::var panelPicture(const std::function<juce::Component*()>& window, const juce::var& args)
+        {
+            auto* component = window ? window() : nullptr;
+            if (component == nullptr || component->getWidth() <= 0)
+                return textResult("No window to picture.", true);
+            const auto area = args["area"].toString();
+            juce::Image image;
+            juce::String what;
+            if (auto* shown = findPanel(component))
+                shown->frameNow(); // what moved since the last frame, drawn now
+            if (area.isNotEmpty())
+            {
+                auto* panel = findPanel(component);
+                if (panel == nullptr)
+                    return textResult("No panel in the window.", true);
+                juce::String error;
+                const float zoom = args.hasProperty("zoom") ? static_cast<float>(static_cast<double>(args["zoom"])) : 2.0f;
+                image = panel->pictureForMcp(area, zoom, error);
+                if (! image.isValid())
+                    return textResult(error, true);
+                what = "The panel's " + area + ", ";
+            }
+            else
+            {
+                const float scale = args.hasProperty("scale") ? juce::jlimit(1.0f, 4.0f, static_cast<float>(static_cast<double>(args["scale"]))) : 2.0f;
+                image = component->createComponentSnapshot(component->getLocalBounds(), true, scale);
+                what = "CoolSynth's window at " + juce::String(scale, 1) + " times its size, ";
+            }
+            juce::MemoryOutputStream png;
+            juce::PNGImageFormat().writeImageToStream(image, png);
+            juce::String saved;
+            if (const auto path = args["file"].toString(); path.isNotEmpty())
+            {
+                if (! juce::File::isAbsolutePath(path))
+                    return textResult("file must be a full path.", true);
+                const juce::File file(path);
+                (void) file.getParentDirectory().createDirectory();
+                if (! file.replaceWithData(png.getData(), png.getDataSize()))
+                    return textResult("Cannot write " + file.getFullPathName() + ".", true);
+                saved = " Written to " + file.getFullPathName() + ".";
+            }
+            return imageResult(png.getMemoryBlock(), what + juce::String(image.getWidth()) + " x " + juce::String(image.getHeight()) + " pixels." + saved);
+        }
+
+        /** The app's window and how to reach its message thread, for the tools that work the screen. They run on the
+            server's own thread (Tool::ownThread) and wait there for the page's answers, which come on the message
+            thread after it ran their script. */
+        struct Screen
+        {
+            std::function<juce::Component*()> window;
+            Server::Runner runner;
+
+            void onMessageThread(const std::function<void()>& job) const
+            {
+                if (runner)
+                    runner(job);
+                else
+                    job();
+            }
+
+            /** A part of the panel's tools while the panel is still built (remove-panel step D): on the message thread. */
+            juce::var withPanel(const std::function<juce::var(PanelEditor*)>& job) const
+            {
+                juce::var answer;
+                onMessageThread([this, &answer, &job] { answer = job(findPanel(window ? window() : nullptr)); });
+                return answer;
+            }
+
+            /** Whether the window holds the page (the web editor). */
+            bool hasPage() const
+            {
+                bool found = false;
+                onMessageThread([this, &found] { found = coolsynth::webtrial::findPage(window ? window() : nullptr) != nullptr; });
+                return found;
+            }
+
+            struct Answer
+            {
+                bool ok = false;
+                juce::String text; // the script's string, or why there is none
+            };
+
+            /** `script` run in the page (shared/screen.js is there), its answer as text; at most `waitMs`. */
+            Answer run(const juce::String& script, int waitMs = 3000) const
+            {
+                struct Wait
+                {
+                    juce::WaitableEvent done;
+                    juce::var value;
+                    juce::String error;
+                };
+                auto wait = std::make_shared<Wait>();
+                bool asked = false;
+                onMessageThread([this, &asked, wait, script]
+                {
+                    auto* page = coolsynth::webtrial::findPage(window ? window() : nullptr);
+                    if (page == nullptr)
+                        return;
+                    asked = true;
+                    page->evaluate("(typeof CS_SCREEN === 'undefined') ? 'The page has no screen.js.' : String(" + script + ")",
+                                   [wait](const juce::var& value, const juce::String& error)
+                                   {
+                                       wait->value = value;
+                                       wait->error = error;
+                                       wait->done.signal();
+                                   });
+                });
+                if (! asked)
+                    return { false, "No page to work: the app's window is closed or shows something else." };
+                if (juce::MessageManager::getInstanceWithoutCreating() != nullptr && juce::MessageManager::getInstance()->isThisTheMessageThread())
+                    return { false, "The page answers on the message thread: this tool cannot wait for it there." };
+                if (! wait->done.wait(waitMs))
+                    return { false, "The page did not answer within " + juce::String(waitMs / 1000.0, 1) + " s." };
+                if (wait->error.isNotEmpty())
+                    return { false, "The page could not run it: " + wait->error };
+                const auto text = wait->value.toString();
+                return { ! text.startsWith("Nothing") && ! text.startsWith("Not ") && ! text.startsWith("The page has no"), text };
+            }
+
+            /** An action's answer, then the page's view, hint line and focus a moment later, once it has answered it. */
+            juce::var actAndRead(const juce::String& script) const
+            {
+                const auto done = run(script);
+                if (! done.ok)
+                    return textResult(done.text, true);
+                juce::Thread::sleep(250);
+                const auto after = run("CS_SCREEN.read().split('\\n').slice(0, 3).join('\\n')");
+                return textResult(done.text + "\n\n" + after.text, ! after.ok);
+            }
+
+            /** A picture of `area` of the page (its own pixels; empty: the whole window), at `zoom` times its size (0: the
+                screen's own pixels). */
+            juce::var picture(const juce::String& area, double zoom, const juce::String& path) const
+            {
+                juce::Rectangle<int> box;
+                if (area.isNotEmpty())
+                {
+                    juce::String spelled = area;
+                    if (! area.containsOnly("0123456789,. -"))
+                    {
+                        const auto found = run("CS_SCREEN.box(" + juce::JSON::toString(area) + ")");
+                        if (! found.ok)
+                            return textResult(found.text, true);
+                        if (found.text.isEmpty())
+                            return textResult("Nothing named " + area + " is shown.", true);
+                        spelled = found.text;
+                    }
+                    const auto n = juce::StringArray::fromTokens(spelled, ",", {});
+                    if (n.size() != 4)
+                        return textResult("An area is a name read_screen lists or 'x,y,w,h' in the page's pixels.", true);
+                    box = { n[0].trim().getIntValue(), n[1].trim().getIntValue(), n[2].trim().getIntValue(), n[3].trim().getIntValue() };
+                }
+                juce::Image image;
+                juce::String error, what;
+                onMessageThread([&]
+                {
+                    auto* top = window ? window() : nullptr;
+                    auto* page = coolsynth::webtrial::findPage(top);
+                    if (top == nullptr || page == nullptr)
+                    {
+                        error = "No page to picture: the app's window is closed or shows something else.";
+                        return;
+                    }
+                    auto& pageArea = page->pageArea();
+                    const auto wanted = box.isEmpty() ? top->getLocalBounds() : top->getLocalArea(&pageArea, box);
+                    image = coolsynth::webtrial::pictureOfWindow(*top, wanted, error);
+                    if (image.isValid() && zoom > 0.0)
+                        image = image.rescaled(juce::roundToInt(wanted.getWidth() * zoom), juce::roundToInt(wanted.getHeight() * zoom),
+                                               juce::Graphics::highResamplingQuality);
+                    what = box.isEmpty() ? juce::String("CoolSynth's window, ") : "The page's " + area + ", ";
+                });
+                if (! image.isValid())
+                    return textResult(error, true);
+                juce::MemoryOutputStream png;
+                juce::PNGImageFormat().writeImageToStream(image, png);
+                juce::String saved;
+                if (path.isNotEmpty())
+                {
+                    if (! juce::File::isAbsolutePath(path))
+                        return textResult("file must be a full path.", true);
+                    const juce::File file(path);
+                    (void) file.getParentDirectory().createDirectory();
+                    if (! file.replaceWithData(png.getData(), png.getDataSize()))
+                        return textResult("Cannot write " + file.getFullPathName() + ".", true);
+                    saved = " Written to " + file.getFullPathName() + ".";
+                }
+                return imageResult(png.getMemoryBlock(), what + juce::String(image.getWidth()) + " x " + juce::String(image.getHeight()) + " pixels." + saved);
+            }
+        };
 
         // parameter(), valueOf(), setAsOneChange(), onlyForType() and setSlotType() are in SynthLookups.h, shared with
         // the web UI trial's link
@@ -197,6 +390,7 @@ namespace coolsynth::mcp
                                      std::function<void(const juce::MidiMessage&)> sendMidi)
     {
         std::vector<Tool> tools;
+        const Screen screen { window, runner };
 
         tools.push_back({ "get_sound",
                           "The sound playing now: its name, its 8 knobs (id 'macro1' to 'macro8'; kind pin, macro, free or "
@@ -658,115 +852,48 @@ namespace coolsynth::mcp
                           } });
 
         tools.push_back({ "screenshot",
-                          "A picture of CoolSynth's window as the player sees it now, in its theme, or of one part of the panel, enlarged: "
-                          "for checking the drawing itself (text cut off, overlaps, colours). Anything set a moment before is in it. "
-                          "read_screen gives what it shows as text.",
-                          objectSchema({ { "area", typeSchema("string", "Optional: a section ('playStrip', 'soundList' (the sound list's popup while open), 'arpBox' (the Play view's Arp and Chord lanes and the Layer lane, "
-                                                                        "lane.arp, lane.chord, lane.layer), 'editor', 'matrix', "
-                                                                        "'hintLine', 'keysRow'; the Editor view shows 'editor' and on its Matrix tab 'matrix'), "
-                                                                        "'browser' and 'saveSound' while open, "
-                                                                        "any name read_screen lists ('macro.1', 'list.row.3', 'card.A.G1', 'prefs', a card's 'prefs.theme.silver'), or 'x,y,w,h' in the "
-                                                                        "panel's design pixels (1280 wide, as high as read_screen's first line says); "
-                                                                        "empty: the whole window") },
+                          "A picture of CoolSynth's window as the player sees it now, or of one part of the page, enlarged: for checking "
+                          "the drawing itself (text cut off, overlaps, colours). Anything set a moment before is in it. read_screen gives "
+                          "what it shows as text. Windows only for the page (on the Mac and Linux it says it is not available).",
+                          objectSchema({ { "area", typeSchema("string", "Optional: any name read_screen lists ('fader.volume', 'arp.notes.box'), or "
+                                                                        "'x,y,w,h' in the view's pixels, as read_screen's boxes; empty: the whole window") },
                                          { "zoom", typeSchema("number", "With an area: 1 to 3 times its size, 2 by default") },
-                                         { "scale", typeSchema("number", "The whole window: pixels per point, 1 to 4; 2 by default, "
-                                                                         "sharp enough for a README") },
+                                         { "scale", typeSchema("number", "The whole window: 1 to 4 times its size; the screen's own pixels by default") },
                                          { "file", typeSchema("string", "Optional: a full path to write the PNG to as well") } }),
-                          [window](const juce::var& args)
+                          [screen](const juce::var& args)
                           {
-                              auto* component = window ? window() : nullptr;
-                              if (component == nullptr || component->getWidth() <= 0)
-                                  return textResult("No window to picture.", true);
-                              const auto area = args["area"].toString();
-                              juce::Image image;
-                              juce::String what;
-                              if (auto* shown = findPanel(component))
-                                  shown->frameNow(); // what moved since the last frame, drawn now
-                              if (area.isNotEmpty())
+                              if (screen.hasPage())
                               {
-                                  auto* panel = findPanel(component);
-                                  if (panel == nullptr)
-                                      return textResult("No panel in the window.", true);
-                                  juce::String error;
-                                  const float zoom = args.hasProperty("zoom") ? static_cast<float>(static_cast<double>(args["zoom"])) : 2.0f;
-                                  image = panel->pictureForMcp(area, zoom, error);
-                                  if (! image.isValid())
-                                      return textResult(error, true);
-                                  what = "The panel's " + area + ", ";
+                                  const auto area = args["area"].toString();
+                                  const double zoom = area.isNotEmpty() ? (args.hasProperty("zoom") ? juce::jlimit(1.0, 3.0, static_cast<double>(args["zoom"])) : 2.0)
+                                                                        : (args.hasProperty("scale") ? juce::jlimit(1.0, 4.0, static_cast<double>(args["scale"])) : 0.0);
+                                  return screen.picture(area, zoom, args["file"].toString());
                               }
-                              else
-                              {
-                                  const float scale = args.hasProperty("scale")
-                                                          ? juce::jlimit(1.0f, 4.0f, static_cast<float>(static_cast<double>(args["scale"])))
-                                                          : 2.0f;
-                                  image = component->createComponentSnapshot(component->getLocalBounds(), true, scale);
-                                  what = "CoolSynth's window at " + juce::String(scale, 1) + " times its size, ";
-                              }
-                              juce::MemoryOutputStream png;
-                              juce::PNGImageFormat().writeImageToStream(image, png);
-                              juce::String saved;
-                              if (const auto path = args["file"].toString(); path.isNotEmpty())
-                              {
-                                  if (! juce::File::isAbsolutePath(path))
-                                      return textResult("file must be a full path.", true);
-                                  const juce::File file(path);
-                                  (void) file.getParentDirectory().createDirectory();
-                                  if (! file.replaceWithData(png.getData(), png.getDataSize()))
-                                      return textResult("Cannot write " + file.getFullPathName() + ".", true);
-                                  saved = " Written to " + file.getFullPathName() + ".";
-                              }
-                              return imageResult(png.getMemoryBlock(), what + juce::String(image.getWidth()) + " x "
-                                                                           + juce::String(image.getHeight()) + " pixels." + saved);
-                          } });
+                              return screen.withPanel([&args, &screen](PanelEditor*) { return panelPicture(screen.window, args); });
+                          },
+                          true });
 
         tools.push_back({ "read_screen",
-                          "The panel as text, as it is now: its first lines say which views show (Controls, Play, Editor, Keys) and which tab; the top "
-                          "card and bar (the sound's name, room and kind, tempo, load; the chain's chips as printed, one line each, narrowed "
-                          "or full width, and the links between them; the slots switched off and left out; the scope's stage, locked or not), the sound list's popup while open with its "
-                          "cursor and what plays, the Play view's Arp, Voices and Chord lanes, the Editor view's tabs and, on a layer's tab, each card with its type and four values (a compressor's card also its screen's input peak and reduction, its dot), on the Matrix, every routing under its group, "
-                          "while a source is dragged its DRAG line (what it is over, what lights), "
-                          "the hint line, the keys (48 white keys, C0 to A6 since 0.31.0, moved by the octave or a MiniLab), and every name in the panel's map with what it is and its value (macro.1 to "
-                          "macro.8 in the pinned row of the Controls view (each a pin, a default, a macro or free; macro.N.unpin its x), a macro's name macro.N.name and its handle macro.N.handle (the drag tool takes either; the handle's drag shows the Editor view; a click on the name selects the macro, on the handle arms it: read_screen's \"armed macro:\" line), a free knob's \"+\" macro.N.pick (a click starts pick mode, read_screen's \"pick mode:\" line; the drag tool takes macro.N), the bar's view switch view.controls, view.play, view.editor, view.keys (each on or off; lid is view.editor's old name, pinned and macros view.controls'), "
-                          "the top card's low row (0.34.0): with two layers its two sliders brightness and space at the left; with one layer two lines of eight small knobs, "
-                          "row.brightness, row.space, row.glide, row.pan, row.transpose, row.fine, row.mode, row.voices, then row.bend, row.glideMode, row.priority, row.accent, row.threshold, row.slide, row.unison and the button row.more (the layer's big screen), "
-                          "glide and closed.voices.mode/voices/bend/accent/threshold/slide leading to them (with two layers to the Layer lane's cards), "
-                          "the faders fader.layerA, fader.layerB (each layer's Level, pA.mix.level and pB.mix.level), fader.effects (FX Mix), fader.volume (volumeFx, volume their second names; "
-                          "each with its meter's level and peak left and right, over 0 dBFS or not, Volume's clip), "
-                          "meter.out on Volume's fader, the scope (a click shows the main output) and its padlock scope.lock, the low row's sound unit sound.previous, sound.name, sound.next, "
-                          "and its dark block sound.init, sound.save and sound.revert (play.save, play.revert; Save and Revert dim and doing nothing while nothing is edited, Save's lamp lit while it is), "
-                          "the logo (a click opens the About box about.box with about.version and about.close; a click outside it or Escape closes it), prefs (the gear; prefs.version its version line), undo, redo, play.tap (the app), tempo, play.panic, "
-                          "play.arp (top.arp), the Play view's Arp, Voices and Chord "
-                          "lanes arpBox (lane.arp, then lane.chord under it; 0.34.0: the Layer lane lane.layer under them) with the sound's one arp: its switches arp.on (Arp), arp.latch (Hold) and arp.rhythm (Euclid), the layers it plays arp.layers.a, arp.layers.b and arp.layers.ab (A, B, A+B: one lit; 0.31.0), its knobs arp.rate (Div), arp.pattern, arp.octaves (Oct), "
-                          "arp.gate, arp.swing, arp.chance, arp.rotation (Offset, -8 to +8 steps), the trigger loop's arp.steps (Length) and arp.pulses (Triggers), the note loop's arp.noteSteps (Length) and arp.notePulses (Triggers), ""all in view while Play shows (pale with the arp off; Offset and the loops also while Euclid is off), "
-                          "chord.type (Custom 1 to 3 its last three), chord.strum, the round Learn button chord.learn (read_screen says its lamp: dimmed on a built-in chord or with Chord off, ready, or listening) and the Chord switch chord.on (0.31.0: the chord's own switch; chord.type runs from Octave to Custom 3), 0.32.0: the Arp's side column arp.more (opens its full view arp.full with arp.full.close, arp.full.screen (the pattern), arp.full.head.On, .Hold, .Euclid, .playsA, .playsB, .playsAB, .Div, .Pattern, .Oct (a choice's list .<name>.menu) and arp.full.knob.N), the Chord's chord.more (normal: makes it wide; wide: opens chord.full with chord.full.keys, chord.full.head.On, .Learn, .Chord and chord.full.knob.1, Strum), chord.less (the wide Chord's upper arrow, smaller again), the wide Chord's keys chord.keys, the Layer lane (lane.layer, 0.34.0: the layer picked; its cards layer.output, layer.range, layer.voices, layer.layers, each with .knob.N, .grow and .picture; the old names closed.voices.mode, .voices, .glide, .bend, .accent, .threshold, .slide, glide, tab.balance, tab.detune and tab.spread lead to its knobs), the zone lines under the keys keys.zones (the split note), the chain's chips "
-                          "chain.A.G1, chain.A.amp, chain.B.P1, chain.master.F1 and so on, the sound list's popup sound.list (sound.name opens and closes it) with list.browse (Browse, the full browser), search, list.byRoom, "
-                          "list.byKind, list.scroll (the scroll mark, read only: the rows in view and the count), list.row.1 and on (row.1 too), a sound row's menu list.row.N.menu (while open its rows by their words, "
-                          "list.row.N.menu.Load into layer A and so on), "
-                          "sound.name with (edited), the small boxes rename, rename.field, rename.Rename, rename.Cancel, "
-                          "rename.Name already in use, replace, replace.Replace, replace.Cancel, delete, delete.Delete, delete.Cancel "
-                          "while open, the sound browser while open (list.browse opens it): browser, browser.close, browser.tab.sounds, "
-                          "browser.tab.mine, browser.tab.samples, browser.search, browser.layerA and browser.layerB (the head's names of each "
-                          "layer's sound and room, kept on the sound loaded during an audition), browser.locks (the locked settings a load keeps), "
-                          "browser.intoWhole, browser.intoA, browser.intoB (Load into: Whole by default and after closing; no Whole on Samples; "
-                          "none from a card), "
-                          "browser.for (from a Sample or Grain card: the head's For label, the card and what its slot plays; on Samples from the "
-                          "sound's name the slot a click fills), browser.room.<name>, "
-                          "browser.kind.<name>, browser.madeWith.<name>, on Samples browser.source.<name> (Instruments, Your files, Recent) "
-                          "and browser.family.<name> (All families, Keys, ...), browser.row.N (N the row in view from 1) with .play, .star.K and "
-                          ".menu (while open its rows browser.row.N.menu.<words>; a sample's row has none), browser.foot.stop, browser.foot.star.K, browser.undo, "
-                          "browser.clear (not from a card), browser.hint, browser.showFolder (My sounds empty); Save sound while open (prefs.saveSound "
-                          "opens it): saveSound, saveSound.close, saveSound.name, saveSound.kind (its menu saveSound.kind.menu and its "
-                          "rows by their words), saveSound.save, saveSound.replace in its Replace step, saveSound.cancel; tab.layerA, tab.layerB, tab.matrix, tab.copy, matrix.list, matrix.grid, "
-                          "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the rack's card.A.G1 (card.<layer>.<slot>, M for a master effect) with .type, .grow (the arrow strip at its side: wider in its row, or its full view where the row has no room; .arrow and .more its old names), .fold (Fold under the picture, on cards that fold; .shrink its old name), the full view card.A.G1.opened (over the rows, which dim) with .opened.close (x), .opened.type, .opened.dim (the dimmed rows: a click closes it) and .opened.head.<name> (its switches and stepped choices; a choice's list .opened.head.<name>.menu), the editable pictures (0.33.0): card.A.AMPEG.picture (a click opens the big screen), .opened.picture with .point.attack, .point.decay, .point.release, .bend.attack, .bend.decay, .bend.release and a filter's .picture.handle (on the card too; the choice \"x y\", 0 to 1 of the picture, drags it there as one undo step; a value sets a bend), modrow.picture (an LFO's picture; a click opens its editor), the LFO editor lfo with lfo.picture (.point.N, .point.N.delete, .bend.N, .add and .step with the choice \"phase level\", a value types a point's level), lfo.grid (a value 1 to 16), lfo.shape.Sine, .Triangle, .Saw, .Square, .Randomsteps, lfo.<setting> (its knobs) and lfo.close, .lamp, .knob.N (with each modulation and its amount, its value in use, the span it shows and whether its track is dashed), .knob.N.name, .knob.N.mod (the rest dot under a modulated knob: its sources and amounts), .clear (x on the head, drawn while the pointer is on the card), .drag (the head, for the drag tool), an effect's .keep (Keep this size), the \"+\" tiles add.A.sources, add.A.filters, add.A.effects and add.master (add.B.* on Layer B), rack.A.sources, .filters, .effects and rack.M.effects (the lanes' name strips), the modulation lane's chips source.env1, source.lfo1 and so on (Env 1 and the sources in use; one without a chip is not listed) and source.add (+ Add modulator, its menu's rows source.add.menu.<name>), the modulation row's head with its power dot modrow.dot, drag.copy and drag.line while a source is dragged, drag.insert while a card is dragged, a big screen's group captions card.A.G1.opened.group.N, box.* for a knob's box, the sections), then the MiniLab's display. "
-                          "Use it instead of a screenshot to see what the panel says.",
-                          objectSchema({}),
-                          [window](const juce::var&)
+                          "The page as text, as it is now: its view's size, the hint line, the focus, then every part shown, one a line: "
+                          "its name (the page's part= name, else the setting's id, else its id), what it is, its words, its value as the "
+                          "screen shows it, its states (chosen, dim, on...) and its box x,y,w,h in the view's pixels. With a name, that "
+                          "part and the parts inside it. click, hover, drag and screenshot take these names.",
+                          objectSchema({ { "name", typeSchema("string", "Optional: a part's name, to read only it and what it holds") } }),
+                          [screen](const juce::var& args)
                           {
-                              auto* panel = findPanel(window ? window() : nullptr);
-                              if (panel == nullptr)
-                                  return textResult("No panel to read: the app's window is closed or shows something else.", true);
-                              return textResult(panel->describeForMcp());
-                          } });
+                              if (screen.hasPage())
+                              {
+                                  const auto read = screen.run("CS_SCREEN.read(" + juce::JSON::toString(args["name"].toString()) + ")");
+                                  return textResult(read.text, ! read.ok);
+                              }
+                              return screen.withPanel([](PanelEditor* panel)
+                              {
+                                  if (panel == nullptr)
+                                      return textResult("No panel to read: the app's window is closed or shows something else.", true);
+                                  return textResult(panel->describeForMcp());
+                              });
+                          },
+                          true });
 
         // 0.26.0: the player's own files in, as the panel takes them (OwnFiles.h)
         tools.push_back({ "drop_files",
@@ -823,127 +950,84 @@ namespace coolsynth::mcp
                           } });
 
         tools.push_back({ "click",
-                          "Clicks a part of the panel by the name read_screen gives it, as the mouse does: a row of the sound list "
-                          "(loads the whole sound, as the top bar's sound.previous and sound.next do; opens a room), a chip of the chain ('chain.A.P1' shows its stage on the scope and shows the Editor view on its card, the card in hand), "
-                          "a button (the sound before or after, Prefs, By room, By kind, 'sound.name' opens or closes the sound list's popup and its 'list.browse' the browser, "
-                          "'view.controls', 'view.play', 'view.editor' and 'view.keys' show or hide their part of the page ('lid' is view.editor's old name, 'pinned' and 'macros' view.controls'), "
-                          "'scope.lock' locks the scope's trace as it stands and a click on 'scope' shows the main output, 'play.arp' and 'arp.on' switch the sound's arp, "
-                          "'arp.latch', 'arp.rhythm', 'chord.learn' (only while ready or listening) and 'chord.on' switch theirs, 'arp.layers.a', 'arp.layers.b' and 'arp.layers.ab' choose the arp's layers; each "
-                          "one undo step), a tab ('tab.layerA', 'tab.layerB', 'tab.matrix'), or sets a knob to a "
-                          "value as one drag (one undo step; the lane's arp.rate and the other arp.* knobs, chord.type, chord.strum too). On the Matrix: 'matrix.list' and 'matrix.grid' switch; 'matrix.row.N' "
-                          "selects a routing and 'matrix.cell.<source>.<target>' its lens (an empty socket's adds nothing and says how to add, as a single click; with the choice 'double-click' it adds the routing at +25 %, one undo step); 'matrix.row.N.amount' (or a lens's name) takes a value as a knob "
-                          "does (0.5 is none); 'matrix.row.N.remove' removes it; 'matrix.row.N.source', '.via' and '.curve' take a choice by name; "
-                          "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. On a layer's tab: 'card.A.G1' opens that slot for the MiniLab, its '.knob.N' takes a value, '.type' a type by its choice, '.grow' (the arrow strip at its side; '.arrow' and '.more' its old names) unfolds a folded card or opens all settings, '.fold' (Fold under the picture; '.shrink' its old name) folds a card that folds, and the opened card's '.shrink' (its strip) closes all settings (a dimmed one is refused; '.compact' and '.bar.N' went with compact cards in 0.12.0; read_screen gives each card's size: folded, folded by the lane, normal or all settings), '.keep' keeps an effect's card at its size (Keep this size in the head's menu), '.clear' empties the slot (one undo step; drawn while the pointer is on the card), 'add.A.sources' and the other \"+\" tiles open the type menu at the \"+\" or take a type by its choice (the group's first empty slot, one undo step), '.lamp' switches the slot on or off (one undo step; an off slot's knobs read 'idle: slot off'), '.grow.dot' is read only (a hidden setting modulated), '.knob.N.name' and '.knob.N.mod' (the rest dot) open its box (box.row.N.amount, .remove, box.matrix, box.reset, box.close); 'rack.A.sources', '.filters', '.effects' and 'rack.M.effects' fold every card of their lane, or unfold them all when all are folded. "
-                          "The low row's sliders 'brightness' and 'space' take a value as a knob does (the Layer lane's knobs layer.<card>.knob.N take theirs), and their '.menu' (as every knob's '.menu') opens the knob menu: Reset, Enter value, MIDI learn, Lock through sound changes; on a card's knob also 'Modulate with' (its rows '...menu.Modulate with.<source>', as a tile dropped on the knob) and 'Remove modulation' (plain with one modulation; with several its rows '...menu.Remove modulation.<source>' and '...menu.Remove modulation.All'; dim with none). "
-                          "A macro's 'macro.N', 'macro.N.name' or 'macro.N.handle' clicked with no value or choice selects it: what it moves outlined in its colour, the way to what does not show ringed, until a click elsewhere or 'escape' (read_screen's \"selected macro:\" line). "
-                          "A macro's 'macro.N.handle' clicked arms it (again ends it; the Editor view shows): the answer names the knobs ringed; while armed a ringed or outlined knob or bar clicked with a value 0 to 1 sets how much the macro moves it (0.5 is none, 0 is -100 %, 1 is +100 %; one undo step; a routing made where there is none; at 0.5 it is removed), with the choice 'remove' removes it; a setting that cannot take it says why; a click elsewhere, 'escape', the Matrix tab or a load ends it; the layer tabs, the view switch, the side tabs and strips, the chain's chips and the handles work as ever. "
-                          "A knob, a macro, a slider of the top card, a fader or an Arp lane knob clicked with a choice (no value) takes it as typed text, as Enter value then Return: '40%' on Brightness, '1.2 kHz' on a Cutoff; a text that says no value is refused, the answer and the hint line say '<name>: \"abc\" is not a value', and the box stays open until the keys tool's Escape from that name. "
-                          "The sound list: 'list.row.N.menu' opens a sound row's menu as a right-click does, then "
-                          "'list.row.N.menu.Load into layer A', '.Load into layer B', '.Rename' and '.Delete' (each with the menu's one-character "
-                          "ellipsis U+2026 after it, as read_screen lists them), '.Show in folder' and '.Back' pick "
-                          "its rows (a dim row does nothing); in the Rename box 'rename.field' takes the new name as its choice, "
-                          "'rename.Rename' renames (a name in use asks 'replace.Replace' or 'replace.Cancel' next, the old sound to the "
-                          "Recycle Bin), 'rename.Cancel' closes it; a macro's menu 'macro.N.menu' (or 'macro.N.name.menu') has Rename (with "
-                          "the ellipsis) for the same box, where a blank name gives the macro its plain name back (also 'macro.N.menu.rename'), and a pinned knob's 'macro.N.menu.unpin' lets its pin go; any pinnable knob's menu, e.g. 'card.A.P1.knob.2.menu', has 'Pin to knob' ('...menu.pin') with the rows '...menu.pin.1' to '...menu.pin.8' and, while pinned, '...menu.unpin'; the Delete box's 'delete.Delete' moves the sound to the Recycle Bin, "
-                          "'delete.Cancel' closes it. 'play.revert' loads the edited sound again as it was loaded (Ctrl+Z takes it back). "
-                          "'undo' and 'redo' on the top bar take the last step back or do it again, as Ctrl+Z and Ctrl+Y, and name it on "
-                          "the hint line; read_screen gives the step each would take, or dim with none. "
-                          "The browser: 'list.browse' in the sound list's popup opens it; a tab, a filter row ('browser.room.Main Stage', 'browser.kind.Bass', "
-                          "'browser.madeWith.FM') or 'browser.row.N' loads or chooses as a click does (the whole sound, or into layer A or B "
-                          "after 'browser.intoA' or 'browser.intoB', one undo step; the loaded sound's own row does nothing); "
-                          "'browser.intoWhole', 'browser.intoA' and 'browser.intoB' set Load into, which goes back to Whole when the browser closes; 'browser.row.N.play' auditions the row's sound with its kind's phrase "
-                          "while every name and mark stays on the sound loaded (the sound loaded comes back on a second play of that row, another "
-                          "row's play, 'escape', a load, a filter, a search, a tab, Load into changing or the browser's closing, not when the "
-                          "pointer leaves),'browser.row.N.star.K' and 'browser.foot.star.K' rate (the "
-                          "stars a sound has clear it), 'browser.search' takes the text as its choice, 'browser.row.N.menu' opens the row "
-                          "menu, 'browser.undo' and 'browser.clear' as the foot's buttons, 'browser.close' or 'escape' closes it ('escape' ends "
-                          "an audition first). "
-                          "The Samples tab ('browser.tab.samples'): a Sample or Grain card's sample, its 'card.A.G1.knob.1' clicked with "
-                          "no choice, opens the browser on Samples as that card's (with a choice it still picks from its list by name); "
-                          "'browser.source.Your files' and 'browser.family.Keys' filter; 'browser.row.N' puts that sample in the card's "
-                          "slot, one undo step (from the sound's name: into the first Sample or Grain card of Into's layer, A or B, else its first "
-                          "empty slot made a Sample, and the browser becomes that card's); 'browser.row.N.play' puts it in the slot for a "
-                          "preview and plays C3 for a second; 'browser.foot.stop' plays the slot's sample; 'browser.undo' puts back what the "
-                          "slot played when the browser became the card's; from a card, a row of Sounds or My sounds loads into the card's "
-                          "layer and the browser is the sound's again. A player's own file chosen is levelled in the background to the "
-                          "library's -11.5 LUFS, a loud note's (its gain kept beside the file in the sound). Save "
-                          "sound: 'saveSound.name' takes the name as its choice, 'saveSound.kind' a kind by name, 'saveSound.save' saves "
-                          "(a name in use asks 'saveSound.replace' or 'saveSound.cancel' next, the old sound to the Recycle Bin), "
-                          "'saveSound.cancel' and 'saveSound.close' close it. "
-                          "layer.A and layer.B open Home on that layer; "
-                          "chain.A.<code> puts the MiniLab's knobs on that slot. While Preferences shows, its buttons by their prefs.* names "
-                          "(the theme, the value marks, your keyboard...); 'escape' closes a menu, a small box or a card. Answers with what the panel says afterwards, without the list of names (read_screen has it).",
-                          objectSchema({ { "name", typeSchema("string", "e.g. 'list.row.3' (or 'row.3'), 'sound.next', 'list.byKind', 'view.keys', 'macro.1', "
-                                                                        "'fader.volume', 'glide', 'view.controls', 'view.editor', 'scope.lock', 'tab.matrix', 'matrix.row.2.amount', 'layer.B', 'chain.A.P1'") },
-                                         { "value", typeSchema("number", "For a knob, a card's bar or a routing's amount: 0 to 1 of its travel") },
-                                         { "choice", typeSchema("string", "For matrix.row.N.source, .via or .curve, or a card's .type: the choice's name, e.g. 'Vibrato', 'Wavetable', "
-                                                                          "'Off', 'Exponential'; saveSound.kind: a kind, e.g. 'Bass'; for a text field (rename.field, search, "
-                                                                          "browser.search, saveSound.name): the text it takes; for a knob, a slider or a fader: a value typed; "
-                                                                          "for an empty socket matrix.cell.*: 'double-click'") } },
+                          "Clicks a part of the page by the name read_screen gives it, or a place 'x,y' in the view's pixels, as the mouse "
+                          "does: pressed and let go on whatever lies there, so a box or a menu over it takes the click as it would take "
+                          "the player's. A setting (a knob, a slider, a fader: its name is its id or its part= name) with a value 0 to 1 is "
+                          "moved there as one drag, one undo step; with a choice the text is typed on its value line, as Enter value then "
+                          "Return. A text field takes the choice as its text. Menus the synth opens (a right-click's, a slot's) are "
+                          "the system's own and not on the page. Answers with what was clicked, then the view, the hint line and the focus "
+                          "a moment later.",
+                          objectSchema({ { "name", typeSchema("string", "A part's name from read_screen, e.g. 'sound.next', 'view.editor', "
+                                                                        "'pA.p1.p1', or 'x,y'") },
+                                         { "value", typeSchema("number", "For a setting: 0 to 1 of its travel") },
+                                         { "choice", typeSchema("string", "For a setting: a value typed ('40%', '1.2 kHz'); for a text field: its text") } },
                                        { "name" }),
-                          [window](const juce::var& args)
+                          [screen](const juce::var& args)
                           {
-                              auto* panel = findPanel(window ? window() : nullptr);
-                              if (panel == nullptr)
-                                  return textResult("No panel to click: the app's window is closed or shows something else.", true);
-                              const auto result = panel->clickForMcp(args["name"].toString(),
-                                                                     args.hasProperty("value") ? std::optional<double>(static_cast<double>(args["value"]))
-                                                                                                 : std::nullopt,
-                                                                     args["choice"].toString());
-                              return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing") || result.startsWith("Not "));
-                          } });
+                              if (screen.hasPage())
+                                  return screen.actAndRead("CS_SCREEN.click(" + juce::JSON::toString(args["name"].toString()) + ", "
+                                                           + (args.hasProperty("value") ? juce::String(static_cast<double>(args["value"])) : juce::String("null")) + ", "
+                                                           + juce::JSON::toString(args["choice"].toString()) + ")");
+                              return screen.withPanel([&args](PanelEditor* panel)
+                              {
+                                  if (panel == nullptr)
+                                      return textResult("No panel to click: the app's window is closed or shows something else.", true);
+                                  const auto result = panel->clickForMcp(args["name"].toString(),
+                                                                         args.hasProperty("value") ? std::optional<double>(static_cast<double>(args["value"]))
+                                                                                                     : std::nullopt,
+                                                                         args["choice"].toString());
+                                  return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing") || result.startsWith("Not "));
+                              });
+                          },
+                          true });
 
         tools.push_back({ "drag",
-                          "Drags a modulation source onto a knob, as the mouse does (WP09): 'from' a chip of a layer's tab "
-                          "('source.env2', 'source.lfo1', 'source.velocity') or a macro's handle or name ('macro.1.handle', 'macro.1.name'), 'onto' a "
-                          "knob by the name read_screen gives it ('card.A.P2.knob.1') or "
-                          "'nothing'. A knob that can take the source gets a routing at +25 %, -25 % where a one-way source has less than "
-                          "25 % room above the value (one undo step), and its box opens beside it; "
-                          "one the source modulates already opens its box; one that cannot, or nothing, adds nothing. With drop false the "
-                          "source stays in the air over its target: read_screen's DRAG line says what it is over and what lights, "
-                          "screenshot shows the copy, the dotted line and the knobs that can take it, their empty track dashed (drag.copy and drag.line are their names); the "
-                          "next drag or click 'escape' puts it back. 'from' a knob's span ('card.A.P2.knob.1.span': the span the selected or armed source shows on it) with 'amount' "
-                          "drags that modulation's amount there, one undo step, as the mouse drags a span; at 0 the modulation is removed, with a notice and Undo (a fixed connection "
-                          "is not dragged). 'from' an empty socket of the Matrix grid ('matrix.cell.Warmth.A.P2.Ladder.Cutoff') with 'amount' "
-                          "drags up or down from it: the routing made and turned in one move, one undo step. 'from' a card's head ('card.A.G2.drag') "
-                          "'onto' another card of its lane ('card.A.G1', its place; 'card.A.G1.before' or '.after', the gap on that side) moves "
-                          "the card there with all its settings, the cards between one place along, one undo step (0.35.0; a source takes its "
-                          "Combine along, the first source's Combine goes Off; the DAW's parameters stay with the places); with drop false the "
-                          "card is lifted, its place an empty slot, and drag.insert is the insertion line. 'from' a free knob of the pinned row ('macro.3', its \"+\" macro.3.pick) 'onto' "
-                          "a setting pins that setting to the knob, one undo step; only the setting under the pointer lights (0.11.0). "
-                          "Answers with what the panel "
-                          "says afterwards.",
-                          objectSchema({ { "from", typeSchema("string", "A chip ('source.env2'), a macro's name ('macro.3.name'), a free knob's place ('macro.3'), a card's head ('card.A.G2.drag'), a knob's span ('card.A.G1.knob.3.span', a selected or armed source's) or a Matrix grid's socket ('matrix.cell.Warmth.A.P2.Ladder.Cutoff')") },
-                                         { "onto", typeSchema("string", "A knob's or a bar's name, e.g. 'card.A.P2.knob.1', a card for a card's head ('card.A.G1'), or 'nothing' (not for a span)") },
-                                         { "drop", typeSchema("boolean", "Let go (true by default); false keeps the drag on over its target") },
-                                         { "amount", typeSchema("number", "For a ring or a socket: the modulation's amount, -1 to 1 (0.25 is +25 %)") } },
+                          "Drags on the page as the mouse does: pressed on 'from' (a part's name from read_screen or 'x,y'), moved in "
+                          "steps onto 'onto' (a name, 'x,y', or 'nothing': off the page), then let go, so the page does what a hand's drag "
+                          "does there (a modulator's tile onto a knob makes a route; a card's head along its lane moves the card). With "
+                          "drop false it stays held over 'onto': read_screen and screenshot show it, and the next drag or a click on "
+                          "'release' lets go. Answers with what it was dropped on, then the view, the hint line and the focus.",
+                          objectSchema({ { "from", typeSchema("string", "Where it is pressed: a part's name, e.g. 'source.lfo1', or 'x,y'; 'release' lets a held drag go") },
+                                         { "onto", typeSchema("string", "Where it is let go: a part's name, e.g. 'pA.p1.p1', 'x,y' or 'nothing'") },
+                                         { "drop", typeSchema("boolean", "Let go (true by default); false keeps it held over 'onto'") },
+                                         { "amount", typeSchema("number", "The panel's only (a ring's or a socket's amount, -1 to 1)") } },
                                        { "from" }),
-                          [window](const juce::var& args)
+                          [screen](const juce::var& args)
                           {
-                              auto* panel = findPanel(window ? window() : nullptr);
-                              if (panel == nullptr)
-                                  return textResult("No panel to drag on: the app's window is closed or shows something else.", true);
                               const bool drop = ! args.hasProperty("drop") || static_cast<bool>(args["drop"]);
-                              const auto result = panel->dragForMcp(args["from"].toString(), args["onto"].toString(), drop,
-                                                                    args.hasProperty("amount") ? std::optional<double>(static_cast<double>(args["amount"])) : std::nullopt);
-                              return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing") || result.startsWith("Not "));
-                          } });
+                              if (screen.hasPage())
+                                  return screen.actAndRead(args["from"].toString() == "release" ? juce::String("CS_SCREEN.release()")
+                                                           : "(CS_SCREEN.release(), CS_SCREEN.drag(" + juce::JSON::toString(args["from"].toString()) + ", "
+                                                                 + juce::JSON::toString(args["onto"].toString()) + ", " + (drop ? "true" : "false") + "))");
+                              return screen.withPanel([&args, drop](PanelEditor* panel)
+                              {
+                                  if (panel == nullptr)
+                                      return textResult("No panel to drag on: the app's window is closed or shows something else.", true);
+                                  const auto result = panel->dragForMcp(args["from"].toString(), args["onto"].toString(), drop,
+                                                                        args.hasProperty("amount") ? std::optional<double>(static_cast<double>(args["amount"])) : std::nullopt);
+                                  return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing") || result.startsWith("Not "));
+                              });
+                          },
+                          true });
 
         tools.push_back({ "hover",
-                          "Rests the pointer on a part by the name read_screen gives it, as the mouse does without a click (WP15 E14): "
-                          "the hint line says what it says there, and a chip ('source.lfo1'), a macro's name ('macro.1.name') or the "
-                          "modulator row ('modrow') outlines every knob and bar the source moves in its colour; read_screen's OUTLINE "
-                          "line names them, screenshot shows them. 'nothing' moves the pointer off. Answers with the hint line and the "
-                          "outline, then the screen.",
-                          objectSchema({ { "name", typeSchema("string", "A part's name, e.g. 'source.lfo1', 'macro.1.name', or 'nothing'") } }, { "name" }),
-                          [window](const juce::var& args)
+                          "Rests the pointer on a part by the name read_screen gives it, or at 'x,y', as the mouse does without a click: "
+                          "the hint line says what it says there, and the page shows what it shows under a resting pointer. 'nothing' "
+                          "moves the pointer off the page. Answers with where it rests, then the view, the hint line and the focus.",
+                          objectSchema({ { "name", typeSchema("string", "A part's name, e.g. 'source.lfo1', 'x,y', or 'nothing'") } }, { "name" }),
+                          [screen](const juce::var& args)
                           {
-                              auto* panel = findPanel(window ? window() : nullptr);
-                              if (panel == nullptr)
-                                  return textResult("No panel to hover on: the app's window is closed or shows something else.", true);
-                              const auto result = panel->hoverForMcp(args["name"].toString());
-                              return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing"));
-                          } });
+                              if (screen.hasPage())
+                                  return screen.actAndRead("CS_SCREEN.hover(" + juce::JSON::toString(args["name"].toString()) + ")");
+                              return screen.withPanel([&args](PanelEditor* panel)
+                              {
+                                  if (panel == nullptr)
+                                      return textResult("No panel to hover on: the app's window is closed or shows something else.", true);
+                                  const auto result = panel->hoverForMcp(args["name"].toString());
+                                  return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing"));
+                              });
+                          },
+                          true });
 
         tools.push_back({ "keys",
                           "Presses keys on the panel as the computer's keyboard does (WP12), never sent to the system: each goes to the "

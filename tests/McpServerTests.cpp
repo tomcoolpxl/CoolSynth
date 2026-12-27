@@ -181,6 +181,20 @@ public:
             expectEquals(juce::StringArray::fromLines(macros).size(), 8, macros);
         }
 
+        beginTest("the screen's tools with no window: each says so at once, none waits for a page");
+        {
+            const auto started = juce::Time::getMillisecondCounter();
+            int id = 900;
+            for (const auto* call : { R"({"name":"read_screen","arguments":{}})", R"({"name":"click","arguments":{"name":"sound.next"}})",
+                                      R"({"name":"hover","arguments":{"name":"nothing"}})", R"({"name":"drag","arguments":{"from":"source.lfo1","onto":"pA.p1.p1"}})",
+                                      R"({"name":"screenshot","arguments":{"area":"fader.volume"}})" })
+            {
+                const auto answer = server.handleMessage(request(++id, "tools/call", json(call)));
+                expect(static_cast<bool>(answer["result"]["isError"]) && firstText(answer).startsWith("No "), call + juce::String(": ") + firstText(answer));
+            }
+            expect(juce::Time::getMillisecondCounter() - started < 1000, "answered at once");
+        }
+
         beginTest("HTTP: POST only, this computer's pages only, nonsense refused");
         {
             expectEquals(server.handleHttp("GET", "/mcp", {}, {}).status, 405);
