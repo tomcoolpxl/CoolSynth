@@ -172,12 +172,5 @@ namespace coolsynth::webtrial
         };
     }
 
-    bool panelChosen()
-    {
-        // the program's own tests and tools test the panel while it is built; a developer may ask for it in the app or a
-        // host (the MCP server's screen tools read the panel)
-        return juce::SystemStats::getEnvironmentVariable("COOLSYNTH_PANEL_EDITOR", {}).trim() == "1";
-    }
-
     juce::AudioProcessorEditor* makeEditor(SynthAudioProcessor& synth) { return new WebEditor(synth, "play"); }
 }

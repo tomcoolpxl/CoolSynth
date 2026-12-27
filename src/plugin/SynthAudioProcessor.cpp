@@ -24,7 +24,6 @@
 #include "BuildInfo.h"
 #include "diagnostics/AudioThreadAlarm.h"
 #include "diagnostics/FlightRecorder.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SampleChoices.h"
 #include "interface/InterfaceModel.h"
 #include "presets/EgIntConversion.h"
@@ -3599,10 +3598,7 @@ void SynthAudioProcessor::choosePanelValueMarks(bool on)
 
 juce::AudioProcessorEditor* SynthAudioProcessor::createEditor()
 {
-    // D684: the web editor (docs/design/web-ui-trial.md, "The web editor in the plugin"). The C++ panel (D375) only
-    // while it is still built: in the program's own tests, which test it, or on a developer's word (WebEditor.h)
-    if (! madeByHostOrApp() || coolsynth::webtrial::panelChosen())
-        return new PanelEditor(*this);
+    // D684: the web editor, the only one (docs/design/web-ui-trial.md, "The web editor in the plugin")
     return coolsynth::webtrial::makeEditor(*this);
 }
 

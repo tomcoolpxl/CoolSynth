@@ -9,11 +9,9 @@
 #include "midi/MidiInputsOnStart.h"
 #include "midi/MiniLab3Protocol.h"
 #include "parameters/ParameterIDs.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "synth/v3/AudioWorkers.h"
 #include "synth/v3/SampleLibrary.h"
-#include "webtrial/WebTrialWindow.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -32,7 +30,7 @@ public:
     CoolSynthStandaloneWindow(const juce::String& title, juce::Colour bgColour, std::unique_ptr<juce::StandalonePluginHolder> holder)
         : juce::StandaloneFilterWindow(title, bgColour, std::move(holder))
     {
-        // No Options in the window's bar (D187): the panel's Prefs is CoolSynth's one Options, with Audio and MIDI too.
+        // No Options in the window's bar (D187): the page's Preferences is CoolSynth's one Options, with Audio and MIDI too.
         for (auto* child : getChildren())
             if (auto* button = dynamic_cast<juce::Button*>(child))
                 if (button->getName() == "Options" || button->getButtonText() == "Options")
@@ -300,21 +298,10 @@ public:
             createPluginHolder());
 
         mainWindow->setVisible(true);
-        // the web UI trial (docs/design/web-ui-trial.md): a second window beside the panel, only when asked for;
-        // --web-trial=kit shows the kit version of its page
-        for (const auto& argument : getCommandLineParameterArray())
-            if (argument == "--web-trial" || argument.startsWith("--web-trial="))
-            {
-                if (auto* holder = mainWindow->getPluginHolder())
-                    if (auto* synth = dynamic_cast<SynthAudioProcessor*>(holder->processor.get()))
-                        webTrial = coolsynth::webtrial::openWindow(*synth, argument.fromFirstOccurrenceOf("=", false, false));
-                break;
-            }
     }
 
     void shutdown() override
     {
-        webTrial = nullptr; // before the processor goes
         mainWindow = nullptr;
         coolsynth::standalone::bindStandaloneSettingsStore(nullptr);
         settingsStore = nullptr;
@@ -351,7 +338,6 @@ private:
     std::unique_ptr<juce::PropertiesFile> ownSettings; // COOLSYNTH_SETTINGS_FILE's, kept past the window
     std::unique_ptr<coolsynth::standalone::StandaloneSettingsStore> settingsStore;
     std::unique_ptr<CoolSynthStandaloneWindow> mainWindow;
-    std::unique_ptr<juce::DocumentWindow> webTrial;
 };
 }
 

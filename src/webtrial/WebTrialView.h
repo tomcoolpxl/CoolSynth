@@ -10,8 +10,7 @@ class SynthAudioProcessor;
 /*
     The web UI trial's view (docs/design/web-ui-trial.md): a page in JUCE's WebBrowserComponent (WebView2), its bridge
     to the synth (the first pages' relays and the link, LinkBridge.h), its log and its keys. One component, shown by the
-    standalone's second window (--web-trial, WebTrialWindow.h) and by the plugin's web editor (WebEditor.h). Each view
-    has its own bridge to its own processor.
+    web editor (WebEditor.h). Each view has its own bridge to its own processor.
 */
 namespace coolsynth::webtrial
 {
