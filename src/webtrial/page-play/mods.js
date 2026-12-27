@@ -173,6 +173,11 @@
         for (const k of knobs()) k.toggleAttribute("data-takes", takers.has(k.getAttribute("setting")));
       });
       const knobAt = (x, y) => { const el = document.elementFromPoint(x, y); return (el && el.closest && el.closest("cs-knob[setting]")) || null; };
+      // the hint line's words while it drags (the panel's Rack::dragWordsOver): over nothing, over a knob that takes
+      // it, over one that cannot ("Chaos can't modulate Octave.")
+      const wordsOver = (k) => !k ? m.name + " \u00B7 drop onto a highlighted knob: modulate"
+        : takers.has(k.getAttribute("setting")) ? m.name + " \u2192 " + k.getAttribute("name") + " \u00B7 drop: modulate" : m.name + " can't modulate " + k.getAttribute("name") + ".";
+      const say = (words) => { const h = document.querySelector("cs-hint"); if (h && h.say) h.say(words); };
       return {
         at(x, y) {
           floater.style.left = x + "px"; floater.style.top = y + "px";
@@ -181,12 +186,14 @@
           if (over && over !== k) over.removeAttribute("data-drop");
           over = k && takers.has(k.getAttribute("setting")) ? k : null;
           if (over) over.setAttribute("data-drop", "");
+          say(wordsOver(k));
         },
         end(e) {
           floater.remove(); lines.remove();
           for (const k of knobs()) { k.removeAttribute("data-takes"); k.removeAttribute("data-drop"); }
           const k = e && knobAt(e.clientX, e.clientY), id = k && k.getAttribute("setting");
           if (id && takers.has(id)) Link.action("route.add", { source: m.source, id });
+          else say(k ? wordsOver(k) : "");
         },
       };
     }

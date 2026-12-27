@@ -328,28 +328,33 @@
      made new at each click, before the kit's own click handler opens it. items: [{ name, head, chosen }]; a head
      starts a column ("Filters", "Shapers"); more than 8 without heads go in two columns, as the app's (a long list in
      columns of 15). */
-  function menu(opener, head, items, pick) {
+  // an item: name, head (its column's), chosen, dim (no pick; key its reason), key (its right-hand words), or rule (a
+  // line); a list with lines is laid out by its caller, one column. opts.open: opened now under the opener (a right
+  // click), not by the opener's next click
+  function menu(opener, head, items, pick, opts = {}) {
     const old = document.getElementById("typeMenu");
     if (old) old.remove();
     const m = make("cs-menu", { id: "typeMenu", head });
     const cols = make("div", { class: "menu-cols" });
     const heads = [...new Set(items.map((i) => i.head).filter(Boolean))];
-    const groups = heads.length ? heads.map((h) => items.filter((i) => i.head === h))
+    const groups = heads.length ? heads.map((h) => items.filter((i) => i.head === h)) : items.some((i) => i.rule) ? [items]
       : split(items, items.length > 8 ? Math.max(2, Math.ceil(items.length / 15)) : 1); // a long sample list: 15 rows a column
     groups.forEach((group, g) => {
       const col = make("div", { class: "menu-col" });
       if (heads.length) { const hd = make("cs-item", { heading: true }); hd.textContent = heads[g]; col.append(hd); }
       for (const it of group) {
-        const row = make("cs-item", { chosen: !!it.chosen });
+        if (it.rule) { col.append(make("hr")); continue; }
+        const row = make("cs-item", { chosen: !!it.chosen, dim: !!it.dim, key: it.key || null });
         row.textContent = it.name;
-        row.addEventListener("click", () => pick(it.name, it)); // the item too, for rows of the same words
+        if (!it.dim) row.addEventListener("click", () => pick(it.name, it)); // the item too, for rows of the same words
         col.append(row);
       }
       cols.append(col);
     });
     m.append(cols);
     document.querySelector("cs-panel").append(m);
-    opener.setAttribute("shows", "#typeMenu");
+    if (!opts.open) opener.setAttribute("shows", "#typeMenu");
+    else { for (const o of document.querySelectorAll("cs-menu[open]")) if (o !== m) o.removeAttribute("open"); m.openAt(opener); }
     return m;
   }
 

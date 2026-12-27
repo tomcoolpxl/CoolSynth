@@ -304,11 +304,16 @@ cs-amount[data-unused]::before { content: attr(data-words); position: absolute; 
    ringed dashed, the one under the pointer whole */
 .mod-drag-line { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; overflow: visible; }
 .mod-drag-line line { stroke: var(--cs-ink); stroke-width: 1.5; stroke-dasharray: 2 3; }
-.mod-drag-chip { position: fixed; z-index: 61; pointer-events: none; transform: translate(var(--space-8), var(--space-8)); padding: var(--space-4) var(--space-8);
+.mod-drag-chip, .card-drag-chip { position: fixed; z-index: 61; pointer-events: none; transform: translate(var(--space-8), var(--space-8)); padding: var(--space-4) var(--space-8);
   border-radius: var(--radius-4); background: var(--cs-plate); box-shadow: var(--cs-card-shadow); font: var(--cs-weight-label-bold) var(--text-11) var(--cs-font-label);
   color: var(--cs-ink); white-space: nowrap; }
 cs-knob[data-takes] .cs-dial { outline: 1.5px dashed var(--cs-ink); outline-offset: 1px; border-radius: 50%; }
 cs-knob[data-drop] .cs-dial { outline-style: solid; }
+/* a card dragged by its head along its lane (synth.js): its place held dim, the line in the gap where it goes in the
+   card's colour (the panel's insertion line, its ends round), the lane's "+" ringed where it goes to the empty slot */
+cs-card[data-lifted] { opacity: .45; }
+.card-drop-mark { position: fixed; z-index: 60; pointer-events: none; border-radius: var(--radius-2); background: var(--mark, var(--cs-ink)); }
+cs-add[data-drop] { outline: 1.5px solid var(--cs-ink); outline-offset: 1px; }
 /* a modulated knob's ring (rings.js), over the kit's dial: the rest dot always, rimmed in the ink on the light looks;
    the reach while the pointer is on the knob or it has the focus */
 .mod-ring { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }

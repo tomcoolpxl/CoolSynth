@@ -197,7 +197,11 @@
       filters: [1, 2, 3].map((i) => slot(`p${L}.p${i}`, "P" + i, "filter")),
       effects: [1, 2, 3, 4, 5, 6].map((i) => slot(`p${L}.i${i}`, "I" + i, "effect")),
     });
-    const rows = [layer("A"), layer("B")], master = [1, 2, 3, 4, 5, 6].map((i) => slot("f" + i, "F" + i, "effect"));
+    const linked = (l) => l.sources.forEach((s, i) => {
+      const before = l.sources[i - 1];
+      if (before && !before.empty && !s.empty && settings.has(s.slot + ".combine")) s.combine = { setting: s.slot + ".combine", amount: s.slot + ".amount", modes: modesOf(s.type) };
+    });
+    const rows = [layer("A"), layer("B")].map((l) => { linked(l); return l; }), master = [1, 2, 3, 4, 5, 6].map((i) => slot("f" + i, "F" + i, "effect"));
     rows.forEach((l, row) => { l.chips = chipsOf(row, l.sources.concat(l.filters, [{ slot: "", code: "AMP", group: "amp", type: "Amp", name: "Amp", on: true }], l.effects)); });
     return { layers: rows, master, masterChips: chipsOf(2, master), output: { card: "OUT", scope: 48, stage: "Output" } };
   }
@@ -704,6 +708,120 @@
   const clearSlot = (prefix) => { delete TYPES[prefix]; for (const id of [...values.keys()]) if (id.startsWith(prefix + ".")) values.delete(id); };
   const LIVE = new Set(["meters", "scope"]);
 
+  // ---- a slot's menu and its moves (the panel's Rack::showSlotMenu, interface/SlotClipboard.h): made up here on the
+  // stand-in's sound. A slot's state its type and its set values; a source's Combine and Amount (its link to the slot
+  // before it) stay with the place in a swap, a paste and a copy, and go with it in a move
+  const LINK = ["combine", "amount"];
+  const WORD = { source: "Source", filter: "Filter", effect: "Effect", masterEffect: "Effect" };
+  const placeOf = (p) => (kindOf(p) === "masterEffect" ? "Master" : p[1]) + " \u00B7 " + (TYPES[p] ? nameOf(p) : WORD[kindOf(p)] + " " + p.slice(-1) + " (empty)");
+  const linkOf = (id) => /^p[AB]\.g\d\./.test(id) && LINK.includes(id.split(".").pop());
+  // the slots of a slot's own kind and owner (a layer's sources, filters or effects, the master's effects), in order
+  const siblingsOf = (p) => { const m = /^(p[AB]\.[gpi]|f)\d$/.exec(p); return m ? (m[1] === "f" || m[1].endsWith("i") ? [1, 2, 3, 4, 5, 6] : [1, 2, 3]).map((i) => m[1] + i) : []; };
+  // the slots it may swap with: the same kind in both layers, the effects with the master's too, itself left out
+  const partnersOf = (p) => {
+    const k = groupOf(kindOf(p)), at = (L, g, n) => Array.from({ length: n }, (_, i) => `p${L}.${g}${i + 1}`);
+    const all = k === "source" ? at("A", "g", 3).concat(at("B", "g", 3)) : k === "filter" ? at("A", "p", 3).concat(at("B", "p", 3))
+      : at("A", "i", 6).concat(at("B", "i", 6), [1, 2, 3, 4, 5, 6].map((i) => "f" + i));
+    return all.filter((o) => o !== p);
+  };
+  const offers = (p, type) => !type || typesOf(p).some((t) => t.type === type);
+  const stateOf = (p, withLink) => ({ kind: groupOf(kindOf(p)), type: TYPES[p] || "",
+    values: [...values].filter(([id]) => id.startsWith(p + ".") && (withLink || !linkOf(id))).map(([id, n]) => [id.slice(p.length + 1), n]) });
+  function putState(p, s, withLink) {
+    for (const id of [...values.keys()]) if (id.startsWith(p + ".") && (withLink || !linkOf(id))) { values.delete(id); dirty.add(id); }
+    if (s.type) TYPES[p] = s.type; else delete TYPES[p];
+    for (const [suffix, n] of s.values) if (withLink || !linkOf(p + "." + suffix)) { values.set(p + "." + suffix, n); dirty.add(p + "." + suffix); }
+  }
+  const routesTo = (p) => routes.filter((r) => !r.fixed && r.to && r.to.startsWith(p + "."));
+  // the routes of the slots moved: each to its slot's new place, its tag the new place's name
+  // (called once the slots hold their new states, the names theirs)
+  function follow(moves) {
+    const moved = [...moves].map(([from, to]) => [routesTo(from), to, from]);
+    return () => { for (const [rs, to, from] of moved) for (const r of rs) { r.to = to + r.to.slice(from.length); r.tag = nameOf(to); if (/^p[AB]\./.test(to)) r.layer = to[1]; } };
+  }
+  let clipboard = null; // a slot's state, and its routes with "Copy with modulation"
+  const pasteRefusal = (p) => !clipboard ? "nothing copied" : clipboard.kind !== groupOf(kindOf(p)) ? "a " + clipboard.kind + " does not fit here"
+    : !offers(p, clipboard.type) ? clipboard.type + " does not fit here" : "";
+  const twinOf = (p) => { const s = siblingsOf(p), i = s.indexOf(p); return s.slice(i + 1).concat(s.slice(0, i)).find((o) => !TYPES[o]) || null; };
+  function copyRoutes(rs, from, to) { for (const r of rs) { const key = addRoute(to + r.to.slice(from.length), r.source); values.set(key + ".amount", values.get(r.key + ".amount") ?? 0.5); } }
+  function dropRoutes(p) { const gone = routesTo(p); routes = routes.filter((r) => !gone.includes(r)); return gone.length; }
+  // a slot let go: empty at its defaults, the routes that end in it taken away with it
+  function deleteSlot(p) { const n = dropRoutes(p); for (const id of [...values.keys()]) if (id.startsWith(p + ".")) dirty.add(id); clearSlot(p); return n; }
+  // a slot moved to place `to` among its kind's: the slots between one place along; the first source's link Off
+  function moveSlot(p, to) {
+    const sibs = siblingsOf(p), from = sibs.indexOf(p);
+    if (from < 0 || to < 0 || to >= sibs.length || to === from) return false;
+    const order = sibs.slice(); order.splice(to, 0, order.splice(from, 1)[0]);
+    const states = new Map(order.map((o) => [o, stateOf(o, true)]));
+    const moves = new Map(order.map((o, i) => [o, sibs[i]]));
+    const retarget = follow(moves);
+    order.forEach((o, i) => putState(sibs[i], states.get(o), true));
+    retarget();
+    if (kindOf(p) === "source") for (const s of LINK) { values.delete(sibs[0] + "." + s); dirty.add(sibs[0] + "." + s); }
+    return true;
+  }
+  function swapSlots(a, b) {
+    const sa = stateOf(a, false), sb = stateOf(b, false);
+    if (!offers(a, sb.type) || !offers(b, sa.type)) return false;
+    const retarget = follow(new Map([[a, b], [b, a]]));
+    putState(a, sb, false); putState(b, sa, false);
+    retarget();
+    return true;
+  }
+  // the menu's rows: Cut, Copy, Paste (dim with its reason), Duplicate, Delete; Copy with modulation, Copy to layer;
+  // Change type ›, Swap with ›; Reset (the panel's order, 0.33.0)
+  function slotMenu(p) {
+    const filled = !!TYPES[p], refusal = pasteRefusal(p), twin = filled ? twinOf(p) : null;
+    const row = (key, name, on, note) => ({ key, name, dim: !on, note: note || "" });
+    const rows = [row("cut", "Cut", filled), row("copy", "Copy", filled), row("paste", "Paste", !refusal, refusal),
+      row("duplicate", "Duplicate", !!twin, filled && !twin ? "no empty slot" : ""), row("delete", "Delete", filled), { rule: true },
+      row("copyMods", "Copy with modulation", filled)];
+    if (kindOf(p) !== "masterEffect") rows.push(row("copyAcross", "Copy to layer " + (p[1] === "B" ? "A" : "B"), filled));
+    const partners = partnersOf(p);
+    rows.push({ rule: true }, Object.assign(row("type", "Change type", true), { more: true }),
+      Object.assign(row("swap", "Swap with", partners.length > 0), { more: true, rows: partners.map((o) => row("swap:" + o, placeOf(o), offers(p, TYPES[o]) && offers(o, TYPES[p]))) }),
+      { rule: true }, row("reset", "Reset", filled));
+    return { ok: true, head: placeOf(p), rows };
+  }
+  function slotDo(p, key) {
+    const where = placeOf(p), name = TYPES[p] ? nameOf(p) : "";
+    let words = "";
+    if (key === "copy" || key === "copyMods" || key === "cut") {
+      if (!TYPES[p]) return { ok: false, error: "nothing in " + where };
+      clipboard = Object.assign(stateOf(p, false), { from: p, routes: key === "copyMods" ? routesTo(p).map((r) => Object.assign({}, r)) : [] });
+      words = (key === "cut" ? "Cut " : "Copied ") + where + (key === "copyMods" ? " with " + clipboard.routes.length + " modulations" : "");
+      if (key === "cut") deleteSlot(p);
+    } else if (key === "paste") {
+      const no = pasteRefusal(p);
+      if (no) return { ok: false, error: no };
+      putState(p, clipboard, false); copyRoutes(clipboard.routes, clipboard.from, p); words = "Pasted into " + placeOf(p);
+    } else if (key === "duplicate") {
+      const to = twinOf(p);
+      if (!TYPES[p] || !to) return { ok: false, error: "no empty slot" };
+      putState(to, stateOf(p, false), false); copyRoutes(routesTo(p), p, to); words = "Duplicated " + name + " to " + placeOf(to);
+    } else if (key === "delete") {
+      const n = deleteSlot(p); words = "Deleted " + where + (n ? ", " + n + " modulations with it" : "");
+    } else if (key === "copyAcross") {
+      const to = p.replace(/^p([AB])/, (_, L) => "p" + (L === "A" ? "B" : "A"));
+      if (!TYPES[p] || to === p) return { ok: false, error: "nothing to copy" };
+      putState(to, stateOf(p, false), false); words = "Copied " + name + " to " + placeOf(to);
+    } else if (key === "reset") {
+      for (const id of [...values.keys()]) if (id.startsWith(p + ".") && !linkOf(id)) { values.delete(id); dirty.add(id); }
+      words = "Reset " + where;
+    } else if (key.startsWith("swap:")) {
+      const o = key.slice(5), there = placeOf(o);
+      if (!partnersOf(p).includes(o) || !swapSlots(p, o)) return { ok: false, error: "the types do not fit" };
+      words = "Swapped " + where + " and " + there;
+    } else return { ok: false, error: "no row " + key };
+    edited = true; structure();
+    emit("link.notice", { words, ms: 4000 });
+    return { ok: true, words };
+  }
+  // the mix block before a source whose slot right before holds one (Rack.cpp, only between neighbouring sources):
+  // its mode setting, Amount and the modes the source's type uses (interface/CombineModes.h modesOf; Off never stepped to)
+  const modesOf = (type) => ["VA", "Chip"].includes(type) ? ["Sync", "Ring", "FM", "AM"] : ["FM2", "FM4", "Wavetable"].includes(type) ? ["Ring", "FM", "AM"]
+    : type === "Grain" ? ["Ring", "AM", "Live"] : ["Ring", "AM"];
+
   // ---- actions --------------------------------------------------------------------------------------------------------
   function structure() {
     const present = [], gone = [];
@@ -755,6 +873,18 @@
       if (!TYPES[prefix]) return { ok: true, cleared: false };
       clearSlot(prefix); edited = true; structure();
       return { ok: true, cleared: true, words: "" };
+    },
+    // the slot's right-click menu, and a row of it picked (key, "swap:<slot>" for a Swap with row)
+    "slot.menu": (a) => { const p = String(a.slot || ""); return kindOf(p) ? slotMenu(p) : { ok: false, error: "No slot " + p }; },
+    "slot.do": (a) => { const p = String(a.slot || ""); return kindOf(p) ? slotDo(p, String(a.key || "")) : { ok: false, error: "No slot " + p }; },
+    // a card dragged along its lane: to place `to` (0 the first) among its kind's slots, the ones between one along
+    "slot.move": (a) => {
+      const p = String(a.slot || ""), to = Number(a.to), before = TYPES[p] ? nameOf(p) : "";
+      if (!TYPES[p] || !moveSlot(p, to)) return { ok: true, moved: false, words: "Nothing moved." };
+      const words = "Moved " + before + " to " + placeOf(siblingsOf(p)[to]);
+      edited = true; structure();
+      emit("link.notice", { words, ms: 4000 });
+      return { ok: true, moved: true, words };
     },
     "route.set": (a) => {
       const r = routeOf(String(a.key || "")), field = String(a.field || "");

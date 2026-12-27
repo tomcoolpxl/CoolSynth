@@ -228,7 +228,8 @@
   const px = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
   const css = (el) => (typeof getComputedStyle === "function" ? getComputedStyle(el) : null);
   const cardsBox = (lane) => lane.querySelector(":scope > .cs-cards") || lane;
-  const itemsOf = (lane) => [...cardsBox(lane).children].filter((el) => !el.hidden && (el.tagName === "CS-CARD" || el.tagName === "CS-ADD" || el.classList.contains("lane-part")));
+  // its cards, its "+", a mix block between two sources (of fixed width, as a "+") and its parts
+  const itemsOf = (lane) => [...cardsBox(lane).children].filter((el) => !el.hidden && (el.tagName === "CS-CARD" || el.tagName === "CS-ADD" || el.tagName === "CS-COMBINE" || el.classList.contains("lane-part")));
   const cardsOf = (lane) => itemsOf(lane).filter((el) => el.tagName === "CS-CARD");
   const widthOf = (el) => { const s = css(el); return s ? px(s.width, 0) : 0; };
   /* The width a lane needs: folded, its name strip's; else its padding, its cards' widths as drawn (a folded one's is

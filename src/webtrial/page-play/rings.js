@@ -72,7 +72,8 @@
       }
       draw(knob);
     }
-    const knobs = (root) => (root.nodeType === 1 ? (root.matches && root.matches("cs-knob[setting]") ? [root] : []).concat(root.querySelectorAll("cs-knob[setting]")) : []);
+    // an element and the knobs in it (a NodeList is no array: concat would add it as one item, so it is spread)
+    const knobs = (root) => (root.nodeType === 1 ? [...(root.matches("cs-knob[setting]") ? [root] : []), ...root.querySelectorAll("cs-knob[setting]")] : []);
     const all = () => knobs(document.body).forEach(ensure);
 
     Link.subscribe("routes", (d) => {
