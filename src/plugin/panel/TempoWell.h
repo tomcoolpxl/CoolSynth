@@ -22,8 +22,9 @@ namespace coolsynth::panel
     class TempoWell final : public juce::Component, public Settable, public coolsynth::controls::HasFocusOutline
     {
     public:
-        static constexpr double lowest = 40.0, highest = 240.0, reset = 120.0;
-        static constexpr double wheelStep = 1.0, fineWheelStep = 0.1; // BPM a wheel notch, with Shift
+        static constexpr double lowest = coolsynth::ui::controlRules::tempo::lowest, highest = coolsynth::ui::controlRules::tempo::highest,
+                                reset = coolsynth::ui::controlRules::tempo::reset;
+        static constexpr double wheelStep = coolsynth::ui::controlRules::tempo::wheelStep, fineWheelStep = coolsynth::ui::controlRules::tempo::fineWheelStep;
 
         struct Source
         {

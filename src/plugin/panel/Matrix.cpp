@@ -13,7 +13,7 @@
 #include "ui/kit/BarDraw.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/FloatShadow.h"
-#include "plugin/panel/MainKnobs.h"
+#include "interface/CardSettings.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/TopLayout.h"

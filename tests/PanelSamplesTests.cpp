@@ -20,7 +20,7 @@
 #include "interface/PartNames.h"
 #include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/MainKnobs.h"
+#include "interface/CardSettings.h"
 #include "plugin/UserFileLevel.h"
 #include "presets/Ratings.h"
 #include "synth/v3/InstrumentCatalogue.h"
@@ -597,7 +597,7 @@ private:
         expectWithinAbsoluteError(synth->getUserFileGain(0, 2), 1.5f, 0.01f, "the gain kept for when it is on again");
         normalize->setValueNotifyingHost(1.0f);
         expectWithinAbsoluteError(playedGain(), 1.5f, 0.01f, "on again");
-        const auto settings = coolsynth::panel::mainKnobs::settingsOf(synth->getValueTreeState(), coolsynth::panel::mainKnobs::Kind::source,
+        const auto settings = coolsynth::ui::mainKnobs::settingsOf(synth->getValueTreeState(), coolsynth::ui::mainKnobs::Kind::source,
                                                                       "pA.g2", "Sample");
         juce::StringArray names;
         for (const auto& s : settings.rest)

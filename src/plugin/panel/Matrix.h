@@ -6,7 +6,7 @@
 
 #include "interface/ModRoutings.h"
 #include "plugin/panel/Parts.h"
-#include "plugin/panel/RouteLines.h"
+#include "interface/RouteLines.h"
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/SettingValue.h"
 

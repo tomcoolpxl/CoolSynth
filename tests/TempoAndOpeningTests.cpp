@@ -14,7 +14,7 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Editor.h"
-#include "plugin/panel/ComputerKeys.h"
+#include "interface/ComputerKeys.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"

@@ -20,7 +20,7 @@ namespace coolsynth::synth::v3
     struct LoadedStyle;
 }
 
-namespace coolsynth::panel::screens
+namespace coolsynth::ui::screens
 {
     inline constexpr float boxWidth = 96.0f, boxHeight = 70.0f;
 
@@ -190,3 +190,6 @@ namespace coolsynth::panel::screens
         inline constexpr int voices = 8;
     }
 }
+
+// The panel's own name for it while the panel is still built (it goes with the panel, remove-panel stage 6).
+namespace coolsynth::panel { namespace screens = coolsynth::ui::screens; }

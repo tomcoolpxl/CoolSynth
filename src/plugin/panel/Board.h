@@ -8,6 +8,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "interface/KeysRules.h"
 #include "plugin/panel/Announcer.h"
 #include "plugin/panel/FrameClock.h"
 #include "plugin/panel/Focus.h"
@@ -18,7 +19,7 @@
 #include "ui/kit/Skin.h"
 
 class SynthAudioProcessor;
-namespace coolsynth::ui { class InterfaceModel; }
+namespace coolsynth::ui { class InterfaceModel; class ComputerKeys; }
 namespace juce { class RangedAudioParameter; }
 namespace coolsynth::controls { class Knob; }
 
@@ -37,7 +38,7 @@ namespace coolsynth::panel
     class HintLine;
     class HintPopup;
     class KeysRow;
-    class ComputerKeys;
+    using coolsynth::ui::ComputerKeys; // interface/ComputerKeys.h
     class Section;
     class Rack;
     class Prefs;
@@ -48,9 +49,7 @@ namespace coolsynth::panel
     class Browser;
     class SaveSound;
 
-    /** The bend range in semitones of the layer in view (D414): the tab's, or the layer tab last in view; the keys' Pitch
-        strip words its bend by it (KeysRow), the web trial's keys topic too. */
-    [[nodiscard]] float bendRangeInView(SynthAudioProcessor&);
+    using coolsynth::ui::keysRules::bendRangeInView; // interface/KeysRules.h
 
     class Board final : public juce::Component, public juce::FileDragAndDropTarget, private juce::Timer
     {

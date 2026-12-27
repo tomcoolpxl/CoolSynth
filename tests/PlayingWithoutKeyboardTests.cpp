@@ -14,7 +14,7 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
-#include "plugin/panel/ComputerKeys.h"
+#include "interface/ComputerKeys.h"
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Menu.h"
@@ -24,7 +24,7 @@
 
 namespace
 {
-    using Keys = coolsynth::panel::ComputerKeys;
+    using Keys = coolsynth::ui::ComputerKeys;
 
     juce::String valueIn(const coolsynth::panel::UiMap& map, const juce::String& name)
     {

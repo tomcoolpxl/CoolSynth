@@ -21,7 +21,7 @@
 #include "plugin/RemoteControlPages.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
-#include "plugin/panel/MainKnobs.h"
+#include "interface/CardSettings.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
@@ -36,7 +36,7 @@ namespace
         using coolsynth::ui::InterfaceModel;
         using coolsynth::ui::RoutingRow;
         namespace pv = coolsynth::parameters::v3;
-        namespace mk = coolsynth::panel::mainKnobs;
+        namespace mk = coolsynth::ui::mainKnobs;
 
         juce::String dot() { return juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")); }
         juce::String letterOf(int layer) { return layer == 1 ? "B" : "A"; }

@@ -16,7 +16,7 @@
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/ComputerKeys.h"
+#include "interface/ComputerKeys.h"
 #include "synth/v3/LiveTap.h"
 #include "webtrial/HostKeys.h"
 #include "webtrial/LinkBridge.h"
@@ -99,7 +99,7 @@ namespace coolsynth::webtrial
             names where the key sits on a US keyboard whatever the layout: "KeyA", "Semicolon", "Quote", "Space". */
         int placeOfCode(const juce::String& code)
         {
-            using coolsynth::panel::ComputerKeys;
+            using coolsynth::ui::ComputerKeys;
             if (code.length() == 4 && code.startsWith("Key"))
                 return ComputerKeys::placeNamed(code.substring(3));
             if (code == "Semicolon")
@@ -411,7 +411,7 @@ namespace coolsynth::webtrial
                 shift, meta }. Message thread. */
             void pageKey(const juce::var& k)
             {
-                using coolsynth::panel::ComputerKeys;
+                using coolsynth::ui::ComputerKeys;
                 const auto type = k["type"].toString();
                 if (type == "blur")
                 {
@@ -762,7 +762,7 @@ namespace coolsynth::webtrial
             double lastSlow = 0.0, lastSecond = juce::Time::getMillisecondCounterHiRes();
             Stat changeToEvent, pingRoundTrip;
             juce::String stripSent;
-            coolsynth::panel::ComputerKeys typing; // the computer keys, on the same keyboard state as the panel's
+            coolsynth::ui::ComputerKeys typing; // the computer keys, on the same keyboard state as the panel's
            #if ! defined(_WIN32)
             std::set<int> pageHeld;                // off Windows: the computer keys' places the page says are down
            #endif

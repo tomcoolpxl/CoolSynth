@@ -22,7 +22,7 @@
 #include "diagnostics/Shard.h"
 #include "parameters/ParameterIDs.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/LevelBar.h"
+#include "interface/Levels.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Inserts.h"
 #include "synth/v3/SampleLibrary.h"
@@ -1545,10 +1545,10 @@ public:
 
     void runTest() override
     {
-        using coolsynth::panel::levels::voiceFullScale;
-        using coolsynth::panel::levels::busFullScale;
-        using coolsynth::panel::levels::hardDb;
-        using coolsynth::panel::levels::barLowDb;
+        using coolsynth::ui::levels::voiceFullScale;
+        using coolsynth::ui::levels::busFullScale;
+        using coolsynth::ui::levels::hardDb;
+        using coolsynth::ui::levels::barLowDb;
 
         beginTest("The targets: a default single oscillator green; two full-level oscillators amber at P1");
         {

@@ -1,4 +1,4 @@
-#include "plugin/panel/ArpPattern.h"
+#include "interface/ArpPattern.h"
 
 #include <algorithm>
 #include <array>
@@ -43,7 +43,7 @@
     - emittedStepCounter restarts with every key change; a step failing Chance does not count, so with Chance under
       100 % the accents move (the model assumes every step passes).
 */
-namespace coolsynth::panel::arppattern
+namespace coolsynth::ui::arppattern
 {
     namespace
     {

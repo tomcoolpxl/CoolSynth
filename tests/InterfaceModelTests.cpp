@@ -2672,7 +2672,7 @@ public:
                 for (const auto& s : stages)
                 {
                     const float db = peaks ? s.peak : s.db;
-                    const float full = s.stage < 6 ? coolsynth::panel::levels::voiceFullScale : coolsynth::panel::levels::busFullScale;
+                    const float full = s.stage < 6 ? coolsynth::ui::levels::voiceFullScale : coolsynth::ui::levels::busFullScale;
                     f.meters.layerStage[static_cast<std::size_t>(s.layer)][static_cast<std::size_t>(s.stage)] = db <= -99.0f ? 0.0f : full * juce::Decibels::decibelsToGain(db);
                 }
                 for (std::size_t i = 0; i < 6; ++i)
@@ -2701,10 +2701,10 @@ public:
         };
         auto& strip = board.playStrip();
         typical(-9.0f, -7.0f, -14.0f);
-        expect(strip.barOf("A.P1").has_value() && strip.barOf("A.P1")->state == coolsynth::panel::LevelBar::State::lit, "the Ladder lit");
+        expect(strip.barOf("A.P1").has_value() && strip.barOf("A.P1")->state == coolsynth::ui::LevelBar::State::lit, "the Ladder lit");
         shootBoth("bars-lit");
         typical(-3.0f, -1.0f, -14.0f);
-        expect(strip.barOf("A.P1").has_value() && strip.barOf("A.P1")->state == coolsynth::panel::LevelBar::State::hard, "the Ladder hard");
+        expect(strip.barOf("A.P1").has_value() && strip.barOf("A.P1")->state == coolsynth::ui::LevelBar::State::hard, "the Ladder hard");
         shootBoth("bars-hard");
         // the hint line pointing at the hard Ladder (WP32's words)
         board.pointAtForTesting(board.map().find("chain.A.P1"));
@@ -2712,12 +2712,12 @@ public:
         board.pointAtForTesting(nullptr);
         // VA 2 quiet while the notes play: dim, "Silent", its bar empty
         typical(-9.0f, -7.0f, none);
-        expect(strip.barOf("A.G2").has_value() && strip.barOf("A.G2")->state == coolsynth::panel::LevelBar::State::silent, "A's second VA silent");
+        expect(strip.barOf("A.G2").has_value() && strip.barOf("A.G2")->state == coolsynth::ui::LevelBar::State::silent, "A's second VA silent");
         shootBoth("bars-silent");
         // nothing playing, long after: the tracks only
         panel.frameNow();
         board.showLive(sv3::LiveFrame {}, now += 10.0);
-        expect(strip.barOf("A.P1").has_value() && strip.barOf("A.P1")->state == coolsynth::panel::LevelBar::State::rest, "at rest");
+        expect(strip.barOf("A.P1").has_value() && strip.barOf("A.P1")->state == coolsynth::ui::LevelBar::State::rest, "at rest");
         shootBoth("bars-rest");
         // the crowded chain (both layers full, six master effects), as WP32's: A's third source quiet (its bar dotted), the
         // Ladders hot, the master's Drive hard
@@ -2736,8 +2736,8 @@ public:
             play(stages, { -9.0f, -10.0f, -11.0f, -12.0f, -13.0f, -3.0f }, { -7.0f, -8.0f, -9.0f, -10.0f, -11.0f, -1.0f }, { 2, 2 });
         }
         expect(strip.chainShown().crowded, "every slot filled: crowded");
-        expect(strip.barOf("A.G3").has_value() && strip.barOf("A.G3")->state == coolsynth::panel::LevelBar::State::silent, "A's Sample silent");
-        expect(strip.barOf("M.F6").has_value() && strip.barOf("M.F6")->state == coolsynth::panel::LevelBar::State::hard, "the master's Drive hard");
+        expect(strip.barOf("A.G3").has_value() && strip.barOf("A.G3")->state == coolsynth::ui::LevelBar::State::silent, "A's Sample silent");
+        expect(strip.barOf("M.F6").has_value() && strip.barOf("M.F6")->state == coolsynth::ui::LevelBar::State::hard, "the master's Drive hard");
         shootBoth("bars-crowded");
         board.showLive(sv3::LiveFrame {}, now += 10.0);
         panel.frameNow();
@@ -3096,7 +3096,7 @@ public:
         {
             sv3::LiveFrame f {};
             f.layers[0].voices = f.layers[1].voices = 2;
-            const auto voiceAt = [](float db) { return coolsynth::panel::levels::voiceFullScale * juce::Decibels::decibelsToGain(db); };
+            const auto voiceAt = [](float db) { return coolsynth::ui::levels::voiceFullScale * juce::Decibels::decibelsToGain(db); };
             auto& a = f.meters.layerStage[0];
             auto& b = f.meters.layerStage[1];
             a[0] = voiceAt(-13.0f);

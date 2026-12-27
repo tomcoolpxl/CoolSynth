@@ -19,7 +19,7 @@ namespace juce
     on. The engine plays it so from the first key after loading; later the swing's and the Euclidean rhythm's phase
     can differ (ArpPattern.cpp's top comment says when).
 */
-namespace coolsynth::panel::arppattern
+namespace coolsynth::ui::arppattern
 {
     inline constexpr int slotsPerPage = 16;
     inline constexpr int maxPages = 64;    // a cycle longer than 64 pages of 16 is cut there
@@ -115,3 +115,6 @@ namespace coolsynth::panel::arppattern
         places hold no slot with that pick. The pattern's own when it already holds one, and when straight. */
     int alignedFirstPick(const Settings& settings, const Pattern& pattern, int steps, int euclidStep);
 }
+
+// The panel's own name for it while the panel is still built (it goes with the panel, remove-panel stage 6).
+namespace coolsynth::panel { namespace arppattern = coolsynth::ui::arppattern; }

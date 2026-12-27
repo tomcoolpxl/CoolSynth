@@ -16,7 +16,7 @@
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/RemoteControlPages.h"
 #include "plugin/panel/Controller.h"
-#include "plugin/panel/MainKnobs.h"
+#include "interface/CardSettings.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 
@@ -749,7 +749,7 @@ public:
         using coolsynth::midi::Encoding;
         using coolsynth::midi::Place;
         using coolsynth::ui::InterfaceModel;
-        namespace mk = coolsynth::panel::mainKnobs;
+        namespace mk = coolsynth::ui::mainKnobs;
         auto processor = std::make_unique<SynthAudioProcessor>();
         auto& model = processor->getInterfaceModel();
         auto& state = processor->getValueTreeState();

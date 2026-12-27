@@ -6,7 +6,7 @@
 
 #include <juce_core/juce_core.h>
 
-#include "plugin/panel/Menu.h"
+#include "interface/MenuSpec.h"
 
 class SynthAudioProcessor;
 
@@ -165,7 +165,7 @@ namespace coolsynth::ui::catalog
 
     /** The row menu (chunk 6, D415, D596) of sound `sound`, without "Back": Load into layer A and B (dim for a sound of
         both layers), Rename…, Kind ›, Delete… and Show in folder for a saved sound. Its head the sound's name. */
-    [[nodiscard]] coolsynth::panel::Menu::Spec rowMenu(const InterfaceModel&, int sound, const juce::String& name);
+    [[nodiscard]] menu::Spec rowMenu(const InterfaceModel&, int sound, const juce::String& name);
     /** What a pick of that menu asks of the caller: Rename… and Delete… open the caller's own boxes. */
     enum class RowPick { none, done, rename, remove };
     /** Does a pick that needs no box (a load into a layer, a kind, Show in folder). */

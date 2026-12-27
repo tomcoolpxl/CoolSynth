@@ -11,7 +11,7 @@
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/KeyRouter.h"
 #include "plugin/panel/Browser.h"
-#include "plugin/panel/ComputerKeys.h"
+#include "interface/ComputerKeys.h"
 #include "plugin/panel/SaveSound.h"
 #include "plugin/panel/TempoWell.h"
 #include "plugin/panel/Controller.h"
@@ -25,7 +25,7 @@
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Prefs.h"
 #include "plugin/panel/Rack.h"
-#include "plugin/panel/SettingMenu.h"
+#include "interface/SettingMenu.h"
 #include "plugin/panel/SmallBox.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
@@ -650,10 +650,10 @@ juce::String PanelEditor::computerKeysSay()
     const auto name = [](int n) { return juce::MidiMessage::getMidiNoteName(n, true, true, 4); };
     juce::StringArray held, notes;
     for (const int p : typing.placesDown())
-        held.add(coolsynth::panel::ComputerKeys::usNameOf(p));
+        held.add(coolsynth::ui::ComputerKeys::usNameOf(p));
     for (const int n : typing.notesSounding())
         notes.add(name(n));
-    return "on, layout " + typing.layout().name + " (" + typing.letterOf(coolsynth::panel::ComputerKeys::placeA) + " plays "
+    return "on, layout " + typing.layout().name + " (" + typing.letterOf(coolsynth::ui::ComputerKeys::placeA) + " plays "
            + name(typing.lowNote()) + "), octave " + name(typing.lowNote()) + " to " + name(typing.lowNote() + 17) + ", velocity "
            + juce::String(typing.velocity()) + ", Hold " + (model.holdOn() ? "on" : "off") + ", held "
            + (held.isEmpty() ? juce::String("none") : held.joinIntoString(" ")) + ", sounding "
@@ -674,7 +674,7 @@ juce::String PanelEditor::computerKeysForMcp(const juce::StringArray& held, std:
     for (const auto& k : held)
         if (k.trim().isNotEmpty())
         {
-            if (const int p = coolsynth::panel::ComputerKeys::placeNamed(k); p != 0)
+            if (const int p = coolsynth::ui::ComputerKeys::placeNamed(k); p != 0)
                 places.insert(p);
             else
                 unknown.add(k.trim());
@@ -930,7 +930,7 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
     if (computerKeysPlay() && ! panelBoard->menu().showing())
         if (const int place = panelBoard->typing().placeOf(key); place != 0)
         {
-            if (place == coolsynth::panel::ComputerKeys::placeSpace && panelBoard->typing().takeSpace())
+            if (place == coolsynth::ui::ComputerKeys::placeSpace && panelBoard->typing().takeSpace())
                 model.toggleHold();
             return true;
         }
@@ -978,7 +978,7 @@ bool PanelEditor::cancelLearning()
     if (! learningHere)
         return false;
     learningHere = false;
-    coolsynth::panel::settingMenu::stopLearning(synth, learnToken);
+    coolsynth::ui::settingMenu::stopLearning(synth, learnToken);
     panelBoard->setNotice({}, 1);
     return true;
 }
@@ -988,7 +988,7 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     // The setting's menu (settingMenu::build, SettingMenu.h), the one the web trial's link opens too; here the board's
     // own menu beside the knob, and the rows only the panel can do: typing on the knob, the rack's modulation, MIDI
     // learn and its card, a macro's Rename and Clear, the host's rows.
-    namespace sm = coolsynth::panel::settingMenu;
+    namespace sm = coolsynth::ui::settingMenu;
     // a knob, or the lid's Balance, Detune and Spread (WP15 bundle 6): the same menu, the rack's rows on a rack's knob only
     auto* control = dynamic_cast<coolsynth::controls::SettingControl*>(&near);
     if (control == nullptr)
@@ -1089,7 +1089,7 @@ juce::String PanelEditor::clearMacro(int knob)
     (void) panelBoard->endArm();
     if (panelBoard->selectedMacro() == knob)
         (void) panelBoard->endMacroSelection();
-    const auto words = coolsynth::panel::settingMenu::clearMacro(synth, knob);
+    const auto words = coolsynth::ui::settingMenu::clearMacro(synth, knob);
     panelBoard->catchUp();
     panelBoard->setNotice(words, 8000);
     return words;
@@ -1102,7 +1102,7 @@ void PanelEditor::renameMacro(int macro, juce::Component& knob)
     auto* k = dynamic_cast<coolsynth::controls::Knob*>(&knob);
     if (k == nullptr || ! juce::isPositiveAndBelow(macro, coolsynth::synth::v3::macroCount))
         return;
-    namespace sm = coolsynth::panel::settingMenu;
+    namespace sm = coolsynth::ui::settingMenu;
     const auto start = sm::renameStart(synth, macro, k->name);
     auto& board = *panelBoard;
     const auto under = board.getLocalArea(k, k->getLocalBounds()).toFloat();
@@ -1203,7 +1203,7 @@ void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const 
     (void) panelBoard->endArm();
     learningHere = true;
     juce::Component::SafePointer<PanelEditor> self(this);
-    learnToken = coolsynth::panel::settingMenu::midiLearn(
+    learnToken = coolsynth::ui::settingMenu::midiLearn(
         synth, placeNumber, parameterId, settingLabel,
         [self](const juce::String& words, int milliseconds) { if (self != nullptr) self->panelBoard->setNotice(words, milliseconds); },
         [self]

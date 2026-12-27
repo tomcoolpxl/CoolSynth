@@ -23,7 +23,7 @@
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
-#include "plugin/panel/Screens.h"
+#include "interface/Pictures.h"
 #include "plugin/panel/Sources.h"
 #include "synth/v3/LiveTap.h"
 #include "plugin/panel/UiMap.h"
@@ -46,7 +46,7 @@
 namespace
 {
     namespace sv3 = coolsynth::synth::v3;
-    namespace screens = coolsynth::panel::screens;
+    namespace screens = coolsynth::ui::screens;
     namespace pv = coolsynth::parameters::v3;
 
     int presetNamed(const juce::String& wanted)

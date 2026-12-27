@@ -5,7 +5,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
-#include "plugin/panel/Menu.h"
+#include "interface/MenuSpec.h"
 
 class SynthAudioProcessor;
 namespace coolsynth::ui { struct Idle; struct RoutingRow; }
@@ -17,7 +17,7 @@ namespace coolsynth::ui { struct Idle; struct RoutingRow; }
     a row whose doing the opener has not got is left out. What the synth alone does (pin, unpin, lock, remove a MIDI
     mapping) is done here, and the shared halves of MIDI learn and a macro's Rename… and Clear below. Message thread.
 */
-namespace coolsynth::panel::settingMenu
+namespace coolsynth::ui::settingMenu
 {
     /** Its words, in one place for every opener. */
     namespace words
@@ -70,7 +70,7 @@ namespace coolsynth::panel::settingMenu
 
     struct Built
     {
-        Menu::Spec spec;
+        menu::Spec spec;
         std::function<void(int)> picked; // a row's id done; 0 nothing
     };
 
@@ -100,3 +100,6 @@ namespace coolsynth::panel::settingMenu
     /** Stops the learning with `token`, if it still listens; no setting waits shown. */
     void stopLearning(SynthAudioProcessor&, int token);
 }
+
+// The panel's own name for it while the panel is still built (it goes with the panel, remove-panel stage 6).
+namespace coolsynth::panel { namespace settingMenu = coolsynth::ui::settingMenu; }

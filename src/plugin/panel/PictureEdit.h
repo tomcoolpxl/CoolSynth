@@ -10,7 +10,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
-#include "plugin/panel/Screens.h"
+#include "interface/Pictures.h"
 #include "synth/v3/EqInsert.h"
 #include "synth/v3/Lfo.h"
 #include "ui/kit/Skin.h"

@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "plugin/panel/ArpPattern.h"
+#include "interface/ArpPattern.h"
 #include "plugin/panel/Parts.h"
 
 /*

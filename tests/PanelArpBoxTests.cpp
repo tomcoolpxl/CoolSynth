@@ -30,7 +30,7 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/ArpBox.h"
-#include "plugin/panel/ArpPattern.h"
+#include "interface/ArpPattern.h"
 #include "plugin/panel/ArpScreen.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/ChordKeys.h"

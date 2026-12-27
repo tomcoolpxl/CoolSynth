@@ -1,5 +1,7 @@
 #include "plugin/panel/KeysRow.h"
 
+#include "interface/KeysRules.h"
+
 #include "interface/InterfaceModel.h"
 #include "ui/kit/BarDraw.h"
 #include "parameters/v3/PartParameters.h"
@@ -31,9 +33,7 @@ namespace coolsynth::panel
         constexpr float whiteGap = 2.0f, blackWidth = 14.0f, blackLength = 32.5f;
         // C0 to A6 (0.31.0, the designer's point 10; C1 to A7 before): his 48 white keys from C0 beside the wheels to his
         // right edge (D619)
-        constexpr int firstKey = 12, shownKeySpan = 81;
-        // the octave's limits: the keys move by whole octaves, so the first key stays a C (C-1 to C2)
-        constexpr int lastStart = (127 - shownKeySpan) / 12 * 12;
+        constexpr int firstKey = coolsynth::ui::keysRules::firstKey, shownKeySpan = coolsynth::ui::keysRules::shownSpan;
 
         /** The old panel's flat keys (D191), coloured as the drawing's: white keys light at the top, 2 apart on the
             dark ground, black keys flat and short. */
@@ -801,18 +801,6 @@ namespace coolsynth::panel
 
     int KeysRow::Strip::bendValue() const noexcept { return bendOf(shown); }
 
-    int KeysRow::bendOf(float shown) noexcept { return juce::jlimit(0, 16383, 8192 + juce::roundToInt(shown * 8191.0f)); }
-
-    juce::String KeysRow::wheelWords(bool pitch, float shown, float bendRange)
-    {
-        // the bend in semitones as the engine bends (the MIDI value from the middle over 8192, times the range), one decimal
-        if (! pitch)
-            return "Mod wheel: " + juce::String(juce::roundToInt(shown * 100.0f)) + " %";
-        const float semitones = static_cast<float>(bendOf(shown) - 8192) / 8192.0f * bendRange;
-        const auto tenths = juce::roundToInt(semitones * 10.0f);
-        return "Pitch bend: " + (tenths == 0 ? juce::String("0") : (tenths > 0 ? "+" : "") + juce::String(static_cast<float>(tenths) / 10.0f, 1) + " st");
-    }
-
     bool KeysRow::Strip::setFromOutside(float travel, juce::String& said)
     {
         set(pitch ? 2.0f * juce::jlimit(0.0f, 1.0f, travel) - 1.0f : travel);
@@ -1094,25 +1082,6 @@ namespace coolsynth::panel
                 lit.add(juce::MidiMessage::getMidiNoteName(n, true, true, 4));
         text << "; lit: " << (lit.isEmpty() ? juce::String("none") : lit.joinIntoString(" "));
         return text;
-    }
-
-    int KeysRow::shownSpan() noexcept { return shownKeySpan; }
-
-    int KeysRow::firstShown(const coolsynth::ui::InterfaceModel& model)
-    {
-        // C0 to A6 (0.31.0; C1 to A7 from 0.25.1). Without a MiniLab the octave shifts them; with one they move, by whole octaves, only as far
-        // as needed to keep its 25 keys in sight (the old panel's D192); the first key a C, from C-1 to C2
-        int start = juce::jlimit(0, lastStart, firstKey + 12 * model.octaveShift());
-        if (model.hardwareConnected())
-        {
-            const int low = model.keyboardLowKey(), high = low + model.keyboardKeySpan();
-            start = firstKey;
-            while (high > start + shownKeySpan && start + 12 <= lastStart)
-                start += 12;
-            while (low < start && start >= 12)
-                start -= 12;
-        }
-        return start;
     }
 
     void KeysRow::poll()

@@ -915,3 +915,9 @@ Built only in the trial build: `cmake --build build-webtrial --config Debug --ta
 - The fonts fall back to Segoe UI and Consolas: the first page does not load Inter and JetBrains Mono (the kit version does).
 - Ableton Live, checked on 26 December: the web editor loads, fits without scrolling, and a key pressed in the page reaches Live (Space started and stopped the transport).
 - Blur in a host that stretches the plugin window (Live's Auto-Scale Plug-In Window, on a scaled screen): not fixable from inside the plugin. Windows gives a window created under a DPI-unaware parent the parent's awareness, refuses to move an aware window into it, and WebView2's rasterization scale only changes the pixels of that same 96 DPI window. JUCE's own windows behave the same way; the known answer is to untick the option for the plugin. Only a separate top-level window laid over the plugin's area could stay sharp, which was not built.
+
+## Removing the panel
+
+The page becomes the only editor (D684), in stages.
+
+- Stage 1: what the link and the synth need from the panel lives in `src/interface/` now, one home each, and the panel calls it there: a card as data (Cards), the chain (Chain), the modulators (Modulators), the slot menu (SlotMenu), a menu as data (MenuSpec), the keys (KeysRules), the controls' measures and hint line (ControlRules), the notices (Notices), with the files moved whole (CardSettings, Pictures, Levels, ArpPattern, RouteLines, SettingMenu, ComputerKeys).

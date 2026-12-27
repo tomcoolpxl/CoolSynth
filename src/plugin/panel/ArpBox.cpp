@@ -8,7 +8,7 @@
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/ArpPattern.h"
+#include "interface/ArpPattern.h"
 #include "plugin/panel/ArpScreen.h"
 #include "plugin/panel/ArpStepGrid.h"
 #include "synth/v3/LiveTap.h"

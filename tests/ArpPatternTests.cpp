@@ -27,7 +27,7 @@
 
 #include "parameters/ParameterIDs.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/ArpPattern.h"
+#include "interface/ArpPattern.h"
 #include "synth/Arpeggiator.h"
 #include "synth/EuclideanRhythm.h"
 
@@ -39,7 +39,7 @@
 
 namespace
 {
-    namespace ap = coolsynth::panel::arppattern;
+    namespace ap = coolsynth::ui::arppattern;
     using Choice = coolsynth::parameters::ArpPatternChoice;
 
     constexpr double sampleRate = 48000.0;

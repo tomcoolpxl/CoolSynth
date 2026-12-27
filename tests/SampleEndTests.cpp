@@ -25,7 +25,7 @@
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/Rack.h"
-#include "plugin/panel/Screens.h"
+#include "interface/Pictures.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/UserLibrary.h"

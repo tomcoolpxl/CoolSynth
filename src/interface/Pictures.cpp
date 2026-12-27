@@ -1,4 +1,4 @@
-#include "plugin/panel/Screens.h"
+#include "interface/Pictures.h"
 
 #include <array>
 #include <atomic>
@@ -32,7 +32,7 @@
 #include "synth/v3/UserLibrary.h"
 #include "synth/v3/Wavetables.h"
 
-namespace coolsynth::panel::screens
+namespace coolsynth::ui::screens
 {
     namespace
     {

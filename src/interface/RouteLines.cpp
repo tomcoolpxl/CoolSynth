@@ -1,16 +1,17 @@
-#include "plugin/panel/RouteLines.h"
+#include "interface/RouteLines.h"
 
 #include <algorithm>
 
 #include "interface/InterfaceModel.h"
 #include "interface/PartNames.h"
 #include "parameters/v3/PartParameters.h"
-#include "plugin/panel/MainKnobs.h"
-#include "plugin/panel/Sources.h"
+#include "interface/CardSettings.h"
+#include "interface/Modulators.h"
+#include "interface/Notices.h"
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
 
-namespace coolsynth::panel::routes
+namespace coolsynth::ui::routes
 {
     namespace
     {
@@ -18,6 +19,7 @@ namespace coolsynth::panel::routes
         namespace sv3 = coolsynth::synth::v3;
         using Kind = coolsynth::ui::RoutingRow::Kind;
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
     }
 
     juce::String Line::target() const
@@ -125,7 +127,7 @@ namespace coolsynth::panel::routes
     {
         if (! slotTag(l.row.targetTag))
             return l.row.targetSetting;
-        namespace mk = coolsynth::panel::mainKnobs;
+        namespace mk = coolsynth::ui::mainKnobs;
         const auto prefix = coolsynth::ui::names::prefixOf(l.row.layer, l.row.targetTag);
         const int section = coolsynth::ui::names::sectionOf(prefix);
         const auto* type = dynamic_cast<const juce::AudioParameterChoice*>(state.getParameter(prefix + ".type"));
@@ -146,7 +148,7 @@ namespace coolsynth::panel::routes
         // names (MPE's pressure and slide) stands under Playing
         static const std::vector<SourceGroup> list = []
         {
-            namespace src = coolsynth::panel::sources;
+            namespace src = coolsynth::ui::sources;
             std::vector<SourceGroup> groups { { "Envelopes", {}, false }, { "LFOs and random", {}, false }, { "Playing", {}, true }, { "Macros", {}, false } };
             for (const auto& s : src::all())
                 groups[s.family == src::Family::envelope ? 0u : s.family == src::Family::lfo ? 1u : 2u].sources.push_back(s.id);
@@ -184,7 +186,7 @@ namespace coolsynth::panel::routes
         // step sequencer, Chaos and Drift the sequencer's lime (0.29.0), the rest the ink (D382)
         if (macroOf(source) >= 0)
             return Hue::macro;
-        namespace src = coolsynth::panel::sources;
+        namespace src = coolsynth::ui::sources;
         for (const auto& s : src::all())
             if (s.id == source)
             {
@@ -196,15 +198,15 @@ namespace coolsynth::panel::routes
         return Hue::ink;
     }
 
-    Menu::Spec menuOf(coolsynth::ui::ModRoutings& routings, const coolsynth::ui::RoutingRow& row, Field field)
+    menu::Spec menuOf(coolsynth::ui::ModRoutings& routings, const coolsynth::ui::RoutingRow& row, Field field)
     {
         // the etched menu (D402): a choice, the current one's lens lit
-        Menu::Spec spec;
+        menu::Spec spec;
         spec.choice = true;
         const int current = field == Field::source ? row.source : field == Field::via ? row.via : row.curve;
         const auto itemOf = [current](int choice, const juce::String& words)
         {
-            Menu::Item i;
+            menu::Item i;
             i.text = words;
             i.id = choice + 1;
             i.ticked = choice == current;
@@ -233,7 +235,7 @@ namespace coolsynth::panel::routes
         {
             if (g.rest)
                 restColumn = spec.columns.size();
-            Menu::Column column { g.name, {} };
+            menu::Column column { g.name, {} };
             for (const int s : g.sources)
                 if (juce::isPositiveAndBelow(s, sv3::ModSources::count) && ! placed[static_cast<std::size_t>(s)])
                 {
@@ -256,5 +258,31 @@ namespace coolsynth::panel::routes
             routings.setVia(row, choice);
         else
             routings.setCurve(row, choice);
+    }
+
+    juce::String removeFrom(coolsynth::ui::ModRoutings& routings, const std::vector<coolsynth::ui::RoutingRow>& asked)
+    {
+        std::vector<coolsynth::ui::RoutingRow> gone;
+        for (const auto& r : asked)
+            if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                gone.push_back(r);
+        if (gone.empty())
+            return {};
+        // the step and the notice named by what goes (WP15 E9's grammar: the step carries its layer and slot)
+        const auto& first = gone.front();
+        const auto target = first.targetName;
+        const auto from = routings.sourceName(first.layer, first.source);
+        const bool one = gone.size() == 1;
+        routings.remove(gone, one ? "Remove " + from + dot + target : "Remove all modulation" + dot + target);
+        return undoNotice::of(one ? "Modulation removed: " + from + arrow + target
+                                  : juce::String(static_cast<int>(gone.size())) + " modulations removed from " + target);
+    }
+
+    juce::String slotsFullWords(coolsynth::ui::ModRoutings& routings, int l, const juce::String& id)
+    {
+        coolsynth::ui::RoutingRow::Kind kind = coolsynth::ui::RoutingRow::Kind::matrix;
+        (void) routings.rowKindFor(l, id, kind);
+        return "Layer " + juce::String(l == 1 ? "B" : "A") + ": all "
+               + (kind == coolsynth::ui::RoutingRow::Kind::effectRoute ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
     }
 }

@@ -34,7 +34,7 @@
 #include "plugin/panel/Board.h"
 #include "plugin/panel/ClosedLid.h"
 #include "plugin/panel/Editor.h"
-#include "plugin/panel/MainKnobs.h"
+#include "interface/CardSettings.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/TopLayout.h"
@@ -178,7 +178,7 @@ public:
 private:
     void table()
     {
-        namespace mk = coolsynth::panel::mainKnobs;
+        namespace mk = coolsynth::ui::mainKnobs;
         beginTest("The table: VA Shape, Semitone, Fine, Octave, then Level, Pan, Unison, Detune; no other line orders what follows its four");
         const auto* va = mk::find(mk::Kind::source, "VA");
         expect(va != nullptr, "VA's line");
@@ -211,7 +211,7 @@ private:
     void onThePanel()
     {
         using namespace picked;
-        namespace mk = coolsynth::panel::mainKnobs;
+        namespace mk = coolsynth::ui::mainKnobs;
         auto o = open(1, "Supersaw", true, true);
         expect(o->panel != nullptr);
         if (o->panel == nullptr)

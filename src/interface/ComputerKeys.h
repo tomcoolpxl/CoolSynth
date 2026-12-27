@@ -23,7 +23,7 @@ namespace coolsynth::ui { class InterfaceModel; }
     keys down are read from the key state, as JUCE's MidiKeyboardComponent and Vital poll it, on every key going down or
     up; so chords, a key held while another goes and the repeat of a held key all read right. Message thread.
 */
-namespace coolsynth::panel
+namespace coolsynth::ui
 {
     class ComputerKeys final
     {
@@ -122,3 +122,6 @@ namespace coolsynth::panel
         int noteVelocity = 100;
     };
 }
+
+// The panel's own name for it while the panel is still built (it goes with the panel, remove-panel stage 6).
+namespace coolsynth::panel { using coolsynth::ui::ComputerKeys; }

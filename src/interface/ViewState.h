@@ -196,6 +196,9 @@ namespace coolsynth::ui
                 lastLayerTab = tab;
         }
 
+        /** The layer whose cards show: the layer tab in view, else the one last in view (the Matrix's); 0 or 1. */
+        [[nodiscard]] int layerInView() const noexcept { return (tab == 2 ? lastLayerTab : tab) == 1 ? 1 : 0; }
+
         /** True when the card holds a type (the Amp EG and EG cards always do). */
         [[nodiscard]] bool filled(int layer, const juce::String& card) const
         {

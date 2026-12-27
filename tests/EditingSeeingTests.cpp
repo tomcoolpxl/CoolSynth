@@ -20,7 +20,7 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
-#include "plugin/panel/MainKnobs.h"
+#include "interface/CardSettings.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SmallBox.h"

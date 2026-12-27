@@ -16,11 +16,11 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Drag.h"
 #include "plugin/panel/FloatShadow.h"
-#include "plugin/panel/LevelBar.h"
+#include "interface/Levels.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/SampleScreen.h"
-#include "plugin/panel/Screens.h"
+#include "interface/Pictures.h"
 #include "plugin/panel/Sources.h"
 #include "plugin/panel/TopLayout.h"
 #include "synth/Compressor.h"
@@ -271,35 +271,8 @@ namespace coolsynth::panel
         /** The small arrow the drawing sets before a label ("▾ Sources"): its advance, as the browser's fallback glyph. */
         float arrowAdvance(float em) { return 0.66f * em; }
 
-        /** The Notes card's knobs that are the sound's, not the layer's (WP15 E10): with Own arp off its arp and chord
-            settings play both layers; their hint says so and their names are lettered dim. Empty for any other. */
-        juce::String soundWideWords(const juce::String& id)
-        {
-            if (id.startsWith("pA.") || id.startsWith("pB."))
-                return {};
-            if (id.startsWith("arp"))
-                return "Sound's arp, both layers";
-            if (id.startsWith("chord."))
-                return "Sound's chord, both layers";
-            return {};
-        }
-
-        /** A setting's value at a place (0 to 1 of its travel) as a number in its own units: a slot's value in its type's
-            units, any other as JUCE has it. */
-        float unitsAt(const juce::RangedAudioParameter& p, float place)
-        {
-            if (auto* generic = dynamic_cast<const pv::GenericSlotParameter*>(&p))
-            {
-                const int n = p.getParameterID().fromLastOccurrenceOf(".p", false, false).getIntValue();
-                const auto& d = generic->currentDescriptor();
-                if (n >= 1 && n <= d.usedParams)
-                    return sv3::descriptorToUnits(d.params[static_cast<std::size_t>(n - 1)], place);
-            }
-            return p.convertFrom0to1(place);
-        }
-
         /** A setting's value as a number in its own units. */
-        float unitsOf(const juce::RangedAudioParameter& p) { return unitsAt(p, p.getValue()); }
+        float unitsOf(const juce::RangedAudioParameter& p) { return cardScreen::unitsAt(p, p.getValue()); }
 
         /** An amount on a card's line, "-35 %", as the Matrix writes it. */
         juce::String percent(float a)
@@ -417,263 +390,6 @@ namespace coolsynth::panel
             path.index = v.code.substring(1).getIntValue();
             path.part = v.owner == "B" ? pv::Part::b : pv::Part::a;
             return pv::onParameterId(path);
-        }
-    }
-
-    juce::String CardView::where() const
-    {
-        // As the two-faces mock-up words a setting's place: "A · G1 VA", "Master · F1 Delay"; WP34's envelope cards
-        // "A · Amp EG" and "A · EG"
-        // 0.34.0 (D664): "A · Amp Env", "A · Filter Env"; the Layer lane's cards "A · Output", the Layers card "Layers"
-        if (code == "AMP")
-            return juce::String(layer == 1 ? "B" : "A") + dot + pv::envelopeName(1);
-        if (code == "EG")
-            return juce::String(layer == 1 ? "B" : "A") + dot + pv::envelopeName(2);
-        if (kind == mainKnobs::Kind::layer)
-            return code == "LAYERS" || code == "MORE" ? label : owner + dot + label; // MORE: "Layer A", one layer's whole screen
-        // 0.11.0 (WP34 bundle 3): the slot's name, not its code: "A · VA 2", "Master · Reverb 2", "B · Filter 1"
-        if (named.isNotEmpty())
-            return (owner == "M" ? juce::String("Master") : owner) + dot + named;
-        return (owner == "M" ? juce::String("Master") : owner) + dot + code + " " + typeName;
-    }
-
-    CardView envelopeCardView(int layer, bool amp)
-    {
-        // WP34 (q4 C, q6 A): the Amp env lane's Amp EG card (Env 1; its code stays "AMP", its name card.X.AMPEG) and the
-        // Filter env lane's EG card (Env 2); the Notes card is gone
-        CardView v;
-        v.layer = layer;
-        v.owner = layer == 1 ? "B" : "A";
-        v.empty = false;
-        if (amp)
-        {
-            // 0.34.0 (D664): "Amp Env", the envelope alone (Level, Pan and Pitch went to the Layer lane's Output)
-            v.code = "AMP";
-            v.typeName = "Env 1"; // dim after its name
-            v.label = pv::envelopeName(1);
-            v.kind = mainKnobs::Kind::amp;
-            v.settings = mainKnobs::ampEgSettings(layer);
-        }
-        else
-        {
-            v.code = "EG";
-            v.typeName = "Env 2";
-            v.label = pv::envelopeName(2); // 0.34.0 (D664): "Filter Env", Env Amount beside Target
-            v.kind = mainKnobs::Kind::eg;
-            v.settings = mainKnobs::egSettings(layer);
-        }
-        return v;
-    }
-
-    // ---- A card's little screen as data (RackScreen's, shared with the web trial's link) -----------------------------
-    namespace cardScreen
-    {
-        Plan planOf(const CardView& v)
-        {
-            Plan plan;
-            const auto idOf = [&v](const juce::String& name)
-            {
-                for (const auto& s : v.settings.main)
-                    if (s.name == name)
-                        return s.id;
-                for (const auto& s : v.settings.rest)
-                    if (s.name == name)
-                        return s.id;
-                return juce::String();
-            };
-            // WP34 bundle 2: G2's and G3's Combine and Amount left the card for the combine block; the screen still
-            // draws the combined cycle from them
-            const auto withCombine = [&v](std::vector<mainKnobs::Setting> all)
-            {
-                if (v.kind == mainKnobs::Kind::source && ! v.empty && v.code.startsWith("G") && v.code.substring(1).getIntValue() > 1)
-                {
-                    const auto prefix = v.typeId.upToLastOccurrenceOf(".", false, false);
-                    for (const auto& [field, name] : { std::pair<const char*, const char*> { "combine", "Combine" }, { "amount", "Amount" } })
-                        if (std::none_of(all.begin(), all.end(), [&](const mainKnobs::Setting& s) { return s.name == name; }))
-                            all.push_back(mainKnobs::Setting { prefix + "." + field, name });
-                }
-                return all;
-            };
-            const auto everyOne = [&]
-            {
-                std::vector<mainKnobs::Setting> all(v.settings.main.begin(), v.settings.main.end());
-                all.insert(all.end(), v.settings.rest.begin(), v.settings.rest.end());
-                for (const auto& s : withCombine(std::move(all)))
-                    if (s.id.isNotEmpty())
-                    {
-                        plan.ids.push_back(s.id);
-                        plan.names.add(s.name);
-                    }
-            };
-            const auto part = v.layer == 1 ? pv::Part::b : pv::Part::a;
-            plan.kind = v.kind == mainKnobs::Kind::source ? 0 : v.kind == mainKnobs::Kind::filter ? 1 : 2;
-            plan.type = v.typeName;
-            if (v.empty)
-                ;
-            else if (v.kind == mainKnobs::Kind::source && v.typeName == "VA")
-            {
-                plan.drawing = Drawing::wave;
-                plan.ids = { idOf("Shape"), idOf("Pulse Width") }; // alone, Unison and Detune do not change the picture
-                plan.names = { "Shape", "Pulse Width" };
-                everyOne(); // combined, every one does (0.9.7)
-            }
-            else if (v.kind == mainKnobs::Kind::filter && (v.typeName == "SVF" || v.typeName == "Ladder"))
-            {
-                plan.drawing = Drawing::filter;
-                plan.ids = { idOf("Cutoff"), idOf("Resonance"), idOf("Mode") };
-                plan.names = { "", "", "Mode" };
-                if (v.typeName == "SVF")
-                {
-                    plan.ids.push_back(idOf("Morph"));     // LP>HP's blend
-                    plan.ids.push_back(idOf("Character")); // a SID's cutoff and steps (0.9.6, TODO 45)
-                    plan.ids.push_back(idOf("Curve"));
-                }
-                else
-                    plan.ids.push_back(idOf("Bass")); // the low end the feedback takes, put back (0.9.7, WP23)
-            }
-            else if (v.kind == mainKnobs::Kind::filter && v.typeName == "Diode")
-            {
-                plan.drawing = Drawing::filter; // 0.20.0 (D588): its own response, the cutoff and resonance as set
-                plan.ids = { idOf("Cutoff"), idOf("Resonance"), idOf("Mode") }; // 0.23.0: and its Mode
-                plan.names = { "", "", "Mode" };
-            }
-            else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Delay")
-            {
-                plan.drawing = Drawing::delay;
-                plan.ids = { idOf("Feedback"), idOf("Time"), idOf("Sync"), idOf("Division") }; // and the tempo, at the end
-            }
-            else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Reverb")
-            {
-                plan.drawing = Drawing::reverb;
-                plan.ids = { idOf("Size") };
-            }
-            else if (v.kind == mainKnobs::Kind::amp || v.kind == mainKnobs::Kind::eg)
-            {
-                plan.drawing = Drawing::envelope;
-                // envelope 1 (Amp EG) or 2 (EG, WP34) by the one rule its chip and its modulator row have (D397): its
-                // times, sustain and curves; Loop and One Shot marked as the modulator panel's picture marks them (WP34)
-                plan.envelopeIndex = v.kind == mainKnobs::Kind::eg ? 1 : 0;
-                for (const char* field : { "delay", "attack", "hold", "decay", "sustain", "release", "attackCurve", "decayCurve", "releaseCurve", "loop", "oneShot" })
-                    plan.ids.push_back(pv::envelopeParameterId(part, plan.envelopeIndex + 1, field));
-            }
-            else if (v.kind == mainKnobs::Kind::notes)
-            {
-                plan.drawing = Drawing::voices;
-                plan.ids = { pv::playParameterId(part, "voices") };
-            }
-            else if (v.code == "MOD" && sources::find(v.modulator) != nullptr)
-            {
-                // 0.35.0: a modulator's big screen: its picture as the modulator row draws it, large; every setting read
-                plan.drawing = Drawing::modulator;
-                for (const auto& s : v.settings.main)
-                    if (s.id.isNotEmpty())
-                        plan.ids.push_back(s.id);
-                for (const auto& s : v.settings.rest)
-                    if (s.id.isNotEmpty())
-                        plan.ids.push_back(s.id);
-            }
-            else if (v.kind == mainKnobs::Kind::layer)
-            {
-                // 0.34.0 (D665, the drawing low-row-2-2026-12-23's pictures): Output a level bar and a pan line with its
-                // dot; Range the layer's keys lit on a small keyboard and its velocities on a bar; Voices four staggered
-                // lines; Layers both layers' keys, A in the drawing's blue, B in the layer's hue, the split between
-                plan.drawing = Drawing::layer;
-                plan.layerPicture = v.code == "OUTPUT" || v.code == "MORE" ? 0 : v.code == "RANGE" ? 1 : v.code == "VOICES" ? 2 : 3; // MORE: one layer's level and pan
-                const auto mixOf = [](pv::Part at, const char* field) { return pv::mixParameterId(at, field); };
-                switch (plan.layerPicture)
-                {
-                    case 0: plan.ids = { mixOf(part, "level"), mixOf(part, "pan") }; break;
-                    case 1: plan.ids = { mixOf(part, "keyLow"), mixOf(part, "keyHigh"), mixOf(part, "velLow"), mixOf(part, "velHigh") }; break;
-                    case 2: plan.ids = { pv::playParameterId(part, "voices"), pv::playParameterId(part, "mode"), pv::playParameterId(part, "unison") }; break;
-                    default:
-                        plan.ids = { mixOf(pv::Part::a, "keyLow"), mixOf(pv::Part::a, "keyHigh"), mixOf(pv::Part::b, "keyLow"), mixOf(pv::Part::b, "keyHigh"),
-                                     pv::partModeParameterId, pv::velocitySplitParameterId };
-                        break;
-                }
-            }
-            else if (screens::pagePath(plan.kind, plan.type) != nullptr)
-            {
-                // the other 26 (D381): every setting of the slot, by its name, for its type's picture
-                plan.drawing = Drawing::type;
-                everyOne();
-            }
-            return plan;
-        }
-
-        bool readsWords(const juce::String& name)
-        {
-            // the words of the few choices a picture reads (a Sample's or Grain's other texts can ask the library)
-            static const juce::StringArray worded { "Mode", "Loop", "Curve", "Grid" };
-            return worded.contains(name);
-        }
-
-        float unitsOf(const juce::RangedAudioParameter& p) { return unitsAt(p, p.getValue()); }
-
-        screens::Envelope envelopeOf(const std::vector<float>& values)
-        {
-            const auto u = [&values](std::size_t i) { return 2 * i + 1 < values.size() ? values[2 * i + 1] : 0.0f; };
-            screens::Envelope e { u(0) / 1000.0f, u(1) / 1000.0f, u(2) / 1000.0f, u(3) / 1000.0f, u(4), u(5) / 1000.0f, u(6), u(7), u(8) };
-            e.loop = u(9) >= 0.5f; // WP34: Loop and One Shot, as the modulator panel's picture reads them
-            e.oneShot = u(10) >= 0.5f;
-            return e;
-        }
-
-        screens::Reading readingOf(const juce::StringArray& names, const std::vector<float>& from, const juce::StringArray& texts)
-        {
-            // a setting's place (0) or units (1) by its name; 0 when the name or the reading has none
-            const auto valueOf = [&names, &from](const juce::String& name, int which)
-            {
-                const int i = names.indexOf(name);
-                if (i < 0)
-                    return 0.0f;
-                const auto at = 2 * static_cast<std::size_t>(i) + static_cast<std::size_t>(which);
-                return at < from.size() ? from[at] : 0.0f;
-            };
-            screens::Reading reading;
-            reading.place = [valueOf](const juce::String& name) { return valueOf(name, 0); };
-            reading.units = [valueOf](const juce::String& name) { return valueOf(name, 1); };
-            reading.text = [&names, &texts](const juce::String& name)
-            {
-                const int i = names.indexOf(name);
-                return i >= 0 && i < texts.size() ? texts[i] : juce::String();
-            };
-            return reading;
-        }
-
-        screens::Picture lineOf(Drawing drawing, const juce::String& type, const std::vector<float>& from, const juce::StringArray& texts,
-                                const std::optional<juce::Path>& joined)
-        {
-            if (drawing == Drawing::type || drawing == Drawing::none || from.empty())
-                return {};
-            const auto n = [&from](std::size_t i) { return 2 * i < from.size() ? from[2 * i] : 0.0f; };      // its knob's place
-            const auto u = [&from](std::size_t i) { return 2 * i + 1 < from.size() ? from[2 * i + 1] : 0.0f; }; // its units
-            screens::Picture p;
-            p.drawn = true;
-            switch (drawing)
-            {
-                case Drawing::wave: p.line = joined.has_value() ? *joined : screens::wave(u(0), u(1)); break;
-                case Drawing::filter:
-                    if (type == "Diode") // 0.20.0 (D588)
-                        p.line = screens::diode(n(0), u(1), from.size() > 5 ? juce::roundToInt(u(2)) : 0);
-                    else if (type == "Ladder") // its Bass the fourth
-                        p.line = screens::filter(texts[2], n(0), u(1), 0.0f, true, 0, 0.5f, u(3));
-                    else
-                        p.line = screens::filter(texts[2], n(0), u(1), u(3), false, juce::roundToInt(u(4)), from.size() > 11 ? u(5) : 0.5f);
-                    p.fill = true;
-                    break;
-                case Drawing::delay: // synced: its Division at the tempo, as the engine plays it (D381)
-                    p.line = screens::taps(u(0), u(2) >= 0.5f ? coolsynth::synth::delayDivisionMs(juce::roundToInt(u(3)), u(4)) : u(1));
-                    break;
-                case Drawing::reverb: p.line = screens::decay(n(0)); p.fill = true; break;
-                case Drawing::envelope:
-                    // in the screen's box from 4 to 92, its peak at 8 and its foot at 64, as the drawing's
-                    p.line = screens::envelope(envelopeOf(from), envelopeX0, envelopeX1, envelopeTop, envelopeFoot);
-                    p.fill = true;
-                    break;
-                case Drawing::voices: p.line = screens::dashes(juce::roundToInt(u(0))); break;
-                case Drawing::type: case Drawing::none: case Drawing::layer: case Drawing::modulator: break; // a Layer card's picture paints itself
-            }
-            return p;
         }
     }
 
@@ -1368,7 +1084,7 @@ namespace coolsynth::panel
                     from[i] = live.has_value();
                     any = any || from[i];
                     now.push_back(live.has_value() ? *live : values[2 * i]);
-                    now.push_back(live.has_value() ? unitsAt(*p, *live) : values[2 * i + 1]);
+                    now.push_back(live.has_value() ? cardScreen::unitsAt(*p, *live) : values[2 * i + 1]);
                 }
             if (! any)
                 now.clear();
@@ -2070,8 +1786,6 @@ namespace coolsynth::panel
         bool sampleCard(const CardView& v) { return ! v.empty && v.kind == mainKnobs::Kind::source && v.typeName == "Sample"; }
         /** 0.35.0 (the drawing edit-eq-step-2026-12-23): an EQ card, a layer's or the master's, its bands on its picture. */
         bool eqCard(const CardView& v) { return ! v.empty && v.kind == mainKnobs::Kind::effect && v.typeName == "EQ"; }
-        /** A card with no slot of its own: Amp Env, Filter Env, Notes, the Layer lane's. */
-        bool slotless(const CardView& v) { return fixedCard(v) || layerCard(v); }
 
         /** A card's arcs (0.13.2, D566, the designer's look files): a switched-off card's in his offArc, Amp EG's and EG's
             in his envelope arc, any other in its section's colour. */
@@ -3091,7 +2805,7 @@ namespace coolsynth::panel
                 g.endTransparencyLayer();
             // the name: an idle knob's as pale as the knob (0.31.0, the designer's point 4; the dim ink before, D483), the
             // sound's arp and chord on a layer's Notes card in the dim ink (WP15 E10)
-            const bool dim = k.parameter() != nullptr && soundWideWords(k.parameter()->getParameterID()).isNotEmpty();
+            const bool dim = k.parameter() != nullptr && settingWords::soundWideWords(k.parameter()->getParameterID()).isNotEmpty();
             kit::wordInk(g, k.idle() ? Knob::paleInk(rack.skin().colours.ink) : dim ? rack.skin().colours.dim : rack.skin().colours.ink);
             g.setFont(Rack::knobNameFont(letteredOf(k))); // 0.25.0 (D604): Inter 10, a name past the pitch as before
             noteKnobName(k, at);
@@ -6772,7 +6486,7 @@ namespace coolsynth::panel
     }
 
     int Rack::layer() const { return layerOf(viewState); }
-    int Rack::layerOf(const coolsynth::ui::ViewState& v) { return (v.tab == 2 ? v.lastLayerTab : v.tab) == 1 ? 1 : 0; }
+    int Rack::layerOf(const coolsynth::ui::ViewState& v) { return v.layerInView(); }
 
     Rack::Measures Rack::measures() const
     {
@@ -6977,186 +6691,7 @@ namespace coolsynth::panel
         return rows[static_cast<std::size_t>(row)]->card(place).screenDimmed();
     }
 
-    namespace
-    {
-        /** WP34 bundle 2 ("The combine block"): G2's and G3's Combine and Amount leave the card for the block between it
-            and the card before; the card's view only: the controller's and the DAW's pages of G2 and G3 keep them. The
-            places after them move up. */
-        mainKnobs::Settings withoutCombine(mainKnobs::Settings s)
-        {
-            const auto combined = [](const mainKnobs::Setting& x) { return x.id.endsWith(".combine") || x.id.endsWith(".amount"); };
-            std::vector<mainKnobs::Setting> all;
-            for (const auto& x : s.main)
-                if (! combined(x))
-                    all.push_back(x);
-            const auto mainKept = all.size();
-            for (const auto& x : s.rest)
-                if (! combined(x))
-                    all.push_back(x);
-            if (mainKept == 4 && all.size() == s.rest.size() + 4)
-                return s; // neither was there
-            mainKnobs::Settings out;
-            for (std::size_t k = 0; k < 4 && k < all.size(); ++k)
-                out.main[k] = all[k];
-            if (all.size() > 4)
-                out.rest.assign(all.begin() + 4, all.end());
-            return out;
-        }
-    }
-
-    // ---- a setting's words for the hint line, of the synth alone (the panel's Rack and the web trial's link) ----------
-    namespace settingWords
-    {
-    namespace
-    {
-        juce::RangedAudioParameter* parameterOf(SynthAudioProcessor& synth, const juce::String& id)
-        {
-            return id.isEmpty() ? nullptr : synth.getValueTreeState().getParameter(id);
-        }
-    }
-
-    juce::String envMoves(SynthAudioProcessor& synth, int layer)
-    {
-        auto& modRoutings = synth.getModRoutings();
-        auto& interfaceModel = synth.getInterfaceModel();
-        // what Env 2 moves through the knob: the EG card's Target (D582), else P1's first setting, as the Matrix's fixed row
-        // names it
-        if (auto* target = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(
-                pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2Target"))))
-        {
-            if (target->getIndex() == sv3::env2Target::pitch)
-                return "Pitch";
-            if (target->getIndex() == sv3::env2Target::cutoffPitch)
-                return "Cutoff and Pitch";
-        }
-        for (const auto& r : modRoutings.rows())
-            if (r.kind == RoutingRow::Kind::builtIn && r.layer == layer && r.source == static_cast<int>(sv3::ModSource::env2) && r.targetSetting.isNotEmpty())
-                return r.targetSetting;
-        const auto slots = interfaceModel.slotsOf(1, layer);
-        if (! slots.empty() && ! slots[0].empty)
-        {
-            const auto s = mainKnobs::settingsOf(synth.getValueTreeState(), mainKnobs::Kind::filter, slots[0].typeId.upToLastOccurrenceOf(".", false, false), slots[0].typeName);
-            if (s.main[0].name.isNotEmpty())
-                return s.main[0].name;
-        }
-        return "Filter 1";
-    }
-
-    juce::String ownFileWords(SynthAudioProcessor& synth, const Place& place)
-    {
-        const auto parameter = [&synth](const juce::String& id) { return parameterOf(synth, id); };
-        // 0.26.0: a source slot's Tune ("pA.g1.tune"): the note found in the player's file; its Files ("pA.g1.files"): how
-        // the folder plays
-        const auto& id = place.setting.id;
-        if (! id.startsWith("p") || id.length() < 6 || id.substring(2, 4) != ".g")
-            return {};
-        const int layer = id[1] == 'B' ? 1 : 0, slot = id.substring(4, 5).getIntValue();
-        const auto file = slot >= 1 && slot <= 3 ? synth.getUserFile(layer, slot) : juce::String();
-        if (file.isEmpty() || ! coolsynth::samples::cardOf(synth, { layer, slot }).has_value())
-            return {};
-        const auto onDisk = sv3::UserLibrary::instance().fileFor(file);
-        auto* p = parameter(id);
-        if (id.endsWith(".tune"))
-        {
-            if (onDisk.isDirectory())
-                return {};
-            if (synth.userFileMeasuring(layer, slot))
-                return "pitch: measuring";
-            const double note = synth.getUserFileNote(layer, slot);
-            if (note < -1.5)
-                return {}; // a sound saved before Tune, Tune Off: never measured
-            if (note < 0.0)
-                return "no clear pitch: plays at C4";
-            const bool off = p != nullptr && p->getValue() < 0.5f;
-            const auto named = sv3::fileNames::describe(note);
-            return (synth.userFileNoteByName(layer, slot) ? named.upToFirstOccurrenceOf(" ", false, false) + " from its name" : "found " + named)
-                   + (off ? " when on" : "");
-        }
-        if (! onDisk.isDirectory())
-            return {};
-        const auto members = sv3::UserLibrary::kitFiles(onDisk);
-        const int count = members.size();
-        const int mode = p != nullptr ? juce::roundToInt(p->convertFrom0to1(p->getValue())) : 0;
-        const auto files = juce::String(count) + (count == 1 ? " file" : " files");
-        if (mode == sv3::folderMode::keymap)
-        {
-            int named = 0;
-            for (const auto& m : members)
-                if (sv3::fileNames::noteIn(m.getFileNameWithoutExtension()) >= 0)
-                    ++named;
-            if (named == 0)
-                return files + ", none with a note name: played as a kit";
-            return juce::String(named) + " files on their keys" + (named < count ? ", " + juce::String(count - named) + " without a note name left out" : juce::String());
-        }
-        if (mode == sv3::folderMode::roundRobin)
-            return files + " in turn";
-        if (mode == sv3::folderMode::random)
-            return files + " at random";
-        return files + ", one a key";
-    }
-
-    juce::String gainWords(SynthAudioProcessor& synth, const Place& place)
-    {
-        const auto parameter = [&synth](const juce::String& id) { return parameterOf(synth, id); };
-        // a source slot's Normalize ("pA.g1.norm") or its Sample (the chooser of a Sample or Grain card) with the player's
-        // file in it: the gain the file was levelled by (D446 showed none; WP15 bundle 7)
-        const auto& id = place.setting.id;
-        if (id.endsWith(".tune") || id.endsWith(".files"))
-            return ownFileWords(synth, place);
-        const bool normalize = id.endsWith(".norm");
-        const bool sample = place.setting.name == "Sample" && place.setting.chooser;
-        if (! (normalize || sample) || ! id.startsWith("p") || id.length() < 6 || id.substring(2, 4) != ".g")
-            return {};
-        const int layer = id[1] == 'B' ? 1 : 0, slot = id.substring(4, 5).getIntValue();
-        if (slot < 1 || slot > 3 || synth.getUserFile(layer, slot).isEmpty())
-            return {};
-        if (! coolsynth::samples::cardOf(synth, { layer, slot }).has_value())
-            return {}; // levelled only as a Sample or Grain card plays it (a Wavetable's file is not)
-        if (synth.userFileMeasuring(layer, slot))
-            return "gain: measuring";
-        const float db = synth.getUserFileGain(layer, slot);
-        const auto amount = (std::abs(db) < 0.05f ? juce::String("0.0") : (db > 0.0f ? "+" : "") + juce::String(db, 1)) + " dB";
-        auto* on = parameter(id.upToLastOccurrenceOf(".", true, false) + "norm");
-        return "gain " + amount + (on != nullptr && on->getValue() < 0.5f ? " when on" : "");
-    }
-
-    juce::String describe(SynthAudioProcessor& synth, const Place& place)
-    {
-        auto& modRoutings = synth.getModRoutings();
-        const auto parameter = [&synth](const juce::String& id) { return parameterOf(synth, id); };
-        // WP11's line before the mouse's words: "A · P2 Ladder · Cutoff: 12.0 kHz · mod: Warmth -35 %, Env 2"
-        auto* p = parameter(place.setting.id);
-        juce::String text = place.where + dot + place.setting.name + ": " + (p != nullptr ? p->getCurrentValueAsText() : juce::String());
-        for (int envLayer = 0; envLayer < 2; ++envLayer)
-            if (p != nullptr && place.setting.id == Rack::envKnobId(envLayer))
-            {
-                // WP34 bundle 2: "A · Ladder · Env: +20 % · how far Env 2 moves Cutoff", signed as it runs both ways
-                const auto value = p->getCurrentValueAsText();
-                text = place.where + dot + place.setting.name + ": " + (p->convertFrom0to1(p->getValue()) >= 0.005f && ! value.startsWith("+") ? "+" + value : value)
-                       + dot + "how far Env 2 moves " + envMoves(synth, envLayer); // 0.34.0 (D664): "A · Filter Env · Env Amount: +20 % · how far Env 2 moves Cutoff"
-            }
-        // 0.19.0 (D582): the designer's two words for his two new parts
-        if (place.setting.id.endsWith(".voice.env2Target"))
-            text << dot << "what the envelope moves: every filter's cutoff, every source's pitch or both";
-        else if (place.setting.id.endsWith(".voice.wheelToGlfo1"))
-            text << dot << "how far the mod wheel raises Layer LFO 1's depth";
-        else if (place.setting.id.endsWith(".voice.velToP1")) // 0.34.0 (D664): Velocity to Cutoff follows every cutoff, as the envelope
-            text << dot << "how far velocity moves every filter's cutoff";
-        juce::StringArray by;
-        for (const auto& row : modRoutings.movers(place.setting.id))
-            by.add(modRoutings.sourceName(row.layer, row.source) + (row.kind == RoutingRow::Kind::builtIn ? juce::String() : " " + percent(row.amount)));
-        if (! by.isEmpty())
-            text << dot << "mod: " << by.joinIntoString(", ");
-        if (const auto wide = soundWideWords(place.setting.id); wide.isNotEmpty())
-            text << dot << wide; // WP15 E10: the Notes card's arp with Own arp off plays both layers
-        if (const auto gain = gainWords(synth, place); gain.isNotEmpty())
-            text << dot << gain; // WP15 bundle 7: what Normalize levelled the player's file by
-        return text;
-    }
-
-    }
-
-    juce::String Rack::envKnobId(int layer) { return pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2ToP1"); }
+    juce::String Rack::envKnobId(int layer) { return settingWords::envKnobId(layer); }
 
     juce::String Rack::egIntWords(int layer) const
     {
@@ -7240,54 +6775,6 @@ namespace coolsynth::panel
         if (row < 2 && place == 3)
             return envelopeCardView(l, row == 0);
         return slotView(synth, row, place, l);
-    }
-
-    CardView Rack::slotView(SynthAudioProcessor& synth, int row, int place, int l)
-    {
-        CardView v;
-        v.layer = l;
-        v.owner = l == 1 ? "B" : "A";
-        auto& state = synth.getValueTreeState();
-        v.section = row == 0 ? 0 : row == 1 ? 1 : 3;
-        v.slot = place;
-        v.kind = row == 0 ? mainKnobs::Kind::source : row == 1 ? mainKnobs::Kind::filter : mainKnobs::Kind::effect;
-        const auto slots = synth.getInterfaceModel().slotsOf(v.section, l);
-        if (place < 0 || place >= static_cast<int>(slots.size()))
-            return v;
-        const auto& slot = slots[static_cast<std::size_t>(place)];
-        v.code = slot.code;
-        if (slot.code.startsWith("F"))
-            v.owner = "M";
-        v.typeId = slot.typeId;
-        v.empty = slot.empty;
-        // 0.11.0 (WP34 bundle 3): its name in words by the one rule (names::nameOf), an empty slot's "Source 2"
-        v.named = coolsynth::ui::names::nameOf(state, slot.typeId.upToLastOccurrenceOf(".", false, false), true);
-        if (! v.empty)
-        {
-            v.typeName = slot.typeName;
-            v.settings = mainKnobs::panelWords(mainKnobs::settingsOf(state, v.kind, slot.typeId.upToLastOccurrenceOf(".", false, false), slot.typeName),
-                                               v.kind, slot.typeName); // the panel's words (0.11.0 repair: "Src 3 > Cut")
-            // 0.34.0 (D664): P1's card no longer carries Env (WP34 bundle 2's withEnvKnob): Env Amount is Filter Env's
-            if (row == 0 && place > 0)
-                v.settings = withoutCombine(std::move(v.settings)); // WP34 bundle 2: on the combine block between the cards
-            // its head's name (WP29): the type as shown ("Saturator", "Distortion"), numbered in slot order where its
-            // group holds more than one of it, "VA 1", "VA 2"; the numbering is the shared rule's (0.11.0, WP34 bundle 3)
-            v.label = coolsynth::ui::names::nameOf(state, slot.typeId.upToLastOccurrenceOf(".", false, false), false);
-        }
-        return v;
-    }
-
-    CardView Rack::slotCardOf(SynthAudioProcessor& synth, const juce::String& prefix)
-    {
-        namespace clip = coolsynth::ui::clip;
-        const auto spot = clip::Spot::ofPrefix(prefix);
-        if (! spot.has_value() || ! spot->slot())
-            return {};
-        using K = clip::Spot::Kind;
-        const int row = spot->kind == K::source ? 0 : spot->kind == K::filter ? 1 : 2;
-        const int place = spot->index - 1 + (spot->kind == K::master ? pv::partInsertSlots : 0);
-        auto v = slotView(synth, row, place, spot->kind == K::master ? 0 : spot->layer);
-        return v.typeId == prefix + ".type" ? v : CardView {};
     }
 
     juce::String Rack::says() const
@@ -7909,7 +7396,7 @@ namespace coolsynth::panel
             if (const auto live = k.liveShown())
                 text << "; in use " << p->getText(*live, 64) << " (" << juce::String(*live, 3) << " of its travel)";
         }
-        if (const auto wide = soundWideWords(place.setting.id); wide.isNotEmpty())
+        if (const auto wide = settingWords::soundWideWords(place.setting.id); wide.isNotEmpty())
             text << "; " << wide; // WP15 E10
         if (const auto gain = gainWords(place); gain.isNotEmpty())
             text << "; " << gain; // WP15 bundle 7: Normalize's gain on the player's file
@@ -8165,131 +7652,22 @@ namespace coolsynth::panel
     namespace
     {
         namespace clip = coolsynth::ui::clip;
-
-        /** The slot menu's and the modulator menu's row ids. */
-        enum SlotRow { slotCopy = 1, slotCopyWithModulation, slotPaste, slotReset, slotClear, slotChangeType, slotSwapWith, slotKeep, slotCopyAcross,
-                       slotCut, slotDuplicate,
-                       slotTypeFirst = 100, slotSwapFirst = 200 };
+        using enum coolsynth::ui::slotMenu::SlotRow; // the slot menu's and the modulator menu's row ids
 
         Menu::Item menuRow(int id, const juce::String& text, const juce::String& right = {}, bool enabled = true)
         {
-            Menu::Item i;
-            i.text = text;
-            i.right = right;
-            i.id = id;
-            i.enabled = enabled;
-            return i;
+            return coolsynth::ui::menu::row(id, text, right, enabled);
         }
 
-        Menu::Item menuRule()
-        {
-            Menu::Item i;
-            i.kind = Menu::Item::Kind::separator;
-            return i;
-        }
-
-        /** The slot menu's rows' words for the web trial's link (Rack::slotRowKey). */
-        const std::vector<std::pair<int, juce::String>>& slotRowKeys()
-        {
-            static const std::vector<std::pair<int, juce::String>> keys {
-                { slotCut, "cut" }, { slotCopy, "copy" }, { slotPaste, "paste" }, { slotDuplicate, "duplicate" }, { slotClear, "delete" },
-                { slotCopyWithModulation, "copyMods" }, { slotCopyAcross, "copyAcross" }, { slotChangeType, "type" }, { slotSwapWith, "swap" },
-                { slotReset, "reset" }, { slotKeep, "keep" } };
-            return keys;
-        }
-
-        int routesIn(const juce::String& text)
-        {
-            int n = 0;
-            for (int at = text.indexOf("<ROUTE"); at >= 0; at = text.indexOf(at + 1, "<ROUTE"))
-                ++n;
-            return n;
-        }
-
-        juce::String copiedWords(const juce::String& where, const juce::String& text, bool withModulation)
-        {
-            if (! withModulation)
-                return "Copied " + where;
-            const int n = routesIn(text);
-            return "Copied " + where + " with " + (n == 0 ? juce::String("no modulation") : juce::String(n) + (n == 1 ? " modulation" : " modulations"));
-        }
-    }
-
-    std::optional<Rack::SlotMenu> Rack::slotMenuOf(SynthAudioProcessor& synth, const CardView& v)
-    {
-        if (slotless(v)) // 0.34.0: and a Layer lane card
-            return std::nullopt;
-        const auto spot = clip::Spot::ofCard(v.code, v.layer);
-        auto& state = synth.getValueTreeState();
-        auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(v.typeId));
-        if (! spot.has_value() || type == nullptr)
-            return std::nullopt;
-        SlotMenu menu;
-        menu.view = v;
-        menu.at = *spot;
-        const bool filled = ! v.empty;
-        // Change type ›: the types of the slot's kind as the card's list has them, Off last, the current one lit
-        auto change = menuRow(slotChangeType, "Change type");
-        change.choice = true;
-        const int current = type->getIndex();
-        for (int i = 1; i < type->choices.size(); ++i)
-        {
-            if (! pv::offersType(*type, i)) // not the sources that left (D590)
-                continue;
-            auto t = menuRow(slotTypeFirst + i, coolsynth::ui::names::shownType(v.section, type->choices[i])); // "Saturator" (0.11.0, WP34 bundle 3)
-            t.ticked = i == current;
-            change.children.push_back(t);
-        }
-        {
-            auto off = menuRow(slotTypeFirst, type->choices[0]);
-            off.ticked = current == 0;
-            change.children.push_back(off);
-        }
-        // Swap with ›: the slots of the same kind in both layers (D448), each with what it holds; dim where a type does not fit
-        menu.partners = clip::swapPartners(*spot);
-        const auto& partners = menu.partners;
-        auto swapWith = menuRow(slotSwapWith, "Swap with", {}, ! partners.empty());
-        for (std::size_t i = 0; i < partners.size(); ++i)
-        {
-            const auto& other = partners[i];
-            auto* otherType = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(other.prefix() + ".type"));
-            if (otherType == nullptr)
-                continue;
-            const auto otherName = otherType->getCurrentChoiceName();
-            const bool fits = type->choices.contains(otherName) && otherType->choices.contains(type->getCurrentChoiceName());
-            // 0.11.0 (WP34 bundle 3): "B · Ladder", "Master · Effect 2 (empty)"
-            const auto otherPlace = coolsynth::ui::names::placeOf(state, other.prefix());
-            swapWith.children.push_back(menuRow(slotSwapFirst + static_cast<int>(i), otherPlace + (otherType->getIndex() == 0 ? juce::String(" (empty)") : juce::String()),
-                                                {}, fits));
-        }
-        const bool pastes = clip::fits(synth, clip::text(), *spot);
-        const auto twin = filled ? clip::duplicateSlot(synth, *spot) : std::nullopt;
-        auto& spec = menu.spec;
-        spec.head = v.where().trimEnd();
-        spec.mapName = v.nameBase() + ".menu"; // D443: read, clicked and pictured by name, its rows by their words
-        spec.columns.push_back({});
-        // 0.33.0: Bitwig's five first; an idle Paste or Duplicate with its reason on the right, where the key stands
-        auto& items = spec.columns.front().items;
-        items = { menuRow(slotCut, "Cut", "Ctrl+X", filled), menuRow(slotCopy, "Copy", "Ctrl+C", filled),
-                  menuRow(slotPaste, "Paste", pastes ? juce::String("Ctrl+V") : clip::pasteRefusal(synth, clip::text(), *spot), pastes),
-                  menuRow(slotDuplicate, "Duplicate", twin.has_value() || ! filled ? juce::String("Ctrl+D") : juce::String("no empty slot"), twin.has_value()),
-                  menuRow(slotClear, "Delete", {}, filled), menuRule(),
-                  menuRow(slotCopyWithModulation, "Copy with modulation", {}, filled) };
-        // 0.16.1: "Copy to layer B" (or A): the tab row's Copy menu's row for this card, the same step; not on a master
-        // effect, which has no other layer
-        if (spot->kind != clip::Spot::Kind::master)
-            items.push_back(menuRow(slotCopyAcross, juce::String("Copy to layer ") + (v.layer == 1 ? "A" : "B"), {}, filled));
-        items.push_back(menuRule());
-        items.push_back(change);
-        items.push_back(swapWith);
-        items.push_back(menuRule());
-        items.push_back(menuRow(slotReset, "Reset", {}, filled));
-        return menu;
+        Menu::Item menuRule() { return coolsynth::ui::menu::rule(); }
     }
 
     std::optional<Rack::SlotMenu> Rack::slotMenuOf(const CardView& v)
     {
-        auto menu = slotMenuOf(synth, v);
+        auto base = coolsynth::ui::slotMenu::of(synth, v);
+        if (! base.has_value())
+            return std::nullopt;
+        std::optional<SlotMenu> menu { SlotMenu { std::move(*base), {} } };
         // Keep this size (WP29, the pin's heir): an effect's card keeps its knobs or very narrow; the rack's own row
         if (menu.has_value() && ! v.empty && v.kind == mainKnobs::Kind::effect)
         {
@@ -8304,56 +7682,6 @@ namespace coolsynth::panel
         return menu;
     }
 
-    juce::String Rack::pickSlotRow(SynthAudioProcessor& synth, const SlotMenu& menu, int chosen)
-    {
-        const auto& slot = menu.view;
-        const auto& at = menu.at;
-        const auto where = slot.where().trimEnd();
-        juce::String said;
-        if (chosen >= slotSwapFirst)
-        {
-            if (const auto i = static_cast<std::size_t>(chosen - slotSwapFirst); i < menu.partners.size())
-                (void) clip::swap(synth, at, menu.partners[i], said);
-        }
-        else if (chosen >= slotTypeFirst)
-        {
-            auto& model = synth.getInterfaceModel();
-            model.setSlotType(slot.layer, slot.section, slot.slot, chosen - slotTypeFirst); // one undo step
-            // what a change of type did beside the type (WP15 E3, E4): "A · Wavetable: your file let go"
-            if (const auto& words = model.typeChangeWords(); words.isNotEmpty())
-                said = coolsynth::ui::names::placeOf(synth.getValueTreeState(), at.prefix()) + ": " + words;
-        }
-        else
-            switch (chosen)
-            {
-                case slotCopy:
-                case slotCopyWithModulation:
-                {
-                    const auto text = clip::copy(synth, at, chosen == slotCopyWithModulation);
-                    clip::setText(text);
-                    said = copiedWords(where, text, chosen == slotCopyWithModulation);
-                    break;
-                }
-                case slotPaste: (void) clip::paste(synth, clip::text(), at, said); break;
-                case slotCopyAcross:
-                {
-                    // 0.16.1: as the Copy menu's card row (Editor::showCopyMenu): one undo step; Undo offered where a
-                    // card was replaced
-                    auto* there = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(clip::acrossOf(at).prefix() + ".type"));
-                    const bool replaced = there != nullptr && there->getIndex() != 0;
-                    if (clip::copyAcross(synth, at, said) && replaced)
-                        said = undoNotice::of(said);
-                    break;
-                }
-                case slotReset: clip::reset(synth, at); said = "Reset " + where; break;
-                case slotCut: cutSlot(synth, at, where, said); break;
-                case slotDuplicate: (void) duplicateSlot(synth, at, said); break;
-                case slotClear: deleteSlot(synth, at, where, said); break;
-                default: return {};
-            }
-        return said;
-    }
-
     juce::String Rack::pickSlotRow(const SlotMenu& menu, int chosen)
     {
         if (chosen == slotKeep)
@@ -8361,70 +7689,14 @@ namespace coolsynth::panel
             toggleKeep(menu.view, menu.keepAt.value_or(effectsRow::Fit {}));
             return {};
         }
-        if (slotRowKey(menu, chosen).isEmpty())
+        if (coolsynth::ui::slotMenu::rowKey(menu, chosen).isEmpty())
             return {};
-        const auto said = pickSlotRow(synth, menu, chosen);
+        const auto said = coolsynth::ui::slotMenu::pick(synth, menu, chosen);
         if (said.isNotEmpty() && actions.notice)
             actions.notice(said);
         if (actions.changed)
             actions.changed();
         return said;
-    }
-
-    void Rack::cutSlot(SynthAudioProcessor& synth, const clip::Spot& at, const juce::String& where, juce::String& said)
-    {
-        clip::setText(clip::copy(synth, at, false));
-        deleteSlot(synth, at, where, said);
-        said = "Cut " + where + said.fromFirstOccurrenceOf(where, false, false);
-    }
-
-    void Rack::deleteSlot(SynthAudioProcessor& synth, const clip::Spot& at, const juce::String& where, juce::String& said)
-    {
-        const auto also = clip::clear(synth, at); // the routings that went with it (WP15 E3)
-        said = undoNotice::of("Deleted " + where + (also.isNotEmpty() ? ": " + also : juce::String())); // as the x's
-    }
-
-    bool Rack::duplicateSlot(SynthAudioProcessor& synth, const clip::Spot& at, juce::String& said)
-    {
-        const auto to = clip::duplicateSlot(synth, at);
-        if (! to.has_value())
-        {
-            said = "Duplicate: no empty slot of its kind";
-            return false;
-        }
-        return clip::duplicate(synth, at, *to, said);
-    }
-
-    juce::String Rack::slotRowKey(const SlotMenu& menu, int id)
-    {
-        if (id >= slotSwapFirst)
-        {
-            const auto i = static_cast<std::size_t>(id - slotSwapFirst);
-            return i < menu.partners.size() ? "swap:" + menu.partners[i].prefix() : juce::String();
-        }
-        if (id >= slotTypeFirst)
-            return "type:" + juce::String(id - slotTypeFirst);
-        for (const auto& [row, key] : slotRowKeys())
-            if (row == id)
-                return key;
-        return {};
-    }
-
-    int Rack::slotRowId(const SlotMenu& menu, const juce::String& key)
-    {
-        if (key.startsWith("swap:"))
-        {
-            for (std::size_t i = 0; i < menu.partners.size(); ++i)
-                if (menu.partners[i].prefix() == key.fromFirstOccurrenceOf(":", false, false))
-                    return slotSwapFirst + static_cast<int>(i);
-            return 0;
-        }
-        if (key.startsWith("type:"))
-            return slotTypeFirst + key.fromFirstOccurrenceOf(":", false, false).getIntValue();
-        for (const auto& [row, word] : slotRowKeys())
-            if (word == key)
-                return row;
-        return 0;
     }
 
     void Rack::showSlotMenu(const CardView& v, juce::Component& near)
@@ -10156,7 +9428,7 @@ namespace coolsynth::panel
         const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
 
         /** WP11's amount in a drag's words: signed, "+25 %" (the Matrix's own words have no plus). */
-        juce::String signedPercent(float a) { return (a > 0.0f ? "+" : "") + percent(a); }
+        juce::String signedPercent(float a) { return coolsynth::ui::amountWords(a); }
 
         /** The component's section: the board's child it lies in. */
         const juce::Component* sectionOf(const juce::Component* c, const juce::Component* board)
@@ -10260,14 +9532,6 @@ namespace coolsynth::panel
                 break;
         }
         return from + " can't modulate " + target + ".";
-    }
-
-    juce::String Rack::slotsFullWords(coolsynth::ui::ModRoutings& routings, int l, const juce::String& id)
-    {
-        RoutingRow::Kind kind = RoutingRow::Kind::matrix;
-        (void) routings.rowKindFor(l, id, kind);
-        return "Layer " + juce::String(l == 1 ? "B" : "A") + ": all "
-               + (kind == RoutingRow::Kind::effectRoute ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
     }
 
     std::vector<DragLayer::Lit> Rack::lightUp(const std::function<bool(juce::Component&)>& passes, juce::StringArray& found, bool anyOnCard,
@@ -10865,21 +10129,7 @@ namespace coolsynth::panel
                + (outlinedParts.isEmpty() ? juce::String("nothing in view") : outlinedParts.joinIntoString(", ")) + ", its span shown in its colour";
     }
 
-    float Rack::dropAmount(float value, int source)
-    {
-        // Vital starts a drop from the room left to the top, at least 25 % (modulation_manager.cpp,
-        // kDefaultModulationRatio), which still runs past the top near it; here the swing is kept whole by going down
-        // where the room above is short. A source that runs both ways swings round the value either way: the sign
-        // changes nothing, it stays +25 %.
-        constexpr float amount = 0.25f;
-        bool bothWays = false;
-        for (const auto& s : sources::all())
-            if (s.id == source)
-                bothWays = s.bothWays;
-        return ! bothWays && 1.0f - value < amount - 1.0e-4f && value >= amount ? -amount : amount;
-    }
-
-    juce::String Rack::amountWords(float amount) { return signedPercent(amount); }
+    juce::String Rack::amountWords(float amount) { return coolsynth::ui::amountWords(amount); }
 
     juce::String Rack::removeModulations(const std::vector<RoutingRow>& asked)
     {
@@ -10891,24 +10141,6 @@ namespace coolsynth::panel
         if (actions.changed)
             actions.changed();
         return words;
-    }
-
-    juce::String Rack::removeModulationsFrom(coolsynth::ui::ModRoutings& routings, const std::vector<RoutingRow>& asked)
-    {
-        std::vector<RoutingRow> gone;
-        for (const auto& r : asked)
-            if (r.kind != RoutingRow::Kind::builtIn)
-                gone.push_back(r);
-        if (gone.empty())
-            return {};
-        // the step and the notice named by what goes (WP15 E9's grammar: the step carries its layer and slot)
-        const auto& first = gone.front();
-        const auto target = first.targetName;
-        const auto from = routings.sourceName(first.layer, first.source);
-        const bool one = gone.size() == 1;
-        routings.remove(gone, one ? "Remove " + from + dot + target : "Remove all modulation" + dot + target);
-        return undoNotice::of(one ? "Modulation removed: " + from + arrow + target
-                                  : juce::String(static_cast<int>(gone.size())) + " modulations removed from " + target);
     }
 
     bool Rack::startCardDrag(const juce::Component& part)

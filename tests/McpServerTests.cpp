@@ -27,7 +27,7 @@
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Browser.h"
 #include "plugin/panel/ClosedLid.h"
-#include "plugin/panel/ComputerKeys.h"
+#include "interface/ComputerKeys.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/Matrix.h"
@@ -3027,7 +3027,7 @@ public:
         expect(panel != nullptr);
         if (panel == nullptr)
             return;
-        panel->board().typing().setLayout(coolsynth::panel::ComputerKeys::frenchLayout());
+        panel->board().typing().setLayout(coolsynth::ui::ComputerKeys::frenchLayout());
         juce::Component* shown = editor.get();
         coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
         auto call = [&](const juce::String& arguments) { return server.handleMessage(request(30, "tools/call", json(arguments))); };
@@ -3100,7 +3100,7 @@ public:
         expect(panel != nullptr);
         if (panel == nullptr)
             return;
-        panel->board().typing().setLayout(coolsynth::panel::ComputerKeys::usLayout()); // the words name the layout's letters
+        panel->board().typing().setLayout(coolsynth::ui::ComputerKeys::usLayout()); // the words name the layout's letters
         juce::Component* shown = editor.get();
         coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
         auto call = [&](const juce::String& arguments) { return server.handleMessage(request(31, "tools/call", json(arguments))); };

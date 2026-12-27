@@ -29,7 +29,7 @@
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Rack.h"
-#include "plugin/panel/Screens.h"
+#include "interface/Pictures.h"
 #include "plugin/panel/Sources.h"
 #include "plugin/panel/TopLayout.h"
 #include "presets/FactoryPresets.h"
@@ -561,7 +561,7 @@ public:
 
     void runTest() override
     {
-        namespace screens = coolsynth::panel::screens;
+        namespace screens = coolsynth::ui::screens;
         namespace sources = coolsynth::panel::sources;
 
         beginTest("The rule: delay and hold move with the progress, the sustain's middle while held, attack and decay by the level; none idle");
@@ -630,15 +630,15 @@ public:
     PanelLevelBarTests() : juce::UnitTest("Panel: the chips' level bars", "Interface") {}
 
     using PlayStrip = coolsynth::panel::PlayStrip;
-    using LevelBar = coolsynth::panel::LevelBar;
+    using LevelBar = coolsynth::ui::LevelBar;
     using State = LevelBar::State;
 
-    static float voiceAt(float db) { return coolsynth::panel::levels::voiceFullScale * juce::Decibels::decibelsToGain(db); }
-    static float busAt(float db) { return coolsynth::panel::levels::busFullScale * juce::Decibels::decibelsToGain(db); }
+    static float voiceAt(float db) { return coolsynth::ui::levels::voiceFullScale * juce::Decibels::decibelsToGain(db); }
+    static float busAt(float db) { return coolsynth::ui::levels::busFullScale * juce::Decibels::decibelsToGain(db); }
 
     void runTest() override
     {
-        namespace lv = coolsynth::panel::levels;
+        namespace lv = coolsynth::ui::levels;
         beginTest("The reference levels: -48 to +6 dB straight, -6 dB at 77.8 %; a bar rises at once, falls 20 dB in 1.7 s, holds its peak 1 s, is silent after half a second");
         {
             expectWithinAbsoluteError(lv::barFraction(-6.0f), 42.0f / 54.0f, 1.0e-5f, "-6 dB at 77.8 % of the bar");
@@ -1382,7 +1382,7 @@ public:
 
     void runTest() override
     {
-        namespace screens = coolsynth::panel::screens;
+        namespace screens = coolsynth::ui::screens;
         const juce::ScopedJuceInitialiser_GUI gui;
         beginTest("On the curve within a pixel from -46 to 0 dB in; none at rest; over 0 dBFS at the curve's end");
         auto synth = std::make_unique<SynthAudioProcessor>();

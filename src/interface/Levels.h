@@ -9,7 +9,7 @@
     its peak tick is held a second, then falls with the bar; a stage quiet while notes play is silent, nothing playing is
     at rest. Plain numbers, no drawing: the Play strip draws it, the tests feed it.
 */
-namespace coolsynth::panel
+namespace coolsynth::ui
 {
     /** The reference levels, in this one place: WP32's starting points, for bundle 6 to tune on renders of the factory
         bank (amber on at most about a quarter of the voice stages while a typical chord plays; if more, move
@@ -124,3 +124,6 @@ namespace coolsynth::panel
         State now_ = State::rest;
     };
 }
+
+// The panel's own name for it while the panel is still built (it goes with the panel, remove-panel stage 6).
+namespace coolsynth::panel { namespace levels = coolsynth::ui::levels; using coolsynth::ui::LevelBar; }

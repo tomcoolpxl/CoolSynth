@@ -12,7 +12,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/MainKnobs.h"
+#include "interface/CardSettings.h"
 #include "presets/BankFile.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
@@ -813,7 +813,7 @@ namespace coolsynth::ui
                 // unfolded card has them, from the one table (MainKnobs), so a controller and the card never disagree.
                 // A page is named after its first setting. The generators' Mixer page (D373) is gone with it: no card
                 // shows it, and the other generators' levels on one page are on no page now.
-                namespace mk = coolsynth::panel::mainKnobs;
+                namespace mk = coolsynth::ui::mainKnobs;
                 const auto kind = path.kind == pv::SlotKind::generator ? mk::Kind::source
                                   : path.kind == pv::SlotKind::processor ? mk::Kind::filter : mk::Kind::effect;
                 const auto settings = mk::settingsOf(state, kind, pv::slotPrefix(path), slot.typeName);
@@ -1017,7 +1017,7 @@ namespace coolsynth::ui
                 case ampPage:
                 {
                     // the layer's Amp card's four, from the one table (MainKnobs); the card shows nothing more
-                    const auto amp = coolsynth::panel::mainKnobs::ampSettings(currentPart);
+                    const auto amp = coolsynth::ui::mainKnobs::ampSettings(currentPart);
                     Page page { "Amp", {}, {} };
                     for (std::size_t k = 0; k < 4; ++k)
                     {
@@ -2434,7 +2434,7 @@ namespace coolsynth::ui
 
     std::vector<InterfaceModel::KnobPage> InterfaceModel::knobPagesOf(const KnobsCard& card) const
     {
-        namespace mk = coolsynth::panel::mainKnobs;
+        namespace mk = coolsynth::ui::mainKnobs;
         std::vector<KnobPage> pages;
         if (card.none())
         {

@@ -11,7 +11,8 @@
 
 #include "interface/TapTempo.h"
 #include "plugin/panel/AboutBox.h"
-#include "plugin/panel/LevelBar.h"
+#include "interface/Chain.h"
+#include "interface/Levels.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/TempoWell.h"
 #include "plugin/panel/TopLayout.h"
@@ -268,8 +269,6 @@ namespace coolsynth::panel
         /** The stage the scope shows, as the chip's card ("A.P1", "B.AMP", "M.F2"), outputCard for the main output (a
             click on the scope, 0.25.0); empty: nothing chosen (the newest voice after its Amp in the layer in view). */
         [[nodiscard]] const juce::String& chosenStage() const noexcept { return lockedScope ? lockedCard : chosen; }
-        /** chosenStage() while the scope's click has chosen the main output. */
-        static inline const juce::String outputCard { "OUT" };
         /** 0.25.0 (D604): the scope's padlock, scope.lock in the map; 0.29.0 (the designer's note of 20 December, item 2):
             locked, it pins the module the scope shows and the trace keeps moving live. A chip chosen while locked still
             takes its card and its fill but not the scope; a click on the scope does nothing; "Locked to A · Ladder"
@@ -296,46 +295,22 @@ namespace coolsynth::panel
             strip's coordinates; the columns from its left + scopeColumnsFrom over its width less twice that. */
         [[nodiscard]] static juce::Rectangle<float> scopeBoxArea();
         static constexpr float scopeColumnsFrom = 2.0f, scopeSwingPixels = 40.0f; // 0.25.0: the box 94 high
-        /** The scope's frequency as the line under its box says it: "329.6 Hz". */
-        [[nodiscard]] static juce::String hzWords(float hz);
-        /** The words under the scope's box for a record's scope: "E4 · 329.6 Hz", "on E4 · 329.6 Hz" for all voices,
-            "E4 · no pitch"; "No note" at rest. The scope's own and the web trial's link (its scope topic). */
-        [[nodiscard]] static juce::String scopeWords(const coolsynth::synth::v3::LiveScope&);
 
-        /** One stage of the chain: its tag (empty for Amp), its colour, its name (its type), its trace. */
-        struct Block
-        {
-            juce::String code, name;
-            int colour = 0; // 0 a source, 1 a filter or shaper, 2 an effect, 3 the amp
-            int wave = -1;  // its waveform in the live record: a layer's traces 0 to 12, the master's 0 to 5
-            // its chip's second line (WP29): an SVF's or a Ladder's Mode, a VA's shape, the item the card prints; empty
-            // for every other type
-            juce::String mode;
-            // K15 (0.9.6): a source whose own file is not there: its path; the chip reads "! Missing" in the red
-            juce::String missing;
-            // WP34 (0.11.0): a source's combine mode while it acts on the source before it ("Sync", "Ring", "FM", "AM",
-            // "Live"), printed in the "+"'s place; empty: the "+"
-            juce::String join;
-            // 0.11.0 (WP34 bundle 3): its type as shown ("Saturator", "Distortion"; empty: `name`) and its place in
-            // words by the one rule ("A · VA 2", "A · Grain FX", "Master · Reverb 2"; empty: from its code)
-            juce::String word, place;
-            // 0.25.0 (D604): a source's name as the panel numbers it (sourceNameOf: "VA 1" while the layer holds two
-            // VAs, "VA" while one), its chip's one word; empty for the rest
-            juce::String numbered;
-            // 0.32.0 (D647): the main value the largest tile shows, its name and its value as the knob says it (a
-            // source's Level, a filter's Cutoff, an effect's Mix, the Amp's Level); empty when the type has none
-            juce::String valueName, value;
-            bool operator==(const Block&) const = default;
-        };
-        struct Picture
-        {
-            std::array<std::vector<Block>, 2> layers; // each layer's stages that sound: sources, filters and shapers, Amp, inserts
-            std::vector<Block> effects;               // the master effects that sound
-            juce::StringArray off;                    // the filled slots switched off, left out (D417): "A G2 Noise", "Master F1 Delay"
-            int muted = -1;                           // the layer not heard while the other is soloed, darkened (U6); -1 none
-            bool opening = false;                     // 0.32.0: the opening's words show in layer B's place: one layer stays a row high
-            bool operator==(const Picture&) const = default;
-        };
+
+        // the chain's stages and their words (interface/Chain.h)
+        using Block = coolsynth::ui::chain::Block;
+        using Picture = coolsynth::ui::chain::Picture;
+        static inline const juce::String& outputCard = coolsynth::ui::chain::outputCard;
+        [[nodiscard]] static juce::String hzWords(float hz) { return coolsynth::ui::chain::hzWords(hz); }
+        [[nodiscard]] static juce::String scopeWords(const coolsynth::synth::v3::LiveScope& s) { return coolsynth::ui::chain::scopeWords(s); }
+        [[nodiscard]] static juce::String bridgeWordOf(const juce::String& mode) { return coolsynth::ui::chain::bridgeWordOf(mode); }
+        [[nodiscard]] static Picture pictureOf(SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m) { return coolsynth::ui::chain::pictureOf(s, m); }
+        [[nodiscard]] static juce::String chipWordOf(const Block& b) { return coolsynth::ui::chain::chipWordOf(b); }
+        [[nodiscard]] static juce::String chipModeOf(const Block& b) { return coolsynth::ui::chain::chipModeOf(b); }
+        [[nodiscard]] static juce::String chipCardOf(int row, const Block& b) { return coolsynth::ui::chain::chipCardOf(row, b); }
+        [[nodiscard]] static juce::String joinBefore(const std::vector<Block>& line, std::size_t i) { return coolsynth::ui::chain::joinBefore(line, i); }
+        [[nodiscard]] static juce::String stageWordsOf(int row, const Block& b) { return coolsynth::ui::chain::stageWordsOf(row, b); }
+        [[nodiscard]] static int scopeCodeOf(int row, const Block& b) { return coolsynth::ui::chain::scopeCodeOf(row, b); }
 
         /** One chip as laid on the strip, in the strip's coordinates. */
         struct Chip
@@ -377,26 +352,6 @@ namespace coolsynth::panel
             bool small = false;          // unused since 0.25.0
             juce::String card;           // a link (a bridge or a "+"): the card of the source after it ("A.G2"); else empty
         };
-        /** A combine mode's word as the bridge letters it (the designer's: Sync "Syn", Ring "Rng", the rest whole). */
-        [[nodiscard]] static juce::String bridgeWordOf(const juce::String& mode);
-        /** The chain's rows as they sound now (D412, D417: a slot switched off left out), each block with its words, mode,
-            missing file and combine join (pictureNow's; the web trial's link reads the same, LinkBridge::chain). */
-        [[nodiscard]] static Picture pictureOf(SynthAudioProcessor&, coolsynth::ui::InterfaceModel&);
-        /** A chip's word (0.11.0, WP34 bundle 3): its type as shown, "Amp" for the Amp, Lo-Fi lettered "LoFi". */
-        [[nodiscard]] static juce::String chipWordOf(const Block&);
-        /** The mode its one line adds after its name ("Ladder · LP24"): a filter's or shaper's; none for a numbered
-            source (D604) or a missing file (K15). */
-        [[nodiscard]] static juce::String chipModeOf(const Block&);
-        /** Its card, "A.P1", "B.AMP", "M.F2" (row 0 layer A, 1 layer B, 2 the master's). */
-        [[nodiscard]] static juce::String chipCardOf(int row, const Block&);
-        /** What stands before line[i] (D605): its combine mode's word ("FM", "Sync") where it acts on the source before,
-            "+" between two sources simply mixed, empty for a chevron (and for the first). */
-        [[nodiscard]] static juce::String joinBefore(const std::vector<Block>& line, std::size_t i);
-        /** The scope's words for a block ("A · Ladder", "Master · Delay", "B · Amp"), as its head and "Locked to ..." say it. */
-        [[nodiscard]] static juce::String stageWordsOf(int row, const Block&);
-        /** LiveTap::askScope's code for a block (a layer's at layer x 16 + its trace, the master's from liveScopeMaster), -1
-            for none. */
-        [[nodiscard]] static int scopeCodeOf(int row, const Block&);
         struct Chain
         {
             std::vector<Chip> chips;

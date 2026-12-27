@@ -7,6 +7,7 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
+#include "interface/KeysRules.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/SettingValue.h"
@@ -96,7 +97,7 @@ namespace coolsynth::panel
         // 20 high, round 4, a 1 px edge in the band's lesser ink (3 to 1 and more in both looks). It stands about 8 s, or
         // until the player's next action: a press elsewhere, a key, a new undo step (a knob turned, a load); the pointer
         // on it keeps it. A click is the top bar's Undo. Reached by Tab while it shows, never taking the keys itself.
-        static constexpr int undoMilliseconds = 8000;
+        static constexpr int undoMilliseconds = coolsynth::ui::undoNotice::milliseconds;
         static constexpr float undoGap = 12.0f, undoHeight = 20.0f, undoPad = 22.0f;
         /** The button's width: "Undo" in the top bar's lettering and 22. */
         [[nodiscard]] static float undoWidth();
@@ -160,13 +161,12 @@ namespace coolsynth::panel
 
         /** The first key shown (a C): C0 moved by the octave shift, or with a MiniLab as far as its keys need; the keys
             show it and shownSpan() keys after it (poll, and the web trial's keys topic). */
-        [[nodiscard]] static int firstShown(const coolsynth::ui::InterfaceModel&);
-        [[nodiscard]] static int shownSpan() noexcept;
-        /** A wheel's words on the hint line (D406, D414), no mouse words: "Pitch bend: +1.5 st" by the bend range of the
-            layer in view, "0" at rest; "Mod wheel: 40 %". shown: Pitch -1 to 1, Mod 0 to 1. */
-        [[nodiscard]] static juce::String wheelWords(bool pitch, float shown, float bendRange);
+        [[nodiscard]] static int firstShown(const coolsynth::ui::InterfaceModel& m) { return coolsynth::ui::keysRules::firstShown(m); }
+        [[nodiscard]] static int shownSpan() noexcept { return coolsynth::ui::keysRules::shownSpan; }
+        /** A wheel's words on the hint line (keysRules::wheelWords). */
+        [[nodiscard]] static juce::String wheelWords(bool pitch, float shown, float bendRange) { return coolsynth::ui::keysRules::wheelWords(pitch, shown, bendRange); }
         /** The Pitch strip's MIDI bend, 0 to 16383, for its place -1 to 1. */
-        [[nodiscard]] static int bendOf(float shown) noexcept;
+        [[nodiscard]] static int bendOf(float shown) noexcept { return coolsynth::ui::keysRules::bendOf(shown); }
 
         [[nodiscard]] juce::Component& keyboard() noexcept;
         [[nodiscard]] juce::String says() const;

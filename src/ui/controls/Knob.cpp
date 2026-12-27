@@ -698,14 +698,7 @@ namespace coolsynth::controls
     juce::String Knob::hintLine(const juce::String& says, const juce::String& idleWords, bool locked, const juce::String& waiting, bool menu,
                                 const juce::String& clickTo)
     {
-        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        // idle: the reason and the step right after the value, before the mouse words (WP26 pick 1 A)
-        auto text = says + (idleWords.isNotEmpty() ? dot + "idle: " + idleWords : juce::String())
-                    + (locked ? dot + "locked" : waiting.isNotEmpty() ? dot + waiting : juce::String())
-                    + (clickTo.isNotEmpty() ? dot + "click: " + clickTo : dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset");
-        if (menu)
-            text << dot << "right-click: menu";
-        return text;
+        return coolsynth::ui::controlRules::hintLine(says, idleWords, locked, waiting, menu, clickTo);
     }
 
     bool Knob::setLive(std::optional<float> live)

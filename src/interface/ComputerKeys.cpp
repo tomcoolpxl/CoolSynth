@@ -1,4 +1,4 @@
-#include "plugin/panel/ComputerKeys.h"
+#include "interface/ComputerKeys.h"
 
 #include <algorithm>
 #include <array>
@@ -15,7 +15,7 @@
  #include <windows.h>
 #endif
 
-namespace coolsynth::panel
+namespace coolsynth::ui
 {
     namespace
     {

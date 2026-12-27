@@ -329,23 +329,22 @@ namespace coolsynth::ui::catalog
         constexpr int loadA = 1, loadB = 2, renameRow = 3, deleteRow = 4, showRow = 5, noKind = 99, firstKind = 100;
     }
 
-    coolsynth::panel::Menu::Spec rowMenu(const InterfaceModel& model, int sound, const juce::String& name)
+    menu::Spec rowMenu(const InterfaceModel& model, int sound, const juce::String& name)
     {
-        using Menu = coolsynth::panel::Menu;
         const bool saved = Model::soundIsMine(sound), both = model.soundFillsBothLayers(sound);
         const auto item = [](const juce::String& text, int id, bool enabled)
         {
-            Menu::Item i;
+            menu::Item i;
             i.text = text;
             i.id = id;
             i.enabled = enabled;
             return i;
         };
-        Menu::Item rule;
-        rule.kind = Menu::Item::Kind::separator;
-        Menu::Spec spec;
+        menu::Item rule;
+        rule.kind = menu::Item::Kind::separator;
+        menu::Spec spec;
         spec.head = name;
-        Menu::Column column;
+        menu::Column column;
         // 0.22.0 (D596): a saved sound's kind set here as well as in Save sound; a choice of the bank's kinds and None
         auto kindRow = item("Kind", 0, saved);
         kindRow.choice = true;

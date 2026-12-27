@@ -32,13 +32,13 @@
 #include "plugin/panel/ClosedLid.h"
 #include "plugin/panel/Editor.h"
 #include "plugin/panel/KeysRow.h"
-#include "plugin/panel/MainKnobs.h"
+#include "interface/CardSettings.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
-#include "plugin/panel/Screens.h"
+#include "interface/Pictures.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
 #include "plugin/panel/TopLayout.h"
@@ -57,7 +57,7 @@ namespace prototypingFacts
 {
     namespace pv = coolsynth::parameters::v3;
     namespace sv3 = coolsynth::synth::v3;
-    namespace mk = coolsynth::panel::mainKnobs;
+    namespace mk = coolsynth::ui::mainKnobs;
     namespace kit = coolsynth::kit;
 
     // ---- A small ordered JSON value and its writer ----------------------------------------------------------------
@@ -1046,8 +1046,8 @@ namespace prototypingFacts
         put("windowMeasure::screenWidth", kit::windowMeasure::screenWidth);
         put("windowMeasure::screenHeight", kit::windowMeasure::screenHeight);
         put("kit::screenCorner", kit::screenCorner);
-        put("screens::boxWidth", coolsynth::panel::screens::boxWidth);
-        put("screens::boxHeight", coolsynth::panel::screens::boxHeight);
+        put("screens::boxWidth", coolsynth::ui::screens::boxWidth);
+        put("screens::boxHeight", coolsynth::ui::screens::boxHeight);
         put("SourceStrip::laneX", coolsynth::panel::SourceStrip::laneX);
         put("SourceStrip::laneWidth", coolsynth::panel::SourceStrip::laneWidth);
         put("SourceStrip::labelWidth", coolsynth::panel::SourceStrip::labelWidth);

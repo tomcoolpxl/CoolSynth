@@ -149,11 +149,17 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/HintPopup.cpp
     src/plugin/panel/Editor.cpp
     src/plugin/panel/Matrix.cpp
-    src/plugin/panel/RouteLines.cpp
-    src/plugin/panel/MainKnobs.cpp
+    src/interface/RouteLines.cpp
+    src/interface/CardSettings.cpp
     src/plugin/panel/Rack.cpp
-    src/plugin/panel/Screens.cpp
+    src/interface/Pictures.cpp
     src/plugin/panel/Sources.cpp
+    src/interface/Modulators.cpp
+    src/interface/MenuSpec.cpp
+    src/interface/KeysRules.cpp
+    src/interface/Chain.cpp
+    src/interface/Cards.cpp
+    src/interface/SlotMenu.cpp
     src/plugin/panel/PictureEdit.cpp
     src/plugin/panel/SampleScreen.cpp
     src/plugin/panel/PictureEditEqStep.cpp
@@ -161,9 +167,9 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/Prefs.cpp
     src/plugin/panel/Controller.cpp
     src/plugin/panel/Menu.cpp
-    src/plugin/panel/SettingMenu.cpp
+    src/interface/SettingMenu.cpp
     src/plugin/panel/ArpBox.cpp
-    src/plugin/panel/ArpPattern.cpp
+    src/interface/ArpPattern.cpp
     src/plugin/panel/ArpScreen.cpp
     src/plugin/panel/ArpStepGrid.cpp
     src/plugin/panel/ChordKeys.cpp
@@ -174,7 +180,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/Focus.cpp
     src/plugin/panel/AccessTree.cpp
     src/plugin/panel/KeyRouter.cpp
-    src/plugin/panel/ComputerKeys.cpp
+    src/interface/ComputerKeys.cpp
     src/plugin/panel/Announcer.cpp
     src/plugin/panel/AnnouncerWindows.cpp
     src/plugin/panel/WindowFrame.cpp

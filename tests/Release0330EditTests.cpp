@@ -157,7 +157,7 @@ private:
     {
         beginTest("The envelope's points and bends from its values and back");
         namespace pe = r330e::pe;
-        coolsynth::panel::screens::Envelope e;
+        coolsynth::ui::screens::Envelope e;
         e.delay = 0.05f;
         e.attack = 0.12f;
         e.hold = 0.0f;

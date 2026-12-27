@@ -1,4 +1,4 @@
-#include "plugin/panel/SettingMenu.h"
+#include "interface/SettingMenu.h"
 
 #include <array>
 #include <memory>
@@ -10,16 +10,15 @@
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Parts.h"
-#include "plugin/panel/Rack.h"
-#include "plugin/panel/RouteLines.h"
+#include "interface/Notices.h"
+#include "interface/RouteLines.h"
 #include "synth/v3/Part.h"
 
-namespace coolsynth::panel::settingMenu
+namespace coolsynth::ui::settingMenu
 {
     namespace
     {
-        using Item = Menu::Item;
+        using Item = menu::Item;
 
         /** A mapping at MIDI learn's right (D448): "CC 74", the channel only when it is not 1. */
         juce::String mappingWords(const coolsynth::midi::ControlId& control)
@@ -138,7 +137,7 @@ namespace coolsynth::panel::settingMenu
         const auto rule = ruleItem();
         const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
         const bool learnable = byPlace || parameterId.isNotEmpty();
-        Menu::Column column;
+        menu::Column column;
         // Enter value… names its click (WP15 bundle 6), as Reset names the double-click
        #if JUCE_MAC
         const juce::String typeClick("Cmd-click");
@@ -197,7 +196,7 @@ namespace coolsynth::panel::settingMenu
             juce::String fullWords;
             // the sources in the one order every menu offers them (routes::sourceGroups, the Matrix's Source menu's
             // too), each group named for a screen reader as that menu heads its columns (0.9.6, TODO 57)
-            for (const auto& group : coolsynth::panel::routes::sourceGroups())
+            for (const auto& group : coolsynth::ui::routes::sourceGroups())
             {
                 std::vector<Item> found;
                 for (const int source : group.sources)
@@ -250,12 +249,12 @@ namespace coolsynth::panel::settingMenu
             };
             const bool offered = ! column.items.empty() && column.items.back().id == Row::modulate;
             if (removable.size() == 1)
-                column.items.push_back(row(Row::removeFirst, "Remove modulation", wordsOf(0) + " " + coolsynth::panel::Rack::amountWords(removable[0].amount)));
+                column.items.push_back(row(Row::removeFirst, "Remove modulation", wordsOf(0) + " " + coolsynth::ui::amountWords(removable[0].amount)));
             else if (removable.size() >= 2)
             {
                 auto remove = row(Row::removeModulation, "Remove modulation");
                 for (std::size_t i = 0; i < removable.size(); ++i)
-                    remove.children.push_back(row(Row::removeFirst + static_cast<int>(i), wordsOf(i), coolsynth::panel::Rack::amountWords(removable[i].amount)));
+                    remove.children.push_back(row(Row::removeFirst + static_cast<int>(i), wordsOf(i), coolsynth::ui::amountWords(removable[i].amount)));
                 remove.children.push_back(rule);
                 remove.children.push_back(row(Row::removeAll, "All"));
                 column.items.push_back(std::move(remove));
@@ -363,7 +362,7 @@ namespace coolsynth::panel::settingMenu
                     if (knob <= 0)
                         return;
                     s.unpinKnob(knob - 1);
-                    notice(coolsynth::panel::undoNotice::of(pinnedName + " unpinned from knob " + juce::String(knob)), 4000);
+                    notice(coolsynth::ui::undoNotice::of(pinnedName + " unpinned from knob " + juce::String(knob)), 4000);
                     changed();
                     return;
                 }
@@ -472,7 +471,7 @@ namespace coolsynth::panel::settingMenu
         int removed = 0, scalings = 0;
         synth.clearMacro(knob - 1, "Clear " + name, [&] { removed = routings.clearSource(source, scalings); });
         const int count = removed + scalings;
-        return coolsynth::panel::undoNotice::of("Cleared " + name + (count > 0 ? ": " + juce::String(count) + (count == 1 ? " modulation" : " modulations") + " removed" : juce::String()));
+        return coolsynth::ui::undoNotice::of("Cleared " + name + (count > 0 ? ": " + juce::String(count) + (count == 1 ? " modulation" : " modulations") + " removed" : juce::String()));
     }
 
     int midiLearn(SynthAudioProcessor& synth, int placeNumber, const juce::String& parameterId, const juce::String& label, Notice notice,

@@ -12,7 +12,7 @@
     slot's own settings: Level, Pan, Octave, Fine, Semitone, Key Track, Combine, Amount. An empty name leaves its place
     empty. Message thread.
 */
-namespace coolsynth::panel::mainKnobs
+namespace coolsynth::ui::mainKnobs
 {
     // eg: the Filter Env lane's card (WP34), Env 2; layer: a card of the Layer lane (0.34.0, D665)
     enum class Kind { source, filter, effect, amp, notes, eg, layer };
@@ -182,3 +182,6 @@ namespace coolsynth::panel::mainKnobs
         type does not have. Empty when the table is whole (the package's check). */
     [[nodiscard]] juce::StringArray problems();
 }
+
+// The panel's own name for it while the panel is still built (it goes with the panel, remove-panel stage 6).
+namespace coolsynth::panel { namespace mainKnobs = coolsynth::ui::mainKnobs; }

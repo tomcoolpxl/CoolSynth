@@ -24,11 +24,11 @@
 #include "plugin/panel/Drag.h"
 #include "plugin/panel/Editor.h"
 #include "plugin/panel/KeysRow.h"
-#include "plugin/panel/MainKnobs.h"
+#include "interface/CardSettings.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/Rack.h"
-#include "plugin/panel/Screens.h"
+#include "interface/Pictures.h"
 #include "plugin/panel/Sources.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/LiveTap.h"
@@ -83,9 +83,9 @@ public:
     {
         beginTest("Every type in the table of main knobs names settings it has, and every type the engine has is in the table");
         {
-            const auto problems = coolsynth::panel::mainKnobs::problems();
+            const auto problems = coolsynth::ui::mainKnobs::problems();
             expect(problems.isEmpty(), problems.joinIntoString("; "));
-            logMessage(juce::String(static_cast<int>(coolsynth::panel::mainKnobs::table().size())) + " lines in the table");
+            logMessage(juce::String(static_cast<int>(coolsynth::ui::mainKnobs::table().size())) + " lines in the table");
         }
 
         const juce::ScopedJuceInitialiser_GUI gui;

@@ -7,6 +7,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/Binding.h"
+#include "interface/ControlRules.h"
 #include "ui/controls/FocusOutline.h"
 #include "ui/controls/Repaints.h"
 #include "ui/controls/SettingValue.h"
@@ -364,8 +365,8 @@ namespace coolsynth::controls
         [[nodiscard]] int valueEventsRaised() const noexcept { return events.raised; }
 
         /** The design pixels for the whole range: 180, or 800 with Shift. */
-        static constexpr float dragPixels = 180.0f, fineDragPixels = 800.0f;
-        static constexpr float wheelStep = 1.0f / 50.0f;
+        static constexpr float dragPixels = coolsynth::ui::controlRules::dragPixels, fineDragPixels = coolsynth::ui::controlRules::fineDragPixels;
+        static constexpr float wheelStep = coolsynth::ui::controlRules::wheelStep;
 
         /** A switch's flip (0.15.0): to its other stop, one undo step, as the player's change. */
         void flip();

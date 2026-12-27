@@ -1,5 +1,5 @@
 #include "plugin/panel/Board.h"
-#include "plugin/panel/Screens.h"
+#include "interface/Pictures.h"
 
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Browser.h"
@@ -19,13 +19,13 @@
 #include "plugin/panel/Editor.h"
 #include "plugin/panel/HintPopup.h"
 #include "plugin/panel/KeysRow.h"
-#include "plugin/panel/MainKnobs.h"
+#include "interface/CardSettings.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Prefs.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Rack.h"
-#include "plugin/panel/ComputerKeys.h"
+#include "interface/ComputerKeys.h"
 #include "plugin/panel/SmallBox.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
@@ -540,15 +540,6 @@ namespace coolsynth::panel
         float downY = 0.0f, lastY = 0.0f;
         bool dragging = false, refused = false;
     };
-
-    float bendRangeInView(SynthAudioProcessor& synth)
-    {
-        // the bend range of the layer in view (D414): the tab's, or the layer tab last in view
-        const auto& view = synth.getViewState();
-        const auto part = (view.tab == 2 ? view.lastLayerTab : view.tab) == 1 ? coolsynth::parameters::v3::Part::b : coolsynth::parameters::v3::Part::a;
-        const auto* range = synth.getValueTreeState().getRawParameterValue(coolsynth::parameters::v3::playParameterId(part, "bendRange"));
-        return range != nullptr ? range->load() : 2.0f;
-    }
 
     Board::Board(SynthAudioProcessor& s, Host h)
         : synth(s), model(s.getInterfaceModel()), host(std::move(h)),

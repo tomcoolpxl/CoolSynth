@@ -14,20 +14,23 @@
 #include "midi/ControllerSetup.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
+#include "interface/ArpPattern.h"
+#include "interface/CardSettings.h"
+#include "interface/Cards.h"
+#include "interface/Chain.h"
+#include "interface/ControlRules.h"
+#include "interface/KeysRules.h"
+#include "interface/Levels.h"
+#include "interface/MenuSpec.h"
+#include "interface/Modulators.h"
+#include "interface/Notices.h"
+#include "interface/Pictures.h"
+#include "interface/RouteLines.h"
+#include "interface/SettingMenu.h"
+#include "interface/SlotMenu.h"
 #include "plugin/PanelEditor.h"
-#include "plugin/panel/ArpPattern.h"
 #include "plugin/panel/Board.h"
-#include "plugin/panel/KeysRow.h"
-#include "plugin/panel/MainKnobs.h"
-#include "plugin/panel/Menu.h"
-#include "plugin/panel/SettingMenu.h"
-#include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
-#include "plugin/panel/RouteLines.h"
-#include "plugin/panel/Screens.h"
-#include "plugin/panel/Sources.h"
-#include "plugin/panel/TempoWell.h"
-#include "ui/controls/Knob.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/BankFile.h"
@@ -99,48 +102,29 @@ namespace coolsynth::webtrial
 
         /** The Mods lane's tiles of a layer as the panel's strip has them (Sources.h tilesOf): the modulators the layer
             uses and those kept since the last load; their keys. */
-        juce::StringArray tilesShown(SynthAudioProcessor& synth, coolsynth::panel::sources::Kept& kept, int layer)
+        juce::StringArray tilesShown(SynthAudioProcessor& synth, coolsynth::ui::sources::Kept& kept, int layer)
         {
-            namespace src = coolsynth::panel::sources;
+            namespace src = coolsynth::ui::sources;
             return src::tilesOf(kept, src::usedIn(synth.getModRoutings(), layer), layer, synth.loadsMade());
-        }
-
-        /** A rack card as the panel sees it, for its picture's plan (Rack::viewOf): a slot by its prefix ("pA.g1"). */
-        coolsynth::panel::CardView slotView(juce::AudioProcessorValueTreeState& state, const juce::String& prefix,
-                                            coolsynth::panel::mainKnobs::Kind kind, const juce::String& typeName, bool empty)
-        {
-            namespace mk = coolsynth::panel::mainKnobs;
-            coolsynth::panel::CardView v;
-            v.code = prefix.fromLastOccurrenceOf(".", false, false).toUpperCase();
-            v.layer = prefix.startsWith("pB.") ? 1 : 0;
-            v.kind = kind;
-            v.typeId = prefix + ".type";
-            v.empty = empty;
-            if (! empty)
-            {
-                v.typeName = typeName;
-                v.settings = mk::panelWords(mk::settingsOf(state, kind, prefix, typeName), kind, typeName);
-            }
-            return v;
         }
 
         /** Whether a card's picture is one the link serves: the seven drawn screens and the types' pictures; a Layer
             card's paints itself and has no line. */
-        bool served(const coolsynth::panel::cardScreen::Plan& plan)
+        bool served(const coolsynth::ui::cardScreen::Plan& plan)
         {
-            using D = coolsynth::panel::cardScreen::Drawing;
+            using D = coolsynth::ui::cardScreen::Drawing;
             return plan.drawing != D::none && plan.drawing != D::layer && plan.drawing != D::modulator;
         }
 
         /** A picture plan's values as the card's screen reads them: each setting's place and its value in its units. */
-        std::vector<float> planValues(juce::AudioProcessorValueTreeState& state, const coolsynth::panel::cardScreen::Plan& plan)
+        std::vector<float> planValues(juce::AudioProcessorValueTreeState& state, const coolsynth::ui::cardScreen::Plan& plan)
         {
             std::vector<float> values;
             for (const auto& id : plan.ids)
             {
                 auto* p = dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(id));
                 values.push_back(p != nullptr ? p->getValue() : 0.0f);
-                values.push_back(p != nullptr ? coolsynth::panel::cardScreen::unitsOf(*p) : 0.0f);
+                values.push_back(p != nullptr ? coolsynth::ui::cardScreen::unitsOf(*p) : 0.0f);
             }
             return values;
         }
@@ -240,9 +224,9 @@ namespace coolsynth::webtrial
         card's name, as the panel's card head's (Rack.cpp Head::detail): none on any card since D604, which took Amp Env's
         "Env 1" and Filter Env's "Env 2" away. */
     /** A card's settings as description items: the main ones, then the rest. */
-    juce::Array<juce::var> LinkBridge::cardItems(const coolsynth::panel::mainKnobs::Settings& s) const
+    juce::Array<juce::var> LinkBridge::cardItems(const coolsynth::ui::mainKnobs::Settings& s) const
     {
-        namespace mk = coolsynth::panel::mainKnobs;
+        namespace mk = coolsynth::ui::mainKnobs;
         juce::Array<juce::var> list;
         const auto controlOf = [](const mk::Setting& one)
         {
@@ -276,7 +260,7 @@ namespace coolsynth::webtrial
         layer.split (`moves`), which moves A's High key with it. */
     juce::var LinkBridge::layerLane() const
     {
-        namespace mk = coolsynth::panel::mainKnobs;
+        namespace mk = coolsynth::ui::mainKnobs;
         auto& state = synth.getValueTreeState();
         const bool two = ! synth.getInterfaceModel().layerEmpty(1), splitByKey = mk::splitByKeyMode(state);
         juce::Array<juce::var> layers;
@@ -303,9 +287,9 @@ namespace coolsynth::webtrial
     /** The Play view's Arp or Chord lane, as the Layer lane's (layerLane): its one card, its settings in the panel's
         groups (mainKnobs::playCardGroups, ArpBox's layout), each with its group's number, and the groups' captions; the
         Chord's Learn a lamp. */
-    juce::var LinkBridge::playLane(coolsynth::panel::mainKnobs::PlayCard which) const
+    juce::var LinkBridge::playLane(coolsynth::ui::mainKnobs::PlayCard which) const
     {
-        namespace mk = coolsynth::panel::mainKnobs;
+        namespace mk = coolsynth::ui::mainKnobs;
         juce::Array<juce::var> items, groups;
         const auto all = mk::playCardGroups(which);
         for (std::size_t g = 0; g < all.size(); ++g)
@@ -331,14 +315,13 @@ namespace coolsynth::webtrial
         served: a combined source's cycle, the values in use while a note sounds, a file's or an instrument's outline. */
     juce::var LinkBridge::pictures() const
     {
-        namespace panel = coolsynth::panel;
-        namespace mk = panel::mainKnobs;
-        namespace cs = panel::cardScreen;
-        namespace src = panel::sources;
+        namespace cs = coolsynth::ui::cardScreen;
+        namespace src = coolsynth::ui::sources;
+        namespace screens = coolsynth::ui::screens;
         auto& state = synth.getValueTreeState();
         auto& model = synth.getInterfaceModel();
         auto* cards = new juce::DynamicObject();
-        const auto draw = [&](const juce::String& key, const panel::CardView& v)
+        const auto draw = [&](const juce::String& key, const coolsynth::ui::CardView& v)
         {
             const auto plan = cs::planOf(v);
             if (! served(plan))
@@ -354,9 +337,9 @@ namespace coolsynth::webtrial
             if (plan.drawing == cs::Drawing::delay) // a synced delay's taps follow the tempo, as the card's
                 values.insert(values.end(), 2, synth.tempoBpm());
             const auto picture = plan.drawing == cs::Drawing::type
-                                     ? panel::screens::pictureOf(plan.kind, plan.type, cs::readingOf(plan.names, values, texts))
+                                     ? screens::pictureOf(plan.kind, plan.type, cs::readingOf(plan.names, values, texts))
                                      : cs::lineOf(plan.drawing, plan.type, values, texts, std::nullopt);
-            cards->setProperty(key, object({ { "lines", linesOf(picture.line, panel::screens::boxWidth, panel::screens::boxHeight) },
+            cards->setProperty(key, object({ { "lines", linesOf(picture.line, screens::boxWidth, screens::boxHeight) },
                                              { "fill", picture.fill } }));
         };
         for (int layer = 0; layer < 2; ++layer)
@@ -364,8 +347,8 @@ namespace coolsynth::webtrial
             const juce::String letter = layer == 0 ? "pA" : "pB";
             // the envelope cards as the rack makes them (envelopeCardView): a card of its own copy here had no "empty"
             // false, so its plan drew nothing and the page's two envelope pictures stayed blank
-            draw(letter + ".amp", panel::envelopeCardView(layer, true));
-            draw(letter + ".eg", panel::envelopeCardView(layer, false));
+            draw(letter + ".amp", coolsynth::ui::envelopeCardView(layer, true));
+            draw(letter + ".eg", coolsynth::ui::envelopeCardView(layer, false));
             for (const int section : { 0, 1, 3 })
             {
                 const auto slots = model.slotsOf(section, layer);
@@ -373,10 +356,9 @@ namespace coolsynth::webtrial
                 {
                     if (section == 3 && layer == 1 && i >= static_cast<std::size_t>(pv::partInsertSlots))
                         break; // the master's slots once, with layer A's
-                    const auto kind = section == 0 ? mk::Kind::source : section == 1 ? mk::Kind::filter : mk::Kind::effect;
                     const auto prefix = slots[i].typeId.upToLastOccurrenceOf(".", false, false);
                     if (! slots[i].empty)
-                        draw(prefix, slotView(state, prefix, kind, slots[i].typeName, false));
+                        draw(prefix, coolsynth::ui::slotCardOf(synth, prefix));
                 }
             }
             // a modulator's shape in the modulator row's box, 96 by 40 (Sources.h shapeOf)
@@ -384,8 +366,8 @@ namespace coolsynth::webtrial
             const auto tiles = tilesShown(synth, *tilesKept, layer);
             for (const auto& s : src::all())
                 if (tiles.contains(s.key))
-                    if (const auto shape = src::shapeOf(s, src::settingsOf(state, s, layer, synth.tempoBpm()), panel::screens::boxWidth); ! shape.line.isEmpty())
-                        cards->setProperty(letter + ".mod." + s.key, object({ { "lines", linesOf(shape.line, panel::screens::boxWidth, modulatorHeight) },
+                    if (const auto shape = src::shapeOf(s, src::settingsOf(state, s, layer, synth.tempoBpm()), screens::boxWidth); ! shape.line.isEmpty())
+                        cards->setProperty(letter + ".mod." + s.key, object({ { "lines", linesOf(shape.line, screens::boxWidth, modulatorHeight) },
                                                                               { "fill", false } }));
         }
         return object({ { "cards", juce::var(cards) } });
@@ -393,7 +375,7 @@ namespace coolsynth::webtrial
 
     juce::var LinkBridge::describeSlot(const juce::String& slot)
     {
-        namespace mk = coolsynth::panel::mainKnobs;
+        namespace mk = coolsynth::ui::mainKnobs;
         namespace names = coolsynth::ui::names;
         auto& state = synth.getValueTreeState();
         juce::Array<juce::var> list;
@@ -424,7 +406,7 @@ namespace coolsynth::webtrial
                 types.add(object({ { "name", names::shownType(section, type->choices[i]) },
                                    { "head", section != 1 ? "" : shapers.contains(type->choices[i]) ? "Shapers" : "Filters" } }));
         // its picture's key in the topic pictures, where the panel draws one for its type
-        const bool drawn = served(coolsynth::panel::cardScreen::planOf(slotView(state, slot, kind, stored, empty)));
+        const bool drawn = served(coolsynth::ui::cardScreen::planOf(coolsynth::ui::slotCardOf(synth, slot)));
         return object({ { "ok", true }, { "slot", slot }, { "type", empty ? juce::String() : names::shownType(section, stored) },
                         { "name", empty ? juce::String() : names::nameOf(state, slot, false) }, { "detail", "" },
                         { "group", section == 0 ? "source" : section == 1 ? "filter" : "effect" }, { "settings", list }, { "types", types },
@@ -436,8 +418,8 @@ namespace coolsynth::webtrial
         with its settings card's settings (sources::cardSettings), the drawn ones the main ones. */
     juce::var LinkBridge::modulators() const
     {
-        namespace src = coolsynth::panel::sources;
-        namespace panel = coolsynth::panel;
+        namespace src = coolsynth::ui::sources;
+        namespace screens = coolsynth::ui::screens;
         auto& state = synth.getValueTreeState();
         juce::Array<juce::var> layers;
         for (int layer = 0; layer < 2; ++layer)
@@ -463,7 +445,7 @@ namespace coolsynth::webtrial
                 }
                 const auto family = s.family == src::Family::envelope ? "envelope" : s.family == src::Family::lfo ? "lfo" : "hands";
                 // its picture's key in the topic pictures while its settings fix a shape (the modulator row's)
-                const bool shaped = ! src::shapeOf(s, src::settingsOf(state, s, layer, synth.tempoBpm()), panel::screens::boxWidth).line.isEmpty();
+                const bool shaped = ! src::shapeOf(s, src::settingsOf(state, s, layer, synth.tempoBpm()), screens::boxWidth).line.isEmpty();
                 // source: the engine's number, the routes' source; idleWords: the card's words while no route has it
                 juce::Array<juce::var> idle;
                 for (const auto& w : src::idleWords(s))
@@ -490,7 +472,7 @@ namespace coolsynth::webtrial
     }
 
     LinkBridge::LinkBridge(SynthAudioProcessor& s, Emit e, int liveReader)
-        : synth(s), emit(std::move(e)), reader(liveReader), tilesKept(std::make_shared<coolsynth::panel::sources::Kept>())
+        : synth(s), emit(std::move(e)), reader(liveReader), tilesKept(std::make_shared<coolsynth::ui::sources::Kept>())
     {
         tilesKept->loads = synth.loadsMade();
         addTopics();
@@ -603,7 +585,7 @@ namespace coolsynth::webtrial
             synth.getKeyboardState().noteOff(1, note, 0.5f);
         pageNotes.clear();
         if (learnToken != 0 && coolsynth::midi::ControllerSetup::instance().learningWith(learnToken))
-            coolsynth::panel::settingMenu::stopLearning(synth, learnToken);
+            coolsynth::ui::settingMenu::stopLearning(synth, learnToken);
         learnToken = 0;
         watched.clear();
         if (browserOpen)
@@ -631,7 +613,7 @@ namespace coolsynth::webtrial
         auto v = object({ { "id", id }, { "norm", norm }, { "value", p.convertFrom0to1(norm) }, { "text", text } });
         // the panel's short value where it has one (its knobs' short words, Strum's, else D439's short form), for a
         // control too narrow for the whole text
-        if (const auto shorter = coolsynth::panel::mainKnobs::shortValueOf(id, text); shorter.isNotEmpty())
+        if (const auto shorter = coolsynth::ui::mainKnobs::shortValueOf(id, text); shorter.isNotEmpty())
             v.getDynamicObject()->setProperty("short", shorter);
         if (withIdle)
             v.getDynamicObject()->setProperty("idle", synth.getInterfaceModel().idleOf(id).words());
@@ -662,13 +644,13 @@ namespace coolsynth::webtrial
         // moves it, idle, locked, the mouse's words; the place as the cards word it ("A · VA 2"), none for the sound's own
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         auto& model = synth.getInterfaceModel();
-        coolsynth::panel::Place place;
+        coolsynth::ui::Place place;
         place.setting.id = id;
         const auto it = servedSettings.find(id);
         place.setting.name = it != servedSettings.end() ? it->second.name : pv::settingNameOf(p);
         place.setting.chooser = it != servedSettings.end() && it->second.chooser;
         place.where = model.settingWhere(id, dot);
-        auto says = coolsynth::panel::settingWords::describe(synth, place);
+        auto says = coolsynth::ui::settingWords::describe(synth, place);
         if (place.where.isEmpty())
             says = says.fromFirstOccurrenceOf(dot, false, false);
         const auto idle = model.idleOf(id);
@@ -684,9 +666,9 @@ namespace coolsynth::webtrial
         }
         const auto idleWords = idle.idle() ? idle.words() : juce::String();
         const auto waiting = locked ? juce::String() : model.lockElsewhere(p);
-        using Knob = coolsynth::controls::Knob;
-        return { Knob::hintLine(says, idleWords, locked, waiting, true),
-                 clickTo.isEmpty() ? juce::String() : Knob::hintLine(says, idleWords, locked, waiting, true, clickTo) };
+        namespace rules = coolsynth::ui::controlRules;
+        return { rules::hintLine(says, idleWords, locked, waiting, true),
+                 clickTo.isEmpty() ? juce::String() : rules::hintLine(says, idleWords, locked, waiting, true, clickTo) };
     }
 
     /** All a page needs to draw one setting, or {id, absent: true} when it does not exist now. */
@@ -732,7 +714,7 @@ namespace coolsynth::webtrial
         auto* q = coolsynth::mcp::parameter(synth, id);
         if (q == nullptr || routings.reach(layer, source, id) != coolsynth::ui::ModRoutings::Reach::yes)
             return std::nullopt;
-        const int index = routings.add(layer, source, id, coolsynth::panel::Rack::dropAmount(q->getValue(), source));
+        const int index = routings.add(layer, source, id, coolsynth::ui::sources::dropAmount(q->getValue(), source));
         for (const auto& r : routings.rows())
             if (index >= 0 && r.index == index && r.layer == layer && r.targetId == id && r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
             {
@@ -744,15 +726,15 @@ namespace coolsynth::webtrial
 
     juce::var LinkBridge::slotMenu(const juce::String& slot, const juce::String& pick)
     {
-        using coolsynth::panel::Rack;
+        namespace sm = coolsynth::ui::slotMenu;
         const auto no = [](const juce::String& why) { return object({ { "ok", false }, { "error", why } }); };
         // the slot's card and its menu as the rack makes them, with no rack: the web editor stands in the panel's place,
         // so often there is none
-        const auto view = Rack::slotCardOf(synth, slot);
-        const auto menu = view.typeId.isNotEmpty() ? Rack::slotMenuOf(synth, view) : std::nullopt;
+        const auto view = coolsynth::ui::slotCardOf(synth, slot);
+        const auto menu = view.typeId.isNotEmpty() ? sm::of(synth, view) : std::nullopt;
         if (! menu.has_value())
             return no("No slot " + slot);
-        using Item = coolsynth::panel::Menu::Item;
+        using Item = coolsynth::ui::menu::Item;
         // the rows as the page's menu shows them: a rule, or a row with its word, its dim state and the words at its right
         // (a key, or why it is dim); Keep this size left out (the page keeps its own sizes)
         std::function<juce::Array<juce::var>(const std::vector<Item>&)> rowsOf = [&](const std::vector<Item>& items)
@@ -762,7 +744,7 @@ namespace coolsynth::webtrial
             {
                 if (item.kind == Item::Kind::separator)
                     out.add(object({ { "rule", true } }));
-                else if (const auto key = coolsynth::panel::Rack::slotRowKey(*menu, item.id); item.kind == Item::Kind::row && key.isNotEmpty() && key != "keep")
+                else if (const auto key = sm::rowKey(*menu, item.id); item.kind == Item::Kind::row && key.isNotEmpty() && key != "keep")
                     out.add(object({ { "key", key }, { "name", item.text }, { "dim", ! item.enabled }, { "note", item.right }, { "ticked", item.ticked },
                                      { "more", ! item.children.empty() }, { "rows", rowsOf(item.children) } }));
             }
@@ -772,7 +754,7 @@ namespace coolsynth::webtrial
         if (pick.isEmpty())
             return object({ { "ok", true }, { "head", menu->spec.head }, { "rows", rowsOf(items) } });
         // a pick: a row of the menu, not dim, as the panel's menu lets it be clicked
-        const int id = coolsynth::panel::Rack::slotRowId(*menu, pick);
+        const int id = sm::rowId(*menu, pick);
         std::function<const Item*(const std::vector<Item>&)> find = [&](const std::vector<Item>& list) -> const Item*
         {
             for (const auto& item : list)
@@ -791,7 +773,7 @@ namespace coolsynth::webtrial
             return no(row->text + (row->right.isNotEmpty() && ! row->enabled ? ": " + row->right : juce::String(" does nothing here")));
         // the panel's rack where one is open (its hint line and its cards follow), else the same step without it
         auto* panel = findPanel(synth.getActiveEditor());
-        const auto words = panel != nullptr ? panel->board().rack().pickSlotRow(*menu, id) : Rack::pickSlotRow(synth, *menu, id);
+        const auto words = panel != nullptr ? panel->board().rack().pickSlotRow({ *menu, {} }, id) : sm::pick(synth, *menu, id);
         lastSlow = 0.0;
         if (words.isNotEmpty())
             notice(words, 4000);
@@ -809,8 +791,7 @@ namespace coolsynth::webtrial
         (withTargetComponent). */
     juce::var LinkBridge::showMenu(const juce::var& a)
     {
-        namespace sm = coolsynth::panel::settingMenu;
-        using Rack = coolsynth::panel::Rack;
+        namespace sm = coolsynth::ui::settingMenu;
         const auto id = a["id"].toString();
         auto* p = coolsynth::mcp::parameter(synth, id);
         if (p == nullptr || ! coolsynth::mcp::settingInUse(synth, id))
@@ -829,7 +810,7 @@ namespace coolsynth::webtrial
         opener.head = where.isEmpty() ? opener.label : where + dot + opener.label; // as a rack knob's (Rack.cpp, D448)
         opener.shownIdle = model.idleOf(id).idle();
         // the layer whose sources move it: its own, else the layer in view, as the rack's
-        opener.modLayer = id.startsWith("pB.") ? 1 : id.startsWith("pA.") ? 0 : Rack::layerOf(synth.getViewState());
+        opener.modLayer = id.startsWith("pB.") ? 1 : id.startsWith("pA.") ? 0 : synth.getViewState().layerInView();
         const int layer = opener.modLayer;
         opener.macro = sm::macroOf(id);
         const int macro = opener.macro;
@@ -850,7 +831,7 @@ namespace coolsynth::webtrial
         opener.clearMacro = [this](int knob)
         {
             if (const auto words = sm::clearMacro(synth, knob); words.isNotEmpty())
-                notice(words, coolsynth::panel::HintLine::undoMilliseconds);
+                notice(words, coolsynth::ui::undoNotice::milliseconds);
         };
         // MIDI learn: the setting waits shown on the page (the learn topic), Escape there stops it (learn.cancel)
         opener.learnIt = [this, living](int place, const juce::String& learnId, const juce::String& label)
@@ -868,17 +849,17 @@ namespace coolsynth::webtrial
         opener.wakeIt = [this](const coolsynth::ui::Idle& idle) { return synth.getInterfaceModel().wake(idle); };
         // MIDI controller setup…: the page's box opens (the topic controller), as the panel's card
         opener.controllerSetup = [this, living] { if (! living.expired()) openController(); };
-        opener.fullWords = [this, id, layer](int) { return Rack::slotsFullWords(synth.getModRoutings(), layer, id); };
+        opener.fullWords = [this, id, layer](int) { return coolsynth::ui::routes::slotsFullWords(synth.getModRoutings(), layer, id); };
         opener.modulateWith = [this, id, layer](int source)
         {
             // as the rack's drop (addRoute); then the page opens the setting's routes beside its knob (route.made), as the
             // panel's knob box
             if (const auto r = addRoute(layer, source, id))
-                emit("route.made", object({ { "key", coolsynth::panel::routes::keyOf(*r) }, { "id", id } }));
+                emit("route.made", object({ { "key", coolsynth::ui::routes::keyOf(*r) }, { "id", id } }));
         };
         opener.removeModulations = [this](const std::vector<coolsynth::ui::RoutingRow>& rows)
         {
-            (void) Rack::removeModulationsFrom(synth.getModRoutings(), rows);
+            (void) coolsynth::ui::routes::removeFrom(synth.getModRoutings(), rows);
         };
         // the host's own rows, in a host: from the editor the web view lies in (the web editor)
         juce::Component::SafePointer<juce::Component> safePlace(place);
@@ -892,7 +873,7 @@ namespace coolsynth::webtrial
             return menu;
         };
         auto built = sm::build(synth, std::move(opener));
-        popupAt(a, *place, coolsynth::panel::Menu::popupOf(built.spec), [living, picked = std::move(built.picked)](int chosen)
+        popupAt(a, *place, coolsynth::ui::menu::popupOf(built.spec), [living, picked = std::move(built.picked)](int chosen)
         {
             if (! living.expired() && picked)
                 picked(chosen);
@@ -921,7 +902,7 @@ namespace coolsynth::webtrial
         "<key>.amount", watched as any. */
     juce::var LinkBridge::routeList() const
     {
-        namespace routes = coolsynth::panel::routes;
+        namespace routes = coolsynth::ui::routes;
         auto& routings = synth.getModRoutings();
         const auto& state = synth.getValueTreeState();
         const auto lines = routes::linesOf(routings);
@@ -977,7 +958,7 @@ namespace coolsynth::webtrial
     std::optional<coolsynth::ui::RoutingRow> LinkBridge::routeOf(const juce::String& key) const
     {
         for (const auto& r : synth.getModRoutings().rows())
-            if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn && coolsynth::panel::routes::keyOf(r) == key)
+            if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn && coolsynth::ui::routes::keyOf(r) == key)
                 return r;
         return std::nullopt;
     }
@@ -986,7 +967,7 @@ namespace coolsynth::webtrial
         page's point: { key, field, x, y, width, height }. */
     juce::var LinkBridge::showRouteMenu(const juce::var& a)
     {
-        namespace routes = coolsynth::panel::routes;
+        namespace routes = coolsynth::ui::routes;
         const auto row = routeOf(a["key"].toString());
         const auto word = a["field"].toString();
         auto* place = menuPlace.getComponent();
@@ -999,7 +980,7 @@ namespace coolsynth::webtrial
         const auto field = word == "source" ? routes::Field::source : word == "via" ? routes::Field::via : routes::Field::curve;
         auto& routings = synth.getModRoutings();
         std::weak_ptr<bool> living = alive;
-        popupAt(a, *place, coolsynth::panel::Menu::popupOf(routes::menuOf(routings, *row, field)), [this, living, row = *row, field](int chosen)
+        popupAt(a, *place, coolsynth::ui::menu::popupOf(routes::menuOf(routings, *row, field)), [this, living, row = *row, field](int chosen)
         {
             if (! living.expired() && chosen > 0)
                 routes::choose(synth.getModRoutings(), row, field, chosen - 1); // one undo step
@@ -1011,8 +992,8 @@ namespace coolsynth::webtrial
     {
         if (! ready)
             return;
-        if (coolsynth::panel::undoNotice::offers(words))
-            milliseconds = coolsynth::panel::HintLine::undoMilliseconds;
+        if (coolsynth::ui::undoNotice::offers(words))
+            milliseconds = coolsynth::ui::undoNotice::milliseconds;
         emit("link.notice", object({ { "words", words }, { "ms", milliseconds } }));
     }
 
@@ -1075,7 +1056,7 @@ namespace coolsynth::webtrial
         };
         // the chips as the panel's chain draws them (PlayStrip::pictureOf and its chip rules): a row a layer, then the
         // master effects; a slot switched off left out
-        using Strip = coolsynth::panel::PlayStrip;
+        namespace Strip = coolsynth::ui::chain;
         const auto picture = Strip::pictureOf(synth, model);
         const auto chipsOf = [](const std::vector<Strip::Block>& line, int row)
         {
@@ -1138,7 +1119,7 @@ namespace coolsynth::webtrial
         const auto& m = frame.meters;
         // the faders' meters' rules, the panel's own (LevelBar.h levels): the scale, the fall, the peak's hold, and the
         // clip's hold and words on the meter it lights (Volume's, "out")
-        namespace levels = coolsynth::panel::levels;
+        namespace levels = coolsynth::ui::levels;
         const auto rules = object({ { "low", levels::meterLowDb }, { "high", levels::meterHighDb }, { "fallDbPerSecond", levels::fallDbPerSecond },
                                            { "peakHoldSeconds", levels::peakHoldSeconds }, { "clipHoldSeconds", levels::lampHoldSeconds },
                                            { "clipWords", levels::clipWords }, { "clipMeter", "out" } });
@@ -1158,7 +1139,7 @@ namespace coolsynth::webtrial
             high.add(static_cast<int>(s.minMax[static_cast<std::size_t>(2 * c + 1)]));
         }
         auto out = object({ { "low", low }, { "high", high }, { "who", s.who }, { "stage", s.stage }, { "hz", s.hz }, { "note", s.note },
-                            { "words", coolsynth::panel::PlayStrip::scopeWords(s) } });
+                            { "words", coolsynth::ui::chain::scopeWords(s) } });
         addLens(*out.getDynamicObject());
         return out;
     }
@@ -1198,8 +1179,8 @@ namespace coolsynth::webtrial
                 list.add(object({ { "card", c["output"]["card"] }, { "code", c["output"]["scope"] }, { "name", "Out" }, { "kind", "out" } }));
                 lensStages.stages[static_cast<std::size_t>(l)] = list;
                 // the Amp Env's times and sustain, as its card's picture reads them (cardScreen::envelopeOf)
-                namespace cs = coolsynth::panel::cardScreen;
-                const auto e = cs::envelopeOf(planValues(synth.getValueTreeState(), cs::planOf(coolsynth::panel::envelopeCardView(l, true))));
+                namespace cs = coolsynth::ui::cardScreen;
+                const auto e = cs::envelopeOf(planValues(synth.getValueTreeState(), cs::planOf(coolsynth::ui::envelopeCardView(l, true))));
                 lensStages.envelope[static_cast<std::size_t>(l)] = object({ { "attack", e.attack }, { "decay", e.decay }, { "sustain", e.sustain }, { "release", e.release } });
             }
         }
@@ -1332,18 +1313,18 @@ namespace coolsynth::webtrial
                 if (const auto& st = frame.arpSteps[l]; frame.arps[l].on != 0 && st.slot >= 0 && st.slot < static_cast<int>(st.notes.size()))
                     if (const int n = st.notes[static_cast<std::size_t>(st.slot)]; n >= 0 && ! arp.contains(n))
                         arp.add(n);
-        // the keys' first key and span as the panel's (KeysRow::firstShown), its octave shift; the wheels as the sound
+        // the keys' first key and span as the panel's (keysRules::firstShown), its octave shift; the wheels as the sound
         // heard them (a keyboard's or the page's), with the panel's words for them
-        using KR = coolsynth::panel::KeysRow;
+        namespace KR = coolsynth::ui::keysRules;
         auto& model = synth.getInterfaceModel();
         const auto w = synth.wheelsHeard();
         const float bend = w.bend >= 0 ? juce::jlimit(-1.0f, 1.0f, static_cast<float>(w.bend - 8192) / 8191.0f) : 0.0f;
         const float mod = w.mod >= 0 ? static_cast<float>(w.mod) / 127.0f : 0.0f;
         return object({ { "held", held }, { "newest", frameAny ? frame.scope.note : -1 }, { "arp", arp },
-                        { "first", KR::firstShown(model) }, { "span", KR::shownSpan() }, { "octave", model.octaveShift() },
+                        { "first", KR::firstShown(model) }, { "span", KR::shownSpan }, { "octave", model.octaveShift() },
                         { "maxOctave", coolsynth::ui::InterfaceModel::maxOctaveShift },
                         { "bend", bend }, { "mod", mod },
-                        { "bendWords", KR::wheelWords(true, bend, coolsynth::panel::bendRangeInView(synth)) }, { "modWords", KR::wheelWords(false, mod, 2.0f) } });
+                        { "bendWords", KR::wheelWords(true, bend, KR::bendRangeInView(synth)) }, { "modWords", KR::wheelWords(false, mod, 2.0f) } });
     }
 
     juce::var LinkBridge::arp() const
@@ -1402,7 +1383,7 @@ namespace coolsynth::webtrial
         holding the step playing (else the first), over the notes the arp walks now (none: the screen's example, C E G). */
     juce::var LinkBridge::arpPattern() const
     {
-        namespace ap = coolsynth::panel::arppattern;
+        namespace ap = coolsynth::ui::arppattern;
         namespace ids = coolsynth::parameters::ids;
         const auto settings = ap::fromParameters(synth.getValueTreeState());
         int layer = 0; // the layer the arp plays: B alone when it plays B, else A (ArpBox::showLive)
@@ -1456,8 +1437,8 @@ namespace coolsynth::webtrial
         topics["modulators"] = { Rate::slow, [this] { return modulators(); } };
         topics["routes"] = { Rate::slow, [this] { return routeList(); } };
         topics["layerLane"] = { Rate::slow, [this] { return layerLane(); } };
-        topics["arpLane"] = { Rate::slow, [this] { return playLane(coolsynth::panel::mainKnobs::PlayCard::arp); } };
-        topics["chordLane"] = { Rate::slow, [this] { return playLane(coolsynth::panel::mainKnobs::PlayCard::chord); } };
+        topics["arpLane"] = { Rate::slow, [this] { return playLane(coolsynth::ui::mainKnobs::PlayCard::arp); } };
+        topics["chordLane"] = { Rate::slow, [this] { return playLane(coolsynth::ui::mainKnobs::PlayCard::chord); } };
         topics["pictures"] = { Rate::tick, [this] { return pictures(); } };
         // the eight knobs (pinned()): a pin, a macro, a name or a value's words changed shows within a quarter second
         topics["pinned"] = { Rate::slow, [this] { return pinned(); } };
@@ -1470,8 +1451,8 @@ namespace coolsynth::webtrial
         {
             // settable: the app's own tempo, which the page may change (the panel's appOwnsTempo); in a host the host's,
             // read only. The drag, the wheel and the reset as the panel's tempo (TempoWell)
-            using TW = coolsynth::panel::TempoWell;
-            using Knob = coolsynth::controls::Knob;
+            namespace TW = coolsynth::ui::controlRules::tempo;
+            namespace Knob = coolsynth::ui::controlRules;
             return object({ { "bpm", synth.tempoBpm() }, { "app", synth.appTempo() }, { "clock", synth.followedClockTempo() },
                             { "settable", tempoSettable() }, { "low", TW::lowest }, { "high", TW::highest }, { "reset", TW::reset },
                             { "dragPixels", Knob::dragPixels }, { "fineDragPixels", Knob::fineDragPixels },
@@ -1481,7 +1462,7 @@ namespace coolsynth::webtrial
         // link.js gives them to the kit's drag and wheel of every value control
         topics["knobs"] = { Rate::slow, []
         {
-            using Knob = coolsynth::controls::Knob;
+            namespace Knob = coolsynth::ui::controlRules;
             return object({ { "dragPixels", Knob::dragPixels }, { "fineDragPixels", Knob::fineDragPixels }, { "wheelStep", Knob::wheelStep } });
         } };
         // the setting a MIDI learn waits for, the page's or the panel's (InterfaceModel::learnTargetId), "" none; tag the
@@ -1564,7 +1545,7 @@ namespace coolsynth::webtrial
         actions["wheel.pitch"] = [this, ok](const juce::var& a)
         {
             const float v = juce::jlimit(-1.0f, 1.0f, static_cast<float>(a["value"]));
-            (void) synth.pushPanelMidi(juce::MidiMessage::pitchWheel(1, coolsynth::panel::KeysRow::bendOf(v)));
+            (void) synth.pushPanelMidi(juce::MidiMessage::pitchWheel(1, coolsynth::ui::keysRules::bendOf(v)));
             return ok();
         };
         actions["wheel.mod"] = [this, ok](const juce::var& a)
@@ -1600,7 +1581,7 @@ namespace coolsynth::webtrial
         // a route removed with the panel's words on the hint line ({ key }), a route's menu ({ key, field, x, y, ... })
         actions["route.set"] = [this, ok, no](const juce::var& a)
         {
-            namespace routes = coolsynth::panel::routes;
+            namespace routes = coolsynth::ui::routes;
             const auto row = routeOf(a["key"].toString());
             const auto field = a["field"].toString();
             if (! row.has_value())
@@ -1621,7 +1602,7 @@ namespace coolsynth::webtrial
             const auto row = routeOf(a["key"].toString());
             if (! row.has_value())
                 return no("no route " + a["key"].toString());
-            notice(coolsynth::panel::Rack::removeModulationsFrom(synth.getModRoutings(), { *row }), coolsynth::panel::HintLine::undoMilliseconds);
+            notice(coolsynth::ui::routes::removeFrom(synth.getModRoutings(), { *row }), coolsynth::ui::undoNotice::milliseconds);
             lastSlow = 0.0;
             return ok();
         };
@@ -1632,11 +1613,11 @@ namespace coolsynth::webtrial
         {
             const auto id = a["id"].toString();
             const int source = static_cast<int>(a["source"]);
-            const int layer = id.startsWith("pB.") ? 1 : id.startsWith("pA.") ? 0 : coolsynth::panel::Rack::layerOf(synth.getViewState());
+            const int layer = id.startsWith("pB.") ? 1 : id.startsWith("pA.") ? 0 : synth.getViewState().layerInView();
             const auto row = addRoute(layer, source, id);
             if (! row.has_value())
                 return no("source " + juce::String(source) + " can't modulate " + id);
-            return ok(object({ { "key", coolsynth::panel::routes::keyOf(*row) } }));
+            return ok(object({ { "key", coolsynth::ui::routes::keyOf(*row) } }));
         };
         // the settings a source can move in a layer ({ layer, source }), for a tile's drag to mark them: those whose
         // ModRoutings::reach is yes, as the rack lights them
@@ -1657,7 +1638,7 @@ namespace coolsynth::webtrial
         // made (SourceStrip::addSource); the page chooses it
         actions["modulator.show"] = [this, ok, no](const juce::var& a)
         {
-            namespace src = coolsynth::panel::sources;
+            namespace src = coolsynth::ui::sources;
             const int layer = a["layer"].toString() == "B" ? 1 : 0;
             const auto key = a["key"].toString();
             if (src::find(key) == nullptr)
@@ -1698,7 +1679,7 @@ namespace coolsynth::webtrial
             const bool listening = learnToken != 0 && coolsynth::midi::ControllerSetup::instance().learningWith(learnToken);
             if (listening)
             {
-                coolsynth::panel::settingMenu::stopLearning(synth, learnToken);
+                coolsynth::ui::settingMenu::stopLearning(synth, learnToken);
                 notice({}, 1);
             }
             learnToken = 0;
@@ -1707,7 +1688,7 @@ namespace coolsynth::webtrial
         // a macro's Rename… typed on the page (link.type's action): { id, text }, the panel's rename, its notice
         actions["macro.rename"] = [this, ok, no](const juce::var& a)
         {
-            namespace sm = coolsynth::panel::settingMenu;
+            namespace sm = coolsynth::ui::settingMenu;
             const int macro = sm::macroOf(a["id"].toString());
             if (macro < 0)
                 return no("no macro " + a["id"].toString());
@@ -1819,7 +1800,7 @@ namespace coolsynth::webtrial
         // as a step of its own
         actions["layer.split"] = [this, ok, no](const juce::var& a)
         {
-            namespace mk = coolsynth::panel::mainKnobs;
+            namespace mk = coolsynth::ui::mainKnobs;
             const juce::String ids[] { mk::splitId(true), mk::splitHighId() };
             auto* bLow = coolsynth::mcp::parameter(synth, ids[0]);
             auto* aHigh = coolsynth::mcp::parameter(synth, ids[1]);
@@ -1947,7 +1928,7 @@ namespace coolsynth::webtrial
             return object({ { "ok", false }, { "error", "no web view to open a menu over" } });
         const auto name = s->name;
         std::weak_ptr<bool> living = alive;
-        popupAt(a, *place, coolsynth::panel::Menu::popupOf(catalog::rowMenu(synth.getInterfaceModel(), id, name)),
+        popupAt(a, *place, coolsynth::ui::menu::popupOf(catalog::rowMenu(synth.getInterfaceModel(), id, name)),
                            [this, living, id, name](int chosen)
                            {
                                if (living.expired())

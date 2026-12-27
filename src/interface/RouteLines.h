@@ -5,7 +5,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "interface/ModRoutings.h"
-#include "plugin/panel/Menu.h"
+#include "interface/MenuSpec.h"
 
 namespace coolsynth::ui { class InterfaceModel; }
 
@@ -15,7 +15,7 @@ namespace coolsynth::ui { class InterfaceModel; }
     sources are offered in (the knob menu's Modulate with, the Matrix's Source and Scaled by), a source's colour, and a
     route's Source, Scaled by and Curve menus and their doing. Message thread.
 */
-namespace coolsynth::panel::routes
+namespace coolsynth::ui::routes
 {
     /** One routing as the Matrix shows it. */
     struct Line
@@ -106,8 +106,18 @@ namespace coolsynth::panel::routes
     enum class Field { source, via, curve };
     /** The menu of a row's field, a choice with the current one lit: each row's id the choice plus 1 (0 is never a
         row's). Source and Scaled by in sourceGroups()' columns ("None" above them on Scaled by), Curve one column. */
-    [[nodiscard]] Menu::Spec menuOf(coolsynth::ui::ModRoutings&, const coolsynth::ui::RoutingRow&, Field);
+    [[nodiscard]] menu::Spec menuOf(coolsynth::ui::ModRoutings&, const coolsynth::ui::RoutingRow&, Field);
     /** A row's field set to `choice` (a source, a scaling source with 0 none, a curve), one undo step; the pinned
         knob's refusal as ModRoutings' own. */
     void choose(coolsynth::ui::ModRoutings&, const coolsynth::ui::RoutingRow&, Field, int choice);
+
+    /** Modulations taken off a setting (WP15 E13: a knob menu's Remove and Remove all, a ring's double-click), one undo
+        step named by them; fixed connections stay. The notice's words ("Modulation removed: LFO 1 → A · P2 Ladder ·
+        Cutoff", "2 modulations removed from A · P2 Ladder · Cutoff"), empty when nothing was removed. */
+    juce::String removeFrom(coolsynth::ui::ModRoutings&, const std::vector<coolsynth::ui::RoutingRow>&);
+    /** The words while a layer's modulation slots for `parameterId` are all in use ("Layer A: all 24 mod slots in use."). */
+    [[nodiscard]] juce::String slotsFullWords(coolsynth::ui::ModRoutings&, int layer, const juce::String& parameterId);
 }
+
+// The panel's own name for it while the panel is still built (it goes with the panel, remove-panel stage 6).
+namespace coolsynth::panel { namespace routes = coolsynth::ui::routes; }

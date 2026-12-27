@@ -1,4 +1,4 @@
-#include "plugin/panel/MainKnobs.h"
+#include "interface/CardSettings.h"
 
 #include <cmath>
 #include <map>
@@ -9,7 +9,7 @@
 #include "synth/v3/Inserts.h"
 #include "synth/v3/Voice.h"
 
-namespace coolsynth::panel::mainKnobs
+namespace coolsynth::ui::mainKnobs
 {
     namespace
     {

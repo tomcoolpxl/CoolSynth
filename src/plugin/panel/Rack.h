@@ -11,11 +11,15 @@
 #include "interface/ModRoutings.h"
 #include "interface/SlotClipboard.h"
 #include "plugin/panel/Drag.h"
-#include "plugin/panel/MainKnobs.h"
+#include "interface/CardSettings.h"
+#include "interface/Cards.h"
+#include "interface/Modulators.h"
+#include "interface/RouteLines.h"
+#include "interface/SlotMenu.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PictureEdit.h"
-#include "plugin/panel/Screens.h"
+#include "interface/Pictures.h"
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/Knob.h"
 
@@ -105,91 +109,12 @@ namespace coolsynth::panel
         [[nodiscard]] juce::String word(const Fit&);
     }
 
-    /** One setting's place on a card: as the card shows it, what moves it, and its words for the hint line. */
-    struct Place
-    {
-        mainKnobs::Setting setting;
-        juce::String where; // "A · G1 VA", "Master · F1 Delay"
-    };
-
-    /** A setting's words for the hint line, of the synth alone, so the panel's Rack and the web trial's link say the
-        same: describe the line before the mouse's words ("A · Ladder · Cutoff: 12.0 kHz · mod: Warmth -35 %"); envMoves
-        what Env 2 moves through a layer's Env knob ("Cutoff"); gainWords and ownFileWords a source slot's player's file
-        words (Rack's members of the same names call them). */
-    namespace settingWords
-    {
-        [[nodiscard]] juce::String describe(SynthAudioProcessor&, const Place&);
-        [[nodiscard]] juce::String envMoves(SynthAudioProcessor&, int layer);
-        [[nodiscard]] juce::String gainWords(SynthAudioProcessor&, const Place&);
-        [[nodiscard]] juce::String ownFileWords(SynthAudioProcessor&, const Place&);
-    }
-
-    /** A card as it shows: its slot and what it holds. Compared on "look again"; a difference makes it anew. */
-    struct CardView
-    {
-        juce::String code;              // "G1", "AMP" (Amp EG), "EG", "I3", "F2"
-        juce::String owner;             // "A", "B", or "M" for a master effect
-        int layer = 0;                  // the layer tab it shows on
-        int section = -1, slot = -1;    // InterfaceModel's section and slot; -1 for the Amp and Notes cards
-        juce::String typeId, typeName;  // the slot's type parameter and its type ("VA"); the Amp's "Env 1", the Notes' "Voices"
-        juce::String label;             // its head's name (WP29): the type, numbered where its group holds two ("VA 2"); "Amp", "Notes"
-        juce::String named;             // its name in words (0.11.0, WP34 bundle 3, names::nameOf): "VA 2", "Grain FX", "Source 2"
-        bool empty = true;
-        mainKnobs::Kind kind = mainKnobs::Kind::source;
-        mainKnobs::Settings settings;
-        int layerArp = -1;              // the Notes card's Arp switch (0.29.0; gone with 0.31.0's layer choice): always -1
-        juce::String modulator;         // 0.35.0: the "MOD" card's modulator ("env3", "chaos"): a modulator's big screen
-        [[nodiscard]] juce::String where() const;
-        /** Its MCP name: "card.A.G1"; the Amp Env card "card.A.AMPEG" (WP34; its code stays "AMP"); a Layer lane card
-            "layer.output", "layer.range", "layer.voices", "layer.layers" (0.34.0, D665: the lane shows one layer). */
-        [[nodiscard]] juce::String nameBase() const
-        {
-            if (code == "MOD") // 0.35.0: a modulator's big screen, modrow.big.opened.*
-                return "modrow.big";
-            if (kind == mainKnobs::Kind::layer)
-                return "layer." + code.toLowerCase();
-            return "card." + owner + "." + (code == "AMP" ? juce::String("AMPEG") : code);
-        }
-        bool operator==(const CardView&) const = default;
-    };
-
-    /** A layer's Amp Env card (amp) or Filter Env card as the rack shows it (Rack::viewOf's), shared with the web
-        trial's link so its picture's plan is the panel's. */
-    [[nodiscard]] CardView envelopeCardView(int layer, bool amp);
-
-    /** A card's little screen as data: which settings its picture reads and the line it draws from their values (the
-        card's RackScreen draws by these, and the web trial's link serves the same picture from them). Message thread. */
-    namespace cardScreen
-    {
-        enum class Drawing { none, wave, filter, delay, reverb, envelope, voices, type, layer, modulator };
-        struct Plan
-        {
-            Drawing drawing = Drawing::none;
-            int kind = 0;                // 0 a source, 1 a filter or shaper, 2 an effect (screens::pictureOf's)
-            juce::String type;           // the card's type ("VA")
-            std::vector<juce::String> ids; // the settings read, in order
-            juce::StringArray names;     // their names, where the picture reads them by name
-            int envelopeIndex = 0;       // the envelope drawn: 0 Env 1 (Amp EG), 1 Env 2 (EG)
-            int layerPicture = 0;        // a Layer card's: 0 Output, 1 Range, 2 Voices, 3 Layers
-        };
-        /** The picture's plan for a card: its drawing and the settings it reads (a delay's tempo is appended to the
-            values, twice, after them). */
-        [[nodiscard]] Plan planOf(const CardView&);
-        /** Whether a picture reads a setting of that name by its words ("Mode", "Loop", "Curve", "Grid"). */
-        [[nodiscard]] bool readsWords(const juce::String& name);
-        /** A setting's value as a number in its own units (a slot's value in its type's). */
-        [[nodiscard]] float unitsOf(const juce::RangedAudioParameter&);
-        /** An envelope's settings from the values of an envelope plan (place, units pairs). */
-        [[nodiscard]] screens::Envelope envelopeOf(const std::vector<float>& values);
-        /** A reading of values (place, units pairs, in the order of `names`) and the choices' words, for
-            screens::pictureOf; it refers to its arguments, which outlive it. */
-        [[nodiscard]] screens::Reading readingOf(const juce::StringArray& names, const std::vector<float>& values, const juce::StringArray& texts);
-        /** The line of the seven drawn screens (all but `type`, `layer` and `modulator`) from values; `joined` a combined
-            source's cycle. */
-        [[nodiscard]] screens::Picture lineOf(Drawing, const juce::String& type, const std::vector<float>& values, const juce::StringArray& texts,
-                                              const std::optional<juce::Path>& joined);
-        inline constexpr float envelopeX0 = 4.0f, envelopeX1 = 92.0f, envelopeTop = 8.0f, envelopeFoot = 64.0f;
-    }
+    // a card as data and a setting's words (interface/Cards.h)
+    using coolsynth::ui::Place;
+    using coolsynth::ui::CardView;
+    using coolsynth::ui::envelopeCardView;
+    namespace settingWords = coolsynth::ui::settingWords;
+    namespace cardScreen = coolsynth::ui::cardScreen;
 
     /** A row of the rack: 0 the sources, 1 the filters and shapers, 2 the effects; 3 the Layer lane (0.34.0, D665: the
         layer's Output, Range, Voices and the sound's Layers, at the editor's top, shown with the Play view too). */
@@ -621,32 +546,16 @@ namespace coolsynth::panel
         void showSlotMenu(const CardView&, juce::Component& near);
         /** The slot menu's rows as showSlotMenu shows them, and what it needs to do a pick (the web trial's link serves
             the same rows and does the same picks); none for a card with no slot. */
-        struct SlotMenu
+        struct SlotMenu : coolsynth::ui::slotMenu::Menu // the rows and what a pick needs (interface/SlotMenu.h)
         {
-            Menu::Spec spec;
-            CardView view;
-            coolsynth::ui::clip::Spot at;
-            std::vector<coolsynth::ui::clip::Spot> partners; // Swap with's rows, in order
-            std::optional<effectsRow::Fit> keepAt;           // an effect's size for Keep this size
+            std::optional<effectsRow::Fit> keepAt; // an effect's size for Keep this size, the rack's own row
         };
         [[nodiscard]] std::optional<SlotMenu> slotMenuOf(const CardView&);
-        /** The same rows with no rack (the web trial's link, a web editor in the panel's place): all but the rack's own
-            Keep this size. */
-        [[nodiscard]] static std::optional<SlotMenu> slotMenuOf(SynthAudioProcessor&, const CardView&);
         /** A row of it picked by its id: done (one undo step), its notice on the hint line; returns the notice's words,
             empty for none. */
         juce::String pickSlotRow(const SlotMenu&, int id);
-        /** The same with no rack: done, the notice's words returned (Keep this size does nothing here). */
-        static juce::String pickSlotRow(SynthAudioProcessor&, const SlotMenu&, int id);
-        /** A slot's card as viewOf makes it, with no rack: `row` 0 sources, 1 filters, 2 effects (6 to 11 the master's). */
-        [[nodiscard]] static CardView slotView(SynthAudioProcessor&, int row, int place, int layer);
-        /** A slot's card by its prefix ("pA.g1", "f2"); an empty view (no typeId) for none. */
-        [[nodiscard]] static CardView slotCardOf(SynthAudioProcessor&, const juce::String& prefix);
-        /** A row's word for the link: "cut", "copy", "paste", "duplicate", "delete", "copyMods", "copyAcross", "type",
-            "swap", "reset", "keep"; a Swap with row "swap:" and its slot ("swap:pB.g2"), a Change type row "type:" and
-            its choice's index; and back (0 for none). */
-        [[nodiscard]] static juce::String slotRowKey(const SlotMenu&, int id);
-        [[nodiscard]] static int slotRowId(const SlotMenu&, const juce::String& key);
+        /** A slot's card as viewOf makes it, with no rack (interface/Cards.h). */
+        [[nodiscard]] static CardView slotView(SynthAudioProcessor& s, int row, int place, int layer) { return coolsynth::ui::slotCardView(s, row, place, layer); }
         /** The modulator card's menu (WP11, D448; 0.33.0 as the slot menu): Cut, Copy, Paste, Duplicate, Delete and Reset
             of the source it shows, an envelope, an LFO or the step sequencer; `modrow.menu`. Nothing for a source with no
             settings of its own. */
@@ -676,9 +585,9 @@ namespace coolsynth::panel
         bool duplicateSpot(const coolsynth::ui::clip::Spot&, juce::String& said);
         void deleteSpot(const coolsynth::ui::clip::Spot&, const juce::String& where, juce::String& said);
         /** Their steps for a slot, which need no rack. */
-        static void cutSlot(SynthAudioProcessor&, const coolsynth::ui::clip::Spot&, const juce::String& where, juce::String& said);
-        static void deleteSlot(SynthAudioProcessor&, const coolsynth::ui::clip::Spot&, const juce::String& where, juce::String& said);
-        static bool duplicateSlot(SynthAudioProcessor&, const coolsynth::ui::clip::Spot&, juce::String& said);
+        static void cutSlot(SynthAudioProcessor& s, const coolsynth::ui::clip::Spot& at, const juce::String& where, juce::String& said) { coolsynth::ui::slotMenu::cut(s, at, where, said); }
+        static void deleteSlot(SynthAudioProcessor& s, const coolsynth::ui::clip::Spot& at, const juce::String& where, juce::String& said) { coolsynth::ui::slotMenu::remove(s, at, where, said); }
+        static bool duplicateSlot(SynthAudioProcessor& s, const coolsynth::ui::clip::Spot& at, juce::String& said) { return coolsynth::ui::slotMenu::duplicate(s, at, said); }
         [[nodiscard]] juce::StringArray typeChoices(const CardView&) const;
         bool chooseType(const CardView&, const juce::String& type, juce::String& said);
         /** The notice of what a change of type did beside the type (WP15 E3, E4), if anything. */
@@ -937,7 +846,7 @@ namespace coolsynth::panel
         juce::String modulateWith(juce::Component* control, int layer, int source);
         /** A drop's amount on a setting at `value` (0 to 1 of its travel), WP15's polish: +25 % of the range; where less
             than 25 % is left above the value and the source runs one way, -25 %, so its swing is never cut at the top. */
-        [[nodiscard]] static float dropAmount(float value, int source);
+        [[nodiscard]] static float dropAmount(float value, int source) { return coolsynth::ui::sources::dropAmount(value, source); }
         /** Modulations taken off a setting (WP15 E13: the knob menu's Remove and Remove all, a ring's double-click, the
             box's × and REMOVE ALL), one undo step named by them, a notice on the hint line ("Modulation removed: LFO 1 →
             A · P2 Ladder · Cutoff", "2 modulations removed from A · P2 Ladder · Cutoff"); fixed connections stay. Returns
@@ -945,9 +854,9 @@ namespace coolsynth::panel
         juce::String removeModulations(const std::vector<coolsynth::ui::RoutingRow>&);
         /** removeModulations' step without the rack's notice and repaint (the web trial's link): the words, empty when
             nothing was removed. */
-        static juce::String removeModulationsFrom(coolsynth::ui::ModRoutings&, const std::vector<coolsynth::ui::RoutingRow>&);
+        static juce::String removeModulationsFrom(coolsynth::ui::ModRoutings& r, const std::vector<coolsynth::ui::RoutingRow>& asked) { return coolsynth::ui::routes::removeFrom(r, asked); }
         /** The words while a layer's modulation slots for `parameterId` are all in use ("Layer A: all 24 mod slots in use."). */
-        [[nodiscard]] static juce::String slotsFullWords(coolsynth::ui::ModRoutings&, int layer, const juce::String& parameterId);
+        [[nodiscard]] static juce::String slotsFullWords(coolsynth::ui::ModRoutings& r, int layer, const juce::String& parameterId) { return coolsynth::ui::routes::slotsFullWords(r, layer, parameterId); }
         /** An amount in the hint line's words, signed: "+25 %", "-10 %". */
         [[nodiscard]] static juce::String amountWords(float amount);
 

@@ -20,13 +20,13 @@
 
 class SynthAudioProcessor;
 
-namespace coolsynth::panel::mainKnobs
+namespace coolsynth::ui::mainKnobs
 {
     struct Settings;
     enum class PlayCard;
 }
 
-namespace coolsynth::panel::sources
+namespace coolsynth::ui::sources
 {
     struct Kept;
 }
@@ -140,14 +140,14 @@ namespace coolsynth::webtrial
             or -25 % by the room above the value, one undo step; the row made, or none where the source cannot reach it. */
         std::optional<coolsynth::ui::RoutingRow> addRoute(int layer, int source, const juce::String& id);
         /** The slot menu of a slot ("pA.g1", "f2") as the panel's rack builds it, and a row of it picked by its word
-            (Rack::slotMenuOf, pickSlotRow): slot.menu and slot.do. */
+            (interface/SlotMenu.h): slot.menu and slot.do. */
         juce::var slotMenu(const juce::String& slot, const juce::String& pick);
         bool tempoSettable() const;
         juce::var describeSlot(const juce::String& slot);
         juce::var layerLane() const;
-        juce::var playLane(coolsynth::panel::mainKnobs::PlayCard) const;
+        juce::var playLane(coolsynth::ui::mainKnobs::PlayCard) const;
         juce::var pictures() const;
-        juce::Array<juce::var> cardItems(const coolsynth::panel::mainKnobs::Settings&) const;
+        juce::Array<juce::var> cardItems(const coolsynth::ui::mainKnobs::Settings&) const;
         juce::var settingItem(const juce::String& id, const juce::String& name, const juce::String& lettered, bool main,
                               const juce::String& control) const;
 
@@ -181,7 +181,7 @@ namespace coolsynth::webtrial
         mutable LensStages lensStages;
         /** The Mods lane's tiles kept per layer until the next load (sources::tilesOf), as the panel's strip keeps its own:
             a routing gone, or added by modulator.show. */
-        std::shared_ptr<coolsynth::panel::sources::Kept> tilesKept;
+        std::shared_ptr<coolsynth::ui::sources::Kept> tilesKept;
         juce::String stamp;
         double lastSlow = 0.0;
         int ticksSent = 0;

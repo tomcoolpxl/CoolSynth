@@ -23,7 +23,7 @@
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Rack.h"
-#include "plugin/panel/Screens.h"
+#include "interface/Pictures.h"
 #include "interface/InterfaceModel.h"
 #include "synth/v3/SampleLibrary.h"
 #include "synth/v3/UserLibrary.h"
@@ -387,7 +387,7 @@ public:
     void runTest() override
     {
         namespace focus = coolsynth::panel::focus;
-        namespace screens = coolsynth::panel::screens;
+        namespace screens = coolsynth::ui::screens;
         const juce::ScopedJuceInitialiser_GUI gui;
         beginTest("Supersaw loaded from its focused row in the list: \"uses both layers\" said, not only shown");
         auto synth = std::make_unique<SynthAudioProcessor>();
