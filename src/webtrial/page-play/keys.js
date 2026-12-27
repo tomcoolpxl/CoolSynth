@@ -145,8 +145,36 @@
     down.addEventListener("click", () => Link.action("keys.octave", { steps: -1 }));
     up.addEventListener("click", () => Link.action("keys.octave", { steps: 1 }));
 
+    /* The computer keys (the panel's hint line: KEYS, then the octave, Velocity and HOLD; ComputerKeys): Keys turns them
+       on or off, Velocity the one C and V step, Hold Space's; the app's only (the keys topic's computer, null in a
+       host, where all three stay hidden). Velocity and Hold show while the keys are on. */
+    const lens = (word, part) => { const s = mk("keys-switch", "", "", part); s.append(mk("keys-lens", ""), mk("keys-word", word)); return s; };
+    const typing = lens("Keys", "keys.computer"), hold = lens("Hold", "keys.hold"), vel = mk("keys-velocity", "", "", "keys.velocity");
+    oct.prepend(typing);
+    oct.append(vel, hold);
+    let computer = null;
+    typing.addEventListener("click", () => computer && Link.act("keys.computer", { on: !computer.on }, "Keys"));
+    hold.addEventListener("click", () => computer && Link.act("keys.hold", { on: !computer.hold }, "Hold"));
+    let computerWas = "";
+    const showComputer = (c) => {
+      const now = JSON.stringify(c || null);
+      if (now === computerWas) return; // the keys topic comes every frame; drawn again only when it changed
+      computerWas = now;
+      computer = c || null;
+      typing.hidden = !computer;
+      vel.hidden = hold.hidden = !computer || !computer.on;
+      if (!computer) return;
+      typing.toggleAttribute("on", !!computer.on);
+      hold.toggleAttribute("on", !!computer.hold);
+      typing.setAttribute("hint", computer.on ? "Keys: the computer keys play the notes \u00B7 click: off" : "Keys: off \u00B7 click: play the notes on the computer keys");
+      hold.setAttribute("hint", computer.hold ? "Hold: on, the notes keep sounding \u00B7 Space \u00B7 click: off" : "Hold: the notes keep sounding until Hold is off \u00B7 Space \u00B7 click");
+      vel.replaceChildren(mk("oct-word", "Velocity"), mk("oct-reading", String(computer.velocity)));
+      vel.setAttribute("hint", "Velocity: " + computer.velocity + " for the computer keys \u00B7 C: softer \u00B7 V: louder");
+    };
+
     Link.subscribe("keys", (k) => {
       state = k;
+      showComputer(k.computer);
       held = new Set([...(k.held || []), ...(k.arp || [])]);
       // where the keys start: the kit's from= is the first C's octave
       if (typeof k.first === "number") {

@@ -44,6 +44,18 @@ Link.ready.then(() => {
     const into = s.into === "A" ? "0" : s.into === "B" ? "1" : "-1";
     for (const b of $("browserInto").children) b.toggleAttribute("chosen", b.dataset.layer === into);
     if (!typingSearch) search.value = s.search || "";
+    // the Samples tab (the panel browser's): its own search words, "Into" A or B, the For words naming the slot a
+    // click fills, Add files under the list while Source is Your files; Clear layer the layer the foot names
+    const samples = s.tab === "samples";
+    $("browser").toggleAttribute("data-samples", samples);
+    search.placeholder = samples ? "Search samples" : "Search by name";
+    $("browserIntoWords").textContent = samples ? "Into" : "Load into";
+    $("browserFor").textContent = s.for || "";
+    $("browserFor").setAttribute("hint", s.forHint || s.for || "");
+    $("browserAddFiles").hidden = !s.addFiles;
+    const clear = $("browserClear");
+    clear.textContent = "Clear layer " + (s.clearLayer || "A");
+    clear.setAttribute("hint", "Clear layer " + (s.clearLayer || "A") + ": empties it, Ctrl+Z takes it back");
     drawFilters(s.filters || []);
     $("browserEmpty").hidden = !s.empty;
     rowsEl.hidden = !!s.empty;
@@ -62,7 +74,8 @@ Link.ready.then(() => {
         i.addEventListener("click", () => act("browser.filter", { key: f.key, value }));
         return i;
       };
-      list.append(item(f.all, ""), ...f.values.map((v) => item(v, v)));
+      if (f.all) list.append(item(f.all, "")); // the Samples tab's Source has no All row
+      list.append(...f.values.map((v) => item(v, v)));
       const column = make("div", "browser-column");
       column.append(head, list);
       return column;
@@ -82,7 +95,8 @@ Link.ready.then(() => {
       row.toggleAttribute("auditioning", r.id === s.auditioning);
       row.toggleAttribute("missing", !!r.missing);
       row.setAttribute("hint", r.missing ? r.name + ": " + r.missing + " is not installed"
-                                          : r.name + " · click: load · double-click: load and close · right-click: menu");
+                                : s.tab === "samples" ? r.name + " · click: " + (s.for ? s.for.replace(/^For /, "into ") : "into the layer") + " · double-click: and close"
+                                : r.name + " · click: load · double-click: load and close · right-click: menu");
       if (ask && ask.what === "delete" && ask.id === r.id) { row.append(...deleteAsk(ask)); return row; }
       const play = make("span", "row-play", s.playing === r.id ? STOP : PLAY);
       play.setAttribute("hint", s.playing === r.id ? "Stop" : "Audition: hear it with its kind's phrase, the sound loaded stays");
@@ -102,7 +116,8 @@ Link.ready.then(() => {
         star.addEventListener("click", (ev) => { ev.stopPropagation(); act("sound.rate", { id: r.id, stars: k }); });
         stars.append(star);
       }
-      row.append(play, name, make("span", "row-kind", r.kind || ""), make("span", "row-room", r.room || ""), pills, stars);
+      if (s.tab === "samples") row.append(play, name, make("span", "row-kind", r.style || ""), make("span", "row-room", r.family || ""), stars);
+      else row.append(play, name, make("span", "row-kind", r.kind || ""), make("span", "row-room", r.room || ""), pills, stars);
       row.addEventListener("click", () => act("sound.load", { id: r.id }));
       row.addEventListener("dblclick", () => act("sound.load", { id: r.id }).then(close));
       row.addEventListener("contextmenu", (ev) => {
@@ -153,7 +168,10 @@ Link.ready.then(() => {
   // the head: the tabs, the search, Load into, ×
   for (const b of $("browserTabs").children) b.addEventListener("click", () => act("browser.tab", { tab: b.dataset.tab }));
   for (const b of $("browserInto").children) b.addEventListener("click", () => act("sound.loadInto", { layer: Number(b.dataset.layer) }));
-  $("browserShowFolder").addEventListener("click", () => act("mySounds.showFolder"));
+  $("browserShowFolder").addEventListener("click", () => Link.act("mySounds.showFolder", {}, "Show folder"));
+  // Add files: the app's own open window (the page opens none), the result its notice on the hint line
+  $("browserAddFiles").addEventListener("click", () => Link.act("files.add", {}, "Add files"));
+  $("browserClear").addEventListener("click", () => Link.act("layer.clear", { layer: state.clearLayer || "A" }, "Clear layer"));
   search.addEventListener("focus", () => { typingSearch = true; });
   search.addEventListener("blur", () => { typingSearch = false; });
   search.addEventListener("input", () => act("browser.search", { text: search.value }));

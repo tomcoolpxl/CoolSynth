@@ -403,12 +403,12 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .controller-card, .controller-steps { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .controller-card { display: flex; flex-direction: column; gap: var(--space-16); }
 .controller-card > * { flex: none; }
-.controller-columns { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-28); }
-.controller-column + .controller-column { padding-left: var(--space-28); border-left: 1px solid var(--cs-hair); }
-.controller-row { display: flex; flex-direction: column; gap: var(--space-6); margin-bottom: var(--space-16); }
-.controller-row .box-row, .controller-learned-head { display: flex; gap: var(--cs-gap); align-items: center; }
-.controller-says { max-width: 46em; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/15px var(--cs-font-label); }
-.controller-drop { flex: 1; min-width: 0; justify-content: flex-start; }
+.box-columns { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-28); }
+.box-column + .box-column { padding-left: var(--space-28); border-left: 1px solid var(--cs-hair); }
+.box-setting { display: flex; flex-direction: column; gap: var(--space-6); margin-bottom: var(--space-16); }
+.box-setting .box-row, .controller-learned-head { display: flex; gap: var(--cs-gap); align-items: center; }
+.box-says { max-width: 46em; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/15px var(--cs-font-label); }
+.box-drop { flex: 1; min-width: 0; justify-content: flex-start; }
 .controller-learned { display: flex; flex-direction: column; gap: var(--space-6); padding-top: var(--space-10); border-top: 1px solid var(--cs-hair); }
 .controller-learned-head .box-ask { color: var(--cs-ink); font: var(--cs-weight-label) var(--text-11)/1 var(--cs-font-label); }
 .controller-count { margin-right: auto; color: var(--cs-dim); font: var(--text-11)/1 var(--cs-font-mono); }
@@ -428,6 +428,38 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .controller-dots > i { width: 5px; height: 5px; border-radius: 50%; background: var(--cs-hair); }
 .controller-dots > i[done] { background: var(--cs-ink); }
 .controller-dots > i[now] { background: var(--cs-source, var(--cs-ink)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cs-source, var(--cs-ink)) 30%, transparent); }
+
+/* Preferences (prefs.js): as MIDI controller setup, over the views, the rows in the boxes' two columns, the device
+   setup in their place; the foot the CPU lines and the version at its right */
+.prefs { gap: var(--space-14); padding-top: var(--space-12); }
+.prefs > .box-head { flex: none; }
+.prefs > .box-columns, .prefs-devices { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; align-content: start; }
+.prefs-devices { display: flex; flex-direction: column; align-items: flex-start; }
+.prefs-devices .box-setting { width: 100%; max-width: 520px; }
+.prefs-devices .box-row { flex-wrap: wrap; }
+.prefs-foot { flex: none; align-items: flex-start; }
+.prefs-cpu { color: var(--cs-dim); font: var(--text-11)/15px var(--cs-font-mono); }
+.prefs-version { margin-left: auto; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/15px var(--cs-font-label); }
+/* About (prefs.js): a small box beside the logo, its name the head, the version, Close at its right */
+.about { width: 240px; padding: var(--space-16) var(--space-20); }
+.about-version { color: var(--cs-ink); font: var(--cs-weight-label) var(--text-11)/15px var(--cs-font-label); }
+.about-foot { display: flex; justify-content: flex-end; }
+/* the browser's Samples tab: the For words in the head, Whole not offered, its columns Name, Style, Family, Rating
+   (the panel's 110, 130, 80); the foot Add files at its left, Clear layer at its right */
+.browser-head .browser-for { color: var(--cs-ink); font: var(--cs-weight-label) var(--text-11)/1 var(--cs-font-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.browser[data-samples] [data-layer="-1"] { display: none; }
+.browser[data-samples] cs-list cs-item.browser-row { grid-template-columns: 22px minmax(0, 1fr) 110px 130px 80px; }
+.browser-foot { flex: none; margin-top: var(--space-10); }
+.browser-foot > #browserClear { margin-left: auto; }
+/* the arp's own notes (arp.js): Notes on the plate's title, the box beside the plate, a step a column of its number,
+   its note and its octave */
+.side-plate > .side-title { display: flex; align-items: center; justify-content: space-between; }
+.side-title > .side-more { height: auto; padding: 0; font: inherit; color: var(--cs-dim); }
+.arp-notes { padding: var(--space-12) var(--space-16); gap: var(--space-10); }
+.arp-notes-steps { display: flex; gap: var(--space-4); }
+.arp-notes-step { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); text-align: center; }
+.arp-notes-step > cs-button { min-width: 0; height: 20px; padding: 0 var(--space-4); justify-content: center; font-size: var(--text-10); }
+.arp-notes-step > cs-button[dim] { opacity: var(--cs-idle-opacity); }
 
 /* the Matrix (matrix.js): the route list in its box, scrolling there, never the page; a group's head 18 high, a row
    30 high and 34 apart: the bypass lamp, the source in its colour, the amount with its value, the target taking the
@@ -485,6 +517,12 @@ cs-hint .pinned-fold { margin-right: calc(2 * var(--cs-gap)); }
 cs-hint .keys-octave .oct-arrow { cursor: pointer; padding: 0 2px; }
 cs-hint .keys-octave .oct-arrow[dim] { opacity: .35; pointer-events: none; }
 cs-hint .keys-octave .oct-reading { min-width: 4ch; text-align: center; font-family: var(--cs-font-mono); }
+/* the computer keys (keys.js): Keys and Hold a lens and a word, the lens lit while on; Velocity a word and its value */
+cs-hint .keys-switch { display: inline-flex; align-items: center; gap: var(--space-4); cursor: pointer; }
+cs-hint .keys-lens { width: var(--space-6); height: var(--space-6); border-radius: 50%; background: var(--cs-lamp-off, #53626c); }
+cs-hint .keys-switch[on] .keys-lens { background: var(--cs-lamp-on, #ff3d7a); }
+cs-hint .keys-velocity { display: inline-flex; align-items: center; gap: var(--space-4); }
+cs-hint .keys-octave > [hidden] { display: none; }
 /* a value typed on a control's value line (link.js type): the line's own face, a hair round it */
 input.link-typing { width: 100%; min-width: 0; padding: 0; border: 0; outline: 1px solid var(--cs-hair); background: transparent; color: inherit; font: inherit; text-align: inherit; }
 

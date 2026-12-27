@@ -52,10 +52,7 @@
     undo.addEventListener("click", () => Link.action("undo"));
     redo.addEventListener("click", () => Link.action("redo"));
     q('[part="play.panic"]').addEventListener("click", () => Link.action("panic"));
-    // the gear: MIDI controller setup (controller.js); the rest of Preferences is the app's, left out here
-    const gear = q('[part="prefs"]');
-    gear.setAttribute("hint", "MIDI controller setup");
-    gear.addEventListener("click", () => Link.action("controller.open"));
+    // the gear opens Preferences, the logo About (prefs.js)
     Link.subscribe("sound", (s) => {
       undo.toggleAttribute("dim", !s.canUndo);
       redo.toggleAttribute("dim", !s.canRedo);
@@ -77,7 +74,26 @@
     });
     b.addEventListener("click", () => {
       if (Play.state("layers") === "two") return;
-      Link.action("layer.add").then((r) => { if (r && r.ok && r.added) { adding = true; if (Play.state("layers") === "two") { adding = false; Play.set("layer", "B"); } } });
+      Link.act("layer.add", {}, "Layer B").then((r) => { if (r && r.ok && r.added) { adding = true; if (Play.state("layers") === "two") { adding = false; Play.set("layer", "B"); } } });
     });
+
+    /* A layer's menu on a right click of its button (the panel's Editor::showLayerMenu): its rows the synth's
+       (layer.menu), in their columns by each row's head, a dim row its reason at the right; a pick the synth's to do
+       (layer.do), what it did on the hint line (its notice). Layer B's only while there is one. */
+    const layerMenu = (L, opener) => Link.act("layer.menu", { layer: L }, "Layer menu").then((m) => {
+      if (!m || m.ok === false) return;
+      const items = m.rows.map((r) => (r.rule ? { rule: true, head: r.head } : { name: r.name, head: r.head, key: r.note, dim: r.dim, chosen: r.ticked, row: r }));
+      // each column under its own head (the layer's, then "Copy one card to Layer B"), so the menu has none of its own
+      SynthComponent.menu(opener, "", items, (name, it) => Link.act("layer.do", { layer: L, key: it.row.key }, name), { open: true });
+    });
+    for (const [L, sel] of [["A", '[part="tab.layerA"]'], ["B", '[part="tab.layerB"]']]) {
+      const el = q(sel);
+      el.setAttribute("hint", el.getAttribute("hint") + " \u00B7 right-click: menu");
+      el.addEventListener("contextmenu", (ev) => {
+        if (ev.preventDefault) ev.preventDefault();
+        if (L === "B" && Play.state("layers") !== "two") return;
+        layerMenu(L, el);
+      });
+    }
   });
 })();

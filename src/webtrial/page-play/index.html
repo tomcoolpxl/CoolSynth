@@ -27,7 +27,7 @@
 </script>
 <script>
   (function () {
-    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "pictures", "component", "strip", "arp", "chord", "lanes", "pinned", "lens", "synth", "mods", "rings", "matrix", "browser", "controller"];
+    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "pictures", "component", "strip", "arp", "chord", "lanes", "pinned", "lens", "synth", "mods", "rings", "matrix", "browser", "controller", "prefs"];
     document.write('<link rel="stylesheet" href="style.css?t=' + t + '">');
     // the designer's styling over the kit's look (docs/design/web-ui-trial.md, "The designer's styling"); kit=1 in the
     // address leaves it out, for the plain kit look
@@ -141,9 +141,11 @@
         <span class="cs-seg" id="browserTabs">
           <cs-button data-tab="sounds" part="browser.sounds" hint="Sounds: the factory's">Sounds</cs-button>
           <cs-button data-tab="mine" part="browser.mine" hint="My sounds: the ones you saved">My sounds</cs-button>
+          <cs-button data-tab="samples" part="browser.samples" hint="Samples: a sampled instrument or your own file for a Sample slot">Samples</cs-button>
         </span>
         <cs-search part="browser.search"><input id="browserSearch" type="text" placeholder="Search by name" spellcheck="false" autocomplete="off" hint="Search by name · Ctrl+F" /></cs-search>
-        <span class="browser-into">Load into</span>
+        <span class="browser-for" id="browserFor" part="browser.for"></span>
+        <span class="browser-into" id="browserIntoWords">Load into</span>
         <span class="cs-seg" id="browserInto">
           <cs-button data-layer="-1" part="browser.whole" hint="Load into Whole: the sound replaces both layers">Whole</cs-button>
           <cs-button data-layer="0" part="browser.intoA" hint="Load into A: the sound goes into layer A">A</cs-button>
@@ -158,12 +160,16 @@
           <cs-button id="browserShowFolder" part="browser.showFolder" hint="Show folder: My Sounds in the file window">Show folder</cs-button>
         </div>
       </div>
+      <div class="box-foot browser-foot">
+        <cs-button id="browserAddFiles" part="browser.addFiles" hint="Add files: copy WAV, AIFF or FLAC files into your files (Documents, CoolSynth, My Samples)" hidden>Add files&#8230;</cs-button>
+        <cs-button id="browserClear" part="browser.clear">Clear layer A</cs-button>
+      </div>
     </cs-box>
     <!-- MIDI controller setup (controller.js), opened by the gear or a control's menu: over the views as the browser;
          its rows, words and the guided setup's steps the synth's (the link's topic controller) -->
     <cs-box class="controller" id="controller" part="controller" data-box="views" hidden>
       <div class="controller-card" id="controllerCard">
-        <div class="controller-columns"><div class="controller-column" id="controllerCol0"></div><div class="controller-column" id="controllerCol1"></div></div>
+        <div class="box-columns"><div class="box-column" id="controllerCol0"></div><div class="box-column" id="controllerCol1"></div></div>
         <div class="controller-learned" id="controllerLearned"></div>
       </div>
       <div class="controller-steps" id="controllerSteps" hidden></div>

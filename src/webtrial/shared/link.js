@@ -28,6 +28,7 @@
      type(el)                  a value typed on the bound element's value line, Return sets it, Escape leaves it
      subscribe(topic, fn)      fn(data) now and at each change; returns a function that stops it
      action(name, args)        -> promise of { ok, ... }
+     act(name, args, what)     the same; a refusal or a failure said on the hint line, "what: why"
      onStructure(fn)           fn({ present, absent }) after the settings or the chain changed and every id was
                                watched again
      list()                    -> promise of { topics, actions }
@@ -438,6 +439,14 @@
   }
 
   function action(name, args) { return Link.ready.then(() => backend.call("linkAction", name, args || {})); }
+  // a part's action whose refusal the player must see: the synth's reason on the hint line, never nothing
+  // held on the line as the synth's notices are (LinkBridge's 4000), so it wins over a notice just before it
+  const REFUSAL_MS = 4000;
+  function act(name, args, what) {
+    const say = (why) => onNotice({ words: (what || name) + ": " + why, ms: REFUSAL_MS });
+    return action(name, args).then((r) => { if (!r || r.ok === false) say((r && r.error) || "no answer"); return r; },
+                                    (err) => { say((err && err.message) || String(err)); return { ok: false, error: String(err) }; });
+  }
 
   // ---- events from the synth ----------------------------------------------------------------------------------------
   function onTick(t) {
@@ -504,7 +513,7 @@
   const Link = window.Link = {
     live: inJuce, ready: null, stats, lastReport: null,
     watch, unwatch: (ids) => { for (const id of [].concat(ids)) { const e = entries.get(id); if (e) { e.fns.clear(); unwatchIfUnused(e); } } },
-    on, get: (id) => entries.get(id), set, setText, begin, end, reset, subscribe, action, menu, openMenu, type,
+    on, get: (id) => entries.get(id), set, setText, begin, end, reset, subscribe, action, act, menu, openMenu, type,
     opener: (id) => menuOpener.get(id),
     listen: (event, fn) => Link.ready.then(() => backend.listen(event, fn)),
     onStructure: (fn) => { structureFns.add(fn); return () => structureFns.delete(fn); },

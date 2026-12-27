@@ -43,13 +43,13 @@ Link.ready.then(() => {
     const columns = [$("controllerCol0"), $("controllerCol1")];
     for (const c of columns) c.replaceChildren();
     for (const r of state.rows) {
-      const row = make("div", "controller-row");
+      const row = make("div", "box-setting");
       row.dataset.key = r.key;
       row.append(make("div", "box-label", r.label));
       const controls = make("div", "box-row");
       if (r.key === "presets") {
         const chosen = state.presets[state.chosen];
-        const drop = make("cs-button", "controller-drop", chosen || w.choose);
+        const drop = make("cs-button", "box-drop", chosen || w.choose);
         drop.setAttribute("shows", "#controllerPresets");
         const menu = make("cs-menu");
         menu.setAttribute("id", "controllerPresets");
@@ -75,7 +75,7 @@ Link.ready.then(() => {
         else controls.append(button(w.resetAll, "controller.reset"));
       }
       if (controls.children.length) row.append(controls);
-      row.append(make("div", "controller-says", r.says));
+      row.append(make("div", "box-says", r.says));
       columns[r.column ? 1 : 0].append(row);
     }
   }
@@ -93,7 +93,7 @@ Link.ready.then(() => {
       all.toggleAttribute("dim", !rows.length);
       head.append(all);
     }
-    if (!rows.length) { place.replaceChildren(head, make("div", "controller-says", state.learnedEmpty)); return; }
+    if (!rows.length) { place.replaceChildren(head, make("div", "box-says", state.learnedEmpty)); return; }
     const columns = make("div", "controller-learned-row controller-learned-columns");
     columns.append(make("span"), make("span", "", w.controllerColumn), make("span", "", w.movesColumn), make("span", "", w.rangeColumn), make("span"));
     const list = make("cs-list", "controller-learned-list");

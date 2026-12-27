@@ -1134,6 +1134,163 @@
     "controller.step.cancel": () => { if (ct.step < 0) return; ct.mapped = ct.before.mapped; ct.inUse = ct.before.inUse; endSteps(); },
   });
 
+  // ---- Preferences, the computer keys, a layer's menu, the Samples tab, Add files (the shapes asked of LinkBridge.cpp;
+  // docs/design/web-ui-trial.md, "Preferences and About", "A layer's menu", "The Samples tab") ------------------------
+  // host=1 in the address: a host, not the standalone app (no Audio and MIDI, no MIDI clock in, no computer keys)
+  const IN_HOST = /[?&]host=1(&|$)/.test(location.search);
+  const prefs = { keyboard: 0, multicore: true, quality: "standard", velocity: 1, clock: 0, theme: "ice", mcp: false };
+  const PREF_VALUES = { keyboard: [0, 25, 37, 49, 61, 88], multicore: [true, false], quality: ["standard", "high"], velocity: [0, 1, 2], clock: [0, 1, 2],
+                        theme: ["ice", "fresh"], mcp: [false, true] };
+  // the app's audio and MIDI devices (the standalone's AudioDeviceManager), made up
+  const audio = { type: "Windows Audio", output: "Speakers (Realtek(R) Audio)", rate: 48000, buffer: 128,
+                  midi: [{ id: "midi1", name: "Arturia MiniLab 3", on: true }, { id: "midi2", name: "loopMIDI Port", on: false }] };
+  const AUDIO = { types: ["Windows Audio", "Windows Audio (Exclusive Mode)", "ASIO"], outputs: { "Windows Audio": ["Speakers (Realtek(R) Audio)", "Headphones (USB Audio)"],
+                  "Windows Audio (Exclusive Mode)": ["Speakers (Realtek(R) Audio)"], ASIO: ["ASIO4ALL v2"] }, rates: [44100, 48000, 96000], buffers: [64, 128, 256, 512, 1024] };
+  const audioWords = () => (audio.rate / 1000).toFixed(1) + " kHz \u00B7 " + audio.buffer + " samples \u00B7 " + audio.type + " \u00B7 " + audio.output;
+  TOPICS.prefs = () => ({
+    app: !IN_HOST, audio: IN_HOST ? null : audioWords(),
+    controller: "None", keyboard: prefs.keyboard, keyboardSays: "Marks your keyboard's range on the on-screen keys.",
+    multicore: prefs.multicore, quality: prefs.quality, velocity: prefs.velocity,
+    clock: IN_HOST ? null : prefs.clock, clockBpm: 0, theme: prefs.theme,
+    mcp: IN_HOST ? null : { on: prefs.mcp, says: prefs.mcp ? "On: port 47640, 0 clients." : "Off." },
+    cpu: ["Load 4 % \u00B7 peak 9 %", "8 cores \u00B7 16 threads \u00B7 4 worker threads"], version: "Version 0.35.3",
+  });
+  TOPICS.audio = () => (IN_HOST ? { absent: true } : {
+    type: audio.type, types: AUDIO.types, output: audio.output, outputs: AUDIO.outputs[audio.type], rate: audio.rate, rates: AUDIO.rates,
+    buffer: audio.buffer, buffers: AUDIO.buffers, midiInputs: audio.midi.map((m) => Object.assign({}, m)), says: audioWords(),
+  });
+  // the computer keys (ComputerKeys, the panel's hint line KEYS, HOLD, Velocity): the app's only
+  const computer = { on: true, hold: false, velocity: 100 };
+  const keysTopic = TOPICS.keys;
+  TOPICS.keys = () => Object.assign(keysTopic(), { computer: IN_HOST ? null : Object.assign({}, computer) });
+
+  // a layer's menu (the panel's Editor::showLayerMenu): the slot menu's row shape, a head on each row naming its column
+  let layerClip = "", solo = "";
+  const otherOf = (L) => (L === "A" ? "B" : "A");
+  function layerMenu(L) {
+    const to = otherOf(L), hasB = !layerBEmpty(), head = "Layer " + L, cards = "Copy one card to Layer " + to;
+    const row = (key, name, on, note, ticked, h) => ({ key, name, dim: !on, note: note || "", ticked: !!ticked, more: false, rows: [], head: h || head });
+    const rule = (h) => ({ rule: true, head: h || head });
+    const rows = [row("copyAcross", "Copy to Layer " + to, true, layerEmpty(to) ? "" : "over Layer " + to), row("delete", "Delete layer", hasB), rule(),
+      row("swap", "Swap A and B", hasB), row("double", "Double", true), row("octaveDown", "Other layer: octave down", true), row("octaveUp", "Other layer: octave up", true), rule(),
+      row("solo", "Solo", hasB, "", solo === L), rule(),
+      row("copy", "Copy layer", true), row("pasteA", "Paste into layer A", layerClip !== ""), row("pasteB", "Paste into layer B", layerClip !== "")];
+    for (const p of Object.keys(TYPES).filter((k) => k[1] === L && TYPES[k] && kindOf(k) !== "masterEffect").sort())
+      rows.push(row("card:" + p, nameOf(p), true, TYPES["p" + to + p.slice(2)] ? "over " + placeOf("p" + to + p.slice(2)) : "as a new card", false, cards));
+    rows.push(rule(cards), row("note", "Routes and pins stay behind", false, "", false, cards));
+    return { ok: true, head, rows };
+  }
+  function layerDo(L, key) {
+    const picked = layerMenu(L).rows.find((r) => r.key === key);
+    if (!picked) return { ok: false, error: "no row " + key };
+    if (picked.dim) return { ok: false, error: picked.name + (picked.note ? ": " + picked.note : ": not with one layer") };
+    const to = otherOf(L), copy = (from, into) => { for (const k of Object.keys(TYPES)) if (k[1] === into && kindOf(k) !== "masterEffect") delete TYPES[k];
+      for (const k of Object.keys(TYPES)) if (k[1] === from && kindOf(k) !== "masterEffect") TYPES["p" + into + k.slice(2)] = TYPES[k]; };
+    let words = "";
+    if (key === "copyAcross") { copy(L, to); words = "Layer " + L + " copied to Layer " + to; }
+    else if (key === "delete") { for (const k of Object.keys(TYPES)) if (k[1] === "B") delete TYPES[k]; if (L === "A") copy("B", "A"); view.layer = "A"; words = "Layer " + L + " deleted"; }
+    else if (key === "swap") { const a = {}; for (const k of Object.keys(TYPES)) if (kindOf(k) !== "masterEffect") { a[k] = TYPES[k]; delete TYPES[k]; }
+      for (const k in a) TYPES["p" + otherOf(k[1]) + k.slice(2)] = a[k]; words = "Swapped layers A and B"; }
+    else if (key === "double") { copy(L, to); words = "Layer " + L + " doubled into Layer " + to; }
+    else if (key === "octaveDown" || key === "octaveUp") words = "Layer " + to + " an octave " + (key === "octaveUp" ? "up" : "down");
+    else if (key === "solo") { solo = solo === L ? "" : L; words = solo ? "Layer " + L + " solo" : "Solo off"; }
+    else if (key === "copy") { layerClip = L; words = "Copied layer " + L; }
+    else if (key === "pasteA" || key === "pasteB") { const into = key === "pasteA" ? "A" : "B"; copy(layerClip, into); words = "Pasted into layer " + into; }
+    else if (key.startsWith("card:")) { const p = key.slice(5); TYPES["p" + to + p.slice(2)] = TYPES[p]; words = nameOf(p) + " copied to Layer " + to; }
+    edited = true; structure();
+    emit("link.notice", { words, ms: 4000 });
+    return { ok: true, words };
+  }
+
+  // the Samples tab (the panel browser's, SampleChoices): Source without an All row, Family; a click puts the sample in
+  // the slot the For words name, an edit of the sound
+  const SAMPLE_BASE = 1 << 28;
+  const SAMPLES = [["Steinway Grand", "Acoustic", "Keys", "Instruments"], ["Rhodes Mk I", "Electric", "Keys", "Instruments"], ["Cello Section", "Ensemble", "Strings", "Instruments"],
+    ["Muted Trumpet", "Solo", "Brass", "Instruments"], ["Nylon Guitar", "Acoustic", "Guitars", "Instruments"], ["Choir Aahs", "Ensemble", "Voices", "Instruments"],
+    ["Marimba", "Solo", "Mallets", "Instruments"], ["kick-07.wav", "", "", "Your files"], ["field-rain.flac", "", "", "Your files"]]
+    .map(([name, style, family, source], k) => ({ id: SAMPLE_BASE + k, name, style, family, source }));
+  const SAMPLE_FILTERS = [{ key: "source", name: "Source", all: null, values: ["Instruments", "Your files", "Recent"] },
+    { key: "family", name: "Family", all: "All families", values: ["Keys", "Strings", "Brass", "Guitars", "Voices", "Mallets", "Drums"] }];
+  const samplesChosen = { source: "Instruments", family: "" }, recent = [];
+  const sampleIn = {}; // slot -> the sample it plays
+  const sampleTarget = (L) => {
+    for (const i of [1, 2, 3]) if (["Sample", "Grain"].includes(TYPES["p" + L + ".g" + i])) return { slot: "p" + L + ".g" + i, empty: false };
+    for (const i of [1, 2, 3]) if (!TYPES["p" + L + ".g" + i]) return { slot: "p" + L + ".g" + i, empty: true };
+    return null;
+  };
+  const samplesListed = () => SAMPLES.filter((s) => (samplesChosen.source === "Recent" ? recent.includes(s.id) : s.source === samplesChosen.source)
+    && (!samplesChosen.family || s.family === samplesChosen.family) && (!br.search || s.name.toLowerCase().includes(br.search.toLowerCase())));
+  const intoLayer = () => (br.into === 1 ? "B" : "A");
+  const browserTopic = TOPICS.browser;
+  TOPICS.browser = () => {
+    const t = browserTopic();
+    if (!t.open) return t;
+    t.clearLayer = br.tab === "samples" ? "A" : br.into === 1 || (br.into < 0 && !layerBEmpty()) ? "B" : "A";
+    if (br.tab !== "samples") return t;
+    const L = intoLayer(), at = sampleTarget(L);
+    return Object.assign(t, {
+      into: L, filters: SAMPLE_FILTERS.map((f) => ({ key: f.key, name: f.name, all: f.all, values: f.values, chosen: samplesChosen[f.key] })),
+      rows: samplesListed().map((s) => ({ id: s.id, name: s.name, style: s.style, family: s.family, stars: stars.get(s.name) || 0, marks: Object.values(sampleIn).includes(s.name) ? L : "", missing: "" })),
+      empty: samplesListed().length === 0, loaded: -1,
+      for: at ? "For " + L + " \u00B7 " + (at.empty ? "Source " + at.slot.slice(-1) + " (empty)" : nameOf(at.slot)) : "No Sample slot free in " + L,
+      forHint: at ? "A click puts the sample into " + L + " \u00B7 " + (at.empty ? "Source " + at.slot.slice(-1) + ", made a Sample" : nameOf(at.slot)) + ": an edit of the sound, Revert takes it out"
+                  : "Layer " + L + " has no Sample or Grain card and no empty slot: a click changes nothing",
+      addFiles: samplesChosen.source === "Your files",
+    });
+  };
+  const sampleOf = (id) => SAMPLES.find((s) => s.id === id) || null;
+  const was = { tab: ACTIONS["browser.tab"], filter: ACTIONS["browser.filter"], load: ACTIONS["sound.load"], audition: ACTIONS["sound.audition"], rate: ACTIONS["sound.rate"] };
+  Object.assign(ACTIONS, {
+    "prefs.set": (a) => {
+      const key = String(a.key || ""), allowed = PREF_VALUES[key];
+      if (!allowed) return { ok: false, error: "no setting " + key };
+      if ((key === "clock" || key === "mcp") && IN_HOST) return { ok: false, error: "the app's only" };
+      if (!allowed.includes(a.value)) return { ok: false, error: key + " has no value " + a.value };
+      prefs[key] = a.value;
+    },
+    "sound.reset": () => { load(0); for (const k of Object.keys(TYPES)) if (k[1] === "B") delete TYPES[k]; structure(); emit("link.notice", { words: "The default sound, layer B cleared", ms: 4000 }); },
+    "audio.set": (a) => {
+      if (IN_HOST) return { ok: false, error: "the host's" };
+      if (a.type !== undefined) { if (!AUDIO.types.includes(a.type)) return { ok: false, error: "no device type " + a.type }; audio.type = a.type; audio.output = AUDIO.outputs[a.type][0]; }
+      if (a.output !== undefined) { if (!AUDIO.outputs[audio.type].includes(a.output)) return { ok: false, error: "no device " + a.output }; audio.output = a.output; }
+      if (a.rate !== undefined) { if (!AUDIO.rates.includes(Number(a.rate))) return { ok: false, error: "the device has no rate " + a.rate }; audio.rate = Number(a.rate); }
+      if (a.buffer !== undefined) { if (!AUDIO.buffers.includes(Number(a.buffer))) return { ok: false, error: "the device has no buffer of " + a.buffer }; audio.buffer = Number(a.buffer); }
+    },
+    "audio.midi": (a) => { const m = audio.midi.find((x) => x.id === a.id); if (!m) return { ok: false, error: "no MIDI input " + a.id }; m.on = !!a.on; },
+    "keys.computer": (a) => { if (IN_HOST) return { ok: false, error: "the computer keys are the app's" }; computer.on = !!a.on; if (!computer.on) computer.hold = false; },
+    "keys.hold": (a) => { if (IN_HOST || !computer.on) return { ok: false, error: "the computer keys are off" }; computer.hold = !!a.on; },
+    "layer.menu": (a) => (a.layer === "A" || a.layer === "B" ? layerMenu(a.layer) : { ok: false, error: "no layer " + a.layer }),
+    "layer.do": (a) => (a.layer === "A" || a.layer === "B" ? layerDo(a.layer, String(a.key || "")) : { ok: false, error: "no layer " + a.layer }),
+    "layer.clear": (a) => {
+      if (a.layer !== "A" && a.layer !== "B") return { ok: false, error: "no layer " + a.layer };
+      if (layerEmpty(a.layer)) return { ok: false, error: "Layer " + a.layer + " is empty" };
+      for (const k of Object.keys(TYPES)) if (k[1] === a.layer && kindOf(k) !== "masterEffect") delete TYPES[k];
+      edited = true; structure(); emit("link.notice", { words: "Layer " + a.layer + " cleared \u00B7 Ctrl+Z: undo", ms: 4000 });
+    },
+    // Add files: the app's open window (WAV, AIFF, FLAC, several); the result later as a notice
+    "files.add": () => { setTimeout(() => emit("link.notice", { words: "Added 2 files to your files", ms: 4000 }), 300); return { ok: true }; },
+    "browser.tab": (a) => { if (a.tab !== "samples") return was.tab(a); endAudition(); br.tab = "samples"; },
+    "browser.filter": (a) => {
+      if (br.tab !== "samples") return was.filter(a);
+      const f = SAMPLE_FILTERS.find((x) => x.key === a.key), v = String(a.value || "");
+      if (!f || (v && !f.values.includes(v)) || (!v && !f.all)) return { ok: false, error: "no filter " + a.key + " " + v };
+      samplesChosen[a.key] = v;
+    },
+    "sound.load": (a) => {
+      const s = sampleOf(Number(a.id));
+      if (!s) return was.load(a);
+      const at = sampleTarget(intoLayer());
+      if (!at) return { ok: false, error: "no Sample slot free in " + intoLayer() };
+      if (at.empty) TYPES[at.slot] = "Sample";
+      sampleIn[at.slot] = s.name; if (!recent.includes(s.id)) recent.unshift(s.id);
+      edited = true; structure(); emit("link.notice", { words: s.name + " in " + placeOf(at.slot), ms: 4000 });
+      return { ok: true, loaded: true };
+    },
+    "sound.audition": (a) => { const s = sampleOf(Number(a.id)); if (!s) return was.audition(a); br.playing = br.playing === s.id ? -1 : s.id; },
+    "sound.rate": (a) => { const s = sampleOf(Number(a.id)); if (!s) return was.rate(a);
+      const k = Math.max(1, Math.min(5, Number(a.stars) || 1)), now = (stars.get(s.name) || 0) === k ? 0 : k; stars.set(s.name, now); return { ok: true, stars: now }; },
+  });
+
   // ---- the calls and the tick -----------------------------------------------------------------------------------------
   function emit(event, payload) { for (const fn of listeners[event] || []) fn(payload); }
   const CALLS = {
