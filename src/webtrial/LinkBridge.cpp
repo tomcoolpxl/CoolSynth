@@ -1,5 +1,6 @@
 #include "webtrial/LinkBridge.h"
 
+#include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "interface/CombineModes.h"
@@ -27,6 +28,10 @@
 #include "interface/SettingMenu.h"
 #include "interface/SlotMenu.h"
 #include "interface/ViewSteps.h"
+#include "interface/AddFiles.h"
+#include "interface/ComputerKeys.h"
+#include "interface/LayerMenu.h"
+#include "interface/Preferences.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/BankFile.h"
@@ -461,6 +466,7 @@ namespace coolsynth::webtrial
         addActions();
         addBrowser();
         addController();
+        addPrefs();
     }
 
     LinkBridge::~LinkBridge() { pageGone(); }
@@ -1304,7 +1310,10 @@ namespace coolsynth::webtrial
                         { "first", KR::firstShown(model) }, { "span", KR::shownSpan }, { "octave", model.octaveShift() },
                         { "maxOctave", coolsynth::ui::InterfaceModel::maxOctaveShift },
                         { "bend", bend }, { "mod", mod },
-                        { "bendWords", KR::wheelWords(true, bend, KR::bendRangeInView(synth)) }, { "modWords", KR::wheelWords(false, mod, 2.0f) } });
+                        { "bendWords", KR::wheelWords(true, bend, KR::bendRangeInView(synth)) }, { "modWords", KR::wheelWords(false, mod, 2.0f) },
+                        { "computer", appKeys() ? object({ { "on", synth.computerKeysOn() }, { "hold", model.holdOn() },
+                                                           { "velocity", typing != nullptr ? juce::var(typing->velocity()) : juce::var() } })
+                                                : juce::var() } });
     }
 
     juce::var LinkBridge::arp() const
@@ -1875,13 +1884,16 @@ namespace coolsynth::webtrial
             filters.add(object({ { "key", list.key }, { "name", list.name }, { "all", list.all }, { "values", values }, { "chosen", f.chosen(list.key) } }));
         }
         const int target = synth.getInterfaceModel().loadTarget();
-        auto state = object({ { "open", true }, { "tab", f.tab == catalog::Tab::mine ? "mine" : "sounds" }, { "search", f.search },
+        auto state = object({ { "open", true }, { "tab", samplesTab ? "samples" : f.tab == catalog::Tab::mine ? "mine" : "sounds" }, { "search", f.search },
                               { "into", target == 0 ? "A" : target == 1 ? "B" : "whole" }, { "filters", filters }, { "rows", browserRows() },
                               { "empty", f.tab == catalog::Tab::mine && browsing.mine().empty() },
                               { "loaded", browsing.loadedIn(browsing.shownLayer()) }, { "auditioning", browsing.previewing },
                               { "playing", browsing.phrasePlaying() } });
         if (browserAsk.isObject())
             state.getDynamicObject()->setProperty("ask", browserAsk);
+        state.getDynamicObject()->setProperty("clearLayer", coolsynth::ui::sampleTab::clearLayerOf(synth, samplesTab) == 1 ? "B" : "A");
+        if (samplesTab)
+            addSamplesTab(*state.getDynamicObject());
         return state;
     }
 
@@ -1962,15 +1974,31 @@ namespace coolsynth::webtrial
         actions["browser.tab"] = [this, ok, no](const juce::var& a)
         {
             const auto tab = a["tab"].toString();
-            if (tab != "sounds" && tab != "mine")
+            if (tab != "sounds" && tab != "mine" && tab != "samples")
                 return no("no tab " + tab);
             (void) browsing.endAudition();
+            samplesTab = tab == "samples";
+            if (samplesTab)
+                return ok();
             browserFilter.tab = tab == "mine" ? catalog::Tab::mine : catalog::Tab::sounds;
             return ok();
         };
         actions["browser.filter"] = [this, ok, no](const juce::var& a)
         {
             const auto key = a["key"].toString(), value = a["value"].toString();
+            if (samplesTab)
+            {
+                // Source has no All row; Family's All is none chosen (the panel browser's columns)
+                namespace s = coolsynth::samples;
+                if (key == "source" && s::sources.contains(value))
+                    sampleSource = value;
+                else if (key == "family" && (value.isEmpty() || s::installedFamilies().contains(value)))
+                    sampleFamily = value;
+                else
+                    return no("no filter " + key + " " + value);
+                (void) browsing.endAudition();
+                return ok();
+            }
             const auto& lists = catalog::filterLists();
             const auto list = std::find_if(lists.begin(), lists.end(), [&key](const catalog::FilterList& l) { return l.key == key; });
             if (list == lists.end() || (value.isNotEmpty() && ! list->values.contains(value)))
@@ -1992,6 +2020,8 @@ namespace coolsynth::webtrial
         // the arrow keys: the row above or below the loaded one loaded (D389); { step }
         actions["browser.step"] = [this, ok](const juce::var& a)
         {
+            if (samplesTab)
+                return ok(object({ { "id", -1 } })); // the sounds' only
             const auto ids = browserListed();
             const auto at = std::find(ids.begin(), ids.end(), browsing.loadedIn(browsing.shownLayer()));
             const int now = at == ids.end() ? -1 : static_cast<int>(at - ids.begin());
@@ -2004,7 +2034,7 @@ namespace coolsynth::webtrial
         actions["browser.type"] = [this, ok](const juce::var& a)
         {
             const auto key = a["key"].toString();
-            if (key.length() != 1 || browserTyping.add(key[0], false).isEmpty())
+            if (samplesTab || key.length() != 1 || browserTyping.add(key[0], false).isEmpty())
                 return ok(object({ { "id", -1 } }));
             const auto ids = browserListed();
             const auto at = std::find(ids.begin(), ids.end(), browsing.loadedIn(browsing.shownLayer()));
@@ -2029,6 +2059,18 @@ namespace coolsynth::webtrial
         actions["sound.load"] = [this, ok, no](const juce::var& a)
         {
             const int id = a["id"];
+            if (const auto* choice = sampleById(id))
+            {
+                // a sample's row: into the slot the For words name, one undo step (the panel browser's chooseSample)
+                const auto into = coolsynth::ui::sampleTab::target(synth, {});
+                if (! into.has_value())
+                    return no(coolsynth::ui::sampleTab::forTitle(synth, {}));
+                const auto picked = *choice; // the rows are read again on the change
+                (void) browsing.endAudition();
+                const bool loaded = coolsynth::samples::apply(synth, *into, picked);
+                ++samplesRead; // Recent has it first
+                return ok(object({ { "loaded", loaded } }));
+            }
             if (browsing.soundById(id) == nullptr)
                 return no("no sound " + a["id"].toString());
             return ok(object({ { "loaded", browsing.load(id) } }));
@@ -2042,6 +2084,27 @@ namespace coolsynth::webtrial
         };
         actions["sound.audition"] = [this, ok, no](const juce::var& a)
         {
+            if (const int id = a["id"]; sampleById(id) != nullptr)
+            {
+                // a sample's ▶ (the panel browser's playSample): put in for the moment with no undo step, C3 for a
+                // second; a second ▶ the slot's own back; on the sample the slot plays, the note alone
+                if (id == browsing.previewing)
+                    return ok(object({ { "ended", browsing.endAudition() } }));
+                const auto into = coolsynth::ui::sampleTab::target(synth, {});
+                if (! into.has_value())
+                    return no(coolsynth::ui::sampleTab::forTitle(synth, {}));
+                const auto picked = *sampleById(id);
+                const auto plays = coolsynth::samples::playing(synth, into->slot);
+                if (browsing.previewing >= 0 || ! (plays.has_value() && plays->sameAs(picked)))
+                {
+                    synth.stopPhrase();
+                    synth.keepSoundForPreview(); // the sound in work kept once
+                    (void) coolsynth::samples::apply(synth, *into, picked, false);
+                    browsing.previewing = id;
+                }
+                synth.playSampleNote();
+                return ok();
+            }
             const auto* s = browsing.soundById(static_cast<int>(a["id"]));
             if (s == nullptr)
                 return no("no sound " + a["id"].toString());
@@ -2052,6 +2115,8 @@ namespace coolsynth::webtrial
         // a click on star { stars } of { id }: those stars, or none on the stars it has
         actions["sound.rate"] = [this, ok, no](const juce::var& a)
         {
+            if (const auto* choice = sampleById(static_cast<int>(a["id"])))
+                return ok(object({ { "stars", catalog::rate(choice->key(), juce::jlimit(1, coolsynth::presets::Ratings::maxStars, static_cast<int>(a["stars"]))) } }));
             const auto* s = browsing.soundById(static_cast<int>(a["id"]));
             if (s == nullptr)
                 return no("no sound " + a["id"].toString());
@@ -2178,6 +2243,342 @@ namespace coolsynth::webtrial
                                                                      { "waiting", guided.heard().isEmpty() } }));
         }
         return state;
+    }
+
+    // ---- Preferences, Audio and MIDI, a layer's menu, Clear layer, the Samples tab, Add files -------------------------
+    /* docs/design/web-ui-trial.md, "Preferences and About" and the three sections after it: what the panel's
+       Preferences, its title bar's layer menu and its browser's Samples tab show and do, from the synth and
+       src/interface (Preferences, LayerMenu, SampleTab, AddFiles, ViewSteps); the app's devices through the
+       processor's audioDevices, which only the standalone sets. */
+
+    bool LinkBridge::appKeys() const { return synth.isApp() && ! synth.inDaw(); }
+
+    juce::var LinkBridge::prefsState() const
+    {
+        namespace P = coolsynth::ui::prefs;
+        const bool app = appKeys();
+        juce::Array<juce::var> cpu { P::cpuLoadWords(synth), P::cpuCoresWords() };
+        return object({ { "app", app }, { "audio", app && synth.soundOutputWords ? juce::var(synth.soundOutputWords()) : juce::var() },
+                        { "controller", P::controllerWords(synth) },
+                        { "keyboard", coolsynth::midi::ControllerSetup::instance().keyboardKeys() }, { "keyboardSays", P::keyboardWords(synth) },
+                        { "multicore", synth.multiCore() }, { "quality", synth.highQuality() ? "high" : "standard" },
+                        { "velocity", synth.velocityCurve() },
+                        { "clock", app ? juce::var(synth.midiClockIn()) : juce::var() }, { "clockBpm", synth.followedClockTempo() },
+                        { "theme", synth.panelTheme() == 1 ? "ice" : "fresh" },
+                        { "mcp", synth.chooseMcpServer ? object({ { "on", synth.mcpServerOn && synth.mcpServerOn() }, { "says", P::mcpWords(synth) } })
+                                                       : juce::var() },
+                        { "says", object({ { "multicore", P::multicoreWords(synth) }, { "quality", P::qualityWords(synth) },
+                                           { "velocity", P::curveWords(synth) }, { "clock", P::clockWords(synth) } }) },
+                        { "cpu", cpu }, { "version", P::versionWords() } });
+    }
+
+    juce::var LinkBridge::audioState() const
+    {
+        auto* devices = synth.audioDevices ? synth.audioDevices() : nullptr;
+        if (devices == nullptr)
+            return object({ { "absent", true } });
+        const auto setup = devices->getAudioDeviceSetup();
+        juce::Array<juce::var> types, outputs, rates, buffers, inputs;
+        for (auto* t : devices->getAvailableDeviceTypes())
+            types.add(t->getTypeName());
+        if (auto* type = devices->getCurrentDeviceTypeObject())
+            for (const auto& name : type->getDeviceNames(false))
+                outputs.add(name);
+        auto* device = devices->getCurrentAudioDevice();
+        if (device != nullptr)
+        {
+            for (const double r : device->getAvailableSampleRates())
+                rates.add(r);
+            for (const int b : device->getAvailableBufferSizes())
+                buffers.add(b);
+        }
+        for (const auto& d : juce::MidiInput::getAvailableDevices())
+            inputs.add(object({ { "id", d.identifier }, { "name", d.name }, { "on", devices->isMidiInputDeviceEnabled(d.identifier) } }));
+        return object({ { "type", devices->getCurrentAudioDeviceType() }, { "types", types }, { "output", setup.outputDeviceName }, { "outputs", outputs },
+                        { "rate", device != nullptr ? device->getCurrentSampleRate() : setup.sampleRate }, { "rates", rates },
+                        { "buffer", device != nullptr ? device->getCurrentBufferSizeSamples() : setup.bufferSize }, { "buffers", buffers },
+                        { "midiInputs", inputs }, { "says", synth.soundOutputWords ? synth.soundOutputWords() : juce::String() } });
+    }
+
+    juce::var LinkBridge::layerMenuOf(const juce::String& letter, const juce::String& pick)
+    {
+        namespace lm = coolsynth::ui::layerMenu;
+        using Item = coolsynth::ui::menu::Item;
+        const auto no = [](const juce::String& why) { return object({ { "ok", false }, { "error", why } }); };
+        if (letter != "A" && letter != "B")
+            return no("no layer " + letter);
+        const auto m = lm::of(synth, letter == "B" ? 1 : 0);
+        // the slot menu's row shape, flat, each row with the head of its column
+        const Item* picked = nullptr;
+        juce::Array<juce::var> rows;
+        for (const auto& column : m.spec.columns)
+        {
+            const auto head = column.head.isNotEmpty() ? column.head : m.spec.head;
+            for (const auto& item : column.items)
+            {
+                if (item.kind == Item::Kind::separator)
+                    rows.add(object({ { "rule", true }, { "head", head } }));
+                else if (item.kind == Item::Kind::row)
+                {
+                    const auto key = lm::rowKey(m, item.id);
+                    if (key == pick)
+                        picked = &item;
+                    rows.add(object({ { "key", key }, { "name", item.text }, { "dim", ! item.enabled }, { "note", item.right }, { "ticked", item.ticked },
+                                      { "more", false }, { "rows", juce::Array<juce::var>() }, { "head", head } }));
+                }
+            }
+        }
+        if (pick.isEmpty())
+            return object({ { "ok", true }, { "head", m.spec.head }, { "rows", rows } });
+        if (picked == nullptr)
+            return no("no row " + pick);
+        if (! picked->enabled)
+            return no(picked->text + (picked->right.isNotEmpty() ? ": " + picked->right : juce::String(" does nothing here")));
+        const auto words = lm::pick(synth, m, picked->id);
+        lastSlow = 0.0;
+        if (words.isNotEmpty())
+            notice(words, 4000);
+        return object({ { "ok", true }, { "words", words } });
+    }
+
+    void LinkBridge::readSampleRows()
+    {
+        namespace st = coolsynth::ui::sampleTab;
+        const auto card = st::listedCard(synth, {});
+        // read from the disk again only when what they are made from changed (the panel browser's relist)
+        const auto now = sampleSource + "|" + sampleFamily + "|" + browserFilter.search + "|" + juce::String(static_cast<int>(card)) + "|"
+                         + juce::String(samplesRead);
+        if (now == samplesStamp)
+            return;
+        samplesStamp = now;
+        sampleRows.clear();
+        for (auto& c : st::rowsOf(card, sampleSource))
+            if (st::passes(c, sampleFamily, browserFilter.search))
+            {
+                const int id = sampleIds.of(c.key());
+                sampleRows.emplace_back(id, std::move(c));
+            }
+    }
+
+    const coolsynth::samples::Choice* LinkBridge::sampleById(int id)
+    {
+        if (! coolsynth::ui::sampleTab::Ids::isSample(id))
+            return nullptr;
+        readSampleRows(); // a filter changed since the topic was read
+        for (const auto& [rowId, choice] : sampleRows)
+            if (rowId == id)
+                return &choice;
+        return nullptr;
+    }
+
+    void LinkBridge::addSamplesTab(juce::DynamicObject& into)
+    {
+        namespace st = coolsynth::ui::sampleTab;
+        namespace s = coolsynth::samples;
+        readSampleRows();
+        const juce::String letter = st::layerOf(synth, {}) == 1 ? "B" : "A";
+        const auto target = st::target(synth, {});
+        const auto plays = target.has_value() ? s::playing(synth, target->slot) : std::nullopt;
+        juce::Array<juce::var> rows;
+        int loaded = -1;
+        for (const auto& [id, c] : sampleRows)
+        {
+            const bool here = plays.has_value() && plays->sameAs(c);
+            if (here)
+                loaded = id;
+            rows.add(object({ { "id", id }, { "name", c.name }, { "style", c.styleName }, { "family", c.family },
+                              { "stars", coolsynth::presets::Ratings::stars(c.key()) }, { "marks", here ? letter : juce::String() }, { "missing", "" } }));
+        }
+        // the panel browser's two columns: Source without an All row, Family with its "All families"
+        juce::Array<juce::var> sources, families;
+        for (const auto& v : s::sources)
+            sources.add(v);
+        for (const auto& v : s::installedFamilies())
+            families.add(v);
+        juce::Array<juce::var> filters { object({ { "key", "source" }, { "name", "Source" }, { "all", juce::var() }, { "values", sources }, { "chosen", sampleSource } }),
+                                         object({ { "key", "family" }, { "name", "Family" }, { "all", "All families" }, { "values", families }, { "chosen", sampleFamily } }) };
+        into.setProperty("into", letter);
+        into.setProperty("filters", filters);
+        into.setProperty("rows", rows);
+        into.setProperty("empty", rows.isEmpty());
+        into.setProperty("loaded", loaded);
+        into.setProperty("for", st::forTitle(synth, {}));
+        into.setProperty("forHint", st::clickWords(synth, {}));
+        into.setProperty("addFiles", st::addFilesOffered(sampleSource));
+    }
+
+    void LinkBridge::addPrefs()
+    {
+        using Rate = Topic::Rate;
+        const auto ok = [](juce::var extra = {})
+        {
+            if (! extra.isObject())
+                extra = juce::var(new juce::DynamicObject());
+            extra.getDynamicObject()->setProperty("ok", true);
+            return extra;
+        };
+        const auto no = [](const juce::String& why) { return object({ { "ok", false }, { "error", why } }); };
+        topics["prefs"] = { Rate::slow, [this] { return prefsState(); } };
+        topics["audio"] = { Rate::slow, [this] { return audioState(); } };
+
+        // { key, value }: a row of Preferences chosen, as the panel's (Prefs.cpp's choices)
+        actions["prefs.set"] = [this, ok, no](const juce::var& a)
+        {
+            const auto key = a["key"].toString();
+            const auto& v = a["value"];
+            const bool number = v.isInt() || v.isInt64() || v.isDouble();
+            const int n = number ? static_cast<int>(v) : -1;
+            const bool whole = number && static_cast<double>(n) == static_cast<double>(v);
+            const auto between = [whole, n](int low, int high) { return whole && n >= low && n <= high; };
+            const auto& sizes = coolsynth::midi::ControllerSetup::keyboardSizes;
+            if ((key == "clock" || key == "mcp") && ! appKeys())
+                return no("the app's only");
+            if (key == "keyboard" && whole && std::find(sizes.begin(), sizes.end(), n) != sizes.end())
+                coolsynth::midi::ControllerSetup::instance().setKeyboardKeys(n);
+            else if (key == "multicore" && v.isBool())
+                synth.chooseMultiCore(v);
+            else if (key == "quality" && (v.toString() == "standard" || v.toString() == "high"))
+                synth.chooseHighQuality(v.toString() == "high");
+            else if (key == "velocity" && between(SynthAudioProcessor::softCurve, SynthAudioProcessor::hardCurve))
+                synth.chooseVelocityCurve(n);
+            else if (key == "clock" && between(SynthAudioProcessor::clockOff, SynthAudioProcessor::clockTempoAndTransport))
+                synth.chooseMidiClockIn(n);
+            else if (key == "theme" && (v.toString() == "ice" || v.toString() == "fresh"))
+                synth.choosePanelTheme(v.toString() == "ice" ? 1 : 0); // the saved numbers: 0 Fresh, 1 Ice
+            else if (key == "mcp" && v.isBool() && synth.chooseMcpServer)
+                synth.chooseMcpServer(v);
+            else if (! juce::StringArray { "keyboard", "multicore", "quality", "velocity", "clock", "theme", "mcp" }.contains(key))
+                return no("no setting " + key);
+            else
+                return no(key + " has no value " + v.toString());
+            lastSlow = 0.0;
+            return ok();
+        };
+        // Reset sound… after its ask (the page's): the default sound, layer B cleared, layer A in view
+        actions["sound.reset"] = [this, ok](const juce::var&)
+        {
+            (void) browsing.endAudition();
+            coolsynth::ui::viewSteps::resetSound(synth);
+            lastSlow = 0.0;
+            return ok();
+        };
+
+        // the app's devices: { type | output | rate | buffer }, each among the topic's lists; written as JUCE's own window does
+        actions["audio.set"] = [this, ok, no](const juce::var& a)
+        {
+            auto* devices = synth.audioDevices ? synth.audioDevices() : nullptr;
+            if (devices == nullptr)
+                return no("the host's");
+            if (const auto type = a["type"]; ! type.isVoid())
+            {
+                bool known = false;
+                for (auto* t : devices->getAvailableDeviceTypes())
+                    known = known || t->getTypeName() == type.toString();
+                if (! known)
+                    return no("no device type " + type.toString());
+                devices->setCurrentAudioDeviceType(type.toString(), true);
+            }
+            auto setup = devices->getAudioDeviceSetup();
+            auto* device = devices->getCurrentAudioDevice();
+            if (const auto output = a["output"]; ! output.isVoid())
+            {
+                auto* type = devices->getCurrentDeviceTypeObject();
+                if (type == nullptr || ! type->getDeviceNames(false).contains(output.toString()))
+                    return no("no device " + output.toString());
+                setup.outputDeviceName = output.toString();
+            }
+            if (const auto rate = a["rate"]; ! rate.isVoid())
+            {
+                if (device == nullptr || ! device->getAvailableSampleRates().contains(static_cast<double>(rate)))
+                    return no("the device has no rate " + rate.toString());
+                setup.sampleRate = rate;
+            }
+            if (const auto buffer = a["buffer"]; ! buffer.isVoid())
+            {
+                if (device == nullptr || ! device->getAvailableBufferSizes().contains(static_cast<int>(buffer)))
+                    return no("the device has no buffer of " + buffer.toString());
+                setup.bufferSize = buffer;
+            }
+            if (const auto error = devices->setAudioDeviceSetup(setup, true); error.isNotEmpty())
+                return no(error);
+            if (synth.rememberAudioDevices)
+                synth.rememberAudioDevices();
+            lastSlow = 0.0;
+            return ok();
+        };
+        actions["audio.midi"] = [this, ok, no](const juce::var& a)
+        {
+            auto* devices = synth.audioDevices ? synth.audioDevices() : nullptr;
+            if (devices == nullptr)
+                return no("the host's");
+            const auto id = a["id"].toString();
+            const auto inputs = juce::MidiInput::getAvailableDevices();
+            if (std::none_of(inputs.begin(), inputs.end(), [&id](const juce::MidiDeviceInfo& d) { return d.identifier == id; }))
+                return no("no MIDI input " + id);
+            devices->setMidiInputDeviceEnabled(id, static_cast<bool>(a["on"]));
+            if (synth.rememberAudioDevices)
+                synth.rememberAudioDevices();
+            lastSlow = 0.0;
+            return ok();
+        };
+
+        // the computer keys, the app's (the panel's hint line KEYS and HOLD): { on }
+        actions["keys.computer"] = [this, ok, no](const juce::var& a)
+        {
+            if (! appKeys())
+                return no("the computer keys are the app's");
+            const bool on = a["on"];
+            synth.chooseComputerKeys(on);
+            if (! on && typing != nullptr)
+                typing->releaseAll(); // their notes let go, as the panel's chooseComputerKeys
+            return ok();
+        };
+        actions["keys.hold"] = [this, ok, no](const juce::var& a)
+        {
+            if (! appKeys() || ! synth.computerKeysOn())
+                return no("the computer keys are off");
+            auto& model = synth.getInterfaceModel();
+            if (static_cast<bool>(a["on"]) != model.holdOn())
+                model.toggleHold();
+            return ok();
+        };
+
+        // a layer's menu and a row of it: { layer } and { layer, key }
+        actions["layer.menu"] = [this](const juce::var& a) { return layerMenuOf(a["layer"].toString(), {}); };
+        actions["layer.do"] = [this, no](const juce::var& a)
+        {
+            const auto key = a["key"].toString();
+            return key.isEmpty() ? no("no row") : layerMenuOf(a["layer"].toString(), key);
+        };
+        // Clear layer in the browser's foot: { layer }, one undo step (the panel browser's)
+        actions["layer.clear"] = [this, ok, no](const juce::var& a)
+        {
+            const auto letter = a["layer"].toString();
+            if (letter != "A" && letter != "B")
+                return no("no layer " + letter);
+            auto& model = synth.getInterfaceModel();
+            const int layer = letter == "B" ? 1 : 0;
+            if (model.layerEmpty(layer))
+                return no("Layer " + letter + " is empty");
+            (void) browsing.endAudition();
+            model.clearLayer(layer);
+            lastSlow = 0.0;
+            return ok();
+        };
+        // Add files…: the app's own open window; what it added comes back as a notice, the rows read again
+        actions["files.add"] = [this, ok](const juce::var&)
+        {
+            std::weak_ptr<bool> living = alive;
+            coolsynth::ui::addFiles::choose([this, living](const juce::StringArray&, const juce::String& said)
+            {
+                if (living.expired())
+                    return;
+                ++samplesRead;
+                notice(said, 6000);
+                lastSlow = 0.0;
+            });
+            return ok();
+        };
     }
 
     void LinkBridge::addController()

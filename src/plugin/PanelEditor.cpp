@@ -26,6 +26,7 @@
 #include "plugin/panel/Prefs.h"
 #include "plugin/panel/Rack.h"
 #include "interface/SettingMenu.h"
+#include "interface/ViewSteps.h"
 #include "plugin/panel/SmallBox.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
@@ -82,8 +83,8 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     prefs.actions.resetDone = [this]
     {
         if (synth.getViewState().tab == 1)
-            panelBoard->showTab(0); // layer A again, where sounds load after a reset (D404)
-        model.resetView();
+            panelBoard->showTab(0); // layer A again, where sounds load after a reset (D404), drawn
+        coolsynth::ui::viewSteps::resetSound(synth);
         panelBoard->catchUp();
     };
     prefs.actions.theme = [this](int theme)

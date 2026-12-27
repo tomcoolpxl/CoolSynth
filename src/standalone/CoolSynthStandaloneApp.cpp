@@ -75,6 +75,16 @@ public:
                     if (auto* h = getPluginHolder())
                         h->showAudioSettingsDialog();
                 };
+                synth->audioDevices = [this]() -> juce::AudioDeviceManager*
+                {
+                    auto* h = getPluginHolder();
+                    return h != nullptr ? &h->deviceManager : nullptr;
+                };
+                synth->rememberAudioDevices = [this]
+                {
+                    if (auto* h = getPluginHolder())
+                        h->saveAudioDeviceState();
+                };
                 // U2: no device found, or one that failed or stopped, said on the panel; the device in use in Preferences
                 synth->soundOutputProblem = [this, synth]
                 {

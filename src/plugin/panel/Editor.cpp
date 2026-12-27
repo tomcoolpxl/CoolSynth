@@ -1,4 +1,5 @@
 #include "plugin/panel/Editor.h"
+#include "interface/LayerMenu.h"
 
 #include "interface/SlotClipboard.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -341,119 +342,28 @@ namespace coolsynth::panel
 
     void Editor::showLayerMenu(int layer)
     {
-        namespace clip = coolsynth::ui::clip;
-        layer = juce::jlimit(0, 1, layer);
-        const int across = 1 - layer;
-        const bool hasB = hasLayerB();
-        const juce::String name = layer == 0 ? "Layer A" : "Layer B", to = across == 1 ? "B" : "A";
-        using Item = Menu::Item;
-        Menu::Spec spec;
-        spec.head = name;
-        spec.mapName = layer == 0 ? "tab.layerA.menu" : "tab.layerB.menu"; // WP11: read, clicked and pictured by name (D443)
-        spec.columns.push_back({});
+        // the menu and its rows are the synth's (interface/LayerMenu.h), the same for the page
+        namespace lm = coolsynth::ui::layerMenu;
         auto* synth = dynamic_cast<SynthAudioProcessor*>(&state.processor);
-        {
-            auto& items = spec.columns.back().items;
-            // 0.32.0 (D647): the two the direction names first; a single layer is always A, so the only layer stays
-            items.push_back({ Item::Kind::row, "Copy to Layer " + to, model.layerEmpty(across) ? juce::String() : "over Layer " + to, copyToOther });
-            items.push_back({ Item::Kind::row, "Delete layer", {}, deleteIt, hasB });
-            items.push_back({ Item::Kind::separator });
-            items.push_back({ Item::Kind::row, "Swap A and B", {}, swap, hasB });
-            items.push_back({ Item::Kind::row, "Double", {}, doubleLayer });
-            items.push_back({ Item::Kind::row, "Other layer: octave down", {}, octaveDown });
-            items.push_back({ Item::Kind::row, "Other layer: octave up", {}, octaveUp });
-            items.push_back({ Item::Kind::separator });
-            items.push_back({ Item::Kind::row, "Solo", {}, solo, hasB, model.soloLayer() == layer, true });
-            // a layer through the clipboard, into this CoolSynth or another (D235, D448)
-            const bool layerOnClipboard = clip::familyOf(clip::text()) == "layer";
-            items.push_back({ Item::Kind::separator });
-            items.push_back({ Item::Kind::row, "Copy layer", {}, copyLayer, synth != nullptr });
-            items.push_back({ Item::Kind::row, "Paste into layer A", {}, pasteIntoA, synth != nullptr && layerOnClipboard });
-            items.push_back({ Item::Kind::row, "Paste into layer B", {}, pasteIntoB, synth != nullptr && layerOnClipboard });
-        }
-        // the Copy to B button's menu before 0.32.0 (0.16.0): one card of the layer into the other's same place
-        std::vector<clip::Spot> cards;
-        std::vector<bool> taken;
-        {
-            spec.columns.push_back({});
-            auto& column = spec.columns.back();
-            column.head = "Copy one card to Layer " + to;
-            for (const int section : { 0, 1, 3 })
-            {
-                const auto there = model.slotsOf(section, across);
-                const auto here = model.slotsOf(section, layer);
-                for (std::size_t i = 0; i < here.size(); ++i)
-                    if (const auto spot = clip::Spot::ofCard(here[i].code, layer); spot.has_value() && spot->kind != clip::Spot::Kind::master && ! here[i].empty)
-                    {
-                        const bool full = i < there.size() && ! there[i].empty;
-                        column.items.push_back({ Item::Kind::row, coolsynth::ui::names::nameOf(state, spot->prefix()),
-                                                 full ? "over " + coolsynth::ui::names::nameOf(state, clip::acrossOf(*spot).prefix()) : juce::String("as a new card"),
-                                                 copyFirstCard + static_cast<int>(cards.size()), synth != nullptr });
-                        cards.push_back(*spot);
-                        taken.push_back(full);
-                    }
-            }
-            column.items.push_back({ Item::Kind::separator });
-            column.items.push_back({ Item::Kind::row, "Routes and pins stay behind", {}, copyNote, false });
-        }
+        if (synth == nullptr)
+            return;
+        layer = juce::jlimit(0, 1, layer);
+        auto m = lm::of(*synth, layer);
+        auto spec = m.spec;
         auto& near = *buttons[static_cast<std::size_t>(layer == 0 ? layerA : layerB)];
         juce::Component::SafePointer<Editor> self(this);
-        Menu::showFor(near, std::move(spec), [self, layer, across, synth, cards, taken](int chosen)
+        Menu::showFor(near, std::move(spec), [self, layer, synth, m = std::move(m)](int chosen)
         {
             if (self == nullptr || chosen == 0)
                 return;
-            auto& m = self->model;
-            juce::String said;
-            if (chosen >= copyFirstCard)
-            {
-                const auto at = static_cast<std::size_t>(chosen - copyFirstCard);
-                bool replaced = false;
-                if (at < cards.size() && synth != nullptr && clip::copyAcross(*synth, cards[at], said))
-                    replaced = taken[at];
-                if (said.isNotEmpty() && self->notice)
-                    self->notice(replaced ? undoNotice::of(said) : said);
-                if (self->changed)
-                    self->changed();
-                return;
-            }
-            if (synth != nullptr && (chosen == copyLayer || chosen == pasteIntoA || chosen == pasteIntoB))
-            {
-                if (chosen == copyLayer)
-                {
-                    clip::setText(clip::copyLayer(*synth, layer));
-                    said = "Copied layer " + juce::String(layer == 0 ? "A" : "B");
-                }
-                else
-                    (void) clip::pasteLayer(*synth, clip::text(), chosen == pasteIntoA ? 0 : 1, said);
-                if (self->notice)
-                    self->notice(said);
-                if (self->changed)
-                    self->changed();
-                return;
-            }
-            if (chosen == deleteIt)
+            if (chosen == lm::deleteIt)
             {
                 if (self->views.deleteLayer)
-                    self->views.deleteLayer(layer);
+                    self->views.deleteLayer(layer); // the board's: the step, then its drawing
                 return;
             }
-            // the model's actions of the Layers page (D196), for this layer
-            int action = -1;
-            switch (chosen)
-            {
-                case copyToOther: action = 0; break;
-                case swap:        action = 2; break;
-                case doubleLayer: action = 3; break;
-                case octaveDown:  action = 4; break;
-                case octaveUp:    action = 5; break;
-                case solo:        action = 6; break;
-                default:          return;
-            }
-            const bool replaced = action == 0 && ! m.layerEmpty(across);
-            m.doLayerAction(action, layer);
-            // what it did and to which layer, on the hint line and said (WP15 bundle 7): the other layer is out of sight
-            if (const auto words = m.layerActionNotice(action, layer); words.isNotEmpty() && self->notice)
-                self->notice(replaced ? undoNotice::of(words) : words);
+            if (const auto said = lm::pick(*synth, m, chosen); said.isNotEmpty() && self->notice)
+                self->notice(said);
             if (self->changed)
                 self->changed();
         });

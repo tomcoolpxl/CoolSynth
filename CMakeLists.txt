@@ -158,6 +158,10 @@ set(COOLSYNTH_SHARED_SOURCES
     src/interface/Cards.cpp
     src/interface/SlotMenu.cpp
     src/interface/ViewSteps.cpp
+    src/interface/LayerMenu.cpp
+    src/interface/Preferences.cpp
+    src/interface/SampleTab.cpp
+    src/interface/AddFiles.cpp
     src/plugin/panel/PictureEdit.cpp
     src/plugin/panel/SampleScreen.cpp
     src/plugin/panel/PictureEditEqStep.cpp

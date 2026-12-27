@@ -1,6 +1,6 @@
 #include "plugin/panel/AboutBox.h"
 
-#include "BuildInfo.h"
+#include "interface/Preferences.h"
 #include "ui/kit/Draw.h"
 
 namespace coolsynth::panel
@@ -56,7 +56,7 @@ namespace coolsynth::panel
         map.remove(*version);
     }
 
-    juce::String AboutBox::versionWords() { return "Version " + coolsynth::build::getVersion(); }
+    juce::String AboutBox::versionWords() { return coolsynth::ui::prefs::versionWords(); }
 
     juce::Component& AboutBox::closeButton() noexcept { return *close; }
     juce::Component& AboutBox::versionLine() noexcept { return *version; }

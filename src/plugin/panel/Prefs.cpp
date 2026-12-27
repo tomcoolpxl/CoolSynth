@@ -4,6 +4,8 @@
 #include <map>
 
 #include "interface/InterfaceModel.h"
+#include "interface/Preferences.h"
+#include "interface/ViewSteps.h"
 #include "plugin/panel/AboutBox.h"
 #include "midi/ControllerSetup.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -102,9 +104,10 @@ namespace coolsynth::panel
             resetYes.onClick = [this]
             {
                 confirm(false);
-                synth.resetSound();
                 if (owner.actions.resetDone)
-                    owner.actions.resetDone();
+                    owner.actions.resetDone(); // the panel's: its tab drawn, then the step (viewSteps::resetSound)
+                else
+                    coolsynth::ui::viewSteps::resetSound(synth);
                 owner.hide();
             };
             const auto& sizes = coolsynth::midi::ControllerSetup::keyboardSizes;
@@ -172,33 +175,16 @@ namespace coolsynth::panel
             // U2: "48.0 kHz · 128 samples · Windows Audio · Speakers", or why nothing plays
             audioSays = says(0, [this] { return synth.soundOutputWords ? synth.soundOutputWords() : juce::String(); });
             controllerSays = says(0, [this] { return owner.words.controller ? owner.words.controller() : juce::String(); });
-            keysSays = says(0, [this]
-            {
-                return synth.getInterfaceModel().hardwareConnected() ? juce::String("MiniLab 3 detected: 25 keys.")
-                                                                     : juce::String("Marks your keyboard's range on the on-screen keys.");
-            });
+            keysSays = says(0, [this] { return coolsynth::ui::prefs::keyboardWords(synth); });
             resetSays = says(0, [] { return juce::String("Loads the default sound and clears layer B. Continue?"); });
-            multiSays = says(1, [this] { return synth.multiCore() ? juce::String("Auto: voices run on several CPU cores.") : juce::String("Off: everything on the audio thread."); });
-            qualitySays = says(1, [this] { return synth.highQuality() ? juce::String("High: cleaner highs, about twice the CPU.") : juce::String("Standard: the usual sound and CPU."); });
-            curveSays = says(1, [this]
-            {
-                const int c = synth.velocityCurve();
-                return c == SynthAudioProcessor::softCurve ? juce::String("Full volume with light playing.")
-                     : c == SynthAudioProcessor::hardCurve ? juce::String("Needs harder playing for full volume.") : juce::String("Linear.");
-            });
+            multiSays = says(1, [this] { return coolsynth::ui::prefs::multicoreWords(synth); });
+            qualitySays = says(1, [this] { return coolsynth::ui::prefs::qualityWords(synth); });
+            curveSays = says(1, [this] { return coolsynth::ui::prefs::curveWords(synth); });
             mcpSays = says(1, [this] { return owner.words.mcp ? owner.words.mcp() : juce::String(); });
             sizeSays = says(1, [] { return juce::String("In per cent. New windows open at it."); });
             sizeMore = says(1, [this] { return owner.words.windowSize ? owner.words.windowSize() : juce::String(); });
             // in the column it sits in: the left one in two columns, the middle one in three (both 345 or wider)
-            clockSays = says(1, [this]
-            {
-                if (const double bpm = synth.followedClockTempo(); bpm > 0.0)
-                    return "Following a MIDI clock: " + juce::String(bpm, 1) + " BPM.";
-                const int mode = synth.midiClockIn();
-                return mode == SynthAudioProcessor::clockOff ? juce::String("Off: the app's own tempo.")
-                     : mode == SynthAudioProcessor::clockTempo ? juce::String("Follows a clock's tempo; keeps it when the clock stops.")
-                                                               : juce::String("Follows a clock's tempo, Start and Stop.");
-            });
+            clockSays = says(1, [this] { return coolsynth::ui::prefs::clockWords(synth); });
 
             for (auto* b : allCaps())
             {
@@ -472,38 +458,10 @@ namespace coolsynth::panel
         addChildComponent(*plate);
         plateShadow = std::make_unique<FloatShadow>(plate->skin(), *plate, 12.0f, kit::dialogCorner); // 0.18.0: the menus' soft shadow
         // the words that change, as the computer and the app have them (D400)
-        words.controller = [this]
-        {
-            const auto& setup = coolsynth::midi::ControllerSetup::instance();
-            using Origin = coolsynth::midi::ControllerSetup::Origin;
-            // the MiniLab on its driver is a controller too: "None" said otherwise while it drove the panel (0.9.2)
-            const juce::String miniLab = synth.getInterfaceModel().hardwareConnected() ? "MiniLab 3 (driver)" : "";
-            if (setup.origin() == Origin::none)
-                return miniLab.isNotEmpty() ? miniLab : juce::String("None");
-            return (setup.origin() == Origin::found ? setup.map().name + " (detected)" : juce::String("Custom mapping"))
-                 + (miniLab.isNotEmpty() ? ", " + miniLab : juce::String());
-        };
-        words.mcp = [this] { return synth.mcpServerStatus ? synth.mcpServerStatus() : juce::String(); };
-        words.cpuLoad = [this]
-        {
-            const auto load = synth.cpuLoad();
-            juce::String text = "Load " + juce::String(juce::roundToInt(load.percent[0])) + " %" + dot + "peak "
-                                + juce::String(juce::roundToInt(100.0f * load.worstBlock)) + " %";
-            if (load.threads > 1)
-            {
-                text << dot << "workers";
-                for (int t = 1; t < load.threads; ++t)
-                    text << " " << juce::roundToInt(load.percent[static_cast<std::size_t>(t)]) << " %";
-            }
-            return text;
-        };
-        words.cpuCores = []
-        {
-            const auto& workers = coolsynth::synth::v3::AudioWorkers::instance();
-            const auto cpu = workers.cpu();
-            return juce::String(cpu.physical) + " cores" + dot + juce::String(cpu.logical) + " threads" + dot + juce::String(workers.workerCount())
-                   + (workers.workerCount() == 1 ? " worker thread" : " worker threads");
-        };
+        words.controller = [this] { return coolsynth::ui::prefs::controllerWords(synth); };
+        words.mcp = [this] { return coolsynth::ui::prefs::mcpWords(synth); };
+        words.cpuLoad = [this] { return coolsynth::ui::prefs::cpuLoadWords(synth); };
+        words.cpuCores = [] { return coolsynth::ui::prefs::cpuCoresWords(); };
     }
 
     Prefs::~Prefs()

@@ -27,4 +27,10 @@ namespace coolsynth::ui::viewSteps
     /** "+ Layer B" (0.32.0, D647): the Init layer into layer B, one undo step; the notice's words. The caller picks
         layer B's tab after it (showTab). */
     juce::String addLayerB(SynthAudioProcessor&);
+    /** Delete layer (a layer's menu): the layer gone, one undo step; the picked layer follows, layer A after either, the
+        Matrix stays shown. The notice's words, an undo offer. */
+    juce::String deleteLayer(SynthAudioProcessor&, int layer);
+    /** Preferences' Reset sound (D199): the default sound, layer B cleared; layer A's tab again where sounds load after
+        a reset (D404), the view as a new sound's. */
+    void resetSound(SynthAudioProcessor&);
 }

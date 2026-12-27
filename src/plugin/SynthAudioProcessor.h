@@ -28,6 +28,8 @@
 
 namespace coolsynth::ui { class InterfaceModel; class ControllerInput; class MiniLab3Driver; class ModRoutings; }
 
+namespace juce { class AudioDeviceManager; }
+
 class SynthAudioProcessor final : public juce::AudioProcessor,
                                   public clap_juce_extensions::clap_properties,                    // is_clap (D216)
                                   public clap_juce_extensions::clap_juce_audio_processor_capabilities, // remote control pages
@@ -321,6 +323,11 @@ public:
     std::function<void(bool)> rememberHighQuality;
     /** Set by the standalone app: opens its audio and MIDI settings; the panel's Options offers it when set. */
     std::function<void()> showAudioSettings;
+    /** Set by the standalone app: its audio and MIDI devices, which the page's Audio and MIDI shows in place of that
+        window (the link's topic audio); unset in a host. Message thread. */
+    std::function<juce::AudioDeviceManager*()> audioDevices;
+    /** Set by the standalone app: the devices' state written to its settings, as at a change in its own window. */
+    std::function<void()> rememberAudioDevices;
     /** Set by the standalone app (U2): why no sound can be heard, "No audio output: no device is open", or empty while a
         device plays; the panel says it on the top bar, the hint line and in Preferences. Message thread. */
     std::function<juce::String()> soundOutputProblem;

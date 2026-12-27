@@ -1,6 +1,7 @@
 #include "interface/ViewSteps.h"
 
 #include "interface/InterfaceModel.h"
+#include "interface/Notices.h"
 #include "interface/ViewState.h"
 #include "plugin/SynthAudioProcessor.h"
 
@@ -70,5 +71,24 @@ namespace coolsynth::ui::viewSteps
     {
         synth.addLayer(1);
         return "Layer B added: Init";
+    }
+
+    juce::String deleteLayer(SynthAudioProcessor& synth, int layer)
+    {
+        auto& view = synth.getViewState();
+        synth.deleteLayer(layer);
+        if (view.tab == 1)
+            view.showTab(0);
+        view.lastLayerTab = 0;
+        synth.getInterfaceModel().followTab(0);
+        return undoNotice::of(juce::String("Layer ") + (layer == 1 ? "B" : "A") + " deleted");
+    }
+
+    void resetSound(SynthAudioProcessor& synth)
+    {
+        synth.resetSound();
+        if (synth.getViewState().tab == 1)
+            (void) showTab(synth, 0);
+        synth.getInterfaceModel().resetView();
     }
 }

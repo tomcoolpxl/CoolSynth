@@ -1,4 +1,5 @@
 #include "plugin/panel/Browser.h"
+#include "interface/SampleTab.h"
 
 #include <algorithm>
 #include <array>
@@ -81,7 +82,7 @@ namespace coolsynth::panel
 
         constexpr int kinds = 1, rooms = 0, made = 2, sources = 3, families = 4; // the filter columns; the last two the Samples tab's
         constexpr int filterColumns = 5;
-        constexpr int sampleBase = 1 << 28; // a sample's id on the Samples tab: past any sound's (InterfaceModel's mySoundBase is 1000000)
+        constexpr int sampleBase = coolsynth::ui::sampleTab::Ids::base; // a sample's id on the Samples tab
 
         juce::Font bigFont() { return kit::cssFont(kit::Face::labelBold, 13.0f, 0.06f); } // .empty .big
 
@@ -798,41 +799,23 @@ namespace coolsynth::panel
         /** A sample's id from its key: the same for as long as the browser lives, whatever the list's order. */
         [[nodiscard]] int sampleId(const juce::String& key) const
         {
-            const auto found = sampleIds.find(key);
-            if (found != sampleIds.end())
-                return found->second;
-            const int id = sampleBase + static_cast<int>(sampleIds.size());
-            sampleIds.emplace(key, id);
-            return id;
+            return sampleIds.of(key);
         }
 
         /** The layer the foot and the cursor follow: the card's while the browser is a card's, else Load into's layer, A
             for the whole sound. */
-        [[nodiscard]] int shownLayer() const { return forCard.has_value() ? forCard->layer : model.loadTarget() == 1 ? 1 : 0; }
+        [[nodiscard]] int shownLayer() const { return coolsynth::ui::sampleTab::layerOf(synth, forCard); }
 
         /** The layer Clear layer clears: Load into's, or on Whole B while it has a sound, else A (WP14); on Samples, where
             A stands for Whole, the lit layer. */
-        [[nodiscard]] int clearLayerNow() const
-        {
-            if (model.loadTarget() >= 0)
-                return model.loadTarget();
-            return tab == Tab::samples ? 0 : model.clearTarget();
-        }
+        [[nodiscard]] int clearLayerNow() const { return coolsynth::ui::sampleTab::clearLayerOf(synth, tab == Tab::samples); }
 
         /** Where a click on a sample goes: the card's slot from a card, else the Into layer's first Sample or Grain
             card, else its first empty slot (D442); none, and the click changes nothing. */
-        [[nodiscard]] std::optional<coolsynth::samples::Target> sampleTarget() const
-        {
-            return forCard.has_value() ? coolsynth::samples::targetOfCard(synth, *forCard) : coolsynth::samples::targetFor(synth, shownLayer());
-        }
+        [[nodiscard]] std::optional<coolsynth::samples::Target> sampleTarget() const { return coolsynth::ui::sampleTab::target(synth, forCard); }
 
         /** The card whose samples the tab lists: the card's, or the one a click would fill, else a Sample card's. */
-        [[nodiscard]] coolsynth::samples::Card listedCard() const
-        {
-            if (const auto target = sampleTarget())
-                return target->card;
-            return coolsynth::samples::Card::sample;
-        }
+        [[nodiscard]] coolsynth::samples::Card listedCard() const { return coolsynth::ui::sampleTab::listedCard(synth, forCard); }
 
         /** What the card's slot plays now, while the browser is a card's. */
         [[nodiscard]] std::optional<coolsynth::samples::Choice> cardPlays() const
@@ -851,17 +834,7 @@ namespace coolsynth::panel
         /** The Samples tab's rows read again: Source's list for the card, every row its id. */
         void readSamples()
         {
-            namespace s = coolsynth::samples;
-            const auto card = listedCard();
-            std::vector<s::Choice> choices;
-            if (filter[sources] == s::sources[1])
-                choices = s::userFiles(card);
-            else if (filter[sources] == s::sources[2])
-                choices = s::recentFor(card);
-            else
-                for (auto& c : s::choicesFor(card))
-                    if (c.source == s::sources[0])
-                        choices.push_back(std::move(c));
+            auto choices = coolsynth::ui::sampleTab::rowsOf(listedCard(), filter[sources]);
             sampleRows.clear();
             sampleRows.reserve(choices.size());
             for (auto& c : choices)
@@ -949,11 +922,7 @@ namespace coolsynth::panel
         [[nodiscard]] bool passes(const Sound& s) const
         {
             if (s.sample)
-            {
-                if (filter[families].isNotEmpty() && s.choice.family != filter[families])
-                    return false;
-                return searchText.isEmpty() || s.choice.title().containsIgnoreCase(searchText);
-            }
+                return coolsynth::ui::sampleTab::passes(s.choice, filter[families], searchText);
             catalog::Filter f;
             f.tab = tab == Tab::mine ? catalog::Tab::mine : catalog::Tab::sounds;
             f.room = filter[rooms];
@@ -1367,31 +1336,13 @@ namespace coolsynth::panel
         /** The For label's words as a screen reader hears them: "For A · G1 Sample", "No Sample slot free in A". */
         [[nodiscard]] juce::String forTitle() const
         {
-            if (forCard.has_value())
-                return "For " + cardName();
-            if (tab != Tab::samples)
+            if (! forCard.has_value() && tab != Tab::samples)
                 return {};
-            const juce::String layer = shownLayer() == 1 ? "B" : "A";
-            const auto target = sampleTarget();
-            if (! target.has_value())
-                return "No Sample slot free in " + layer;
-            // the slot by its name, "For A · Sample", "For A · Source 3 (empty)" (0.11.0, WP34 bundle 3)
-            return "For " + coolsynth::ui::names::placeOf(synth.getValueTreeState(), coolsynth::ui::names::prefixOf(shownLayer(), "G" + juce::String(target->slot.slot)))
-                   + (target->becomesSample ? juce::String(" (empty)") : juce::String());
+            return coolsynth::ui::sampleTab::forTitle(synth, forCard);
         }
 
         /** The Samples tab's own words (WP14): what a click there does, on the For label and the hint line. */
-        [[nodiscard]] juce::String samplesWords() const
-        {
-            const auto target = sampleTarget();
-            const juce::String layer = shownLayer() == 1 ? "B" : "A";
-            if (! target.has_value())
-                return "Layer " + layer + " has no Sample or Grain card and no empty slot: a click changes nothing";
-            // the slot by its name, "into A · Source 3, made a Sample" (0.11.0, WP34 bundle 3)
-            return "A click puts the sample into "
-                   + coolsynth::ui::names::placeOf(synth.getValueTreeState(), coolsynth::ui::names::prefixOf(shownLayer(), "G" + juce::String(target->slot.slot)))
-                   + (target->becomesSample ? ", made a Sample" : juce::String()) + ": an edit of the sound, Revert takes it out";
-        }
+        [[nodiscard]] juce::String samplesWords() const { return coolsynth::ui::sampleTab::clickWords(synth, forCard); }
 
         /** Load into's label: "Load into" before Whole, A and B; on the Samples tab "Into" before A and B (WP14). */
         [[nodiscard]] juce::String intoWords() const { return tab == Tab::samples ? "Into" : "Load into"; }
@@ -1478,7 +1429,7 @@ namespace coolsynth::panel
                 x += columnWidth + columnGap;
             }
             // 0.26.0: Your files has Add files under its list
-            addFilesShown = tab == Tab::samples && filter[sources] == coolsynth::samples::sources[1];
+            addFilesShown = tab == Tab::samples && coolsynth::ui::sampleTab::addFilesOffered(filter[sources]);
             const float addRoom = addFilesShown ? capHeight + padY : 0.0f;
             tableArea = { x, listTop, w - edge - padX - x, contentBottom - listTop - addRoom };
             if (addFilesShown)
@@ -1866,7 +1817,7 @@ namespace coolsynth::panel
         juce::String searchText;
         std::vector<Sound> mine;
         std::vector<Sound> sampleRows;                   // the Samples tab's, read again with the list
-        mutable std::map<juce::String, int> sampleIds;   // a sample's key to its id
+        mutable coolsynth::ui::sampleTab::Ids sampleIds; // a sample's key to its id
         std::optional<coolsynth::samples::SlotRef> forCard;   // opened from a card, or become one's (D442)
         std::optional<coolsynth::samples::Choice> cardBefore; // what the card's slot played then; none: it was empty
         juce::String lastCardKey;                             // what the card's slot played at the last poll

@@ -1,5 +1,6 @@
 #include "plugin/panel/Board.h"
 #include "interface/ViewSteps.h"
+#include "interface/AddFiles.h"
 #include "interface/Pictures.h"
 
 #include "plugin/panel/ArpBox.h"
@@ -803,22 +804,12 @@ namespace coolsynth::panel
         // 0.26.0: Add files, the system's open window (several files, WAV, AIFF, FLAC) on the player's click only
         sounds->actions.addFiles = [this]
         {
-            static juce::File lastFolder; // the folder it last opened in this run; the system's own choice the first time
-            addChooser = std::make_unique<juce::FileChooser>("Add files to your files", lastFolder, "*.wav;*.aif;*.aiff;*.flac", true);
             juce::Component::SafePointer<Board> safe(this);
-            addChooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
-                                        | juce::FileBrowserComponent::canSelectMultipleItems,
-                                    [safe](const juce::FileChooser& chooser)
-                                    {
-                                        juce::StringArray paths;
-                                        for (const auto& f : chooser.getResults())
-                                            paths.add(f.getFullPathName());
-                                        if (paths.isEmpty())
-                                            return; // Cancel adds nothing
-                                        lastFolder = chooser.getResult().getParentDirectory();
-                                        if (auto* b = safe.getComponent())
-                                            (void) b->addFiles(paths);
-                                    });
+            coolsynth::ui::addFiles::choose([safe](const juce::StringArray& added, const juce::String& said)
+            {
+                if (auto* board = safe.getComponent())
+                    board->showAdded(added, said);
+            });
         };
         sounds->actions.showFolder = [] { coolsynth::ui::catalog::showMySoundsFolder(); };
         addChildComponent(*sounds);
@@ -1871,11 +1862,16 @@ namespace coolsynth::panel
     {
         juce::String said;
         const auto added = coolsynth::samples::own::add(files, said);
+        showAdded(added, said);
+        return said + (added.isEmpty() ? juce::String() : " (" + added.joinIntoString(", ") + ")");
+    }
+
+    void Board::showAdded(const juce::StringArray& added, const juce::String& said)
+    {
         sounds->lookAgain();
         if (! added.isEmpty())
             sounds->showFile(added[0]);
         setNotice(said, 6000);
-        return said + (added.isEmpty() ? juce::String() : " (" + added.joinIntoString(", ") + ")");
     }
 
     namespace
@@ -2066,14 +2062,7 @@ namespace coolsynth::panel
 
     void Board::deleteLayer(int layer)
     {
-        auto& view = synth.getViewState();
-        synth.deleteLayer(layer);
-        setNotice(undoNotice::of(juce::String("Layer ") + (layer == 1 ? "B" : "A") + " deleted"), 5000);
-        // the picked layer follows: layer A after either; the Matrix stays shown
-        if (view.tab == 1)
-            view.showTab(0);
-        view.lastLayerTab = 0;
-        model.followTab(0);
+        setNotice(coolsynth::ui::viewSteps::deleteLayer(synth, layer), 5000);
         lidFace->poll();
         layOut();
         catchUp();

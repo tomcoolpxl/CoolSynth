@@ -13,10 +13,16 @@
 
 #include "interface/ControllerSetupCard.h"
 #include "interface/ModRoutings.h"
+#include "interface/SampleTab.h"
 #include "interface/SoundCatalog.h"
 #include "synth/v3/LiveTap.h"
 
 class SynthAudioProcessor;
+
+namespace coolsynth::ui
+{
+    class ComputerKeys;
+}
 
 namespace coolsynth::ui::mainKnobs
 {
@@ -58,6 +64,9 @@ namespace coolsynth::webtrial
         /** The component the page shows in (the web view): a setting's menu opens over it (menu.show), and the host's
             rows come from the editor it lies in. Null: no menu opens. */
         void setMenuPlace(juce::Component* place) { menuPlace = place; }
+        /** The view's computer keys (the app's): their velocity in the keys topic, their notes let go when keys.computer
+            turns them off. Null: none (a host, the tests). */
+        void setComputerKeys(coolsynth::ui::ComputerKeys* keys) { typing = keys; }
         /** The page's linkSubscribe and linkAction (the tests call them too): topics' data by name, an action's answer. */
         juce::var subscribe(const juce::var& names);
         juce::var act(const juce::String& name, const juce::var& args);
@@ -107,6 +116,18 @@ namespace coolsynth::webtrial
         juce::var controllerState();
         void openController();
         void closeController();
+        /** Preferences, the app's Audio and MIDI, a layer's menu, Clear layer and Add files (docs/design/web-ui-trial.md,
+            "Preferences and About" and the sections after it): the topics prefs and audio and their actions. */
+        void addPrefs();
+        juce::var prefsState() const;
+        juce::var audioState() const;
+        juce::var layerMenuOf(const juce::String& letter, const juce::String& pick);
+        /** The browser topic's Samples tab (interface/SampleTab.h, the panel browser's): its rows read again, and their
+            fields added to `into`. */
+        void readSampleRows();
+        void addSamplesTab(juce::DynamicObject& into);
+        [[nodiscard]] const coolsynth::samples::Choice* sampleById(int id);
+        [[nodiscard]] bool appKeys() const;
         /** A notice on the page's hint line, the panel's (HintLine::setNotice): the event link.notice { words, ms }, ms 0
             standing until the next, empty words none; one that offers Undo stands as long as the panel's. */
         void notice(const juce::String& words, int milliseconds);
@@ -189,6 +210,14 @@ namespace coolsynth::webtrial
         juce::String rowsStamp;               // what the rows were made from
         juce::var rowsMade;
         std::map<int, juce::String> missingSeen; // a row's instrument not installed, read once while open
+        // the Samples tab
+        bool samplesTab = false;
+        juce::String sampleSource = coolsynth::samples::sources[0], sampleFamily;
+        coolsynth::ui::sampleTab::Ids sampleIds;
+        std::vector<std::pair<int, coolsynth::samples::Choice>> sampleRows; // the rows listed, by id
+        juce::String samplesStamp;          // what they were read from
+        int samplesRead = 0;                // counts the changes to the files and Recent
+        coolsynth::ui::ComputerKeys* typing = nullptr;
         // MIDI controller setup
         coolsynth::ui::controllerCard::GuidedSetup guided { synth };
         bool controllerOpen = false, askReset = false, askLearned = false;

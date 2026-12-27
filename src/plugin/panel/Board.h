@@ -119,6 +119,8 @@ namespace coolsynth::panel
         /** Add files' chosen files copied into your files, as the button's window hands them over; the Samples tab lists
             them, the first scrolled to. The MCP's way in (no window). */
         juce::String addFiles(const juce::StringArray& files);
+        /** Files added to your files: the Samples tab lists them, the first scrolled to, the notice said. */
+        void showAdded(const juce::StringArray& added, const juce::String& said);
         /** The card a drop at `at` (in the board) lands on: layer and slot, and its area; none outside the source cards. */
         [[nodiscard]] std::optional<std::pair<int, int>> sourceCardAt(juce::Point<int> at, juce::Rectangle<int>* area = nullptr);
         /** The lit outline while files hover over a card that takes them (empty: none). For tests and read_screen. */
@@ -437,7 +439,6 @@ namespace coolsynth::panel
         std::unique_ptr<Prefs> preferences; // over all the sections
         std::unique_ptr<Browser> sounds;    // the sound browser, over Preferences
         std::unique_ptr<juce::Component> dropOutline; // 0.26.0: the card a file hovers over, lit
-        std::unique_ptr<juce::FileChooser> addChooser; // 0.26.0: Add files' window while it is open
         std::unique_ptr<SaveSound> saving;  // Save sound, over the browser
         std::unique_ptr<ControllerCard> controllerSetup; // over Preferences
         std::unique_ptr<SmallBox> boxes;    // Rename and Delete, over the card

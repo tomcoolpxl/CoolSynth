@@ -73,9 +73,6 @@ namespace coolsynth::panel
             swap, double, the other layer an octave down or up, Solo; Copy layer, Paste into layer A or B through the
             clipboard (WP11, D448); a second column copies one card of the layer into the other's same place. */
         void showLayerMenu(int layer);
-        /** Its items' ids, handed back by the menu. */
-        enum LayerItem { copyToOther = 1, swap, doubleLayer, octaveDown, octaveUp, solo, deleteIt, copyLayer, pasteIntoA, pasteIntoB,
-                         copyNote = 20, copyFirstCard = 30 };
         /** A notice on the hint line: what Copy layer and Paste did (WP11). */
         std::function<void(const juce::String&)> notice;
 

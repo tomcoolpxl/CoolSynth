@@ -21,6 +21,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Editor.h"
+#include "interface/LayerMenu.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Menu.h"
@@ -36,6 +37,7 @@
 
 namespace
 {
+    namespace lm = coolsynth::ui::layerMenu; // a layer menu's rows
     int presetNamed(const juce::String& wanted)
     {
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
@@ -636,30 +638,30 @@ public:
             menu.close(0);
 
             setUp();
-            pick(0, Editor::copyToOther);
+            pick(0, lm::copyToOther);
             expectEquals(synth->layerSound(1).name, juce::String("Moog Bass"), "Copy to layer B");
             expectEquals(value("pB.g1.type"), value("pA.g1.type"));
 
             setUp();
-            pick(0, Editor::swap);
+            pick(0, lm::swap);
             expect(synth->layerSound(0).name == "Glass Bell" && synth->layerSound(1).name == "Moog Bass", "Swap A and B");
 
             setUp();
-            pick(1, Editor::doubleLayer);
+            pick(1, lm::doubleLayer);
             expectEquals(synth->layerSound(0).name, juce::String("Glass Bell"), "Double from B: A plays B's sound too");
             expectWithinAbsoluteError(value(coolsynth::parameters::v3::layerDetuneParameterId), 14.0f, 1.0e-3f, "detuned apart");
 
             setUp();
-            pick(0, Editor::octaveDown);
+            pick(0, lm::octaveDown);
             expectEquals(synth->layerSound(1).name, juce::String("Moog Bass"), "the other layer plays A's sound");
             expectWithinAbsoluteError(value("pB.mix.transpose"), value("pA.mix.transpose") - 12.0f, 1.0e-3f, "an octave down");
 
             setUp();
-            pick(0, Editor::octaveUp);
+            pick(0, lm::octaveUp);
             expectWithinAbsoluteError(value("pB.mix.transpose"), value("pA.mix.transpose") + 12.0f, 1.0e-3f, "an octave up");
 
             setUp();
-            pick(1, Editor::solo);
+            pick(1, lm::solo);
             expectEquals(synth->soloLayer(), 1, "Solo B");
             board.editor().showLayerMenu(1);
             bool lit = false, lensOnly = true;
@@ -673,7 +675,7 @@ public:
                 }
             expect(lit, "Solo's lens lit while on");
             expect(lensOnly, "no other row has a lens");
-            menu.close(Editor::solo);
+            menu.close(lm::solo);
             expectEquals(synth->soloLayer(), -1, "Solo again: off");
             board.editor().showLayerMenu(0);
             for (const auto& column : menu.spec().columns)
@@ -683,7 +685,7 @@ public:
             menu.close(0);
 
             setUp();
-            pick(1, Editor::deleteIt); // 0.32.0 (D647): Delete layer, Clear's place
+            pick(1, lm::deleteIt); // 0.32.0 (D647): Delete layer, Clear's place
             expect(model.layerEmpty(1), "Delete layer empties layer B");
             expect(! model.layerEmpty(0), "layer A plays on");
             synth->undo();

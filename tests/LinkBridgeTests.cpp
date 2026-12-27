@@ -1,11 +1,12 @@
 // The web UI trial's link (docs/design/web-ui-trial.md, "The link"): what the Play view's picture needs from the bridge,
 // The topic pinned after a pin and a macro, view.set's keys and controls, scope.show's lock
 // served back with the stage lens's fields; for the Synth view the Mods lane's tiles and add menu, a route made and
-// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program. Group "Link". One UnitTest class each, the processors on the heap (MSVC
+// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab. Group "Link". One UnitTest class each, the processors on the heap (MSVC
 // Debug frames).
 
 #include <memory>
 
+#include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "interface/CombineModes.h"
@@ -16,6 +17,7 @@
 #include "interface/ViewState.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
+#include "presets/Ratings.h"
 #include "synth/v3/LiveTap.h"
 #include "webtrial/LinkBridge.h"
 
@@ -498,6 +500,183 @@ public:
     }
 };
 
+class LinkPrefsTests final : public juce::UnitTest
+{
+public:
+    LinkPrefsTests() : juce::UnitTest("Link: Preferences, Reset sound and the app's Audio and MIDI", "Link") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        auto bridge = bridgeOf(*synth);
+
+        beginTest("The topic prefs in a host: no audio, clock or MCP; the panel's words, CPU lines and version");
+        auto p = topic(*bridge, "prefs");
+        expect(! static_cast<bool>(p["app"]) && p["audio"].isVoid() && p["clock"].isVoid() && p["mcp"].isVoid(), juce::JSON::toString(p));
+        expectEquals(p["theme"].toString(), juce::String(synth->panelTheme() == 1 ? "ice" : "fresh"));
+        expectEquals(p["quality"].toString(), juce::String(synth->highQuality() ? "high" : "standard"));
+        expectEquals(p["cpu"].size(), 2);
+        expect(p["version"].toString().startsWith("Version "), p["version"].toString());
+        expect(p["keyboardSays"].toString().isNotEmpty() && p["controller"].toString().isNotEmpty());
+
+        beginTest("prefs.set: Quality and Theme as the panel's choices; a wrong value, an unknown row and the app's rows refused");
+        const bool high = synth->highQuality();
+        const int theme = synth->panelTheme();
+        expect(static_cast<bool>(bridge->act("prefs.set", args({ { "key", "quality" }, { "value", high ? "standard" : "high" } }))["ok"]));
+        expect(synth->highQuality() == ! high);
+        expect(static_cast<bool>(bridge->act("prefs.set", args({ { "key", "theme" }, { "value", theme == 1 ? "fresh" : "ice" } }))["ok"]));
+        expectEquals(synth->panelTheme(), 1 - theme);
+        expectEquals(topic(*bridge, "prefs")["theme"].toString(), juce::String(theme == 1 ? "fresh" : "ice"));
+        synth->setHighQuality(high);
+        synth->choosePanelTheme(theme);
+        expect(! static_cast<bool>(bridge->act("prefs.set", args({ { "key", "velocity" }, { "value", 3 } }))["ok"]));
+        expect(! static_cast<bool>(bridge->act("prefs.set", args({ { "key", "keyboard" }, { "value", 50 } }))["ok"]));
+        expect(! static_cast<bool>(bridge->act("prefs.set", args({ { "key", "window" }, { "value", 1 } }))["ok"]));
+        expectEquals(bridge->act("prefs.set", args({ { "key", "clock" }, { "value", 1 } }))["error"].toString(), juce::String("the app's only"));
+
+        beginTest("sound.reset: the default sound, layer B cleared, layer A in view");
+        bridge->act("layer.add", args({}));
+        expect(! synth->getInterfaceModel().layerEmpty(1) && synth->getViewState().layerInView() == 1);
+        expect(static_cast<bool>(bridge->act("sound.reset", args({}))["ok"]));
+        expect(synth->getInterfaceModel().layerEmpty(1), "layer B cleared");
+        expectEquals(synth->getViewState().layerInView(), 0);
+
+        beginTest("The topic audio: absent in a host; the app's devices, refusals by its lists");
+        expect(static_cast<bool>(topic(*bridge, "audio")["absent"]));
+        expectEquals(bridge->act("audio.set", args({ { "rate", 48000 } }))["error"].toString(), juce::String("the host's"));
+        juce::AudioDeviceManager devices; // never opened: the lists, no device
+        synth->audioDevices = [&devices] { return &devices; };
+        auto second = bridgeOf(*synth);
+        const auto audio = topic(*second, "audio");
+        expect(! static_cast<bool>(audio["absent"]) && audio["types"].size() > 0 && audio["midiInputs"].isArray(), juce::JSON::toString(audio));
+        expect(! static_cast<bool>(second->act("audio.set", args({ { "type", "No such type" } }))["ok"]));
+        expect(! static_cast<bool>(second->act("audio.set", args({ { "rate", 12345 } }))["ok"]), "no device: no rate");
+        expect(! static_cast<bool>(second->act("audio.midi", args({ { "id", "no such input" }, { "on", true } }))["ok"]));
+        synth->audioDevices = nullptr;
+    }
+};
+
+class LinkComputerKeysTests final : public juce::UnitTest
+{
+public:
+    LinkComputerKeysTests() : juce::UnitTest("Link: the computer keys, a layer's menu and Clear layer", "Link") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->loadInit(); // one layer
+        auto bridge = bridgeOf(*synth);
+        auto& model = synth->getInterfaceModel();
+
+        beginTest("In a host the keys topic has no computer keys, and keys.computer is refused");
+        expect(topic(*bridge, "keys")["computer"].isVoid());
+        expect(! static_cast<bool>(bridge->act("keys.computer", args({ { "on", false } }))["ok"]));
+
+        beginTest("The app: computer { on, hold }; keys.computer off and on, keys.hold as HOLD, refused while the keys are off");
+        synth->actAsAppForTesting(true);
+        const auto computer = topic(*bridge, "keys")["computer"];
+        expect(computer.isObject() && static_cast<bool>(computer["on"]) == synth->computerKeysOn(), juce::JSON::toString(computer));
+        expect(static_cast<bool>(bridge->act("keys.computer", args({ { "on", true } }))["ok"]) && synth->computerKeysOn());
+        const bool held = model.holdOn();
+        expect(static_cast<bool>(bridge->act("keys.hold", args({ { "on", ! held } }))["ok"]));
+        expect(model.holdOn() == ! held);
+        expect(static_cast<bool>(topic(*bridge, "keys")["computer"]["hold"]) == ! held);
+        bridge->act("keys.hold", args({ { "on", held } }));
+        bridge->act("keys.computer", args({ { "on", false } }));
+        expect(! synth->computerKeysOn());
+        expect(! static_cast<bool>(bridge->act("keys.hold", args({ { "on", true } }))["ok"]), "Hold needs the keys");
+        bridge->act("keys.computer", args({ { "on", true } }));
+        synth->actAsAppForTesting(false);
+
+        beginTest("layer.menu: the panel's rows with their column's head; one layer: Delete dim, its card rows");
+        const auto menu = bridge->act("layer.menu", args({ { "layer", "A" } }));
+        expect(static_cast<bool>(menu["ok"]) && menu["head"].toString() == "Layer A", juce::JSON::toString(menu));
+        bool deleteDim = false, card = false;
+        for (int i = 0; i < menu["rows"].size(); ++i)
+        {
+            const auto row = menu["rows"][i];
+            deleteDim = deleteDim || (row["key"].toString() == "delete" && static_cast<bool>(row["dim"]));
+            card = card || (row["key"].toString().startsWith("card:pA.") && row["head"].toString() == "Copy one card to Layer B");
+        }
+        expect(deleteDim, "Delete layer dim with one layer");
+        expect(card, "a card row under its own head");
+        expect(! static_cast<bool>(bridge->act("layer.do", args({ { "layer", "A" }, { "key", "delete" } }))["ok"]));
+        expect(! static_cast<bool>(bridge->act("layer.menu", args({ { "layer", "C" } }))["ok"]));
+
+        beginTest("layer.do: Copy to Layer B fills B and says it; layer.clear clears it, refused on an empty layer");
+        const auto copied = bridge->act("layer.do", args({ { "layer", "A" }, { "key", "copyAcross" } }));
+        expect(static_cast<bool>(copied["ok"]) && copied["words"].toString().isNotEmpty(), juce::JSON::toString(copied));
+        expect(! model.layerEmpty(1), "layer B has the copy");
+        expect(static_cast<bool>(bridge->act("layer.clear", args({ { "layer", "B" } }))["ok"]));
+        expect(model.layerEmpty(1), "layer B cleared");
+        expect(! static_cast<bool>(bridge->act("layer.clear", args({ { "layer", "B" } }))["ok"]), "an empty layer refused");
+
+        beginTest("layer.do on B: Delete layer, layer A in view again");
+        bridge->act("layer.do", args({ { "layer", "A" }, { "key", "copyAcross" } }));
+        bridge->act("view.set", args({ { "layer", "B" } }));
+        const auto deleted = bridge->act("layer.do", args({ { "layer", "B" }, { "key", "delete" } }));
+        expect(static_cast<bool>(deleted["ok"]), juce::JSON::toString(deleted));
+        expect(model.layerEmpty(1));
+        expectEquals(synth->getViewState().layerInView(), 0);
+    }
+};
+
+class LinkSamplesTabTests final : public juce::UnitTest
+{
+public:
+    LinkSamplesTabTests() : juce::UnitTest("Link: the browser's Samples tab and Clear layer's layer", "Link") {}
+
+    void runTest() override
+    {
+        using coolsynth::presets::Ratings;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        const juce::TemporaryFile temp;
+        const auto folder = temp.getFile();
+        (void) folder.createDirectory();
+        Ratings::setFileForTesting(folder.getChildFile("ratings.json")); // Recent beside it, not the player's
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->loadInit();
+        auto bridge = bridgeOf(*synth);
+        bridge->act("browser.open", args({}));
+
+        beginTest("clearLayer on every tab; the Samples tab's filters, rows, For words and Add files");
+        expectEquals(topic(*bridge, "browser")["clearLayer"].toString(), juce::String("A"));
+        expect(static_cast<bool>(bridge->act("browser.tab", args({ { "tab", "samples" } }))["ok"]));
+        auto b = topic(*bridge, "browser");
+        expectEquals(b["tab"].toString(), juce::String("samples"));
+        expectEquals(b["into"].toString(), juce::String("A"));
+        expectEquals(b["filters"].size(), 2);
+        expect(b["filters"][0]["all"].isVoid() && b["filters"][0]["chosen"].toString() == "Instruments", juce::JSON::toString(b["filters"]));
+        expect(b["rows"].size() > 0, "the made samples at least");
+        expect(b["for"].toString().startsWith("For A"), b["for"].toString());
+        expect(b["forHint"].toString().isNotEmpty() && ! static_cast<bool>(b["addFiles"]));
+        expect(! static_cast<bool>(bridge->act("browser.filter", args({ { "key", "source" }, { "value", "" } }))["ok"]), "Source has no All");
+        expect(static_cast<bool>(bridge->act("browser.filter", args({ { "key", "source" }, { "value", "Your files" } }))["ok"]));
+        expect(static_cast<bool>(topic(*bridge, "browser")["addFiles"]), "Add files on Your files");
+        bridge->act("browser.filter", args({ { "key", "source" }, { "value", "Instruments" } }));
+
+        beginTest("sound.load of a sample: into the slot the For words named, its row marked and loaded");
+        const int id = b["rows"][0]["id"];
+        const auto loaded = bridge->act("sound.load", args({ { "id", id } }));
+        expect(static_cast<bool>(loaded["ok"]) && static_cast<bool>(loaded["loaded"]), juce::JSON::toString(loaded));
+        b = topic(*bridge, "browser");
+        expectEquals(static_cast<int>(b["loaded"]), id);
+        expectEquals(b["rows"][0]["marks"].toString(), juce::String("A"));
+        expect(static_cast<bool>(bridge->act("sound.rate", args({ { "id", id }, { "stars", 3 } }))["ok"]));
+        expectEquals(static_cast<int>(topic(*bridge, "browser")["rows"][0]["stars"]), 3);
+
+        beginTest("Back on Sounds: its own rows and filters again");
+        bridge->act("browser.tab", args({ { "tab", "sounds" } }));
+        b = topic(*bridge, "browser");
+        expectEquals(b["tab"].toString(), juce::String("sounds"));
+        expect(b["for"].isVoid() && b["clearLayer"].toString() == "A");
+        Ratings::setFileForTesting({});
+        (void) folder.deleteRecursively();
+    }
+};
+
 static LinkPinnedTests linkPinnedTests;
 static LinkViewTests linkViewTests;
 static LinkNoPanelTests linkNoPanelTests;
@@ -505,3 +684,6 @@ static LinkScopeTests linkScopeTests;
 static LinkModsTests linkModsTests;
 static LinkSlotMenuTests linkSlotMenuTests;
 static LinkPagesTests linkPagesTests;
+static LinkPrefsTests linkPrefsTests;
+static LinkComputerKeysTests linkComputerKeysTests;
+static LinkSamplesTabTests linkSamplesTabTests;
