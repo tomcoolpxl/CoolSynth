@@ -360,7 +360,7 @@
   }
   function sampled(h, n, columns, noiseOf) {
     const at = (b, i) => { let v = 0; for (let k = 1; k <= LENS.harmonics; k++) v += h.re[k] * b.cos[i][k] + h.im[k] * b.sin[i][k]; return v + noiseOf(); };
-    const round = (v) => Math.round(v * 1000) / 1000, b0 = basis(n, 0);
+    const round = (v) => Math.round(v * 1e5) / 1e5, b0 = basis(n, 0);
     if (!columns) return Array.from({ length: n }, (_, i) => round(at(b0, i)));
     const b1 = basis(n, 0.5), low = [], high = [];
     for (let c = 0; c < n; c++) { const a = at(b0, c), b = at(b1, c); low.push(round(Math.min(a, b))); high.push(round(Math.max(a, b))); }
@@ -389,7 +389,7 @@
     }
     const peak = Math.max(0, ...trace.high.map(Math.abs), ...trace.low.map(Math.abs));
     return { trace, before, stages, chosen: shown.card, locked: !!scopeAsked.locked, sounding, note: sounding ? note : -1, pitch: Math.round(f0 * 10) / 10,
-             noteName: NOTE_NAMES[note % 12] + (Math.floor(note / 12) - 1), peak: Math.round(peak * 1000) / 1000, env };
+             noteName: NOTE_NAMES[note % 12] + (Math.floor(note / 12) - 1), peak: Math.round(peak * 1e5) / 1e5, env };
   }
   const TOPICS = {
     sound: () => ({ name: sound < 0 ? "Init" : sound >= MINE_BASE ? (mineOf(sound) || { name: "?" }).name : SOUNDS[sound], edited, kind: "", program: sound, room: "Made-up", canUndo: edited, canRedo: false }),

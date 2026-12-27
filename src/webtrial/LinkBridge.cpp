@@ -147,6 +147,8 @@ namespace coolsynth::webtrial
 
         /** A number for the page to a thousandth, so a trace of hundreds of points stays short. */
         double thousandths(float v) { return juce::roundToInt(v * 1000.0f) / 1000.0; }
+        /** A level, 1.0 the full scale, to -100 dB: a quiet tail is served as itself, not as 0 (the lens's -inf). */
+        double levelOf(float v) { return std::round(static_cast<double>(v) * 1.0e5) / 1.0e5; }
 
         juce::StringArray stringsOf(const juce::var& v)
         {
@@ -1203,13 +1205,16 @@ namespace coolsynth::webtrial
         }
         const auto& stages = *lensStages.stages[static_cast<std::size_t>(layer)].getArray();
 
-        // the trace: the scope's columns in the full scale's units (minMax are -127..127 of max(peak, 0.001))
+        // the trace: the scope's columns at their true level, 1.0 the full scale (0 dBFS; a voice's stage after the
+        // voices' headroom, as the engine records it); minMax are -127..127 of max(peak, 0.001). In hundred-thousandths,
+        // not thousandths, so a quiet stage (a -60 dB tail) is not served as silence; the topic's low and high are the
+        // same columns over the window's own peak, as the panel's scope draws them
         const float full = std::max(s.peak, 0.001f) / 127.0f;
         juce::Array<juce::var> low, high;
         for (int c = 0; c < sv3::liveScopeColumns; ++c)
         {
-            low.add(thousandths(s.minMax[static_cast<std::size_t>(2 * c)] * full));
-            high.add(thousandths(s.minMax[static_cast<std::size_t>(2 * c + 1)] * full));
+            low.add(levelOf(s.minMax[static_cast<std::size_t>(2 * c)] * full));
+            high.add(levelOf(s.minMax[static_cast<std::size_t>(2 * c + 1)] * full));
         }
         into.setProperty("trace", object({ { "low", low }, { "high", high } }));
 
@@ -1257,7 +1262,7 @@ namespace coolsynth::webtrial
             }
             juce::Array<juce::var> points;
             for (const float v : sum)
-                points.add(thousandths(v));
+                points.add(levelOf(v));
             before = object({ { "card", mix ? juce::var("") : prev["card"] }, { "kind", prev["kind"] }, { "name", names.joinIntoString(" + ") },
                               { "points", points } });
         }
@@ -1273,7 +1278,7 @@ namespace coolsynth::webtrial
         into.setProperty("note", sounding ? note : -1);
         into.setProperty("pitch", thousandths(s.hz > 0.0f ? s.hz : note >= 0 ? static_cast<float>(juce::MidiMessage::getMidiNoteInHertz(note)) : 0.0f));
         into.setProperty("noteName", note >= 0 ? juce::MidiMessage::getMidiNoteName(note, true, true, 4) : juce::String());
-        into.setProperty("peak", thousandths(s.peak));
+        into.setProperty("peak", levelOf(s.peak));
 
         // the layer's Amp Env (envelope 1) now: the engine's stage (Envelope::Stage: idle, delay, attack, hold, decay,
         // sustain, release) in the lens's four, a delay at the attack's start and a hold at the decay's; its level over

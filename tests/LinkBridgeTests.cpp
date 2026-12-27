@@ -17,6 +17,7 @@
 #include "plugin/panel/Sources.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
+#include "synth/v3/LiveTap.h"
 #include "webtrial/LinkBridge.h"
 
 namespace
@@ -153,6 +154,45 @@ public:
         expectEquals(s["env"]["stage"].toString(), juce::String("idle"));
         expect(static_cast<double>(s["env"]["release"]) > 0.0, "the Amp Env's release in seconds");
         expect(s["before"].isObject(), "the Amp's stage before");
+
+        beginTest("A held note: the trace and the peak at their true level, 1.0 the full scale, the trace within the peak");
+        {
+            auto clav = std::make_unique<SynthAudioProcessor>();
+            clav->setCurrentProgram(presetNamed("Comb Clav"));
+            auto link = bridgeOf(*clav);
+            link->pageReady();
+            constexpr int block = 512;
+            clav->prepareToPlay(48000.0, block);
+            clav->getLiveState().windowShown();
+            juce::AudioBuffer<float> audio(2, block);
+            juce::MidiBuffer midi;
+            link->act("note.on", args({ { "note", 48 }, { "velocity", 115 } }));
+            for (const int code : { -1, coolsynth::synth::v3::liveScopeOutput })
+            {
+                link->act("scope.show", args({ { "code", code }, { "layer", "A" }, { "locked", false } }));
+                juce::var shown;
+                double outPeak = 0.0;
+                for (int b = 0; b < 12; ++b) // about 130 ms
+                {
+                    clav->processBlock(audio, midi);
+                    link->tick();
+                    const auto m = topic(*link, "meters")["out"];
+                    outPeak = std::max({ outPeak, static_cast<double>(m[0]), static_cast<double>(m[1]) });
+                    shown = topic(*link, "scope");
+                }
+                const double peak = shown["peak"];
+                double most = 0.0;
+                for (int c = 0; c < shown["trace"]["high"].size(); ++c)
+                    most = std::max({ most, std::abs(static_cast<double>(shown["trace"]["high"][c])), std::abs(static_cast<double>(shown["trace"]["low"][c])) });
+                logMessage(juce::String(code < 0 ? "Amp" : "Out") + ": peak " + juce::String(peak, 5) + " (" + juce::String(juce::Decibels::gainToDecibels(peak, -200.0), 1)
+                           + " dB), the trace's largest " + juce::String(most, 5) + ", the Out meter's " + juce::String(juce::Decibels::gainToDecibels(outPeak, -200.0), 1) + " dB");
+                expect(static_cast<bool>(shown["sounding"]), "sounding");
+                expect(peak > 0.0 && peak <= 1.5, "a level the lens draws, 1.0 its full scale: " + juce::String(peak, 5));
+                expect(most > 0.0 && std::abs(most - peak) <= peak * 0.02 + 1.0e-5, "the trace reaches the peak, no further");
+            }
+            clav->getLiveState().windowHidden();
+            clav->releaseResources();
+        }
     }
 };
 
