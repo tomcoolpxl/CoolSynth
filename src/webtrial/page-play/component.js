@@ -68,14 +68,16 @@
   /* A part of a card or a lane that is no setting, drawn by its own file (the Chord's keys, the Arp's pattern):
      definePart(name, { width, make(el) }), make filling el and answering a function that lets it go; width the room
      a card's part takes beside its settings while the card is wide (a part that grows: its least), a number or a
-     function of the part's element (a part sized by its own token). */
+     function of the part's element (a part sized by its own token); rank, for a part that grows, its place in what a
+     tight row gives up (strip.js, the option tight=pattern-stays): the lower hides first, the highest stays at its
+     least (0 where not given). */
   const PARTS = new Map();
   function definePart(name, impl) { PARTS.set(name, impl); }
   function partOf(name, el) {
     const p = PARTS.get(name);
-    if (!p) { console.error(`no part "${name}"; parts: ${[...PARTS.keys()].join(", ")}`); return { width: 0, stop: () => {} }; }
+    if (!p) { console.error(`no part "${name}"; parts: ${[...PARTS.keys()].join(", ")}`); return { width: 0, rank: 0, stop: () => {} }; }
     el.setAttribute("data-part", name);
-    return { width: p.width || 0, stop: p.make(el) || (() => {}) };
+    return { width: p.width || 0, rank: Number(p.rank) || 0, stop: p.make(el) || (() => {}) };
   }
 
   /* ---- wide: the kit's single arrow (arrows="one", its "›" glyph in the side column at the card's right edge) widens
@@ -277,7 +279,7 @@
       const el = make("div", { class: "card-part", "data-grow": !!opts.partGrow });
       card.append(el);
       const p = partOf(opts.part, el);
-      card._part = { el, width: p.width };
+      card._part = { el, width: p.width, rank: p.rank };
       el.hidden = true;
       stops.push(p.stop);
     }

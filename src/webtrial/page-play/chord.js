@@ -47,6 +47,7 @@
 
   SynthComponent.definePart("chordKeys", {
     width: room,
+    rank: 1, // under the Arp's pattern: in a tight row the keys hide first (tight=pattern-stays, strip.js)
     make(box) {
       const keys = document.createElement("cs-keys");
       for (const [k, v] of Object.entries({ class: "chordkeys", wheels: "none", from: "3", whites: "15", "keys-x": "0", "data-fills-box": "",

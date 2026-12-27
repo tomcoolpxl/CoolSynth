@@ -26,6 +26,10 @@
   .choice .head b { font-weight: 600; }
   .choice .head code, .list code { font: 11px "JetBrains Mono", Consolas, monospace; color: #9fb0ba; }
   .choice iframe { flex: 1; width: 100%; border: 1px solid #1f2a31; border-radius: 6px; background: #050708; }
+  /* side by side: each frame the window's shape (compare.js --frame-ratio, from the page), as wide as its column, the
+     page in it scaled whole; the columns at the top */
+  main:not(.tabs) { align-items: flex-start; }
+  main:not(.tabs) .choice iframe { flex: none; height: auto; aspect-ratio: var(--frame-ratio, auto); border: 0; border-radius: 0; box-sizing: border-box; }
   /* one at a time: the tabs are the heads; the frame chosen fills the width, the others kept loaded under it */
   main.tabs { flex-direction: column; gap: 0; }
   main.tabs .tabrow { display: flex; gap: 6px; margin-bottom: 8px; }

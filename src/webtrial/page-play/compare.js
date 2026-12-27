@@ -30,7 +30,12 @@
       const f = make("iframe", { src: addressOf(PAGE, { fit: "0" }), hidden: "" });
       f.addEventListener("load", () => {
         let list = null;
-        try { list = f.contentWindow.Options.list(); } catch (e) { /* a file link: the frame is another origin */ }
+        try {
+          list = f.contentWindow.Options.list();
+          // each value's frame at the window's shape (editor.js EditorShape: 1280 by the panel's design height)
+          const shape = f.contentWindow.EditorShape, h = shape && shape.height();
+          if (h) document.documentElement.style.setProperty("--frame-ratio", shape.width + " / " + h);
+        } catch (e) { /* a file link: the frame is another origin */ }
         f.remove();
         resolve(list);
       });

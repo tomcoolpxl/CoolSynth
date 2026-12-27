@@ -43,6 +43,8 @@
     return parts.every((x) => isFinite(x)) ? parts.reduce((a, b) => a + b, 0) : 0;
   }
   const FIXED = "data-fit-fixed", OVER = "data-fit-over";
+  // the window's design shape, for a page that shows this one in a frame of that shape (page-play/compare.js)
+  window.EditorShape = { width: pageWidth, height: designHeight };
 
   // ---- no scrolling ---------------------------------------------------------------------------------------------
   if (fitOn) {

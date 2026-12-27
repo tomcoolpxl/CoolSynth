@@ -45,6 +45,7 @@
 
   SynthComponent.definePart("arpPattern", {
     width: least,
+    rank: 2, // above the Chord's keys: in a tight row the pattern stays longer (tight=pattern-stays, strip.js)
     make(box) {
       box.setAttribute("hint", "The pattern: the notes the arp plays, a column a step, the step playing lit");
       let last = "", shown = null, size = "";
