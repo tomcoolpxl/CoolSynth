@@ -13666,3 +13666,13 @@ All of this is the mock-up step: the page on the stand-in, no C++.
 - Three sounds for comparison in the stand-in: Static Hit (the factory's smallest, 2 parts), Velour Stack (the fullest, 15 parts) and Deep Field. A made-up worst case (69 parts) was built and removed at the owner's word.
 - Open, the owner is thinking: rows combined in their drawn order; rows collapsed into a strip of titles and how the freed room is filled (both in TODO.md). What others do, told to him with sources: Live and Bitwig fold devices in place in a fixed order and offer two or three sizes; Serum 2 uses fixed slots and tabs; forum opinion prefers everything in a fixed place on one page.
 - Not fitting yet: with the old Play variant's thick keys the Synth view is 15 over; the page's pinned knobs are 70 high against the panel's places of 60.
+
+## D681: the Arp's pattern window sits beside the scope in the Play view (2026-12-27)
+
+The owner's idea, shown as two variants of the real page, and his pick: "Beside the scope", over "In the Arp row".
+
+- The column right of the stage lens holds the faders in its upper half and the Arp's pattern window in its lower half, its foot level with the lens's foot; 252 by 218 design px against 169 by about 70 in the row.
+- Cost, told before the pick: the faders are about half as high as before, which undoes "faders as high as the scope".
+- With two layers the Arp row then shows 13 of the Arp's 15 controls and the Chord keeps its keyboard.
+- The window fades with the Arp off by the Arp lane's own idle rule.
+- Open: what more the larger window shows; today it is the same pattern picture, larger. Mock-up only, nothing in C++.
