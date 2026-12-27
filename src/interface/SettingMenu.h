@@ -100,6 +100,3 @@ namespace coolsynth::ui::settingMenu
     /** Stops the learning with `token`, if it still listens; no setting waits shown. */
     void stopLearning(SynthAudioProcessor&, int token);
 }
-
-// The old panel's name for it, unused since the panel was removed (remove-panel stage 6).
-namespace coolsynth::panel { namespace settingMenu = coolsynth::ui::settingMenu; }

@@ -49,13 +49,6 @@ namespace coolsynth::ui::names
         return w;
     }
 
-    juce::String shortOf(int section, const juce::String& stored, const juce::String& shortName)
-    {
-        if (stored == "Drive")
-            return section == 1 ? juce::String("Sat") : juce::String("Dist");
-        return shortName.isNotEmpty() ? shortName : shownType(section, stored);
-    }
-
     int sectionOf(const juce::String& prefix)
     {
         juce::String layerStart, slot;

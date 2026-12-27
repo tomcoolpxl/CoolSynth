@@ -190,6 +190,3 @@ namespace coolsynth::ui::screens
         inline constexpr int voices = 8;
     }
 }
-
-// The old panel's name for it, unused since the panel was removed (remove-panel stage 6).
-namespace coolsynth::panel { namespace screens = coolsynth::ui::screens; }

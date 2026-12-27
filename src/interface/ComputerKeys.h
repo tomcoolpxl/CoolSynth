@@ -122,6 +122,3 @@ namespace coolsynth::ui
         int noteVelocity = 100;
     };
 }
-
-// The old panel's name for it, unused since the panel was removed (remove-panel stage 6).
-namespace coolsynth::panel { using coolsynth::ui::ComputerKeys; }

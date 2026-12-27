@@ -115,6 +115,3 @@ namespace coolsynth::ui::arppattern
         places hold no slot with that pick. The pattern's own when it already holds one, and when straight. */
     int alignedFirstPick(const Settings& settings, const Pattern& pattern, int steps, int euclidStep);
 }
-
-// The old panel's name for it, unused since the panel was removed (remove-panel stage 6).
-namespace coolsynth::panel { namespace arppattern = coolsynth::ui::arppattern; }

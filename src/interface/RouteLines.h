@@ -118,6 +118,3 @@ namespace coolsynth::ui::routes
     /** The words while a layer's modulation slots for `parameterId` are all in use ("Layer A: all 24 mod slots in use."). */
     [[nodiscard]] juce::String slotsFullWords(coolsynth::ui::ModRoutings&, int layer, const juce::String& parameterId);
 }
-
-// The old panel's name for it, unused since the panel was removed (remove-panel stage 6).
-namespace coolsynth::panel { namespace routes = coolsynth::ui::routes; }

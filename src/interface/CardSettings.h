@@ -182,6 +182,3 @@ namespace coolsynth::ui::mainKnobs
         type does not have. Empty when the table is whole (the package's check). */
     [[nodiscard]] juce::StringArray problems();
 }
-
-// The old panel's name for it, unused since the panel was removed (remove-panel stage 6).
-namespace coolsynth::panel { namespace mainKnobs = coolsynth::ui::mainKnobs; }

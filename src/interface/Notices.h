@@ -29,6 +29,3 @@ namespace coolsynth::ui
         return (amount > 0.0f ? "+" : "") + coolsynth::parameters::v3::routingAmountText(amount);
     }
 }
-
-// The old panel's name for it, unused since the panel was removed (remove-panel stage 6).
-namespace coolsynth::panel { namespace undoNotice = coolsynth::ui::undoNotice; }
