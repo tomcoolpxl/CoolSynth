@@ -1,7 +1,7 @@
 // The web UI trial's link (docs/design/web-ui-trial.md, "The link"): what the Play view's picture needs from the bridge,
 // in the trial's build only. The topic pinned after a pin and a macro, view.set's keys and controls, scope.show's lock
 // served back with the stage lens's fields; for the Synth view the Mods lane's tiles and add menu, a route made and
-// reached, the mix block, a card's fold, the slot menu and a card's move. Group "Link". One UnitTest class each, the processors on the heap (MSVC
+// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open. Group "Link". One UnitTest class each, the processors on the heap (MSVC
 // Debug frames).
 
 #if COOLSYNTH_WEB_TRIAL
@@ -14,7 +14,8 @@
 #include "interface/InterfaceModel.h"
 #include "interface/SlotClipboard.h"
 #include "plugin/PanelEditor.h"
-#include "plugin/panel/Sources.h"
+#include "interface/Modulators.h"
+#include "interface/ViewState.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/LiveTap.h"
@@ -92,18 +93,14 @@ public:
 
     void runTest() override
     {
+        // remove-panel stage 2: every view step with no editor open, as the web editor in the panel's place
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         auto bridge = bridgeOf(*synth);
-
-        beginTest("No panel: an error, as for the view");
-        expect(! static_cast<bool>(bridge->act("view.set", args({ { "keys", false } }))["ok"]));
-
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        expect(dynamic_cast<PanelEditor*>(editor.get()) != nullptr, "the panel");
         auto& view = synth->getViewState();
 
         beginTest("keys hides and shows the keys, as the bar's Keys");
+        expect(synth->getActiveEditor() == nullptr, "no editor");
         expect(static_cast<bool>(bridge->act("view.set", args({ { "keys", false } }))["ok"]));
         expect(view.keysFolded, "hidden");
         expect(! static_cast<bool>(topic(*bridge, "view")["keys"]));
@@ -116,9 +113,116 @@ public:
         bridge->act("view.set", args({ { "controls", true } }));
         expect(view.macrosOpen, "shown");
         expect(static_cast<bool>(topic(*bridge, "view")["controls"]));
+        const int remembered = synth->viewStateRemembered();
         bridge->act("view.set", args({ { "controls", true } }));
         expect(view.macrosOpen, "the same again changes nothing");
-        editor.reset();
+        expectEquals(synth->viewStateRemembered(), remembered, "and keeps nothing again");
+
+        beginTest("view: Play and Synth a pair; the Matrix opens the Synth view on its tab");
+        bridge->act("view.set", args({ { "view", "play" } }));
+        expect(view.playOpen && ! view.lidOpen, "Play");
+        bridge->act("view.set", args({ { "view", "synth" } }));
+        expect(view.lidOpen && ! view.playOpen, "Synth");
+        bridge->act("view.set", args({ { "view", "play" } }));
+        bridge->act("view.set", args({ { "view", "matrix" } }));
+        expect(view.lidOpen && ! view.playOpen && view.tab == 2, "the Matrix");
+        expectEquals(topic(*bridge, "view")["tab"].toString(), juce::String("matrix"));
+        bridge->act("view.set", args({ { "view", "synth" }, { "layer", "A" } }));
+        expectEquals(view.tab, 0);
+
+        beginTest("layer B refused while it is empty; layer.add puts Init in it and its tab in view");
+        bridge->act("view.set", args({ { "layer", "B" } }));
+        expectEquals(view.tab, 0, "no layer B yet");
+        expect(! static_cast<bool>(topic(*bridge, "view")["twoLayers"]), "one layer");
+        bridge->act("view.set", args({ { "view", "play" } }));
+        const auto added = bridge->act("layer.add", args({}));
+        expect(static_cast<bool>(added["ok"]) && static_cast<bool>(added["added"]), juce::JSON::toString(added));
+        expect(! synth->getInterfaceModel().layerEmpty(1), "layer B has a sound");
+        expect(view.lidOpen && view.tab == 1 && view.layerInView() == 1, "layer B's tab, the Synth view shown");
+        expect(static_cast<bool>(topic(*bridge, "view")["twoLayers"]), "two layers");
+        expect(! static_cast<bool>(bridge->act("layer.add", args({}))["added"]), "only once");
+
+        beginTest("layer follows the picked layer: the model's layer in view with it");
+        bridge->act("view.set", args({ { "layer", "A" } }));
+        expect(view.tab == 0 && view.layerInView() == 0, "A");
+        bridge->act("view.set", args({ { "layer", "B" } }));
+        expect(view.tab == 1 && view.lastLayerTab == 1, "B");
+        expectEquals(topic(*bridge, "view")["layer"].toString(), juce::String("B"));
+
+        beginTest("A card's fold is kept per computer at once (fault: a fold from the page was gone after a restart)");
+        const int before = synth->viewStateRemembered();
+        expect(static_cast<bool>(bridge->act("view.set", args({ { "card", "pA.g1" }, { "folded", true } }))["ok"]));
+        expectEquals(synth->viewStateRemembered(), before + 1, "kept");
+        {
+            // what is kept comes back: the view state stored and read again from options of this test's own
+            auto file = juce::File::createTempFile(".options");
+            juce::PropertiesFile::Options o;
+            juce::PropertiesFile options(file, o);
+            coolsynth::ui::storeViewState(view, options);
+            coolsynth::ui::ViewState again;
+            coolsynth::ui::restoreViewState(again, options);
+            expectEquals(again.cardSizes["A.G1"], 2, "the fold read back");
+            (void) file.deleteFile();
+        }
+        bridge->act("view.set", args({ { "card", "pA.g1" }, { "folded", false } }));
+        expectEquals(synth->viewStateRemembered(), before + 2, "opened, kept too");
+    }
+};
+
+class LinkNoPanelTests final : public juce::UnitTest
+{
+public:
+    LinkNoPanelTests() : juce::UnitTest("Link: no panel, a route to the sound's effects and the kept tiles", "Link") {}
+
+    void runTest() override
+    {
+        namespace src = coolsynth::ui::sources;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        auto bridge = bridgeOf(*synth);
+        bridge->act("layer.add", args({}));
+        bridge->act("view.set", args({ { "layer", "A" } }));
+
+        beginTest("route.add's layer (fault: a tile dropped on a knob routed nothing): a layer B tile on a sound-wide setting routes in B");
+        expectEquals(synth->getViewState().layerInView(), 0, "layer A in view");
+        juce::String id;
+        int source = 0;
+        for (const auto* key : { "lfo1", "glfo1", "env3", "velocity" })
+            if (id.isEmpty() && src::find(key) != nullptr)
+            {
+                const auto reach = bridge->act("route.reach", args({ { "layer", "B" }, { "source", src::find(key)->id } }))["ids"];
+                for (int i = 0; i < reach.size() && id.isEmpty(); ++i)
+                    if (! reach[i].toString().startsWith("pA.") && ! reach[i].toString().startsWith("pB."))
+                    {
+                        id = reach[i].toString();
+                        source = src::find(key)->id;
+                    }
+            }
+        expect(id.isNotEmpty(), "a sound-wide setting a layer B source reaches");
+        const auto made = bridge->act("route.add", args({ { "source", source }, { "id", id }, { "layer", "B" } }));
+        expect(static_cast<bool>(made["ok"]), juce::JSON::toString(made));
+        bool inB = false;
+        for (const auto& r : synth->getModRoutings().rows())
+            inB = inB || (r.layer == 1 && r.source == source && r.targetId == id);
+        expect(inB, id + " routed in layer B, not the layer in view");
+
+        beginTest("modulator.show keeps its tile in the view state's one record, every editor's");
+        const auto key = juce::String("lfo2");
+        expect(static_cast<bool>(bridge->act("modulator.show", args({ { "layer", "B" }, { "key", key } }))["ok"]));
+        expect(synth->getViewState().keptTiles.keys[1].count(key) > 0, "kept in the view state");
+        auto second = bridgeOf(*synth);
+        bool shown = false;
+        const auto list = topic(*second, "modulators")["layers"][1]["list"];
+        for (int i = 0; i < list.size(); ++i)
+            shown = shown || list[i]["key"].toString() == key;
+        expect(shown, "a second link sees it");
+
+        beginTest("slot.do with no panel: Copy says its notice");
+        coolsynth::ui::clip::keepInProgramForTesting();
+        const auto copied = bridge->act("slot.do", args({ { "slot", "pA.g1" }, { "key", "copy" } }));
+        expect(static_cast<bool>(copied["ok"]) && copied["words"].toString().startsWith("Copied"), copied["words"].toString());
+        expect(synth->getActiveEditor() == nullptr, "no editor all along");
     }
 };
 
@@ -203,7 +307,7 @@ public:
 
     void runTest() override
     {
-        namespace src = coolsynth::panel::sources;
+        namespace src = coolsynth::ui::sources;
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetNamed("Supersaw"));
@@ -367,6 +471,7 @@ public:
 
 static LinkPinnedTests linkPinnedTests;
 static LinkViewTests linkViewTests;
+static LinkNoPanelTests linkNoPanelTests;
 static LinkScopeTests linkScopeTests;
 static LinkModsTests linkModsTests;
 static LinkSlotMenuTests linkSlotMenuTests;

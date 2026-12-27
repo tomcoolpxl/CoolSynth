@@ -614,6 +614,8 @@ public:
         saveNow false: into the options only, written with the next save (an effect card touched while automation
         runs, WP06 effects row, so the file is not written every frame). */
     void rememberViewState(bool saveNow = true);
+    /** How many times rememberViewState was asked, a test's processor's too (which keeps nothing). */
+    [[nodiscard]] int viewStateRemembered() const noexcept { return viewStateAsks; }
     /** The window's scale, kept with the project (the keeping paper): the editor opens at it and tells each new size.
         A state without it keeps 1. Message thread. */
     [[nodiscard]] double keptEditorScale() const noexcept { return editorScale; }
@@ -1313,6 +1315,7 @@ private:
     std::unique_ptr<coolsynth::ui::InterfaceModel> interfaceModel; // last: it refers to the parameters
     std::unique_ptr<coolsynth::ui::ModRoutings> modRoutings;       // D375: refers to the parameters too
     coolsynth::ui::ViewState viewState;                            // D375
+    int viewStateAsks = 0;                                         // rememberViewState asked, for the tests
     double editorScale = 1.0;                                      // the window's scale, with the project
     int windowSizeChosen = 100;                                    // Preferences' WINDOW SIZE, this computer's
     int programToldToHost = -1;                                    // the program the host last heard of

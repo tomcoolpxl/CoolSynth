@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <map>
 #include <set>
 
@@ -106,6 +107,15 @@ namespace coolsynth::ui
         static_assert(stripTopOneLayer + sectionGap + controls + editorLanes - layerRoom + 6.0 + hintLine + keys == 912.0, "the fullest one-layer panel");
     }
 
+    /** The modulators' tiles kept per layer since the last load (WP28): a routing gone, or one "+ Add modulator"
+        showed; `loads` the synth's loadsMade when they were last looked at (sources::tilesOf). One record for every
+        editor, never saved. */
+    struct KeptTiles
+    {
+        std::array<std::set<juce::String>, 2> keys;
+        std::uint32_t loads = 0;
+    };
+
     struct ViewState
     {
         // 0.25.0 (D604): the four views the bar's switch shows and hides. Controls is macrosOpen (the pinned row), Play
@@ -147,6 +157,9 @@ namespace coolsynth::ui
         /** The slots that hold a type, per layer, by code ("A.G1", "M.F2"); the board tells it on "look again" (WP06).
             The Amp and Notes cards are always there and count as filled without being listed. */
         std::array<std::set<juce::String>, 2> filledCards;
+
+        /** The modulators' tiles kept since the last load, every editor's (sources::tilesOf). Not kept per computer. */
+        KeptTiles keptTiles;
 
         /** The cards' sizes by slot code ("A.G1", "B.P2", "M.F1"; D382, D384, WP06 effects row, WP29): a card's size
             set by hand or kept (2 folded, any lane's (WP39); 100 + n an effect kept at n knobs; a card the rule sizes is

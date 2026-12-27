@@ -1,4 +1,5 @@
 #include "plugin/panel/Board.h"
+#include "interface/ViewSteps.h"
 #include "interface/Pictures.h"
 
 #include "plugin/panel/ArpBox.h"
@@ -2032,7 +2033,7 @@ namespace coolsynth::panel
     void Board::toggleKeys()
     {
         auto& view = synth.getViewState();
-        view.keysFolded = ! view.keysFolded;
+        (void) coolsynth::ui::viewSteps::showKeys(synth, view.keysFolded);
         hint->remake(); // its bottom edge is the frame's while the keys are hidden
         viewsMoved(view.keysFolded ? "Keys hidden" : "Keys shown");
     }
@@ -2050,8 +2051,7 @@ namespace coolsynth::panel
         if (view.lidOpen == editor && view.playOpen == ! editor)
             return;
         cards->closeAll();
-        view.lidOpen = editor;
-        view.playOpen = ! editor;
+        (void) coolsynth::ui::viewSteps::showPair(synth, editor);
         lidFace->poll();
         viewsMoved(editor ? "Synth shown" : "Play shown");
     }
@@ -2059,8 +2059,7 @@ namespace coolsynth::panel
     void Board::addLayerB()
     {
         // "+ Layer B" (0.32.0, D647): the Init layer into layer B, one undo step, and Layer B picked
-        synth.addLayer(1);
-        setNotice("Layer B added: Init", 5000);
+        setNotice(coolsynth::ui::viewSteps::addLayerB(synth), 5000);
         catchUp();
         showTab(1);
     }
@@ -2097,7 +2096,7 @@ namespace coolsynth::panel
     {
         cards->closeAll();
         auto& view = synth.getViewState();
-        view.macrosOpen = ! view.macrosOpen; // D604: one Controls view, whatever else shows
+        (void) coolsynth::ui::viewSteps::showControls(synth, ! view.macrosOpen);
         viewsMoved(view.macrosOpen ? "Controls shown" : "Controls hidden");
     }
 
@@ -2106,14 +2105,9 @@ namespace coolsynth::panel
         auto& view = synth.getViewState();
         cards->closeAll();
         const int before = designHeight();
-        view.showTab(tab);
-        if (tab == 0 || tab == 1)
-            model.followTab(tab); // one layer in view (WP15 E10): the card pressed last, a controller's knobs, GLIDE
         // D604: a tab of the bar clicked with the Editor view hidden shows it, on that tab
-        if (! view.lidOpen)
+        if (coolsynth::ui::viewSteps::showTab(synth, tab))
         {
-            view.lidOpen = true;
-            view.playOpen = false; // 0.32.0 (D647): the pair
             lidFace->poll();
             viewsMoved("Synth shown");
             return;

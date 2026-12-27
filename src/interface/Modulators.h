@@ -10,6 +10,7 @@
 #include "interface/CardSettings.h"
 #include "interface/ModRoutings.h"
 #include "interface/Pictures.h"
+#include "interface/ViewState.h"
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/Lfo.h"
 
@@ -60,13 +61,9 @@ namespace coolsynth::ui::sources
     [[nodiscard]] std::set<int> usedIn(coolsynth::ui::ModRoutings&, int layer);
     /** The tiles a layer's lane shows (WP28): the sources it uses and those kept since the last load (a routing gone,
         or added by "+ Add modulator"), never Env 1 and Env 2 (their cards are Amp EG and EG); in all()'s order. Each
-        layer's kept keys go when `loadsMade` moved on (SynthAudioProcessor::loadsMade). The panel's strip and the web
-        trial's link keep one each. */
-    struct Kept
-    {
-        std::array<std::set<juce::String>, 2> keys;
-        std::uint32_t loads = 0;
-    };
+        layer's kept keys go when `loadsMade` moved on (SynthAudioProcessor::loadsMade). Every editor reads the view
+        state's one record (ViewState::keptTiles). */
+    using Kept = KeptTiles;
     [[nodiscard]] juce::StringArray tilesOf(Kept&, const std::set<int>& used, int layer, std::uint32_t loadsMade);
     /** "+ Add modulator"'s groups less the sources with a tile (`shown`) and Env 1 and Env 2; a group left with none
         left out. */

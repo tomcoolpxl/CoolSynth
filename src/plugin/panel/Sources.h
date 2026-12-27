@@ -142,7 +142,6 @@ namespace coolsynth::panel
         juce::String shownChosen;
         int shownLayer = -1;
         juce::StringArray shownNow;                       // the keys of the chips in the lane
-        sources::Kept kept;                               // per layer: used, or added, since the last load (WP28)
         juce::Rectangle<float> addArea;                   // the tile, in the strip
     };
 

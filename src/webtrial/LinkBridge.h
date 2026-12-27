@@ -26,11 +26,6 @@ namespace coolsynth::ui::mainKnobs
     enum class PlayCard;
 }
 
-namespace coolsynth::ui::sources
-{
-    struct Kept;
-}
-
 /*
     The link (docs/design/web-ui-trial.md, "The link"): one general channel between the synth and a web page, so a
     page shows any setting by its id with no C++ per control. Native functions the page calls (link*), and two events
@@ -181,7 +176,6 @@ namespace coolsynth::webtrial
         mutable LensStages lensStages;
         /** The Mods lane's tiles kept per layer until the next load (sources::tilesOf), as the panel's strip keeps its own:
             a routing gone, or added by modulator.show. */
-        std::shared_ptr<coolsynth::ui::sources::Kept> tilesKept;
         juce::String stamp;
         double lastSlow = 0.0;
         int ticksSent = 0;

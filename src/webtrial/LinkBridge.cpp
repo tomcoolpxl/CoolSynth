@@ -28,9 +28,7 @@
 #include "interface/RouteLines.h"
 #include "interface/SettingMenu.h"
 #include "interface/SlotMenu.h"
-#include "plugin/PanelEditor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Rack.h"
+#include "interface/ViewSteps.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/BankFile.h"
@@ -102,10 +100,10 @@ namespace coolsynth::webtrial
 
         /** The Mods lane's tiles of a layer as the panel's strip has them (Sources.h tilesOf): the modulators the layer
             uses and those kept since the last load; their keys. */
-        juce::StringArray tilesShown(SynthAudioProcessor& synth, coolsynth::ui::sources::Kept& kept, int layer)
+        juce::StringArray tilesShown(SynthAudioProcessor& synth, int layer)
         {
             namespace src = coolsynth::ui::sources;
-            return src::tilesOf(kept, src::usedIn(synth.getModRoutings(), layer), layer, synth.loadsMade());
+            return src::tilesOf(synth.getViewState().keptTiles, src::usedIn(synth.getModRoutings(), layer), layer, synth.loadsMade());
         }
 
         /** Whether a card's picture is one the link serves: the seven drawn screens and the types' pictures; a Layer
@@ -170,19 +168,6 @@ namespace coolsynth::webtrial
                     if (const auto spot = coolsynth::ui::clip::Spot::ofCard(card.fromFirstOccurrenceOf(".", false, false), card.startsWith("B.") ? 1 : 0))
                         out.add(spot->prefix());
             return out;
-        }
-
-        /** The panel in the app's window, as the MCP server finds it (CoolSynthTools.cpp findPanel). */
-        PanelEditor* findPanel(juce::Component* component)
-        {
-            if (component == nullptr)
-                return nullptr;
-            if (auto* panel = dynamic_cast<PanelEditor*>(component))
-                return panel;
-            for (auto* child : component->getChildren())
-                if (auto* panel = findPanel(child))
-                    return panel;
-            return nullptr;
         }
     }
 
@@ -363,7 +348,7 @@ namespace coolsynth::webtrial
             }
             // a modulator's shape in the modulator row's box, 96 by 40 (Sources.h shapeOf)
             constexpr float modulatorHeight = 40.0f;
-            const auto tiles = tilesShown(synth, *tilesKept, layer);
+            const auto tiles = tilesShown(synth, layer);
             for (const auto& s : src::all())
                 if (tiles.contains(s.key))
                     if (const auto shape = src::shapeOf(s, src::settingsOf(state, s, layer, synth.tempoBpm()), screens::boxWidth); ! shape.line.isEmpty())
@@ -426,7 +411,7 @@ namespace coolsynth::webtrial
         {
             // an empty layer B has no lane: no tiles and nothing to add (the panel shows no tab for it)
             const bool none = layer == 1 && synth.getInterfaceModel().layerEmpty(1);
-            const auto tiles = none ? juce::StringArray() : tilesShown(synth, *tilesKept, layer);
+            const auto tiles = none ? juce::StringArray() : tilesShown(synth, layer);
             juce::Array<juce::var> list;
             for (const auto& s : src::all())
             {
@@ -472,9 +457,8 @@ namespace coolsynth::webtrial
     }
 
     LinkBridge::LinkBridge(SynthAudioProcessor& s, Emit e, int liveReader)
-        : synth(s), emit(std::move(e)), reader(liveReader), tilesKept(std::make_shared<coolsynth::ui::sources::Kept>())
+        : synth(s), emit(std::move(e)), reader(liveReader)
     {
-        tilesKept->loads = synth.loadsMade();
         addTopics();
         addActions();
         addBrowser();
@@ -771,9 +755,7 @@ namespace coolsynth::webtrial
             return no("no row " + pick);
         if (! row->enabled || ! row->children.empty())
             return no(row->text + (row->right.isNotEmpty() && ! row->enabled ? ": " + row->right : juce::String(" does nothing here")));
-        // the panel's rack where one is open (its hint line and its cards follow), else the same step without it
-        auto* panel = findPanel(synth.getActiveEditor());
-        const auto words = panel != nullptr ? panel->board().rack().pickSlotRow({ *menu, {} }, id) : sm::pick(synth, *menu, id);
+        const auto words = sm::pick(synth, *menu, id);
         lastSlow = 0.0;
         if (words.isNotEmpty())
             notice(words, 4000);
@@ -1476,7 +1458,7 @@ namespace coolsynth::webtrial
             const auto& v = synth.getViewState();
             return object({ { "controls", v.macrosOpen }, { "play", v.playOpen }, { "editor", v.lidOpen }, { "keys", ! v.keysFolded },
                             { "tab", v.tab == 2 ? "matrix" : v.tab == 1 ? "B" : "A" }, { "layer", v.lastLayerTab == 1 ? "B" : "A" },
-                            { "twoLayers", v.twoLayers }, { "folded", foldedCards(v) } });
+                            { "twoLayers", ! synth.getInterfaceModel().layerEmpty(1) }, { "folded", foldedCards(v) } });
         } };
     }
 
@@ -1613,7 +1595,10 @@ namespace coolsynth::webtrial
         {
             const auto id = a["id"].toString();
             const int source = static_cast<int>(a["source"]);
-            const int layer = id.startsWith("pB.") ? 1 : id.startsWith("pA.") ? 0 : synth.getViewState().layerInView();
+            // a layer's own setting in its layer; a setting of the sound's (a master effect's) in the layer the page
+            // names, the tile's, else the layer in view
+            const int layer = id.startsWith("pB.") ? 1 : id.startsWith("pA.") ? 0
+                            : a.hasProperty("layer") ? (a["layer"].toString() == "B" ? 1 : 0) : synth.getViewState().layerInView();
             const auto row = addRoute(layer, source, id);
             if (! row.has_value())
                 return no("source " + juce::String(source) + " can't modulate " + id);
@@ -1643,13 +1628,13 @@ namespace coolsynth::webtrial
             const auto key = a["key"].toString();
             if (src::find(key) == nullptr)
                 return no("no modulator " + key);
-            const auto shown = tilesShown(synth, *tilesKept, layer); // a load since the last look first lets the kept go
+            const auto shown = tilesShown(synth, layer); // a load since the last look first lets the kept go
             bool addable = false;
             for (const auto& g : src::addableBesides(shown))
                 addable = addable || g.keys.contains(key);
             if (! addable && ! shown.contains(key))
                 return no("no modulator " + key);
-            tilesKept->keys[static_cast<std::size_t>(layer)].insert(key);
+            synth.getViewState().keptTiles.keys[static_cast<std::size_t>(layer)].insert(key);
             lastSlow = 0.0;
             return ok();
         };
@@ -1712,45 +1697,34 @@ namespace coolsynth::webtrial
             // a card folded or opened by the player ({ card: its slot, folded }): its size in the view state as the rack's
             // Fold and a click on a folded card keep it, per computer (2 folded; opened, its lane's rule again); it comes
             // alone, and needs no panel
+            namespace steps = coolsynth::ui::viewSteps;
             if (a.hasProperty("card"))
             {
                 const auto key = cardKeyOf(a["card"].toString());
                 if (key.isEmpty())
                     return no("No slot " + a["card"].toString());
-                auto& sizes = synth.getViewState().cardSizes;
-                if (static_cast<bool>(a["folded"]))
-                    sizes[key] = 2;
-                else
-                    sizes.erase(key);
+                (void) steps::foldCard(synth, key, static_cast<bool>(a["folded"]));
                 lastSlow = 0.0;
                 return ok();
             }
-            // the bar's Play and Synth (Board::showPair) and the picked layer while the Synth view shows (Board::showTab)
-            auto* panel = findPanel(synth.getActiveEditor());
-            if (panel == nullptr)
-                return no("no panel open");
-            auto& board = panel->board();
-            // the hint line's Keys and the pinned row's switch: the bar's Keys and Controls (Board::toggleKeys,
-            // toggleMacros), only where the view differs; true shows them
-            {
-                const auto& v = synth.getViewState();
-                if (a.hasProperty("keys") && static_cast<bool>(a["keys"]) == v.keysFolded)
-                    board.toggleKeys();
-                if (a.hasProperty("controls") && static_cast<bool>(a["controls"]) != v.macrosOpen)
-                    board.toggleMacros();
-            }
-            // the Matrix: the board's tab 2, as the title bar's Matrix button (it opens the editor too)
+            // the bar's Keys and Controls (only where the view differs; true shows them), Play and Synth, the Matrix (the
+            // tab 2, which opens the editor too) and the picked layer while the Synth view shows: the view's steps
+            if (a.hasProperty("keys"))
+                (void) steps::showKeys(synth, static_cast<bool>(a["keys"]));
+            if (a.hasProperty("controls"))
+                (void) steps::showControls(synth, static_cast<bool>(a["controls"]));
+            lastSlow = 0.0;
             if (a["view"].toString() == "matrix")
             {
-                board.showTab(2);
+                (void) steps::showTab(synth, 2);
                 return ok();
             }
             if (a.hasProperty("view"))
-                board.showPair(a["view"].toString() == "synth");
+                (void) steps::showPair(synth, a["view"].toString() == "synth");
             auto& view = synth.getViewState();
             if (a.hasProperty("layer") && view.lidOpen)
-                if (const int layer = a["layer"].toString() == "B" ? 1 : 0; view.tab != layer && (layer == 0 || view.twoLayers))
-                    board.showTab(layer);
+                if (const int layer = a["layer"].toString() == "B" ? 1 : 0; view.tab != layer && (layer == 0 || ! synth.getInterfaceModel().layerEmpty(1)))
+                    (void) steps::showTab(synth, layer);
             return ok();
         };
         actions["arp.setNote"] = [this, ok, no](const juce::var& a)
@@ -1788,10 +1762,9 @@ namespace coolsynth::webtrial
         {
             if (! synth.getInterfaceModel().layerEmpty(1))
                 return ok(object({ { "added", false } }));
-            if (auto* panel = findPanel(synth.getActiveEditor()))
-                panel->board().addLayerB();
-            else
-                synth.addLayer(1);
+            notice(coolsynth::ui::viewSteps::addLayerB(synth), 5000);
+            (void) coolsynth::ui::viewSteps::showTab(synth, 1);
+            lastSlow = 0.0;
             return ok(object({ { "added", true } }));
         };
         // the Layers card's Split in Split mode (D665, D673): the split note moves B's Key Low and A's Key High under it

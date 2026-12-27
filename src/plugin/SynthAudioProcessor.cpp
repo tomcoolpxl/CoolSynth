@@ -3466,6 +3466,7 @@ coolsynth::ui::ModRoutings& SynthAudioProcessor::getModRoutings()
 
 void SynthAudioProcessor::rememberViewState(bool saveNow)
 {
+    ++viewStateAsks;
     if (! madeByHostOrApp())
         return; // a test or a tool: this computer's options stay as they are
     coolsynth::ui::storeViewState(viewState, pluginOptions());

@@ -614,7 +614,6 @@ namespace coolsynth::panel
         eye = std::make_unique<EyeButton>(*this);
         addChildComponent(*eye);
         shownUsed.assign(chips.size(), false);
-        kept.loads = rack.processor().loadsMade();
     }
 
     SourceStrip::~SourceStrip()
@@ -722,14 +721,14 @@ namespace coolsynth::panel
     {
         if (sources::find(key) == nullptr)
             return;
-        kept.keys[static_cast<std::size_t>(rack.layer() == 1 ? 1 : 0)].insert(key);
+        rack.view().keptTiles.keys[static_cast<std::size_t>(rack.layer() == 1 ? 1 : 0)].insert(key);
         rack.chooseSource(key); // the chip shown, chosen, the modulator row on it; no routing (a drag makes one)
         rove();
     }
 
     void SourceStrip::dropSource(const juce::String& key)
     {
-        kept.keys[static_cast<std::size_t>(rack.layer() == 1 ? 1 : 0)].erase(key);
+        rack.view().keptTiles.keys[static_cast<std::size_t>(rack.layer() == 1 ? 1 : 0)].erase(key);
         rove();
     }
 
@@ -777,7 +776,7 @@ namespace coolsynth::panel
             nowUsed[i] = used.count(chips[i]->source.id) > 0;
         // the chips: the sources in use and those kept since the last load (sources::tilesOf). The chosen one has no chip
         // of its own (0.11.0 repair): a stored choice not in use, Env 3 from an earlier session, falls to the first in use
-        const auto nowShown = sources::tilesOf(kept, used, layer, rack.processor().loadsMade());
+        const auto nowShown = sources::tilesOf(rack.view().keptTiles, used, layer, rack.processor().loadsMade());
         // the chosen chip: the first shown while none of those shown is (a new sound's "env1"), none with none shown
         if (auto& chosen = rack.view().selectedModulator; ! nowShown.contains(chosen))
         {
