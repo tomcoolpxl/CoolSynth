@@ -11,7 +11,7 @@ class SynthAudioProcessor;
     A layer's menu (the title bar's Layer A or Layer B right-clicked; 0.32.0, D647): Copy to the other layer, Delete
     layer, Swap A and B, Double, the other layer an octave down or up, Solo, the layer through the clipboard (WP11,
     D448); a second column copies one card of the layer into the other's same place. The same for every editor: the
-    panel's title bar shows it as its menu, the link as the page's (layer.menu, layer.do). Message thread.
+    link serves it as the page's (layer.menu, layer.do). Message thread.
 */
 namespace coolsynth::ui::layerMenu
 {

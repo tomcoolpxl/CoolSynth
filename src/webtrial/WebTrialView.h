@@ -24,8 +24,8 @@ namespace coolsynth::webtrial
         juce::File logFile;
         bool freshLog = true;
         juce::String logTag;
-        /** The live record's reader (LiveState::readFor): 0 the panel's, which the web editor takes in its place; 1 the
-            second window's. */
+        /** The live record's reader (LiveState::readFor): 0 the web editor's (the old panel's); 1 the other (the
+            default; the second window that used it is gone). */
         int liveReader = 1;
         /** The page fitted to the view, never scrolling (shared/editor.js; fit=1 in its address): its tallest state
             scaled to the view's width and height. tall= in its address is knownPageHeight(), the floor of the page's

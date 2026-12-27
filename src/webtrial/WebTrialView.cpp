@@ -25,15 +25,15 @@
     How it talks to the page, all JUCE's own bridge (juce_WebBrowserComponent.h, juce_WebControlRelays.h):
     - each control a WebSliderRelay, tied to its parameter by a WebSliderParameterAttachment (both ways, with gestures);
     - native functions the page calls: ready, stepSound, resetParam, pong, report;
-    - events to the page (emitEventIfBrowserIsVisible): frame (meters and scope), param (a value's text as the panel
-      prints it), strip (the chain and the sound's name), tables (each control's travel), ping.
+    - events to the page (emitEventIfBrowserIsVisible): frame (meters and scope), param (a value's text as the
+      parameter prints it), strip (the chain and the sound's name), tables (each control's travel), ping.
     Nothing is sent before the page says ready (the lead's note 6: no event before the page and the backend are up);
     a reload stops it until the next ready.
-    The link (LinkBridge.h) is there for every page beside these; a link page (--web-trial=link) gets only its events,
+    The link (LinkBridge.h) is there for every page beside these; a link page (isLinkPage) gets only its events,
     and ping. /shared/ is served from src/webtrial/shared for every page; the pages come from the zip built into the
     program, or a developer's checkout (Pages).
     The keys (docs/design/web-ui-trial.md, "The web editor in the plugin"): the page sends the keys it does not use
-    itself (shared/editor.js, editorKey). In the app the computer keys play from them as the panel's do (ComputerKeys,
+    itself (shared/editor.js, editorKey). In the app the computer keys play from them as the old panel's did (ComputerKeys,
     the same keyboard state); in a host they are posted to the host's window, as JUCE posts the keys a C++ editor
     leaves (HostKeys.h).
 */
@@ -115,7 +115,7 @@ namespace coolsynth::webtrial
         constexpr const char* sharedFolder = "src/webtrial/shared"; // served as /shared/ to every page
         constexpr const char* kitPictures = "docs/design/prototyping/kit"; // the looks' pictures, where the page names them
 
-        /** The page's folder: src/webtrial/page for the first page, src/webtrial/page-<name> for --web-trial=<name>
+        /** The page's folder: src/webtrial/page for the first page, src/webtrial/page-<name> for a page named <name>
             (page-kit, page-link: a developer's, on disk) when it is there, else the Play view page. */
         juce::String pageFolder(const Pages& pages, const juce::String& page)
         {
@@ -283,7 +283,7 @@ namespace coolsynth::webtrial
                     })
                     .withNativeFunction("resetParam", [this](const juce::Array<juce::var>& a, auto done)
                     {
-                        // a double-click resets as the panel's knob does: its default, one gesture
+                        // a double-click resets as the old panel's knob did: its default, one gesture
                         if (auto* p = parameterNamed(a.isEmpty() ? juce::String() : a[0].toString()))
                         {
                             p->beginChangeGesture();
@@ -501,7 +501,7 @@ namespace coolsynth::webtrial
                                   + (ctrl ? ", Ctrl" : "") + (alt ? ", Alt" : "") + (shift ? ", Shift" : "") + (meta ? ", Win" : "") + "): " + what);
                 };
 
-                // Ctrl+Z and Ctrl+Y, the panel's rule (PanelEditor::keyPressed): the synth's undo; in a host, with
+                // Ctrl+Z and Ctrl+Y, the old panel's rule: the synth's undo; in a host, with
                 // nothing to undo or redo, the host's
                 const bool undoKey = ctrl && ! alt && ! shift && ! meta && (code == "KeyZ" || code == "KeyY");
                 if (undoKey && down)
@@ -520,8 +520,8 @@ namespace coolsynth::webtrial
 
                 if (! inHost)
                 {
-                    // The app: the computer keys, as the panel's (PanelEditor::computerKeysPlay: the app and switched
-                    // on). Like the panel's keyStateChanged, any key of theirs going down or up reads which of their
+                    // The app: the computer keys, as the old panel's (the app and switched
+                    // on). Like the old panel's keyStateChanged, any key of theirs going down or up reads which of their
                     // places are down from the keyboard itself; Space newly down is Hold.
                     const int place = placeOfCode(code);
                    #if ! defined(_WIN32)
@@ -638,7 +638,7 @@ namespace coolsynth::webtrial
                         changedAt[i].compare_exchange_strong(none, juce::Time::getHighResolutionTicks());
                     }
                 if (juce::MessageManager::existsAndIsCurrentThread())
-                    handleAsyncUpdate(); // the panel, the page, the MCP: at once, in the same call
+                    handleAsyncUpdate(); // the page, the MCP: at once, in the same call
                 else
                     triggerAsyncUpdate(); // the audio thread (a DAW, MIDI): on the message thread, as JUCE's attachments do
             }
@@ -732,7 +732,7 @@ namespace coolsynth::webtrial
                 o->setProperty("fx", pair(m.effects[0], m.effects[1]));
                 o->setProperty("out", pair(live.outputPeakLeft, live.outputPeakRight));
                 o->setProperty("clip", live.outputClipped != 0);
-                // the scope as the record holds it (the stage the panel's scope asked for): 192 columns, low then
+                // the scope as the record holds it (the stage the scope asked for): 192 columns, low then
                 // high, -127..127 of its own peak
                 const auto& s = live.scope;
                 juce::Array<juce::var> low, high;
@@ -753,7 +753,7 @@ namespace coolsynth::webtrial
             void timerCallback() override
             {
                 const auto now = juce::Time::getMillisecondCounterHiRes();
-                // the computer keys, as the panel's frame: the program in the back lets every key go (a key let go
+                // the computer keys, as the old panel's frame did: the program in the back lets every key go (a key let go
                 // elsewhere never reaches the page); else a key let go with no event from the page still ends
                 if (! typing.placesDown().empty())
                 {
@@ -811,7 +811,7 @@ namespace coolsynth::webtrial
             juce::String folder; // before the log, which names the folder
             TrialLog log;
             bool usesLink = false, fit = false;
-            int reader = 1;            // LiveState::readFor's: 0 the panel's place, 1 the second window's
+            int reader = 1;            // LiveState::readFor's: 0 the web editor's, 1 the other (the second window is gone)
             std::unique_ptr<LinkBridge> link; // before the browser: its native functions go into the browser's options
             std::vector<Control> list;
             std::vector<juce::RangedAudioParameter*> parameters;
@@ -827,7 +827,7 @@ namespace coolsynth::webtrial
             double lastSlow = 0.0, lastSecond = juce::Time::getMillisecondCounterHiRes();
             Stat changeToEvent, pingRoundTrip;
             juce::String stripSent;
-            coolsynth::ui::ComputerKeys typing; // the computer keys, on the same keyboard state as the panel's
+            coolsynth::ui::ComputerKeys typing; // the computer keys, on the synth's keyboard state
            #if ! defined(_WIN32)
             std::set<int> pageHeld;                // off Windows: the computer keys' places the page says are down
            #endif

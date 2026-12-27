@@ -16,10 +16,10 @@ namespace coolsynth::ui
 }
 
 /*
-    The sound browser's own logic, shared by the panel's browser (src/plugin/panel/Browser.cpp) and the web page's
+    The sound browser's own logic, served to the web page's browser
     (src/webtrial/LinkBridge.cpp, docs/design/web-ui-trial.md "The sound browser"): what it lists and in which order,
     the filters and the search, the layers' marks, the nothing-new rule of a click, the audition, the list's keys, the
-    row menu, the stars and Save sound's save and replace. Each side draws it its own way. Message thread only.
+    row menu, the stars and Save sound's save and replace. The page draws it. Message thread only.
 */
 namespace coolsynth::ui::catalog
 {
@@ -102,8 +102,8 @@ namespace coolsynth::ui::catalog
         [[nodiscard]] int find(int count, int from, const std::function<juce::String(int)>& wordsOf) const;
     };
 
-    /** The browser's doings on a synth: its saved sounds read, a load, the audition, the close. The panel and the page
-        each keep one. */
+    /** The browser's doings on a synth: its saved sounds read, a load, the audition, the close. The page keeps one
+        (the old panel kept its own). */
     class Browsing final
     {
     public:

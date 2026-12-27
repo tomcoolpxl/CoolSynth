@@ -140,10 +140,10 @@ namespace coolsynth::ui::mainKnobs
         (empty). The Rack's bars and the web trial's link. */
     [[nodiscard]] juce::String shortForm(const juce::String& value);
 
-    /** The panel's short words for long values of its knobs (WP30 and after), per part: a knob letters the short word in
-        place of the whole one; the hint line, the menu and read_screen keep the whole word. `arp` the Arp's eleven knobs
-        (ArpBox), `chord` the Chord's two, `card` a rack card's knob (Rack.cpp shapeCardKnob; `id` its setting, as two
-        words belong to one setting each), `modulator` a modulator's knob (Sources.cpp). */
+    /** The short words for long values of knobs (WP30 and after, the old panel's), per part: a knob letters the short word in
+        place of the whole one; the hint line, the menu and read_screen keep the whole word. `arp` the Arp's eleven knobs,
+        `chord` the Chord's two, `card` a card's knob (`id` its setting, as two
+        words belong to one setting each), `modulator` a modulator's knob. */
     enum class ShortWords { arp, chord, card, modulator };
     [[nodiscard]] juce::StringPairArray shortWords(ShortWords, const juce::String& id = {});
     /** Strum's value printed its own way (WP30): whole ms from 100 ("-200 ms"), so it keeps to 8 characters; empty for
@@ -165,9 +165,9 @@ namespace coolsynth::ui::mainKnobs
     inline constexpr int arpKnobCount = 11;
     [[nodiscard]] const std::array<ArpKnob, arpKnobCount>& arpKnobs();
 
-    /** The Play view's Arp and Chord cards as the panel's ArpBox lays them out (its layout notes at the top of ArpBox.cpp),
+    /** The Play view's Arp and Chord cards as the old panel's ArpBox laid them out,
         for a page that draws them from data: their settings left to right in groups, a hair line between two groups,
-        a group's caption where the panel prints one ("Trigger loop"). The Arp: Arp, Plays and Hold; Div to Chance; Euclid
+        a group's caption where the old panel printed one ("Trigger loop"). The Arp: Arp, Plays and Hold; Div to Chance; Euclid
         and Rotate; the trigger loop; the note loop. The Chord: Chord; Learn (a lamp: `lamp`), Chord and Strum. */
     enum class PlayCard { arp, chord };
     struct Group
@@ -183,5 +183,5 @@ namespace coolsynth::ui::mainKnobs
     [[nodiscard]] juce::StringArray problems();
 }
 
-// The panel's own name for it while the panel is still built (it goes with the panel, remove-panel stage 6).
+// The old panel's name for it, unused since the panel was removed (remove-panel stage 6).
 namespace coolsynth::panel { namespace mainKnobs = coolsynth::ui::mainKnobs; }

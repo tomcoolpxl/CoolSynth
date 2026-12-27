@@ -17,11 +17,11 @@ namespace coolsynth::ui
 }
 
 /*
-    The MIDI controller setup card's own words and doings, shared by the panel's card (src/plugin/panel/Controller.cpp)
-    and the web page's box (src/webtrial/LinkBridge.cpp, docs/design/web-ui-trial.md "MIDI controller setup"): the rows
-    and their words, the ready setups and the one in use, Load, Remove all mappings, the learned controls' lines and
-    their removal, and the guided setup's steps (their words, what a heard control does, Back, Skip, Done, Cancel, the
-    pause after a control and the wait while another window learns). Each side draws it its own way. Message thread.
+    The MIDI controller setup card's own words and doings, served to the web page's box (src/webtrial/LinkBridge.cpp,
+    docs/design/web-ui-trial.md "MIDI controller setup"): the rows and their words, the ready setups and the one in use,
+    Load, Remove all mappings, the learned controls' lines and their removal, and the guided setup's steps (their
+    words, what a heard control does, Back, Skip, Done, Cancel, the pause after a control and the wait while another
+    window learns). The page draws it. Message thread.
 */
 namespace coolsynth::ui::controllerCard
 {

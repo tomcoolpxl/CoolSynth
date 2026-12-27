@@ -74,15 +74,16 @@ The panel is 1280 pixels wide, and its height follows the views shown:
 ## Read next
 
 - [kit/README.md](kit/README.md): the kit, every cs- element and its attributes, states and clicks, looks. Read all of it before drawing.
-- [facts/FACTS.md](facts/FACTS.md): every setting id, every module type and its knobs, the fonts, the panel's named parts. The same facts as JSON are in facts/.
+- [facts/FACTS.md](facts/FACTS.md): every setting id, every module type and its knobs, the fonts. The same facts as JSON are in facts/; parts.json and looks.json there are the deleted C++ panel's, no longer written (TODO.md).
 - [kit/panel.html](kit/panel.html): the current panel drawn with the kit. Start from it.
-- The real app, in three pictures at the top of the repository:
+- The real app is a web page since 0.36.0, `src/webtrial/page-play/` (`docs/design/web-ui-trial.md`); open it in a browser from a local server to see it on the made-up synth.
+- The old C++ panel, in three pictures at the top of the repository, until they are shot again from the page:
   - screenshot.png, Controls, Editor and Keys on layer A in Ice, as the app first opens
   - screenshot-lid.png, Controls, Play and Keys in Ice, the Editor off
   - screenshot-fresh.png, as the first, in Fresh
   - They are 2560 wide, twice the panel's size; a prototype is drawn at 1280.
 - kit/panel.html keeps the designer's own sizes where the designer drew them, so it can differ from the app by a few pixels; the parts the designer did not draw (the Play lanes, the wheels, a crowded or empty chain) follow the app.
-- [docs/interface-v3.md](../../interface-v3.md): how the panel behaves, for depth.
+- [docs/interface-v3.md](../../interface-v3.md): how the deleted C++ panel behaved, kept as history.
 
 ## Making a prototype
 

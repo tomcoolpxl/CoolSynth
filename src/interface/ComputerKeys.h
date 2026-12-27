@@ -123,5 +123,5 @@ namespace coolsynth::ui
     };
 }
 
-// The panel's own name for it while the panel is still built (it goes with the panel, remove-panel stage 6).
+// The old panel's name for it, unused since the panel was removed (remove-panel stage 6).
 namespace coolsynth::panel { using coolsynth::ui::ComputerKeys; }

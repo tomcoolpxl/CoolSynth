@@ -127,7 +127,7 @@ new="what it does" marks a control the engine does not have yet. Write in a sent
 
 A new control takes its name, unit, min, max, default, value and choices from its own attributes.
 
-part="name" marks something of the current panel that is not a setting, such as a button or a tab. The names are in ../facts/parts.json.
+part="name" marks something of the screen that is not a setting, such as a button or a tab. ../facts/parts.json holds the deleted C++ panel's names and is no longer written; the page's own names are its `part=` attributes in `src/webtrial/page-play/`.
 
 A control with none of the three gets a red ring.
 
@@ -629,7 +629,7 @@ These are a look's parts:
 
 - extends= another look's name: the look starts from it and changes only what it gives
 - light true or false: whether it is a light look; the kit picks its knob style and its shadows by it
-- colours: the app's named colours, each a --cs- property: panel is --cs-panel, plateEdge is --cs-plate-edge. Ice's list is in ../facts/looks.json; the ones the kit uses most are desk (behind the window), panel (the face), strip (the plates and lane grounds), plate (cards), ink, dim, well, wellInk, hair, track, button, buttonInk, tabOn, tabOnInk, topInk, topButton, whiteKeyTop, blackKey, macro1 to macro8
+- colours: the app's named colours, each a --cs- property: panel is --cs-panel, plateEdge is --cs-plate-edge. Ice's list is in ../facts/looks.json, the deleted panel's last, no longer written; the ones the kit uses most are desk (behind the window), panel (the face), strip (the plates and lane grounds), plate (cards), ink, dim, well, wellInk, hair, track, button, buttonInk, tabOn, tabOnInk, topInk, topButton, whiteKeyTop, blackKey, macro1 to macro8
 - sectionColours: each section's colours. A colour alone is its tag's and its arcs' colour; an object gives tag (the name tag), arc (the knobs' arcs), well (on a dark well), ground (the lane's fill) and image (the lane's pattern). The sections are source, filter, effect, envelope, amp, modulation, arp, chord, seq, voices, always, pinned, sounds
   - since 0.29.0 the Mods take the facts' modulation yellow (laneModulationHue), the Arp and the Chord keep the light blue of the colour arp, and seq (the step sequencer, Chaos and Drift) is the lime seqHue on wells and seqOnPlate on a pale card
 - styles: the drawing the colours do not say, each a --cs- property:

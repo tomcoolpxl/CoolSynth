@@ -83,17 +83,24 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
 - The web UI trial's Synth view against the C++ panel, read from both sides' code (2026-12-27); function the panel has and the page lacks, to build, the owner decides the order:
   - Built on the stand-in and served by LinkBridge.cpp (2026-12-27): Fold and Open (kept per computer as the panel's), the empty lanes' words, the Mods card (amount bar and its menu, its words without a route, Matrix, the power dot, one row), "+ Add modulator", a tile dragged onto a knob with the hint's "can't modulate", the rings' rest dot and reach, the mix block between two sources, the full slot menu, a card dragged by its head along its lane.
   - Left of those: "1 of 2" under the amount bar (it needs 99.5 of the Mods card's 94; the panel's knob top 10 against the page's head foot 20.5), the Matrix view showing only the chosen source's routes, "Open ›" lettered on a folded card (the page's folded card is its lamp and name; a click on it opens it), the 6 px driven dot on a folded card, the live dot on rings, the slot menu's keys and the effects' "Keep this size", the lifted card's picture (its name follows the pointer), the Amount knob's pale state at Off, Sync and Live (the synth's idle words, where it serves them).
-  - C++ must still serve for the live dot: each modulated setting's value in use per tick, as the panel's rings read it (Rack.cpp's free `liveValueOf` on the live frame), for the settings the routes topic names.
+  - C++ must still serve for the live dot: each modulated setting's value in use per tick, as the old panel's rings read it from the live frame, for the settings the routes topic names.
   - The big card and what opens it.
   - Look differences are the owner's pick per part, both shown: the Mods tiles' own curve in the source's colour, the fill under a picture's line, the Layer cards' pictures (need link data).
 - Combining rows in the web UI trial (the owner's idea, 2026-12-26, he is still thinking): lanes share a row to free height for the rest, only in their drawn order, never unrelated lanes side by side. The page already has the means (`movesTo`, used for Chord on the Arp row; the Synth view's pairs). Wait for his word; the four comparison sounds in the stand-in are what he looks at first.
 - Collapsing rows into a shelf in the Synth view (the owner's idea, 2026-12-26, not decided): a small upward chevron at the top of each row's title collapses the whole row; the collapsed rows' titles lie side by side in one strip, in the drawn order, each with a down chevron that brings its row back. This frees height on demand. Open and for a later talk with him: how the freed room is filled (a row's sizes: tiny, normal, perhaps a taller special view that may be what the big card becomes), and how this sits with the eye on a lane's title and with combining rows. Not for the Play view, which stays fixed. Sketch first.
 - A sketch mode for the web UI trial's kit (the owner's idea, 2026-12-26), after the token layer: a labelled block part at the kit's real sizes and spacing tokens, and a window frame at the true shape with the real title bar, shown through the existing compare page, so directions are sketched in minutes before one is built in the real page. No editor, no layout language. First use: the Play view directions (`docs/design/mockups/play-directions-2026-12-26`, untracked).
   - The owner wants it as the standing way of working, in three steps: sketch (labelled blocks at true size), mock-up (the real page with the kit's real parts on the stand-in's made-up data, no C++), build (C++ serves the data, checked in the app). Each step only after the cheaper one is approved.
-- The web UI trial's Layer lane pictures as the panel draws them (2026-12-27, the look pass): Rack.cpp 1684-1770 paintLayer fills shapes in two colours, which the served lines (one-colour polylines, pictures.js) cannot carry. The pictures topic must serve per card: Output its level and pan (0 to 1); Range the layer's low and high key and low and high velocity; Voices the voices playing, the play mode and the Unison count; Layers both layers' key ranges, the layer mode and the velocity split. Then pictures.js draws the bars, dots, lit keys, the split line and the letters A and B.
-- The page as the only editor, what waits on C++ (2026-12-27; the page and the stand-in have them, docs/design/web-ui-trial.md, "Preferences and About" and the three sections after it): the topics `prefs` and `audio` with `prefs.set`, `sound.reset`, `audio.set` and `audio.midi`; the keys topic's `computer` with `keys.computer` and `keys.hold`; `layer.menu`, `layer.do` and `layer.clear`; the browser's Samples tab (`browser.tab { tab: "samples" }`, its rows, `for`, `forHint`, `addFiles`; `sound.load`, `sound.audition` and `sound.rate` on a sample's id), `clearLayer` on every tab, and `files.add`.
+- The web UI trial's Layer lane pictures as the old panel drew them (2026-12-27, the look pass): it filled shapes in two colours, which the served lines (one-colour polylines, pictures.js) cannot carry. The pictures topic must serve per card: Output its level and pan (0 to 1); Range the layer's low and high key and low and high velocity; Voices the voices playing, the play mode and the Unison count; Layers both layers' key ranges, the layer mode and the velocity split. Then pictures.js draws the bars, dots, lit keys, the split line and the letters A and B.
 - Left out of Preferences on the page for the owner to settle (2026-12-27): Window size (the page has one size; or a zoom) and Knob value arcs; Save sound… (the top card's Save is there). The Samples tab opened from a card (the panel's For a card) and a sample row's right-click menu are not on the page.
-- Not built in the same pass, for want of served data: the line over the player's keyboard range on the keys (KeysRow.cpp 1197-1209), the computer keys' letters on the keys (54-68) and a chain chip's quiet state (PlayStrip.cpp 4277).
+- Not built in the same pass, for want of served data: the line over the player's keyboard range on the keys, the computer keys' letters on the keys and a chain chip's quiet state, as the old panel drew them.
+- Parked with the panel's removal (D684, D685), for after 0.36.0:
+  - Rename `src/webtrial` (and WebTrialView, WebTrial.cmake, CoolSynthWebTrialHost) now that it is not a trial.
+  - `docs/design/prototyping/facts/parts.json` and `looks.json` are the deleted panel's and no longer written; `tools/prototype_check.py` still checks `part=` names against parts.json and `kit/make_facts_js.py` still reads both. Give the page's part names a source of their own, or drop the files and those reads.
+  - The Windows installer should check for the WebView2 runtime on Windows 10 and offer Microsoft's bootstrapper where it is missing.
+  - Checked by hand still: Add files' file window, the Preferences actions that change a real device or write the settings file, hosts other than Live, and the Mac and Linux web views on a real machine.
+  - The arp's step-lane editor on the page (velocity, length and on or off per step); the steps are host settings only meanwhile.
+  - Not on the page yet: editing on the pictures (envelopes, filters, LFO shapes, the EQ, the step sequencer, a sample's start, end and loop), the big screens, a file dropped onto a card, and the pop-up hints.
+  - The README's three pictures show the old panel, and the snapshot test that shot them is deleted: a way to shoot the page at 2x (2560 wide), then the pictures again.
 - Redo the prototype pull-request flow with the designer after the kit and layout decisions (the owner, 2026-12-26): what he delivers (a sketch or mock-up page from the kit's parts, not a canvas export), his look kept in designer.css, what a pull request is checked for, an approved mock-up as the gate for a build. To be settled with the owner by pick lists.
 
 ## The owner's selection (D596, D597), the open list's head
@@ -113,14 +120,6 @@ Found while 0.26.0 was made (D621), not built:
   after the 0.26.0 high-pass.
 
 Left open by 0.26.0's runs (D623, D625):
-- After a macro's click the hint line now and then showed its resting words on GitHub's machine in place of
-  "Warmth moves 3 settings" (`tests/RepairPinsShadowTests.cpp`, macroClick). 0.28.0 logs it instead of failing
-  (D630). Read without a cause found: HintLine::setNotice and poll (the 5 s are counted from the first frame that
-  shows it), Board::catchUp, selectMacro, clickForMcp, hoverOver and hintDrag. Only three things empty a notice
-  there: the 5 s running out, a drag starting, and PanelEditor::everyFrame when the program-wide ControllerSetup's
-  "learn listening elsewhere" turns off (setNotice({}, 1)); the last is shared by every test in the process, so an
-  earlier test's learn ending in that frame would fit. Next: the log line now names what it said instead
-  (saysWhat); read it after a miss.
 - The app test program runs in GitHub's Release build only inside the Sound runs; a UI release runs none, so a
   fault that only that build has (D623's filler bytes, in releases from 0.23.0 to 0.25.1) is seen late. An idea for
   the owner: the four app parts alone on GitHub before a UI release's tag, about 8 minutes each.
@@ -761,9 +760,6 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
     - Folded Reese's click at 4.0 s (item 46) did not show on the batch's phrase, bank-land's Bass phrase, the
       reese brief's phrase or a key held 2 or 3 s and struck again, at engine 05465dc or after chunk 1; the phrase
       that found it is not on disk.
-    - The rack's compact bars: Sympathetic Ghost's bar 1 has no room left for its name because the bar always
-      letters the value whole (`Rack.cpp`, `lettered()`, the user's pick) and "Steinway Grand" is wider than the
-      bar; a look or words choice (cut the value, a smaller face, a wider bar), left failing.
     - A glide set in the sound moves the pitch once a 32-sample sub-block at host blocks of 32 and over: a two-octave
       2 ms glide on a 110 Hz sine is -66.6 dBFS above 3 kHz there, -79.9 at a block of 1, where the chunk "Pitch
       moves" now slides at -79.9. Not in the paper; the same cut of the sub-block while it glides would fix it.
@@ -941,30 +937,12 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
     Pigments and Phase Plant put Undo and Redo buttons in their own window. Not drawn, not placed: a look to choose
     by D449 when package 11's menus are in.~~ Done: curved arrows on the top bar before Panic, dim with no step,
     each naming its step; "Editing (WP15 bundle 3)" holds them.
-54. Left by package 13's first pass over the papers (2026-12-06; 75bd55d, 7852e18, cfbb0b5), written ahead of the
-    build in places.
-    - Checked by package 11's builder (2026-12-06) and corrected where the build differed: the papers below,
-      `interface-v3.md`'s tab menu, the knob's box, Controllers, the MiniLab and the MCP server; the README's
-      Controllers; `minilab3-screen.md`; `CONTROLLERS.md`'s hosts. The four code points: Escape closes the box
-      now (3c77812); the window's opening size and Save sound's one door are explained, unchanged, in WP11's "Found out, by the
-      builder" (the 1082 is the drawing's 1075 with the two-line source strip);
-      `WP11-hint-words-as-built.md` has package 11's words.
-    - Confirmed against the code by package 12's builder (2026-12-06), with D446's picks and packages 11 and 12 built,
-      and corrected: `interface-v3.md`, the README's panel, samples and controllers, `minilab3-screen.md`,
-      `CONTROLLERS.md`'s "In a DAW"; the keys of package 12 added. The README's pictures are now the closed window
-      and the open lid on Supersaw as it loads (`PanelSnapshot`'s `panel-readme-closed.png` and `-lid.png`).
-    - Left: the README's Download chapter and its Mac lines wait for the release (D376).
 55. Left by WP11's run, bundles 1 to 5 (2026-12-06, D447, D448, D449; app 3c77812 to 0f69c70), not done:
-    - ~~`PanelEditor::showOptions`, the old panel's options menu with Save sound, is called by nothing: remove it
-      with the other old parts.~~ Done: removed with `askToSaveSound`; `cpuSummary` stays, "InterfaceModel" tests
-      its line.
     - The old navigation's screen and knob calls (`InterfaceModel::turnKnob`, `turnPageKnob`, `knobParameter`, the
       section pages) stay for the old parts and their tests; the controllers no longer use them. Remove with the
       old parts. `knobParameter` is removed (2026-12-06, no caller). `turnKnob`, `turnPageKnob` and the section
       pages stay: "InterfaceModel" tests them and `currentPage` feeds the MiniLab's screen. `turnMain`, `pressMain`
       and `back` stay: the MiniLab's browse knob (`ControllerInput.cpp`) and the MCP's controller tool use them.
-    - ~~The editor's Up, Down, Page keys, Home, End, Enter, Escape and Backspace with the lid open turned the old
-      model's main knob.~~ Done: with the lid open they do nothing at the editor ("Panel: the open lid's list keys").
     - A list setting turned by a relative knob needs 6 counts a step (D200); a tool's or a slow knob's 1 to 5
       counts move nothing and say "Nothing moved". As built for the MiniLab; look again if a plain keyboard's
       endless knobs feel sticky on lists.
@@ -974,45 +952,12 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
       guard 718 groups, 1 failure, 1866 s ("V3 bank files" read the Times parameters at the offset from before
       D446's Normalize; fixed in 75df268, the group then passed); the guard alone 16 groups, 0 failures, 1395 s.
       The CRT's leak dump at exit is still there.
-56. Left by WP12's run, bundles 1 to 5 and the papers (2026-12-06, D451; app 782abc5 to c7cd58c), not done. Item 31
-    (screen readers for what the panel draws) is closed by package 12; what of it is left is here.
-    - ~~The browser's list and filter columns as lists of list items: the browser keeps the keys itself and its rows
-      are painted, so Narrator hears the dialog, not the cursor's row.~~ Done.
-    - ~~The Matrix's list and grid as lists and lenses with names (`Warmth → A · P2 Ladder · Cutoff`); its rows' Tab
-      into amount, Source, Scaled by, Curve.~~ Done.
-    - ~~Each menu column as a group named by its head;~~ Done. `Modulate with ›` groups its sources with rules, not
-      heads, so it has no group names yet (item 57).
-    - ~~The knob's description: `Modulated by LFO 1 25 %, …` and the controller's knob number.~~ Done.
-    - ~~The dialogs' painted lines as text elements: the guided setup's step and what to move, `Current:`, `Waiting
-      for input…` and what was heard, Save sound's `Name already in use` and Replace's question; Preferences' rows
-      as named groups (each choice says its row in its description for now).~~ Done.
-    - ~~Announcements not built: a search's count, the controller's knobs moving to another card or page, the guided
-      setup's lines, `Layer B: Supersaw` for a sound loaded into one layer (said as the name alone), the folds'
-      `Effects row open` and the like (the lid alone is said).~~ Done.
-    - ~~The scripted session of the paper's "The check at the end" as one exact list: the parts are tested one by one
-      in "Panel: dialogs and announcements".~~ Done, in "Panel: the scripted session".
-    - The end runs (app c7cd58c and 0a2a011's test change; the engine unchanged, its suite not run): the app's suite
-      without the bank-wide guard 750 groups, 1 failure, 1882 s ("Interface kit": the slice from a kept image 6.33 ms
-      against its 5 ms limit; alone it passes at 3.61 ms, a timing limit under the full run's load, kit code
-      untouched); the click detector over every sound 16 groups, 0 failures, 1307 s. ~~The timings held to a limit
-      take one median of nine~~ Done: they take the best of five such medians (`tests/PaintTiming.h`), the limits
-      unchanged.
 57. Left by the run after package 12 (2026-12-06, TODO 51 to 56), not done:
     - ~~`Modulate with ›` separates its sources with rules, not heads, so a screen reader hears one flat list of
       sources there; the Matrix's Source and Scaled by menus have their heads as groups.~~ Its four groups are named for a screen reader (0.9.6 bundle 6).
     - ~~A sound the list's cursor loads (D389) is not said, its notice included: a combination's `Supersaw uses both
       layers: A and B replaced.` shows on the hint line but a screen reader does not hear it while the row has the
       focus. In `REVISIT.md`.~~ Its notice is said (0.9.6 bundle 6).
-    - ~~Warnings left in a whole build of the test program (2026-12-06), none new: about 100 C4458 `name` hides
-      `juce::UnitTest`'s member in the tests (ClickDetector, Controller, Determinism, InterfaceModel, McpServer, the
-      Panel tests); C4456 in Determinism, McpServer 907, PanelOldParts, PanelRack; C4458 in `PartParameters.cpp`
-      535 and 547, `PlayStrip.cpp` 1204, `Rack.cpp` 1860, 3776, 4399, 4426, `Editor.cpp` 473, `Knob.cpp` 361; C4459
-      `moreX` in `Rack.cpp` 1272 and 1726; C4456 in `PanelEditor.cpp` 854 and `SynthAudioProcessor.cpp` 3102; C4457
-      in `Browser.cpp` 757; C4996 in HostedPluginTests; C4100 in PanelLiveTests 1026 and the engine's
-      `CircuitWatch.h` 261 (the 808's board feed, left to its session); C4459 in the engine's `CircuitWdf.h` 275 and
-      JUCE's `juce_SmoothedValue.h`. The engine's C4458 in `SampleGenerator.h` is fixed. Also a C4244 (int to float
-      in a `std::pair`, MSVC's `<utility>` 274) from a file that includes `InterfaceModel.h`, seen when that header
-      changed; not from `InterfaceModel.cpp` or `PanelEditor.cpp`, its source not traced.~~ Cleaned up in 0.9.6 bundle 8, but the engine's and JUCE's.
     - The old panel's parts still in the code: `turnKnob`, `turnPageKnob`, the section pages and `cpuSummary` (their
       tests use them), `turnMain`, `pressMain`, `back` (the MiniLab and the MCP's controller tool); item 55. 0.9.6 bundle 8 removed `turnPageKnob`, `cpuSummary` and the effects-place row; the rest stays.
     - The end runs (app f857b20, engine e66ea2e): the app's suite without the bank-wide guard 764 tests, 0 failures,
@@ -1196,23 +1141,6 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
       - ~~A generator at level 0 counts as an engine pill: Siren's Snarl (0.9.4) needs a silent saw in G3 to shake
         its ladder, so the browser names it VA where it said Filter ("Engine pills" updated to VA). A pill rule
         that skips a generator heard only through modulation would give Filter back.~~ Skipped unless modulation brings it in: Siren's Snarl reads Filter (0.9.6 bundle 5).
-      - ~~"Panel: menus" and "Panel: the hint words" fail in 0.9.4's full app run (2411 s), and pass run alone (25 and
-        4 groups, 0 failures) on the same build; no panel code changed in 0.9.4. Likely a key press reaching
-        another window or a state left by an earlier group.~~ Found (0.9.5): "MCP server"'s key presses left the
-        program's "the last input came by keys" set, so a menu opened later lit its first row before any key. The
-        test program now runs each group from one known state (`tests/KnownState.h`); the lead's shard order, its
-        panel and MCP groups, passes (11 groups, 0 failures). The lines were:
-        - "the first row above the rooms: Supersaw fills B, so B (WP14) -- Expected value: Clear layer B · click,
-          Actual value: Back · click".
-        - The knob menu: "the first key lights the first row", "down over the rule to MIDI learn", "Point at a
-          control to see what it does." (twice; the second time "A · P2 Crusher: 1 modulation removed").
-        - A card knob's menu: "Shift+F10: card.A.NOTES.knob.2.menu" and an empty test 26.
-        - The slot menu: "pasted into A.P3 -- Expected value: Ladder, Actual value: Off" (twice).
-        - A slot's type: "Ladder: the slot's own lit" (twice); the Matrix's Source: "the second curve by the keys"
-          (twice).
-      - ~~"Loading (0.9.2)"'s window scale read the machine's display: on the "Sound runs" runner's small one, "at three
-        quarters" read 1 and "at the scale kept" 861 for 960 (D479).~~ Every test editor has a screen of its own now
-        (`PanelEditor::screenForEveryEditorForTesting`, 1400 high, set before each group).
     - Found by the 0.9.5 builder, not built:
       - A test file edited while a build of `build\` ran was not compiled again by the next build (its object newer
         than the file); a `touch` of the file did it. A change that seems to do nothing may be such a stale object.
@@ -1476,9 +1404,6 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
         card in hand never reach the block's Amount.
       - The Amp env and Filter env read_screen lines put the screen's Loop and One Shot words before ", N hidden".
       - MiniLab Home's Voice page now holds Voices; EG is reached by the browse knob only.
-      - The old "PanelSnapshot" group was not run with bundle 1 and failed 20 checks on the missing Env 1 and Env 2
-        chips, the Notes card and Amp's Level; repaired with bundle 2. Its `card-unfolded-effect` picture is likely
-        skipped (F1 hides nothing, so no side tab), and its `states-box-left` still clicks the alias `card.A.AMP`.
     - Found while building 0.11.0 bundles 3 and 4 (WP34), not built:
       - ~~The Ladder's knob "G3 > Cut" still shows a slot code on the panel.~~ The repair (D524): "Src 3 > Cut".
       - ~~Matrix grid tags of long sample names may run past the tag column.~~ The repair measured it: "808 Snare &
@@ -1492,12 +1417,6 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
         Boost.~~ Decided, not a fault (D553): knob 8 on a controller and in the DAW's lane moves Volume only.
       - ~~The app saves the state at once when a volume moves, but not when only the Boost moves
         (`CoolSynthStandaloneApp.cpp` 115 to 126).~~ Done in 0.12.2: the Boost is watched as the faders are.
-      - The dialogs (Preferences, Save sound, the browser, the small boxes, the controller card), the drag's ghost and
-        the ghost chip keep the two-band shadow.
-      - A compact card's arrow line says "no side tab (every setting on the card)" though it hides settings.
-      - The browser's read_screen line says "a click goes into A G1" and the MCP's set_file answer "A G1 now plays".
-      - The Matrix's screen-reader titles and hints still say "G3 To Cutoff" (`targetName`).
-      - The `panel-tabs-solo` pictures crop the rack (an empty Filters lane and EG), not the tab row they are named for.
       - ~~The notice's Undo button stays through a controller's knob or the host's automation: neither makes an undo
         step, so only its 8 s end it there (the mouse's press and a key end it at once).~~ Done in 0.12.2: any
         setting moved, by the host or a controller, ends it.
@@ -1762,29 +1681,16 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
     - Found while building 0.18.0: the designer's page draws the modulation section under the Matrix lane; the app leaves it off the Matrix tab, because its meters, drags onto knobs and the card in hand need the layer tab shown (WP42).
     - Found while building 0.18.0: the closed Arp lane stays 400 wide (his 390 would put the side tab on a knob) and the Chord lane 190 while off (his 120); the Sounds list keeps one column, its well 4 under the head (his 8) so that five rows fit.
     - Found while building 0.18.0: the Matrix list's amount slider is his 220 wide (was 238), so a drag across it moves the amount about 8 % faster.
-    - Found while building 0.18.0: the Matrix list drops the "Curve" head for his count; Scaled by stays as the app's column, which his page does not draw.
-    - Found while building 0.18.0: the Matrix's note sits on the Grid and List line, about 8 higher than his; the closed lid's two buttons are lettered in Inter 11 SemiBold, his perhaps 12.
     - ~~Found while building 0.18.0: the kit's panel.html names the Matrix rows' source wells part="matrix.rows"; the app's per-row parts (matrix.row.N.source) are made per route and are not in parts.json.~~ In 0.18.4 the rows carry the app's names; the kit lists them as notes, since the facts' panel has no routes.
     - Found while building 0.18.0: the Hosted VST3 group passes and the CRT still prints "Detected memory leaks!" at exit (the leak dump of item 63).
     - Found while building 0.18.1: the amount bar shows matrix rows and effect routes only; a source whose only connections are fixed ones the engine makes (no slider in the Matrix) shows the empty bar.
-    - Found while building 0.18.1: the bar sits on every modulator's card, Pitch bend's and the step sequencer's too; his Pitch bend card draws none.
-    - Found while building 0.18.1: the two lines after the last knob ("1 destination in Layer A" and the sentence) stay beside the bar, which names one target only.
-    - Found while building 0.18.1: the opened Amp EG and EG cards' "1 destination" sat on the head line over the first dials' rings; it moved under the screen, the head keeps "Env 1".
-    - Found while building 0.18.1: Layer env's Trigger values "First Note" and "Every Note" were 60 wide in their 56; the card letters them "1st note" and "Each note", the DAW and the hint keep the full words.
     - ~~Found while building 0.18.1: the kit's panel.html draws the bar with the designer's example (VA 2 Detune, +12 %) and his knob-x of 149, not values measured from the app.~~ In 0.18.4 Supersaw's own: Amp Pitch, 0.6 %.
-    - Found while building 0.18.2 (D577): tiles. A section's kept picture is one image; a change in one part (a card's look) makes the whole row anew. Pictures in tiles would make only the tile that changed.
-    - Found while building 0.18.2: the frame model. The window's frame is JUCE's own; a model that paints once per vertical blank with all its dirty areas joined was not tried.
-    - Found while building 0.18.2: the window's own frame times. "Panel: Direct2D costs" paints into images; the real window's frames (present and wait included) want PresentMon on the running app.
-    - Found while building 0.18.2: a tab switch still makes every rack row, the source strip, the modulator row and the Play strip anew (about 25 ms of work and 18 ms of paint in the Debug build at 175 %); only the editor's ground keeps a picture per tab. Their pictures depend on many states (each card's look, idle knobs, the chips), with no key that names them all yet.
-    - Found while building 0.18.2: Rack::layOut has every row look again (2 ms each in the Debug build with nothing changed), and a fold or a tab lays the rack out more than once; a fold's work is still 16 ms in the Debug build.
-    - Found while building 0.18.2: a knob drag still reads every section's values each frame (2.6 ms in the Debug build, about 0.8 ms in Release); reading only the setting that changed needs the processor to say which one, and the linked knobs, idle states, chips, Matrix and pins to follow it.
     - ~~Found while building 0.18.2: the editor's ground at 175 % is about 10 MB a picture; with three kept (layer A, layer B, the Matrix) the kept pictures come to 53 MB on the graphics card, past the 25 MB the architecture's budget gives a window at 200 %.~~ In 0.18.4 the architecture's budget says 53 MB and why.
     - ~~Found while building 0.18.2: the timing group's 1.0 and 0.8 lines seem to draw the pictures kept at 1.75 (the kept pictures weigh 53.1 MB at every scale), so only its 1.75 lines are sure to measure pictures made at their own scale; why the scale is not followed there is not looked into.~~ Repaired in 0.18.4: the board's 120 ms resize wait never ended in the test (no message loop), so the pictures kept the first scale; the test ends it before each scale.
     - ~~Found while building 0.18.2: the group "After 0.11.0: the lid's first frame (the green flash)" crashes when run alone (COOLSYNTH_TEST_ONLY on its name): wholeFirstFrame calls expect before its first beginTest. It passes in the full pass, after another group.~~ Repaired in 0.18.4.
     - ~~Found while building 0.18.2: Hosted VST3 in the Debug build ends with 9 leaked blocks of 24 bytes in the CRT's report (the test still passes); whether 0.18.1 shows them too is not checked.~~ Looked into in 0.18.4: the same as item 63's six blocks, JUCE's own. The dump's first block {59497} is a `CurrentThreadHolder` (`juce_Thread.cpp`: a vtable, its count 4, then the list's head, 24 bytes) and the eight others its `ThreadLocalValue` entries (a thread id, the next entry, the value), chained each to the one made before, one per thread that touched it; the plugin's module stays loaded to the program's end with JUCE threads of its own still running, so the record is never freed. Not ours, left.
     - ~~Found while building 0.18.3 (D579): the app's window, fitted to the screen's height at 175 %, is placed 28 below the work area's top and runs that much under the taskbar: keepOnScreen counts JUCE's own title bar as if it were outside the window's bounds, as a native one is. And the window there holds its content a pixel wider and taller than the editor, a thin strip of the ground at the right and bottom edges.~~ Repaired in 0.18.4: keepOnScreen counts only the system's frame outside the window, and the fit takes a size whose window fills whole screen pixels; the editor takes its window's content whole when that is a pixel off the panel's shape (JUCE rounds the window's place to its scale, which can add a pixel).
     - ~~Found while building 0.18.4: at a 1.25 scale with window size 150 % (in the test: the system's 175 % times JUCE's 0.714), the window's content is 1919 by 1425 and the editor 1919 by 1424, one logical pixel (1.25 screen pixels) of the window's ground at the foot.~~ Repaired in 0.18.4: the trace showed limits up to 2200 x 1633, so not the limit; the peer rounds its own place, 1038 high for an asked 1037.14, so the window came back 1453 for 1452, while the holder was still following the editor's own new size and only moved it. The editor now looks at its holder a moment later (parentSizeChanged) and takes a pixel more.
-    - Found while building 0.18.4: the lid's warm first paint reads about 21 to 23 ms in Debug against its limit of 30 (cold about 46). The check that matters is warm under 0.6 of cold; the 30 ms limit is printed only since 0.28.0 (D630), and a Release reading (about 13 ms) would allow a limit of one 60 Hz frame there.
     - Found while building 0.18.4: in the kit's Fresh look the faders' two meter columns are faint against the strip (the meter's ground on a dark plate), fainter than the app's.
     - Found while building 0.19.0 (D582): EG int's pitch law is linear, 100 % being 48 semitones as a Matrix pitch row; the minilogue xd's own curve toward pitch (finer near 0) was not found in its manual. A curve would change no existing sound.
     - Found while building 0.19.0: Target has no "Cutoff + Pitch 2" stop; the three factory sounds doing that (Laser Lead, Sync Lead, Prophet-5 Sync II) keep their Matrix row.

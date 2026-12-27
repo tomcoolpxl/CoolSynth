@@ -88,7 +88,7 @@ namespace coolsynth::webtrial
                 settings.logFile = file;
                 settings.freshLog = false; // several instances and reopenings add to one file
                 settings.logTag = tag;
-                settings.liveReader = 0;   // the panel's reader: the web editor is in its place
+                settings.liveReader = 0;   // the editor's reader, the old panel's
                 settings.fit = true;
                 const int known = knownPageHeight();
                 guessed = known == 0;

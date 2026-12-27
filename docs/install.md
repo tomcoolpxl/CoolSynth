@@ -11,6 +11,8 @@ The setup program (`CoolSynth-Setup`, the `.exe`) installs for every user of the
 
 To update, run the newer setup program. To remove it, use Settings > Apps; that removes the recorded instruments too.
 
+CoolSynth's screen runs in Microsoft's WebView2 runtime. It is part of Windows 11 and already on most Windows 10 computers; where it is missing, CoolSynth says so in its window, and Microsoft's [WebView2 page](https://developer.microsoft.com/microsoft-edge/webview2/) has the Evergreen runtime's installer.
+
 ### Getting Scoop
 
 [Scoop](https://scoop.sh) is a free installer for Windows that works from PowerShell, without administrator rights. If you don't have it, open PowerShell (Start menu, type PowerShell) and paste these two lines, as [scoop.sh](https://scoop.sh) gives them:
@@ -63,6 +65,8 @@ The one line installs for your user only:
 To update, run the one line again. To remove it, unpack the `.tar.gz` from the release and run `./install.sh --uninstall`. The `.tar.gz`'s `install.sh` is also the way to install without the one line.
 
 The `.deb` and `.rpm` install for every user: the app in `/usr/bin`, the plugins in `/usr/lib/vst3` and `/usr/lib/clap`. Update and remove them with your package manager. The release's `PKGBUILD` builds an Arch package.
+
+CoolSynth's screen needs WebKitGTK 4.1. The packages bring it in; with the one line or `install.sh`, install it yourself if it is missing: `libwebkit2gtk-4.1-0` on Ubuntu and Debian, `webkit2gtk4.1` on Fedora, `webkit2gtk-4.1` on Arch.
 
 With both the one line's copy and a package's, VST3 hosts that follow [Steinberg's order](https://steinbergmedia.github.io/vst3_dev_portal/pages/Technical+Documentation/Locations+Format/Plugin+Locations.html) use the one in `~/.vst3` first. Keep one of the two.
 

@@ -13,8 +13,8 @@ namespace coolsynth::ui { class InterfaceModel; }
 
 /*
     The chain: the stages that sound in each layer and the master, in order, with the words their chips letter and the
-    scope's code for each. Shared by the panel's Play strip (panel/PlayStrip.h, which draws it) and the web editor's
-    link (LinkBridge's chain topic). No drawing here.
+    scope's code for each. Served by the web editor's link (LinkBridge's chain topic), as the
+    old panel's Play strip drew it. No drawing here.
 */
 namespace coolsynth::ui::chain
 {
@@ -35,7 +35,7 @@ namespace coolsynth::ui::chain
         // 0.11.0 (WP34 bundle 3): its type as shown ("Saturator", "Distortion"; empty: `name`) and its place in
         // words by the one rule ("A · VA 2", "A · Grain FX", "Master · Reverb 2"; empty: from its code)
         juce::String word, place;
-        // 0.25.0 (D604): a source's name as the panel numbers it (sourceNameOf: "VA 1" while the layer holds two
+        // 0.25.0 (D604): a source's name as the old panel numbered it (sourceNameOf: "VA 1" while the layer holds two
         // VAs, "VA" while one), its chip's one word; empty for the rest
         juce::String numbered;
         // 0.32.0 (D647): the main value the largest tile shows, its name and its value as the knob says it (a

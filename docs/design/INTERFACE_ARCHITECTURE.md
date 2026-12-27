@@ -1,5 +1,7 @@
 # The new interface: architecture
 
+This describes the C++ panel, removed in 0.36.0, and is kept as history; the screen is now a web page (`docs/design/web-ui-trial.md`).
+
 Status: 2026-11-28, for the build of D375. Nothing is built.
 Since then: built in WP01 to WP12 and released in 0.9.0; the panel was drawn anew on it in 0.10.0 to 0.10.3 (WP28 to WP32) and polished in 0.10.4 (WP33), with the same parts and rules.
 The design is in `docs/research/interface-directions.md`, the look in `docs/research/interface-styles.md`, the packages in `docs/design/interface-packages/`.

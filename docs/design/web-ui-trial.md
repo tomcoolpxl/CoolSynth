@@ -1,10 +1,10 @@
-# The web UI trial: the strip as a web page
+# The web editor: CoolSynth's screen as a web page
 
-A trial, not released and not in the normal app.
-It shows the top strip of the panel rebuilt in HTML, CSS and JavaScript inside JUCE's WebBrowserComponent (WebView2 on Windows), fed live by the synth, in a second window beside the real panel.
-The point is to feel how fast a web UI can be changed compared with the C++ panel.
+Since 0.36.0 the page is CoolSynth's only editor, in the app and in every plugin format (D684, D685); the C++ panel is deleted.
+It is HTML, CSS and JavaScript inside JUCE's WebBrowserComponent: WebView2 on Windows, WKWebView on the Mac, WebKitGTK 4.1 on Linux.
+This file began as the notes of a trial that showed the panel's top strip as a page in a second window, to feel how fast a web UI can be changed. The trial's sections are kept as its history; where they name a build option, a second window or the panel, the sections Build and start, The web editor in the plugin and Removing the panel say what is true now.
 
-## What it shows
+## What the first trial page showed
 
 - Layer A's chain (and B's when it plays), each filled slot a tile in its group colour, then the master effects.
 - A scope on a canvas: the trace the live record holds, which is the stage the panel's scope asked for (by default the newest voice after its Amp, the output while a tail rings).
@@ -17,32 +17,30 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
 
 ## Files
 
-- `src/webtrial/page/`: the page, read from disk while the app runs.
+- `src/webtrial/page-play/`: the page the editor shows, the Play, Synth and Matrix views (see The Play view page and The Synth view page below). It and `shared/` are the only pages built into the program.
+- `src/webtrial/page/`: the first trial page; it and page-kit and page-link now open only in a plain browser, on the made-up synth.
   - `index.html`, `style.css` (the Ice colours as variables at the top), `strip.js`.
   - `juce/index.js`: JUCE's own frontend library, copied from `external/JUCE/modules/juce_gui_extra/native/typescript/webview-interop/dist/`.
 - `src/webtrial/page-kit/`: the same strip from the prototyping kit's parts (see The kit version below).
 - `src/webtrial/page-link/`, `src/webtrial/shared/` and `src/webtrial/LinkBridge.cpp`: the strip through the general link (see The link below).
-- `src/webtrial/page-play/`: the whole Play view on the link (see The Play view page below).
-- `src/webtrial/WebTrialView.cpp`: the view both the window and the web editor show: the web view, the bridge, the keys and the measurements.
-- `src/webtrial/WebTrialWindow.cpp`: the second window; `src/webtrial/WebEditor.cpp`: the plugin's web editor; `src/webtrial/HostKeys.cpp`: keys to the host's window (see The web editor in the plugin); `src/webtrial/host/WebTrialHost.cpp`: the test host (see The test host).
-- `src/webtrial/WebTrial.cmake`: the WebView2 package (Windows) and the page's folder.
-- Small parts behind `#if COOLSYNTH_WEB_TRIAL` in `src/plugin/LiveState.*` (a second reader of the live record) and `src/standalone/CoolSynthStandaloneApp.cpp` (the window).
+- `src/webtrial/WebTrialView.cpp`: the view the editor shows: the web view, the bridge, the keys and the measurements.
+- `src/webtrial/WebEditor.cpp`: the editor of the app and the plugins; `src/webtrial/HostKeys.cpp`: keys to the host's window (see The web editor in the plugin); `src/webtrial/WindowPicture.cpp`: the MCP server's screenshot of the window; `src/webtrial/host/WebTrialHost.cpp`: the test host (see The test host).
+- `src/webtrial/WebTrial.cmake`: the WebView2 package (Windows) and the zip of the pages built into the program.
 
 ## Build and start
 
-- Its own build folder, so `build/` is untouched:
-  - `cmake -S . -B build-webtrial -G "Visual Studio 17 2022" -A x64 -DCOOLSYNTH_WEB_TRIAL=ON -DBUILD_TESTING=OFF`
-  - `cmake --build build-webtrial --config Debug --target CoolSynth_Standalone`
-  - `build-webtrial/CoolSynth_artefacts/Debug/Standalone/CoolSynth.exe` (the page is its only editor; `--web-trial` is gone)
-- Without `--web-trial` the app is the normal one. The plugin's own editor is the C++ panel unless `COOLSYNTH_WEB_EDITOR=1` (see The web editor in the plugin).
-- With the option OFF (the default, and every release and CI build) nothing of it is compiled and there is no WebView2 dependency.
-- `COOLSYNTH_WEB_TRIAL_DIR=<full path>` reads the page from another folder.
-- With `-DBUILD_TESTING=ON` there the test program holds the trial too, and the group Link tests the bridge (`tests/LinkBridgeTests.cpp`): `COOLSYNTH_TEST_ONLY="Link:"`.
+- The normal build has the web editor: there is no option for it, and the app and every plugin show the Play view page.
+- The pages are a zip built into the program (`WebTrial.cmake`), so a change to a page needs a build to reach a shipped program.
+- Two switches in the environment, for a developer:
+  - `COOLSYNTH_WEB_PAGES=<full path of a checkout>` reads the pages from that checkout's disk instead, and a saved file reloads the page.
+  - `COOLSYNTH_WEB_LOG=1` writes the log files and their timing lines (see The log); without it none is written.
+- The test program's group Link tests the bridge (`tests/LinkBridgeTests.cpp`): `COOLSYNTH_TEST_ONLY="Link:"`.
+- The old switches `COOLSYNTH_WEB_TRIAL`, `COOLSYNTH_WEB_TRIAL_DIR`, `COOLSYNTH_WEB_EDITOR`, `COOLSYNTH_PANEL_EDITOR` and `--web-trial`, and the `build-webtrial` folder, are gone; the sections below that name them are the trial's history.
 
 ## Changing the page
 
-- Edit a file under `src/webtrial/page/` and save: the window loads the page again within a quarter of a second, no build.
-- Open `src/webtrial/page/index.html` in a plain browser to see it with no synth: moving meters, a sine on the scope, knobs that move.
+- Start the app with `COOLSYNTH_WEB_PAGES` naming the checkout, edit a file under `src/webtrial/page-play/` or `shared/` and save: the page loads again within a quarter of a second, no build.
+- Open a page's `index.html` in a plain browser from a local server to see it with no synth, on the made-up synth (`shared/link-fake.js`).
   - A local server is better than a file link, though the page works from a file too (it imports JUCE's library only inside the app).
 
 ## How it talks to the synth
@@ -60,9 +58,9 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
 ## WebView2
 
 - The headers and the static loader come in Microsoft's NuGet package `Microsoft.Web.WebView2` 1.0.3485.44, the version JUCE 9.0.5 names.
-- No NuGet client and no installer: CMake fetches the package once from nuget.org into `build-webtrial/nuget/`, checks its SHA-256 and unpacks it, and points `JUCE_WEBVIEW2_PACKAGE_LOCATION` there.
+- No NuGet client and no installer: CMake fetches the package once from nuget.org into the build folder's `nuget/`, checks its SHA-256 and unpacks it, and points `JUCE_WEBVIEW2_PACKAGE_LOCATION` there.
 - The loader is linked statically (`NEEDS_WEBVIEW2`, `JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING`), so there is no loose `WebView2Loader.dll`.
-- The runtime is part of Windows 11.
+- The runtime is part of Windows 11; on Windows 10 it may need installing (Microsoft's Evergreen runtime), and the installer does not check for it yet (TODO.md).
 
 ## The Mac and Linux
 
@@ -70,8 +68,8 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
 - Linux needs `libwebkit2gtk-4.1-dev` and `pkg-config`; `NEEDS_WEB_BROWSER` links it and sets JUCE's `JUCE_WEB_BROWSER` to our own value.
 - The test host (CoolSynthWebTrialHost) and the host keys are Windows only; elsewhere the page's unused keys stay in the web view.
 - In the app the web view takes the keys from JUCE's key state, so the computer keys play from the page's own key down and up there (`holdFromOutside`).
-- `.github/workflows/web-trial-other-systems.yml`, started by hand, builds the app and the plugins in Debug on both. Not run yet.
-- Logic runs an Audio Unit in a process of its own, which may not get `COOLSYNTH_WEB_EDITOR`; untried.
+- The Mac and Linux workflows and the release build the page with everything else (the trial's own workflow is deleted); the Linux packages depend on WebKitGTK 4.1. Neither web view has been run on a real machine yet.
+- Logic runs an Audio Unit in a process of its own; the editor there is untried.
 
 ## Measuring
 
@@ -92,7 +90,7 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
 ## The kit version
 
 A second page, `src/webtrial/page-kit/`, shows the same strip built from the prototyping kit's parts, to see how far the kit carries.
-Start it with `CoolSynth.exe --web-trial=kit`; plain `--web-trial` keeps the first page, and `COOLSYNTH_WEB_TRIAL_DIR` still wins over both.
+It was started with `CoolSynth.exe --web-trial=kit`, which is gone; it now opens in a plain browser only.
 A saved file in page-kit reloads the page as in the first one, and it opens in a plain browser on the same made-up data.
 
 What came from the kit as it is:
@@ -127,12 +125,12 @@ First run in the app (25 December): the same numbers as the first page, 58 to 59
 
 One general channel between the synth and a page, so a new page needs no C++ and no JavaScript per control.
 A kit element with `setting="<id>"` is wired by that attribute alone.
-The proof is `src/webtrial/page-link/`, started with `CoolSynth.exe --web-trial=link`: page-kit's strip, every knob and fader bound only by its attribute, an Arp Gate knob added by one line of HTML, the chain drawn from the chain topic.
+The proof is `src/webtrial/page-link/`, started in the trial with `--web-trial=link` (gone; a plain browser only now): page-kit's strip, every knob and fader bound only by its attribute, an Arp Gate knob added by one line of HTML, the chain drawn from the chain topic.
 It opens in a plain browser too, on a made-up synth.
 
 ### Files
 
-- `src/webtrial/LinkBridge.cpp` and `.h`: the C++ half, compiled only with `COOLSYNTH_WEB_TRIAL`.
+- `src/webtrial/LinkBridge.cpp` and `.h`: the C++ half, in every build.
 - `src/webtrial/shared/`, served to every page as `/shared/`:
   - `link.js`, the binder; `link-fake.js`, the made-up synth, loaded by link.js itself when no synth is there;
   - `kit/`, the kit's copies (as page-kit's: kit.js, kit.css, facts.js, panel-looks.js, the fonts), unchanged but for the slider: its groove, fill, ticks and cap are placed in shares of its travel, so a page can widen it (at the kit's 76 they land where they did);
@@ -140,7 +138,7 @@ It opens in a plain browser too, on a made-up synth.
 - A page names them `../shared/...`: in the app that is `/shared/...`, and the same path works from a file or a plain server at `src/webtrial/`.
 - The looks' pictures (panel-title.png, the lane's pattern) stay in `docs/design/prototyping/kit/`, uncopied: the Play page sets the looks' `base` to `../../../docs/design/prototyping/kit/`, which the app serves from the checkout (WebTrialView.cpp) and a plain server rooted at the checkout or above has; a server rooted at `src/webtrial/` does not.
 - A saved file in `shared/` reloads the page too.
-- `--web-trial=<name>` opens `src/webtrial/page-<name>/` when that folder is there; only `link` and `play` get the link's events alone.
+- The editor always opens `src/webtrial/page-play/`; the trial's `--web-trial=<name>`, which opened another `page-<name>/`, is gone.
 - page/ and page-kit/ are as they were, with their own copies.
 
 ### A page
@@ -261,7 +259,7 @@ Sent when they change, the live ones with each new live record:
 - `slot.describe { slot }`: a slot's description for the Synth view page (see there); "pA.amp" and "pA.eg" are the envelopes.
 - `slot.clear { slot }` answers `{ cleared, words }`: the card's ×, as the panel's (`clip::clear`).
 - `slot.menu { slot }` answers `{ head, rows: [{ key, name, dim, note, ticked, more, rows }] }`, a rule `{ rule: true }`: the panel's slot menu as the rack builds it (`Rack::slotMenuOf`, the same rows and dim states for both), `note` the words at a row's right (its key, or why it is dim), Keep this size left out. `slot.do { slot, key }` picks a row as the panel's menu does (`Rack::pickSlotRow`) and answers `{ words }`, its notice on the hint line too; a Swap with row's key is "swap:pB.g2", a Change type row's "type:" and its index. Neither needs a panel (the web editor stands in its place): the rows and the steps are the rack's static ones (`Rack::slotMenuOf`, `pickSlotRow` with the processor), the open panel's rack used for a pick where there is one. The page puts a refusal or a failure on its hint line.
-- Every action the page sends is a line in the view's log (webtrial-log.txt beside the app, the web editor's file in the temp folder's CoolSynth-webeditor): its name, its arguments and its answer.
+- Every action the page sends is a line in the view's log (the editor's file in the temp folder's CoolSynth-webeditor, with `COOLSYNTH_WEB_LOG=1`): its name, its arguments and its answer.
 - `slot.move { slot, to }` answers `{ moved, words }`: a card dragged along its lane to place `to` (0 the first) among its kind's slots (`clip::move`, as the rack's drop).
 - `view.set { view: "play" | "synth" | "matrix", layer: "A" | "B", keys, controls }`, any of them: the panel's Play or Synth (`Board::showPair`), its Matrix tab (`showTab(2)`), its layer tab (`showTab`, B only with two layers), the keys shown or hidden (`toggleKeys`) and the pinned row (`toggleMacros`), each only where it differs; no panel open answers an error. `view.set { card, folded }` alone folds or opens a slot's card in the view state's card sizes, no panel needed.
 - The Mods lane's: `modulator.show { layer, key }`, "+ Add modulator"'s pick, the tile kept until the next load, no route made; `route.add { source, id }` answers `{ key }`, a tile dropped on a knob, the route made as the rack's drop makes it (+25 % or -25 % by the room above the value), in the setting's layer (a master effect's in the layer in view); `route.reach { layer, source }` answers `{ ids }`, the settings whose `ModRoutings::reach` is yes.
@@ -269,7 +267,7 @@ Sent when they change, the live ones with each new live record:
 - MIDI controller setup's: `controller.*`, see MIDI controller setup.
 - `arp.setNote { step: 1..16, note, octave }` (note -1 gives the step back to the order), `arp.clearNotes`.
 - `undo`, `redo` answer `{ done }`; `tempo.set { bpm }`, refused in a host.
-- `layer.add` answers `{ added }`: "+ Layer B", the Init layer into an empty layer B, one undo step (`Board::addLayerB` while a panel is open, else `addLayer`).
+- `layer.add` answers `{ added }`: "+ Layer B", the Init layer into an empty layer B, one undo step (`viewSteps::addLayerB`).
 - `menu.show { id, x, y, width, height }`: the setting's right-click menu, the panel's own, as JUCE's PopupMenu over the web view at the page's point (x and y in the viewport, width and height the viewport's size); `menu.close` closes an open one; `learn.cancel` and `macro.rename { id, text }` answer its rows. See The setting's menu below.
 - `keys.octave { steps }`: the panel's octave ‹ › (`shiftOctave`). `wheel.pitch { value }` (-1 to 1) and `wheel.mod { value }` (0 to 1): sent as the panel's Pitch and Mod strips send them, a bend and CC 1.
 - `layer.split { phase, norm }`: the Layers card's Split in Split mode, B's Low key at the note and A's High key under it, one undo step for a drag (`mainKnobs::splitPlaces`, the panel's own, D665, D673).
@@ -277,7 +275,7 @@ Sent when they change, the live ones with each new live record:
 
 ### The setting's menu
 
-A right-click on a bound control opens the synth's own menu, the one the panel's knob opens, built in one place for both (`settingMenu::build`, src/plugin/panel/SettingMenu.cpp); the panel shows it on its board, the link as JUCE's PopupMenu over the web view (`Menu::popupOf`), and the page hears the results through the settings and topics it watches.
+A right-click on a bound control opens the synth's own menu, the one the panel's knob opens, built in one place for both (`settingMenu::build`, src/interface/SettingMenu.cpp); the panel showed it on its board, the link shows it as JUCE's PopupMenu over the web view (`Menu::popupOf`), and the page hears the results through the settings and topics it watches.
 The page sends its point in the viewport with the viewport's size, and C++ takes that share of the web view's own bounds, so the page's zoom, the screen's scale and a host's scale need no sum of their own; the menu is a desktop window of its own, scaled as the web view (`withTargetComponent`), so it may reach past the editor.
 The link does the idle step, Reset, Enter value… (the event `link.type` back to the page, which types on its value line), Modulate with and Remove modulation (on any setting a source reaches, the layer its own or the one in view), Pin to knob and Unpin, MIDI learn, Remove MIDI mapping, Lock, a macro's Rename… and Clear, and Host in a host.
 MIDI learn, Rename… and Clear call the same functions as the panel's (`settingMenu::midiLearn`, `renameMacro`, `clearMacro`); the panel keeps only its own steps (pick mode and an armed macro ended, its rename box).
@@ -324,7 +322,7 @@ A click into the page closes an open menu (`menu.close`): the web view's own win
 
 ## The Play view page
 
-The app's whole Play view as one page from the kit's parts, on the link: `src/webtrial/page-play/`, started with `CoolSynth.exe --web-trial=play` (a window 1280 wide, as high as the page measured its tallest state; see Size and no scrolling).
+The app's whole Play view as one page from the kit's parts, on the link: `src/webtrial/page-play/`, the editor of the app and the plugins (in the trial a second window, `--web-trial=play`: 1280 wide, as high as the page measured its tallest state; see Size and no scrolling).
 It opens in a plain browser too, on the made-up synth.
 It follows the kit's parts, spacing and Ice look, and panel.html where that lays a part out; it does not copy the app's pixels.
 
@@ -394,7 +392,7 @@ Left out: the Samples tab, the panel browser's foot (its Undo, Clear layer and t
 ### The Matrix view
 
 Matrix in the title bar shows every route of the sound, the panel's Matrix tab (`view.set` matrix, the view topic's tab), with the Synth view's Mods strip under the list; `view=matrix` in the address starts on it.
-What it lists and says is the panel Matrix's own code, moved into `src/plugin/panel/RouteLines.cpp` and called by both: the lines and their groups, the target's words, the fixed fold's and the empty list's words, the idle words, a source's colour, the one order the sources are offered in (the knob menu's Modulate with, Source and Scaled by) and the Source, Scaled by and Curve menus with their picks.
+What it lists and says is the panel Matrix's own code, moved into `src/interface/RouteLines.cpp` and called by both while the panel lasted: the lines and their groups, the target's words, the fixed fold's and the empty list's words, the idle words, a source's colour, the one order the sources are offered in (the knob menu's Modulate with, Source and Scaled by) and the Source, Scaled by and Curve menus with their picks.
 
 - Groups Layer A, Layer B, Layer A effects, Layer B effects and Master effects, a head each ("Layer A · 5 of 24"); a layer's groups only while that layer has a sound, an effects group only with a route in it (`routes::layerThere` and `groupShown`, which the panel's Matrix takes too).
 - One head line over the first group: the panel list's column words from the topic's `columns` (Modulator, Amount, Moves, Scaled by, Curve), on the rows' own grid columns (style.css, one rule for both).
@@ -798,17 +796,13 @@ The cards' richer small pictures need data the link does not serve yet (TODO.md)
 
 ## The web editor in the plugin
 
-A risk check: the plugin's own editor as the Play view page, in place of the C++ panel, in the VST3 and in the standalone's main window.
-Only in the trial build (`COOLSYNTH_WEB_TRIAL`); with the option off nothing of it is compiled.
+Begun as a risk check, the plugin's own editor as the Play view page in place of the C++ panel; since 0.36.0 it is the editor of the app, the VST3, the CLAP and the Audio Unit.
 
 ### Starting it
 
-- Build as in Build and start, with `--target CoolSynth_VST3` and `--target CoolSynth_Standalone`. The trial build copies nothing anywhere (`COOLSYNTH_ENABLE_VST3_USER_INSTALL` stays off).
-- `COOLSYNTH_WEB_EDITOR=1` in the environment of the program that makes the editor chooses the web editor; unset or 0, the C++ panel. Read each time an editor is made.
-  - Another value names a page folder, as `--web-trial=<name>`: `COOLSYNTH_WEB_EDITOR=link` shows page-link.
-- The standalone: `set COOLSYNTH_WEB_EDITOR=1` in a cmd window, then `build-webtrial\CoolSynth_artefacts\Debug\Standalone\CoolSynth.exe`. `--web-trial=play` still opens the second window beside it.
-- A host: start the host from a cmd window with the variable set, so the host inherits it, and point its VST3 folder at `E:\github\CoolSynth\build-webtrial\CoolSynth_artefacts\Debug\VST3\CoolSynth.vst3`. Started from the Start menu, the host gets the C++ panel.
-- The page is read from disk as in the window: `src/webtrial/page-play` (or `COOLSYNTH_WEB_TRIAL_DIR`), and a saved file reloads it within a quarter of a second.
+- Any build makes it: the app's window and a host's plugin window both show the Play view page, from the pages built into the program.
+- A host started with `COOLSYNTH_WEB_PAGES` set (from a cmd window, so it inherits it) reads the pages from that checkout's disk, and a saved file reloads them within a quarter of a second.
+- In the trial the web editor was chosen with `COOLSYNTH_WEB_EDITOR=1` in a build folder of its own; both are gone.
 
 ### What the research said
 
@@ -837,7 +831,7 @@ Only in the trial build (`COOLSYNTH_WEB_TRIAL`); with the option off nothing of 
 ### Instances and reopening
 
 - Each editor has its own view: its own LinkBridge to its own processor, its own timers, its own `ComputerKeys`.
-- The web editor takes the live record's first reader (the panel's, which it replaces); the second window keeps the other, so both can show at once.
+- The web editor takes the live record's first reader, the one the panel had; the trial's second window, which took the other, is gone.
 - One user data folder for every view, `%TEMP%\CoolSynth-webtrial`: every view's WebView2 environment is made with JUCE's same default options, so they share one browser process, also across programs.
 - Closing: the timer, the hop from the audio thread and the parameter listeners stop, nothing more is sent, the attachments go, then the web view, then the bridge (its drags ended, its keys let go), then the computer keys' notes.
 
@@ -857,25 +851,25 @@ Only in the trial build (`COOLSYNTH_WEB_TRIAL`); with the option off nothing of 
 - The editor resizes itself only once, and only when no measurement was known yet (900 guessed, the first run on a computer): to the page's first measurement.
   - After that the frame is fixed and the page fits a taller state by its zoom; the new height is kept for the next editor.
   - Chosen as steadier than an editor that follows its content: hosts handle a plugin that resizes itself while open badly, and the tallest state is reached by folding and opening strips, which would resize the window back and forth.
-- The second window (`--web-trial=play`) opens 1280 by the same measurement and fits the same way at any size it is given; a plain browser fits the page to its window too, as a frame of the window's shape scaled whole, never reflowed to the browser's shape (see The height rule; `fit=0` in the address turns all of it off).
+- A plain browser fits the page to its window too, as a frame of the window's shape scaled whole, never reflowed to the browser's shape (see The height rule; `fit=0` in the address turns all of it off).
 - What still scrolls inside itself: a Synth view strip's row of cards, sideways, when its cards fit in neither strip of the row, and the Layer lane when a wide card makes it wider than the page (with `opt.cardrows=fold` neither: cards fold instead).
 - Screen scaling is WebView2's own: JUCE gives it the editor's area in the window's pixels.
 
 ### The log
 
+- Written only with `COOLSYNTH_WEB_LOG=1` in the environment.
 - `%TEMP%\CoolSynth-webeditor\<program>-<process id>.txt`, for example `Ableton Live 12 Suite-12345.txt`; every instance's lines in it after its number, `#1`, `#2`.
 - In it: the editor opened (host, format, processor) and closed (after how long, how many still open), each size and the screen scale, the user data folder, page ready, a page file changed, each second the link.tick rate, param timings and the ping round trip, the page's two-second report, every key sent (repeats counted per second) and what became of it.
-- The second window keeps `webtrial-log.txt` beside the app's exe.
 
 ### A shipped build
 
-- The pages from inside the plugin: a zip of `page-play` and `shared` made at build time, added to the binary as binary data (juce_add_binary_data), opened once with `ZipFile` and served by the resource provider, as JUCE's WebViewPluginDemo. No reload on save then.
-- WebView2's loader stays linked statically; the runtime is part of Windows 10 and 11, with the notice where it is missing.
-- The keys' and the log's parts as here, the log behind a switch.
+- Built so since stage 3: a zip of `page-play`, `shared` and the looks' three pictures made at build time, added to the binary as binary data (juce_add_binary_data), opened once with `ZipFile` and served by the resource provider, as JUCE's WebViewPluginDemo. No reload on save, unless `COOLSYNTH_WEB_PAGES` names a checkout.
+- WebView2's loader stays linked statically; the runtime is part of Windows 11 and may be missing on Windows 10, with a notice where it is missing.
+- The keys' and the log's parts as here, the log behind `COOLSYNTH_WEB_LOG`. The program opens no debugging port.
 
 ### Mac and Linux
 
-- Not built: `WebTrial.cmake` stops on anything but Windows, and the NuGet package is Windows only.
+- Built since stage 3 with the system's web view; the NuGet package is Windows only. Not yet run on a real Mac or Linux machine.
 - The Mac: WKWebView, no user data folder. HostKeys.cpp has no Mac half: there the forum's way is making the host's view first responder or calling its keyDown or performKeyEquivalent (forum 50729, 63987). The app's computer keys could not read the key state there (JUCE knows only keys its own view saw), so they would take the page's down and up as held places (`ComputerKeys::holdFromOutside`).
 - Linux: WebKitGTK (libwebkit2gtk-4.1, 4.0 on older systems) to build and at run time, and `NEEDS_WEB_BROWSER` in juce_add_plugin; JUCE runs the web view in a child process with its own GTK loop, embedded by XEmbed (juce_WebBrowserComponent_linux.cpp). Keys to the host would go through X11.
 - A forum report says Linux registers the resource provider's address only with native integration on, which the trial has.
@@ -889,11 +883,11 @@ Only in the trial build (`COOLSYNTH_WEB_TRIAL`); with the option off nothing of 
 
 ## The test host
 
-A small program of our own that loads the trial's VST3 and drives its web editor, so it can be checked without a DAW.
-Built only in the trial build: `cmake --build build-webtrial --config Debug --target CoolSynthWebTrialHost`; it is not part of ALL and copies nothing anywhere.
+A small program of our own that loads the built VST3 and drives its web editor, so it can be checked without a DAW.
+Windows only: `cmake --build build --config Debug --target CoolSynthWebTrialHost`; it is not part of ALL and copies nothing anywhere.
 
-- Run it from a cmd window: `build-webtrial\CoolSynthWebTrialHost_artefacts\Debug\CoolSynthWebTrialHost.exe`, or with a path to another `CoolSynth.vst3` after it.
-- It sets `COOLSYNTH_WEB_EDITOR=1` (and `COOLSYNTH_TEST_HOST=1`, so the plugin leaves the MiniLab and the flight log alone) for itself only, then loads the plugin twice with JUCE's VST3 hosting.
+- Run it from a cmd window: `build\CoolSynthWebTrialHost_artefacts\Debug\CoolSynthWebTrialHost.exe`, or with a path to another `CoolSynth.vst3` after it.
+- It sets `COOLSYNTH_WEB_LOG=1` (it reads the plugin's log) and `COOLSYNTH_TEST_HOST=1` (so the plugin leaves the MiniLab and the flight log alone) for itself only, then loads the plugin twice with JUCE's VST3 hosting.
 - Both instances play blocks of 512 at 48 kHz on a thread of its own, paced by the clock; no audio device is opened.
 - Its sequence, by itself, about a minute: open both editors (top left, the second beside the first) and wait for both pages; make both 60 % of the page's size; close and open each editor 10 times, waiting for its page each time; resize the first to half and to twice the page's own size and back; then the keys.
   - A page is ready when the plugin's log says "page ready"; the host reads that log, as it has no other way to see the page.
@@ -910,8 +904,7 @@ Built only in the trial build: `cmake --build build-webtrial --config Debug --ta
 ## Known limits
 
 - The keyboard: a web view takes the keys while its window has focus. The Play view page sends on the keys it does not use (see The web editor in the plugin); the first pages, page-kit and page-link do not, so there the computer keys and the space bar still do nothing.
-- The meter peaks are shared with the panel: both read the same records, so each meter shows the loudest of what reached it since the last record.
-- Undo: a move on the page is a host gesture on the parameter; whether the panel's Undo takes it was not checked.
+- Hosts other than Live, Add files' file window, the Preferences actions that change a real device, and the Mac and Linux web views are not yet checked by hand.
 - The fonts fall back to Segoe UI and Consolas: the first page does not load Inter and JetBrains Mono (the kit version does).
 - Ableton Live, checked on 26 December: the web editor loads, fits without scrolling, and a key pressed in the page reaches Live (Space started and stopped the transport).
 - Blur in a host that stretches the plugin window (Live's Auto-Scale Plug-In Window, on a scaled screen): not fixable from inside the plugin. Windows gives a window created under a DPI-unaware parent the parent's awareness, refuses to move an aware window into it, and WebView2's rasterization scale only changes the pixels of that same 96 DPI window. JUCE's own windows behave the same way; the known answer is to untick the option for the plugin. Only a separate top-level window laid over the plugin's area could stay sharp, which was not built.
@@ -924,3 +917,6 @@ The page becomes the only editor (D684), in stages.
 - Stage 2: the link needs no panel. The view's steps (Keys, Controls, Play and Synth, a tab, a card's fold, + Layer B) are one set in `interface/ViewSteps`, which the board and the link both call, and each keeps the view state per computer at once; the kept modulator tiles are one record in the view state; route.add takes the page's `layer` for a sound-wide setting; the view topic's `twoLayers` comes from the sound. An open panel in the two-window trial draws a change from the page only at its next own redraw.
 - Stage 3: the web editor always builds (no COOLSYNTH_WEB_TRIAL option) and is the plugin's and the app's editor. Its pages are a zip built into the program (WebTrial.cmake: page-play, shared and the looks' three pictures under their checkout paths), served as JUCE's WebViewPluginDemo serves its own. Three developer switches in the environment replace COOLSYNTH_WEB_EDITOR and COOLSYNTH_WEB_TRIAL_DIR: `COOLSYNTH_WEB_PAGES=<checkout>` reads the pages from that checkout's disk and reloads them on a save, `COOLSYNTH_WEB_LOG=1` writes the log files and their timing lines (off, none is written), `COOLSYNTH_PANEL_EDITOR=1` gives the C++ panel while it is still built. The test program's own editors stay the panel, which its tests test.
 - Stage 4: the link serves the page's new parts from the synth: the topics `prefs` (with the panel's lines under Multicore, Quality, Velocity curve and MIDI clock in as `says`) and `audio` (the standalone's devices through the processor's `audioDevices`), `prefs.set`, `sound.reset`, `audio.set`, `audio.midi`, the keys topic's `computer` with `keys.computer` and `keys.hold`, `layer.menu`, `layer.do`, `layer.clear`, the browser's Samples tab with `clearLayer` on every tab, and `files.add`. What the panel did for them moved to `src/interface/` (Preferences, LayerMenu, SampleTab, AddFiles, and Delete layer and Reset sound in ViewSteps). A sample's click leaves the browser the sound's, where the panel's becomes the card's; the arrow keys and typing do nothing on Samples.
+- Stage 5: the MCP server's screen tools work the page (`read_screen`, `click`, `hover` and `drag` through `shared/screen.js`; `screenshot` through `WindowPicture`, Windows only), and the page is the only editor: `COOLSYNTH_PANEL_EDITOR` and the app's second window are gone.
+- Stage 6: the panel is deleted: `src/plugin/panel/`, `PanelEditor`, `src/ui/`, the fonts and pictures only the panel drew with, and the tests of its look and layout. The MCP server's `keys` and `read_access` tools went with it.
+- After it, the Linux build and packages need WebKitGTK 4.1, and the trial's own workflow for the Mac and Linux is deleted.

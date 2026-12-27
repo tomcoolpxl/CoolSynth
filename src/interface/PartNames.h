@@ -21,8 +21,8 @@ namespace coolsynth::ui::names
     [[nodiscard]] juce::String shownType(int section, const juce::String& storedType);
     /** The stored type of a word a person or the MCP gave: "Saturator" and "Distortion" are "Drive"; else the word. */
     [[nodiscard]] juce::String storedType(const juce::String& word);
-    /** The crowded chain's short word: "Sat", "Dist", else the approved list's short name (PlayStrip::shortNameOf
-        passes it in, as the panel owns that list); empty `shortName`: the shown word. */
+    /** The crowded chain's short word: "Sat", "Dist", else the approved list's short name (the old panel's
+        PlayStrip passed it in; nothing calls this since the panel went); empty `shortName`: the shown word. */
     [[nodiscard]] juce::String shortOf(int section, const juce::String& storedType, const juce::String& shortName = {});
 
     /** A slot's section by its prefix: 0 a source ("pA.g2"), 1 a filter or shaper ("pA.p1"), 3 an effect ("pA.i3",

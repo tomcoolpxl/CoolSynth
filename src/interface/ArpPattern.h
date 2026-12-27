@@ -116,5 +116,5 @@ namespace coolsynth::ui::arppattern
     int alignedFirstPick(const Settings& settings, const Pattern& pattern, int steps, int euclidStep);
 }
 
-// The panel's own name for it while the panel is still built (it goes with the panel, remove-panel stage 6).
+// The old panel's name for it, unused since the panel was removed (remove-panel stage 6).
 namespace coolsynth::panel { namespace arppattern = coolsynth::ui::arppattern; }

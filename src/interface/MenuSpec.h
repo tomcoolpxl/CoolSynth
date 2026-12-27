@@ -7,7 +7,7 @@
 
 /*
     A menu as data: its rows, columns and heads, what every menu of the interface is built as (a setting's, a slot's, a
-    route's field, a sound's row). The panel draws it in its own look (panel/Menu.h); the web editor opens it as JUCE's
+    route's field, a sound's row). The web editor opens it as JUCE's
     PopupMenu over the page (popupOf). No drawing here.
 */
 namespace coolsynth::ui::menu
@@ -67,7 +67,7 @@ namespace coolsynth::ui::menu
         return i;
     }
 
-    /** The menu as JUCE's PopupMenu, for a place with no panel (the web editor, LinkBridge): the head and the columns'
+    /** The menu as JUCE's PopupMenu, for the web editor (LinkBridge): the head and the columns'
         heads as section heads, a row's own rows a submenu, its right-hand words its shortcut's place, a dim row with no
         id (words only) a section head. */
     [[nodiscard]] juce::PopupMenu popupOf(const Spec&);

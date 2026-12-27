@@ -10,7 +10,7 @@ class SynthAudioProcessor;
 
 /*
     The sound browser's Samples tab (WP10 chunk 11; D390, D442; WP14), the same for every editor: the slot a click fills,
-    what the tab lists, its For words and its line, and the layer Clear layer clears. The panel's browser shows it, the
+    what the tab lists, its For words and its line, and the layer Clear layer clears. The
     link serves it to the page (the topic browser on its Samples tab). `forCard` is the card the browser was opened from,
     none when it was opened from the sound's name. Message thread.
 */

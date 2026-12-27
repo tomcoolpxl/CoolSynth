@@ -71,7 +71,7 @@ namespace coolsynth::ui
         // height whatever its cards' sizes (folded, normal).
 
         // 0.25.0 (D604, the designer's page "Consolidate master stuff"): no lid; four views a player shows and hides,
-        // stacked under the bar (plugin/panel/TopLayout.h). The top bar and the strip to 232; the bar's 10 of ground and
+        // stacked under the bar. The top bar and the strip to 232; the bar's 10 of ground and
         // its plates' 38 (48); then each section shown 10 under the one before: Controls (the pinned row, his card 76: 86), Play
         // (the Arp, Chord and Voices lanes, 192: 202), Editor (the lanes from the first one 10 under the bar to the
         // effects' foot, as the open lid's sum less its tab row: 10 + 109 + 8 + 109 + 9 + 158 + 10 + 109 = 522, a second
@@ -94,7 +94,7 @@ namespace coolsynth::ui
         inline constexpr double stripTop = 216.0, bar = 0.0, sectionGap = 8.0, controls = 68.0, play = 216.0;
         inline constexpr double arpEnhancedExtra = 112.0; // 0.33.0 (D655): the enhanced Arp row, one row (104) and a gap more
         inline constexpr double tightLane = 102.0, layerLane = 99.0, tightModulationLane = 150.0, tightGap = 8.0;
-        /** A lane's cards 4 under its top and 4 over its foot (Rack.cpp takes it from here, the facts serve it). */
+        /** A lane's cards 4 under its top and 4 over its foot (the facts serve it). */
         inline constexpr double laneTopPad = 4.0;
         /** The Layer lane and the gap over it: shown with the Editor's layer tabs, or with the Play view alone. */
         inline constexpr double layerRoom = tightGap + layerLane;

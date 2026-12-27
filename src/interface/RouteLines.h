@@ -10,8 +10,8 @@
 namespace coolsynth::ui { class InterfaceModel; }
 
 /*
-    The routes as the Matrix lists them, shared by every view of them: the panel's Matrix (Matrix.cpp) and the web
-    trial's link (the topic routes, LinkBridge.cpp). The lines and their groups, the target's words, the one order the
+    The routes as the Matrix lists them, served to the page by the web editor's link (the topic routes,
+    LinkBridge.cpp), as the old panel's Matrix listed them. The lines and their groups, the target's words, the one order the
     sources are offered in (the knob menu's Modulate with, the Matrix's Source and Scaled by), a source's colour, and a
     route's Source, Scaled by and Curve menus and their doing. Message thread.
 */
@@ -119,5 +119,5 @@ namespace coolsynth::ui::routes
     [[nodiscard]] juce::String slotsFullWords(coolsynth::ui::ModRoutings&, int layer, const juce::String& parameterId);
 }
 
-// The panel's own name for it while the panel is still built (it goes with the panel, remove-panel stage 6).
+// The old panel's name for it, unused since the panel was removed (remove-panel stage 6).
 namespace coolsynth::panel { namespace routes = coolsynth::ui::routes; }

@@ -1,5 +1,7 @@
 # CoolSynth: the panel
 
+This describes the C++ panel, removed in 0.36.0, and is kept as history; the screen is now a web page (`docs/design/web-ui-trial.md`).
+
 What the player sees and does in CoolSynth's window, read from the code under `src/plugin/panel/`, `src/ui/`, `src/interface/` and `src/mcp/`.
 This is the panel of 0.25.0: the outside designer's newest page, "Consolidate master stuff", with the owner's picks (DECISIONS_LOG.md D604 to D606): the top bar, the top card, the bar with the view switch, the Pinned row and Play. The Editor's rows and cards are his layout of 0.14.0 to 0.16.1 (`docs/design/interface-packages/WP40-simplified-layout.md`) in his look of 0.13.0.
 In 0.32.0 the panel follows the owner's direction of 22 December (`docs/design/panel-direction-2026-12-22.md`, D647): the navigation row, Layer B on demand, the strip's tiles, the card states and the full view.

@@ -280,11 +280,11 @@ no corner where a fade begins or ends.
 
 ## Sounds, and how they are checked
 
-There are 220 factory presets in 15 rooms, as the panel lists them: Atelier, Workshop, Bedroom, Arcade, Outrun,
+There are 220 factory presets in 15 rooms, as the sound browser lists them: Atelier, Workshop, Bedroom, Arcade, Outrun,
 Observatory, Greenhouse, Basement, Studio 1982, Main Stage, Engine Room, Clock Tower, Conservatory, Museum and
 Night Bus. The player's own sounds appear as one more room, My Sounds, first in the browser.
 The host's program list keeps the bank's order, the Workshop first, so 0.9.0's program numbers never move
-(`factoryShownOrder` in `FactoryPresets.h` is the panel's order).
+(`factoryShownOrder` in `FactoryPresets.h` is the browser's order).
 
 - **The Conservatory** holds 40 recorded acoustic instruments in seven families, from free (CC0) sample
   libraries: 2,213 lossless recordings, every recorded pitch, dynamic layer and take, at full length, in stereo.
@@ -347,95 +347,29 @@ and the step that wakes it (`idleOf`, the rules in `src/interface/IdleRules.cpp`
 `tests/IdleKnobsTests.cpp`), and keeps the setting a MIDI learn waits for. It runs on the message thread.
 Three things drive the same model and read it back:
 
-- **The on-screen panel**, `PanelEditor` (`src/plugin/PanelEditor.h`): since D375's WP04 a thin editor round the
-  new panel's board (`src/plugin/panel/`), which reads the model's sound list; the MiniLab drawing is gone.
-  Since WP10 the closed lid has the sound list's row menu with its Rename and Delete boxes (`SmallBox.h`), the
-  Arp and Chord box (`ArpBox.h`), and the top bar's Revert, which replays the loads the sound was made from;
-  "(edited)" is kept per layer, so a load into one layer keeps the other's. The sound's name opens the browser
-  (`Browser.h`) over the board, and Preferences opens Save sound (`SaveSound.h`); a row's preview loads the sound and plays its
-  kind's phrase (`PreviewPhrases.h`) on the audio thread, the sound in work kept and given back after; the stars
-  live in `ratings.json` beside My Sounds (`src/presets/Ratings.h`). Since 0.10.0 (WP29) the board is the
-  redesign's: the palettes Fresh and Ice (`src/ui/kit/Skin.h`; Ice the default since 0.11.0), the top strip's chain, scope and faders
-  (`PlayStrip.h`), lanes that draw only the loaded slots packed left while each slot keeps its place, IDs and
-  names (`Rack.h`; a drag swaps two slots with `clip::swap`), and the modulation lane (`Sources.h`). The heights
-  are summed in `src/interface/ViewState.h`. Since 0.10.1 (WP30) the closed lid has three lanes: the Sounds lane
-  (`SoundList.h`), and the Arp and Chord lanes (`ArpBox.h`) with the pattern screen (`ArpScreen.h`, drawn from
-  `ArpPattern.h`, a model of the engine's arp walk, its swing from the engine's step count) and the chord's keys (`ChordKeys.h`);
-  since 0.29.0 the screen and the keys are kept in the code and its tests for a later view, off the panel (D633). Since 0.10.2 (WP32) the
-  scope asks the engine for one stage with `LiveState::askScope` (the chosen chip, "→ Out" or the Amp of the layer in
-  view) and draws the record's 192 min-max columns of two cycles synced to the note's pitch. Since 0.10.3 (WP31,
-  D502) the strip of eight knobs is the Pinned strip: each knob is a pin (one setting, moved both ways), a macro or
-  free, a free knob 5 to 8 moving its default (Glide, Brightness, Space, Volume). A setting's menu has Pin to knob and
-  Unpin, and its knob wears the knob's number (`PinBadges` in `Board.cpp`); the processor keeps the pins
-  (`SynthAudioProcessor::Pin`) and hands each knob's writes to its setting at the next block. Since 0.10.4 (WP33)
-  pointing at a pin or at its setting rings both knobs. Since 0.11.0 (WP34) the right-hand column holds the Amp EG
-  and EG cards (Env 1 and Env 2 left the modulation lane), a card's hidden settings sit behind a side tab that opens
-  it raised (`Unfolded` in `Rack.cpp`, rows of up to 15), and the tab row (`Editor.cpp`) carries the layer's Mode,
-  Voices, Glide, Bend and Own arp (since 0.29.0 the layer's Arp switch) in place of the Notes card. Its second bundle puts the combine block between source
-  cards (`RackRow::Combine` in `Rack.cpp`; each type's modes in `src/interface/CombineModes.h`), the Env knob second on
-  the first filter's card and pages (`mainKnobs::withEnvKnob`), the mode's word in the chain, and gives the controller
-  and the DAW a Voices card (`KnobsCard::voices`) after EG. Its third and fourth bundles name every part by one rule
-  (`src/interface/PartNames.h`: "A · VA 2", "Master · Reverb 2", the shown words Saturator and Distortion over the
-  stored "Drive"; `InterfaceModel::panelWhere` for the panel, `cardWhere` kept for the DAW's pages), share one rule
-  for when a combine mode acts (`combine::idleWhy` in `CombineModes.h`), and add pick mode and the pin drag from a
-  free "+" (`Board::startPick` with its `PickCover`, `Rack::startPinDrag`) and the rings that show the way to a
-  pinned setting off screen. Its repair draws the raised boxes' soft shadow from a kept picture (`kit::drawSoftShadow`;
-  `FloatShadow.h` behind a box with no room round it), reads Volume one way for the fader, knob 8 and get_sound
-  (`InterfaceModel::volumeText`), rebinds the cards on a skin change, and gives the panel's setting names in words
-  (`mainKnobs::panelWords`: "Src 3 > Cut"). After it, a macro armed from its handle sets its amounts on any knob through
-  `Board::armMacro` and its `ArmCover` (WP35), a macro's Clear runs `ModRoutings::clearSource` inside
-  `SynthAudioProcessor::clearMacro`'s one step, and a window that grows has its sections' pictures made first
-  (`Board::prepareShown`), the app's own window painted at once and given the panel's ground (`windowFrame`).
-  From 0.14.0 to 0.16.0 (WP40) the board takes on the outside designer's layout: the tab row with Copy to B
-  (`Editor::showCopyMenu`, a card through `clip::copyAcross`), the Pinned bar and its empty places (`PlayStrip.cpp`),
-  the modulation tiles over one settings card with its Matrix button (`Sources.cpp`), and Layer LFO 1 and 2 as the
-  panel's names of the global LFOs.
-  In 0.25.0 (D604 to D606) the lid goes and the board follows the designer's newest page. `src/plugin/panel/TopLayout.h`
-  holds its places from the top: the top bar, the top card, the bar, then the sections shown.
-  The face sits 10 in from the window's sides with 10 of padding, so the content runs from 20 to 1260; the panel's two
-  lower corners are 12 round on the page's #050708, and the hint line and keys sit on the panel's #0d1114 with no rule.
-  The top card's parts (the card and its plates, the faders' lettered caps and meter windows, the six lying sliders,
-  the chain's chevrons, the link between sources and the bracket, the scope's padlock) are drawn by `src/ui/kit/TopCard.h`;
-  `PlayStrip` places them and the master effects in the chain.
-  `src/ui/kit/BarDraw.h` draws the bar's sunken plates and joined groups, the top bar's icons and the Arp button's lamp;
-  the bar holds the layer tabs, the sound's name with Save and Revert, and the view switch.
-  `ViewState` has four views, Controls (`macrosOpen`), Play (`playOpen`), Editor (`lidOpen`) and Keys (`! keysFolded`),
-  kept per computer as `view.controlsShown`, `view.playShown`, `view.editorShown` and `view.keysFolded`; the window's
-  height is their sum: 994 with Controls, Editor and Keys, 1208 with all four (1196 before 0.29.0's two-row Play), 471 with Controls and Keys (0.25.1:
-  the bar 10 under the card and the designer's keys, 48 white keys from C0 to A6 since 0.31.0, 56 high).
-  The pinned row is the designer's card, 76 high, 10 under the bar, with no plate round it.
-  An opened card holds at most 13 knobs a row, what the left lane's 840 of card room takes at the 54 pitch.
-  The chain's chips share the row up to his width, 132 today, while the longer row has five or fewer; from the sixth
-  they narrow alike as before.
-  The sound list (`SoundList.h`) is a popup under the sound's name, its Browse… opening the browser; on a short window
-  it shows fewer rows (five down to two) and scrolls, never past the window's foot (`SoundList::fitTo`); Play's lanes are
-  `ArpBox.h`: since 0.29.0 the Arp and the Chord on the first row, Voices as one row under them (since 0.31.0 the arp's
-  Layers A, B and A+B beside the Arp switch, none in Voices), Learn's lamp beside the Chord knob; a click on a link in the chain takes its combine block in hand (D605).
-  The title is the designer's picture, `resources/look/title.png` (D606).
-  In 0.32.0 (D647, `docs/design/panel-direction-2026-12-22.md`) the bar becomes the navigation row right under the top
-  bar (`Editor.cpp`, its section from the top bar's foot, see-through where the top card lies): Layer A and B, Matrix,
-  the Play | Editor pair (one of the two on; `ViewState::restoreViewState` opens a state with both in Editor), Controls
-  and Keys, and the sound's plate at its right end; the top card is 48 lower and what follows keeps its place.
-  Layer B comes on demand (`SynthAudioProcessor::addLayer`, `deleteLayer`; no layer B is an empty layer B, so no format
-  changes). The strip's tiles (`PlayStrip::layOutChain`) share one width from 34 to 140 in three steps. The rack's cards
-  are laid out once on a load and then change only by clicks (`Rack::loadLayout`, `widen`, the card touched longest ago
-  stepping down first, `ViewState::touchedCards`); a card's full view (`Unfolded`) lies over the dimmed rows, and the
-  Arp's and the Chord's full views are `ArpBox::FullView`. The Matrix list goes to two columns when a busy sound has
-  routes in both layers. Views shown or hidden slide the sections that move (`Board::viewsMoved`).
-  In 0.33.0 (D661) the pictures edit: `src/plugin/panel/PictureEdit.h` holds the geometry (values to handle places and
-  back) and the editors, `EnvelopeEditor`, `FilterEditor` and `LfoEditor`, each drag one gesture on the parameters it
-  touches. The envelopes' and filters' full views become big screens (`Unfolded::isBig`), and `LfoScreen` in
-  `Rack.cpp` is the LFO editor. The drawn LFO shape is the engine's `LfoDrawnShape` (`synth/v3/Lfo.h`): up to 17
-  points with a bend or a step per line, read per sample with Smooth's box average from prepared areas; the panel keeps
-  it as non-automatable parameters per LFO, so it saves, undoes and copies with the sound.
-  In 0.34.0 (D664 to D670) the layer's own settings get one place. With two layers the Rack's fourth row is the Layer
-  lane (`Rack::layerLane`, `mainKnobs::layerSettings`): Output, Range, Voices and the sound's Layers card, at the
-  editor's top and under the Play view's Arp and Chord lanes; the Play view's Voices lane is gone. With one layer
-  there is no Layer lane: the strip's low row is two lines of eight small knobs (`topLayout::gridCell`,
-  `PlayStrip::placeRow`), and More opens the layer's big screen (`Rack::openLayerMore`). The strip's bar became one
-  low row of 28 (`topLayout::lowRow`): Brightness and Space, the sound's unit, the Init | Save | Revert block; the
-  panel is tightened (`TopLayout.h`, 987 high at its fullest with two layers, 912 with one). The logo opens
-  `AboutBox.h`. The Amp EG and EG cards are Amp Env and Filter Env, Env Amount on Filter Env alone.
+- The screen is a web page in a web view since 0.36.0 (D684, D685; [design/web-ui-trial.md](design/web-ui-trial.md)).
+  The C++ panel that came before it (`PanelEditor`, `src/plugin/panel/`, `src/ui/`) is deleted.
+  - The editor of the app and of every plugin format is `src/webtrial/WebEditor.cpp`, holding the view in
+    `WebTrialView.cpp`: JUCE's WebBrowserComponent (WebView2 on Windows, WKWebView on the Mac, WebKitGTK 4.1 on
+    Linux), the keys the page leaves (to the computer keys in the app, to the host's window in a plugin,
+    `HostKeys.cpp`) and the fit of the page to the window.
+  - The pages are built into the program: `src/webtrial/WebTrial.cmake` zips `src/webtrial/page-play/` (the Play,
+    Synth and Matrix views, the sound browser, Preferences, About, the controller setup), `src/webtrial/shared/`
+    (`link.js`, `screen.js`, the made-up synth `link-fake.js`, the kit's copies) and the looks' three pictures, and
+    the resource provider serves the zip. `COOLSYNTH_WEB_PAGES=<checkout>` serves them from disk instead and reloads
+    on a save; `COOLSYNTH_WEB_LOG=1` writes the editor's log.
+  - The link, `src/webtrial/LinkBridge.cpp`, is the one channel between the synth and the page: topics the page
+    watches (the chain, meters and scope, the cards, the routes, the keys, Preferences and more), actions it sends
+    (a setting's drag as one gesture, a slot's menu, a route, a sound's load and save), and a setting's right-click
+    menu as JUCE's PopupMenu over the web view. A kit element with `setting="<id>"` is bound by that attribute alone.
+  - What the page shows and says comes from `src/interface/`, the rules the panel had, one home each: a card's
+    settings and words (`CardSettings`, `Cards`), the chain (`Chain`), the modulators (`Modulators`), the pictures
+    (`Pictures`), the meters (`Levels`), the Matrix's lines and menus (`RouteLines`), the setting and slot menus
+    (`SettingMenu`, `SlotMenu`, `MenuSpec`), the keys (`KeysRules`, `ComputerKeys`), the arp's walk (`ArpPattern`),
+    the view's steps and kept state (`ViewSteps`, `ViewState`), Preferences, the layer menu, the Samples tab and Add
+    files (`Preferences`, `LayerMenu`, `SampleTab`, `AddFiles`). The sound browser's stars live in `ratings.json`
+    beside My Sounds (`src/presets/Ratings.h`).
+  - The test group Link (`tests/LinkBridgeTests.cpp`) drives the bridge with no web view.
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and
@@ -445,13 +379,13 @@ Three things drive the same model and read it back:
   controller's messages pass.
 - **Any other controller**, through `ControllerInput` (`src/interface/ControllerInput.h`): the computer's
   controller setup (`src/midi/ControllerSetup.h`, kept in `%APPDATA%\CoolSynth\controller.json`) ties a
-  controller's knobs, faders, pads and buttons to the panel's places (the main knob, knobs 1-8, faders, pads,
+  controller's knobs, faders, pads and buttons to the interface's places (the main knob, knobs 1-8, faders, pads,
   Shift) or to one sound setting. Known controllers have ready setups (`src/midi/ControllerMap.cpp`); a guided
-  setup and a right click's Learn make the rest; since 0.35.0 a learned control has a range (low and high ends on the setting), listed on the setup card. Linked messages reach the panel through a lock-free queue and
+  setup and a right click's Learn make the rest; since 0.35.0 a learned control has a range (low and high ends on the setting), listed on the setup card. Linked messages reach the interface model through a lock-free queue and
   never the sound.
 - **In a DAW** (D216, [design/CONTROLLERS.md](design/CONTROLLERS.md)) the host's own mapping comes first: the
   first parameters are the eight knobs of the Pinned strip, then Glide, Brightness, Space and the master volume, and the CLAP
-  publishes remote control pages that follow the panel's page (`src/plugin/RemoteControlPages.h`). The eight knobs'
+  publishes remote control pages that follow the open card (`src/plugin/RemoteControlPages.h`). The eight knobs'
   host names follow what each one moves, as "1 Cutoff" (`MacroParameter`, D248; pins and defaults since 0.10.3); since 0.10.4 a pinned or default lane's default is its setting's, so a host's reset puts the setting at its own default, and the host is told when the target changes. Every other setting's host name puts its place first in the panel's words,
   "A Filter 2 Cutoff", "A Voice LFO 1 Rate", the slot by its place and number and the setting by the slot's type (0.30.0, D638); the list is held in `tests/data/host-parameters-0.9.5.txt`. IDs and order
   stayed 0.9.5's until 0.29.0, which deleted the arp settings that lost their use and put Div's and Chord's choices in the
@@ -459,8 +393,8 @@ Three things drive the same model and read it back:
   took out Layer A Volume and Layer B Volume (the faders move each layer's Layer Volume) and renamed the envelopes
   and the layer's settings (Amp Env, Filter Env, Env Amount, Layer Volume, Layer Pan, Layer Transpose, FX Mix, Arp Rotate).
 
-The panel as a player sees it is described in [interface-v3.md](interface-v3.md), and the MiniLab 3 protocol, as tested on the
-device, in [minilab3-screen.md](minilab3-screen.md).
+The deleted panel as a player saw it is described in [interface-v3.md](interface-v3.md), kept as history, and the MiniLab 3
+protocol, as tested on the device, in [minilab3-screen.md](minilab3-screen.md).
 
 ## State and presets
 
@@ -491,18 +425,17 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 
 | Folder | What is in it |
 | --- | --- |
-| `src/plugin` | `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), `PanelEditor`, the undo history; `panel/`: the new panel (D375, WP04): the board, its frame clock and live pass, the map of names, the Play strip (the top strip's chain, scope and faders, and the Pinned strip), the sound list, the rack (a modulated knob's rings, count and value in use from `ModRoutings` and the live record, WP09; a source dragged onto a knob, its copy, line and lit targets on `Drag`'s layer over the board; a ring dragged through `Knob::ringHandler`), the source strip and the modulator row (WP08), the hint line and keys |
+| `src/plugin` | `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), the live record, the undo history, the player's files |
+| `src/webtrial` | The editor: the web view (`WebEditor`, `WebTrialView`), the link to the page (`LinkBridge`), the keys to a host (`HostKeys`), the MCP server's window picture (`WindowPicture`), the pages (`page-play/`, `shared/`), the test host (`host/`) |
 | `src/synth/v3` | The V3 engine: `EngineV3`, `SoundUnit`, `Part` (a layer), `Voice`, every generator and processor, the modulators and matrix, the insert effects, the sample and user libraries, `AudioWorkers` |
 | `src/synth` | Code from before V3 that V3 still uses: the arpeggiator, Euclidean rhythms, the effects of the master rack, the 2× half-band filter |
 | `src/parameters` | The parameter layout and IDs; `v3/` holds the per-layer and per-slot parameters |
 | `src/presets` | Bank files, the factory presets, patch files, My Sounds |
-| `src/interface` | `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller on the panel; the new interface's models (D375, WP03): `ModRoutings`, `ViewState`, `Binding` |
-| `src/ui/kit` | The new interface's kit (D375, WP01): fonts, shaped text, kept images, the skin's two palettes, one drawing function per primitive |
-| `src/ui/controls` | The new interface's controls (D375, WP04): the knob |
+| `src/interface` | `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller; `ModRoutings`, `ViewState`, `Binding`; the rules the page shows: cards, the chain, modulators, pictures, meters, the Matrix's lines, menus, keys, Preferences |
 | `src/midi` | The controller map, ready setups and the computer's setup; the MiniLab 3 protocol; the filter that plays a note arriving by two routes once, and which of the app's MIDI inputs open on their own |
 | `src/standalone` | The standalone app, its MIDI input and settings, the MiniLab driver |
 | `src/diagnostics` | The flight recorder and the audio thread's allocation alarm |
-| `resources` | The preset banks, the instrument catalogue, the controller profile, the MiniLab scripts for Ableton, Bitwig and FL Studio, images, the kit's fonts |
+| `resources` | The preset banks, the instrument catalogue, the controller profile, the MiniLab scripts for Ableton, Bitwig and FL Studio, the app's icon |
 | `tests` | The test program's sources |
 | `tools` | The command-line tools and the Python scripts |
 
@@ -512,10 +445,11 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 Protocol on `http://127.0.0.1:47613/mcp` (Streamable HTTP, written with JUCE's sockets and JSON): Claude Code reads
 and sets the sound by the values the screen shows, loads presets and files, plays notes and measures the output,
 pictures the window or one part of it enlarged and reads the flight log, which now also logs every knob change
-and file choice. It reads the panel as text and clicks its parts by name (D227): since WP04 through the panel's map of names, with
-no paint first (`PanelEditor::describeForMcp`, `clickForMcp`). Its tools run on the message thread. The panel's
-knobs, buttons and rows also have accessible names and values (JUCE's accessibility handlers), which Windows
-Narrator and UI Automation read (`tools/uia-check.ps1`).
+and file choice. It reads the page as text and clicks, hovers and drags its parts by name (D227): `src/webtrial/shared/screen.js` lists
+every part shown by its `part=` (else `setting=`) with its words, value and box, and sends the mouse's own events
+there; C++ runs it through the web view and waits for the answer. `screenshot` pictures the window with the web view
+in it, on Windows only (`WindowPicture`). Its tools run on the message thread. The page's accessibility is the
+browser's own.
 
 **Tests.** All tests are one program, `CoolSynthMidiLearnTests` (the name is older than what it tests), built
 from `tests/*.cpp` and run by `ctest`. Set `COOLSYNTH_TEST_ONLY` to part of a test's name to run only those
@@ -529,7 +463,7 @@ factory preset; `COOLSYNTH_CLICK_ONLY` narrows it to presets whose names contain
 guard runs the click sweep's detector over the bank against each sound's own flags, a host's knob at blocks of 1
 to 512 and a tempo change, with the transport running. The test
 program also hosts the built VST3 as a DAW does (`tests/HostedPluginTests.cpp`, D228): it plays, saves and
-reopens its state, bounces twice and opens its panel; the hosted plugin, told by `COOLSYNTH_TEST_HOST`, leaves
+reopens its state, bounces twice and opens its editor; the hosted plugin, told by `COOLSYNTH_TEST_HOST`, leaves
 the MiniLab and the flight log alone. Every parameter's typed text must read back as shown, and random settings
 must come back after a reload (`tests/ParameterRoundTripTests.cpp`); a typed value is read by the parameter's own
 display (`src/parameters/TextToValue.h`). Outside the tests, pluginval (VST3) and clap-validator (CLAP) check

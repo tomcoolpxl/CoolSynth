@@ -12,8 +12,8 @@ class SynthAudioProcessor;
 /*
     A slot's menu (WP11 bundle 2, D402; 0.33.0 as Bitwig's device menu): Cut, Copy, Paste, Duplicate, Delete first, then
     Copy with modulation, Copy to layer, Change type ›, Swap with ›, Reset; each change one undo step (SlotClipboard.h).
-    An idle Paste or Duplicate says why on its right. Its rows and their doing, of the synth alone: the panel's rack
-    shows it with its own Keep this size row (panel/Rack.h), the web editor's link serves it (slot.menu, slot.do).
+    An idle Paste or Duplicate says why on its right. Its rows and their doing, of the synth alone: the web editor's
+    link serves it (slot.menu, slot.do).
 */
 namespace coolsynth::ui::slotMenu
 {

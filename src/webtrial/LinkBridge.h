@@ -45,7 +45,8 @@ namespace coolsynth::webtrial
         /** A line for the view's log (webtrial-log.txt, the web editor's in the temp folder): each action the page sends,
             with its arguments and its answer or error. */
         std::function<void(const juce::String&)> log;
-        /** liveReader: LiveState::readFor's reader, 1 the second window's, 0 the web editor's (the panel's place). */
+        /** liveReader: LiveState::readFor's reader, 0 the web editor's (the old panel's), 1 the other one (the default;
+            the second window that used it is gone). */
         LinkBridge(SynthAudioProcessor&, Emit emit, int liveReader = 1);
         ~LinkBridge();
 
@@ -87,7 +88,7 @@ namespace coolsynth::webtrial
 
         juce::var describe(const juce::String& id);
         juce::var valueOf(const juce::String& id, juce::RangedAudioParameter&, bool withIdle);
-        /** The panel's hint line for a setting (Knob::hintLine of settingWords::describe), its name as a served card
+        /** The hint line for a setting (controlRules::hintLine of settingWords::describe), its name as a served card
             letters it where one did: `drag` a knob's; `click` a page's switch's, what a click does (the choice it goes to)
             in place of the drag's words, empty for a setting that is no choice. */
         struct Hints { juce::String drag, click; };
@@ -95,23 +96,23 @@ namespace coolsynth::webtrial
         /** A setting's named positions: a choice's, a switch's, a slot value's with option names (InterfaceModel's
             optionCount); 0 for a number. */
         int choiceSteps(const juce::String& id, juce::RangedAudioParameter&) const;
-        /** A setting's right-click menu, the panel's (settingMenu::build), opened as JUCE's PopupMenu over the web view at
+        /** A setting's right-click menu (settingMenu::build), opened as JUCE's PopupMenu over the web view at
             the page's point: { id, x, y, width, height }, x and y in the page's viewport, width and height its size. */
         juce::var showMenu(const juce::var& args);
         /** JUCE's PopupMenu over the web view at the page's point { x, y, width, height } (the page's viewport and its
             size): every menu the page opens. */
         void popupAt(const juce::var& args, juce::Component& place, juce::PopupMenu, std::function<void(int)> picked);
-        /** The Matrix's routes (RouteLines.h, the panel's): the topic routes, a route by its key, its menus. */
+        /** The Matrix's routes (RouteLines.h): the topic routes, a route by its key, its menus. */
         juce::var routeList() const;
         std::optional<coolsynth::ui::RoutingRow> routeOf(const juce::String& key) const;
         juce::var showRouteMenu(const juce::var& args);
-        /** The sound browser and Save (SoundCatalog's, as the panel's): the topic browser and its actions. */
+        /** The sound browser and Save (SoundCatalog's): the topic browser and its actions. */
         void addBrowser();
         juce::var browserState();
         juce::var browserRows();
         std::vector<int> browserListed() const;
         juce::var showBrowserMenu(const juce::var& args);
-        /** MIDI controller setup (ControllerSetupCard's, as the panel's card): the topic controller and its actions. */
+        /** MIDI controller setup (ControllerSetupCard's): the topic controller and its actions. */
         void addController();
         juce::var controllerState();
         void openController();
@@ -122,14 +123,14 @@ namespace coolsynth::webtrial
         juce::var prefsState() const;
         juce::var audioState() const;
         juce::var layerMenuOf(const juce::String& letter, const juce::String& pick);
-        /** The browser topic's Samples tab (interface/SampleTab.h, the panel browser's): its rows read again, and their
+        /** The browser topic's Samples tab (interface/SampleTab.h): its rows read again, and their
             fields added to `into`. */
         void readSampleRows();
         void addSamplesTab(juce::DynamicObject& into);
         [[nodiscard]] const coolsynth::samples::Choice* sampleById(int id);
         [[nodiscard]] bool appKeys() const;
-        /** A notice on the page's hint line, the panel's (HintLine::setNotice): the event link.notice { words, ms }, ms 0
-            standing until the next, empty words none; one that offers Undo stands as long as the panel's. */
+        /** A notice on the page's hint line, as the old panel's: the event link.notice { words, ms }, ms 0
+            standing until the next, empty words none; one that offers Undo stands undoNotice::milliseconds. */
         void notice(const juce::String& words, int milliseconds);
         juce::var watch(const juce::var& ids);
         void set(const juce::String& id, float normalised);
@@ -143,17 +144,17 @@ namespace coolsynth::webtrial
         /** The scope's stage lens fields (docs/design/web-ui-trial.md, "The stage lens") added to `into`: the trace, the
             stage before, the stages of the layer shown, the chosen one, the lock, the note and the amp envelope. */
         void addLens(juce::DynamicObject& into) const;
-        /** The eight knobs as the panel's pinned row has them: the topic pinned. */
+        /** The eight knobs as the pinned row has them: the topic pinned. */
         juce::var pinned() const;
         juce::var keys() const;
         juce::var arp() const;
         juce::var chord() const;
         juce::var arpPattern() const;
         juce::var modulators() const;
-        /** A modulation from `source` on setting `id` in `layer`, as the rack's drop makes it (Rack::modulateWith): +25 %
+        /** A modulation from `source` on setting `id` in `layer`, as the old rack's drop made it: +25 %
             or -25 % by the room above the value, one undo step; the row made, or none where the source cannot reach it. */
         std::optional<coolsynth::ui::RoutingRow> addRoute(int layer, int source, const juce::String& id);
-        /** The slot menu of a slot ("pA.g1", "f2") as the panel's rack builds it, and a row of it picked by its word
+        /** The slot menu of a slot ("pA.g1", "f2"), and a row of it picked by its word
             (interface/SlotMenu.h): slot.menu and slot.do. */
         juce::var slotMenu(const juce::String& slot, const juce::String& pick);
         bool tempoSettable() const;
@@ -193,7 +194,7 @@ namespace coolsynth::webtrial
             std::array<juce::var, 2> envelope;   // per layer: the amp envelope's times and sustain
         };
         mutable LensStages lensStages;
-        /** The Mods lane's tiles kept per layer until the next load (sources::tilesOf), as the panel's strip keeps its own:
+        /** The Mods lane's tiles kept per layer until the next load (sources::tilesOf), as the old panel's strip kept its own:
             a routing gone, or added by modulator.show. */
         juce::String stamp;
         double lastSlow = 0.0;

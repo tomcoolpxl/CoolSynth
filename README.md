@@ -14,7 +14,7 @@ It comes with 219 sounds, an arpeggiator and a chord mode. It works with any MID
 
 Everything is on the [latest release](https://github.com/tomcoolpxl/CoolSynth/releases/latest): the app, the VST3 and the CLAP, on the Mac also the Audio Unit. [Where it all goes, updating and removing it](docs/install.md).
 
-Windows 10 or 11, 64-bit: install it with [Scoop](https://scoop.sh), for your user only. New to Scoop? [Getting it takes two lines](docs/install.md#getting-scoop).
+Windows 10 or 11, 64-bit, with Microsoft's [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (part of Windows 11, and already on most Windows 10 computers): install it with [Scoop](https://scoop.sh), for your user only. New to Scoop? [Getting it takes two lines](docs/install.md#getting-scoop).
 ```pwsh
 scoop bucket add tomcoolpxl https://github.com/tomcoolpxl/scoop-bucket
 scoop install coolsynth
@@ -35,7 +35,7 @@ Linux, 64-bit with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36, Arch
 ```bash
 curl -fsSL https://github.com/tomcoolpxl/CoolSynth/releases/latest/download/install-linux.sh | sh
 ```
-It installs for your user and asks which recorded instruments to download. Or install the `.deb`, the `.rpm`, the Arch `PKGBUILD` or the `.tar.gz` from the latest release.
+It installs for your user and asks which recorded instruments to download. The screen needs WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Ubuntu and Debian, `webkit2gtk4.1` on Fedora, `webkit2gtk-4.1` on Arch): the `.deb`, `.rpm` and Arch packages bring it in, and with the one-line installer you install it yourself if it is missing. Or install the `.deb`, the `.rpm`, the Arch `PKGBUILD` or the `.tar.gz` from the latest release.
 
 The release also has the app and the plugins as zip files for Windows and the Mac, the full source and checksums.
 
@@ -44,7 +44,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
 - Open the CoolSynth app, or put CoolSynth on an instrument track in your DAW.
 - Play your MIDI keyboard, the on-screen keyboard, or in the app your computer keyboard: A S D F G H J K L are the white keys from C4.
 - Click the sound's name to pick a sound from the list, or step through the sounds with ‹ and ›.
-- Switch the Arp on in the top bar. Click Play to see the Arp and Chord; set Chord to Custom 1, click Learn and play a chord.
+- Switch the Arp on in the title bar. Click Play to see the Arp and Chord; set Chord to Custom 1, click Learn and play a chord.
 - Turn the eight Pinned knobs, or edit the whole sound in the Synth view.
 
 ## Features
@@ -52,7 +52,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
 - Sound sources
   - virtual analog, noise, 2- and 4-operator FM, wavetable, Karplus-Strong string, modal (bars, bells), granular
   - multisampled instruments, and your own WAV, AIFF and FLAC files, sliced or as a kit
-  - drag your own files onto a sample card; Tune finds their pitch, a folder plays as a keymap, round robin or at random
+  - add your own files from the sound browser's Samples tab; Tune finds their pitch, a folder plays as a keymap, round robin or at random
   - sound chips: NES, Game Boy, C64 SID, AY and YM, Konami's SCC
 - Filters and shapers
   - ladder, diode ladder (LP, BP, HP), and state-variable with the Oberheim SEM's morph and the SID's 6581 and 8580
@@ -66,7 +66,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
   - 19 patterns, 13 divisions with triplets and dotted, swing, chance
   - the note of each step can be edited
   - Euclidean rhythms on two loops, one for the triggers and one for the notes, with rotate
-  - step lanes: up to 16 steps, each on or off with its own velocity and length, drawn with the mouse
+  - step lanes: up to 16 steps, each on or off with its own velocity and length
   - Hold, for sequences of up to 64 steps
   - chord memory: 12 chords and 3 custom chords you learn from the keys
   - the app follows a MIDI clock, and a sound can keep its own tempo
@@ -88,27 +88,26 @@ The release also has the app and the plugins as zip files for Windows and the Ma
   - mappings for the Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3 and MiniLab 3, NI Komplete Kontrol M32 and A series, and the Novation Circuit and Circuit Tracks
 - MCP server
   - optional, in the app
-  - Claude Code can read and set the sound, work the panel by name or by its keys, and play notes
+  - Claude Code can read and set the sound, read and click the screen by name, and play notes
 
 ## Interface
 
-The top bar holds the navigation: Layer A and Layer B, Play, Synth and Matrix, Controls and Keys. A click on the logo shows the version. The sound's name with Init, Save and Revert sits under the scope and the faders.
+The title bar holds Layer A and Layer B, the views Play, Synth and Matrix, the tempo, Undo and Redo, the Arp switch, Panic and Preferences. A click on the logo shows the version. The sound's name with Init, Save and Revert sits under the scope and the faders.
 - Layer B: + Layer B adds a second layer; a layer's right-click menu copies it to the other layer or deletes it.
-- Play, Synth or Matrix, one at a time. Play: the arpeggiator and the chord mode. Synth: the whole sound, one layer at a time, as rows of cards in four sizes, each with a full view of all its settings, with the modulators. Matrix: every modulation routing of the picked layer.
-- With two layers, a Layer lane in Play and Synth holds the picked layer's volume, pan, tuning, key and velocity ranges and voice settings, and how the two layers play together. With one layer they are small knobs under the top card.
-- Controls: the eight Pinned knobs, saved with the sound. Each is a macro, or any setting you pin to it.
-- Keys: the on-screen keyboard with the pitch and mod wheels.
+- Play, Synth or Matrix, one at a time. Play: a large scope, the eight Pinned knobs, the arpeggiator and the chord mode. Synth: the whole sound, one layer at a time, as rows of cards, with the modulators. Matrix: every modulation routing of the sound.
+- A Layer lane in Play and Synth holds the picked layer's volume, pan, tuning, key and velocity ranges and voice settings, and with two layers how they play together.
+- The eight Pinned knobs are saved with the sound. Each is a macro, or any setting you pin to it.
+- The on-screen keyboard has the pitch and mod wheels; a switch on the hint line hides it.
 
 The top card shows the signal chain of each layer and the master effects as tiles.
-- Each module has a level bar that turns amber when it drives the next module hard.
 - Click a module to see its output on the scope, synced to the note's pitch; the padlock holds the picture.
 - Beside it are faders with meters for Layer A, Layer B, the FX mix and the volume; under them, Brightness and Space.
 
-Envelopes, filters, the LFOs, the EQ, the step sequencer and a sample's start, end and loop are edited by dragging on their pictures. Every card opens a big screen with all its settings, and cards are dragged to reorder them.
+A card widens to show all its settings, or folds to its name. Cards are dragged by their head to reorder them.
 
-Hints pop up at the pointer after a short rest; the ? on the hint line switches them off.
+The hint line at the foot says what the control under the pointer does.
 
-A dot under a knob shows that it is modulated; hover over the knob or select the source to see the range.
+A dot under a knob shows that it is modulated; hover over the knob to see the range.
 
 ![CoolSynth in the Play view with one layer: the layer's settings as small knobs in the low row, the arp and the chord lanes](screenshot-lid.png)
 
@@ -118,7 +117,7 @@ Two themes are in Preferences: Ice (light, the default) and Fresh (dark).
 
 ## Documentation
 
-- [Interface guide](docs/interface-v3.md): every part, the computer keyboard, controllers, DAWs and the MCP server
+- [Interface guide](docs/interface-v3.md): written for the earlier screen; its computer keyboard, controllers, DAWs and MCP server parts still hold
 - [All sounds by type](docs/sound-kinds.md)
 - [Architecture](docs/architecture.md)
 - [Release notes](docs/releases) and [all releases](https://github.com/tomcoolpxl/CoolSynth/releases)

@@ -45,7 +45,7 @@ cmake --build "$build" --config "$configuration" ${targets[@]+"${targets[@]}"} 2
 
 if [[ $runTests -eq 1 ]]; then
     mkdir -p "$build/Testing"
-    # The panel snapshots and editor tests open windows: a screen of their own where there is none (CI).
+    # The editor tests open windows: a screen of their own where there is none (CI).
     run=()
     if [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
         run=(xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24")

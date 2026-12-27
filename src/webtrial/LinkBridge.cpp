@@ -43,7 +43,7 @@
     The link's C++ half. The page's side is src/webtrial/shared/link.js; the API is written down in
     docs/design/web-ui-trial.md, "The link". A setting is read and written as the MCP server does (mcp/SynthLookups.h:
     the lookup by id, the text as the screen shows it, whether the slot's type uses it, the change of type), and moved
-    through the panel's own gestures (InterfaceModel's beginDrag, dragTo, endDrag, resetToDefault: one undo step per
+    through the old panel's gestures (InterfaceModel's beginDrag, dragTo, endDrag, resetToDefault: one undo step per
     drag, the host's gesture with it).
 */
 namespace coolsynth::webtrial
@@ -101,7 +101,7 @@ namespace coolsynth::webtrial
             return lines;
         }
 
-        /** The Mods lane's tiles of a layer as the panel's strip has them (Sources.h tilesOf): the modulators the layer
+        /** The Mods lane's tiles of a layer (Modulators.h sources::tilesOf): the modulators the layer
             uses and those kept since the last load; their keys. */
         juce::StringArray tilesShown(SynthAudioProcessor& synth, int layer)
         {
@@ -174,11 +174,11 @@ namespace coolsynth::webtrial
         }
     }
 
-    /** One setting of a card's description: its id, the name the card letters (the short one where the panel has it),
-        the whole name, whether it is one of the card's main ones, and how the panel draws it: "knob", "switch" (an
+    /** One setting of a card's description: its id, the name the card letters (the short one where it has one),
+        the whole name, whether it is one of the card's main ones, and how the page draws it: "knob", "switch" (an
         upright switch) or "chooser" (a file or sample chosen from a list, never turned). A choice (a choice, a switch, a
-        slot value with option names, as InterfaceModel's optionCount) has its words in `choices`, the ones the panel
-        offers (offersChoice: Play Mode's Kit is not), up to 128; a number has none, stepped or not (Voices), so a page
+        slot value with option names, as InterfaceModel's optionCount) has its words in `choices`, the ones offered
+        (offersChoice: Play Mode's Kit is not), up to 128; a number has none, stepped or not (Voices), so a page
         tells a choice from a number by the description alone. A slot value whose named positions it blends between
         (VA's Shape, Modal's Material) has `blends` too: its names are stops on a continuous value. */
     juce::var LinkBridge::settingItem(const juce::String& id, const juce::String& name, const juce::String& lettered, bool main,
@@ -205,11 +205,11 @@ namespace coolsynth::webtrial
         return item;
     }
 
-    /** A card's description from the panel's own tables (docs/design/web-ui-trial.md, "The Synth view page"): a slot's
-        main four and the rest as its card stands them (MainKnobs.cpp settingsOf, in the panel's words), the types its
+    /** A card's description from the shared tables (docs/design/web-ui-trial.md, "The Synth view page"): a slot's
+        main four and the rest as its card stands them (CardSettings.h mainKnobs::settingsOf, through panelWords), the types its
         menu offers (the type parameter's choices less Off and the retired sources, offersType, in the shown words); the
         layer's two envelope cards by "pA.amp" and "pA.eg" (ampEgSettings, egSettings). `detail`: the words dim after a
-        card's name, as the panel's card head's (Rack.cpp Head::detail): none on any card since D604, which took Amp Env's
+        card's name, as the old panel's card head had them: none on any card since D604, which took Amp Env's
         "Env 1" and Filter Env's "Env 2" away. */
     /** A card's settings as description items: the main ones, then the rest. */
     juce::Array<juce::var> LinkBridge::cardItems(const coolsynth::ui::mainKnobs::Settings& s) const
@@ -218,7 +218,7 @@ namespace coolsynth::webtrial
         juce::Array<juce::var> list;
         const auto controlOf = [](const mk::Setting& one)
         {
-            // the panel's upright switches on a card (Rack.cpp shapeCardKnob): Env Amount's Target and the Layers
+            // the upright switches on a card, as the old panel had them: Env Amount's Target and the Layers
             // card's Mode; a Sample's or Grain's sample is chosen from a list
             if (one.chooser)
                 return juce::String("chooser");
@@ -226,7 +226,7 @@ namespace coolsynth::webtrial
                 return juce::String("switch");
             return juce::String("knob");
         };
-        // each one kept by id with its card's name for it, so its hint line says what the panel's would (hintsOf)
+        // each one kept by id with its card's name for it, so its hint line says what the old panel's did (hintsOf)
         for (const auto& m : s.main)
             if (m.id.isNotEmpty())
             {
@@ -242,7 +242,7 @@ namespace coolsynth::webtrial
         return list;
     }
 
-    /** The Layer lane of each layer, as the panel's (Rack::viewOf, row 3): the cards it shows now (mainKnobs::laneCards,
+    /** The Layer lane of each layer, as the old panel's: the cards it shows now (mainKnobs::laneCards,
         layerCardShown: with one layer Output and Voices), each with its settings from mainKnobs::layerSettings, Unison's
         while Mode is Unison and the Split knob by the Layer Mode. In Split the split note's moves go through the action
         layer.split (`moves`), which moves A's High key with it. */
@@ -272,8 +272,8 @@ namespace coolsynth::webtrial
         return object({ { "layers", layers } });
     }
 
-    /** The Play view's Arp or Chord lane, as the Layer lane's (layerLane): its one card, its settings in the panel's
-        groups (mainKnobs::playCardGroups, ArpBox's layout), each with its group's number, and the groups' captions; the
+    /** The Play view's Arp or Chord lane, as the Layer lane's (layerLane): its one card, its settings in their
+        groups (mainKnobs::playCardGroups, the old panel's ArpBox layout), each with its group's number, and the groups' captions; the
         Chord's Learn a lamp. */
     juce::var LinkBridge::playLane(coolsynth::ui::mainKnobs::PlayCard which) const
     {
@@ -297,9 +297,10 @@ namespace coolsynth::webtrial
         return object({ { "cards", cards } });
     }
 
-    /** Every card's picture as the panel draws it, by the key its description gives (describeSlot's and modulators'
-        picture=): both layers' slots, the master's and the two envelopes by the card's own plan (Rack.h cardScreen,
-        Screens.h pictureOf) from the settings as set; the modulators in use by their shape (Sources.h shapeOf). Not
+    /** Every card's picture as the old panel drew it, by the key its description gives (describeSlot's and modulators'
+        picture=): both layers' slots, the master's and the two envelopes by the card's own plan (Cards.h cardScreen,
+        Pictures.h screens::pictureOf) from the settings as set; the modulators in use by their shape (Modulators.h
+        sources::shapeOf). Not
         served: a combined source's cycle, the values in use while a note sounds, a file's or an instrument's outline. */
     juce::var LinkBridge::pictures() const
     {
@@ -349,7 +350,7 @@ namespace coolsynth::webtrial
                         draw(prefix, coolsynth::ui::slotCardOf(synth, prefix));
                 }
             }
-            // a modulator's shape in the modulator row's box, 96 by 40 (Sources.h shapeOf)
+            // a modulator's shape in the modulator row's box, 96 by 40 (Modulators.h sources::shapeOf)
             constexpr float modulatorHeight = 40.0f;
             const auto tiles = tilesShown(synth, layer);
             for (const auto& s : src::all())
@@ -386,14 +387,14 @@ namespace coolsynth::webtrial
         const bool empty = type->getIndex() == 0;
         if (! empty)
             addAll(mk::panelWords(mk::settingsOf(state, kind, slot, stored), kind, stored));
-        // the "+" menu's and the head's list (Rack::showAddMenu, typeChoices): Off left out, the filters' Shapers apart
+        // the "+" menu's and the head's list, as the old panel's: Off left out, the filters' Shapers apart
         static const juce::StringArray shapers { "Crusher", "Folder", "Drive" };
         juce::Array<juce::var> types;
         for (int i = 1; i < type->choices.size(); ++i)
             if (pv::offersType(*type, i))
                 types.add(object({ { "name", names::shownType(section, type->choices[i]) },
                                    { "head", section != 1 ? "" : shapers.contains(type->choices[i]) ? "Shapers" : "Filters" } }));
-        // its picture's key in the topic pictures, where the panel draws one for its type
+        // its picture's key in the topic pictures, where its type has one (cardScreen::planOf)
         const bool drawn = served(coolsynth::ui::cardScreen::planOf(coolsynth::ui::slotCardOf(synth, slot)));
         return object({ { "ok", true }, { "slot", slot }, { "type", empty ? juce::String() : names::shownType(section, stored) },
                         { "name", empty ? juce::String() : names::nameOf(state, slot, false) }, { "detail", "" },
@@ -401,7 +402,7 @@ namespace coolsynth::webtrial
                         { "picture", drawn ? juce::var(slot) : juce::var() } });
     }
 
-    /** The modulators in use in each layer, as the modulation lane's tiles (Sources.cpp SourceStrip::refresh): a routing of
+    /** The modulators in use in each layer, as the modulation lane's tiles (tilesShown): a routing of
         the layer with the source, a destination and an amount; never Amp Env and Filter Env, which have their cards. Each
         with its settings card's settings (sources::cardSettings), the drawn ones the main ones. */
     juce::var LinkBridge::modulators() const
@@ -412,7 +413,7 @@ namespace coolsynth::webtrial
         juce::Array<juce::var> layers;
         for (int layer = 0; layer < 2; ++layer)
         {
-            // an empty layer B has no lane: no tiles and nothing to add (the panel shows no tab for it)
+            // an empty layer B has no lane: no tiles and nothing to add (it has no tab)
             const bool none = layer == 1 && synth.getInterfaceModel().layerEmpty(1);
             const auto tiles = none ? juce::StringArray() : tilesShown(synth, layer);
             juce::Array<juce::var> list;
@@ -444,7 +445,7 @@ namespace coolsynth::webtrial
                                   { "picture", shaped ? juce::var(juce::String(layer == 0 ? "pA" : "pB") + ".mod." + s.key) : juce::var() },
                                   { "idleWords", idle } }));
             }
-            // "+ Add modulator"'s columns: the sources without a tile in the panel's four groups (SourceStrip::addable)
+            // "+ Add modulator"'s columns: the sources without a tile in their four groups (sources::addableBesides)
             juce::Array<juce::var> addable;
             if (! none)
                 for (const auto& g : src::addableBesides(tiles))
@@ -471,7 +472,7 @@ namespace coolsynth::webtrial
 
     LinkBridge::~LinkBridge() { pageGone(); }
 
-    /** The app's own tempo, which the page may change; in a host the host's (PanelEditor's appOwnsTempo). */
+    /** The app's own tempo, which the page may change; in a host the host's (as the old PanelEditor's appOwnsTempo). */
     bool LinkBridge::tempoSettable() const { return synth.isApp() && ! synth.inDaw(); }
 
     juce::WebBrowserComponent::Options LinkBridge::addTo(juce::WebBrowserComponent::Options options)
@@ -599,7 +600,7 @@ namespace coolsynth::webtrial
         const float norm = p.getValue();
         const auto text = p.getCurrentValueAsText();
         auto v = object({ { "id", id }, { "norm", norm }, { "value", p.convertFrom0to1(norm) }, { "text", text } });
-        // the panel's short value where it has one (its knobs' short words, Strum's, else D439's short form), for a
+        // the short value where it has one (mainKnobs::shortValueOf: the knobs' short words, Strum's, else D439's short form), for a
         // control too narrow for the whole text
         if (const auto shorter = coolsynth::ui::mainKnobs::shortValueOf(id, text); shorter.isNotEmpty())
             v.getDynamicObject()->setProperty("short", shorter);
@@ -628,7 +629,7 @@ namespace coolsynth::webtrial
 
     LinkBridge::Hints LinkBridge::hintsOf(const juce::String& id, juce::RangedAudioParameter& p) const
     {
-        // as a card's knob on the panel says it (Rack::describe through Knob::hint): its place, name and value, what
+        // as a card's knob on the old panel said it (settingWords::describe through controlRules::hintLine): its place, name and value, what
         // moves it, idle, locked, the mouse's words; the place as the cards word it ("A · VA 2"), none for the sound's own
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         auto& model = synth.getInterfaceModel();
@@ -643,7 +644,7 @@ namespace coolsynth::webtrial
             says = says.fromFirstOccurrenceOf(dot, false, false);
         const auto idle = model.idleOf(id);
         const bool locked = model.isLocked(p);
-        // a switch's click goes to the next position the panel offers, from the last back to the first (Knob::flip)
+        // a switch's click goes to the next position offered, from the last back to the first, as the old panel's knob did
         juce::String clickTo;
         if (const int steps = choiceSteps(id, p); steps >= 2)
         {
@@ -716,8 +717,7 @@ namespace coolsynth::webtrial
     {
         namespace sm = coolsynth::ui::slotMenu;
         const auto no = [](const juce::String& why) { return object({ { "ok", false }, { "error", why } }); };
-        // the slot's card and its menu as the rack makes them, with no rack: the web editor stands in the panel's place,
-        // so often there is none
+        // the slot's card and its menu as the old panel's rack made them, with no rack (the web editor has none)
         const auto view = coolsynth::ui::slotCardOf(synth, slot);
         const auto menu = view.typeId.isNotEmpty() ? sm::of(synth, view) : std::nullopt;
         if (! menu.has_value())
@@ -741,7 +741,7 @@ namespace coolsynth::webtrial
         const auto& items = menu->spec.columns.front().items;
         if (pick.isEmpty())
             return object({ { "ok", true }, { "head", menu->spec.head }, { "rows", rowsOf(items) } });
-        // a pick: a row of the menu, not dim, as the panel's menu lets it be clicked
+        // a pick: a row of the menu, not dim, as the old panel's menu let it be clicked
         const int id = sm::rowId(*menu, pick);
         std::function<const Item*(const std::vector<Item>&)> find = [&](const std::vector<Item>& list) -> const Item*
         {
@@ -766,11 +766,11 @@ namespace coolsynth::webtrial
         return object({ { "ok", true }, { "words", words } });
     }
 
-    /** A setting's right-click menu: the panel's own (settingMenu::build, as PanelEditor::showKnobMenu builds it), as
+    /** A setting's right-click menu: settingMenu::build's (the old panel's knob menu), as
         JUCE's PopupMenu over the web view where the page was clicked. The rows the link does: the idle step (not one
         that opens the sound list), Reset, Enter value… (the page types on its value line: the event link.type), a
         macro's Rename… (typed on its name line, link.type with its action) and Clear, Modulate with › (the routing
-        added; the panel's knob box after it is the rack's own), Remove modulation, Pin to knob ›, Unpin, MIDI learn,
+        added, then route.made), Remove modulation, Pin to knob ›, Unpin, MIDI learn,
         Remove MIDI mapping, MIDI controller setup… (the page's box, the topic controller), Lock, Host › in a host. Their notices
         on the page's hint line (link.notice). The page hears the results through the settings and topics it watches.
         The menu is a window of its own on the desktop, so it may reach past the editor; scaled as the web view
@@ -793,9 +793,9 @@ namespace coolsynth::webtrial
         opener.parameter = p;
         opener.label = served != servedSettings.end() ? served->second.name : pv::settingNameOf(*p);
         const auto where = model.settingWhere(id, dot);
-        opener.head = where.isEmpty() ? opener.label : where + dot + opener.label; // as a rack knob's (Rack.cpp, D448)
+        opener.head = where.isEmpty() ? opener.label : where + dot + opener.label; // as the old panel's rack knob's (D448)
         opener.shownIdle = model.idleOf(id).idle();
-        // the layer whose sources move it: its own, else the layer in view, as the rack's
+        // the layer whose sources move it: its own, else the layer in view, as the old rack's
         opener.modLayer = id.startsWith("pB.") ? 1 : id.startsWith("pA.") ? 0 : synth.getViewState().layerInView();
         const int layer = opener.modLayer;
         opener.macro = sm::macroOf(id);
@@ -808,7 +808,7 @@ namespace coolsynth::webtrial
                 synth.getInterfaceModel().resetToDefault(*q);
         };
         opener.typeIt = [this, id] { emit("link.type", object({ { "id", id } })); };
-        // a macro's Rename…: typed on the page's name line from the panel's start, Return to macro.rename
+        // a macro's Rename…: typed on the page's name line from renameStart's words, Return to macro.rename
         opener.renameIt = [this, id, macro]
         {
             emit("link.type", object({ { "id", id }, { "text", sm::renameStart(synth, macro, synth.getInterfaceModel().knobName(macro + 1)) },
@@ -833,13 +833,13 @@ namespace coolsynth::webtrial
                                    });
         };
         opener.wakeIt = [this](const coolsynth::ui::Idle& idle) { return synth.getInterfaceModel().wake(idle); };
-        // MIDI controller setup…: the page's box opens (the topic controller), as the panel's card
+        // MIDI controller setup…: the page's box opens (the topic controller)
         opener.controllerSetup = [this, living] { if (! living.expired()) openController(); };
         opener.fullWords = [this, id, layer](int) { return coolsynth::ui::routes::slotsFullWords(synth.getModRoutings(), layer, id); };
         opener.modulateWith = [this, id, layer](int source)
         {
-            // as the rack's drop (addRoute); then the page opens the setting's routes beside its knob (route.made), as the
-            // panel's knob box
+            // as the old rack's drop (addRoute); then the page opens the setting's routes beside its knob (route.made), as
+            // the old panel's knob box did
             if (const auto r = addRoute(layer, source, id))
                 emit("route.made", object({ { "key", coolsynth::ui::routes::keyOf(*r) }, { "id", id } }));
         };
@@ -881,7 +881,7 @@ namespace coolsynth::webtrial
                            std::move(picked));
     }
 
-    // ---- the routes: the Matrix's list (routes::linesOf, the panel Matrix's own) --------------------------------------
+    // ---- the routes: the Matrix's list (routes::linesOf, RouteLines.h) ---------------------------------------------
 
     /** The topic routes: the groups with their heads, every routing with what the page shows of it, the source groups
         and the curves' names. A route by its key, its parameters' prefix ("pA.mod3"); its amount the setting
@@ -903,7 +903,7 @@ namespace coolsynth::webtrial
                                 { "free", routes::groupRoom(g) > 0 ? routes::groupRoom(g) - n : 0 },
                                 { "shown", routes::groupShown(g, n, routes::layerThere(synth.getInterfaceModel(), g)) }, { "fixed", routes::fixedWords(fixed[static_cast<std::size_t>(g)]) } }));
         }
-        // a source's colour by the look's name for it, as the panel's skin names it (Matrix::sourceColour)
+        // a source's colour by the look's name for it (routes::hueOf), as the old panel's skin named it
         static constexpr const char* hues[] { "macro", "envelope", "lfo", "seqHue", "ink" };
         for (const auto& l : lines)
         {
@@ -932,7 +932,7 @@ namespace coolsynth::webtrial
         juce::Array<juce::var> curves;
         for (const auto& c : pv::modCurveNames())
             curves.add(c);
-        // the head line's words over a row's columns, the panel list's (RouteLines.h columnWords)
+        // the head line's words over a row's columns (RouteLines.h columnWords)
         juce::Array<juce::var> columns;
         for (const auto* w : routes::columnWords)
             columns.add(juce::String(w));
@@ -949,7 +949,7 @@ namespace coolsynth::webtrial
         return std::nullopt;
     }
 
-    /** A route's Source, Scaled by or Curve menu: routes::menuOf, the panel Matrix's own, over the web view at the
+    /** A route's Source, Scaled by or Curve menu: routes::menuOf (RouteLines.h), over the web view at the
         page's point: { key, field, x, y, width, height }. */
     juce::var LinkBridge::showRouteMenu(const juce::var& a)
     {
@@ -1013,7 +1013,7 @@ namespace coolsynth::webtrial
             return;
         }
         // a set outside a drag (a wheel, a click, a typed value): a gesture of its own, joined with the one before on the
-        // same setting within 300 ms into one undo step, as the panel's wheel and keys (InterfaceModel::nudge)
+        // same setting within 300 ms into one undo step, as the old panel's wheel and keys (InterfaceModel::nudge)
         synth.setAsJoinedStep(*p, normalised, coolsynth::ui::InterfaceModel::nudgeJoinMilliseconds);
     }
 
@@ -1040,7 +1040,7 @@ namespace coolsynth::webtrial
                             { "name", slot.empty ? juce::String() : coolsynth::ui::names::nameOf(state, prefix, false) },
                             { "empty", slot.empty }, { "on", on == nullptr || on->load() >= 0.5f } });
         };
-        // the chips as the panel's chain draws them (PlayStrip::pictureOf and its chip rules): a row a layer, then the
+        // the chips as the chain has them (Chain.h chain::pictureOf and its chip rules): a row a layer, then the
         // master effects; a slot switched off left out
         namespace Strip = coolsynth::ui::chain;
         const auto picture = Strip::pictureOf(synth, model);
@@ -1067,7 +1067,7 @@ namespace coolsynth::webtrial
             {
                 const auto& slot = generators[i];
                 auto item = slotOf(slot, "source");
-                // the mix block before a source whose slot right before holds one (Rack.cpp's blockBefore): its mode
+                // the mix block before a source whose slot right before holds one (as the old panel's rack had it): its mode
                 // setting, Amount, and the modes the source's type uses (combine::modesOf, never Off)
                 if (i > 0 && ! slot.empty && ! generators[i - 1].empty)
                 {
@@ -1095,7 +1095,7 @@ namespace coolsynth::webtrial
         const auto all = model.slotsOf(3, 0);
         for (std::size_t i = static_cast<std::size_t>(pv::partInsertSlots); i < all.size(); ++i)
             master.add(slotOf(all[i], "effect"));
-        // the main output, what a click on the scope shows (PlayStrip::chooseOutput, its head "Output")
+        // the main output, what a click on the scope shows (chain::outputCard, its head "Output")
         const auto output = object({ { "card", Strip::outputCard }, { "scope", sv3::liveScopeOutput }, { "stage", "Output" } });
         return object({ { "layers", layers }, { "master", master }, { "masterChips", chipsOf(picture.effects, 2) }, { "output", output } });
     }
@@ -1103,7 +1103,7 @@ namespace coolsynth::webtrial
     juce::var LinkBridge::meters() const
     {
         const auto& m = frame.meters;
-        // the faders' meters' rules, the panel's own (LevelBar.h levels): the scale, the fall, the peak's hold, and the
+        // the faders' meters' rules (Levels.h levels): the scale, the fall, the peak's hold, and the
         // clip's hold and words on the meter it lights (Volume's, "out")
         namespace levels = coolsynth::ui::levels;
         const auto rules = object({ { "low", levels::meterLowDb }, { "high", levels::meterHighDb }, { "fallDbPerSecond", levels::fallDbPerSecond },
@@ -1175,7 +1175,7 @@ namespace coolsynth::webtrial
         // the trace: the scope's columns at their true level, 1.0 the full scale (0 dBFS; a voice's stage after the
         // voices' headroom, as the engine records it); minMax are -127..127 of max(peak, 0.001). In hundred-thousandths,
         // not thousandths, so a quiet stage (a -60 dB tail) is not served as silence; the topic's low and high are the
-        // same columns over the window's own peak, as the panel's scope draws them
+        // same columns over the window's own peak, as the old panel's scope drew them
         const float full = std::max(s.peak, 0.001f) / 127.0f;
         juce::Array<juce::var> low, high;
         for (int c = 0; c < sv3::liveScopeColumns; ++c)
@@ -1249,7 +1249,7 @@ namespace coolsynth::webtrial
 
         // the layer's Amp Env (envelope 1) now: the engine's stage (Envelope::Stage: idle, delay, attack, hold, decay,
         // sustain, release) in the lens's four, a delay at the attack's start and a hold at the decay's; its level over
-        // the note's own peak, as the panel's mark reads it (screens::envelopeMark)
+        // the note's own peak, as the mark reads it (Pictures.h screens::envelopeMark)
         const auto& live = frame.layers[static_cast<std::size_t>(layer)];
         static const char* const stageWords[] { "idle", "attack", "attack", "decay", "decay", "sustain", "release" };
         const int stage = juce::jlimit(0, 6, static_cast<int>(live.envelopeStage[0]));
@@ -1264,9 +1264,9 @@ namespace coolsynth::webtrial
 
     juce::var LinkBridge::pinned() const
     {
-        // knob 1 first, as the panel's row: a pin's or a default's setting by its own id (InterfaceModel::knobTarget),
+        // knob 1 first, as the old panel's row: a pin's or a default's setting by its own id (InterfaceModel::knobTarget),
         // a macro by its own (macroN), "" a free knob; a pin whose slot holds another type now moves nothing, so it is
-        // free here, as the panel's empty place
+        // free here, as the old panel's empty place
         using Kind = coolsynth::ui::InterfaceModel::KnobKind;
         auto& model = synth.getInterfaceModel();
         juce::Array<juce::var> knobs;
@@ -1299,8 +1299,8 @@ namespace coolsynth::webtrial
                 if (const auto& st = frame.arpSteps[l]; frame.arps[l].on != 0 && st.slot >= 0 && st.slot < static_cast<int>(st.notes.size()))
                     if (const int n = st.notes[static_cast<std::size_t>(st.slot)]; n >= 0 && ! arp.contains(n))
                         arp.add(n);
-        // the keys' first key and span as the panel's (keysRules::firstShown), its octave shift; the wheels as the sound
-        // heard them (a keyboard's or the page's), with the panel's words for them
+        // the keys' first key and span (keysRules::firstShown), its octave shift; the wheels as the sound
+        // heard them (a keyboard's or the page's), with their words (keysRules::wheelWords)
         namespace KR = coolsynth::ui::keysRules;
         auto& model = synth.getInterfaceModel();
         const auto w = synth.wheelsHeard();
@@ -1346,7 +1346,7 @@ namespace coolsynth::webtrial
         auto* on = coolsynth::mcp::parameter(synth, pv::soundChordParameterId("on"));
         auto* learn = coolsynth::mcp::parameter(synth, pv::soundChordParameterId("learn"));
         const int t = type != nullptr ? juce::roundToInt(type->convertFrom0to1(type->getValue())) : 0;
-        // as the Chord's keys draw it (panel/ChordKeys): the engine's own chordShape of the type as set, on C
+        // as the old panel's Chord keys drew it: the engine's own chordShape of the type as set, on C
         sv3::ChordSettings settings;
         settings.enabled = true;
         settings.type = t;
@@ -1368,14 +1368,14 @@ namespace coolsynth::webtrial
                         { "semitones", semitones } });
     }
 
-    /** The arp's pattern as the full view's pattern screen draws it (ArpScreen, panel/ArpPattern): the page of 16 slots
+    /** The arp's pattern as the full view's pattern screen draws it (ArpPattern.h arppattern): the page of 16 slots
         holding the step playing (else the first), over the notes the arp walks now (none: the screen's example, C E G). */
     juce::var LinkBridge::arpPattern() const
     {
         namespace ap = coolsynth::ui::arppattern;
         namespace ids = coolsynth::parameters::ids;
         const auto settings = ap::fromParameters(synth.getValueTreeState());
-        int layer = 0; // the layer the arp plays: B alone when it plays B, else A (ArpBox::showLive)
+        int layer = 0; // the layer the arp plays: B alone when it plays B, else A (as the old panel's ArpBox had it)
         if (auto* p = coolsynth::mcp::parameter(synth, ids::arpLayers))
             layer = juce::roundToInt(p->convertFrom0to1(p->getValue())) == ids::arpLayerChoice::b ? 1 : 0;
         const auto& live = frame.arps[static_cast<std::size_t>(layer)];
@@ -1438,8 +1438,8 @@ namespace coolsynth::webtrial
         topics["chord"] = { Rate::slow, [this] { return chord(); } };
         topics["tempo"] = { Rate::slow, [this]
         {
-            // settable: the app's own tempo, which the page may change (the panel's appOwnsTempo); in a host the host's,
-            // read only. The drag, the wheel and the reset as the panel's tempo (TempoWell)
+            // settable: the app's own tempo, which the page may change (tempoSettable); in a host the host's,
+            // read only. The drag, the wheel and the reset (controlRules::tempo), as the old panel's tempo did
             namespace TW = coolsynth::ui::controlRules::tempo;
             namespace Knob = coolsynth::ui::controlRules;
             return object({ { "bpm", synth.tempoBpm() }, { "app", synth.appTempo() }, { "clock", synth.followedClockTempo() },
@@ -1447,15 +1447,15 @@ namespace coolsynth::webtrial
                             { "dragPixels", Knob::dragPixels }, { "fineDragPixels", Knob::fineDragPixels },
                             { "wheelStep", TW::wheelStep }, { "fineWheelStep", TW::fineWheelStep } });
         } };
-        // how a knob moves on the panel (Knob): the pixels of its whole travel, Shift's finer ones, a wheel's notch;
+        // how a knob moves (ControlRules.h controlRules): the pixels of its whole travel, Shift's finer ones, a wheel's notch;
         // link.js gives them to the kit's drag and wheel of every value control
         topics["knobs"] = { Rate::slow, []
         {
             namespace Knob = coolsynth::ui::controlRules;
             return object({ { "dragPixels", Knob::dragPixels }, { "fineDragPixels", Knob::fineDragPixels }, { "wheelStep", Knob::wheelStep } });
         } };
-        // the setting a MIDI learn waits for, the page's or the panel's (InterfaceModel::learnTargetId), "" none; tag the
-        // word its value line shows meanwhile, as the panel's knob (Knob's Learn tag, WP27 pick 3 A)
+        // the setting a MIDI learn waits for (InterfaceModel::learnTargetId), "" none; tag the
+        // word its value line shows meanwhile, as the old panel's knob did (its Learn tag, WP27 pick 3 A)
         topics["learn"] = { Rate::tick, [this]
         {
             return object({ { "id", synth.getInterfaceModel().learnTargetId() }, { "tag", "Learn" } });
@@ -1502,7 +1502,7 @@ namespace coolsynth::webtrial
 
         actions["sound.previous"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(-1); return ok(); };
         actions["sound.next"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(1); return ok(); };
-        // the low row's Init and Revert (PlayStrip's initCap and revert): one undo step each; Revert only while edited
+        // the low row's Init and Revert (as the old panel's Play strip had them): one undo step each; Revert only while edited
         actions["sound.init"] = [this, ok](const juce::var&) { synth.loadInit(); return ok(); };
         actions["sound.revert"] = [this, ok](const juce::var&)
         {
@@ -1524,8 +1524,8 @@ namespace coolsynth::webtrial
             pageNotes.erase(note(a));
             return ok();
         };
-        // the keys' octave (the panel's ‹ › and Z, X: InterfaceModel::shiftOctave) and the wheels, sent as the panel's
-        // Pitch and Mod strips send them (KeysRow::Strip::set: a bend, CC 1), so the keys topic's wheels follow
+        // the keys' octave (‹ › and Z, X: InterfaceModel::shiftOctave) and the wheels, sent as the old panel's
+        // Pitch and Mod strips sent them (a bend, CC 1), so the keys topic's wheels follow
         actions["keys.octave"] = [this, ok](const juce::var& a)
         {
             synth.getInterfaceModel().shiftOctave(static_cast<int>(a["steps"]));
@@ -1558,7 +1558,7 @@ namespace coolsynth::webtrial
         };
         // the Synth view page: a card's description, the card's ×, the view switch
         actions["slot.describe"] = [this](const juce::var& a) { return describeSlot(a["slot"].toString()); };
-        // a setting's right-click menu, the panel's, over the web view (showMenu); a click into the page closes it, as
+        // a setting's right-click menu (settingMenu::build), over the web view (showMenu); a click into the page closes it, as
         // the web view's own window takes the click and JUCE's menu does not see it
         actions["menu.show"] = [this](const juce::var& a) { return showMenu(a); };
         actions["menu.close"] = [](const juce::var&)
@@ -1566,8 +1566,8 @@ namespace coolsynth::webtrial
             juce::PopupMenu::dismissAllActiveMenus();
             return object({ { "ok", true } });
         };
-        // the Matrix's routes: a field set as the panel Matrix sets it ({ key, field: source|via|curve|bypass, value }),
-        // a route removed with the panel's words on the hint line ({ key }), a route's menu ({ key, field, x, y, ... })
+        // the Matrix's routes: a field set as the old panel's Matrix set it ({ key, field: source|via|curve|bypass, value }),
+        // a route removed with routes::removeFrom's words on the hint line ({ key }), a route's menu ({ key, field, x, y, ... })
         actions["route.set"] = [this, ok, no](const juce::var& a)
         {
             namespace routes = coolsynth::ui::routes;
@@ -1596,8 +1596,8 @@ namespace coolsynth::webtrial
             return ok();
         };
         actions["route.menu"] = [this](const juce::var& a) { return showRouteMenu(a); };
-        // a modulator's tile dropped on a knob ({ source, id }): a route from the source to the setting as the rack's drop
-        // makes it (addRoute), in the setting's layer, a master effect's in the layer in view; no box opens
+        // a modulator's tile dropped on a knob ({ source, id }): a route from the source to the setting as the old rack's drop
+        // made it (addRoute), in the setting's layer, a master effect's in the layer in view; no box opens
         actions["route.add"] = [this, ok, no](const juce::var& a)
         {
             const auto id = a["id"].toString();
@@ -1612,7 +1612,7 @@ namespace coolsynth::webtrial
             return ok(object({ { "key", coolsynth::ui::routes::keyOf(*row) } }));
         };
         // the settings a source can move in a layer ({ layer, source }), for a tile's drag to mark them: those whose
-        // ModRoutings::reach is yes, as the rack lights them
+        // ModRoutings::reach is yes, as the old rack lit them
         actions["route.reach"] = [this, ok](const juce::var& a)
         {
             const int layer = a["layer"].toString() == "B" ? 1 : 0;
@@ -1627,7 +1627,7 @@ namespace coolsynth::webtrial
             return ok(object({ { "ids", ids } }));
         };
         // "+ Add modulator"'s pick ({ layer, key }): the source's tile shown in the layer until the next load, no route
-        // made (SourceStrip::addSource); the page chooses it
+        // made (ViewState keptTiles); the page chooses it
         actions["modulator.show"] = [this, ok, no](const juce::var& a)
         {
             namespace src = coolsynth::ui::sources;
@@ -1645,9 +1645,9 @@ namespace coolsynth::webtrial
             lastSlow = 0.0;
             return ok();
         };
-        // a slot's right-click menu as the panel's ({ slot }: { head, rows }), and a row of it picked ({ slot, key }),
+        // a slot's right-click menu (SlotMenu.h slotMenu::of; { slot }: { head, rows }), and a row of it picked ({ slot, key }),
         // its notice on the page's hint line; a card dragged along its lane to place `to` (0 the first) among its kind's
-        // slots (clip::move, as the rack's drop)
+        // slots (clip::move, as the old rack's drop)
         actions["slot.menu"] = [this](const juce::var& a) { return slotMenu(a["slot"].toString(), {}); };
         actions["slot.do"] = [this, no](const juce::var& a)
         {
@@ -1665,7 +1665,7 @@ namespace coolsynth::webtrial
             notice(said, 4000);
             return ok(object({ { "moved", moved }, { "words", said } }));
         };
-        // the menu's MIDI learn stopped (the page's Escape), as the panel's Escape: only the page's own learn
+        // the menu's MIDI learn stopped (the page's Escape), as the old panel's Escape: only the page's own learn
         actions["learn.cancel"] = [this, ok](const juce::var&)
         {
             const bool listening = learnToken != 0 && coolsynth::midi::ControllerSetup::instance().learningWith(learnToken);
@@ -1677,7 +1677,7 @@ namespace coolsynth::webtrial
             learnToken = 0;
             return ok(object({ { "stopped", listening } }));
         };
-        // a macro's Rename… typed on the page (link.type's action): { id, text }, the panel's rename, its notice
+        // a macro's Rename… typed on the page (link.type's action): { id, text }, settingMenu::renameMacro, its notice
         actions["macro.rename"] = [this, ok, no](const juce::var& a)
         {
             namespace sm = coolsynth::ui::settingMenu;
@@ -1689,7 +1689,7 @@ namespace coolsynth::webtrial
         };
         actions["slot.clear"] = [this, ok, no](const juce::var& a)
         {
-            // as the card's × (Rack::clearSlot): Clear, the slot's settings and the routings ending in it, one undo step
+            // as the card's × (clip::clear): Clear, the slot's settings and the routings ending in it, one undo step
             const auto spot = coolsynth::ui::clip::Spot::ofPrefix(a["slot"].toString());
             if (! spot.has_value() || ! spot->slot())
                 return no("No slot " + a["slot"].toString());
@@ -1701,9 +1701,9 @@ namespace coolsynth::webtrial
         };
         actions["view.set"] = [this, ok, no](const juce::var& a)
         {
-            // a card folded or opened by the player ({ card: its slot, folded }): its size in the view state as the rack's
-            // Fold and a click on a folded card keep it, per computer (2 folded; opened, its lane's rule again); it comes
-            // alone, and needs no panel
+            // a card folded or opened by the player ({ card: its slot, folded }): its size in the view state as the old rack's
+            // Fold and a click on a folded card kept it, per computer (2 folded; opened, its lane's rule again); it comes
+            // alone
             namespace steps = coolsynth::ui::viewSteps;
             if (a.hasProperty("card"))
             {
@@ -1742,7 +1742,7 @@ namespace coolsynth::webtrial
             synth.setArpStepNote(step - 1, { a.hasProperty("note") ? static_cast<int>(a["note"]) : -1, static_cast<int>(a["octave"]) });
             return ok();
         };
-        // the scope: what it shows, as the panel asks the engine (PlayStrip::followScopeAsk): a chip's scope code from the
+        // the scope: what it shows, asked of the engine (LiveState::askScope), as the old panel did: a chip's scope code from the
         // chain topic, the output's, or -1 the default (the layer in view's Amp); the layer in view with it; `locked` the
         // page's padlock, served back in the scope topic (the stage lens)
         actions["scope.show"] = [this, ok](const juce::var& a)
@@ -1763,8 +1763,8 @@ namespace coolsynth::webtrial
             synth.chooseAppTempo(static_cast<double>(a["bpm"]));
             return ok();
         };
-        // "+ Layer B" (Board::addLayerB, D647): the Init layer into layer B, one undo step; the panel's own, with its
-        // notice and its tab, while a panel is open
+        // "+ Layer B" (viewSteps::addLayerB, D647): the Init layer into layer B, one undo step, with its notice and its
+        // tab
         actions["layer.add"] = [this, ok](const juce::var&)
         {
             if (! synth.getInterfaceModel().layerEmpty(1))
@@ -1775,7 +1775,7 @@ namespace coolsynth::webtrial
             return ok(object({ { "added", true } }));
         };
         // the Layers card's Split in Split mode (D665, D673): the split note moves B's Key Low and A's Key High under it
-        // together, one undo step, as the panel's Split knob (mainKnobs::splitPlaces). { phase: "begin" } and
+        // together, one undo step, as the old panel's Split knob (mainKnobs::splitPlaces). { phase: "begin" } and
         // { phase: "end" } hold one gesture over both; { norm } (B's Key Low's own 0 to 1) moves them, in a gesture or
         // as a step of its own
         actions["layer.split"] = [this, ok, no](const juce::var& a)
@@ -1820,8 +1820,8 @@ namespace coolsynth::webtrial
     }
 
     // ---- the sound browser (docs/design/web-ui-trial.md, "The sound browser") ---------------------------------------
-    /* The page's browser box and Save box: what they list and do is SoundCatalog's, as the panel's browser and Save
-       sound. The topic "browser" (sent while subscribed, slow) has the box's state and its rows, made again only when
+    /* The page's browser box and Save box: what they list and do is SoundCatalog's, as the old panel's browser and Save
+       sound had it. The topic "browser" (sent while subscribed, slow) has the box's state and its rows, made again only when
        a part of them changed; the actions change it and the next tick sends it. */
 
     std::vector<int> LinkBridge::browserListed() const
@@ -1897,7 +1897,7 @@ namespace coolsynth::webtrial
         return state;
     }
 
-    /** A row's menu (catalog::rowMenu, the panel's browser's) as JUCE's PopupMenu where the page was right-clicked, as
+    /** A row's menu (catalog::rowMenu) as JUCE's PopupMenu where the page was right-clicked, as
         showMenu; Rename… and Delete… come back to the page as the topic's ask. */
     juce::var LinkBridge::showBrowserMenu(const juce::var& a)
     {
@@ -1956,7 +1956,7 @@ namespace coolsynth::webtrial
             browserAsk = juce::var();
             return ok();
         };
-        // Escape: an audition ends first, else the box closes (the panel's browser's escape)
+        // Escape: an audition ends first, else the box closes (as the old panel's browser did)
         actions["browser.escape"] = [this, ok](const juce::var& a)
         {
             if (browsing.endAudition())
@@ -1988,7 +1988,7 @@ namespace coolsynth::webtrial
             const auto key = a["key"].toString(), value = a["value"].toString();
             if (samplesTab)
             {
-                // Source has no All row; Family's All is none chosen (the panel browser's columns)
+                // Source has no All row; Family's All is none chosen (as the old panel browser's columns)
                 namespace s = coolsynth::samples;
                 if (key == "source" && s::sources.contains(value))
                     sampleSource = value;
@@ -2061,7 +2061,7 @@ namespace coolsynth::webtrial
             const int id = a["id"];
             if (const auto* choice = sampleById(id))
             {
-                // a sample's row: into the slot the For words name, one undo step (the panel browser's chooseSample)
+                // a sample's row: into the slot the For words name, one undo step (samples::apply)
                 const auto into = coolsynth::ui::sampleTab::target(synth, {});
                 if (! into.has_value())
                     return no(coolsynth::ui::sampleTab::forTitle(synth, {}));
@@ -2086,7 +2086,7 @@ namespace coolsynth::webtrial
         {
             if (const int id = a["id"]; sampleById(id) != nullptr)
             {
-                // a sample's ▶ (the panel browser's playSample): put in for the moment with no undo step, C3 for a
+                // a sample's ▶ (as the old panel browser's): put in for the moment with no undo step, C3 for a
                 // second; a second ▶ the slot's own back; on the sample the slot plays, the note alone
                 if (id == browsing.previewing)
                     return ok(object({ { "ended", browsing.endAudition() } }));
@@ -2188,7 +2188,7 @@ namespace coolsynth::webtrial
 
     // ---- MIDI controller setup (docs/design/web-ui-trial.md, "MIDI controller setup") ------------------------------
     /* The page's box: its words, rows, the ready setups, the learned controls and the guided setup's flow are
-       ControllerSetupCard's, as the panel's card. The topic "controller" (slow) has its whole state; the actions
+       ControllerSetupCard's, as the old panel's card had them. The topic "controller" (slow) has its whole state; the actions
        change it and the next tick sends it. */
 
     void LinkBridge::openController()
@@ -2246,8 +2246,8 @@ namespace coolsynth::webtrial
     }
 
     // ---- Preferences, Audio and MIDI, a layer's menu, Clear layer, the Samples tab, Add files -------------------------
-    /* docs/design/web-ui-trial.md, "Preferences and About" and the three sections after it: what the panel's
-       Preferences, its title bar's layer menu and its browser's Samples tab show and do, from the synth and
+    /* docs/design/web-ui-trial.md, "Preferences and About" and the three sections after it: what
+       Preferences, the title bar's layer menu and the browser's Samples tab show and do, from the synth and
        src/interface (Preferences, LayerMenu, SampleTab, AddFiles, ViewSteps); the app's devices through the
        processor's audioDevices, which only the standalone sets. */
 
@@ -2345,7 +2345,7 @@ namespace coolsynth::webtrial
     {
         namespace st = coolsynth::ui::sampleTab;
         const auto card = st::listedCard(synth, {});
-        // read from the disk again only when what they are made from changed (the panel browser's relist)
+        // read from the disk again only when what they are made from changed (as the old panel browser's relist)
         const auto now = sampleSource + "|" + sampleFamily + "|" + browserFilter.search + "|" + juce::String(static_cast<int>(card)) + "|"
                          + juce::String(samplesRead);
         if (now == samplesStamp)
@@ -2389,7 +2389,7 @@ namespace coolsynth::webtrial
             rows.add(object({ { "id", id }, { "name", c.name }, { "style", c.styleName }, { "family", c.family },
                               { "stars", coolsynth::presets::Ratings::stars(c.key()) }, { "marks", here ? letter : juce::String() }, { "missing", "" } }));
         }
-        // the panel browser's two columns: Source without an All row, Family with its "All families"
+        // the browser's two columns (the old panel's): Source without an All row, Family with its "All families"
         juce::Array<juce::var> sources, families;
         for (const auto& v : s::sources)
             sources.add(v);
@@ -2421,7 +2421,7 @@ namespace coolsynth::webtrial
         topics["prefs"] = { Rate::slow, [this] { return prefsState(); } };
         topics["audio"] = { Rate::slow, [this] { return audioState(); } };
 
-        // { key, value }: a row of Preferences chosen, as the panel's (Prefs.cpp's choices)
+        // { key, value }: a row of Preferences chosen, as the old panel's Preferences card offered
         actions["prefs.set"] = [this, ok, no](const juce::var& a)
         {
             const auto key = a["key"].toString();
@@ -2522,7 +2522,7 @@ namespace coolsynth::webtrial
             return ok();
         };
 
-        // the computer keys, the app's (the panel's hint line KEYS and HOLD): { on }
+        // the computer keys, the app's (KEYS and HOLD, as on the old panel's hint line): { on }
         actions["keys.computer"] = [this, ok, no](const juce::var& a)
         {
             if (! appKeys())
@@ -2530,7 +2530,7 @@ namespace coolsynth::webtrial
             const bool on = a["on"];
             synth.chooseComputerKeys(on);
             if (! on && typing != nullptr)
-                typing->releaseAll(); // their notes let go, as the panel's chooseComputerKeys
+                typing->releaseAll(); // their notes let go, as the old panel's chooseComputerKeys did
             return ok();
         };
         actions["keys.hold"] = [this, ok, no](const juce::var& a)
@@ -2550,7 +2550,7 @@ namespace coolsynth::webtrial
             const auto key = a["key"].toString();
             return key.isEmpty() ? no("no row") : layerMenuOf(a["layer"].toString(), key);
         };
-        // Clear layer in the browser's foot: { layer }, one undo step (the panel browser's)
+        // Clear layer in the browser's foot: { layer }, one undo step (as the old panel browser's)
         actions["layer.clear"] = [this, ok, no](const juce::var& a)
         {
             const auto letter = a["layer"].toString();
@@ -2598,7 +2598,7 @@ namespace coolsynth::webtrial
 
         actions["controller.open"] = [this, ok](const juce::var&) { openController(); return ok(); };
         actions["controller.close"] = [this, ok](const juce::var&) { closeController(); return ok(); };
-        // Escape: the guided setup back to the box first, else the box closes (the panel's card's)
+        // Escape: the guided setup back to the box first, else the box closes (as the old panel's card did)
         actions["controller.escape"] = [this, ok](const juce::var&)
         {
             if (guided.active())
@@ -2689,7 +2689,7 @@ namespace coolsynth::webtrial
             if (frame.scope.note >= 0)
                 lastNote = frame.scope.note; // the lens names it while it rings out
         }
-        // the page's learn taken over by another (the panel's, another window's): its prompt goes, as the panel's
+        // the page's learn taken over by another (another window's): its prompt goes, as the old panel's did
         if (learnToken != 0 && ! coolsynth::midi::ControllerSetup::instance().learningWith(learnToken))
         {
             learnToken = 0;

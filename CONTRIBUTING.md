@@ -63,7 +63,7 @@ ctest --test-dir build -C Debug --output-on-failure
 Run the groups your change touches instead. `COOLSYNTH_TEST_ONLY` takes part of a group's name, several parts split by `|`:
 
 ```powershell
-$env:COOLSYNTH_TEST_ONLY = 'Panel: menus|Hosted VST3'
+$env:COOLSYNTH_TEST_ONLY = 'Link:|Hosted VST3'
 ctest --test-dir build -C Debug -R CoolSynthMidiLearnTests --output-on-failure
 Remove-Item Env:COOLSYNTH_TEST_ONLY
 ```
@@ -101,11 +101,11 @@ Saved sounds and projects keep loading:
 - a new parameter raises `processorStateFormatVersion` and `patchFormatVersion`
 - states from 0.9.0 on load, a setting they do not name at its default
 
-A new part of the panel is reachable through the app's MCP server (`src/mcp`): a name for `read_screen`, `click` and `screenshot`, with a test in `tests/McpServerTests.cpp`.
+The screen is a web page (`src/webtrial/page-play/`, `docs/design/web-ui-trial.md`). A new part of it gets a `part=` name, so the app's MCP server (`src/mcp`) reaches it with `read_screen`, `click` and `screenshot`. `COOLSYNTH_WEB_PAGES` set to your checkout's full path makes the app read the pages from disk and reload them when you save.
 
-Nothing in a test may open a window or a dialog on the desktop. A panel in a test is drawn without being put on the desktop, and a failure prints to the console and ends the program (`src/diagnostics/QuietFailures.h`).
+Nothing in a test may open a dialog on the desktop: a failure prints to the console and ends the program (`src/diagnostics/QuietFailures.h`).
 
-A feature that changes what a player sees or does updates the README or `docs/interface-v3.md`, in proportion: a line for a small change.
+A feature that changes what a player sees or does updates the README, in proportion: a line for a small change.
 
 ## Changes to the sound engine
 
@@ -117,7 +117,7 @@ Once it is merged, a pull request here moves the submodule to the new commit, wi
 
 ## Interface ideas and drawings
 
-Ideas for the panel are welcome as an issue, with a sketch or a screenshot if you have one.
+Ideas for the screen are welcome as an issue, with a sketch or a screenshot if you have one.
 
 Drawings and mock-ups can also come as files in a pull request, in a folder of their own under `docs/design/mockups/`.
 

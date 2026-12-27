@@ -12,10 +12,10 @@ namespace coolsynth::ui { struct Idle; struct RoutingRow; }
 
 /*
     A setting's menu, the knob menu (WP11 bundle 1, D402's drawing, D448's picks), built in one place for every opener:
-    the panel's knobs (PanelEditor::showKnobMenu shows it on the board) and the web trial's link (LinkBridge shows it
-    as JUCE's PopupMenu over the page). The opener says what it knows of the control and does the rows only it can do;
-    a row whose doing the opener has not got is left out. What the synth alone does (pin, unpin, lock, remove a MIDI
-    mapping) is done here, and the shared halves of MIDI learn and a macro's Rename… and Clear below. Message thread.
+    the web editor's link (LinkBridge shows it as JUCE's PopupMenu over the page; the old panel's knobs did too). The
+    opener says what it knows of the control and does the rows only it can do; a row whose doing the opener has not
+    got is left out. What the synth alone does (pin, unpin, lock, remove a MIDI mapping) is done here, and the
+    shared halves of MIDI learn and a macro's Rename… and Clear below. Message thread.
 */
 namespace coolsynth::ui::settingMenu
 {
@@ -74,7 +74,7 @@ namespace coolsynth::ui::settingMenu
         std::function<void(int)> picked; // a row's id done; 0 nothing
     };
 
-    /** The menu of `opener`'s setting, in the panel's order and words, and its doing. */
+    /** The menu of `opener`'s setting, in the old panel's order and words, and its doing. */
     [[nodiscard]] Built build(SynthAudioProcessor&, Opener opener);
 
     // ---- The rows' doing that every opener shares; the opener does only what is its own (its box, its board) ----
@@ -101,5 +101,5 @@ namespace coolsynth::ui::settingMenu
     void stopLearning(SynthAudioProcessor&, int token);
 }
 
-// The panel's own name for it while the panel is still built (it goes with the panel, remove-panel stage 6).
+// The old panel's name for it, unused since the panel was removed (remove-panel stage 6).
 namespace coolsynth::panel { namespace settingMenu = coolsynth::ui::settingMenu; }

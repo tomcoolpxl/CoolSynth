@@ -12,8 +12,8 @@ class SynthAudioProcessor;
 
 /*
     A card as data: what a card of the rack shows (its slot, its type, its settings), its little screen's plan and line,
-    and a setting's words for the hint line. Shared by the panel's rack (panel/Rack.h, which draws the cards) and the
-    web editor's link (LinkBridge). No drawing here; message thread.
+    and a setting's words for the hint line. Served by the web editor's link (LinkBridge), as the old panel's rack
+    drew them. No drawing here; message thread.
 */
 namespace coolsynth::ui
 {
@@ -24,10 +24,10 @@ namespace coolsynth::ui
         juce::String where; // "A · G1 VA", "Master · F1 Delay"
     };
 
-    /** A setting's words for the hint line, of the synth alone, so the panel's Rack and the web trial's link say the
-        same: describe the line before the mouse's words ("A · Ladder · Cutoff: 12.0 kHz · mod: Warmth -35 %"); envMoves
+    /** A setting's words for the hint line, of the synth alone, so the web editor's link says what the old panel's Rack
+        said: describe the line before the mouse's words ("A · Ladder · Cutoff: 12.0 kHz · mod: Warmth -35 %"); envMoves
         what Env 2 moves through a layer's Env knob ("Cutoff"); gainWords and ownFileWords a source slot's player's file
-        words (Rack's members of the same names call them). */
+        words (the old Rack's members of the same names called them). */
     namespace settingWords
     {
         [[nodiscard]] juce::String describe(SynthAudioProcessor&, const Place&);
@@ -77,8 +77,8 @@ namespace coolsynth::ui
     /** A slot's card by its prefix ("pA.g1", "f2"); an empty view (no typeId) for none. */
     [[nodiscard]] CardView slotCardOf(SynthAudioProcessor&, const juce::String& prefix);
 
-    /** A layer's Amp Env card (amp) or Filter Env card as the rack shows it (Rack::viewOf's), shared with the web
-        trial's link so its picture's plan is the panel's. */
+    /** A layer's Amp Env card (amp) or Filter Env card as the rack shows it (the old panel's Rack::viewOf's), for
+        the web editor's link, so its picture's plan is the old panel's. */
     [[nodiscard]] CardView envelopeCardView(int layer, bool amp);
 
     /** A card's little screen as data: which settings its picture reads and the line it draws from their values (the

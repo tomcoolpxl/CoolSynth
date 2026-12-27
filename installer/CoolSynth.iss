@@ -58,7 +58,7 @@ Name: "minilab"; Description: "Arturia MiniLab 3 support in FL Studio, Ableton L
 
 [Files]
 Source: "{#BuildDir}\VST3\CoolSynth.vst3\*"; DestDir: "{commoncf64}\VST3\CoolSynth.vst3"; Components: vst3; Flags: ignoreversion recursesubdirs createallsubdirs
-; The CLAP version (D216): a controller's knobs follow the panel's page. Common Files\CLAP is where CLAP hosts look.
+; The CLAP version (D216): a controller's knobs follow the editor's page. Common Files\CLAP is where CLAP hosts look.
 Source: "{#BuildDir}\CLAP\CoolSynth.clap"; DestDir: "{commoncf64}\CLAP"; Components: clap; Flags: ignoreversion
 Source: "{#BuildDir}\Standalone\CoolSynth.exe"; DestDir: "{app}"; Components: app; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion

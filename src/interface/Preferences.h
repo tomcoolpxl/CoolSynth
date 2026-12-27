@@ -5,7 +5,7 @@
 class SynthAudioProcessor;
 
 /*
-    Preferences' words that change (D399, D400), the same for every editor: the panel's Preferences card shows them, the
+    Preferences' words that change (D399, D400), the same for every editor: the
     link serves them to the page (the topic prefs). Message thread.
 */
 namespace coolsynth::ui::prefs

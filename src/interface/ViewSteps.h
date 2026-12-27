@@ -8,7 +8,7 @@ class SynthAudioProcessor;
     The view's changes of state, the same from every editor: the four views shown or hidden, the tab picked, a card
     folded, layer B added. Each changes the synth's view state (ViewState.h), follows the layer picked where it must, and
     keeps the state per computer at once (SynthAudioProcessor::rememberViewState), so a change made in any editor
-    outlives the app. An editor that draws the change does its own drawing after it (the panel's Board). Message thread.
+    outlives the app. An editor that draws the change does its own drawing after it. Message thread.
 */
 namespace coolsynth::ui::viewSteps
 {

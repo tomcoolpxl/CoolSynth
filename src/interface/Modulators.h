@@ -16,8 +16,8 @@
 
 /*
     The modulators (the sources of modulation the interface shows as tiles): which there are, their settings card, the
-    tiles a layer's lane shows, and their pictures' shapes and marks as data. Shared by the panel's source strip
-    (panel/Sources.h, which draws them) and the web editor's link (LinkBridge). No drawing here.
+    tiles a layer's lane shows, and their pictures' shapes and marks as data. Served by the web editor's link
+    (LinkBridge), as the old panel's source strip drew them. No drawing here.
 */
 namespace coolsynth::ui::sources
 {
