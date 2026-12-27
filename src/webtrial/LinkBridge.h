@@ -43,6 +43,9 @@ namespace coolsynth::webtrial
     {
     public:
         using Emit = std::function<void(const char* event, const juce::var& payload)>;
+        /** A line for the view's log (webtrial-log.txt, the web editor's in the temp folder): each action the page sends,
+            with its arguments and its answer or error. */
+        std::function<void(const juce::String&)> log;
         /** liveReader: LiveState::readFor's reader, 1 the second window's, 0 the web editor's (the panel's place). */
         LinkBridge(SynthAudioProcessor&, Emit emit, int liveReader = 1);
         ~LinkBridge();

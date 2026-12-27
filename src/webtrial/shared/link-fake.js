@@ -765,24 +765,37 @@
     return true;
   }
   // the menu's rows: Cut, Copy, Paste (dim with its reason), Duplicate, Delete; Copy with modulation, Copy to layer;
-  // Change type ›, Swap with ›; Reset (the panel's order, 0.33.0)
+  // Change type ›, Swap with ›; Reset (the panel's order, 0.33.0). The shape LinkBridge.cpp serves from Rack::slotMenuOf:
+  // `note` the words at the right (the key, or why it is dim), `ticked`, `more` and `rows` on every row; Change type's
+  // rows its types, Off last, keyed "type:<index of the type's choice>"
   function slotMenu(p) {
     const filled = !!TYPES[p], refusal = pasteRefusal(p), twin = filled ? twinOf(p) : null;
-    const row = (key, name, on, note) => ({ key, name, dim: !on, note: note || "" });
-    const rows = [row("cut", "Cut", filled), row("copy", "Copy", filled), row("paste", "Paste", !refusal, refusal),
-      row("duplicate", "Duplicate", !!twin, filled && !twin ? "no empty slot" : ""), row("delete", "Delete", filled), { rule: true },
+    const row = (key, name, on, note, ticked) => ({ key, name, dim: !on, note: note || "", ticked: !!ticked, more: false, rows: [] });
+    const sub = (r, rows) => Object.assign(r, { more: true, rows });
+    const rows = [row("cut", "Cut", filled, "Ctrl+X"), row("copy", "Copy", filled, "Ctrl+C"), row("paste", "Paste", !refusal, refusal || "Ctrl+V"),
+      row("duplicate", "Duplicate", !!twin, filled && !twin ? "no empty slot" : "Ctrl+D"), row("delete", "Delete", filled), { rule: true },
       row("copyMods", "Copy with modulation", filled)];
     if (kindOf(p) !== "masterEffect") rows.push(row("copyAcross", "Copy to layer " + (p[1] === "B" ? "A" : "B"), filled));
-    const partners = partnersOf(p);
-    rows.push({ rule: true }, Object.assign(row("type", "Change type", true), { more: true }),
-      Object.assign(row("swap", "Swap with", partners.length > 0), { more: true, rows: partners.map((o) => row("swap:" + o, placeOf(o), offers(p, TYPES[o]) && offers(o, TYPES[p]))) }),
+    const partners = partnersOf(p), types = typesOf(p), now = TYPES[p] || "Off";
+    const typeRow = (t) => row("type:" + types.indexOf(t), t.type === "Off" ? "Off" : (t.shownNames && t.shownNames[kindOf(p)]) || t.shownName || t.type, true, "", t.type === now);
+    rows.push({ rule: true }, sub(row("type", "Change type", true), types.filter((t) => t.type !== "Off").concat(types.filter((t) => t.type === "Off")).map(typeRow)),
+      sub(row("swap", "Swap with", partners.length > 0), partners.map((o) => row("swap:" + o, placeOf(o), offers(p, TYPES[o]) && offers(o, TYPES[p])))),
       { rule: true }, row("reset", "Reset", filled));
     return { ok: true, head: placeOf(p), rows };
   }
   function slotDo(p, key) {
+    // a row of the menu, not dim and not one that opens rows, as LinkBridge.cpp's slotMenu refuses the rest
+    const all = (rows) => rows.flatMap((r) => (r.rule ? [] : [r].concat(all(r.rows || []))));
+    const picked = all(slotMenu(p).rows).find((r) => r.key === key);
+    if (!picked) return { ok: false, error: "no row " + key };
+    if (picked.dim || picked.more) return { ok: false, error: picked.name + (picked.dim && picked.note ? ": " + picked.note : " does nothing here") };
     const where = placeOf(p), name = TYPES[p] ? nameOf(p) : "";
     let words = "";
-    if (key === "copy" || key === "copyMods" || key === "cut") {
+    if (key.startsWith("type:")) {
+      const t = typesOf(p)[Number(key.slice(5))];
+      clearSlot(p);
+      if (t && t.type !== "Off") TYPES[p] = t.type;
+    } else if (key === "copy" || key === "copyMods" || key === "cut") {
       if (!TYPES[p]) return { ok: false, error: "nothing in " + where };
       clipboard = Object.assign(stateOf(p, false), { from: p, routes: key === "copyMods" ? routesTo(p).map((r) => Object.assign({}, r)) : [] });
       words = (key === "cut" ? "Cut " : "Copied ") + where + (key === "copyMods" ? " with " + clipboard.routes.length + " modulations" : "");

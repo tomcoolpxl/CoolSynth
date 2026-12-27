@@ -63,8 +63,11 @@
        dim row its reason at the right ("nothing copied", "no empty slot"); a pick the synth's to do (slot.do). Change
        type › and Swap with › open their lists in its place, under the card's name. */
     const later = (fn) => setTimeout(fn, 0); // after the click that picked the row has closed its menu
+    // an action's refusal or failure on the hint line, never nothing (the synth's log has it too)
+    const refused = (what) => (r) => { if (!r || r.ok === false) hint(what + ": " + ((r && r.error) || "no answer")); return r; };
+    const failed = (what) => (err) => hint(what + ": " + ((err && err.message) || err));
     function slotMenu(slot, card, desc) {
-      Link.action("slot.menu", { slot }).then((m) => {
+      Link.action("slot.menu", { slot }).then(refused("Slot menu")).then((m) => {
         if (!m || !m.ok) return;
         const anchor = card._title || card;
         const items = (rows) => rows.map((r) => (r.rule ? { rule: true } : { name: r.name + (r.more ? " \u203A" : ""), key: r.dim ? r.note : "", dim: r.dim, row: r }));
@@ -73,10 +76,11 @@
           const r = it.row;
           if (r.key === "type") later(() => open("Change type", desc.types.map((t) => ({ name: t.name, head: t.head, chosen: t.name === desc.type })),
                                                   (n) => Link.action("slot.setType", { slot, type: n })));
-          else if (r.key === "swap") later(() => open("Swap " + m.head + " with", items(r.rows), (n, x) => Link.action("slot.do", { slot, key: x.row.key })));
-          else Link.action("slot.do", { slot, key: r.key });
+          else if (r.key === "swap") later(() => open("Swap " + m.head + " with", items(r.rows), (n, x) => pick(x.row.key)));
+          else pick(r.key);
         });
-      });
+      }).catch(failed("Slot menu"));
+      const pick = (key) => Link.action("slot.do", { slot, key }).then(refused("Slot menu")).catch(failed("Slot menu"));
     }
 
     /* The mix block before a source whose slot right before holds one (the panel's Combine, Rack.cpp; the chain
@@ -207,7 +211,7 @@
           chip.remove(); mark.remove(); card.removeAttribute("data-lifted");
           if (now && now.on) now.on.removeAttribute("data-drop");
           const go = e && gapAt(e.clientX, e.clientY);
-          if (go) Link.action("slot.move", { slot, to: go.to });
+          if (go) Link.action("slot.move", { slot, to: go.to }).then(refused("Move")).catch(failed("Move"));
           else hint("Nothing moved.");
         },
       };

@@ -255,7 +255,6 @@ public:
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetNamed("Supersaw"));
         auto bridge = bridgeOf(*synth);
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
         bridge->act("slot.setType", args({ { "slot", "pA.g3" }, { "type", "Off" } }));
         const auto rowOf = [](const juce::var& menu, const juce::String& key)
         {
@@ -264,6 +263,36 @@ public:
                     return menu["rows"][i];
             return juce::var();
         };
+
+        beginTest("With no panel (the web editor in its place), the menu in the shape the page's menu takes");
+        {
+            const auto menu = bridge->act("slot.menu", args({ { "slot", "pA.g1" } }));
+            expect(static_cast<bool>(menu["ok"]), juce::JSON::toString(menu, true));
+            expect(menu["head"].isString() && menu["rows"].isArray());
+            // every row a rule, or { key, name, dim, note, ticked, more, rows } with rows exactly where more says
+            std::function<void(const juce::var&, int)> check = [&](const juce::var& rows, int depth)
+            {
+                for (int i = 0; i < rows.size(); ++i)
+                {
+                    const auto& r = rows[i];
+                    if (static_cast<bool>(r["rule"]))
+                        continue;
+                    expect(r["key"].isString() && r["key"].toString().isNotEmpty() && r["name"].isString() && r["note"].isString(), juce::JSON::toString(r, true));
+                    expect(r["dim"].isBool() && r["ticked"].isBool() && r["more"].isBool() && r["rows"].isArray(), r["key"].toString());
+                    expect(static_cast<bool>(r["more"]) == (r["rows"].size() > 0), r["key"].toString() + ": more where rows are");
+                    for (int k = 0; k < r["rows"].size(); ++k)
+                        expect(r["rows"][k]["key"].toString().startsWith(r["key"].toString() + ":"), r["rows"][k]["key"].toString());
+                    if (depth == 0)
+                        check(r["rows"], 1);
+                }
+            };
+            check(menu["rows"], 0);
+            expect(static_cast<bool>(rowOf(menu, "type")["more"]), "Change type's types, keyed type:<index>");
+            const auto copied = bridge->act("slot.do", args({ { "slot", "pA.g1" }, { "key", "copy" } }));
+            expect(static_cast<bool>(copied["ok"]), "a pick with no panel: " + juce::JSON::toString(copied, true));
+            expect(! static_cast<bool>(bridge->act("slot.menu", args({ { "slot", "pA.x9" } }))["ok"]), "no such slot: an error");
+        }
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
 
         beginTest("The panel's rows: Cut first, Swap with's slots, an empty slot's Copy dim, no Keep this size");
         const auto menu = bridge->act("slot.menu", args({ { "slot", "pA.g1" } }));

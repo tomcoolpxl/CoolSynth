@@ -174,6 +174,7 @@ namespace coolsynth::webtrial
             {
                 // the link (LinkBridge): any page may call it; a link page gets none of the first pages' events
                 link = std::make_unique<LinkBridge>(synth, [this](const char* event, const juce::var& payload) { emit(event, payload); }, reader);
+                link->log = [this](const juce::String& line) { log.write(line); };
                 if (usesLink)
                     log.write("a link page: the link's events only; shared folder " + shared.getFullPathName());
                 // The relays first, then the browser, then (at ready) the attachments (the lead's note 5).

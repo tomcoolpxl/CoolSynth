@@ -560,7 +560,17 @@ namespace coolsynth::webtrial
                     subscribed.erase(name);
                 done({});
             })
-            .withNativeFunction("linkAction", [this, str](const juce::Array<juce::var>& a, auto done) { done(act(str(a, 0), a.size() > 1 ? a[1] : juce::var())); })
+            .withNativeFunction("linkAction", [this, str](const juce::Array<juce::var>& a, auto done)
+            {
+                const auto name = str(a, 0);
+                const auto args = a.size() > 1 ? a[1] : juce::var();
+                const auto answer = act(name, args);
+                // each action in the log with its answer, so a click's result can be read after it (an error included)
+                if (log)
+                    log("action " + name + " " + juce::JSON::toString(args, true).substring(0, 200) + " -> "
+                        + juce::JSON::toString(answer, true).substring(0, 300));
+                done(answer);
+            })
             .withNativeFunction("linkList", [this](const juce::Array<juce::var>&, auto done)
             {
                 juce::Array<juce::var> t, n;
@@ -732,19 +742,12 @@ namespace coolsynth::webtrial
 
     juce::var LinkBridge::slotMenu(const juce::String& slot, const juce::String& pick)
     {
+        using coolsynth::panel::Rack;
         const auto no = [](const juce::String& why) { return object({ { "ok", false }, { "error", why } }); };
-        auto* panel = findPanel(synth.getActiveEditor());
-        if (panel == nullptr)
-            return no("no panel open");
-        auto& rack = panel->board().rack();
-        // the slot's card as the rack sees it, in its own layer whichever is in view (a master effect's in either)
-        std::optional<coolsynth::panel::CardView> view;
-        const int layer = slot.startsWith("pB.") ? 1 : 0;
-        for (int row = 0; row < 3 && ! view.has_value(); ++row)
-            for (int place = 0; place < pv::partInsertSlots + pv::masterEffectSlots && ! view.has_value(); ++place)
-                if (const auto v = rack.viewOf(row, place, layer); v.typeId.isNotEmpty() && v.typeId == slot + ".type")
-                    view = v;
-        const auto menu = view.has_value() ? rack.slotMenuOf(*view) : std::nullopt;
+        // the slot's card and its menu as the rack makes them, with no rack: the web editor stands in the panel's place,
+        // so often there is none
+        const auto view = Rack::slotCardOf(synth, slot);
+        const auto menu = view.typeId.isNotEmpty() ? Rack::slotMenuOf(synth, view) : std::nullopt;
         if (! menu.has_value())
             return no("No slot " + slot);
         using Item = coolsynth::panel::Menu::Item;
@@ -784,7 +787,9 @@ namespace coolsynth::webtrial
             return no("no row " + pick);
         if (! row->enabled || ! row->children.empty())
             return no(row->text + (row->right.isNotEmpty() && ! row->enabled ? ": " + row->right : juce::String(" does nothing here")));
-        const auto words = rack.pickSlotRow(*menu, id);
+        // the panel's rack where one is open (its hint line and its cards follow), else the same step without it
+        auto* panel = findPanel(synth.getActiveEditor());
+        const auto words = panel != nullptr ? panel->board().rack().pickSlotRow(*menu, id) : Rack::pickSlotRow(synth, *menu, id);
         lastSlow = 0.0;
         if (words.isNotEmpty())
             notice(words, 4000);

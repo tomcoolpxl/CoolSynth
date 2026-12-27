@@ -630,9 +630,18 @@ namespace coolsynth::panel
             std::optional<effectsRow::Fit> keepAt;           // an effect's size for Keep this size
         };
         [[nodiscard]] std::optional<SlotMenu> slotMenuOf(const CardView&);
+        /** The same rows with no rack (the web trial's link, a web editor in the panel's place): all but the rack's own
+            Keep this size. */
+        [[nodiscard]] static std::optional<SlotMenu> slotMenuOf(SynthAudioProcessor&, const CardView&);
         /** A row of it picked by its id: done (one undo step), its notice on the hint line; returns the notice's words,
             empty for none. */
         juce::String pickSlotRow(const SlotMenu&, int id);
+        /** The same with no rack: done, the notice's words returned (Keep this size does nothing here). */
+        static juce::String pickSlotRow(SynthAudioProcessor&, const SlotMenu&, int id);
+        /** A slot's card as viewOf makes it, with no rack: `row` 0 sources, 1 filters, 2 effects (6 to 11 the master's). */
+        [[nodiscard]] static CardView slotView(SynthAudioProcessor&, int row, int place, int layer);
+        /** A slot's card by its prefix ("pA.g1", "f2"); an empty view (no typeId) for none. */
+        [[nodiscard]] static CardView slotCardOf(SynthAudioProcessor&, const juce::String& prefix);
         /** A row's word for the link: "cut", "copy", "paste", "duplicate", "delete", "copyMods", "copyAcross", "type",
             "swap", "reset", "keep"; a Swap with row "swap:" and its slot ("swap:pB.g2"), a Change type row "type:" and
             its choice's index; and back (0 for none). */
@@ -666,6 +675,10 @@ namespace coolsynth::panel
         [[nodiscard]] std::optional<coolsynth::ui::clip::Spot> duplicatePlace(const coolsynth::ui::clip::Spot&);
         bool duplicateSpot(const coolsynth::ui::clip::Spot&, juce::String& said);
         void deleteSpot(const coolsynth::ui::clip::Spot&, const juce::String& where, juce::String& said);
+        /** Their steps for a slot, which need no rack. */
+        static void cutSlot(SynthAudioProcessor&, const coolsynth::ui::clip::Spot&, const juce::String& where, juce::String& said);
+        static void deleteSlot(SynthAudioProcessor&, const coolsynth::ui::clip::Spot&, const juce::String& where, juce::String& said);
+        static bool duplicateSlot(SynthAudioProcessor&, const coolsynth::ui::clip::Spot&, juce::String& said);
         [[nodiscard]] juce::StringArray typeChoices(const CardView&) const;
         bool chooseType(const CardView&, const juce::String& type, juce::String& said);
         /** The notice of what a change of type did beside the type (WP15 E3, E4), if anything. */

@@ -7239,15 +7239,25 @@ namespace coolsynth::panel
         }
         if (row < 2 && place == 3)
             return envelopeCardView(l, row == 0);
+        return slotView(synth, row, place, l);
+    }
+
+    CardView Rack::slotView(SynthAudioProcessor& synth, int row, int place, int l)
+    {
+        CardView v;
+        v.layer = l;
+        v.owner = l == 1 ? "B" : "A";
+        auto& state = synth.getValueTreeState();
         v.section = row == 0 ? 0 : row == 1 ? 1 : 3;
         v.slot = place;
         v.kind = row == 0 ? mainKnobs::Kind::source : row == 1 ? mainKnobs::Kind::filter : mainKnobs::Kind::effect;
-        const auto slots = interfaceModel.slotsOf(v.section, l);
+        const auto slots = synth.getInterfaceModel().slotsOf(v.section, l);
         if (place < 0 || place >= static_cast<int>(slots.size()))
             return v;
         const auto& slot = slots[static_cast<std::size_t>(place)];
         v.code = slot.code;
-        v.owner = slot.code.startsWith("F") ? juce::String("M") : letterOf;
+        if (slot.code.startsWith("F"))
+            v.owner = "M";
         v.typeId = slot.typeId;
         v.empty = slot.empty;
         // 0.11.0 (WP34 bundle 3): its name in words by the one rule (names::nameOf), an empty slot's "Source 2"
@@ -7265,6 +7275,19 @@ namespace coolsynth::panel
             v.label = coolsynth::ui::names::nameOf(state, slot.typeId.upToLastOccurrenceOf(".", false, false), false);
         }
         return v;
+    }
+
+    CardView Rack::slotCardOf(SynthAudioProcessor& synth, const juce::String& prefix)
+    {
+        namespace clip = coolsynth::ui::clip;
+        const auto spot = clip::Spot::ofPrefix(prefix);
+        if (! spot.has_value() || ! spot->slot())
+            return {};
+        using K = clip::Spot::Kind;
+        const int row = spot->kind == K::source ? 0 : spot->kind == K::filter ? 1 : 2;
+        const int place = spot->index - 1 + (spot->kind == K::master ? pv::partInsertSlots : 0);
+        auto v = slotView(synth, row, place, spot->kind == K::master ? 0 : spot->layer);
+        return v.typeId == prefix + ".type" ? v : CardView {};
     }
 
     juce::String Rack::says() const
@@ -8192,12 +8215,13 @@ namespace coolsynth::panel
         }
     }
 
-    std::optional<Rack::SlotMenu> Rack::slotMenuOf(const CardView& v)
+    std::optional<Rack::SlotMenu> Rack::slotMenuOf(SynthAudioProcessor& synth, const CardView& v)
     {
         if (slotless(v)) // 0.34.0: and a Layer lane card
             return std::nullopt;
         const auto spot = clip::Spot::ofCard(v.code, v.layer);
-        auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameter(v.typeId));
+        auto& state = synth.getValueTreeState();
+        auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(v.typeId));
         if (! spot.has_value() || type == nullptr)
             return std::nullopt;
         SlotMenu menu;
@@ -8228,18 +8252,18 @@ namespace coolsynth::panel
         for (std::size_t i = 0; i < partners.size(); ++i)
         {
             const auto& other = partners[i];
-            auto* otherType = dynamic_cast<juce::AudioParameterChoice*>(parameter(other.prefix() + ".type"));
+            auto* otherType = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(other.prefix() + ".type"));
             if (otherType == nullptr)
                 continue;
             const auto otherName = otherType->getCurrentChoiceName();
             const bool fits = type->choices.contains(otherName) && otherType->choices.contains(type->getCurrentChoiceName());
             // 0.11.0 (WP34 bundle 3): "B · Ladder", "Master · Effect 2 (empty)"
-            const auto otherPlace = coolsynth::ui::names::placeOf(synth.getValueTreeState(), other.prefix());
+            const auto otherPlace = coolsynth::ui::names::placeOf(state, other.prefix());
             swapWith.children.push_back(menuRow(slotSwapFirst + static_cast<int>(i), otherPlace + (otherType->getIndex() == 0 ? juce::String(" (empty)") : juce::String()),
                                                 {}, fits));
         }
         const bool pastes = clip::fits(synth, clip::text(), *spot);
-        const auto twin = filled ? duplicatePlace(*spot) : std::nullopt;
+        const auto twin = filled ? clip::duplicateSlot(synth, *spot) : std::nullopt;
         auto& spec = menu.spec;
         spec.head = v.where().trimEnd();
         spec.mapName = v.nameBase() + ".menu"; // D443: read, clicked and pictured by name, its rows by their words
@@ -8260,30 +8284,32 @@ namespace coolsynth::panel
         items.push_back(swapWith);
         items.push_back(menuRule());
         items.push_back(menuRow(slotReset, "Reset", {}, filled));
-        // Keep this size (WP29, the pin's heir): an effect's card keeps its knobs or very narrow
-        if (filled && v.kind == mainKnobs::Kind::effect)
+        return menu;
+    }
+
+    std::optional<Rack::SlotMenu> Rack::slotMenuOf(const CardView& v)
+    {
+        auto menu = slotMenuOf(synth, v);
+        // Keep this size (WP29, the pin's heir): an effect's card keeps its knobs or very narrow; the rack's own row
+        if (menu.has_value() && ! v.empty && v.kind == mainKnobs::Kind::effect)
         {
             for (int i = 0; i < rows[2]->cardCount(); ++i)
                 if (auto& card = rows[2]->card(i); card.view.nameBase() == v.nameBase())
-                    menu.keepAt = card.fitShown;
+                    menu->keepAt = card.fitShown;
             auto keepRow = menuRow(slotKeep, "Keep this size");
             keepRow.lens = true;
             keepRow.ticked = kept(v);
-            items.push_back(keepRow);
+            menu->spec.columns.front().items.push_back(keepRow);
         }
         return menu;
     }
 
-    juce::String Rack::pickSlotRow(const SlotMenu& menu, int chosen)
+    juce::String Rack::pickSlotRow(SynthAudioProcessor& synth, const SlotMenu& menu, int chosen)
     {
         const auto& slot = menu.view;
         const auto& at = menu.at;
+        const auto where = slot.where().trimEnd();
         juce::String said;
-        if (chosen == slotKeep)
-        {
-            toggleKeep(slot, menu.keepAt.value_or(effectsRow::Fit {}));
-            return {};
-        }
         if (chosen >= slotSwapFirst)
         {
             if (const auto i = static_cast<std::size_t>(chosen - slotSwapFirst); i < menu.partners.size())
@@ -8291,8 +8317,11 @@ namespace coolsynth::panel
         }
         else if (chosen >= slotTypeFirst)
         {
-            interfaceModel.setSlotType(slot.layer, slot.section, slot.slot, chosen - slotTypeFirst); // one undo step
-            sayTypeChange(slot);
+            auto& model = synth.getInterfaceModel();
+            model.setSlotType(slot.layer, slot.section, slot.slot, chosen - slotTypeFirst); // one undo step
+            // what a change of type did beside the type (WP15 E3, E4): "A · Wavetable: your file let go"
+            if (const auto& words = model.typeChangeWords(); words.isNotEmpty())
+                said = coolsynth::ui::names::placeOf(synth.getValueTreeState(), at.prefix()) + ": " + words;
         }
         else
             switch (chosen)
@@ -8302,7 +8331,7 @@ namespace coolsynth::panel
                 {
                     const auto text = clip::copy(synth, at, chosen == slotCopyWithModulation);
                     clip::setText(text);
-                    said = copiedWords(slot.where().trimEnd(), text, chosen == slotCopyWithModulation);
+                    said = copiedWords(where, text, chosen == slotCopyWithModulation);
                     break;
                 }
                 case slotPaste: (void) clip::paste(synth, clip::text(), at, said); break;
@@ -8310,23 +8339,60 @@ namespace coolsynth::panel
                 {
                     // 0.16.1: as the Copy menu's card row (Editor::showCopyMenu): one undo step; Undo offered where a
                     // card was replaced
-                    auto* there = dynamic_cast<juce::AudioParameterChoice*>(parameter(clip::acrossOf(at).prefix() + ".type"));
+                    auto* there = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(clip::acrossOf(at).prefix() + ".type"));
                     const bool replaced = there != nullptr && there->getIndex() != 0;
                     if (clip::copyAcross(synth, at, said) && replaced)
                         said = undoNotice::of(said);
                     break;
                 }
-                case slotReset: clip::reset(synth, at); said = "Reset " + slot.where().trimEnd(); break;
-                case slotCut: cutSpot(at, slot.where().trimEnd(), said); break;
-                case slotDuplicate: (void) duplicateSpot(at, said); break;
-                case slotClear: deleteSpot(at, slot.where().trimEnd(), said); break;
+                case slotReset: clip::reset(synth, at); said = "Reset " + where; break;
+                case slotCut: cutSlot(synth, at, where, said); break;
+                case slotDuplicate: (void) duplicateSlot(synth, at, said); break;
+                case slotClear: deleteSlot(synth, at, where, said); break;
                 default: return {};
             }
+        return said;
+    }
+
+    juce::String Rack::pickSlotRow(const SlotMenu& menu, int chosen)
+    {
+        if (chosen == slotKeep)
+        {
+            toggleKeep(menu.view, menu.keepAt.value_or(effectsRow::Fit {}));
+            return {};
+        }
+        if (slotRowKey(menu, chosen).isEmpty())
+            return {};
+        const auto said = pickSlotRow(synth, menu, chosen);
         if (said.isNotEmpty() && actions.notice)
             actions.notice(said);
         if (actions.changed)
             actions.changed();
         return said;
+    }
+
+    void Rack::cutSlot(SynthAudioProcessor& synth, const clip::Spot& at, const juce::String& where, juce::String& said)
+    {
+        clip::setText(clip::copy(synth, at, false));
+        deleteSlot(synth, at, where, said);
+        said = "Cut " + where + said.fromFirstOccurrenceOf(where, false, false);
+    }
+
+    void Rack::deleteSlot(SynthAudioProcessor& synth, const clip::Spot& at, const juce::String& where, juce::String& said)
+    {
+        const auto also = clip::clear(synth, at); // the routings that went with it (WP15 E3)
+        said = undoNotice::of("Deleted " + where + (also.isNotEmpty() ? ": " + also : juce::String())); // as the x's
+    }
+
+    bool Rack::duplicateSlot(SynthAudioProcessor& synth, const clip::Spot& at, juce::String& said)
+    {
+        const auto to = clip::duplicateSlot(synth, at);
+        if (! to.has_value())
+        {
+            said = "Duplicate: no empty slot of its kind";
+            return false;
+        }
+        return clip::duplicate(synth, at, *to, said);
     }
 
     juce::String Rack::slotRowKey(const SlotMenu& menu, int id)
@@ -8497,10 +8563,12 @@ namespace coolsynth::panel
 
     bool Rack::duplicateSpot(const clip::Spot& at, juce::String& said)
     {
+        if (at.slot())
+            return duplicateSlot(synth, at, said);
         const auto to = duplicatePlace(at);
         if (! to.has_value())
         {
-            said = "Duplicate: " + juce::String(at.slot() ? "no empty slot of its kind" : "none of its kind free");
+            said = "Duplicate: none of its kind free";
             return false;
         }
         if (! clip::duplicate(synth, at, *to, said))
@@ -8518,11 +8586,7 @@ namespace coolsynth::panel
     void Rack::deleteSpot(const clip::Spot& at, const juce::String& where, juce::String& said)
     {
         if (at.slot())
-        {
-            const auto also = clip::clear(synth, at); // the routings that went with it (WP15 E3)
-            said = undoNotice::of("Deleted " + where + (also.isNotEmpty() ? ": " + also : juce::String())); // as the x's
-            return;
-        }
+            return deleteSlot(synth, at, where, said);
         // a modulator: its routings in this layer taken out, its settings back to the start, its tile gone
         juce::String key;
         int id = -1;
