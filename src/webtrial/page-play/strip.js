@@ -17,6 +17,8 @@
                         true: the part is the card's flexible one, the card taking the room its lane leaves and the
                         part all of it past the settings (component.js partShown)
      parts   names of parts (component.js definePart) at the lane's end, after its cards (the Arp's pattern)
+     partsIn the id of a box outside the lane its parts go in instead (lanes.js's Arp window beside the lens): not in
+             the row's fit, the box idle with the lane
      growParts true: those parts take the room its cards leave, as high as its cards, a gap after them (else at the
              lane's end, as wide as they draw)
      open    the cards' fixed open state (component.js fixOpen): true, or a state of the panel as when= has it
@@ -145,9 +147,16 @@
     const desc = lane._desc, made = new Map(); // code -> { el, text, stop }
     const prefix = desc.cards || desc.id;
     let data = null;
+    // its parts at its end, or in the box partsIn names (outside the row: the row's fit leaves them out), that box idle
+    // as the lane is (its idle-when=)
+    const away = desc.partsIn ? document.getElementById(desc.partsIn) : null;
+    if (away) {
+      away.setAttribute("data-parts-of", lane.id);
+      if (lane.getAttribute("idle-when")) away.setAttribute("idle-when", lane.getAttribute("idle-when"));
+    }
     const parts = (desc.parts || []).map((name) => {
       const el = make("div", { class: "lane-part", "data-grow": desc.growParts ? "" : null });
-      lane.append(el);
+      (away || lane).append(el);
       const p = SynthComponent.part(name, el);
       el._least = p.width; // a part that grows: its least width (component.js definePart)
       return { el, stop: p.stop };

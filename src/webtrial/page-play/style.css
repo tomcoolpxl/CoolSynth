@@ -28,6 +28,8 @@
   --chord-key-w: 12px; --chord-black-h: 62%;
   /* the Arp's pattern in a part that grows (arp.js): its least width, half the app's 244 (16 columns of about 7) */
   --arp-pattern-least: 122px;
+  /* the Arp window beside the lens (arpwindow=beside): its share of the lens's height, at most half */
+  --arp-window-share: 0.5;
 }
 
 body { margin: 0; background: #050708; }
@@ -103,7 +105,7 @@ cs-lane[data-holds="topic"] > .lane-part svg { display: block; }
    (stretched, so its top and foot are the card's); its picture drawn in the box's size (arp.js) */
 cs-lane[data-holds="topic"] > .lane-part[data-grow] { flex: 1 1 0; min-width: 0; margin-left: 0; align-self: stretch; }
 cs-lane[data-holds="topic"] > .lane-part[data-grow] > svg { width: 100%; height: 100%; }
-cs-lane[idle] > .lane-part, cs-lane[idle] .card-part { opacity: var(--cs-idle-opacity, .4); }
+cs-lane[idle] > .lane-part, cs-lane[idle] .card-part, [data-parts-of][idle] > .lane-part { opacity: var(--cs-idle-opacity, .4); }
 /* a row of more cards than its strip holds never scrolls: its cards fold (strip.js) */
 cs-lane[closed][data-holds="topic"], #synthView cs-lane > .cs-cards { overflow: hidden; }
 /* folded, a card is whole or nothing: its lamp and its whole name, nothing else (no picture, no control, no ×, no
@@ -184,7 +186,18 @@ cs-knob.knob-large .cs-name { font-size: var(--text-12); }
 .lensrow { flex: 1 0 auto; min-height: var(--scope-min); display: flex; gap: var(--space-6); align-items: stretch; }
 /* the faders beside the lens as high as it: the plate, the faders and their travel and meter stretched, each fader
    drawn in shares of its travel (topcard.js atBoxHeight), its cap's letter in it and its value under it as before */
-.lensrow > .faderplate { min-height: 0; align-items: stretch; padding-block: var(--space-10); }
+/* the column beside the lens (lens.js): the faders, under them what the page puts beside the lens, stacked, 6 apart,
+   the last at the lens's foot; the faders take the room the others leave */
+.lens-side { flex: none; display: flex; flex-direction: column; gap: var(--space-6); }
+.lens-side > .faderplate { flex: 1 1 0; min-height: 0; align-items: stretch; padding-block: var(--space-10); }
+/* the Arp window (lanes.js, arpwindow=beside): a plate as the faders', the Arp's title in its lane's hue, the pattern
+   (arp.js) at the plate's size under it; at most a share of the lens's height (--arp-window-share), idle as the Arp
+   lane is (its idle-when=, the rule below) */
+.side-plate { flex: none; height: calc(var(--arp-window-share) * (100% - var(--space-6))); display: flex; flex-direction: column; gap: var(--space-6);
+  padding: var(--space-8) var(--space-12) var(--space-10); border-radius: var(--radius-8); }
+.side-plate > .side-title { flex: none; font: var(--cs-weight-label-bold) var(--text-11)/1 var(--cs-font-label); color: var(--cs-tag-arp, var(--cs-ink)); }
+.side-plate > .lane-part { flex: 1 1 0; min-height: 0; border-radius: var(--radius-4); overflow: hidden; background: var(--cs-screen-fill, var(--cs-well, #10161a)); }
+.side-plate > .lane-part > svg { display: block; width: 100%; height: 100%; }
 .lensrow cs-faders[variant="lettered"] { align-items: stretch; }
 .lensrow cs-fader[variant="lettered"] { grid-template-rows: minmax(0, 1fr) auto; }
 .lensrow cs-fader[data-at-box] :is(.cs-travel, .cs-window) { height: auto; }

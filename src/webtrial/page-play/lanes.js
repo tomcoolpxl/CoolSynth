@@ -19,6 +19,16 @@
     cardsOf: (d) => (d.layers.find((l) => l.letter === Play.state("layer")) || d.layers[0]).cards,
     watch: (redo) => Play.onState("layer", redo),
   };
+  /* The option arpwindow (options.js; the owner chooses): where the Arp's pattern sits in picture and knobs' Play view.
+     row: at the Arp row's end, the room its card leaves (as before). beside: in a plate of its own beside the stage lens,
+     under the faders (lens.js, a part beside the lens), the Arp's title on it in the lane's hue, idle as the lane is; the
+     Arp row then holds its card alone. Nothing changes in the Synth view or in today's Play view. */
+  const ARP_WINDOW = Options.declare("arpwindow", {
+    about: "Where the Arp's pattern window sits",
+    values: { row: "In the Arp row", beside: "Beside the scope" },
+    default: "row",
+    see: { sound: "4", "opt.play": "picture" },
+  });
   const PLAY = [
     { id: "arpLane", kind: "arp", part: "lane.arp", holds: "topic", topic: "arpLane", fold: false, fill: true, cards: "arp", frame: PLAY_FRAME,
       parts: ["arpPattern"], attrs: { "idle-when": "arp:off" } },
@@ -55,7 +65,19 @@
       const inPlay = (d, more) => Object.assign({}, d, more, { fold: true, attrs: Object.assign({ when: "view:play" }, d.attrs) });
       SynthStrip.build(play.parentElement, [[Object.assign({}, LAYER, { open: "view:play", fill: false, hug: true }),
         inPlay(CHORD, { open: "view:play", fill: true, movesTo: ARP.id, cardPart: Object.assign({}, CHORD.cardPart, { grow: true }) })]], play);
-      SynthStrip.build(play.parentElement, [[inPlay(ARP, { growParts: true })]], play);
+      // beside: the pattern's plate, which lens.js puts beside the lens under the faders (data-beside), the lane's parts in it
+      let arp = inPlay(ARP, { growParts: true });
+      if (ARP_WINDOW === "beside") {
+        const plate = document.createElement("cs-plate");
+        for (const [k, v] of Object.entries({ class: "side-plate", id: "arpWindow", part: "arpWindow", "data-beside": "lens" })) plate.setAttribute(k, v);
+        const title = document.createElement("span");
+        title.className = "side-title";
+        title.textContent = "Arp";
+        plate.append(title);
+        play.append(plate);
+        arp = Object.assign(arp, { partsIn: plate.id });
+      }
+      SynthStrip.build(play.parentElement, [[arp]], play);
       return;
     }
     SynthStrip.build(play.parentElement, [LAYER], play);

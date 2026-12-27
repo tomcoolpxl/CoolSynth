@@ -68,8 +68,12 @@
     const name = make("span", { class: "lens-name" }), before = make("span", { class: "lens-before" }), reading = make("span", { class: "lens-reading" });
     foot.append(name, before, reading);
     lens.append(head, body, foot);
-    row.append(lens);
+    // the column beside the lens: the faders (moved in while the Play view shows), under them what the page puts beside
+    // the lens (data-beside="lens": the Arp window, lanes.js), stacked, the last at the lens's foot
+    const side = make("div", { class: "lens-side" });
+    row.append(lens, side);
     play.prepend(row);
+    el.side = side;
     // the trace's layers, back to front: the grid, the stage before, the afterglow, the trace, its peak, the flat line
     const line = (style) => shape("path", { fill: "none", style });
     const grid = line(`stroke: var(--cs-well-ink); stroke-opacity: ${DRAW.grid}`), centre = line(`stroke: var(--cs-well-ink); stroke-opacity: ${DRAW.centre}`);
@@ -254,8 +258,9 @@
     // where the chain is drawn again in its own width (its row was hidden)
     const faders = document.querySelector(".topcard .faderplate"), chainRow = document.querySelector(".topcard .chainrow");
     Play.onState("view", (v) => {
-      const to = v === "play" ? el.row : chainRow;
-      if (faders.parentElement !== to) to.append(faders);
+      for (const part of play.querySelectorAll('[data-beside="lens"]')) if (part.parentElement !== el.side) el.side.append(part);
+      if (v === "play") { if (faders.parentElement !== el.side) el.side.prepend(faders); }
+      else if (faders.parentElement !== chainRow) chainRow.append(faders);
       if (v !== "play") requestAnimationFrame(() => TopCard.redrawChain());
       dirty = true;
     });
