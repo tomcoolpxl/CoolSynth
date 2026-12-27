@@ -40,18 +40,6 @@
 (function () {
   "use strict";
   const folded = new Map(); // lane id -> folded, while the page lives
-  /* The option tight (options.js; the owner chooses): what a tight row gives up first, by the order of the fitting
-     steps alone (giveWay). knobs-stay: the parts that grow hide before any card narrows (as before). pictures-stay: the
-     cards narrow behind their arrows first, the parts that grow stay at their least and hide only where the row still
-     lacks room after every card gave up its room (a card the player opened may so hide them). pattern-stays: by the
-     parts' rank (component.js definePart): those under the row's highest rank hide first, the highest stay as in
-     pictures-stay. */
-  const TIGHT = Options.declare("tight", {
-    about: "What a tight row gives up first",
-    values: { "pictures-stay": "Pictures stay", "knobs-stay": "Knobs stay", "pattern-stays": "Pattern stays" },
-    default: "knobs-stay",
-    see: { sound: "4", "opt.play": "picture" },
-  });
   const make = (tag, attrs = {}) => { const e = document.createElement(tag); for (const k in attrs) if (attrs[k] !== null && attrs[k] !== undefined) e.setAttribute(k, attrs[k]); return e; };
   const SVG = "http://www.w3.org/2000/svg";
 
@@ -162,7 +150,6 @@
       lane.append(el);
       const p = SynthComponent.part(name, el);
       el._least = p.width; // a part that grows: its least width (component.js definePart)
-      el._rank = p.rank;
       return { el, stop: p.stop };
     });
     const card = (c) => SynthComponent.make({ name: c.name, settings: c.settings, groups: c.groups }, "card", {
@@ -358,8 +345,8 @@
   }
   /* ---- a lane that moves (movesTo) ---------------------------------------------------------------------------------
      The order a row too tight gives up room in: the parts that grow shrink to their least (need() counts them so), then
-     a lane that may move leaves for the end of the row it names, then the parts that grow hide, then the cards narrow
-     and fold, the fixed open ones last (release); a card the player opened gives up nothing (giveWay). Where a lane is is decided at its home row's every fit, from the widths its lanes need
+     a lane that may move leaves for the end of the row it names, then the cards narrow and fold, the fixed open ones
+     let go (release), and only then the parts that grow hide; a card the player opened gives up nothing (giveWay). Where a lane is is decided at its home row's every fit, from the widths its lanes need
      whole, wherever it is now, never from how they were laid out last, so the move does not swing back and forth; a fit
      of the row it joined decides at its home row. A lane hidden by a state is at home; a home row not laid out (a
      hidden view) keeps it where it is. */
@@ -450,8 +437,9 @@
   }
   /* The row made to fit, from open, the card W (the player's, or null) whole and never giving up room; true when it fits.
      The order a row too tight gives way in, each step only while it still lacks room: the parts that grow at their
-     least (need() counts them so); a lane that may move gone (settle, before this); the parts that grow hidden, from the
-     right; cards narrow and fold (STEPS); the fixed open ones let go (release) and the steps again. Then what is left
+     least (need() counts them so); a lane that may move gone (settle, before this); cards narrow and fold (STEPS); the
+     fixed open ones let go (release) and the steps again; only then the parts that grow hidden, from the right (the
+     owner's pick of 27 December, "Pictures stay"; a card the player opened may so hide them). Then what is left
      over goes back, in the opposite order, from the left: folded cards open, narrowed cards widen, hidden parts that
      grow show, each only where the row still fits, so no band is left empty while a card there is narrowed. */
   function giveWay(lanes, unfolded, room, W) {
@@ -471,17 +459,8 @@
     const order = (kept) => unfolded.slice().reverse().flatMap((l) => cardsOf(l).reverse().filter((c) => c !== W && (c === keep(l)) === kept).map((c) => [c, l]));
     // each card's whole width, measured once, open, before anything folds
     const whole = new Map(unfolded.flatMap((l) => cardsOf(l).map((c) => [c, itemWidth(c)])));
-    // the parts that grow hidden, from the right (W's own stays): before the cards give up room those the option puts
-    // first (tight: all, none, or those under the row's highest rank, the lower rank first), the rest after them
+    // the parts that grow, at their least while the cards give up room (W's own stays)
     const stretchy = unfolded.flatMap((l) => itemsOf(l).filter((el) => isStretchy(el) && el !== W).map((el) => [el, l]));
-    const rankOf = (el) => (el.tagName === "CS-CARD" ? el._part && el._part.rank : el._rank) || 0;
-    const top = stretchy.reduce((most, [el]) => Math.max(most, rankOf(el)), 0);
-    const early = TIGHT === "knobs-stay" ? stretchy : TIGHT === "pattern-stays" ? stretchy.filter(([el]) => rankOf(el) < top) : [];
-    const hide = (list) => {
-      const fromRight = list.slice().reverse().sort((a, b) => rankOf(a[0]) - rankOf(b[0])); // a stable sort: the lower rank first
-      for (const [el, l] of fromRight) if (lacks(l) && hideStretchy(el, true)) split(lanes, room);
-    };
-    hide(early);
     const steps = () => {
       for (const kept of [false, true])
         for (const step of STEPS)
@@ -497,7 +476,8 @@
           if (lacks(l) && release(c)) split(lanes, room);
       steps();
     }
-    hide(stretchy.filter((x) => !early.includes(x)));
+    // only then, where the row still lacks room, the parts that grow hidden, from the right
+    for (const [el, l] of stretchy.slice().reverse()) if (lacks(l) && hideStretchy(el, true)) split(lanes, room);
     const fitsNow = !unfolded.some(lacks);
     // then, by those widths against the room as split at the end, folded cards open again from the left (the owner's
     // "fold from the right"); one that does not fit whole opens narrowed step by step, and where the row still does not
