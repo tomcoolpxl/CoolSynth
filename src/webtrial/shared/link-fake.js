@@ -940,7 +940,9 @@
     // a modulator's tile dropped on a knob (the panel's Rack dropDrag, Rack::modulateWith): a route from the source to
     // the setting, where the source can move it; no box opens (the drop shows the knob's ring)
     "route.add": (a) => {
-      const id = String(a.id || ""), source = Number(a.source) || 0, L = id.startsWith("pB.") ? "B" : "A";
+      const id = String(a.id || ""), source = Number(a.source) || 0;
+      // a layer's own setting in its layer, a setting of the sound's in the layer the page names (LinkBridge's route.add)
+      const L = id.startsWith("pB.") ? "B" : id.startsWith("pA.") ? "A" : a.layer === "B" ? "B" : "A";
       if (!(source > 0 && source < SOURCE_NAMES.length) || !reachable(L).includes(id)) return { ok: false, error: SOURCE_NAMES[source] + " can't modulate " + id };
       return { ok: true, key: addRoute(id, source) };
     },

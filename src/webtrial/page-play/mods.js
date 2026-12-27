@@ -192,7 +192,7 @@
           floater.remove(); lines.remove();
           for (const k of knobs()) { k.removeAttribute("data-takes"); k.removeAttribute("data-drop"); }
           const k = e && knobAt(e.clientX, e.clientY), id = k && k.getAttribute("setting");
-          if (id && takers.has(id)) Link.action("route.add", { source: m.source, id });
+          if (id && takers.has(id)) Link.act("route.add", { layer: letter(), source: m.source, id }, m.name);
           else say(k ? wordsOver(k) : "");
         },
       };

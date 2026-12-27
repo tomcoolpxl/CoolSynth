@@ -346,7 +346,7 @@ cs-card cs-readout[data-chooser] { cursor: pointer; }
 [data-box-over] > :not([data-box-top]) { visibility: hidden; }
 [data-box="under"], [data-box="beside"] { gap: var(--space-6); background: var(--cs-float-ground); box-shadow: var(--cs-float-shadow), inset 0 0 0 1px var(--cs-box-edge); }
 [data-box="under"] { right: 0; top: calc(100% + var(--space-6)); z-index: 50; }
-[data-box="beside"] { z-index: 45; }
+[data-box="beside"] { z-index: 45; max-width: 100%; max-height: 100%; box-sizing: border-box; overflow: auto; }
 /* a box's foot: its buttons after a hair line */
 .box-foot { display: flex; gap: var(--cs-gap); align-items: center; padding-top: var(--space-12); border-top: 1px solid var(--cs-hair); }
 .browser-head { flex: none; height: 40px; display: flex; align-items: center; gap: var(--cs-gap); }
@@ -456,7 +456,7 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .side-plate > .side-title { display: flex; align-items: center; justify-content: space-between; }
 .side-title > .side-more { height: auto; padding: 0; font: inherit; color: var(--cs-dim); }
 .arp-notes { padding: var(--space-12) var(--space-16); gap: var(--space-10); }
-.arp-notes-steps { display: flex; gap: var(--space-4); }
+.arp-notes-steps { display: flex; flex-wrap: wrap; gap: var(--space-4); }
 .arp-notes-step { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); text-align: center; }
 .arp-notes-step > cs-button { min-width: 0; height: 20px; padding: 0 var(--space-4); justify-content: center; font-size: var(--text-10); }
 .arp-notes-step > cs-button[dim] { opacity: var(--cs-idle-opacity); }

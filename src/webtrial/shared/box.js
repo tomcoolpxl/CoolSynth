@@ -61,15 +61,26 @@
     return b;
   }
 
-  // beside the element at: right of it, else left, inside the place el is laid out in; in that place's own pixels (the
-  // rects over the page's zoom, as the kit's menus)
-  function place(el, at) {
+  // beside the element at: right of it, else left, else shifted in, always inside the place el is laid out in (its
+  // style's max sizes keep it no bigger); in that place's own pixels (the rects over the page's zoom, as the kit's
+  // menus). Placed again whenever its size changes, so a box filled after it opened stays inside too.
+  const placedAt = new Map(), resized = typeof ResizeObserver === "function"
+    ? new ResizeObserver((entries) => { for (const e of entries) if (!e.target.hidden && placedAt.has(e.target)) put(e.target, placedAt.get(e.target)); })
+    : null;
+  function put(el, at) {
     const room = (el.offsetParent || document.body), k = room.currentCSSZoom || 1, r = room.getBoundingClientRect();
     const a = at && at.isConnected ? at.getBoundingClientRect() : { left: r.left, right: r.left, top: r.top };
+    el.style.left = el.style.top = "0px"; // measured with the whole room to grow in, not squeezed by its last place
     const wide = el.offsetWidth || 0, high = el.offsetHeight || 0, roomWide = r.width / k, roomHigh = r.height / k;
     const right = (a.right - r.left) / k, left = (a.left - r.left) / k, top = (a.top - r.top) / k;
-    el.style.left = Math.max(0, right + wide <= roomWide ? right : left - wide) + "px";
+    const x = right + wide <= roomWide ? right : left - wide >= 0 ? left - wide : roomWide - wide;
+    el.style.left = Math.max(0, Math.min(x, roomWide - wide)) + "px";
     el.style.top = Math.max(0, Math.min(top, roomHigh - high)) + "px";
+  }
+  function place(el, at) {
+    if (resized && !placedAt.has(el)) resized.observe(el);
+    placedAt.set(el, at);
+    put(el, at);
   }
 
   // after the kit's own Escape (its menus, registered first); a key a handler already used stays its
