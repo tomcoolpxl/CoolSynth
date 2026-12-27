@@ -366,7 +366,7 @@
     for (let c = 0; c < n; c++) { const a = at(b0, c), b = at(b1, c); low.push(round(Math.min(a, b))); high.push(round(Math.max(a, b))); }
     return { low, high };
   }
-  /* A sound at the app's levels (the lens's comparison, opt.lens): its Amp stage peaks at `amp` (1 the full scale) as
+  /* A sound at the app's levels (the lens's quiet scale): its Amp stage peaks at `amp` (1 the full scale) as
      a note starts and halves every `half` seconds, as a plucked note; the app's quiet factory pluck, Comb Clav's C3,
      peaks near -22 dB at the Amp (0.08) and -32 dB at Out. The others keep the made-up loud levels (Juno Pad, sound=3,
      a loud sustained one). A note held by the address (note=) strikes again every `again` seconds on such a sound, so

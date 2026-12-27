@@ -15,10 +15,9 @@
                             it here and in the app (view.set { controls })
    and gives the other files window.Play: Play.state(key), Play.set(key, value), Play.onState(key, fn).
 
-   The option play (options.js; docs/design/web-ui-trial.md, "Options and the compare page"): the Play view as today, or
-   direction A "picture and knobs", a mock-up step on the made-up synth: the stage lens, the large scope, in the Play
-   view with the faders beside it (lens.js), the eight pinned knobs large under it (pinned.js), the Arp a row of its
-   own, the Layer and the Chord side by side (lanes.js), the keys thin (style.css, the root class opt-play-picture). */
+   The Play view is direction A, "picture and knobs" (the owner's pick): the stage lens, the large scope, with the
+   faders beside it (lens.js), the eight pinned knobs large under it (pinned.js), the Arp a row of its own, the Layer
+   and the Chord side by side (lanes.js), the keys thin (style.css). */
 (function () {
   "use strict";
   // the panel's measures the facts serve (ViewState.h designHeights, TopLayout.h topLayout), as tokens for style.css:
@@ -43,12 +42,6 @@
   };
   setMeasures();
   Link.ready.then(setMeasures);
-  Options.declare("play", {
-    about: "The Play view: as today, or the stage lens (a large scope) and the eight pinned knobs large, thin keys",
-    values: { today: "Today", picture: "Picture and knobs" },
-    default: "today",
-    see: { view: "play" },
-  });
   const panel = () => document.querySelector("cs-panel");
   const watchers = new Map(); // key -> Set of fn(value)
   let shown = {};

@@ -62,8 +62,8 @@
   </cs-topbar>
 
   <cs-face>
-    <!-- the top card, shared by every view: the chain with the scope, the faders, the low row (with opt.play=picture
-         the Play view shows the low row alone: the stage lens has the chain's stages, the faders go beside it, lens.js) -->
+    <!-- the top card, shared by every view: the chain with the scope, the faders, the low row (the Play view shows
+         the low row alone: the stage lens has the chain's stages, the faders go beside it, lens.js) -->
     <cs-box class="topcard">
       <cs-row class="chainrow">
         <cs-plate class="chainplate">
@@ -119,12 +119,10 @@
     </cs-box>
 
     <!-- the views under the top card and the Layer lane (lanes.js puts the Layer lane, the first row of both, before
-         them); one shows, by the panel's state view=. The Play view: the Arp and Chord lanes (lanes.js), their cards
-         the synth's (the link's topics arpLane and chordLane) -->
+         them); one shows, by the panel's state view=. The Play view: the stage lens and the faders (lens.js), the pinned
+         knobs (pinned.js); the Chord and the Arp rows after it (lanes.js), their cards the synth's -->
     <div class="views" id="views">
-    <div class="view" data-view="play" when="view:play">
-      <cs-closed></cs-closed>
-    </div>
+    <div class="view" data-view="play" when="view:play"></div>
     <!-- the Synth view: the picked layer's strips, made from synth.js's list of strip descriptions (strip.js); every
          card a component in its card view, made from the synth's description of its slot (component.js); the
          modulators' strip filled by mods.js -->

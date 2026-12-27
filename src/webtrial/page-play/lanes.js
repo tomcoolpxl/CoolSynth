@@ -40,35 +40,30 @@
   Link.ready.then(() => {
     layerAtPanel();
     const play = document.querySelector('.view[data-view="play"]');
-    if (Options.get("play") === "picture") {
-      // picture and knobs: under the Play view's lens and knobs (pinned.js, lens.js; the view's CSS order puts it first)
-      // the Layer row, then the Arp a row of its own the whole width. The
-      // Layer row is the Layer lane's place in every view: Layer at its left as wide as its cards (hug; the whole row
-      // alone), the Chord only in the Play view, taking the rest to the row's right edge (fill), its keys the card's
-      // part that grows into it (cardPart grow). In the Play view both lanes' cards are fixed open (open=): the Voices
-      // card with its rest settings, the Chord with its keys, no arrow, never folded. The Arp beside the views, shown in
-      // the Play view (when=), and measured with it by the fit (shared/editor.js, a part of the views' area that belongs
-      // to a view). Where the Layer row cannot hold both with their cards whole (Unison's wider Voices card, a second
-      // layer's cards), the Chord moves to the Arp row's end (movesTo), at its own width there.
-      // The Arp and the Chord fold by the eye at their tag's foot, as the Synth view's lanes (fold, strip.js).
-      // The Arp's pattern is beside the stage lens, under the faders (the owner's pick, 27 December): a plate of its own
-      // that lens.js puts in the column beside the lens (data-beside), the Arp's title on it in the lane's hue, idle as
-      // the lane is; the lane's parts go in it (partsIn), so the Arp row holds its card alone
-      const [ARP, CHORD] = PLAY;
-      const inPlay = (d, more) => Object.assign({}, d, more, { fold: true, attrs: Object.assign({ when: "view:play" }, d.attrs) });
-      SynthStrip.build(play.parentElement, [[Object.assign({}, LAYER, { open: "view:play", fill: false, hug: true }),
-        inPlay(CHORD, { open: "view:play", fill: true, movesTo: ARP.id, cardPart: Object.assign({}, CHORD.cardPart, { grow: true }) })]], play);
-      const plate = document.createElement("cs-plate");
-      for (const [k, v] of Object.entries({ class: "side-plate", id: "arpWindow", part: "arpWindow", "data-beside": "lens" })) plate.setAttribute(k, v);
-      const title = document.createElement("span");
-      title.className = "side-title";
-      title.textContent = "Arp";
-      plate.append(title);
-      play.append(plate);
-      SynthStrip.build(play.parentElement, [[inPlay(ARP, { growParts: true, partsIn: plate.id })]], play);
-      return;
-    }
-    SynthStrip.build(play.parentElement, [LAYER], play);
-    SynthStrip.build(play.querySelector("cs-closed"), PLAY);
+    // under the Play view's lens and knobs (pinned.js, lens.js; the view's CSS order puts it first)
+    // the Layer row, then the Arp a row of its own the whole width. The
+    // Layer row is the Layer lane's place in every view: Layer at its left as wide as its cards (hug; the whole row
+    // alone), the Chord only in the Play view, taking the rest to the row's right edge (fill), its keys the card's
+    // part that grows into it (cardPart grow). In the Play view both lanes' cards are fixed open (open=): the Voices
+    // card with its rest settings, the Chord with its keys, no arrow, never folded. The Arp beside the views, shown in
+    // the Play view (when=), and measured with it by the fit (shared/editor.js, a part of the views' area that belongs
+    // to a view). Where the Layer row cannot hold both with their cards whole (Unison's wider Voices card, a second
+    // layer's cards), the Chord moves to the Arp row's end (movesTo), at its own width there.
+    // The Arp and the Chord fold by the eye at their tag's foot, as the Synth view's lanes (fold, strip.js).
+    // The Arp's pattern is beside the stage lens, under the faders (the owner's pick, 27 December): a plate of its own
+    // that lens.js puts in the column beside the lens (data-beside), the Arp's title on it in the lane's hue, idle as
+    // the lane is; the lane's parts go in it (partsIn), so the Arp row holds its card alone
+    const [ARP, CHORD] = PLAY;
+    const inPlay = (d, more) => Object.assign({}, d, more, { fold: true, attrs: Object.assign({ when: "view:play" }, d.attrs) });
+    SynthStrip.build(play.parentElement, [[Object.assign({}, LAYER, { open: "view:play", fill: false, hug: true }),
+      inPlay(CHORD, { open: "view:play", fill: true, movesTo: ARP.id, cardPart: Object.assign({}, CHORD.cardPart, { grow: true }) })]], play);
+    const plate = document.createElement("cs-plate");
+    for (const [k, v] of Object.entries({ class: "side-plate", id: "arpWindow", part: "arpWindow", "data-beside": "lens" })) plate.setAttribute(k, v);
+    const title = document.createElement("span");
+    title.className = "side-title";
+    title.textContent = "Arp";
+    plate.append(title);
+    play.append(plate);
+    SynthStrip.build(play.parentElement, [[inPlay(ARP, { growParts: true, partsIn: plate.id })]], play);
   });
 })();

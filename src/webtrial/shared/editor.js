@@ -101,10 +101,10 @@
     try { return measureContent(); } finally { if (root.removeAttribute) root.removeAttribute(MEASURING); }
   }
   /* The page in each view, whichever shows: that view alone shown in the views' area, with the area's own parts that
-     belong to it (an element beside the views with when="view:<name>", the Play view's Arp row in opt.play=picture) and
+     belong to it (an element beside the views with when="view:<name>", the Play view's Arp row) and
      without those that belong to another (a part whose when= names no view keeps its state), and the panel's state
      view= set to it, so what follows the view outside the area is as that view has it: the stylesheet's (the top card's
-     chain row hidden in the Play view in opt.play=picture) and, by EditorFit.follow (page.js, the page's own files told
+     chain row hidden in the Play view) and, by EditorFit.follow (page.js, the page's own files told
      at once, then its layout work run: the strips' rows fitted), what a script moves (the faders beside the lens, the
      Mods strip under the Matrix) and what a view's showing settles a frame later. The whole page is
      measured in each, so the tallest state is the same number whichever view shows or was opened first. With no part

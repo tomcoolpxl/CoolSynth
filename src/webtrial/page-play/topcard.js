@@ -303,7 +303,7 @@
     requestAnimationFrame(animate);
   });
 
-  /* For the stage lens (lens.js, opt.play=picture), which chooses as the chain and the scope do: choose(card) a stage
+  /* For the stage lens (lens.js), which chooses as the chain and the scope do: choose(card) a stage
      (a chip's click), chooseOutput() (the scope's click), toggleLock() (the padlock); locked(), target() the card the
      scope is on by choice ("" the default); chip(card) the chain topic's chip (its missing file); redrawChain() the
      chain drawn again in its own width (after its row was hidden), its chips marked again. */

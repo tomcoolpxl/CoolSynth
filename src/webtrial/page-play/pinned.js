@@ -1,9 +1,8 @@
-/* The eight pinned knobs (docs/design/web-ui-trial.md, "Options and the compare page", the option play, and "The
-   Synth view page"): a row of eight knobs, each with its name line and its value line, a free knob an empty circle
-   with "+". One part, two places: with opt.play=picture the Play view's row of large knobs under its large scope; in
-   either value the Synth view's row at the kit's knob size under the top card, shown or hidden by the hint line's
-   switch beside the keys' (the state pinned, shown | hidden: the panel's Controls view, ViewState macrosOpen, the view
-   topic's controls; page.js sends it to the app).
+/* The eight pinned knobs (docs/design/web-ui-trial.md, "The Play view page" and "The Synth view page"): a row of
+   eight knobs, each with its name line and its value line, a free knob an empty circle with "+". One part, two
+   places: the Play view's row of large knobs under its large scope; the Synth view's row at the kit's knob size under
+   the top card, shown or hidden by the hint line's switch beside the keys' (the state pinned, shown | hidden: the
+   panel's Controls view, ViewState macrosOpen, the view topic's controls; page.js sends it to the app).
    From the link's topic pinned, { knobs: [{ number, kind, id, name, tag, text }] }, the shape C++ could serve straight
    from InterfaceModel's eight knobs (knobKind: pin, default, macro or free; knobTarget, the setting a knob moves, a
    free one's ""; knobName; knobTag; the value's words); the made-up synth serves it now (shared/link-fake.js). A knob
@@ -73,7 +72,7 @@
 
   Link.ready.then(() => {
     const play = document.querySelector('.view[data-view="play"]'), views = play.parentElement;
-    if (Options.get("play") === "picture") row(play, play.querySelector("cs-closed"), { id: "pinnedKnobs", part: "pinned", big: true });
+    row(play, null, { id: "pinnedKnobs", part: "pinned", big: true });
     // the Synth view's: the views' area's first part, shown in the Synth view while the state pinned is shown (and
     // measured with that view by the fit, shared/editor.js)
     row(views, views.firstChild, { id: "pinnedSynth", part: "pinned.synth", when: "view:synth pinned:shown" });

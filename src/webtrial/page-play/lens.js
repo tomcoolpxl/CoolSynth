@@ -1,7 +1,8 @@
-/* The stage lens (docs/design/web-ui-trial.md, "The stage lens"), only with opt.play=picture: the Play view's large
-   scope, direction A of docs/design/mockups/scope-directions-2026-12-26 (a still picture, its look reached here, not
-   its pixels). One trace of the chosen stage in that stage's lane colour, pitch-still and at its true level against a
-   quiet scale (never stretched to the box), the stage before it faint behind, one soft afterglow (the frame before);
+/* The stage lens (docs/design/web-ui-trial.md, "The stage lens"): the Play view's large scope, direction A of
+   docs/design/mockups/scope-directions-2026-12-26 (a still picture, its look reached here, not its pixels). One trace
+   of the chosen stage in that stage's lane colour, pitch-still and at its true level against a quiet scale whose top
+   moves in 12 dB steps per note (never stretched continuously), the stage before it faint behind, one soft afterglow
+   (the frame before);
    the chain's stages along its top as the selector (the kit's chain chips, "Out" last) with the amp envelope's small
    shape and its moving dot and the padlock; the stage's name, the one before it, the note, its pitch and the peak along
    its foot. At silence a flat dim line and "No note".
@@ -14,15 +15,6 @@
    the top card's chain row in the other views. */
 (function () {
   "use strict";
-  // the trace's scale, for the owner to pick (the app's quiet sounds, Comb Clav's C3 at -22 dB, swing a few pixels at
-  // the true level): see the scale's one place, scaleOf
-  const SCALE = Options.declare("lens", {
-    about: "The stage lens's level scale: the true level, the true level in steps as a scope's gain, or stretched to the box",
-    values: { true: "True level, 0 / -6 / -12 dB", range: "True level in 12 dB steps", fit: "Stretched to the box" },
-    default: "true",
-    see: { "opt.play": "picture", view: "play", sound: "1", note: "48" },
-  });
-  if (Options.get("play") !== "picture") return;
 
   const SVG = "http://www.w3.org/2000/svg";
   const make = (tag, attrs = {}, text) => {
@@ -37,11 +29,10 @@
   const DRAW = { headroom: 0.9, marks: [0, -6, -12], tick: 4, labelGap: 4, labelShift: 3.5, trace: 1.5, before: 1, beforeOpacity: 0.35, glow: 0.16,
                  grid: 0.06, centre: 0.1, scale: 0.3, peak: 0.45, flat: 0.35, envWidth: 1.2, envLine: 0.75, envIdle: 0.4, envDot: 3, envRest: 2, envSteps: 12,
                  dash: "2 4" };
-  /* range: the scale's top in fixed steps, in dB, as a scope's gain steps; a note takes the quietest top that holds
-     its loudest peak so far, so the trace fills between FILL of the box and the whole of it (12 dB steps: a quarter),
-     and only ever steps louder during the note. The marks are DRAW.marks under the top. */
+  /* The scale's top in fixed steps, in dB, as a scope's gain steps (the owner's pick of 27 December, "12 dB steps"):
+     a note takes the loudest top at which its loudest peak so far fills `fill` of the box, so the trace fills between a
+     quarter and the whole of it, and only ever steps louder during the note. The marks are DRAW.marks under the top. */
   const RANGE = { tops: [0, -12, -24, -36], fill: 0.25 };
-  const SCOPE_FULL = 127; // the topic's low and high: -127..127 of the window's own peak (LiveScope)
   const ampOf = (db) => Math.pow(10, db / 20);
   const minus = (d) => (d < 0 ? "\u2212" + -d : String(d));
   // a stage's lane colour: the kit's well colour of its section, the output the well's ink
@@ -143,9 +134,9 @@
     el.lock.append(p);
   }
 
-  /* ---- the scale, the one place the option decides: { gain, band, marks, peakLine }. gain takes a true level (1 the
-     full scale) to the box's (1 its top), for the trace before it and the peak line too; band the trace's columns in
-     the box's units; marks [{ at, words }] in the box's units, the top one with "dB" */
+  /* ---- the scale: { gain, band, marks }. gain takes a true level (1 the full scale) to the box's (1 its top), for the
+     trace before it and the peak line too; band the trace's columns in the box's units; marks [{ at, words }] in the
+     box's units, the top one with "dB" */
   let rangeTop = RANGE.tops[0], heard = false, noteWas = -1, stageWas = "", loudest = 0;
   // a note starts at a sounding after silence, another note, or a new attack; its loudest peak so far chooses the top
   function followNote() {
@@ -158,17 +149,10 @@
     const top = RANGE.tops.find((t) => loudest >= RANGE.fill * ampOf(t)) ?? RANGE.tops[RANGE.tops.length - 1];
     rangeTop = starts ? top : Math.max(rangeTop, top);
   }
-  const marksUnder = (top, gain) => DRAW.marks.map((d, i) => ({ at: ampOf(top + d) * gain, words: minus(top + d) + (i ? "" : " dB") }));
   function scaleOf() {
-    const trace = data.trace || {};
-    if (SCALE === "fit") {
-      // the panel's scope: the topic's columns over the window's own peak (-127..127); no dB marks, the Peak words stay
-      const gain = data.peak > 0 ? 1 / data.peak : 1, k = 1 / SCOPE_FULL;
-      return { gain, band: { low: (data.low || []).map((v) => v * k), high: (data.high || []).map((v) => v * k) }, marks: [], peakLine: false };
-    }
-    const gain = SCALE === "range" ? 1 / ampOf(rangeTop) : 1, top = SCALE === "range" ? rangeTop : 0;
-    const by = (list) => (list || []).map((v) => v * gain);
-    return { gain, band: { low: by(trace.low), high: by(trace.high) }, marks: marksUnder(top, gain), peakLine: true };
+    const trace = data.trace || {}, gain = 1 / ampOf(rangeTop), by = (list) => (list || []).map((v) => v * gain);
+    const marks = DRAW.marks.map((d, i) => ({ at: ampOf(rangeTop + d) * gain, words: minus(rangeTop + d) + (i ? "" : " dB") }));
+    return { gain, band: { low: by(trace.low), high: by(trace.high) }, marks };
   }
 
   // ---- the level scale: its marks at their heights, ticks at its edge, words above the middle -----------------------
@@ -221,7 +205,7 @@
     }
     const pts = (data.before && data.before.points) || [];
     el.beforePath.setAttribute("d", pts.length > 1 ? pts.map((v, i) => (i ? "L" : "M") + fixed((i * w) / (pts.length - 1)) + " " + y(v * scale.gain)).join(" ") : "");
-    el.peak.setAttribute("d", scale.peakLine && data.peak > 0 ? `M0 ${Math.round(mid - data.peak * scale.gain * hh) + 0.5} H${w}` : "");
+    el.peak.setAttribute("d", data.peak > 0 ? `M0 ${Math.round(mid - data.peak * scale.gain * hh) + 0.5} H${w}` : "");
   }
 
   // ---- the amp envelope's shape and its dot ---------------------------------------------------------------------------
