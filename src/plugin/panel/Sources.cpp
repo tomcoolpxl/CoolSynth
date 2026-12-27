@@ -255,6 +255,61 @@ namespace coolsynth::panel
             return list;
         }
 
+        std::set<int> usedIn(coolsynth::ui::ModRoutings& routings, int layer)
+        {
+            std::set<int> used;
+            for (const auto& row : routings.rows())
+                if (row.layer == layer && ! row.stale && row.targetName.isNotEmpty() && row.amount != 0.0f)
+                    used.insert(row.source);
+            return used;
+        }
+
+        juce::StringArray tilesOf(Kept& kept, const std::set<int>& used, int layer, std::uint32_t loadsMade)
+        {
+            // a sound loaded: the tiles kept for a routing gone or added by "+ Add modulator" go (WP28)
+            if (loadsMade != kept.loads)
+            {
+                kept.loads = loadsMade;
+                for (auto& k : kept.keys)
+                    k.clear();
+            }
+            auto& here = kept.keys[static_cast<std::size_t>(layer == 1 ? 1 : 0)];
+            juce::StringArray shown;
+            for (const auto& s : all())
+            {
+                if (onCards(s.key))
+                    continue;
+                if (used.count(s.id) > 0)
+                    here.insert(s.key);
+                if (here.count(s.key) > 0)
+                    shown.add(s.key);
+            }
+            return shown;
+        }
+
+        std::vector<Group> addableBesides(const juce::StringArray& shown)
+        {
+            std::vector<Group> out;
+            for (const auto& g : groups())
+            {
+                Group left { g.head, {} };
+                for (const auto& key : g.keys)
+                    if (! shown.contains(key) && ! onCards(key) && find(key) != nullptr)
+                        left.keys.add(key);
+                if (! left.keys.isEmpty())
+                    out.push_back(std::move(left));
+            }
+            return out;
+        }
+
+        juce::StringArray idleWords(const Source& s)
+        {
+            if (s.key == "bend")
+                return {};
+            const bool fixedOnCard = s.key == "velocity" || s.key == "wheel";
+            return { fixedOnCard ? "No Matrix use." : "Not used.", "Drag onto a knob." };
+        }
+
         /** An LFO's picture across time (0.9.7, WP24's marks): with a Delay or a Fade In, one time scale, the delay flat
             at the middle, the fade growing, then one whole cycle; with One Shot, its cycle in the first 88 of 104 (85 %),
             then held at its end value to a 2 px stop bar. `cycleX0` to `cycleX1`: the whole cycle the mark rides. */
@@ -1105,7 +1160,7 @@ namespace coolsynth::panel
         eye = std::make_unique<EyeButton>(*this);
         addChildComponent(*eye);
         shownUsed.assign(chips.size(), false);
-        keptLoads = rack.processor().loadsMade();
+        kept.loads = rack.processor().loadsMade();
     }
 
     SourceStrip::~SourceStrip()
@@ -1203,11 +1258,9 @@ namespace coolsynth::panel
     juce::StringArray SourceStrip::addable() const
     {
         juce::StringArray out;
-        for (const auto& g : sources::groups())
+        for (const auto& g : sources::addableBesides(shownNow))
             for (const auto& key : g.keys)
-                if (! shownNow.contains(key) && ! onCards(key))
-                    if (const auto* s = sources::find(key))
-                        out.add(sources::lettered(*s));
+                out.add(sources::lettered(*sources::find(key)));
         return out;
     }
 
@@ -1215,14 +1268,14 @@ namespace coolsynth::panel
     {
         if (sources::find(key) == nullptr)
             return;
-        kept[static_cast<std::size_t>(rack.layer() == 1 ? 1 : 0)].insert(key);
+        kept.keys[static_cast<std::size_t>(rack.layer() == 1 ? 1 : 0)].insert(key);
         rack.chooseSource(key); // the chip shown, chosen, the modulator row on it; no routing (a drag makes one)
         rove();
     }
 
     void SourceStrip::dropSource(const juce::String& key)
     {
-        kept[static_cast<std::size_t>(rack.layer() == 1 ? 1 : 0)].erase(key);
+        kept.keys[static_cast<std::size_t>(rack.layer() == 1 ? 1 : 0)].erase(key);
         rove();
     }
 
@@ -1232,23 +1285,22 @@ namespace coolsynth::panel
         spec.head = "Add a modulator to Layer " + juce::String(rack.layer() == 1 ? "B" : "A");
         spec.choice = true;
         spec.mapName = "source.add.menu";
-        // WP29's MOD_GROUPS, each a column under its head, the sources with a chip left out, an empty group too
-        for (const auto& g : sources::groups())
+        // WP29's MOD_GROUPS, each a column under its head, the sources with a chip left out, and a group left
+        // with none (sources::addableBesides)
+        for (const auto& g : sources::addableBesides(shownNow))
         {
             Menu::Column column;
             column.head = g.head;
             for (const auto& key : g.keys)
-                if (! shownNow.contains(key) && ! onCards(key))
-                    for (std::size_t i = 0; i < sources::all().size(); ++i)
-                        if (sources::all()[i].key == key)
-                        {
-                            Menu::Item item;
-                            item.text = sources::lettered(sources::all()[i]);
-                            item.id = static_cast<int>(i) + 1;
-                            column.items.push_back(std::move(item));
-                        }
-            if (! column.items.empty())
-                spec.columns.push_back(std::move(column));
+                for (std::size_t i = 0; i < sources::all().size(); ++i)
+                    if (sources::all()[i].key == key)
+                    {
+                        Menu::Item item;
+                        item.text = sources::lettered(sources::all()[i]);
+                        item.id = static_cast<int>(i) + 1;
+                        column.items.push_back(std::move(item));
+                    }
+            spec.columns.push_back(std::move(column));
         }
         if (spec.columns.empty())
             return;
@@ -1264,37 +1316,14 @@ namespace coolsynth::panel
     {
         auto& state = rack.processor().getValueTreeState();
         const int layer = rack.layer();
-        auto& routings = rack.routings();
-        // a sound loaded: the chips kept for a routing gone or added by "+ Add modulator" go (WP28)
-        if (const auto loads = rack.processor().loadsMade(); loads != keptLoads)
-        {
-            keptLoads = loads;
-            for (auto& k : kept)
-                k.clear();
-        }
+        // a source that moves something in the layer in view (sources::usedIn)
+        const auto used = sources::usedIn(rack.routings(), layer);
         std::vector<bool> nowUsed(chips.size(), false);
-        // a source that moves something in the layer in view: a routing of that layer with it as its source, a
-        // destination and an amount (built-in ones included: ModRoutings::rows)
-        for (const auto& row : routings.rows())
-            if (row.layer == layer && ! row.stale && row.targetName.isNotEmpty() && row.amount != 0.0f)
-                for (std::size_t i = 0; i < chips.size(); ++i)
-                    if (chips[i]->source.id == row.source)
-                        nowUsed[i] = true;
-        // the chips: the sources in use and those kept since the last load (used, or added by "+ Add modulator"); WP34
-        // (q6 A): never Env 1 and Env 2, which are on the Amp EG and EG cards. The chosen one has no chip of its own
-        // (0.11.0 repair): a stored choice not in use, Env 3 from an earlier session, falls to the first in use
-        auto& keptHere = kept[static_cast<std::size_t>(layer == 1 ? 1 : 0)];
-        juce::StringArray nowShown;
         for (std::size_t i = 0; i < chips.size(); ++i)
-        {
-            const auto& key = chips[i]->source.key;
-            if (onCards(key))
-                continue;
-            if (nowUsed[i])
-                keptHere.insert(key);
-            if (keptHere.count(key) > 0)
-                nowShown.add(key);
-        }
+            nowUsed[i] = used.count(chips[i]->source.id) > 0;
+        // the chips: the sources in use and those kept since the last load (sources::tilesOf). The chosen one has no chip
+        // of its own (0.11.0 repair): a stored choice not in use, Env 3 from an earlier session, falls to the first in use
+        const auto nowShown = sources::tilesOf(kept, used, layer, rack.processor().loadsMade());
         // the chosen chip: the first shown while none of those shown is (a new sound's "env1"), none with none shown
         if (auto& chosen = rack.view().selectedModulator; ! nowShown.contains(chosen))
         {
@@ -2438,8 +2467,7 @@ namespace coolsynth::panel
         // knobs say all the same
         if (folded || ! hasAmount() || ! barRows.empty())
             return {};
-        const bool fixedOnCard = shown->key == "velocity" || shown->key == "wheel";
-        return juce::StringArray { fixedOnCard ? "No Matrix use." : "Not used.", "Drag onto a knob." };
+        return sources::idleWords(*shown);
     }
 
     void ModulatorRow::placeAmount()

@@ -426,7 +426,9 @@
     // host=1 in the address: the tempo as a host's, read only
     tempo: () => ({ bpm: tempo, app: tempo, clock: 0, settable: !/[?&]host=1(&|$)/.test(location.search), low: 40, high: 240, reset: 120, dragPixels: 180, fineDragPixels: 800,
                     wheelStep: 1, fineWheelStep: 0.1 }),
-    view: () => ({ controls: view.controls, play: view.play, editor: !view.play, keys: view.keys, tab: view.matrix ? "matrix" : view.layer, layer: view.layer, twoLayers: !layerBEmpty() }),
+    // folded: the slots whose cards the player folded (the synth's ViewState cardSizes, "2 folded"), kept per computer there
+    view: () => ({ controls: view.controls, play: view.play, editor: !view.play, keys: view.keys, tab: view.matrix ? "matrix" : view.layer, layer: view.layer, twoLayers: !layerBEmpty(),
+                   folded: [...view.folded] }),
     learn: () => ({ id: learnId, tag: "Learn" }),
     modulators: () => ({ layers: ["A", "B"].map((L) => { const keys = modsShown(L); return { letter: L, list: keys.map((key) => modulator(L, key)), addable: L === "B" && layerBEmpty() ? [] : addable(L, keys) }; }) }),
   };
@@ -435,7 +437,7 @@
   TOPICS.chordLane = () => playLane("CHORD");
   TOPICS.pictures = pictures;
   TOPICS.pinned = pinned;
-  const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A", keys: true, controls: true }; // the pinned row shown at start, as the synth's Controls (ViewState macrosOpen)
+  const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A", keys: true, controls: true, folded: new Set() }; // the pinned row shown at start, as the synth's Controls (ViewState macrosOpen)
 
   /* The eight knobs (the topic pinned), the shape LinkBridge.cpp pinned() serves from InterfaceModel's eight knobs
      (InterfaceModel.h, "The eight knobs: pins"): each knob's kind as its KnobKind (pin; default, a free 5 to 8 showing
@@ -827,7 +829,8 @@
     sound = index;
     for (const k of Object.keys(TYPES)) delete TYPES[k];
     Object.assign(TYPES, index < 0 ? { "pA.g1": "VA" } : LAYOUTS[index >= MINE_BASE ? 0 : index]);
-    values.clear(); edited = false; view.layer = "A"; routesFor(index); structure();
+    // the folds go with the sound, as the synth's rack clears its card sizes on a load
+    values.clear(); edited = false; view.layer = "A"; view.folded.clear(); routesFor(index); structure();
   }
   const routeOf = (key) => routes.find((r) => r.key === key && !r.fixed);
   const ACTIONS = {
@@ -915,6 +918,12 @@
       return { ok: true };
     },
     "view.set": (a) => {
+      // a card folded or opened by the player (Rack's Fold, its cardSizes); it comes alone
+      if (a.card !== undefined) {
+        if (!kindOf(String(a.card))) return { ok: false, error: "No slot " + a.card };
+        if (a.folded) view.folded.add(String(a.card)); else view.folded.delete(String(a.card));
+        return;
+      }
       if (a.view === "matrix") { view.play = false; view.matrix = true; return; }
       if (a.view !== undefined) { view.play = a.view !== "synth"; view.matrix = false; }
       if (a.layer !== undefined && !view.play && (a.layer === "A" || !layerBEmpty())) view.layer = a.layer === "B" ? "B" : "A";

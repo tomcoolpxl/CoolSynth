@@ -4,6 +4,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "interface/CombineModes.h"
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
 #include "interface/PartNames.h"
@@ -96,15 +97,12 @@ namespace coolsynth::webtrial
             return lines;
         }
 
-        /** The modulators a layer uses, as the modulation lane's tiles (Sources.cpp SourceStrip::refresh): a routing of
-            the layer with the source, a destination and an amount. */
-        std::set<int> sourcesUsed(coolsynth::ui::ModRoutings& routings, int layer)
+        /** The Mods lane's tiles of a layer as the panel's strip has them (Sources.h tilesOf): the modulators the layer
+            uses and those kept since the last load; their keys. */
+        juce::StringArray tilesShown(SynthAudioProcessor& synth, coolsynth::panel::sources::Kept& kept, int layer)
         {
-            std::set<int> used;
-            for (const auto& row : routings.rows())
-                if (row.layer == layer && ! row.stale && row.targetName.isNotEmpty() && row.amount != 0.0f)
-                    used.insert(row.source);
-            return used;
+            namespace src = coolsynth::panel::sources;
+            return src::tilesOf(kept, src::usedIn(synth.getModRoutings(), layer), layer, synth.loadsMade());
         }
 
         /** A rack card as the panel sees it, for its picture's plan (Rack::viewOf): a slot by its prefix ("pA.g1"). */
@@ -164,6 +162,28 @@ namespace coolsynth::webtrial
         bool continuous(const juce::RangedAudioParameter& p)
         {
             return ! p.isDiscrete() && ! p.isBoolean() && p.getNumSteps() == juce::AudioProcessor::getDefaultNumParameterSteps();
+        }
+
+        /** A slot's card's key in the view state's card sizes, as the rack keys them (owner and code: "A.G1", "M.F2"),
+            from its prefix ("pA.g1", "f2"); empty for no slot. */
+        juce::String cardKeyOf(const juce::String& prefix)
+        {
+            namespace clip = coolsynth::ui::clip;
+            const auto spot = clip::Spot::ofPrefix(prefix);
+            if (! spot.has_value() || ! spot->slot())
+                return {};
+            return juce::String(spot->kind == clip::Spot::Kind::master ? "M" : spot->layer == 1 ? "B" : "A") + "." + spot->code();
+        }
+
+        /** The cards the player folded (the rack's size 2), by their slots' prefixes. */
+        juce::Array<juce::var> foldedCards(const coolsynth::ui::ViewState& view)
+        {
+            juce::Array<juce::var> out;
+            for (const auto& [card, size] : view.cardSizes)
+                if (size == 2)
+                    if (const auto spot = coolsynth::ui::clip::Spot::ofCard(card.fromFirstOccurrenceOf(".", false, false), card.startsWith("B.") ? 1 : 0))
+                        out.add(spot->prefix());
+            return out;
         }
 
         /** The panel in the app's window, as the MCP server finds it (CoolSynthTools.cpp findPanel). */
@@ -359,9 +379,9 @@ namespace coolsynth::webtrial
             }
             // a modulator's shape in the modulator row's box, 96 by 40 (Sources.h shapeOf)
             constexpr float modulatorHeight = 40.0f;
-            const auto used = sourcesUsed(synth.getModRoutings(), layer);
+            const auto tiles = tilesShown(synth, *tilesKept, layer);
             for (const auto& s : src::all())
-                if (used.count(s.id) > 0)
+                if (tiles.contains(s.key))
                     if (const auto shape = src::shapeOf(s, src::settingsOf(state, s, layer, synth.tempoBpm()), panel::screens::boxWidth); ! shape.line.isEmpty())
                         cards->setProperty(letter + ".mod." + s.key, object({ { "lines", linesOf(shape.line, panel::screens::boxWidth, modulatorHeight) },
                                                                               { "fill", false } }));
@@ -416,16 +436,17 @@ namespace coolsynth::webtrial
     {
         namespace src = coolsynth::panel::sources;
         namespace panel = coolsynth::panel;
-        auto& routings = synth.getModRoutings();
         auto& state = synth.getValueTreeState();
         juce::Array<juce::var> layers;
         for (int layer = 0; layer < 2; ++layer)
         {
-            const auto used = sourcesUsed(routings, layer);
+            // an empty layer B has no lane: no tiles and nothing to add (the panel shows no tab for it)
+            const bool none = layer == 1 && synth.getInterfaceModel().layerEmpty(1);
+            const auto tiles = none ? juce::StringArray() : tilesShown(synth, *tilesKept, layer);
             juce::Array<juce::var> list;
             for (const auto& s : src::all())
             {
-                if (s.key == "env1" || s.key == "env2" || used.count(s.id) == 0)
+                if (! tiles.contains(s.key))
                     continue;
                 int drawn = 0;
                 const auto settings = src::cardSettings(s, layer, &drawn);
@@ -441,18 +462,35 @@ namespace coolsynth::webtrial
                 const auto family = s.family == src::Family::envelope ? "envelope" : s.family == src::Family::lfo ? "lfo" : "hands";
                 // its picture's key in the topic pictures while its settings fix a shape (the modulator row's)
                 const bool shaped = ! src::shapeOf(s, src::settingsOf(state, s, layer, synth.tempoBpm()), panel::screens::boxWidth).line.isEmpty();
-                list.add(object({ { "key", s.key }, { "name", src::lettered(s) }, { "family", family },
+                // source: the engine's number, the routes' source; idleWords: the card's words while no route has it
+                juce::Array<juce::var> idle;
+                for (const auto& w : src::idleWords(s))
+                    idle.add(w);
+                list.add(object({ { "key", s.key }, { "name", src::lettered(s) }, { "source", s.id }, { "family", family },
                                   { "shape", s.kind == src::Kind::step ? "step" : s.family == src::Family::envelope ? "env" : s.family == src::Family::lfo ? "lfo" : "flat" },
                                   { "settings", items },
-                                  { "picture", shaped ? juce::var(juce::String(layer == 0 ? "pA" : "pB") + ".mod." + s.key) : juce::var() } }));
+                                  { "picture", shaped ? juce::var(juce::String(layer == 0 ? "pA" : "pB") + ".mod." + s.key) : juce::var() },
+                                  { "idleWords", idle } }));
             }
-            layers.add(object({ { "letter", layer == 0 ? "A" : "B" }, { "list", list } }));
+            // "+ Add modulator"'s columns: the sources without a tile in the panel's four groups (SourceStrip::addable)
+            juce::Array<juce::var> addable;
+            if (! none)
+                for (const auto& g : src::addableBesides(tiles))
+                {
+                    juce::Array<juce::var> items;
+                    for (const auto& key : g.keys)
+                        items.add(object({ { "key", key }, { "name", src::lettered(*src::find(key)) } }));
+                    addable.add(object({ { "head", g.head }, { "items", items } }));
+                }
+            layers.add(object({ { "letter", layer == 0 ? "A" : "B" }, { "list", list }, { "addable", addable } }));
         }
         return object({ { "layers", layers } });
     }
 
-    LinkBridge::LinkBridge(SynthAudioProcessor& s, Emit e, int liveReader) : synth(s), emit(std::move(e)), reader(liveReader)
+    LinkBridge::LinkBridge(SynthAudioProcessor& s, Emit e, int liveReader)
+        : synth(s), emit(std::move(e)), reader(liveReader), tilesKept(std::make_shared<coolsynth::panel::sources::Kept>())
     {
+        tilesKept->loads = synth.loadsMade();
         addTopics();
         addActions();
         addBrowser();
@@ -676,6 +714,83 @@ namespace coolsynth::webtrial
         return d;
     }
 
+    std::optional<coolsynth::ui::RoutingRow> LinkBridge::addRoute(int layer, int source, const juce::String& id)
+    {
+        auto& routings = synth.getModRoutings();
+        auto* q = coolsynth::mcp::parameter(synth, id);
+        if (q == nullptr || routings.reach(layer, source, id) != coolsynth::ui::ModRoutings::Reach::yes)
+            return std::nullopt;
+        const int index = routings.add(layer, source, id, coolsynth::panel::Rack::dropAmount(q->getValue(), source));
+        for (const auto& r : routings.rows())
+            if (index >= 0 && r.index == index && r.layer == layer && r.targetId == id && r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+            {
+                lastSlow = 0.0; // the routes topic first, with the next tick
+                return r;
+            }
+        return std::nullopt;
+    }
+
+    juce::var LinkBridge::slotMenu(const juce::String& slot, const juce::String& pick)
+    {
+        const auto no = [](const juce::String& why) { return object({ { "ok", false }, { "error", why } }); };
+        auto* panel = findPanel(synth.getActiveEditor());
+        if (panel == nullptr)
+            return no("no panel open");
+        auto& rack = panel->board().rack();
+        // the slot's card as the rack sees it, in its own layer whichever is in view (a master effect's in either)
+        std::optional<coolsynth::panel::CardView> view;
+        const int layer = slot.startsWith("pB.") ? 1 : 0;
+        for (int row = 0; row < 3 && ! view.has_value(); ++row)
+            for (int place = 0; place < pv::partInsertSlots + pv::masterEffectSlots && ! view.has_value(); ++place)
+                if (const auto v = rack.viewOf(row, place, layer); v.typeId.isNotEmpty() && v.typeId == slot + ".type")
+                    view = v;
+        const auto menu = view.has_value() ? rack.slotMenuOf(*view) : std::nullopt;
+        if (! menu.has_value())
+            return no("No slot " + slot);
+        using Item = coolsynth::panel::Menu::Item;
+        // the rows as the page's menu shows them: a rule, or a row with its word, its dim state and the words at its right
+        // (a key, or why it is dim); Keep this size left out (the page keeps its own sizes)
+        std::function<juce::Array<juce::var>(const std::vector<Item>&)> rowsOf = [&](const std::vector<Item>& items)
+        {
+            juce::Array<juce::var> out;
+            for (const auto& item : items)
+            {
+                if (item.kind == Item::Kind::separator)
+                    out.add(object({ { "rule", true } }));
+                else if (const auto key = coolsynth::panel::Rack::slotRowKey(*menu, item.id); item.kind == Item::Kind::row && key.isNotEmpty() && key != "keep")
+                    out.add(object({ { "key", key }, { "name", item.text }, { "dim", ! item.enabled }, { "note", item.right }, { "ticked", item.ticked },
+                                     { "more", ! item.children.empty() }, { "rows", rowsOf(item.children) } }));
+            }
+            return out;
+        };
+        const auto& items = menu->spec.columns.front().items;
+        if (pick.isEmpty())
+            return object({ { "ok", true }, { "head", menu->spec.head }, { "rows", rowsOf(items) } });
+        // a pick: a row of the menu, not dim, as the panel's menu lets it be clicked
+        const int id = coolsynth::panel::Rack::slotRowId(*menu, pick);
+        std::function<const Item*(const std::vector<Item>&)> find = [&](const std::vector<Item>& list) -> const Item*
+        {
+            for (const auto& item : list)
+            {
+                if (item.kind == Item::Kind::row && item.id == id && id != 0)
+                    return &item;
+                if (const auto* inside = find(item.children))
+                    return inside;
+            }
+            return nullptr;
+        };
+        const auto* row = find(items);
+        if (row == nullptr || pick == "keep")
+            return no("no row " + pick);
+        if (! row->enabled || ! row->children.empty())
+            return no(row->text + (row->right.isNotEmpty() && ! row->enabled ? ": " + row->right : juce::String(" does nothing here")));
+        const auto words = rack.pickSlotRow(*menu, id);
+        lastSlow = 0.0;
+        if (words.isNotEmpty())
+            notice(words, 4000);
+        return object({ { "ok", true }, { "words", words } });
+    }
+
     /** A setting's right-click menu: the panel's own (settingMenu::build, as PanelEditor::showKnobMenu builds it), as
         JUCE's PopupMenu over the web view where the page was clicked. The rows the link does: the idle step (not one
         that opens the sound list), Reset, Enter value… (the page types on its value line: the event link.type), a
@@ -749,20 +864,10 @@ namespace coolsynth::webtrial
         opener.fullWords = [this, id, layer](int) { return Rack::slotsFullWords(synth.getModRoutings(), layer, id); };
         opener.modulateWith = [this, id, layer](int source)
         {
-            // as the rack's drop (Rack::modulateWith): +25 % or -25 % by the room above the value, one undo step; then
-            // the page opens the setting's routes beside its knob (route.made), as the panel's knob box
-            auto& routings = synth.getModRoutings();
-            auto* q = coolsynth::mcp::parameter(synth, id);
-            if (q == nullptr || routings.reach(layer, source, id) != coolsynth::ui::ModRoutings::Reach::yes)
-                return;
-            const int index = routings.add(layer, source, id, Rack::dropAmount(q->getValue(), source));
-            for (const auto& r : routings.rows())
-                if (index >= 0 && r.index == index && r.layer == layer && r.targetId == id && r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
-                {
-                    lastSlow = 0.0; // the routes topic first, with the next tick
-                    emit("route.made", object({ { "key", coolsynth::panel::routes::keyOf(r) }, { "id", id } }));
-                    break;
-                }
+            // as the rack's drop (addRoute); then the page opens the setting's routes beside its knob (route.made), as the
+            // panel's knob box
+            if (const auto r = addRoute(layer, source, id))
+                emit("route.made", object({ { "key", coolsynth::panel::routes::keyOf(*r) }, { "id", id } }));
         };
         opener.removeModulations = [this](const std::vector<coolsynth::ui::RoutingRow>& rows)
         {
@@ -983,8 +1088,26 @@ namespace coolsynth::webtrial
         for (int layer = 0; layer < 2; ++layer)
         {
             juce::Array<juce::var> sources, filters, effects;
-            for (const auto& slot : model.slotsOf(0, layer))
-                sources.add(slotOf(slot, "source"));
+            const auto generators = model.slotsOf(0, layer);
+            for (std::size_t i = 0; i < generators.size(); ++i)
+            {
+                const auto& slot = generators[i];
+                auto item = slotOf(slot, "source");
+                // the mix block before a source whose slot right before holds one (Rack.cpp's blockBefore): its mode
+                // setting, Amount, and the modes the source's type uses (combine::modesOf, never Off)
+                if (i > 0 && ! slot.empty && ! generators[i - 1].empty)
+                {
+                    const auto prefix = slot.typeId.upToLastOccurrenceOf(".", false, false);
+                    if (coolsynth::mcp::parameter(synth, prefix + ".combine") != nullptr)
+                    {
+                        juce::Array<juce::var> modes;
+                        for (const auto& m : coolsynth::ui::combine::modesOf(slot.typeName))
+                            modes.add(m);
+                        item.getDynamicObject()->setProperty("combine", object({ { "setting", prefix + ".combine" }, { "amount", prefix + ".amount" }, { "modes", modes } }));
+                    }
+                }
+                sources.add(item);
+            }
             for (const auto& slot : model.slotsOf(1, layer))
                 filters.add(slotOf(slot, "filter"));
             const auto inserts = model.slotsOf(3, layer);
@@ -1362,7 +1485,7 @@ namespace coolsynth::webtrial
             const auto& v = synth.getViewState();
             return object({ { "controls", v.macrosOpen }, { "play", v.playOpen }, { "editor", v.lidOpen }, { "keys", ! v.keysFolded },
                             { "tab", v.tab == 2 ? "matrix" : v.tab == 1 ? "B" : "A" }, { "layer", v.lastLayerTab == 1 ? "B" : "A" },
-                            { "twoLayers", v.twoLayers } });
+                            { "twoLayers", v.twoLayers }, { "folded", foldedCards(v) } });
         } };
     }
 
@@ -1493,6 +1616,72 @@ namespace coolsynth::webtrial
             return ok();
         };
         actions["route.menu"] = [this](const juce::var& a) { return showRouteMenu(a); };
+        // a modulator's tile dropped on a knob ({ source, id }): a route from the source to the setting as the rack's drop
+        // makes it (addRoute), in the setting's layer, a master effect's in the layer in view; no box opens
+        actions["route.add"] = [this, ok, no](const juce::var& a)
+        {
+            const auto id = a["id"].toString();
+            const int source = static_cast<int>(a["source"]);
+            const int layer = id.startsWith("pB.") ? 1 : id.startsWith("pA.") ? 0 : coolsynth::panel::Rack::layerOf(synth.getViewState());
+            const auto row = addRoute(layer, source, id);
+            if (! row.has_value())
+                return no("source " + juce::String(source) + " can't modulate " + id);
+            return ok(object({ { "key", coolsynth::panel::routes::keyOf(*row) } }));
+        };
+        // the settings a source can move in a layer ({ layer, source }), for a tile's drag to mark them: those whose
+        // ModRoutings::reach is yes, as the rack lights them
+        actions["route.reach"] = [this, ok](const juce::var& a)
+        {
+            const int layer = a["layer"].toString() == "B" ? 1 : 0;
+            const int source = static_cast<int>(a["source"]);
+            auto& routings = synth.getModRoutings();
+            juce::Array<juce::var> ids;
+            if (source > 0)
+                for (auto* p : synth.getParameters())
+                    if (auto* q = dynamic_cast<juce::RangedAudioParameter*>(p))
+                        if (routings.reach(layer, source, q->getParameterID()) == coolsynth::ui::ModRoutings::Reach::yes)
+                            ids.add(q->getParameterID());
+            return ok(object({ { "ids", ids } }));
+        };
+        // "+ Add modulator"'s pick ({ layer, key }): the source's tile shown in the layer until the next load, no route
+        // made (SourceStrip::addSource); the page chooses it
+        actions["modulator.show"] = [this, ok, no](const juce::var& a)
+        {
+            namespace src = coolsynth::panel::sources;
+            const int layer = a["layer"].toString() == "B" ? 1 : 0;
+            const auto key = a["key"].toString();
+            if (src::find(key) == nullptr)
+                return no("no modulator " + key);
+            const auto shown = tilesShown(synth, *tilesKept, layer); // a load since the last look first lets the kept go
+            bool addable = false;
+            for (const auto& g : src::addableBesides(shown))
+                addable = addable || g.keys.contains(key);
+            if (! addable && ! shown.contains(key))
+                return no("no modulator " + key);
+            tilesKept->keys[static_cast<std::size_t>(layer)].insert(key);
+            lastSlow = 0.0;
+            return ok();
+        };
+        // a slot's right-click menu as the panel's ({ slot }: { head, rows }), and a row of it picked ({ slot, key }),
+        // its notice on the page's hint line; a card dragged along its lane to place `to` (0 the first) among its kind's
+        // slots (clip::move, as the rack's drop)
+        actions["slot.menu"] = [this](const juce::var& a) { return slotMenu(a["slot"].toString(), {}); };
+        actions["slot.do"] = [this, no](const juce::var& a)
+        {
+            const auto key = a["key"].toString();
+            return key.isEmpty() ? no("no row") : slotMenu(a["slot"].toString(), key);
+        };
+        actions["slot.move"] = [this, ok, no](const juce::var& a)
+        {
+            const auto spot = coolsynth::ui::clip::Spot::ofPrefix(a["slot"].toString());
+            if (! spot.has_value() || ! spot->slot())
+                return no("No slot " + a["slot"].toString());
+            juce::String said;
+            const bool moved = coolsynth::ui::clip::move(synth, *spot, static_cast<int>(a["to"]) + 1, said);
+            lastSlow = 0.0;
+            notice(said, 4000);
+            return ok(object({ { "moved", moved }, { "words", said } }));
+        };
         // the menu's MIDI learn stopped (the page's Escape), as the panel's Escape: only the page's own learn
         actions["learn.cancel"] = [this, ok](const juce::var&)
         {
@@ -1529,6 +1718,22 @@ namespace coolsynth::webtrial
         };
         actions["view.set"] = [this, ok, no](const juce::var& a)
         {
+            // a card folded or opened by the player ({ card: its slot, folded }): its size in the view state as the rack's
+            // Fold and a click on a folded card keep it, per computer (2 folded; opened, its lane's rule again); it comes
+            // alone, and needs no panel
+            if (a.hasProperty("card"))
+            {
+                const auto key = cardKeyOf(a["card"].toString());
+                if (key.isEmpty())
+                    return no("No slot " + a["card"].toString());
+                auto& sizes = synth.getViewState().cardSizes;
+                if (static_cast<bool>(a["folded"]))
+                    sizes[key] = 2;
+                else
+                    sizes.erase(key);
+                lastSlow = 0.0;
+                return ok();
+            }
             // the bar's Play and Synth (Board::showPair) and the picked layer while the Synth view shows (Board::showTab)
             auto* panel = findPanel(synth.getActiveEditor());
             if (panel == nullptr)

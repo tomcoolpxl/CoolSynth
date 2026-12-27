@@ -219,14 +219,41 @@
      "‹ Fold" under the picture (opts.fold) or by its row's fitting when the row is tight (strip.js). The player's fold is
      kept per key while the page lives, as the wide state, and a strip keeps that card folded at every fit; one the fitting
      folded opens again when room returns. A click on a folded card opens it and lets the kept fold go (strip.js follow).
-     The panel keeps the same per slot code and per computer (ViewState cardSizes, "2 folded"). */
+     A slot's card's fold is the synth's too, kept per computer as the panel keeps it (ViewState cardSizes, "2 folded"):
+     the view topic's `folded` lists the slots folded, and a fold or an open here goes there (view.set { card, folded }). */
   const FOLD_WORDS = "\u2039 Fold", FOLD_HINT = "Fold the card to its name \u00b7 a click on it opens it again";
   const foldOf = new Map(); // key -> folded by the player
+  const foldCards = new Map(); // a slot's key -> its card, for the synth's folds
   const keptFolded = (card) => !!(card._foldKey && foldOf.get(card._foldKey));
-  function keepFolded(card, on) { if (card._foldKey) foldOf.set(card._foldKey, !!on); }
-  // the "‹ Fold" button's click: the fold kept, its row fits again (card-size, as the arrow's), which folds it
-  function foldButton(card, key) {
+  function keepFolded(card, on) {
+    if (!card._foldKey) return;
+    const was = !!foldOf.get(card._foldKey);
+    foldOf.set(card._foldKey, !!on);
+    if (card._foldSlot && was !== !!on) Link.action("view.set", { card: card._foldSlot, folded: !!on });
+  }
+  // the synth's folds as they change there (only the changes: a list sent before a fold here arrived changes nothing)
+  let heardFolds = null;
+  function hearFolds() {
+    if (heardFolds) return;
+    heardFolds = new Set();
+    Link.subscribe("view", (v) => {
+      const now = new Set((v && v.folded) || []);
+      const changed = [...now].filter((k) => !heardFolds.has(k)).map((k) => [k, true])
+        .concat([...heardFolds].filter((k) => !now.has(k)).map((k) => [k, false]));
+      heardFolds = now;
+      for (const [k, on] of changed) {
+        if (!!foldOf.get(k) === on) continue;
+        foldOf.set(k, on);
+        const card = foldCards.get(k);
+        if (card && card.isConnected && typeof CustomEvent === "function") card.dispatchEvent(new CustomEvent("card-size", { bubbles: true }));
+      }
+    });
+  }
+  // the "‹ Fold" button's click: the fold kept, its row fits again (card-size, as the arrow's), which folds it; `slot`
+  // the synth's slot it is kept under there, if any
+  function foldButton(card, key, slot) {
     card._foldKey = key;
+    if (slot) { card._foldSlot = slot; foldCards.set(key, card); hearFolds(); }
     const click = (ev) => {
       ev.stopPropagation();
       keepFolded(card, true);
@@ -320,7 +347,7 @@
       stops.push(p.stop);
     }
     if (card._counts && !opts.oneRow) stops.push(arrow(card, keyOf(desc, opts), { hint: opts.partHint }));
-    if (card._fold) stops.push(foldButton(card, keyOf(desc, opts)));
+    if (card._fold) stops.push(foldButton(card, keyOf(desc, opts), opts.key ? null : opts.slot));
     return () => stops.forEach((f) => f());
   }
 

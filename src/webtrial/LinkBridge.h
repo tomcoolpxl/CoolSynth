@@ -26,6 +26,11 @@ namespace coolsynth::panel::mainKnobs
     enum class PlayCard;
 }
 
+namespace coolsynth::panel::sources
+{
+    struct Kept;
+}
+
 /*
     The link (docs/design/web-ui-trial.md, "The link"): one general channel between the synth and a web page, so a
     page shows any setting by its id with no C++ per control. Native functions the page calls (link*), and two events
@@ -128,6 +133,12 @@ namespace coolsynth::webtrial
         juce::var chord() const;
         juce::var arpPattern() const;
         juce::var modulators() const;
+        /** A modulation from `source` on setting `id` in `layer`, as the rack's drop makes it (Rack::modulateWith): +25 %
+            or -25 % by the room above the value, one undo step; the row made, or none where the source cannot reach it. */
+        std::optional<coolsynth::ui::RoutingRow> addRoute(int layer, int source, const juce::String& id);
+        /** The slot menu of a slot ("pA.g1", "f2") as the panel's rack builds it, and a row of it picked by its word
+            (Rack::slotMenuOf, pickSlotRow): slot.menu and slot.do. */
+        juce::var slotMenu(const juce::String& slot, const juce::String& pick);
         bool tempoSettable() const;
         juce::var describeSlot(const juce::String& slot);
         juce::var layerLane() const;
@@ -165,6 +176,9 @@ namespace coolsynth::webtrial
             std::array<juce::var, 2> envelope;   // per layer: the amp envelope's times and sustain
         };
         mutable LensStages lensStages;
+        /** The Mods lane's tiles kept per layer until the next load (sources::tilesOf), as the panel's strip keeps its own:
+            a routing gone, or added by modulator.show. */
+        std::shared_ptr<coolsynth::panel::sources::Kept> tilesKept;
         juce::String stamp;
         double lastSlow = 0.0;
         int ticksSent = 0;

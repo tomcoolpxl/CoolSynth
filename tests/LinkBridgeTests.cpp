@@ -1,6 +1,7 @@
 // The web UI trial's link (docs/design/web-ui-trial.md, "The link"): what the Play view's picture needs from the bridge,
 // in the trial's build only. The topic pinned after a pin and a macro, view.set's keys and controls, scope.show's lock
-// served back with the stage lens's fields. Group "Link". One UnitTest class each, the processors on the heap (MSVC
+// served back with the stage lens's fields; for the Synth view the Mods lane's tiles and add menu, a route made and
+// reached, the mix block, a card's fold, the slot menu and a card's move. Group "Link". One UnitTest class each, the processors on the heap (MSVC
 // Debug frames).
 
 #if COOLSYNTH_WEB_TRIAL
@@ -9,8 +10,11 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "interface/CombineModes.h"
 #include "interface/InterfaceModel.h"
+#include "interface/SlotClipboard.h"
 #include "plugin/PanelEditor.h"
+#include "plugin/panel/Sources.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "webtrial/LinkBridge.h"
@@ -152,8 +156,150 @@ public:
     }
 };
 
+class LinkModsTests final : public juce::UnitTest
+{
+public:
+    LinkModsTests() : juce::UnitTest("Link: the Mods lane, its routes and the mix block", "Link") {}
+
+    void runTest() override
+    {
+        namespace src = coolsynth::panel::sources;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        auto bridge = bridgeOf(*synth);
+        const auto layerA = [&] { return topic(*bridge, "modulators")["layers"][0]; };
+        const auto keysOf = [](const juce::var& list)
+        {
+            juce::StringArray keys;
+            for (int i = 0; i < list.size(); ++i)
+                keys.add(list[i]["key"].toString());
+            return keys;
+        };
+        const auto addableOf = [](const juce::var& layer)
+        {
+            juce::StringArray keys;
+            for (int g = 0; g < layer["addable"].size(); ++g)
+                for (int i = 0; i < layer["addable"][g]["items"].size(); ++i)
+                    keys.add(layer["addable"][g]["items"][i]["key"].toString());
+            return keys;
+        };
+
+        beginTest("Each tile's source and idle words; the add menu holds the others, never Env 1 and Env 2");
+        auto a = layerA();
+        for (int i = 0; i < a["list"].size(); ++i)
+        {
+            const auto& m = a["list"][i];
+            expectEquals(static_cast<int>(m["source"]), src::find(m["key"].toString())->id, m["key"].toString());
+            expect(m["idleWords"].size() == (m["key"].toString() == "bend" ? 0 : 2), m["key"].toString());
+        }
+        auto addable = addableOf(a);
+        expect(! addable.isEmpty());
+        expect(! addable.contains("env1") && ! addable.contains("env2"));
+        for (const auto& key : keysOf(a["list"]))
+            expect(! addable.contains(key), key + " has a tile");
+
+        beginTest("modulator.show: its tile until the next load, no route made");
+        const auto added = addable[0];
+        const auto routesBefore = juce::JSON::toString(topic(*bridge, "routes"));
+        expect(static_cast<bool>(bridge->act("modulator.show", args({ { "layer", "A" }, { "key", added } }))["ok"]));
+        a = layerA();
+        expect(keysOf(a["list"]).contains(added), added);
+        expect(! addableOf(a).contains(added));
+        expectEquals(juce::JSON::toString(topic(*bridge, "routes")), routesBefore, "no route");
+        expect(! static_cast<bool>(bridge->act("modulator.show", args({ { "layer", "A" }, { "key", "env1" } }))["ok"]), "Env 1 has its card");
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        expect(! keysOf(layerA()["list"]).contains(added), "gone with the load");
+
+        beginTest("route.reach marks what a source can move; route.add makes it, and it is reached no more");
+        const int lfo = src::find("lfo1")->id;
+        auto reach = bridge->act("route.reach", args({ { "layer", "A" }, { "source", lfo } }))["ids"];
+        expect(reach.size() > 0);
+        const auto id = reach[0].toString();
+        const auto made = bridge->act("route.add", args({ { "source", lfo }, { "id", id } }));
+        expect(static_cast<bool>(made["ok"]) && made["key"].toString().isNotEmpty(), id);
+        reach = bridge->act("route.reach", args({ { "layer", "A" }, { "source", lfo } }))["ids"];
+        bool still = false;
+        for (int i = 0; i < reach.size(); ++i)
+            still = still || reach[i].toString() == id;
+        expect(! still, "already made");
+        expect(! static_cast<bool>(bridge->act("route.add", args({ { "source", lfo }, { "id", id } }))["ok"]), "no second");
+
+        beginTest("The mix block before a source whose slot right before holds one: its settings and its type's modes");
+        bridge->act("slot.setType", args({ { "slot", "pA.g2" }, { "type", "Noise" } }));
+        const auto sources = topic(*bridge, "chain")["layers"][0]["sources"];
+        expect(! sources[0].hasProperty("combine"), "none before the first");
+        const auto combine = sources[1]["combine"];
+        expectEquals(combine["setting"].toString(), juce::String("pA.g2.combine"));
+        expectEquals(combine["amount"].toString(), juce::String("pA.g2.amount"));
+        expectEquals(combine["modes"].size(), coolsynth::ui::combine::modesOf("Noise").size());
+
+        beginTest("view.set card: the player's fold kept in the view state and served back");
+        expect(static_cast<bool>(bridge->act("view.set", args({ { "card", "pA.g1" }, { "folded", true } }))["ok"]), "no panel needed");
+        expectEquals(synth->getViewState().cardSizes["A.G1"], 2);
+        expectEquals(topic(*bridge, "view")["folded"][0].toString(), juce::String("pA.g1"));
+        bridge->act("view.set", args({ { "card", "pA.g1" }, { "folded", false } }));
+        expectEquals(topic(*bridge, "view")["folded"].size(), 0);
+    }
+};
+
+class LinkSlotMenuTests final : public juce::UnitTest
+{
+public:
+    LinkSlotMenuTests() : juce::UnitTest("Link: the slot menu and a card's move", "Link") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        coolsynth::ui::clip::keepInProgramForTesting();
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        auto bridge = bridgeOf(*synth);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        bridge->act("slot.setType", args({ { "slot", "pA.g3" }, { "type", "Off" } }));
+        const auto rowOf = [](const juce::var& menu, const juce::String& key)
+        {
+            for (int i = 0; i < menu["rows"].size(); ++i)
+                if (menu["rows"][i]["key"].toString() == key)
+                    return menu["rows"][i];
+            return juce::var();
+        };
+
+        beginTest("The panel's rows: Cut first, Swap with's slots, an empty slot's Copy dim, no Keep this size");
+        const auto menu = bridge->act("slot.menu", args({ { "slot", "pA.g1" } }));
+        expect(static_cast<bool>(menu["ok"]));
+        expect(menu["head"].toString().isNotEmpty());
+        expectEquals(menu["rows"][0]["key"].toString(), juce::String("cut"));
+        const auto swap = rowOf(menu, "swap");
+        expect(static_cast<bool>(swap["more"]) && swap["rows"].size() > 0);
+        expect(swap["rows"][0]["key"].toString().startsWith("swap:p"), swap["rows"][0]["key"].toString());
+        expect(rowOf(menu, "keep").isVoid());
+        const auto empty = bridge->act("slot.menu", args({ { "slot", "pA.g3" } }));
+        expect(static_cast<bool>(rowOf(empty, "copy")["dim"]), "nothing to copy");
+
+        beginTest("slot.do: Copy says its notice; a dim row and an unknown one are refused");
+        const auto copied = bridge->act("slot.do", args({ { "slot", "pA.g1" }, { "key", "copy" } }));
+        expect(static_cast<bool>(copied["ok"]) && copied["words"].toString().startsWith("Copied"), copied["words"].toString());
+        expect(! static_cast<bool>(bridge->act("slot.do", args({ { "slot", "pA.g3" }, { "key", "cut" } }))["ok"]));
+        expect(! static_cast<bool>(bridge->act("slot.do", args({ { "slot", "pA.g1" }, { "key", "keep" } }))["ok"]));
+        const auto pasted = bridge->act("slot.do", args({ { "slot", "pA.g3" }, { "key", "paste" } }));
+        expect(static_cast<bool>(pasted["ok"]), pasted.toString());
+        expect(topic(*bridge, "chain")["layers"][0]["sources"][2]["type"].toString().isNotEmpty(), "pasted into the empty slot");
+
+        beginTest("slot.move: the card to another place among its kind's, the slots between one along");
+        const auto first = topic(*bridge, "chain")["layers"][0]["sources"][0]["type"].toString();
+        const auto moved = bridge->act("slot.move", args({ { "slot", "pA.g1" }, { "to", 1 } }));
+        expect(static_cast<bool>(moved["moved"]), moved["words"].toString());
+        expectEquals(topic(*bridge, "chain")["layers"][0]["sources"][1]["type"].toString(), first);
+        expect(! static_cast<bool>(bridge->act("slot.move", args({ { "slot", "pA.g2" }, { "to", 1 } }))["moved"]), "its own place");
+        editor.reset();
+    }
+};
+
 static LinkPinnedTests linkPinnedTests;
 static LinkViewTests linkViewTests;
 static LinkScopeTests linkScopeTests;
+static LinkModsTests linkModsTests;
+static LinkSlotMenuTests linkSlotMenuTests;
 
 #endif

@@ -73,6 +73,27 @@ namespace coolsynth::panel
         };
         [[nodiscard]] const std::vector<Group>& groups();
 
+        /** The sources a layer uses (WP28): a routing of the layer with the source, a destination and an amount, the
+            built-in ones included (ModRoutings::rows); their ids. */
+        [[nodiscard]] std::set<int> usedIn(coolsynth::ui::ModRoutings&, int layer);
+        /** The tiles a layer's lane shows (WP28): the sources it uses and those kept since the last load (a routing gone,
+            or added by "+ Add modulator"), never Env 1 and Env 2 (their cards are Amp EG and EG); in all()'s order. Each
+            layer's kept keys go when `loadsMade` moved on (SynthAudioProcessor::loadsMade). The panel's strip and the web
+            trial's link keep one each. */
+        struct Kept
+        {
+            std::array<std::set<juce::String>, 2> keys;
+            std::uint32_t loads = 0;
+        };
+        [[nodiscard]] juce::StringArray tilesOf(Kept&, const std::set<int>& used, int layer, std::uint32_t loadsMade);
+        /** "+ Add modulator"'s groups less the sources with a tile (`shown`) and Env 1 and Env 2; a group left with none
+            left out. */
+        [[nodiscard]] std::vector<Group> addableBesides(const juce::StringArray& shown);
+        /** What the modulator card says in its amount bar's place while the source has no Matrix connection and no effect
+            route (0.22.0, D591): Velocity and the Mod wheel move what their knobs say all the same; none for Pitch bend,
+            whose card has no bar. */
+        [[nodiscard]] juce::StringArray idleWords(const Source&);
+
         /** What a picture draws, in a box `width` wide and 40 high (the chip's own measures; the modulator row's picture
             is the same stretched to its height). */
         struct Shape
@@ -230,8 +251,7 @@ namespace coolsynth::panel
         juce::String shownChosen;
         int shownLayer = -1;
         juce::StringArray shownNow;                       // the keys of the chips in the lane
-        std::array<std::set<juce::String>, 2> kept;       // per layer: used, or added, since the last load (WP28)
-        std::uint32_t keptLoads = 0;
+        sources::Kept kept;                               // per layer: used, or added, since the last load (WP28)
         juce::Rectangle<float> addArea;                   // the tile, in the strip
     };
 

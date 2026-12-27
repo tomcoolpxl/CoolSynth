@@ -12,6 +12,7 @@
 #include "interface/SlotClipboard.h"
 #include "plugin/panel/Drag.h"
 #include "plugin/panel/MainKnobs.h"
+#include "plugin/panel/Menu.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PictureEdit.h"
 #include "plugin/panel/Screens.h"
@@ -618,6 +619,25 @@ namespace coolsynth::panel
             step (SlotClipboard.h). An idle Paste or Duplicate says why on its right. Named `card.A.P2.menu` for the MCP.
             None on the Amp and Notes cards. */
         void showSlotMenu(const CardView&, juce::Component& near);
+        /** The slot menu's rows as showSlotMenu shows them, and what it needs to do a pick (the web trial's link serves
+            the same rows and does the same picks); none for a card with no slot. */
+        struct SlotMenu
+        {
+            Menu::Spec spec;
+            CardView view;
+            coolsynth::ui::clip::Spot at;
+            std::vector<coolsynth::ui::clip::Spot> partners; // Swap with's rows, in order
+            std::optional<effectsRow::Fit> keepAt;           // an effect's size for Keep this size
+        };
+        [[nodiscard]] std::optional<SlotMenu> slotMenuOf(const CardView&);
+        /** A row of it picked by its id: done (one undo step), its notice on the hint line; returns the notice's words,
+            empty for none. */
+        juce::String pickSlotRow(const SlotMenu&, int id);
+        /** A row's word for the link: "cut", "copy", "paste", "duplicate", "delete", "copyMods", "copyAcross", "type",
+            "swap", "reset", "keep"; a Swap with row "swap:" and its slot ("swap:pB.g2"), a Change type row "type:" and
+            its choice's index; and back (0 for none). */
+        [[nodiscard]] static juce::String slotRowKey(const SlotMenu&, int id);
+        [[nodiscard]] static int slotRowId(const SlotMenu&, const juce::String& key);
         /** The modulator card's menu (WP11, D448; 0.33.0 as the slot menu): Cut, Copy, Paste, Duplicate, Delete and Reset
             of the source it shows, an envelope, an LFO or the step sequencer; `modrow.menu`. Nothing for a source with no
             settings of its own. */
@@ -854,6 +874,8 @@ namespace coolsynth::panel
         [[nodiscard]] coolsynth::ui::ViewState& view() noexcept { return viewState; }
         [[nodiscard]] coolsynth::ui::ModRoutings& routings() noexcept { return modRoutings; }
         [[nodiscard]] CardView viewOf(int row, int place) const;
+        /** The same for `layer` (0 A, 1 B) whichever is in view (the web trial's link). */
+        [[nodiscard]] CardView viewOf(int row, int place, int layer) const;
         /** A card's little screen as it is now (the other 26's picture, D381), after it read its settings again; for tests. */
         [[nodiscard]] screens::Picture screenOf(int row, int place);
         /** Where a card's little screen shows its mark now (the Amp card's envelope, WP10), in the card's own pixels;

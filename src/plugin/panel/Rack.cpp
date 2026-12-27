@@ -7169,10 +7169,11 @@ namespace coolsynth::panel
 
     juce::String Rack::envMoves(int layer) const { return settingWords::envMoves(synth, layer); }
 
-    CardView Rack::viewOf(int row, int place) const
+    CardView Rack::viewOf(int row, int place) const { return viewOf(row, place, layer()); }
+
+    CardView Rack::viewOf(int row, int place, int l) const
     {
         CardView v;
-        const int l = layer();
         const juce::String letterOf = l == 1 ? "B" : "A";
         v.layer = l;
         v.owner = letterOf;
@@ -8164,6 +8165,16 @@ namespace coolsynth::panel
             return i;
         }
 
+        /** The slot menu's rows' words for the web trial's link (Rack::slotRowKey). */
+        const std::vector<std::pair<int, juce::String>>& slotRowKeys()
+        {
+            static const std::vector<std::pair<int, juce::String>> keys {
+                { slotCut, "cut" }, { slotCopy, "copy" }, { slotPaste, "paste" }, { slotDuplicate, "duplicate" }, { slotClear, "delete" },
+                { slotCopyWithModulation, "copyMods" }, { slotCopyAcross, "copyAcross" }, { slotChangeType, "type" }, { slotSwapWith, "swap" },
+                { slotReset, "reset" }, { slotKeep, "keep" } };
+            return keys;
+        }
+
         int routesIn(const juce::String& text)
         {
             int n = 0;
@@ -8181,16 +8192,18 @@ namespace coolsynth::panel
         }
     }
 
-    void Rack::showSlotMenu(const CardView& v, juce::Component& near)
+    std::optional<Rack::SlotMenu> Rack::slotMenuOf(const CardView& v)
     {
         if (slotless(v)) // 0.34.0: and a Layer lane card
-            return;
+            return std::nullopt;
         const auto spot = clip::Spot::ofCard(v.code, v.layer);
         auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameter(v.typeId));
         if (! spot.has_value() || type == nullptr)
-            return;
+            return std::nullopt;
+        SlotMenu menu;
+        menu.view = v;
+        menu.at = *spot;
         const bool filled = ! v.empty;
-        const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
         // Change type ›: the types of the slot's kind as the card's list has them, Off last, the current one lit
         auto change = menuRow(slotChangeType, "Change type");
         change.choice = true;
@@ -8209,7 +8222,8 @@ namespace coolsynth::panel
             change.children.push_back(off);
         }
         // Swap with ›: the slots of the same kind in both layers (D448), each with what it holds; dim where a type does not fit
-        const auto partners = clip::swapPartners(*spot);
+        menu.partners = clip::swapPartners(*spot);
+        const auto& partners = menu.partners;
         auto swapWith = menuRow(slotSwapWith, "Swap with", {}, ! partners.empty());
         for (std::size_t i = 0; i < partners.size(); ++i)
         {
@@ -8226,7 +8240,7 @@ namespace coolsynth::panel
         }
         const bool pastes = clip::fits(synth, clip::text(), *spot);
         const auto twin = filled ? duplicatePlace(*spot) : std::nullopt;
-        Menu::Spec spec;
+        auto& spec = menu.spec;
         spec.head = v.where().trimEnd();
         spec.mapName = v.nameBase() + ".menu"; // D443: read, clicked and pictured by name, its rows by their words
         spec.columns.push_back({});
@@ -8247,71 +8261,117 @@ namespace coolsynth::panel
         items.push_back(menuRule());
         items.push_back(menuRow(slotReset, "Reset", {}, filled));
         // Keep this size (WP29, the pin's heir): an effect's card keeps its knobs or very narrow
-        std::optional<effectsRow::Fit> keepAt;
         if (filled && v.kind == mainKnobs::Kind::effect)
         {
             for (int i = 0; i < rows[2]->cardCount(); ++i)
                 if (auto& card = rows[2]->card(i); card.view.nameBase() == v.nameBase())
-                    keepAt = card.fitShown;
+                    menu.keepAt = card.fitShown;
             auto keepRow = menuRow(slotKeep, "Keep this size");
             keepRow.lens = true;
             keepRow.ticked = kept(v);
             items.push_back(keepRow);
         }
-        juce::ignoreUnused(ellipsis);
-        const auto slot = v;
-        Menu::showFor(near, std::move(spec), [this, slot, at = *spot, partners, keepAt, alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen) mutable
+        return menu;
+    }
+
+    juce::String Rack::pickSlotRow(const SlotMenu& menu, int chosen)
+    {
+        const auto& slot = menu.view;
+        const auto& at = menu.at;
+        juce::String said;
+        if (chosen == slotKeep)
+        {
+            toggleKeep(slot, menu.keepAt.value_or(effectsRow::Fit {}));
+            return {};
+        }
+        if (chosen >= slotSwapFirst)
+        {
+            if (const auto i = static_cast<std::size_t>(chosen - slotSwapFirst); i < menu.partners.size())
+                (void) clip::swap(synth, at, menu.partners[i], said);
+        }
+        else if (chosen >= slotTypeFirst)
+        {
+            interfaceModel.setSlotType(slot.layer, slot.section, slot.slot, chosen - slotTypeFirst); // one undo step
+            sayTypeChange(slot);
+        }
+        else
+            switch (chosen)
+            {
+                case slotCopy:
+                case slotCopyWithModulation:
+                {
+                    const auto text = clip::copy(synth, at, chosen == slotCopyWithModulation);
+                    clip::setText(text);
+                    said = copiedWords(slot.where().trimEnd(), text, chosen == slotCopyWithModulation);
+                    break;
+                }
+                case slotPaste: (void) clip::paste(synth, clip::text(), at, said); break;
+                case slotCopyAcross:
+                {
+                    // 0.16.1: as the Copy menu's card row (Editor::showCopyMenu): one undo step; Undo offered where a
+                    // card was replaced
+                    auto* there = dynamic_cast<juce::AudioParameterChoice*>(parameter(clip::acrossOf(at).prefix() + ".type"));
+                    const bool replaced = there != nullptr && there->getIndex() != 0;
+                    if (clip::copyAcross(synth, at, said) && replaced)
+                        said = undoNotice::of(said);
+                    break;
+                }
+                case slotReset: clip::reset(synth, at); said = "Reset " + slot.where().trimEnd(); break;
+                case slotCut: cutSpot(at, slot.where().trimEnd(), said); break;
+                case slotDuplicate: (void) duplicateSpot(at, said); break;
+                case slotClear: deleteSpot(at, slot.where().trimEnd(), said); break;
+                default: return {};
+            }
+        if (said.isNotEmpty() && actions.notice)
+            actions.notice(said);
+        if (actions.changed)
+            actions.changed();
+        return said;
+    }
+
+    juce::String Rack::slotRowKey(const SlotMenu& menu, int id)
+    {
+        if (id >= slotSwapFirst)
+        {
+            const auto i = static_cast<std::size_t>(id - slotSwapFirst);
+            return i < menu.partners.size() ? "swap:" + menu.partners[i].prefix() : juce::String();
+        }
+        if (id >= slotTypeFirst)
+            return "type:" + juce::String(id - slotTypeFirst);
+        for (const auto& [row, key] : slotRowKeys())
+            if (row == id)
+                return key;
+        return {};
+    }
+
+    int Rack::slotRowId(const SlotMenu& menu, const juce::String& key)
+    {
+        if (key.startsWith("swap:"))
+        {
+            for (std::size_t i = 0; i < menu.partners.size(); ++i)
+                if (menu.partners[i].prefix() == key.fromFirstOccurrenceOf(":", false, false))
+                    return slotSwapFirst + static_cast<int>(i);
+            return 0;
+        }
+        if (key.startsWith("type:"))
+            return slotTypeFirst + key.fromFirstOccurrenceOf(":", false, false).getIntValue();
+        for (const auto& [row, word] : slotRowKeys())
+            if (word == key)
+                return row;
+        return 0;
+    }
+
+    void Rack::showSlotMenu(const CardView& v, juce::Component& near)
+    {
+        auto menu = slotMenuOf(v);
+        if (! menu.has_value())
+            return;
+        auto spec = menu->spec;
+        Menu::showFor(near, std::move(spec), [this, menu = std::move(*menu), alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen)
         {
             if (alive == nullptr || chosen == 0)
                 return;
-            juce::String said;
-            if (chosen == slotKeep)
-            {
-                toggleKeep(slot, keepAt.value_or(effectsRow::Fit {}));
-                return;
-            }
-            if (chosen >= slotSwapFirst)
-            {
-                if (const auto i = static_cast<std::size_t>(chosen - slotSwapFirst); i < partners.size())
-                    (void) clip::swap(synth, at, partners[i], said);
-            }
-            else if (chosen >= slotTypeFirst)
-            {
-                interfaceModel.setSlotType(slot.layer, slot.section, slot.slot, chosen - slotTypeFirst); // one undo step
-                sayTypeChange(slot);
-            }
-            else
-                switch (chosen)
-                {
-                    case slotCopy:
-                    case slotCopyWithModulation:
-                    {
-                        const auto text = clip::copy(synth, at, chosen == slotCopyWithModulation);
-                        clip::setText(text);
-                        said = copiedWords(slot.where().trimEnd(), text, chosen == slotCopyWithModulation);
-                        break;
-                    }
-                    case slotPaste: (void) clip::paste(synth, clip::text(), at, said); break;
-                    case slotCopyAcross:
-                    {
-                        // 0.16.1: as the Copy menu's card row (Editor::showCopyMenu): one undo step; Undo offered where a
-                        // card was replaced
-                        auto* there = dynamic_cast<juce::AudioParameterChoice*>(parameter(clip::acrossOf(at).prefix() + ".type"));
-                        const bool replaced = there != nullptr && there->getIndex() != 0;
-                        if (clip::copyAcross(synth, at, said) && replaced)
-                            said = undoNotice::of(said);
-                        break;
-                    }
-                    case slotReset: clip::reset(synth, at); said = "Reset " + slot.where().trimEnd(); break;
-                    case slotCut: cutSpot(at, slot.where().trimEnd(), said); break;
-                    case slotDuplicate: (void) duplicateSpot(at, said); break;
-                    case slotClear: deleteSpot(at, slot.where().trimEnd(), said); break;
-                    default: return;
-                }
-            if (said.isNotEmpty() && actions.notice)
-                actions.notice(said);
-            if (actions.changed)
-                actions.changed();
+            (void) pickSlotRow(menu, chosen);
         });
     }
 
