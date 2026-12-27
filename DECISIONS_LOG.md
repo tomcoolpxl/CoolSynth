@@ -13691,3 +13691,19 @@ The owner's idea, shown as two variants of the real page, and his pick: "Beside 
   - Dragging a card by its head: its name follows the pointer (other option: a picture of the card); a drop on + moves the cards between (other option: fill only the empty slot); on a folded card the whole card is the head.
 - Held for the owner: the big card with his ideas on collapsing and combining rows; the three look differences (the Mods tiles' own curves, the fill under a picture's line, the Layer cards' pictures); what the larger Arp window shows.
 - What the app must serve for all of this is listed in TODO.md under the Synth view entry.
+
+## D683: the web UI trial served by the app, and the Play scope's scale (2026-12-27)
+
+- The owner picked the Play scope's scale from three variants of the real page: true level with the axis top stepping to 0, -12, -24 or -36 dB per note and the marks relabelled. The others were true level against fixed 0, -6 and -12 dB marks (his earlier pick; a real sound near -20 dB is a few pixels high) and stretched to the box as the C++ panel's scope (no level marks).
+- The scope was seen with a held note in the app (dbd6af6d): trace, the stage before it, note name, pitch, envelope dot and peak words. With that the picture Play view becomes the only Play view and the old variant is deleted.
+- The bridge serves the scope's trace and peak at true level, 1.0 full scale, to 0.00001; thousandths had rounded a fading note to silence.
+- The Out stage's scope takes the mean of left and right while the meter takes the louder side, so a wide sound reads about 10 dB lower in the scope. Left as it is; it is in the engine.
+- The padlock: while closed a click on another stage does nothing and the hint line says why, as the panel does.
+- The slot menu and its steps work with no panel open (static functions on the rack, shared by panel and page). A refused or failed action shows its reason on the hint line, and every action the page sends is written to the view's log with its answer.
+- Choices taken while serving the Synth view (05f73914, 0438a76a), with the other option:
+  - The slot menu's rows are keyed by words from one table in Rack.cpp; Change type's rows are `type:<index>` (other option: the panel's menu item numbers, which shift with the menu).
+  - "Keep this size" stays out of the page's menu; it belongs to the panel's own fitting.
+  - The bridge keeps its own record of modulator tiles added from the page; the panel's strip does not show them until a route exists (other option: a shared record in the model; waits until the panel goes).
+  - `route.add` on a master-effect setting uses the layer in view.
+  - A size the panel's fitting wrote arrives in the page as a player's fold (other option: a separate field; not worth it while the panel is leaving).
+- Open: one undo step per knob drag is by the code, not counted; the live dot on modulated knobs; a finer trace than 192 columns needs an engine change.
