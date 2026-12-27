@@ -254,7 +254,7 @@
        peak      the trace's peak, 1 the full scale
        env       the layer's amp envelope: stage (attack, decay, sustain, release, idle), progress in it 0 to 1, level
                  0 to 1, and its shape: attack, decay, release in seconds, sustain 0 to 1 */
-  const LENS = { columns: 1024, before: 128, table: 512, harmonics: 32 };
+  const LENS = { columns: 1024, before: 128, table: 512, harmonics: 32, scope: 192 }; // scope: the record's columns (LiveScope)
   let noteOnAt = 0, noteOffAt = -1e9, offLevel = 0, lastNote = 48;
   const ms = (id) => (settings.has(id) ? plainOf(settings.get(id), normOf(id)) : 0);
   function ampEnv(L) {
@@ -366,15 +366,33 @@
     for (let c = 0; c < n; c++) { const a = at(b0, c), b = at(b1, c); low.push(round(Math.min(a, b))); high.push(round(Math.max(a, b))); }
     return { low, high };
   }
+  /* A sound at the app's levels (the lens's comparison, opt.lens): its Amp stage peaks at `amp` (1 the full scale) as
+     a note starts and halves every `half` seconds, as a plucked note; the app's quiet factory pluck, Comb Clav's C3,
+     peaks near -22 dB at the Amp (0.08) and -32 dB at Out. The others keep the made-up loud levels (Juno Pad, sound=3,
+     a loud sustained one). A note held by the address (note=) strikes again every `again` seconds on such a sound, so
+     a still picture shows it sounding. */
+  const LOUDNESS = { 1: { amp: 0.08, half: 0.35, again: 2 } };
+  const heldByAddress = Number.isInteger(Number(START.get("note"))) && START.get("note") !== null ? Number(START.get("note")) : -1;
+  if (heldByAddress >= 0 && heldByAddress < 128) { held.add(heldByAddress); lastNote = heldByAddress; noteOnAt = performance.now(); }
+  const peakOf = (h) => Math.max(0, ...sampled(h, LENS.before, false, () => 0).map(Math.abs));
+  const scaledAll = (s, g) => ({ out: s.out.map((h) => scaled(h, g)), mixed: scaled(s.mixed, g) });
   function lens() {
     const L = scopeAsked.layer, c = chain(), row = c.layers[L === "B" ? 1 : 0];
     const stages = row.chips.concat(c.masterChips).map((x) => ({ card: x.card, code: x.scope, name: x.name + (x.mode ? " \u00b7 " + x.mode : ""), kind: x.group }));
     stages.push({ card: c.output.card, code: c.output.scope, name: "Out", kind: "out" });
     const found = stages.find((s) => s.code === scopeAsked.code), def = stages.find((s) => s.kind === "amp");
     const shown = found || def || stages[stages.length - 1], at = stages.indexOf(shown);
+    const loud = LOUDNESS[sound];
+    if (loud && held.has(heldByAddress) && performance.now() - noteOnAt > loud.again * 1000) noteOnAt = performance.now();
     const env = ampEnv(L), sounding = held.size > 0 || env.stage === "release";
     const note = held.size ? Math.max(...held) : lastNote, f0 = 440 * Math.pow(2, (note - 69) / 12), t = performance.now() / 1000;
-    const { out, mixed } = signals(stages, f0, t, env.level);
+    let { out, mixed } = signals(stages, f0, t, env.level);
+    if (loud) {
+      // its own envelope's shape left aside: the pluck is its level
+      const amp = stages.findIndex((s) => s.kind === "amp"), full = amp >= 0 ? peakOf(out[amp]) : 0;
+      const pluck = Math.pow(0.5, (performance.now() - noteOnAt) / 1000 / loud.half);
+      ({ out, mixed } = scaledAll({ out, mixed }, full > 0 ? (loud.amp / full) * pluck : 0));
+    }
     const quiet = () => 0;
     const noisy = (h) => (h.noise ? () => (Math.random() - 0.5) * h.noise : quiet);
     const silent = { low: new Array(LENS.columns).fill(0), high: new Array(LENS.columns).fill(0) };
@@ -399,12 +417,17 @@
     meters: () => { const e = env(); return { a: [0.6 * e, 0.55 * e], b: [0, 0], fx: [0.2 * e, 0.25 * e], out: [0.7 * e, 0.65 * e], clip: clipNow(), voices: held.size, voiceLimit: 32,
                                   levels: LEVELS }; },
     scope: () => {
-      const t = (performance.now() - t0) / 1000, low = [], high = [];
-      for (let c = 0; c < 192; c++) { const v = Math.round(127 * Math.sin((c / 192) * 4 * Math.PI + t * 0.5)); low.push(v - 4); high.push(v + 4); }
+      const l = lens(), n = l.trace.high.length, low = [], high = [];
+      // the record as served today, the top card's small scope: the trace's columns in 192, over the window's own peak
+      // to -127..127, as the engine's LiveScope keeps them
+      for (let c = 0; c < LENS.scope; c++) {
+        const from = Math.floor((c * n) / LENS.scope), to = Math.max(from + 1, Math.floor(((c + 1) * n) / LENS.scope));
+        const lo = Math.min(...l.trace.low.slice(from, to)), hi = Math.max(...l.trace.high.slice(from, to)), k = l.peak > 0 ? 127 / l.peak : 0;
+        low.push(Math.round(lo * k)); high.push(Math.round(hi * k));
+      }
       const note = held.size ? Math.max(...held) : -1;
-      // the record as served today (192 columns, the top card's small scope), then the stage lens's fields (lens())
-      return Object.assign({ low, high, who: 1, stage: scopeAsked.code >= 0 ? scopeAsked.code : (scopeAsked.layer === "B" ? 16 : 0) + 6, hz: 220, note,
-                             words: note < 0 ? "No note" : NOTE_NAMES[note % 12] + (Math.floor(note / 12) - 1) + " · 220.0 Hz" }, lens());
+      return Object.assign({ low, high, who: l.sounding ? 1 : 0, stage: scopeAsked.code >= 0 ? scopeAsked.code : (scopeAsked.layer === "B" ? 16 : 0) + 6, hz: 220, note,
+                             words: note < 0 ? "No note" : NOTE_NAMES[note % 12] + (Math.floor(note / 12) - 1) + " · 220.0 Hz" }, l);
     },
     keys: () => {
       // as the synth's: the keys' first key (C0 moved by the octave), the wheels with the panel's words, the arp's note now
