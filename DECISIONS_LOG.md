@@ -13717,3 +13717,37 @@ The owner's idea, shown as two variants of the real page, and his pick: "Beside 
 - Essential before the release, built on the page: Preferences (audio and MIDI devices in the standalone, Multicore, Quality, Velocity curve, MIDI clock, the MCP server switch, the look), About with the version, clearing and removing layer B, adding files through the app's file dialog, the browser's Samples tab, the computer-keys switch, the My Sounds folder, and the MCP server's read_screen, click and screenshot working on the page.
 - Parked for after the release: the arp's step-lane editor on screen. The steps stay parameters a host can set (other option: hold the release for it; refused, the release has a fixed list).
 - Risks carried: a picture of a web view needs a new capture path for the MCP server's screenshot and the README's pictures; keys reaching a host are checked on Windows in Live only; the Mac and Linux web views have not been run and the pipeline is their first check.
+
+## D685 — Removing the panel, stages 1 to 4: choices taken while the owner was away (2026-12-27)
+
+The owner asked for the old C++ screen to be removed and then a release, and left. These are the choices the workers and I took on the way, each with the option not taken, so he can overturn any of them.
+
+What is on main: the panel's logic lives in `src/interface`, the link needs no panel, the pages are a zip built into the program, the web editor is the default in the app and in hosts, and the link serves Preferences, the audio and MIDI devices, the computer keys, a layer's menu, Clear layer, the Samples tab and Add files.
+
+Seen in the real app with real data, in a test copy with its own settings file: Preferences, its Audio and MIDI sheet, the layer menu, the sound browser's Samples tab and Clear layer, the computer keys switch. Nothing ran over the window, except the Arp notes box, which runs off the right edge; that is being fixed where popups are placed.
+
+Choices on the page:
+
+- Preferences holds its fixed rows in the page and the app serves the values. Not taken: the app serving the rows too.
+- Audio and MIDI is a sheet inside the Preferences box, in the standalone only. Not taken: a window of its own.
+- About opens from the logo. Not taken: a row in Preferences.
+- The layer menu reuses the slot menu's row shape, on right-click of Layer A or B. Not taken: a menu shape of its own.
+- Clear layer sits in the sound browser's foot. Not taken: a row in the layer menu.
+- Samples reuse the sound actions with sample ids. Not taken: actions of their own.
+- The arp's own notes are a box with a menu per step. Not taken: the step-lane editor, parked until after the release (D684).
+- Left out for now: Save sound as, window size, knob value arcs, hint popups, MiniLab range marks, a learned row's Learn and range drag, the browser's Undo and locks, samples opened from a card, a sample row's own menu, the computer-key letters on the keys. All are in TODO.md.
+
+Choices in the app:
+
+- A folded card is saved at once. Before, the fold was lost at a restart.
+- `route.add` takes the layer, so a modulator dropped on a knob routes in the layer shown. Before, with no panel, it routed in layer A.
+- The modulator tiles kept on screen are shared and not saved. Not taken: saved per sound.
+- The pages zip keeps the checkout's paths, so one disk override (`COOLSYNTH_WEB_PAGES`) covers every page. Not taken: a flat zip.
+- Only the Play page ships in the program; other pages come through the disk override. Not taken: shipping all of them.
+- The logs and timing lines are off unless `COOLSYNTH_WEB_LOG=1`. The program opens no debugging port.
+- A click on a sample leaves the browser on the sound, where the panel switched to that card. Not taken: switching the same way.
+- Arrow keys and typing do nothing on the Samples tab. Not taken: stepping through the samples.
+
+Not tested: Add files (it opens a real file window), the Preferences and audio actions that write the settings file or change a real device, the test host, Mac and Linux.
+
+Next: the MCP server's screen tools on the page, the page as the only editor, the panel code and its look tests deleted, Linux build needs (`libwebkit2gtk-4.1`), docs, then the release.
