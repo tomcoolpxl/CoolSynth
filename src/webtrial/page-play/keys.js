@@ -94,7 +94,16 @@
        one from the pointer as the panel's strip (KeysRow::Strip::dragTo, 3 in from its top and foot), sent once a frame;
        Pitch back to 0 when let go. Found at each press: the kit draws them anew when the keys move. */
     let at = [0, 0], hand = -1, pending = null;
-    const draw = () => keys.wheelsAt && keys.wheelsAt([(at[0] + 1) / 2, at[1]]);
+    // the mod wheel's fill from its handle's middle down while it is up (the panel's Strip::paint; designer.css draws it)
+    const draw = () => {
+      if (!keys.wheelsAt) return;
+      keys.wheelsAt([(at[0] + 1) / 2, at[1]]);
+      const mod = wheelsNow()[1], b = mod && mod.firstElementChild;
+      if (!b) return;
+      mod.toggleAttribute("data-filled", at[1] > 0);
+      const mid = b.offsetTop + b.offsetHeight / 2;
+      if (isFinite(mid)) mod.style.setProperty("--wheel-handle-mid", mid.toFixed(1) + "px");
+    };
     const wheelsNow = () => [...keys.querySelectorAll(".cs-wheel")];
     const send = () => { if (pending === null || pending.i < 0) return; Link.action(pending.i === 0 ? "wheel.pitch" : "wheel.mod", { value: pending.v }); pending = null; };
     const placeWheel = (el, i, y) => {

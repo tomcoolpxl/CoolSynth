@@ -734,6 +734,13 @@ Read 25 December 2026, as text, from the designer's canvas export of that day, `
 - The modulator tiles' picture: drawn 90 by 18 in ModHide, ModHideTall and Consolidate, the kit's look has 90 by 16 (a look measure, not this stylesheet); unchanged.
 - Consolidate's other changes (the driven dot, the unpin × at the top, "Fx" and "Master fx", the Arp's Offset) are not parts this stylesheet styles; left to the page's own work.
 
+### The panel's look
+
+The owner compared the page with the C++ panel on 27 December 2026 and found the panel better looking, so the page now follows the panel's own code where the kit's copy falls short. The kit's copy is older: it was drawn from the designer's earlier files, before the panel's later decisions on the top bar, the low row and the keys (D604, D647, D653, D667).
+The panel's values are tokens and rules at the end of designer.css (so `kit=1` still shows the plain kit), with small additions in keys.js (the mod wheel's fill), topcard.js (the picked layer's plate in the chain, the other row at half strength) and index.html (Volume's 0 dB tick and amber).
+The page now follows the panel in these: the navigation's recesses and filled picks, the Arp and Save lamps in the bar's cyan-white, the low row's dark segments on the card's ground, the sliders' names, gaps and centre tick, held keys in the sources' pink with rounded feet and a foot line under the pointer, the wheels' rest line and fill, the chips' lamps, the knob's ring drawn over the cap's shadow, the Ice picture glass's black rim with its glint, cards 6 round, the Synth tags' ring under the pointer. In the dark look the faders' caps also stay the dark blocks.
+The cards' richer small pictures need data the link does not serve yet (TODO.md).
+
 ## The web editor in the plugin
 
 A risk check: the plugin's own editor as the Play view page, in place of the C++ panel, in the VST3 and in the standalone's main window.

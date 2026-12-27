@@ -56,6 +56,42 @@
     scopeDrawn = false;
   }
 
+  /* Two layers (the panel's paintChain): the picked layer's row on its plate, behind its chips from the first to the
+     last (designer.css puts it 4 outside them), its letter dark; the other row's letter, links and chips at half
+     strength. One layer, or an empty picked row: no plate, nothing dimmed. Each element's row is the row whose chips'
+     band holds its middle; the master effects and the bracket belong to neither. Again after every drawing of the
+     chain (the kit's own included) and when the picked layer changes. */
+  function markRows() {
+    const chain = $("chain");
+    for (const old of chain.querySelectorAll(":scope > .picked-plate")) old.remove();
+    for (const el of chain.querySelectorAll("[data-other-row], [data-picked-row]")) { el.removeAttribute("data-other-row"); el.removeAttribute("data-picked-row"); }
+    if (chain.hasAttribute("one-layer")) return;
+    const px = (v) => parseFloat(v) || 0;
+    const box = (el) => ({ x: px(el.style.left), y: px(el.style.top), w: px(el.style.width) || px(el.getAttribute("width")), h: px(el.style.height) || px(el.getAttribute("height")) });
+    const bands = {};
+    for (const L of ["A", "B"]) {
+      const own = [...chain.querySelectorAll(`:scope > cs-chip[part^="chain.${L}."]`)].map(box);
+      if (own.length) bands[L] = { x: Math.min(...own.map((b) => b.x)), y: Math.min(...own.map((b) => b.y)), right: Math.max(...own.map((b) => b.x + b.w)), foot: Math.max(...own.map((b) => b.y + b.h)) };
+    }
+    const picked = Play.state("layer") === "B" ? "B" : "A", other = picked === "A" ? "B" : "A", band = bands[picked];
+    if (!band) return;
+    const plate = document.createElement("span");
+    plate.className = "picked-plate";
+    Object.assign(plate.style, { left: band.x + "px", top: band.y + "px", width: band.right - band.x + "px", height: band.foot - band.y + "px" });
+    chain.prepend(plate);
+    const rowOf = (el) => {
+      if (/^chain\.master/.test(el.getAttribute("part") || "") || el.classList.contains("cs-bracket-line")) return null;
+      const b = box(el), mid = b.y + b.h / 2;
+      return ["A", "B"].find((L) => bands[L] ? mid >= bands[L].y && mid <= bands[L].foot : false) || null;
+    };
+    for (const el of chain.children) {
+      if (el === plate) continue;
+      const row = rowOf(el);
+      if (row === other) el.setAttribute("data-other-row", "");
+      else if (row === picked && el.classList.contains("cs-layer")) el.setAttribute("data-picked-row", "");
+    }
+  }
+
   // what the scope shows, asked of the engine as the panel asks it: the target's scope code, -1 the default
   let asked = null;
   function ask() {
@@ -225,6 +261,14 @@
       withAlarm(el);
       if (el.getAttribute("variant") === "lettered") atBoxHeight(el);
     });
+    // the picked row's plate after every drawing of the chain (the kit's copy is not edited)
+    const chainEl = $("chain");
+    if (chainEl.render && !chainEl._marksRows) {
+      const kitRender = chainEl.render;
+      chainEl._marksRows = true;
+      chainEl.render = function () { kitRender.apply(this, arguments); markRows(); };
+    }
+    Play.onState("layer", markRows);
     Link.subscribe("chain", showChain);
     Link.subscribe("meters", onMeters);
     Link.subscribe("scope", (s) => { scope = s; scopeDrawn = false; });

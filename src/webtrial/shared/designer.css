@@ -46,3 +46,147 @@ cs-switch[variant="lamp"][idle] .cs-name { color: #9aa8b1; }
    down while it is hidden. simplified-layout-5, ModHideTall.dc.html (and Consolidate.dc.html, the same button); read
    25 December 2026. The kit's own eye button (cs-modchips) draws this; only its colours are pinned here. */
 cs-modchips > .cs-mods-eye { width: 44px; height: 44px; color: var(--cs-ink); background: var(--cs-button); box-shadow: var(--cs-button-shadow); }
+
+/* The C++ panel's look where it is better than the kit's copy (the owner, 27 December 2026; docs/design/web-ui-trial.md,
+   "The panel's look"): its values, read from its code, as tokens; style.css draws with them. Over the kit's own tokens
+   with !important where the look sets those inline. */
+cs-panel {
+  /* the keys: 2 round at their feet, the bed 4 round and not clipping them (KeysRow.cpp drawWhiteNote, paintStill) */
+  --cs-key-radius: 0 0 2px 2px !important; --cs-keys-radius: 4px !important; --cs-keys-overflow: visible !important;
+  /* the cards 6 round, as drawPlate's (Draw.cpp; the strips' plates 8) */
+  --cs-card-radius: 6px !important;
+  /* Volume past 0 dB (TopCard.cpp volumeOver) */
+  --cs-groove-boost: #f0a030 !important;
+  /* the held key's foot line under the pointer, 3 high (KeysRow.cpp footLine); a held white key's top, the sources'
+     pink 25 % to white */
+  --key-foot-line: 3px; --key-held-top: 75%;
+  /* the wheels (KeysRow::Strip::paint): the rest line and the mod wheel's fill 4 in from the wheel's sides (its inside
+     1 in, they 3 more), the rest line white at 28 %, the fill the sources' pink at 85 %, the handle 2 round; their names
+     Inter 600 8 in Fresh's dim in both looks */
+  --wheel-in: 4px; --wheel-rest-h: 1px; --wheel-rest-line: rgba(255,255,255,.28); --wheel-fill: 85%; --wheel-handle-radius: 2px;
+  --wheel-name-ink: #9aabb6; --wheel-name-size: 8px;
+  /* the top bar's navigation (BarDraw.h navRecess, navShadow, navButton, pickedInk, chosenInk; TopLayout.h barPad):
+     each group in a recess of the bar's well tone, 8 round, 5 round its buttons; the buttons a step lighter with a
+     shadow, their outer corners 6; the picked layer the pale picked plate, the chosen view the bar's light ink, both
+     with dark words */
+  --nav-recess-pad: 5px; --nav-recess-radius: 8px; --nav-recess-shadow: inset 0 1px 2px rgba(0,0,0,.5);
+  --nav-button: #2b3740; --nav-button-shadow: 0 1px 2px rgba(0,0,0,.45); --nav-button-radius: 6px;
+  --picked-ink: #0d1114; --chosen-ink: #0d1114;
+  /* the bar's lamps (BarDraw.h navLamp, D653): the Arp's 7 across, Save's 6 (PlayStrip.cpp saveLampSize); lit a soft
+     cyan-white with a 5 px glow at 70 %; the Arp's off a dim dot, Save's off its face 30 % to the ink */
+  --nav-lamp-on: #b8ecff; --nav-lamp-off: #3a4852; --nav-lamp-glow: 0 0 5px rgba(184,236,255,.7);
+  --arp-lamp: 7px; --save-lamp: 6px; --save-lamp-off: 30%;
+  /* the low row's dark segments under the pointer, 14 % of the ink into the face (PlayStrip.cpp paintBar); Undo and
+     Redo with nothing to take, the icon alone at 40 % (paintTopBar); the tempo's well 4 round; the unit's ‹ › 15 */
+  --segment-lit: 14%; --history-dim: 40%; --tempo-radius: 4px; --arrow-size: 15px;
+  /* the low row (TopLayout.h lowRowGap, slidersPad, slidersGap; PlayStrip.cpp sliderNameToTravel, sliderValueW): its
+     groups 12 apart, the sliders 12 in from their group's ends and 24 apart, the name 8 before the travel, the value
+     40 wide at its right; the centre tick 1.5 wide, 3 in from the travel's top and foot, the ink at 55 % */
+  --low-row-gap: 12px; --sliders-pad: 12px; --sliders-gap: 24px; --slider-gap: 8px; --slider-value-w: 40px;
+  --slider-tick-w: 1.5px; --slider-tick-in: 3px; --slider-tick-ink: 55%;
+  /* the chain (PlayStrip.cpp tileLamp, paintChain): a chip's lamp 6 across at 6, 9 and its name from 16, from the
+     chip's outer edge (its 2 px edge less here, where the kit places inside it), lit in the sources' pink; with two
+     layers the picked row on the picked plate, 4 outside it, 8 round, the other row at half strength */
+  --chip-lamp: 6px; --chip-lamp-x: 4px; --chip-lamp-y: 7px; --chip-name-after-lamp: 14px;
+  --picked-plate-out: 4px; --picked-plate-radius: 8px; --other-row: .5;
+  /* a knob's cap, as a share of the dial's half: the ring's share of the dial times the cap's of the ring (kit.js
+     KNOB_STYLE and the look's knobVariants); the ring drawn over the cap's shadow outside it (Draw.cpp, Knob.cpp) */
+  --knob-cap-share: calc(88% * .7193);
+  /* the Synth view's lane tag under the pointer: a 1 px ring (Rack.cpp, the lit tag) */
+  --tag-ring: 1px;
+}
+/* the light look's picture glass (Draw.cpp, the light screen): a 1 px black border, a 1 px ring of a glint from the top
+   left inside it, the glass inside that; the drawing moved back by both */
+cs-panel[look="panel-ice"] {
+  --cs-screen-fill: linear-gradient(135deg,#46586a 0%,#1c262e 40%,#05080a 100%) content-box,
+    radial-gradient(90% 30% at 0 0,#93979a,#767f84 28%,#434e56 55%,#171e23 80%,#05080a) padding-box !important;
+  --cs-screen-border: 1px solid #05080a !important; --cs-screen-draw-shift: -2px -2px !important; --screen-ring: 1px;
+}
+/* the dark look: the faders' and sliders' caps the same dark blocks with light letters (TopCard.cpp darkBlock, fixed
+   colours), the groove's fill a slate step, the ticks the dim words, the strong tick light; the picked layer's words
+   the bar's ink on its deep plate (BarDraw.h pickedInk) */
+cs-panel[look="panel-fresh"] {
+  --cs-cap-fill-dark: linear-gradient(to bottom, #3b4954 0%, #1f2a31 48%, #141b20 100%) !important;
+  --cs-fader-cap-ink: #f4f8fa !important; --cs-fader-cap-edge: #05080a !important;
+  --cs-cap-lift: inset 0 1px 0 rgba(255,255,255,.22), 0 2px 3px rgba(0,0,0,.45), 0 5px 7px rgba(0,0,0,.2) !important;
+  --cs-groove-fill: #5d6d78 !important; --cs-groove-tick: #9aabb6 !important; --cs-groove-zero: #f4f8fa !important;
+  --picked-ink: var(--cs-top-ink);
+}
+
+/* The panel's look drawn (the tokens above). Here and not in style.css so the address with kit=1 shows the plain kit. */
+/* the top bar's navigation: the recess round each group, its buttons with their shadow and outer corners, the picked
+   layer and the chosen view filled */
+cs-topbar .nav .cs-seg { padding: var(--nav-recess-pad); border-radius: var(--nav-recess-radius); background: var(--cs-top-button);
+  box-shadow: var(--nav-recess-shadow); overflow: visible; }
+cs-topbar .nav .cs-seg > cs-button { background: var(--nav-button); box-shadow: var(--nav-button-shadow) !important; }
+cs-topbar .nav .cs-seg > cs-button:first-child { border-top-left-radius: var(--nav-button-radius) !important; border-bottom-left-radius: var(--nav-button-radius) !important; }
+cs-topbar .nav .cs-seg > cs-button:last-child { border-top-right-radius: var(--nav-button-radius) !important; border-bottom-right-radius: var(--nav-button-radius) !important; }
+cs-topbar .nav cs-button[sets^="layer:"][chosen] { background: var(--cs-picked); color: var(--picked-ink); }
+cs-topbar .nav cs-button[sets^="view:"][chosen] { background: var(--cs-top-ink); color: var(--chosen-ink); }
+/* the Arp's lamp; Undo and Redo with nothing to take keep their face, the icon dimmed; the tempo's well */
+cs-topbar .cs-arp-lamp { width: var(--arp-lamp); height: var(--arp-lamp); background: var(--nav-lamp-off); }
+cs-panel[arp="on"] cs-topbar .cs-arp-lamp { background: var(--nav-lamp-on); box-shadow: var(--nav-lamp-glow); }
+cs-topbar .cs-history cs-button[dim] { opacity: 1; color: color-mix(in srgb, var(--cs-top-ink) var(--history-dim), transparent); }
+cs-topbar .cs-tempo { border-radius: var(--tempo-radius); }
+
+/* the low row: on the card's ground (no sunken plates), its groups and sliders spaced as the panel's; Init, Save and
+   Revert dark segments as the sound's unit, the one under the pointer a step lighter; Save's lamp; the unit's ‹ › */
+.topcard > cs-row.lowrow { gap: var(--low-row-gap); padding: 0; }
+.topcard > cs-row.lowrow > cs-plate[variant="inset"] { background: none; box-shadow: none; padding: 0; }
+.lowrow .sliders { gap: var(--sliders-gap); padding: 0 var(--sliders-pad); }
+.lowrow .sliders > cs-slider { gap: var(--slider-gap); }
+.lowrow .cs-seg.raised { box-shadow: none; }
+.lowrow .sound-buttons cs-button { background: var(--cs-top-button); color: var(--cs-top-ink); font: var(--cs-weight-label-bold) var(--text-12)/1 var(--cs-font-label); }
+.lowrow .sound-buttons cs-button.cs-plain[dim] { color: var(--cs-top-dim); }
+.lowrow .sound-buttons cs-button:not([dim]):hover { background: color-mix(in srgb, var(--cs-top-ink) var(--segment-lit), var(--cs-top-button)); }
+.lowrow cs-button.saving::before { width: var(--save-lamp); height: var(--save-lamp); background: color-mix(in srgb, var(--cs-top-ink) var(--save-lamp-off), var(--cs-top-button)); }
+cs-panel[edited="on"] .lowrow cs-button.saving::before { background: var(--nav-lamp-on); box-shadow: var(--nav-lamp-glow); }
+.lowrow .cs-seg > cs-button.cs-arrowkey { font-size: var(--arrow-size); }
+/* the sliders: the name in the ink at the row's word size, the value its width at the right, the centre tick under the cap */
+cs-slider .cs-name { font: var(--cs-weight-label-bold) var(--text-12)/1 var(--cs-font-label); color: var(--cs-ink); }
+cs-slider .cs-value { min-width: var(--slider-value-w) !important; text-align: right; }
+cs-slider .cs-travel::before { content: ""; position: absolute; z-index: 1; left: calc(50% - var(--slider-tick-w) / 2); top: var(--slider-tick-in); bottom: var(--slider-tick-in);
+  width: var(--slider-tick-w); background: color-mix(in srgb, var(--cs-ink) var(--slider-tick-ink), transparent); }
+cs-slider .cs-cap { z-index: 2; }
+
+/* the keys: held pink, a white key lighter at its top; the line at the foot of the key under the pointer */
+cs-keys#keys .cs-white[lit] { background: linear-gradient(to bottom, color-mix(in srgb, var(--cs-source) var(--key-held-top), #fff), var(--cs-source)) !important; }
+cs-keys#keys .cs-black[lit] { background: var(--cs-source) !important; }
+cs-keys#keys :is(.cs-white, .cs-black):hover { box-shadow: inset 0 calc(-1 * var(--key-foot-line)) 0 var(--cs-source); }
+/* the wheels: the pitch wheel's rest line, the mod wheel's fill from its handle down (keys.js places it), the handle's
+   corners, their names */
+cs-keys .cs-wheel b { border-radius: var(--wheel-handle-radius); }
+cs-keys .cs-wheel[part="keys.pitch"]::before { content: ""; position: absolute; left: var(--wheel-in); right: var(--wheel-in); top: 50%; height: var(--wheel-rest-h); background: var(--wheel-rest-line); }
+cs-keys .cs-wheel[part="keys.mod"][data-filled]::before { content: ""; position: absolute; left: var(--wheel-in); right: var(--wheel-in); top: var(--wheel-handle-mid); bottom: var(--wheel-in);
+  border-radius: var(--wheel-handle-radius); background: color-mix(in srgb, var(--cs-source) var(--wheel-fill), transparent); }
+cs-keys .cs-wheel-name { font-weight: var(--cs-weight-label-bold); font-size: var(--wheel-name-size); color: var(--wheel-name-ink); }
+
+/* the knobs: the ring and its arc over the cap's shadow, kept off the cap's face; the pointer and the pin's number over
+   both; each knob's cap share by its style (the always and pin variants, the small knob's fixed ring of 16.2 in 18) */
+cs-knob .cs-dial { isolation: isolate; }
+cs-knob .cs-dial > svg:not(.cs-pointer) { z-index: 1;
+  -webkit-mask: radial-gradient(circle closest-side, transparent var(--knob-cap-share), #000 var(--knob-cap-share));
+  mask: radial-gradient(circle closest-side, transparent var(--knob-cap-share), #000 var(--knob-cap-share)); }
+cs-knob .cs-dial > .cs-pointer { z-index: 2; }
+cs-knob .cs-dial > .cs-pin-no { z-index: 3; }
+cs-knob[variant="always"] { --knob-cap-share: calc(100% * .75); }
+cs-knob[variant="pin"] { --knob-cap-share: calc(88% * .7708); }
+cs-knob[size="small"] { --knob-cap-share: calc(100% * 16.2 / 18 * .7193); }
+
+/* the picture glass's ring inside its border (the light look's --screen-ring) */
+cs-card .cs-screen { padding: var(--screen-ring, 0); }
+
+/* the chain: each chip's lamp before its name (not on the narrowest chips, which centre their name); with two layers
+   the picked row's plate and the other row at half strength (topcard.js marks them) */
+cs-chain[variant="line"] cs-chip:not([data-narrow])::before { content: ""; position: absolute; left: var(--chip-lamp-x); top: var(--chip-lamp-y);
+  width: var(--chip-lamp); height: var(--chip-lamp); border-radius: 50%; background: var(--cs-lamp-on); }
+cs-chain[variant="line"] cs-chip:not([data-narrow]) .cs-name { left: var(--chip-name-after-lamp); }
+cs-chain .picked-plate { position: absolute; box-sizing: content-box; margin: calc(-1 * var(--picked-plate-out)); padding: var(--picked-plate-out);
+  border-radius: var(--picked-plate-radius); background: var(--cs-picked); pointer-events: none; }
+cs-chain [data-other-row] { opacity: var(--other-row); }
+cs-chain .cs-layer[data-other-row] { color: var(--cs-dim); }
+cs-chain .cs-layer[data-picked-row] { color: var(--picked-ink); }
+
+/* the Synth view's lane tags under the pointer: a ring in the ink (an idle one's in its words' colour), not lighter */
+#synthView cs-lane > .cs-strip:hover { filter: none; outline: var(--tag-ring) solid var(--cs-ink); outline-offset: calc(-1 * var(--tag-ring)); }
+#synthView cs-lane[data-idle] > .cs-strip:hover { outline-color: var(--cs-lane-idle-ink); }
