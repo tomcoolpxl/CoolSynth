@@ -1,10 +1,12 @@
 // The screens tell the truth (0.9.7, WP23, D484): every small drawing held against the engine's own numbers. A shaping
 // drawing (an envelope, a curve one sets) keeps its abstract shape but follows the engine's law; a reading drawing (a
 // filter's response, a transfer curve, the wave played) is the engine's own function or what the real object renders.
-// Each test runs the real engine object, or its public function, beside the drawing. The processors and editors live
-// on the heap (MSVC Debug frames). Groups "Screens (0.9.7): ...".
+// Each test runs the real engine object, or its public function, beside the drawing's data (src/interface). The
+// processors live on the heap (MSVC Debug frames). Groups "Screens (0.9.7): ...". 2026-12-27: the panel's rings, curve
+// marks, meter, step row and cards went with it.
 
 #include <algorithm>
+#include <array>
 #include <map>
 #include <cmath>
 #include <memory>
@@ -13,20 +15,11 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-#include "interface/InterfaceModel.h"
-#include "interface/ModRoutings.h"
+#include "interface/Modulators.h"
+#include "interface/Pictures.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Matrix.h"
-#include "plugin/panel/PlayStrip.h"
-#include "plugin/panel/Rack.h"
-#include "interface/Pictures.h"
-#include "plugin/panel/Sources.h"
-#include "synth/v3/LiveTap.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "synth/Compressor.h"
 #include "synth/GlobalFxRack.h"
@@ -34,11 +27,16 @@
 #include "synth/SynthParameters.h"
 #include "synth/v3/ChipGenerator.h"
 #include "synth/v3/Envelope.h"
+#include "synth/v3/Fm4Generator.h"
 #include "synth/v3/FmGenerator.h"
+#include "synth/v3/Inserts.h"
 #include "synth/v3/LadderProcessor.h"
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
+#include "synth/v3/ResonatorProcessors.h"
+#include "synth/v3/SampleLibrary.h"
+#include "synth/v3/Samples.h"
 #include "synth/v3/ShaperProcessors.h"
 #include "synth/v3/SvfProcessor.h"
 #include "synth/v3/VaGenerator.h"
@@ -112,25 +110,6 @@ namespace
         while (e.getStage() == Stage::release)
             run.release.push_back(e.getNextSample());
         return run;
-    }
-
-    /** The panel in both looks, panel-<name>.png and panel-<name>-ice.png beside the test program. */
-    void shootBothLooks(PanelEditor& panel, const juce::String& name, float scale = 1.0f)
-    {
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        auto& board = panel.board();
-        for (int t = 0; t < 2; ++t)
-        {
-            board.setSkin(t, true);
-            panel.frameNow();
-            const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, scale);
-            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-ice")) + ".png");
-            (void) file.deleteFile();
-            juce::FileOutputStream out(file);
-            juce::PNGImageFormat().writeImageToStream(image, out);
-        }
-        board.setSkin(0, true);
-        panel.frameNow();
     }
 
     float at(const std::vector<float>& v, float t)
@@ -303,109 +282,6 @@ public:
 static ScreensAmpEgDotTests screensAmpEgDotTests;
 
 /*
-    The modulation rings (WP23's third fault): a ring reaches as far as the engine really moves the setting. Every kind
-    of destination a knob can show a ring on, each moved by the Mod Wheel held at its top, a note playing, against the
-    value the live record says the engine uses (Rack::liveValueOf, the knob's live arc).
-*/
-class ScreensRingTests final : public juce::UnitTest
-{
-public:
-    ScreensRingTests() : juce::UnitTest("Screens (0.9.7): the modulation rings reach as far as the engine moves", "Interface") {}
-
-    void runTest() override
-    {
-        beginTest("Pan, the Amp's Level and Pan, LFO Rate, a source's Level and a filter's Cutoff, the wheel at its top");
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        constexpr int block = 512;
-        synth->prepareToPlay(48000.0, block);
-        synth->setCurrentProgram(presetNamed("Supersaw"));
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        auto& rack = panel->board().rack();
-        auto& routings = synth->getModRoutings();
-        auto& state = synth->getValueTreeState();
-        const int wheel = static_cast<int>(sv3::ModSource::wheel);
-        if (auto* sync = state.getParameter("pA.lfo1.sync"))
-            sync->setValueNotifyingHost(0.0f); // the knob's rate in use
-        struct Case
-        {
-            juce::String id;
-            float amount;
-        };
-        // a source's Pan, the Amp's Pan and Level, LFO 1's Rate (engine units of their own); a source's Level and the
-        // filter's Cutoff (their knob's travel, right before)
-        const std::vector<Case> cases { { "pA.g1.pan", 0.5f }, { "pA.mix.pan", -0.4f }, { "pA.mix.level", -0.5f }, { "pA.lfo1.rate", 0.5f },
-                                        { "pA.g1.level", -0.3f }, { "pA.p1.p1", 0.2f } };
-        for (const auto& c : cases)
-            expect(routings.add(0, wheel, c.id, c.amount) >= 0, "the wheel routed to " + c.id);
-        panel->frameNow();
-        auto& live = synth->getLiveState();
-        live.windowShown();
-        auto frame = std::make_unique<sv3::LiveFrame>();
-        juce::AudioBuffer<float> buffer(2, block);
-        const auto play = [&](int blocks)
-        {
-            for (int b = 0; b < blocks; ++b)
-            {
-                juce::MidiBuffer midi;
-                if (b == 0)
-                {
-                    midi.addEvent(juce::MidiMessage::controllerEvent(1, 1, 127), 0);
-                    midi.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)), 0);
-                }
-                buffer.clear();
-                synth->processBlock(buffer, midi);
-            }
-            expect(live.read(*frame), "a record");
-        };
-        const auto check = [&](const juce::String& id, int source, const juce::String& what)
-        {
-            auto* p = state.getParameter(id);
-            expect(p != nullptr, id);
-            if (p == nullptr)
-                return;
-            std::optional<coolsynth::ui::RoutingRow> row;
-            for (const auto& r : routings.movers(id))
-                if (r.source == source)
-                    row = r;
-            expect(row.has_value(), "its row: " + id);
-            const auto engine = rack.liveValueOf(*p, *frame);
-            expect(engine.has_value(), "the engine's value in use: " + id);
-            if (! row.has_value() || ! engine.has_value())
-                return;
-            const auto ring = rack.ringOf(*row, p->getValue());
-            logMessage(what + " (" + id + ", " + juce::String(row->amount, 2) + "): the ring to " + juce::String(ring.to, 3) + " of the travel, the engine at "
-                       + juce::String(*engine, 3) + " (the knob at " + juce::String(p->getValue(), 3) + ")");
-            expectWithinAbsoluteError(ring.to, *engine, 0.01f, what + ": the ring's end where the engine has it");
-        };
-        play(40);
-        check("pA.g1.pan", wheel, "a source's Pan");
-        check("pA.mix.pan", wheel, "the Amp's Pan");
-        check("pA.mix.level", wheel, "the Amp's Level, down");
-        check("pA.lfo1.rate", wheel, "LFO 1's Rate");
-        check("pA.g1.level", wheel, "a source's Level");
-        check("pA.p1.p1", wheel, "P1's Cutoff");
-        // the Amp's Level never goes up: the voice's gain is held at 1
-        for (const auto& r : routings.movers("pA.mix.level"))
-            if (r.source == wheel)
-                if (auto* amount = rack.amountParameterOf(r))
-                    amount->setValueNotifyingHost(amount->convertTo0to1(0.5f));
-        panel->frameNow();
-        play(20);
-        check("pA.mix.level", wheel, "the Amp's Level, up");
-        shootBothLooks(*panel, "097-rings");
-        live.windowHidden();
-        editor.reset();
-        synth->releaseResources();
-    }
-};
-
-static ScreensRingTests screensRingTests;
-
-/*
     The Step Seq past its Length (WP23's small ones): the steps it does not play are not drawn as if they did.
 */
 class ScreensStepLengthTests final : public juce::UnitTest
@@ -415,91 +291,26 @@ public:
 
     void runTest() override
     {
-        beginTest("Length 8: the row's step 12 says it is not played, step 3 does not");
+        beginTest("The tile's picture draws the steps it plays, the rest pale");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetNamed("Supersaw"));
-        synth->getViewState().modulatorRowFolded = false;
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
         auto& state = synth->getValueTreeState();
-        expect(synth->getViewState().lidOpen || panel->clickForMcp("lid").startsWith("Clicked")); // 0.25.0: the Editor shown
-        // the Step Seq shown by "+ Add modulator" and chosen (0.11.0 repair: a source not in use has no chip until added)
-        panel->frameNow();
-        expect(panel->clickForMcp("source.add", std::nullopt, "Step Seq").startsWith("Clicked"), "the Step Seq added");
-        expectEquals(synth->getViewState().selectedModulator, juce::String("step"), "and chosen");
         auto* length = state.getParameter(coolsynth::parameters::v3::stepParameterId(coolsynth::parameters::v3::Part::a, "length"));
         expect(length != nullptr, "the Step Seq's Length");
         if (length != nullptr)
             length->setValueNotifyingHost(length->convertTo0to1(8.0f));
-        for (int i = 1; i <= 16; ++i) // a rising row, so the pale bars show in the picture
-            if (auto* s = state.getParameter(coolsynth::parameters::v3::stepParameterId(coolsynth::parameters::v3::Part::a, "s" + juce::String(i))))
-                s->setValueNotifyingHost(s->convertTo0to1(-0.8f + 1.6f * static_cast<float>(i - 1) / 15.0f));
-        panel->frameNow();
-        auto& map = panel->board().map();
-        auto* twelve = map.find("modrow.step.12");
-        auto* three = map.find("modrow.step.3");
-        expect(twelve != nullptr && three != nullptr, "the row's steps");
-        if (twelve != nullptr && three != nullptr)
+        const auto* step = coolsynth::ui::sources::find("step");
+        expect(step != nullptr, "the Step Seq");
+        if (step != nullptr)
         {
-            expect(twelve->getHelpText().contains("not played"), "step 12 past Length 8: " + twelve->getHelpText());
-            expect(! three->getHelpText().contains("not played"), "step 3 within it: " + three->getHelpText());
-            const auto said = map.describe().fromFirstOccurrenceOf("modrow.step.12:", false, false).upToFirstOccurrenceOf("\n", false, false);
-            expect(said.contains("not played"), "read_screen says so: " + said);
+            const auto settings = coolsynth::ui::sources::settingsOf(state, *step, 0);
+            expectEquals(settings.stepLength, 8, "Length 8 read");
+            expectEquals(coolsynth::ui::sources::shapeOf(*step, settings, 112.0f).stepsPlayed, 8, "eight played, eight pale");
         }
-        shootBothLooks(*panel, "097-step-length");
-        beginTest("The chip draws the steps it plays, the rest pale");
-        {
-            const auto* step = coolsynth::panel::sources::find("step");
-            expect(step != nullptr, "the Step Seq chip");
-            if (step != nullptr)
-            {
-                const auto settings = coolsynth::panel::sources::settingsOf(state, *step, 0);
-                expectEquals(settings.stepLength, 8, "Length 8 read");
-                expectEquals(coolsynth::panel::sources::shapeOf(*step, settings, 112.0f).stepsPlayed, 8, "eight played, eight pale");
-            }
-        }
-        editor.reset();
     }
 };
 
 static ScreensStepLengthTests screensStepLengthTests;
-
-/*
-    The Matrix's curve marks (WP23's small ones): each curve drawn as the engine bends the source, its sign kept.
-*/
-class ScreensCurveMarkTests final : public juce::UnitTest
-{
-public:
-    ScreensCurveMarkTests() : juce::UnitTest("Screens (0.9.7): the Matrix's curve marks keep the sign", "Interface") {}
-
-    void runTest() override
-    {
-        beginTest("Linear, Unipolar, Exponential, Logarithmic and S-Curve against applyCurve, the source from -1 to 1");
-        const char* names[] { "Linear", "Unipolar", "Exponential", "Logarithmic", "S-Curve" };
-        for (int curve = 0; curve < 5; ++curve)
-        {
-            const auto mark = coolsynth::panel::curveMark(curve);
-            float worst = 0.0f;
-            for (int i = 0; i <= 40; ++i)
-            {
-                const float x = -1.0f + 2.0f * static_cast<float>(i) / 40.0f;
-                const auto y = yAt(mark, 10.0f + 8.0f * x);
-                const float want = 7.0f - 5.0f * sv3::applyCurve(static_cast<sv3::ModCurve>(curve), x);
-                worst = std::max(worst, y.has_value() ? std::abs(*y - want) : 99.0f);
-            }
-            logMessage(juce::String(names[curve]) + ": worst " + juce::String(worst, 3) + " of the mark's 10 high");
-            expect(worst < 0.2f, juce::String(names[curve]) + " as the engine bends it: " + juce::String(worst, 3));
-        }
-        const auto exponential = coolsynth::panel::curveMark(2);
-        expectWithinAbsoluteError(yAt(exponential, 10.0f).value_or(0.0f), 7.0f, 0.05f, "Exponential passes zero at zero");
-        expectWithinAbsoluteError(yAt(exponential, 11.0f).value_or(0.0f), 7.0f, 0.2f, "and is flat there");
-    }
-};
-
-static ScreensCurveMarkTests screensCurveMarkTests;
 
 namespace
 {
@@ -641,43 +452,6 @@ public:
         {
             const auto [worst, at] = sweep(c, 24.0f);
             logMessage(juce::String(c.name) + " at Drive 24 dB: worst " + juce::String(worst, 2) + " px (at " + juce::String(at, 0) + " Hz)");
-        }
-
-        beginTest("The Ladder's card reads its Bass");
-        {
-            auto synth = std::make_unique<SynthAudioProcessor>();
-            synth->setCurrentProgram(presetNamed("Supersaw")); // P2 is a Ladder, LP24 at 12 kHz
-            std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-            auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-            expect(panel != nullptr);
-            if (panel == nullptr)
-                return;
-            auto& rack = panel->board().rack();
-            expect(synth->getViewState().lidOpen || panel->clickForMcp("lid").startsWith("Clicked")); // 0.25.0: the Editor shown
-            auto* cutoff = synth->getValueTreeState().getParameter("pA.p2.p1");
-            auto* bass = synth->getValueTreeState().getParameter("pA.p2.p6");
-            expect(cutoff != nullptr && bass != nullptr, "P2's Cutoff and Bass");
-            if (cutoff == nullptr || bass == nullptr)
-                return;
-            cutoff->setValueNotifyingHost(placeOf(800.0f)); // a slot setting is its knob's place
-            if (auto* res = synth->getValueTreeState().getParameter("pA.p2.p2"))
-                res->setValueNotifyingHost(0.6f);
-            bass->setValueNotifyingHost(0.0f);
-            panel->frameNow();
-            const auto none = rack.screenOf(1, 1).line;
-            bass->setValueNotifyingHost(1.0f);
-            panel->frameNow();
-            const auto full = rack.screenOf(1, 1).line;
-            const float low = screenX(60.0f);
-            const auto a = yAt(none, low), b = yAt(full, low);
-            expect(a.has_value() && b.has_value(), "both drawn at 60 Hz");
-            if (a.has_value() && b.has_value())
-            {
-                logMessage("60 Hz on P2's screen, Resonance 0.6: y " + juce::String(*a, 1) + " at Bass 0, " + juce::String(*b, 1) + " at Bass 1");
-                expect(*a - *b > 4.0f, "Bass lifts the low end the resonance takes away");
-            }
-            shootBothLooks(*panel, "097-ladder-bass");
-            editor.reset();
         }
     }
 };
@@ -1245,39 +1019,6 @@ public:
             expect(screens::combined("Chip", readingOf(startsOf<sv3::ChipGenerator>({ { "Combine", 2.0f }, { "Amount", 1.0f } })), "FM2",
                                      readingOf(startsOf<sv3::FmGenerator>())).has_value(), "Chip ringed by FM2");
         }
-
-        beginTest("On the card: G2 synced to G1 at +7 semitones shows the combined cycle");
-        {
-            auto synth = std::make_unique<SynthAudioProcessor>();
-            synth->setCurrentProgram(presetNamed("Supersaw")); // G1 a VA
-            std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-            auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-            expect(panel != nullptr);
-            if (panel == nullptr)
-                return;
-            expect(synth->getViewState().lidOpen || panel->clickForMcp("lid").startsWith("Clicked")); // 0.25.0: the Editor shown
-            auto& model = synth->getInterfaceModel();
-            auto& state = synth->getValueTreeState();
-            auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.g2.type"));
-            expect(type != nullptr && type->choices.contains("VA"), "G2 can be a VA");
-            if (type == nullptr)
-                return;
-            model.setSlotType(0, 0, 1, type->choices.indexOf("VA"));
-            panel->frameNow();
-            auto& rack = panel->board().rack();
-            const auto alone = rack.screenOf(0, 1).line;
-            if (auto* p = state.getParameter("pA.g2.semi"))
-                p->setValueNotifyingHost(p->convertTo0to1(7.0f));
-            if (auto* p = state.getParameter("pA.g2.combine"))
-                p->setValueNotifyingHost(p->convertTo0to1(1.0f)); // Sync
-            panel->frameNow();
-            const auto synced = rack.screenOf(0, 1).line;
-            const float d = apart(alone, synced);
-            logMessage("G2 synced to G1 at +7 semitones: " + juce::String(d, 1) + " px from G2 alone");
-            expect(d > 3.0f, "the card shows the combination");
-            shootBothLooks(*panel, "097-combine-sync");
-            editor.reset();
-        }
     }
 };
 
@@ -1294,7 +1035,7 @@ public:
 
     void runTest() override
     {
-        namespace src = coolsynth::panel::sources;
+        namespace src = coolsynth::ui::sources;
         const auto* env = src::find("env2");
         const auto* lfo = src::find("lfo1");
         beginTest("Env 2 and LFO 1 are there");
@@ -1391,126 +1132,6 @@ public:
 };
 
 static ScreensMarksTests screensMarksTests;
-
-/*
-    The OUT meter and the glass (WP23): every block's peak and clip reach the meter, its red held 1.5 s; with no record
-    for 0.25 s the meter falls and the glass goes flat; an inaudible trace or a layer at the bottom of its Level flat.
-*/
-class ScreensMeterTests final : public juce::UnitTest
-{
-public:
-    ScreensMeterTests() : juce::UnitTest("Screens (0.9.7): the OUT meter and the glass at rest", "Interface") {}
-
-    void runTest() override
-    {
-        beginTest("One short peak among quiet blocks reaches the meter; its clip red 1.5 s");
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        synth->setCurrentProgram(presetNamed("Supersaw"));
-        synth->prepareToPlay(48000.0, 128);
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        auto& board = panel->board();
-        auto& play = board.playStrip();
-        board.setShowingForTesting(true);
-        board.frame(100.0); // the tap wanted
-        juce::AudioBuffer<float> buffer(2, 128);
-        juce::MidiBuffer midi;
-        const auto block = [&](float peak)
-        {
-            buffer.clear();
-            synth->processBlock(buffer, midi);
-            if (peak > 0.0f) // a block the engine played this loud: what the processor holds from it
-                synth->getLiveState().holdOutput(peak, peak, peak > coolsynth::plugin::LiveState::clipKnee);
-        };
-        // twelve blocks between two frames (32 ms at 128 samples), the fourth a clip at -0.18 dBFS (0.15.0: -0.5 dBFS is 6.6 rows down on 70), the newest silent
-        for (int i = 0; i < 12; ++i)
-            block(i == 3 ? 0.98f : 0.0f);
-        board.frame(100.04);
-        logMessage("one clipped block in twelve: " + play.meterSays());
-        // 0.25.0 (D604): the designer's meter runs -60 to 0 dB straight over 87 rows (no room above 0 dB): -0.18 dBFS
-        // is a quarter row down, row 0, the top
-        expectEquals(play.meterOf(3).fillTop[0], juce::roundToInt(87.0f * -juce::Decibels::gainToDecibels(0.98f) / 60.0f), "the short peak to the top");
-        expect(play.meterClipLit(), "its clip red");
-        block(0.0f);
-        board.frame(101.0);
-        expect(play.meterClipLit(), "still red a second on");
-        block(0.0f);
-        board.frame(101.6);
-        expect(! play.meterClipLit(), "dark after 1.5 s");
-
-        beginTest("No record for 0.25 s: the meter falls and the glass goes flat (the host stopped mid-note)");
-        {
-            // a note sounding, then no more blocks
-            midi.addEvent(juce::MidiMessage::noteOn(1, 60, 1.0f), 0);
-            for (int i = 0; i < 40; ++i)
-            {
-                buffer.clear();
-                synth->processBlock(buffer, midi);
-                midi.clear();
-            }
-            board.frame(102.0);
-            const auto peaks = play.tracePeaks();
-            const float sounding = peaks.empty() ? 0.0f : *std::max_element(peaks.begin(), peaks.end());
-            const float level = play.meterOf(3).levelDb[0];
-            logMessage("mid-note: the meter at " + juce::String(level, 1) + " dB, the largest trace " + juce::String(sounding, 2));
-            expect(level > -60.0f && sounding > 0.1f, "a note on the meter and the glass");
-            board.frame(102.1); // under 0.25 s: as it was
-            expectWithinAbsoluteError(play.meterOf(3).levelDb[0], level, 0.01f, "under 0.25 s without a record: held");
-            board.frame(102.3);
-            board.frame(104.5);
-            const auto restPeaks = play.tracePeaks();
-            const float rest = restPeaks.empty() ? 1.0f : *std::max_element(restPeaks.begin(), restPeaks.end());
-            logMessage("2.5 s without a record: the meter at " + juce::String(play.meterOf(3).levelDb[0], 1) + " dB, the largest trace " + juce::String(rest, 2));
-            expect(play.meterOf(3).levelDb[0] < level - 20.0f, "the meter falls");
-            expect(rest < 0.01f, "the glass flat");
-        }
-
-        beginTest("A layer at the bottom of its Level: its scope flat");
-        {
-            sv3::LiveFrame f {};
-            // 0.10.2 (WP32): the scope the record carries, of the stage asked for; layer A's G1 chosen
-            f.scope.stage = 0;
-            f.scope.who = 1;
-            f.scope.note = 60;
-            f.scope.hz = 261.6f;
-            f.scope.peak = 0.5f;
-            for (std::size_t i = 0; i < f.scope.minMax.size(); ++i)
-                f.scope.minMax[i] = static_cast<std::int8_t>(i % 32 < 16 ? 100 : -100);
-            expect(panel->clickForMcp("chain.A.G1").startsWith("Clicked"), "chain.A.G1 chosen for the scope");
-            const auto scopePeak = [&] { float n = 0.0f; for (const float p : play.tracePeaks()) n = std::max(n, p); return n; };
-            f.layers[0].ampLevelDb = -60.0f;
-            board.showLive(f, 110.0);
-            const float withAOff = scopePeak();
-            f.layers[0].ampLevelDb = 0.0f;
-            board.showLive(f, 110.1);
-            const float withAOn = scopePeak();
-            logMessage("the scope on A's G1: layer A off " + juce::String(withAOff, 2) + ", on " + juce::String(withAOn, 2));
-            expect(withAOff < 0.01f && withAOn > 0.5f, "layer A's stage flat at the bottom of its Level, drawn above it");
-            float on = 0.0f;
-            for (const float p : play.tracePeaks())
-                on = std::max(on, p);
-            // 0.10.2 (WP32): the engine scales a window to max(peak, -60 dB), so a fading tail under -60 dB shrinks rather
-            // than growing to fill the box: at -66 dB its peak is 127 x 0.0005 / 0.001, about 64 of 127, half the swing
-            f.scope.peak = 0.0005f;
-            for (auto& v : f.scope.minMax)
-                v = static_cast<std::int8_t>(v > 0 ? 64 : -64);
-            board.showLive(f, 110.2);
-            float quiet = 0.0f;
-            for (const float p : play.tracePeaks())
-                quiet = std::max(quiet, p);
-            logMessage("largest trace heard " + juce::String(on, 2) + ", at -66 dBFS " + juce::String(quiet, 2));
-            expect(on > 0.5f, "heard: drawn");
-            expectWithinAbsoluteError(quiet, 0.5f, 0.02f, "under -60 dBFS: shrunk to the window's share of -60 dB, not raised to the swing");
-        }
-        board.setShowingForTesting(false);
-        editor.reset();
-    }
-};
-
-static ScreensMeterTests screensMeterTests;
 
 /*
     The last checks of WP23 ("What I could not check"): FM4 against a rendered cycle, the Grain's marks against the
@@ -1663,16 +1284,11 @@ public:
                    + juce::String(outline.empty() ? -1.0f : outline.back(), 2));
         }
 
-        beginTest("Arp notes and the keys, through read_screen: the keys show the notes played in, not the arp's steps");
+        beginTest("Arp notes and the keys: the keys show the notes played in, not the arp's steps");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             synth->setCurrentProgram(presetNamed("Supersaw"));
             synth->prepareToPlay(48000.0, 256);
-            std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-            auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-            expect(panel != nullptr);
-            if (panel == nullptr)
-                return;
             auto& state = synth->getValueTreeState();
             const auto set = [&state](const juce::String& id, float units)
             {
@@ -1694,13 +1310,9 @@ public:
             }
             synth->showHeardKeysForTesting();
             auto& keys = synth->getKeyboardState();
-            const auto says = panel->describeForMcp();
-            const auto line = says.fromFirstOccurrenceOf("keys, ", false, false).upToFirstOccurrenceOf("\n", false, false);
-            logMessage("the arp on, Octaves 2, C4 held, " + juce::String(juce::Decibels::gainToDecibels(loudest), 1) + " dBFS: read_screen's keyboard: " + line);
+            logMessage("the arp on, Octaves 2, C4 held, " + juce::String(juce::Decibels::gainToDecibels(loudest), 1) + " dBFS");
             expect(loudest > 0.001f, "the arp plays");
             expect(keys.isNoteOn(1, 60) && ! keys.isNoteOn(1, 72), "C4 lit, the arp's C5 not");
-            expect(line.contains("lit: C4") && ! line.contains("C5"), "read_screen says the same: " + line);
-            editor.reset();
         }
     }
 };

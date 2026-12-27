@@ -1,9 +1,7 @@
 // 0.35.0 (D672, the drawing arp-notes of 23 December): the arp's new orders and its own notes per step. The eight new
 // orders' notes for 3 and 4 held notes; Up with no edits as before; a step's own note played, counted round past the
-// notes held, kept through a change of order; the edits saved with the sound, Clear edits, undo; the Pattern menu and
-// the Notes lane through the MCP's names. Pictures "PanelSnapshot (0.35.0 arp)" (panel-0350-arp-*.png beside the test
-// program). Processors, editors and arps on the heap, each check in a class or member function of its own (MSVC Debug
-// frames).
+// notes held, kept through a change of order; the edits saved with the sound, Clear edits, undo. Processors and arps on
+// the heap, each check in a class or member function of its own (MSVC Debug frames).
 
 #include <algorithm>
 #include <array>
@@ -12,19 +10,9 @@
 #include <vector>
 
 #include <juce_audio_processors/juce_audio_processors.h>
-#include <juce_gui_basics/juce_gui_basics.h>
 
-#include "interface/ViewState.h"
 #include "parameters/ParameterIDs.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/ArpBox.h"
-#include "plugin/panel/ArpStepGrid.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Focus.h"
-#include "plugin/panel/Menu.h"
-#include "plugin/panel/UiMap.h"
-#include "presets/FactoryPresets.h"
 #include "synth/ArpChoices.h"
 #include "synth/Arpeggiator.h"
 
@@ -83,81 +71,10 @@ namespace r350arp
         return s.joinIntoString(",");
     }
 
-    int soundNamed(const juce::String& wanted)
-    {
-        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-            if (coolsynth::presets::getFactoryPreset(i).name == wanted)
-                return i;
-        return -1;
-    }
-
     int patternNow(SynthAudioProcessor& synth)
     {
         auto* p = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(coolsynth::parameters::ids::arpPattern));
         return p != nullptr ? p->getIndex() : -1;
-    }
-
-    struct Opened
-    {
-        std::unique_ptr<SynthAudioProcessor> synth;
-        std::unique_ptr<juce::AudioProcessorEditor> editor;
-        PanelEditor* panel = nullptr;
-    };
-
-    /** A panel of the look (1 Ice, 0 Fresh), Play shown, the Arp card enhanced. */
-    std::unique_ptr<Opened> open(int look)
-    {
-        auto o = std::make_unique<Opened>();
-        o->synth = std::make_unique<SynthAudioProcessor>();
-        o->synth->setCurrentProgram(juce::jmax(0, soundNamed("Basic Saw")));
-        auto& view = o->synth->getViewState();
-        view.cardSizes.clear();
-        view.pinnedCards.clear();
-        view.touchedCards.clear();
-        view.modulatorRowFolded = false;
-        view.macrosOpen = true;
-        view.playOpen = true; // the Arp card shows in Play
-        view.lidOpen = false;
-        view.keysFolded = false;
-        view.showTab(0);
-        o->editor.reset(o->synth->createEditorAndMakeActive());
-        o->panel = dynamic_cast<PanelEditor*>(o->editor.get());
-        if (o->panel != nullptr)
-        {
-            coolsynth::panel::focus::forgetForTesting();
-            o->panel->board().setSkin(look, true);
-            o->panel->board().pointAtForTesting(nullptr);
-            o->panel->frameNow();
-            o->panel->board().arpBox().setArpView(coolsynth::panel::ArpBox::ArpView::enhanced);
-            o->panel->frameNow();
-        }
-        return o;
-    }
-
-    juce::String clickedSays(PanelEditor& panel, const juce::String& name, const juce::String& choice = {})
-    {
-        const auto said = panel.clickForMcp(name, {}, choice);
-        panel.frameNow();
-        return said;
-    }
-
-    juce::Rectangle<int> areaOf(coolsynth::panel::Board& board, const juce::String& name)
-    {
-        auto* c = board.map().find(name);
-        for (auto* at = c; at != nullptr && at != &board; at = at->getParentComponent())
-            if (! at->isVisible())
-                return {};
-        return c != nullptr ? board.getLocalArea(c->getParentComponent(), c->getBounds()) : juce::Rectangle<int> {};
-    }
-
-    /** panel-0350-arp-NAME.png (Ice) or panel-0350-arp-NAME-fresh.png beside the test program. */
-    void savePicture(const juce::Image& image, const juce::String& name, int look)
-    {
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        const auto file = folder.getChildFile("panel-0350-arp-" + name + (look == 0 ? juce::String("-fresh") : juce::String()) + ".png");
-        file.deleteFile();
-        juce::FileOutputStream out(file);
-        juce::PNGImageFormat().writeImageToStream(image, out);
     }
 }
 }
@@ -331,123 +248,3 @@ private:
 };
 
 static Release0350ArpSavedTests release0350ArpSavedTests;
-
-// ---- The panel: the Pattern menu and the Notes lane by their names ---------------------------------------------------
-
-class Release0350ArpPanelTests final : public juce::UnitTest
-{
-public:
-    Release0350ArpPanelTests() : juce::UnitTest("0.35.0 arp: the Pattern menu and the Notes lane through the MCP's names", "Interface") {}
-
-    void runTest() override
-    {
-        beginTest("Setup");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        patternMenu();
-        notesLane();
-    }
-
-private:
-    void patternMenu()
-    {
-        beginTest("arp.pattern.list opens the menu of every order; a row picks it, one undo step");
-        auto o = r350arp::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        const int before = r350arp::patternNow(*o->synth);
-        expect(r350arp::clickedSays(panel, "arp.pattern.list").startsWith("Clicked"), "the list opened");
-        expect(panel.board().menu().showing(), "the menu shows");
-        const auto said = r350arp::clickedSays(panel, "arp.patterns.Pinky Down");
-        expect(said.startsWith("Clicked"), said);
-        expectEquals(r350arp::patternNow(*o->synth), static_cast<int>(r350arp::Pattern::pinkyDown), "Pinky Down picked");
-        o->synth->undo();
-        expectEquals(r350arp::patternNow(*o->synth), before, "undo: the order before again");
-    }
-
-    void notesLane()
-    {
-        beginTest("arp.note.N takes a note; arp.notes opens the lane's menu, Clear edits clears; undo");
-        auto o = r350arp::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& synth = *o->synth;
-        auto said = r350arp::clickedSays(panel, "arp.note.2", "3rd note +1 oct");
-        expect(said.startsWith("Clicked"), said);
-        expect(synth.arpStepNote(1) == SynthAudioProcessor::ArpStepNote { 2, 1 }, "step 2: the 3rd note, +1 oct");
-        said = r350arp::clickedSays(panel, "arp.note.5", "2nd note");
-        expect(synth.arpStepNote(4) == SynthAudioProcessor::ArpStepNote { 1, 0 }, "step 5: the 2nd note");
-        said = r350arp::clickedSays(panel, "arp.note.5", "order");
-        expect(synth.arpStepNote(4).note < 0, "step 5 back to the order");
-        expect(r350arp::clickedSays(panel, "arp.notes").startsWith("Clicked"), "the lane's menu opened");
-        said = r350arp::clickedSays(panel, "arp.notes.menu.clear");
-        expect(said.startsWith("Clicked"), said);
-        expectEquals(synth.arpStepNoteCount(), 0, "Clear edits");
-        synth.undo();
-        panel.frameNow();
-        expectEquals(synth.arpStepNoteCount(), 1, "undo: the edit back");
-        expect(panel.board().arpBox().stepGrid().says().contains("2 3rd note, +1 oct"), panel.board().arpBox().stepGrid().says());
-    }
-};
-
-static Release0350ArpPanelTests release0350ArpPanelTests;
-
-// ---- Pictures -----------------------------------------------------------------------------------------------------------
-
-class Release0350ArpSnapshotTests final : public juce::UnitTest
-{
-public:
-    Release0350ArpSnapshotTests() : juce::UnitTest("PanelSnapshot (0.35.0 arp): the Pattern menu open, the Notes lane with edits", "CoolSynth") {}
-
-    void runTest() override
-    {
-        beginTest("Setup");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        for (const int look : { 1, 0 })
-            menuPicture(look);
-        lanePicture();
-    }
-
-private:
-    void menuPicture(int look)
-    {
-        beginTest(juce::String("The Pattern menu open, ") + (look == 1 ? "Ice" : "Fresh"));
-        auto o = r350arp::open(look);
-        if (o->panel == nullptr)
-            return;
-        auto& board = o->panel->board();
-        (void) r350arp::clickedSays(*o->panel, "arp.pattern.list");
-        const auto plate = r350arp::areaOf(board, "arp.patterns");
-        expect(! plate.isEmpty(), "the menu's plate named");
-        const auto card = r350arp::areaOf(board, "arp.pattern");
-        const auto area = plate.getUnion(card).expanded(16).getIntersection(board.getLocalBounds());
-        r350arp::savePicture(board.createComponentSnapshot(area, true, 2.0f), "pattern-menu", look);
-    }
-
-    void lanePicture()
-    {
-        beginTest("The Notes lane with edits, the read-out of a drag on step 5");
-        auto o = r350arp::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& board = o->panel->board();
-        auto& grid = board.arpBox().stepGrid();
-        std::array<int, coolsynth::panel::ArpStepGrid::stepCount> notes {};
-        const std::array<int, 4> held { 60, 64, 67, 72 };
-        for (std::size_t i = 0; i < notes.size(); ++i)
-            notes[i] = held[i % 4] + (i >= 8 ? 12 : 0);
-        grid.showLive(6, notes, { 60, 64, 67, 72 });
-        grid.holdLive(true);
-        o->synth->setArpStepNote(2, { 3, 1 });
-        o->synth->setArpStepNote(4, { 2, 0 });
-        o->synth->setArpStepNote(13, { 0, -1 });
-        o->panel->frameNow();
-        grid.showReadOut(4);
-        o->panel->frameNow();
-        const auto area = board.getLocalArea(&grid, grid.getLocalBounds()).expanded(8).getIntersection(board.getLocalBounds());
-        r350arp::savePicture(board.createComponentSnapshot(area, true, 2.0f), "notes-lane", 1);
-    }
-};
-
-static Release0350ArpSnapshotTests release0350ArpSnapshotTests;

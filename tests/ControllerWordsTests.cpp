@@ -1,7 +1,7 @@
 // 0.9.8's controller words (WP26 pick 4 A and its repairs): a controller's knob on an empty place or an idle setting
 // says so on the MiniLab's pop-up and, for 2 s, on the hint line, for any controller; a learned control on a setting
 // the type does not use; the endless knob's pop-up from the first count; a free macro "Free" on the MiniLab; a profile
-// with no browse press loads what a Sample knob shows; read_screen's CONTROLLER line; and two controllers fed at once
+// with no browse press loads what a Sample knob shows; and two controllers fed at once
 // in a plugin that drives the MiniLab, the other's CC 14 passing (C18). Group "CoolSynth"; the processors on the heap.
 
 #include <memory>
@@ -15,7 +15,6 @@
 #include "midi/ControllerSetup.h"
 #include "midi/MiniLab3Protocol.h"
 #include "parameters/ParameterIDs.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 
 namespace
@@ -137,27 +136,6 @@ public:
             setup.useForTesting({});
         }
 
-        beginTest("read_screen's CONTROLLER line: an idle knob's reason; faders only where the controller has them (C19)");
-        {
-            std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-            auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-            expect(panel != nullptr);
-            if (panel != nullptr)
-            {
-                synth->getViewState().lidOpen = false;
-                model.openSlot(0, 3, 0);
-                panel->frameNow();
-                auto screen = panel->describeForMcp(true);
-                const auto line = screen.fromFirstOccurrenceOf("CONTROLLER: ", false, false).upToFirstOccurrenceOf("\n", false, false);
-                logMessage(line);
-                expect(line.contains("(idle: not assigned, right-click a setting, Pin to knob"), "an idle knob's words");
-                expect(line.contains("; no faders"), "no faders with none set up");
-                model.setHardwareConnected(true);
-                screen = panel->describeForMcp(true);
-                const auto withMiniLab = screen.fromFirstOccurrenceOf("CONTROLLER: ", false, false).upToFirstOccurrenceOf("\n", false, false);
-                expect(withMiniLab.contains("; faders Layer A, Layer B (idle: "), withMiniLab);
-            }
-        }
         driver.reset();
         setup.useForTesting({});
     }

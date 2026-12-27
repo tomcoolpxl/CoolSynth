@@ -1,13 +1,13 @@
-// The editing review's bundle 3 (WP15, docs/design/interface-packages/WP15-ux-review-editing.md): undo is seen. Each
-// undo and redo is named on the hint line with its layer and slot; Undo and Redo buttons on the top bar (TODO 53); a
-// learned chord is a step of its own. With them three polish points: a held drag is one step whatever arrives during
-// it and is never left open; an amount drag is one host gesture; an undone file comes back with its own levelling.
-// Group "Interface". The processors and the editor live on the heap (MSVC Debug frames).
+// The editing review's bundle 3 (WP15, docs/design/interface-packages/WP15-ux-review-editing.md): undo steps. Each
+// step is named by its layer and slot; a learned chord is a step of its own. With them three polish points: a held
+// drag is one step whatever arrives during it and is never left open; an amount drag is one host gesture; an undone
+// file comes back with its own levelling.
+// Group "Interface". The processors live on the heap (MSVC Debug frames).
 
 #include <algorithm>
 #include <cmath>
 #include <memory>
-#include <vector>
+#include <optional>
 
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -15,18 +15,11 @@
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
 #include "parameters/v3/PartParameters.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/UserFileLevel.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/KeysRow.h"
-#include "plugin/panel/Matrix.h"
-#include "plugin/panel/Parts.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Modulation.h"
 #include "synth/v3/UserLibrary.h"
-#include "ui/controls/Knob.h"
 
 #if JUCE_MSVC
  #define UNDO_TEST_APART __declspec(noinline)
@@ -38,7 +31,6 @@ namespace
 {
     namespace pv = coolsynth::parameters::v3;
     namespace sv3 = coolsynth::synth::v3;
-    using coolsynth::controls::Knob;
 
     juce::RangedAudioParameter* parameterOf(SynthAudioProcessor& synth, const juce::String& id)
     {
@@ -66,16 +58,6 @@ namespace
                 return i;
         return -1;
     }
-
-    juce::MouseEvent mouseOn(juce::Component& target, juce::Point<float> at, juce::ModifierKeys mods, bool dragged = false)
-    {
-        auto source = juce::Desktop::getInstance().getMainMouseSource();
-        const auto now = juce::Time::getCurrentTime();
-        return juce::MouseEvent(source, at, mods, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &target, &target, now, at, now, 1, dragged);
-    }
-
-    const juce::KeyPress ctrlZ('z', juce::ModifierKeys::commandModifier, 0), ctrlY('y', juce::ModifierKeys::commandModifier, 0),
-                         ctrlV('v', juce::ModifierKeys::commandModifier, 0), ctrlTab(juce::KeyPress::tabKey, juce::ModifierKeys::commandModifier, 0);
 
     /** Counts the host gestures on one parameter: how many began, and how many were open at once at most. */
     struct GestureCount final : juce::AudioProcessorParameter::Listener
@@ -112,113 +94,35 @@ namespace
 class EditingUndoTests final : public juce::UnitTest
 {
 public:
-    EditingUndoTests() : juce::UnitTest("Editing (WP15 bundle 3): undo named on the hint line, Undo and Redo buttons, the learned chord", "Interface") {}
+    EditingUndoTests() : juce::UnitTest("Editing (WP15 bundle 3): undo steps named, the learned chord, held drags", "Interface") {}
 
-    UNDO_TEST_APART void undoIsSeen()
+    UNDO_TEST_APART void undoIsNamed()
     {
-        beginTest("E9: Ctrl+Z and Ctrl+Y name the step on the hint line, its layer and slot, also with the other layer in view");
+        beginTest("E9: an undo step is named by its layer, its slot and its setting; undo and redo do it");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(juce::jmax(0, presetNamed("Supersaw")));
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        auto& board = panel->board();
         auto& model = synth->getInterfaceModel();
-        if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view; read_screen no longer says "the lid open"
-            (void) panel->clickForMcp("lid");
-        (void) panel->clickForMcp("tab.layerA");
-        panel->frameNow();
         const int ladder = typeIndexOf(*synth, "pB.p1.type", "Ladder");
         model.setSlotType(1, 1, 0, ladder);
         auto* cutoff = parameterOf(*synth, "pB.p1.p1");
-        gestured(*cutoff, cutoff->getValue() > 0.5f ? 0.2f : 0.8f);
+        expect(cutoff != nullptr);
+        if (cutoff == nullptr)
+            return;
+        const float before = cutoff->getValue();
+        gestured(*cutoff, before > 0.5f ? 0.2f : 0.8f);
+        const float turned = cutoff->getValue();
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         // 0.11.0 (WP34 bundle 3): the slot by its name, "B · Ladder · Cutoff", not "B · P1 Ladder · Cutoff"
-        expectEquals(synth->getUndoLabel(), "B" + dot + "Ladder" + dot + "Cutoff", "E9: the step's own name, as the screen reader hears it");
-        expect(panel->keyPressed(ctrlZ), "Ctrl+Z taken");
-        panel->frameNow();
-        const auto said = board.hintLine().says();
-        expect(said.contains("Undo: B" + dot + "Ladder" + dot + "Cutoff"), "E9: the hint line names the step: " + said);
-        expect(said.contains("layer B"), "E9: and says it is in layer B, out of view: " + said);
-        expect(board.announcer().lines().size() > 0 && board.announcer().lines().back().text == said, "and the screen reader hears the same");
-        expect(panel->keyPressed(ctrlY), "Ctrl+Y taken");
-        panel->frameNow();
-        expect(board.hintLine().says().contains("Redo: B" + dot + "Ladder" + dot + "Cutoff"), "E9: and the redo: " + board.hintLine().says());
-        (void) panel->clickForMcp("tab.layerB");
-        expect(panel->keyPressed(ctrlZ), "Ctrl+Z taken");
-        expect(! board.hintLine().says().contains("in layer B"), "with layer B in view, no 'in layer B': " + board.hintLine().says());
-        expect(panel->keyPressed(ctrlY));
-        (void) panel->clickForMcp("tab.layerA");
-
-        beginTest("TODO 53: Undo and Redo buttons on the top bar, dim with nothing to undo or redo");
-        auto* undoButton = board.map().find("undo");
-        auto* redoButton = board.map().find("redo");
-        expect(undoButton != nullptr && redoButton != nullptr, "the two buttons, by name");
-        if (undoButton == nullptr || redoButton == nullptr)
-            return;
-        auto* panic = board.map().find("play.panic");
-        auto* tempo = board.map().find("tempo");
-        auto* arp = board.map().find("play.arp");
-        expect(panic != nullptr && tempo != nullptr && arp != nullptr, "Panic, the tempo and the Arp button, by name");
-        if (panic != nullptr && tempo != nullptr && arp != nullptr)
-        {
-            // 0.25.0 (D604, the designer's header): on the bar's line and height, a joined pair of 28 square icon caps
-            // 1 apart, the bar's 10 after the tempo, the Arp button the bar's 10 after Redo (the owner's pick)
-            expectEquals(undoButton->getY(), panic->getY(), "on the bar's line");
-            expectEquals(undoButton->getHeight(), panic->getHeight(), "the bar's height");
-            expectEquals(redoButton->getY(), panic->getY());
-            expectEquals(undoButton->getWidth(), redoButton->getWidth());
-            expectEquals(undoButton->getWidth(), undoButton->getHeight(), "square (28)");
-            expectEquals(redoButton->getX() - undoButton->getRight(), 1, "joined, 1 apart");
-            expectEquals(undoButton->getX() - tempo->getRight(), 10, "the bar's gap after the tempo");
-            expectEquals(arp->getX() - redoButton->getRight(), 10, "and before the Arp button");
-            logMessage("Undo " + undoButton->getBounds().toString() + ", Redo " + redoButton->getBounds().toString() + ", tempo "
-                       + tempo->getBounds().toString() + ", Arp " + arp->getBounds().toString());
-        }
-        expect(undoButton->getHelpText().contains("Undo: B" + dot + "Ladder" + dot + "Cutoff"), "Undo names its step on hover: " + undoButton->getHelpText());
-        const float before = cutoff->getValue();
-        expect(panel->clickForMcp("undo").startsWith("Clicked"), "a click on Undo");
-        panel->frameNow();
-        expect(std::abs(cutoff->getValue() - before) > 1.0e-4f, "Undo undid the Cutoff");
-        expect(board.hintLine().says().contains("Undo: "), "the button names its step too: " + board.hintLine().says());
-        expect(redoButton->getHelpText().contains("Redo: B" + dot + "Ladder" + dot + "Cutoff"), "Redo names its step on hover: " + redoButton->getHelpText());
-        expect(panel->clickForMcp("redo").startsWith("Clicked"), "a click on Redo");
-        panel->frameNow();
-        expectWithinAbsoluteError(cutoff->getValue(), before, 1.0e-5f, "Redo did it again");
+        expectEquals(synth->getUndoLabel(), "B" + dot + "Ladder" + dot + "Cutoff", "E9: the step's own name");
+        expect(synth->undo(), "an undo");
+        expectWithinAbsoluteError(cutoff->getValue(), before, 1.0e-5f, "undo undid the Cutoff");
+        expect(synth->redo(), "a redo");
+        expectWithinAbsoluteError(cutoff->getValue(), turned, 1.0e-5f, "redo did it again");
         while (synth->canUndo())
             (void) synth->undo();
-        panel->frameNow();
-        expect(! undoButton->isEnabled(), "Undo dim with nothing to undo");
-        expect(redoButton->isEnabled(), "Redo lit with steps to redo");
-        expect(undoButton->isVisible(), "dim, not hidden");
-        expect(panel->clickForMcp("undo").startsWith("Clicked"));
-        expect(board.hintLine().says().contains("Nothing to undo"), "a click on it says so: " + board.hintLine().says());
-        const auto screen = panel->describeForMcp(true);
-        expect(screen.contains("undo: ") && screen.contains("redo: "), "read_screen has the buttons");
-        expect(panel->keyPressed(ctrlY));
-        panel->frameNow();
-
-        // their picture in both looks: Undo lit, Redo dim
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        while (synth->canRedo())
-            (void) synth->redo();
-        panel->frameNow();
-        expect(undoButton->isEnabled() && ! redoButton->isEnabled(), "Undo lit, Redo dim");
-        for (int t = 0; t < 2; ++t)
-        {
-            board.setSkin(t, true);
-            panel->frameNow();
-            auto image = board.createComponentSnapshot({ 0, 0, 1280, 47 }, true, 2.0f);
-            const auto file = folder.getChildFile(juce::String("panel-undo-redo") + (t == 1 ? "-ice" : "") + ".png");
-            file.deleteFile();
-            juce::FileOutputStream out(file);
-            expect(juce::PNGImageFormat().writeImageToStream(image, out));
-        }
-        board.setSkin(0, true);
-        editor.reset();
+        expect(! synth->undo(), "nothing left to undo");
+        expect(synth->canRedo(), "steps to redo");
     }
 
     UNDO_TEST_APART void learnedChordIsAStep()
@@ -273,107 +177,70 @@ public:
 
     UNDO_TEST_APART void heldDragIsOneStep()
     {
-        beginTest("Polish: Ctrl+Z, Ctrl+Y and Ctrl+V while a knob is held wait for the mouse; the drag is one step");
+        beginTest("Polish: undo and redo while a setting is held wait for the drag's end; the drag is one step");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(juce::jmax(0, presetNamed("Supersaw")));
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
+        auto& model = synth->getInterfaceModel();
+        auto* p = parameterOf(*synth, "pA.g1.p3");
+        expect(p != nullptr, "G1's third setting");
+        if (p == nullptr)
             return;
-        auto& board = panel->board();
-        if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view; read_screen no longer says "the lid open"
-            (void) panel->clickForMcp("lid");
-        (void) panel->clickForMcp("tab.layerA");
-        panel->frameNow();
-        auto* knob = dynamic_cast<Knob*>(board.map().find("card.A.G1.knob.3"));
-        expect(knob != nullptr && knob->parameter() != nullptr, "G1's third knob");
-        if (knob == nullptr || knob->parameter() == nullptr)
-            return;
-        auto* p = knob->parameter();
         auto* other = parameterOf(*synth, pv::macroParameterId(3));
         gestured(*other, other->getValue() > 0.5f ? 0.2f : 0.8f); // a step before the drag, for Ctrl+Z to find
         const auto stepBefore = synth->getUndoLabel();
         const float before = p->getValue();
-        const auto at = knob->centre();
-        int y = 0;
+        float sign = before > 0.5f ? -1.0f : 1.0f;
+        float at = before;
         auto drag = [&](int moves)
         {
             for (int i = 0; i < moves; ++i)
             {
-                y -= 2;
-                knob->mouseDrag(mouseOn(*knob, at.translated(0.0f, static_cast<float>(y)), juce::ModifierKeys::leftButtonModifier, true));
+                at += sign * 0.03f;
+                model.dragTo(*p, at);
             }
         };
-        knob->mouseDown(mouseOn(*knob, at, juce::ModifierKeys::leftButtonModifier));
+        model.beginDrag(*p);
         drag(5);
         expect(synth->gestureHeld(), "the drag holds its gesture");
         const float midway = p->getValue();
-        expect(panel->keyPressed(ctrlZ), "Ctrl+Z taken");
+        expect(! synth->undo(), "undo refused");
         expectWithinAbsoluteError(p->getValue(), midway, 1.0e-6f, "not undone in the middle of the drag");
         expectEquals(synth->getUndoLabel(), stepBefore, "the step before the drag still there");
-        expect(board.hintLine().says().contains("Let go of the mouse first"), "the hint line says why: " + board.hintLine().says());
         drag(5);
-        expect(panel->keyPressed(ctrlY), "Ctrl+Y taken");
-        expect(panel->keyPressed(ctrlV), "Ctrl+V taken, refused too");
+        expect(! synth->redo(), "redo refused too");
         drag(5);
-        knob->mouseUp(mouseOn(*knob, at.translated(0.0f, static_cast<float>(y)), {}, true));
+        model.endDrag(*p);
         expect(! synth->gestureHeld(), "let go: no gesture open");
-        expect(std::abs(p->getValue() - before) > 0.01f, "the knob moved");
+        expect(std::abs(p->getValue() - before) > 0.01f, "the setting moved");
         expect(synth->undo(), "one undo");
         expectWithinAbsoluteError(p->getValue(), before, 1.0e-6f, "the whole drag undone in one step");
         expectEquals(synth->getUndoLabel(), stepBefore, "and the step before it is next");
         expect(synth->redo());
 
         beginTest("Polish: a sound loaded by the host in the middle of a drag keeps every move in a step, none open after");
-        knob->mouseDown(mouseOn(*knob, at, juce::ModifierKeys::leftButtonModifier));
-        y = 0;
+        model.beginDrag(*p);
+        at = p->getValue();
+        sign = at > 0.5f ? -1.0f : 1.0f;
         drag(4);
         synth->setCurrentProgram(juce::jmax(0, presetNamed("Glass Bell")));
         const float loaded = p->getValue();
+        at = loaded;
+        sign = loaded > 0.5f ? -1.0f : 1.0f;
         drag(4);
         const float dragged = p->getValue();
-        knob->mouseUp(mouseOn(*knob, at.translated(0.0f, static_cast<float>(y)), {}, true));
+        model.endDrag(*p);
         expect(! synth->gestureHeld(), "no gesture open after the drag");
         expect(std::abs(dragged - loaded) > 1.0e-4f, "the drag went on after the load");
         expect(synth->undo(), "the drag's rest is a step");
         expectWithinAbsoluteError(p->getValue(), loaded, 1.0e-6f, "back to the sound as loaded");
         expect(synth->getUndoLabel().startsWith("Load "), "then the load: " + synth->getUndoLabel());
         expect(synth->redo());
-
-        beginTest("Polish: Ctrl+Tab in the middle of a drag onto an empty layer leaves no gesture open");
-        synth->clearLayer(1);
-        (void) panel->clickForMcp("tab.layerA");
-        panel->frameNow();
-        knob = dynamic_cast<Knob*>(board.map().find("card.A.G1.knob.3"));
-        expect(knob != nullptr && knob->parameter() != nullptr);
-        if (knob == nullptr || knob->parameter() == nullptr)
-            return;
-        p = knob->parameter();
-        GestureCount count;
-        p->addListener(&count);
-        const float start = p->getValue();
-        knob->mouseDown(mouseOn(*knob, knob->centre(), juce::ModifierKeys::leftButtonModifier));
-        y = 0;
-        drag(4);
-        expect(panel->keyPressed(ctrlTab), "Ctrl+Tab taken");
-        panel->frameNow();
-        drag(4);
-        knob->mouseUp(mouseOn(*knob, knob->centre().translated(0.0f, static_cast<float>(y)), {}, true));
-        panel->frameNow();
-        expectEquals(count.open, 0, "the host's gesture on the setting is closed");
-        expect(! synth->gestureHeld() && ! synth->gestureOpenOn(*p), "and the processor's");
-        expect(std::abs(p->getValue() - start) > 1.0e-4f, "the setting moved");
-        expect(synth->undo(), "one undo");
-        expectWithinAbsoluteError(p->getValue(), start, 1.0e-6f, "the drag undone");
-        p->removeListener(&count);
-        editor.reset();
     }
 
     UNDO_TEST_APART void amountDragIsOneGesture()
     {
-        beginTest("Polish: an amount drag on a ring, a bar or the Matrix is one host gesture, never one inside another");
+        beginTest("Polish: an amount drag is one host gesture, never one inside another");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(juce::jmax(0, presetNamed("Supersaw")));
@@ -393,7 +260,7 @@ public:
             return;
         GestureCount count;
         amount->addListener(&count);
-        // the panel's ring, box bar and Matrix bar: beginDrag, setAmount on each move, endDrag
+        // an editor's amount drag: beginDrag, setAmount on each move, endDrag
         model.beginDrag(*amount);
         for (float a : { 0.3f, 0.35f, 0.4f })
             routings.setAmount(*found, a);
@@ -406,42 +273,7 @@ public:
         count = {};
         routings.setAmount(*found, 0.5f); // alone: a gesture of its own
         expectEquals(count.begun, 1, "alone, its own gesture");
-
-        beginTest("Polish: the Matrix's bar dragged with the mouse, one gesture");
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view; read_screen no longer says "the lid open"
-            (void) panel->clickForMcp("lid");
-        (void) panel->clickForMcp("tab.matrix");
-        (void) panel->clickForMcp("matrix.list");
-        panel->frameNow();
-        juce::Component* bar = nullptr;
-        auto& matrix = panel->board().matrix();
-        for (int n = 1; n <= 48 && bar == nullptr; ++n)
-            if (auto* c = panel->board().map().find("matrix.row." + juce::String(n) + ".amount"); c != nullptr && c->isVisible() && c->getWidth() > 0)
-                if (const int line = matrix.lineAt(n - 1); line >= 0 && line < static_cast<int>(matrix.lines().size()))
-                    if (const auto& r = matrix.lines()[static_cast<std::size_t>(line)].row;
-                        r.kind == coolsynth::ui::RoutingRow::Kind::matrix && r.layer == 0 && r.index == row)
-                        bar = c;
-        expect(bar != nullptr, "a row's amount bar on the Matrix");
-        if (bar != nullptr)
-        {
-            count = {};
-            const juce::Point<float> middle { bar->getWidth() * 0.5f, bar->getHeight() * 0.5f };
-            bar->mouseDown(mouseOn(*bar, middle, juce::ModifierKeys::leftButtonModifier));
-            for (int i = 1; i <= 4; ++i)
-                bar->mouseDrag(mouseOn(*bar, middle.translated(3.0f * static_cast<float>(i), 0.0f), juce::ModifierKeys::leftButtonModifier, true));
-            bar->mouseUp(mouseOn(*bar, middle.translated(12.0f, 0.0f), {}, true));
-            logMessage("the Matrix bar's drag: " + juce::String(count.begun) + " gestures begun, at most " + juce::String(count.most) + " open");
-            expectEquals(count.begun, 1, "one gesture for the drag");
-            expect(count.most <= 1, "never one inside another on the dragged row's amount");
-            expectEquals(count.open, 0, "closed at the end");
-        }
         amount->removeListener(&count);
-        editor.reset();
     }
 
     UNDO_TEST_APART void undoneFileKeepsItsLevelling()
@@ -476,7 +308,7 @@ public:
 
     void runTest() override
     {
-        undoIsSeen();
+        undoIsNamed();
         learnedChordIsAStep();
         heldDragIsOneStep();
         amountDragIsOneGesture();

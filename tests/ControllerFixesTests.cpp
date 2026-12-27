@@ -1,60 +1,30 @@
 // Controllers (0.9.3, docs/design/interface-packages/WP15-ux-review-keeping-and-controllers.md): K5, a setting learned on
-// a hardware knob takes it from the card only while the learn lasts, its number goes from the card and Remove MIDI
-// mapping gives the knob back; K13, a learn that hears nothing says why after a moment, and a reserved control is named
-// when it comes; K14, the guided setup does not take a key for a button; a learn and a forget are each one undo step.
-// Every message enters where a device's do: the processor's MIDI input, or the MiniLab driver's (feedForTesting). Each
-// test was run before its repair and seen failing. One UnitTest class each, the processors and editors on the heap.
+// a hardware knob takes it from the card only while the learn lasts and Remove MIDI mapping gives the knob back; K13, a
+// learn that hears nothing says why after a moment, and a reserved control is named when it comes; K14, the guided setup
+// does not take a key for a button; a learn and a forget are each one undo step. Every message enters where a device's
+// do: the processor's MIDI input, or the MiniLab driver's (feedForTesting). The learn, its words and the guided setup
+// are the interface's own (settingMenu, controllerCard), as the page's link calls them. Each test was run before its
+// repair and seen failing. One UnitTest class each, the processors on the heap.
 
 #include <memory>
+#include <utility>
 
-#include <juce_gui_basics/juce_gui_basics.h>
+#include <juce_audio_processors/juce_audio_processors.h>
 
+#include "interface/ControllerSetupCard.h"
 #include "interface/InterfaceModel.h"
 #include "interface/MiniLab3Driver.h"
+#include "interface/SettingMenu.h"
 #include "midi/ControllerMap.h"
 #include "midi/ControllerSetup.h"
 #include "midi/MiniLab3Protocol.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Controller.h"
-#include "plugin/panel/KeysRow.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
-#include "ui/controls/Knob.h"
 
 namespace
 {
     namespace cm = coolsynth::midi;
-
-    /** The card knob (its name in the board's map, "card.A.P2.knob.1") that holds this setting; empty for none. */
-    juce::String cardKnobFor(PanelEditor& panel, const juce::RangedAudioParameter* parameter)
-    {
-        if (parameter == nullptr)
-            return {};
-        for (const auto& e : panel.board().map().all())
-            if (e.name.startsWith("card.") && e.name.contains(".knob.")
-                && e.name.fromLastOccurrenceOf(".knob.", false, false).containsOnly("0123456789"))
-                if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(e.component); k != nullptr && k->parameter() == parameter)
-                    return e.name;
-        return {};
-    }
-
-    juce::StringArray marksOf(PanelEditor& panel, const juce::String& name)
-    {
-        panel.frameNow();
-        if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(panel.board().map().find(name)))
-            return k->controllerMarksShown();
-        return { "(no knob " + name + ")" };
-    }
-
-    juce::String valueOf(PanelEditor& panel, const juce::String& name)
-    {
-        for (const auto& e : panel.board().map().all())
-            if (e.name == name)
-                return e.valueText ? e.valueText() : juce::String();
-        return "(none)";
-    }
+    namespace sm = coolsynth::ui::settingMenu;
 
     /** The processor's MIDI input, as a host or the app's MIDI inputs feed it, and the controller's events handled. */
     void play(SynthAudioProcessor& synth, const juce::MidiMessage& message)
@@ -67,25 +37,6 @@ namespace
         synth.flushMappedControllerEventsSync();
     }
 
-    /** The board in both looks, as panel-<name>.png and panel-<name>-ice.png beside the test program. */
-    void shootBothLooks(PanelEditor& panel, const juce::String& name)
-    {
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        auto& board = panel.board();
-        for (int t = 0; t < 2; ++t)
-        {
-            board.setSkin(t, true);
-            panel.frameNow();
-            const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-ice")) + ".png");
-            file.deleteFile();
-            juce::FileOutputStream out(file);
-            juce::PNGImageFormat().writeImageToStream(image, out);
-        }
-        board.setSkin(0, true);
-        panel.frameNow();
-    }
-
     void loadSupersaw(SynthAudioProcessor& synth)
     {
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
@@ -93,23 +44,21 @@ namespace
                 synth.setCurrentProgram(i);
     }
 
-    /** What the board's card knobs hold, for a failure's message. */
-    juce::String cardKnobsSaid(PanelEditor& panel)
+    /** A setting's MIDI learn, as its menu's row starts it. */
+    int learnSetting(SynthAudioProcessor& synth, const juce::String& id, sm::Notice notice = {})
     {
-        juce::StringArray said;
-        for (const auto& e : panel.board().map().all())
-            if (e.name.startsWith("card.") && e.name.contains(".knob."))
-                if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(e.component); k != nullptr && k->parameter() != nullptr)
-                    said.add(e.name + "=" + k->parameter()->getParameterID());
-        return said.joinIntoString(" ");
+        return sm::midiLearn(synth, static_cast<int>(cm::Place::knob1), id, {}, std::move(notice), {});
     }
 
-    void openLidOnLayerA(PanelEditor& panel)
+    /** A setting's Remove MIDI mapping, its menu's row. */
+    void forgetSetting(SynthAudioProcessor& synth, juce::RangedAudioParameter& parameter)
     {
-        if (! panel.describeForMcp(false).contains("Synth shown")) // 0.25.0 (D604): the lid is the Editor view
-            (void) panel.clickForMcp("lid");
-        (void) panel.clickForMcp("tab.layerA");
-        panel.frameNow();
+        sm::Opener opener;
+        opener.parameter = &parameter;
+        opener.label = parameter.getName(64);
+        const auto built = sm::build(synth, opener);
+        if (built.picked)
+            built.picked(sm::Row::forget);
     }
 }
 
@@ -124,7 +73,7 @@ public:
         const juce::ScopedJuceInitialiser_GUI gui;
         auto& setup = cm::ControllerSetup::instance();
         const auto* mpk = cm::readyProfile("akai.mpkmini3");
-        beginTest("K5: learning the card's knob 2 on hardware knob 1 leaves knob 1's place under it, its number off the card");
+        beginTest("K5: learning the card's knob 2 on hardware knob 1 leaves knob 1's place under it, knob 1 off the card");
         expect(mpk != nullptr);
         if (mpk == nullptr)
             return;
@@ -132,40 +81,27 @@ public:
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->prepareToPlay(48000.0, 128);
         loadSupersaw(*synth);
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        openLidOnLayerA(*panel);
-        synth->getInterfaceModel().openSlot(0, 1, 0); // the knobs follow the P1 card
-        panel->frameNow();
         auto& model = synth->getInterfaceModel();
+        model.openSlot(0, 1, 0); // the knobs follow the P1 card
         auto* first = model.controllerKnobParameter(1);
         auto* second = model.controllerKnobParameter(2);
-        const auto firstKnob = cardKnobFor(*panel, first);
-        const auto secondKnob = cardKnobFor(*panel, second);
-        logMessage("knob 1 " + firstKnob + ", knob 2 " + secondKnob);
-        expect(firstKnob.isNotEmpty() && secondKnob.isNotEmpty(),
-               "the card's knobs 1 and 2 on the board: " + (first != nullptr ? first->getParameterID() : juce::String("none")) + ", "
-                   + (second != nullptr ? second->getParameterID() : juce::String("none")) + " among " + cardKnobsSaid(*panel));
-        if (firstKnob.isEmpty() || secondKnob.isEmpty())
+        expect(first != nullptr && second != nullptr, "the card's knobs 1 and 2");
+        if (first == nullptr || second == nullptr)
+        {
+            setup.useForTesting({});
             return;
-        expect(marksOf(*panel, firstKnob).contains("1"), "knob 1's number on the card: " + marksOf(*panel, firstKnob).joinIntoString(" "));
+        }
+        expect(model.controllerHasKnob(1), "knob 1 on the card");
 
-        expect(panel->clickForMcp(secondKnob + ".menu").startsWith("Clicked"));
-        expect(panel->clickForMcp(secondKnob + ".menu.MIDI learn").startsWith("Clicked"), "MIDI learn picked");
+        (void) learnSetting(*synth, second->getParameterID());
         expect(setup.isLearning(), "listening");
         for (int v : { 60, 61, 62, 63, 62, 61, 60 })
             play(*synth, juce::MidiMessage::controllerEvent(1, 70, v));
         setup.finishLearningNow();
-        panel->frameNow();
         const auto* learned = setup.map().linkOf(second->getParameterID());
         expect(learned != nullptr && learned->control.number == 70, "knob 2's setting learned on CC 70");
         expect(setup.map().linkOf(cm::Place::knob1) != nullptr, "knob 1's place kept under the learned setting");
         expect(! model.controllerHasKnob(1), "knob 1 holds no card knob while the setting has it");
-        expect(! marksOf(*panel, firstKnob).contains("1"), "no 1 on the card's first knob: " + marksOf(*panel, firstKnob).joinIntoString(" "));
-        expect(marksOf(*panel, secondKnob).contains("CC70"), "CC 70 on the learned knob: " + marksOf(*panel, secondKnob).joinIntoString(" "));
         expect(synth->getUndoLabel().startsWith("MIDI learn"), "the learn is an undo step: " + synth->getUndoLabel());
 
         first->setValueNotifyingHost(0.5f);
@@ -175,11 +111,9 @@ public:
         expectWithinAbsoluteError(first->getValue(), 0.5f, 1.0e-6f, "and not the card's knob 1");
 
         beginTest("K5: Remove MIDI mapping gives hardware knob 1 back to the card");
-        expect(panel->clickForMcp(secondKnob + ".menu").startsWith("Clicked"));
-        expect(panel->clickForMcp(secondKnob + ".menu.Remove MIDI mapping").startsWith("Clicked"), "Remove picked");
-        panel->frameNow();
+        forgetSetting(*synth, *second);
         expect(setup.map().linkOf(second->getParameterID()) == nullptr, "the setting's mapping removed");
-        expect(marksOf(*panel, firstKnob).contains("1"), "1 on the card's first knob again: " + marksOf(*panel, firstKnob).joinIntoString(" "));
+        expect(model.controllerHasKnob(1), "knob 1 on the card again");
         expect(synth->getUndoLabel().startsWith("Remove MIDI mapping"), "the forget is an undo step: " + synth->getUndoLabel());
         play(*synth, juce::MidiMessage::controllerEvent(1, 70, 0));
         play(*synth, juce::MidiMessage::controllerEvent(1, 70, 127));
@@ -218,7 +152,6 @@ public:
         expect(synth->undo(), "the move undone");
         expect(setup.map().linkOf(cm::Place::fader1) != nullptr, "the guided setup's link stays");
 
-        editor.reset();
         setup.useForTesting({});
     }
 };
@@ -237,40 +170,31 @@ public:
         const juce::ScopedJuceInitialiser_GUI gui;
         auto& setup = cm::ControllerSetup::instance();
         setup.useForTesting({});
-        beginTest("K5: the MiniLab's knob 1 learned on the card's knob 2: no 1 on the card's knob 1, and Remove gives it back");
+        beginTest("K5: the MiniLab's knob 1 learned on the card's knob 2: knob 1 off the card, and Remove gives it back");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->prepareToPlay(48000.0, 128);
         loadSupersaw(*synth);
         auto& model = synth->getInterfaceModel();
         model.setHardwareConnected(true);
         auto driver = std::make_unique<coolsynth::ui::MiniLab3Driver>(model, *synth, coolsynth::ui::MiniLab3Driver::ForTesting {});
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        openLidOnLayerA(*panel);
-        synth->getInterfaceModel().openSlot(0, 1, 0); // the knobs follow the P1 card
-        panel->frameNow();
+        model.openSlot(0, 1, 0); // the knobs follow the P1 card
         auto* second = model.controllerKnobParameter(2);
-        const auto firstKnob = cardKnobFor(*panel, model.controllerKnobParameter(1));
-        const auto secondKnob = cardKnobFor(*panel, second);
-        expect(firstKnob.isNotEmpty() && secondKnob.isNotEmpty(), "the card's knobs 1 and 2 on the board: " + cardKnobsSaid(*panel));
-        if (firstKnob.isEmpty() || secondKnob.isEmpty())
+        expect(model.controllerKnobParameter(1) != nullptr && second != nullptr, "the card's knobs 1 and 2");
+        if (second == nullptr)
+        {
+            driver.reset();
             return;
-        expect(marksOf(*panel, firstKnob).contains("1"), "knob 1's number: " + marksOf(*panel, firstKnob).joinIntoString(" "));
-        expect(panel->clickForMcp(secondKnob + ".menu").startsWith("Clicked"));
-        expect(panel->clickForMcp(secondKnob + ".menu.MIDI learn").startsWith("Clicked"));
+        }
+        expect(model.controllerHasKnob(1), "knob 1 on the card");
+        (void) learnSetting(*synth, second->getParameterID());
         for (int v : { 64, 65, 66, 67, 68, 67, 66, 65 })
             driver->feedForTesting(juce::MidiMessage::controllerEvent(1, ml::knobControllers[0], v));
         setup.finishLearningNow();
-        expect(setup.map().linkOf(second->getParameterID()) != nullptr, "learned through the driver");
-        expect(! marksOf(*panel, firstKnob).contains("1"), "no 1 on the card's first knob: " + marksOf(*panel, firstKnob).joinIntoString(" "));
-        expect(marksOf(*panel, secondKnob).contains("CC86"), "CC 86 on the learned knob: " + marksOf(*panel, secondKnob).joinIntoString(" "));
-        expect(panel->clickForMcp(secondKnob + ".menu").startsWith("Clicked"));
-        expect(panel->clickForMcp(secondKnob + ".menu.Remove MIDI mapping").startsWith("Clicked"));
-        expect(marksOf(*panel, firstKnob).contains("1"), "1 again: " + marksOf(*panel, firstKnob).joinIntoString(" "));
-        editor.reset();
+        const auto* learned = setup.map().linkOf(second->getParameterID());
+        expect(learned != nullptr && learned->control.number == ml::knobControllers[0], "learned through the driver, on CC 86");
+        expect(! model.controllerHasKnob(1), "knob 1 off the card");
+        forgetSetting(*synth, *second);
+        expect(model.controllerHasKnob(1), "knob 1 on the card again");
         driver.reset();
         setup.useForTesting({});
     }
@@ -287,31 +211,25 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("K13: the app with no MIDI input on: after 5 s the hint line says so, where to turn one on and Esc");
+        beginTest("K13: the app with no MIDI input on: after 5 s the learn's words say so, where to turn one on and Esc");
         auto& setup = cm::ControllerSetup::instance();
         setup.useForTesting({});
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->prepareToPlay(48000.0, 128);
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        auto& hint = panel->board().hintLine();
+        juce::String words;
+        int token = 0;
         const auto learn = [&]
         {
-            expect(panel->clickForMcp("macro.1.menu").startsWith("Clicked"));
-            expect(panel->clickForMcp("macro.1.menu.MIDI learn").startsWith("Clicked"));
+            token = learnSetting(*synth, "macro1", [&words](const juce::String& said, int) { words = said; });
             expect(setup.isLearning(), "listening");
         };
 
         setup.setOpenInputs({});
         learn();
         setup.finishLearningNow();
-        expect(! hint.says().contains("Nothing received"), "not at once: " + hint.says());
+        expect(! words.contains("Nothing received"), "not at once: " + words);
         setup.learnStartedAgoForTesting(5100.0);
         setup.finishLearningNow();
-        auto words = hint.says();
         logMessage(words);
         expect(words.contains("Nothing received") && words.contains("no MIDI input") && words.contains("Audio and MIDI settings") && words.contains("Esc"), words);
         expect(setup.isLearning(), "still listening");
@@ -321,32 +239,27 @@ public:
         learn();
         setup.learnStartedAgoForTesting(5100.0);
         setup.finishLearningNow();
-        words = hint.says();
         logMessage(words);
         expect(words.contains("Nothing received") && words.contains("MPK mini 3"), words);
-        shootBothLooks(*panel, "learn-nothing"); // the longest of the three, on the hint line
         setup.forgetOpenInputsForTesting();
         learn();
         setup.learnStartedAgoForTesting(5100.0);
         setup.finishLearningNow();
-        words = hint.says();
         logMessage(words);
         expect(words.contains("Nothing received") && words.contains("track"), words);
 
         beginTest("K13: the mod wheel turned during a learn is named, and still reaches the sound");
         play(*synth, juce::MidiMessage::controllerEvent(1, 1, 40));
-        words = hint.says();
         logMessage(words);
         expect(words.contains("CC 1") && words.contains("mod wheel"), words);
         expect(setup.isLearning(), "still listening for another knob");
         expect(! cm::ControllerSetup::takesFromSound(juce::MidiMessage::controllerEvent(1, 1, 40)), "the mod wheel stays the sound's");
         play(*synth, juce::MidiMessage::controllerEvent(1, 64, 127));
-        expect(hint.says().contains("CC 64") && hint.says().contains("sustain"), hint.says());
+        expect(words.contains("CC 64") && words.contains("sustain"), words);
         play(*synth, juce::MidiMessage::controllerEvent(1, 64, 0));
-        expect(panel->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Esc cancels");
-        expect(! setup.isLearning());
+        sm::stopLearning(*synth, token); // Esc
+        expect(! setup.isLearning(), "Esc cancels");
 
-        editor.reset();
         setup.useForTesting({});
     }
 };
@@ -367,36 +280,27 @@ public:
         setup.useForTesting({});
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->prepareToPlay(48000.0, 128);
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
 
         play(*synth, juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)));
         play(*synth, juce::MidiMessage::noteOff(1, 60));
-        panel->showControllerSetup();
-        expect(panel->clickForMcp("controller.guided").startsWith("Clicked"));
+        auto guided = std::make_unique<coolsynth::ui::controllerCard::GuidedSetup>(*synth);
+        guided->start();
         for (int i = 0; i < 9; ++i) // past the eight knobs and the browse knob (K14, 0.9.6: Knob 1 first)
-            expect(panel->clickForMcp("controller.step.skip").startsWith("Clicked"));
-        panel->frameNow();
-        expectEquals(panel->board().controllerCard().stepWords()[0], juce::String("Step 10 of 17"));
-        expectEquals(panel->board().controllerCard().stepWords()[1], juce::String("Browse knob press"));
+            guided->skip();
+        expectEquals(guided->texts()[0], juce::String("Step 10 of 17"));
+        expectEquals(guided->texts()[1], juce::String("Browse knob press"));
         play(*synth, juce::MidiMessage::noteOn(1, 62, static_cast<juce::uint8>(100)));
         play(*synth, juce::MidiMessage::noteOff(1, 62));
-        panel->frameNow();
         expect(setup.map().linkOf(cm::Place::mainPress) == nullptr, "the key is not the browse knob's press");
-        const auto heard = valueOf(*panel, "controller.step.heard");
-        logMessage(heard);
-        expect(heard.contains("That was a key"), "and it says so: " + heard);
-        shootBothLooks(*panel, "setup-key");
-        expectEquals(panel->board().controllerCard().stepWords()[0], juce::String("Step 10 of 17"), "still at the step");
+        logMessage(guided->heard());
+        expect(guided->heard().contains("That was a key"), "and it says so: " + guided->heard());
+        expectEquals(guided->texts()[0], juce::String("Step 10 of 17"), "still at the step");
         play(*synth, juce::MidiMessage::noteOn(10, 36, static_cast<juce::uint8>(100)));
         play(*synth, juce::MidiMessage::noteOff(10, 36));
         const auto* press = setup.map().linkOf(cm::Place::mainPress);
         expect(press != nullptr && press->control.channel == 10 && press->control.number == 36, "a pad on channel 10 is taken");
-        (void) panel->clickForMcp("controller.step.done");
-        editor.reset();
+        guided->done();
+        guided.reset();
         setup.useForTesting({});
     }
 };
@@ -423,41 +327,31 @@ public:
         const auto text = [&setup] { return juce::JSON::toString(setup.map().toVar(), true); };
         const auto before = text();
         auto synth = std::make_unique<SynthAudioProcessor>();
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        auto& card = panel->board().controllerCard();
+        auto guided = std::make_unique<coolsynth::ui::controllerCard::GuidedSetup>(*synth);
 
-        panel->showControllerSetup();
-        panel->frameNow();
-        expect(panel->clickForMcp("controller.guided").startsWith("Clicked"));
-        expectEquals(card.stepWords()[0], juce::String("Step 1 of 17"));
-        expectEquals(card.stepWords()[1], juce::String("Knob 1"));
+        guided->start();
+        expectEquals(guided->texts()[0], juce::String("Step 1 of 17"));
+        expectEquals(guided->texts()[1], juce::String("Knob 1"));
         auto changed = setup.map(); // a learn writes the map as the setup's own steps do
         changed.forget(cm::Place::knob1);
         changed.forget(cm::Place::knob2);
         setup.setMap(changed);
         const auto learnt = text();
         expect(learnt != before, "the steps changed the mapping");
-        shootBothLooks(*panel, "setup-cancel");
-        expect(panel->clickForMcp("controller.step.cancel").startsWith("Clicked"));
-        panel->frameNow();
-        expect(! card.stepping() && card.showing(), "Cancel: back to the card");
+        guided->cancel();
+        expect(! guided->active(), "Cancel: the steps end");
         expectEquals(text(), before, "the mapping as it was at Start");
         expect(setup.origin() == cm::ControllerSetup::Origin::saved, "the player's own, as before");
 
         beginTest("Done keeps what the steps learnt; Cancel with nothing before leaves nothing");
-        expect(panel->clickForMcp("controller.guided").startsWith("Clicked"));
+        guided->start();
         setup.setMap(changed);
-        expect(panel->clickForMcp("controller.step.done").startsWith("Clicked"));
+        guided->done();
         expectEquals(text(), learnt, "Done: kept");
         setup.useForTesting({});
-        panel->frameNow();
-        expect(panel->clickForMcp("controller.guided").startsWith("Clicked"));
+        guided->start();
         setup.setMap(changed);
-        expect(panel->clickForMcp("controller.step.cancel").startsWith("Clicked"));
+        guided->cancel();
         expect(setup.map().empty() && setup.origin() == cm::ControllerSetup::Origin::none, "nothing, as before");
 
         beginTest("putBack: a ready profile found stays found, not saved as the player's own");
@@ -465,8 +359,7 @@ public:
         expect(setup.origin() == cm::ControllerSetup::Origin::found, "found");
         expectEquals(text(), before);
 
-        card.hide();
-        editor.reset();
+        guided.reset();
         setup.useForTesting({});
     }
 };

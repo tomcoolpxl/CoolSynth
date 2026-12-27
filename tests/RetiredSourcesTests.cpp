@@ -2,11 +2,12 @@
 // silent Off types no menu offers; a sound or project saved by 0.20.0 with one loads on its stand-in (a VA saw, a VA
 // sine, Off) with one line in the notice line, and the file is not written. Basic Kit and 808 Kit keep their host
 // program numbers as places that load nothing. The Kit play mode stays loadable, out of the menu. The old sounds here
-// are made from 0.20.0's own bank lines (Acid, Succession 808, Basic Kit, 808 Kit) at 0.20.0's value laws. Pictures
-// panel-0210-*.png beside the test program. Processors and editors on the heap, each check in a member function of
-// its own (MSVC Debug frames).
+// are made from 0.20.0's own bank lines (Acid, Succession 808, Basic Kit, 808 Kit) at 0.20.0's value laws. Processors
+// on the heap, each check in a member function of its own (MSVC Debug frames).
 
 #include <cmath>
+#include <functional>
+#include <map>
 #include <memory>
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -14,14 +15,8 @@
 
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/RetiredSources.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Focus.h"
-#include "plugin/panel/Menu.h"
-#include "plugin/panel/Rack.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "synth/v3/DiodeProcessor.h"

@@ -1,25 +1,16 @@
-// 0.33.0 (D661, D648; the drawing edit-on-picture-2026-12-22): editing on the picture. The envelopes' big screen (its
-// points and bends against their settings), the filters' handle (its place against Cutoff and back), the drawn LFO (its
-// points, the engine's output against its points, Smooth), one undo step a drag, old sounds unchanged (2026-12-22: the
-// 8 px rule and the pictures went). Processors and editors on the heap, each check in a member function of its own (MSVC Debug frames).
+// 0.33.0 (D661, D648; the drawing edit-on-picture-2026-12-22): the drawn LFO behind editing on the picture. The engine's
+// output against its points, Smooth, its settings saved and read, old sounds unchanged. Processors on the heap, each
+// check in a member function of its own (MSVC Debug frames).
 
 #include <cmath>
+#include <functional>
 #include <memory>
-#include <vector>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
-#include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Focus.h"
-#include "plugin/panel/PictureEdit.h"
-#include "plugin/panel/Rack.h"
-#include "plugin/panel/Sources.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Lfo.h"
 #include "synth/v3/Part.h"
@@ -37,9 +28,6 @@ namespace
 {
 namespace r330e
 {
-    namespace pe = coolsynth::panel::pictureEdit;
-    using coolsynth::panel::Board;
-
     int soundNamed(const juce::String& wanted)
     {
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
@@ -64,196 +52,24 @@ namespace r330e
         auto* p = parameter(synth, id);
         return p != nullptr ? p->convertFrom0to1(p->getValue()) : -1.0f;
     }
-
-    struct Opened
-    {
-        std::unique_ptr<SynthAudioProcessor> synth;
-        std::unique_ptr<juce::AudioProcessorEditor> editor;
-        PanelEditor* panel = nullptr;
-    };
-
-    std::unique_ptr<Opened> open(int look, const juce::String& sound = "Basic Saw")
-    {
-        auto o = std::make_unique<Opened>();
-        o->synth = std::make_unique<SynthAudioProcessor>();
-        o->synth->setCurrentProgram(juce::jmax(0, soundNamed(sound)));
-        auto& view = o->synth->getViewState();
-        view.cardSizes.clear();
-        view.pinnedCards.clear();
-        view.touchedCards.clear();
-        view.modulatorRowFolded = false;
-        view.macrosOpen = true;
-        view.playOpen = false;
-        view.lidOpen = true;
-        view.keysFolded = false;
-        view.showTab(0);
-        o->editor.reset(o->synth->createEditorAndMakeActive());
-        o->panel = dynamic_cast<PanelEditor*>(o->editor.get());
-        if (o->panel != nullptr)
-        {
-            coolsynth::panel::focus::forgetForTesting();
-            o->panel->board().setSkin(look, true);
-            o->panel->board().pointAtForTesting(nullptr);
-            o->panel->frameNow();
-        }
-        return o;
-    }
-
-    juce::String click(PanelEditor& panel, const juce::String& name, std::optional<double> value = {}, const juce::String& choice = {})
-    {
-        const auto said = panel.clickForMcp(name, value, choice);
-        panel.frameNow();
-        return said;
-    }
-
-    /** A drawn shape of `n` points evenly across, alternating levels. */
-    pe::Drawn evenShape(int n)
-    {
-        pe::Drawn d;
-        for (int i = 0; i < n; ++i)
-        {
-            d.x.push_back(static_cast<float>(i) / static_cast<float>(n - 1));
-            d.level.push_back(i % 2 == 0 ? 0.2f : 0.8f);
-            if (i + 1 < n)
-            {
-                d.bend.push_back(0.0f);
-                d.step.push_back(false);
-            }
-        }
-        return d;
-    }
-
-    bool openFullView(PanelEditor& panel, const juce::String& card)
-    {
-        (void) panel.board().rack().openFullView(card);
-        panel.frameNow();
-        return panel.board().map().find(card + ".opened") != nullptr;
-    }
 }
 }
 
 class Release0330EditTests final : public juce::UnitTest
 {
 public:
-    Release0330EditTests() : juce::UnitTest("0.33.0: editing on the picture", "Interface") {}
+    Release0330EditTests() : juce::UnitTest("0.33.0: the drawn LFO", "Interface") {}
 
     void runTest() override
     {
         beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
-        envelopePlaces();
-        filterPlaces();
-        lfoModel();
         engineDrawn();
         parametersDrawn();
         oldSounds();
-        envelopeScreen();
-        filterHandle();
-        lfoScreen();
     }
 
 private:
-    R330E_TEST_APART void envelopePlaces()
-    {
-        beginTest("The envelope's points and bends from its values and back");
-        namespace pe = r330e::pe;
-        coolsynth::ui::screens::Envelope e;
-        e.delay = 0.05f;
-        e.attack = 0.12f;
-        e.hold = 0.0f;
-        e.decay = 0.3f;
-        e.sustain = 0.55f;
-        e.release = 0.9f;
-        e.attackCurve = -0.4f;
-        e.decayCurve = 0.6f;
-        e.releaseCurve = -0.8f;
-        const juce::Rectangle<float> box { 68.0f, 66.0f, 524.0f, 204.0f };
-        const auto f = pe::fitEnvelope(e, box);
-        expectWithinAbsoluteError(f.pixelsPerSecond, 0.8 * 524.0 / 1.37, 1.0e-3, "its stages in 80 % of the width");
-        const auto l = pe::layOutEnvelope(e, f);
-        expectWithinAbsoluteError(pe::attackAt(l.points[0].x, e, f), e.attack, 1.0e-4f, "Attack from the attack's top");
-        expectWithinAbsoluteError(pe::decayAt(l.points[1].x, e, f), e.decay, 1.0e-4f, "Decay from the decay's end");
-        expectWithinAbsoluteError(pe::sustainAt(l.points[1].y, f), e.sustain, 1.0e-4f, "Sustain from the decay's end");
-        expectWithinAbsoluteError(pe::releaseAt(l.points[2].x, e, f), e.release, 1.0e-4f, "Release from the release's end");
-        expectWithinAbsoluteError(pe::curveAt(0, l.bends[0].y, e, f), e.attackCurve, 1.0e-3f, "Atk Curve from its bend");
-        expectWithinAbsoluteError(pe::curveAt(1, l.bends[1].y, e, f), e.decayCurve, 1.0e-3f, "Dec Curve from its bend");
-        expectWithinAbsoluteError(pe::curveAt(2, l.bends[2].y, e, f), e.releaseCurve, 1.0e-3f, "Rel Curve from its bend");
-        expectWithinAbsoluteError(l.noteOff - l.decayEnd, 0.2f * 524.0f, 1.0e-3f, "the sustain a fifth of the width");
-        expectEquals(static_cast<int>(pe::envelopeHandles(l).size()), 6, "three points and three bends");
-        // a stage under 16 px shows no bend handle
-        auto shortAttack = e;
-        shortAttack.attack = 0.001f;
-        const auto f2 = pe::fitEnvelope(shortAttack, box);
-        int bends = 0;
-        for (const auto& h : pe::envelopeHandles(pe::layOutEnvelope(shortAttack, f2)))
-            bends += h.kind == pe::Handle::Kind::bend ? 1 : 0;
-        expectEquals(bends, 2, "no bend handle on a 1 ms attack");
-        expectWithinAbsoluteError(pe::shareAtMiddle(pe::bendThrough(0.3f)), 0.3f, 1.0e-4f, "a bend through its middle and back");
-        expectWithinAbsoluteError(pe::rulerStep(1.7), 0.5, 1.0e-9, "the time ruler's steps 1, 2 or 5");
-    }
-
-    R330E_TEST_APART void filterPlaces()
-    {
-        beginTest("The filter's handle across from Cutoff and back, on the card and on the rulers");
-        namespace pe = r330e::pe;
-        const auto card = pe::filterBoxOnCard({ 9.0f, 26.0f, 110.0f, 70.0f });
-        const juce::Rectangle<float> rulers { 68.0f, 66.0f, 524.0f, 204.0f };
-        const auto big = pe::filterBoxOnRulers(rulers);
-        for (const float place : { 0.1f, 0.25938f, 0.5f, 0.75f, 0.92605f })
-        {
-            expectWithinAbsoluteError(pe::cutoffPlaceAt(pe::cutoffX(place, card), card), place, 1.0e-4f, "card " + juce::String(place));
-            expectWithinAbsoluteError(pe::cutoffPlaceAt(pe::cutoffX(place, big), big), place, 1.0e-4f, "rulers " + juce::String(place));
-            // the rulers' Hz scale and the knob's place agree: place = log(f / 20) / log(1000)
-            const double hz = 20.0 * std::pow(1000.0, static_cast<double>(place));
-            expectWithinAbsoluteError(pe::cutoffX(place, big), pe::hzX(hz, rulers), 0.01f, "at " + juce::String(hz, 0) + " Hz");
-        }
-        // the level ruler: +18 dB at the top, -42 dB at the foot (the box's y 30 is 0 dB)
-        float x = 34.0f, y = 30.0f;
-        big.transformPoint(x, y);
-        expectWithinAbsoluteError(y, rulers.getY() + 18.0f / 60.0f * rulers.getHeight(), 0.01f, "0 dB");
-        expectWithinAbsoluteError(pe::resonanceFor(0.4f, 50.0f, 250.0f), 0.6f, 1.0e-5f, "up a fifth of the picture: Res 20 % more");
-        juce::Path line;
-        line.startNewSubPath(0.0f, 10.0f);
-        line.lineTo(100.0f, 30.0f);
-        expectWithinAbsoluteError(pe::lineYAt(line, 50.0f).value_or(-1.0f), 20.0f, 0.01f, "the handle on the line");
-    }
-
-    R330E_TEST_APART void lfoModel()
-    {
-        beginTest("The drawn shape's points: add, remove, move, bend, steps, starting shapes");
-        namespace pe = r330e::pe;
-        auto d = pe::startingShape("Triangle", 0u);
-        expectEquals(d.points(), 4, "Triangle 4 points");
-        expectEquals(pe::addPoint(d, 0.5f, 0.5f), 2, "a point added between the second and the third");
-        expectEquals(d.points(), 5);
-        expect(! pe::removePoint(d, 0) && ! pe::removePoint(d, 4), "the first and the last stay");
-        expect(pe::removePoint(d, 2) && d.points() == 4, "the added point removed");
-        pe::movePoint(d, 1, 0.9f, 1.4f);
-        expectWithinAbsoluteError(d.x[1], 0.75f, 1.0e-6f, "held before its next point");
-        expectWithinAbsoluteError(d.level[1], 1.0f, 1.0e-6f, "its level at most 1");
-        pe::movePoint(d, 0, 0.3f, 0.2f);
-        expectWithinAbsoluteError(d.x[0], 0.0f, 1.0e-6f, "the first point at the cycle's start");
-        pe::bendLine(d, 0, 0.5f);
-        expect(d.bend[0] != 0.0f, "a line bent");
-        expectWithinAbsoluteError(d.level[0] + (d.level[1] - d.level[0]) * pe::shareAtMiddle(d.bend[0]), 0.5f, 1.0e-3f, "its middle where it was dragged");
-        auto steps = pe::startingShape("Triangle", 0u);
-        expect(pe::stepCell(steps, 8, 2, 0.9f), "a step drawn on the third cell of 8");
-        const auto s = pe::shapeOf(steps, 0.0f);
-        expectWithinAbsoluteError(sv3::drawnLevelAt(s, 0.3), 0.9f, 1.0e-5f, "the cell held at its level");
-        expectWithinAbsoluteError(sv3::drawnLevelAt(s, 0.1), sv3::drawnLevelAt(pe::shapeOf(pe::startingShape("Triangle", 0u), 0.0f), 0.1), 1.0e-5f, "before it as it was");
-        expectWithinAbsoluteError(sv3::drawnLevelAt(s, 0.6), sv3::drawnLevelAt(pe::shapeOf(pe::startingShape("Triangle", 0u), 0.0f), 0.6), 1.0e-5f, "after it as it was");
-        const auto random = pe::startingShape("Random steps", 3u);
-        expectEquals(random.points(), 17, "Random steps: 16 steps, 17 points");
-        expect(pe::startingShape("Random steps", 3u).level == random.level, "the same seed, the same steps");
-        expectEquals(pe::startingShapes().joinIntoString(", "), juce::String("Sine, Triangle, Saw, Square, Random steps"));
-        const auto sine = pe::shapeOf(pe::startingShape("Sine", 0u), 0.0f);
-        expectWithinAbsoluteError(sv3::drawnValueAt(sine, 0.125), std::sin(juce::MathConstants<float>::pi * 0.25f), 0.01f, "Sine's quarter middles on the sine");
-        auto full = r330e::evenShape(17);
-        expectEquals(pe::addPoint(full, 0.5f, 0.5f), -1, "17 points at most");
-        expectWithinAbsoluteError(pe::snapToGrid(0.252f, 8, 0.005f), 0.25f, 1.0e-6f, "near a grid line: on it");
-        expectWithinAbsoluteError(pe::snapToGrid(0.27f, 8, 0.005f), 0.27f, 1.0e-6f, "away from one: where it is");
-    }
-
     R330E_TEST_APART void engineDrawn()
     {
         beginTest("The drawn LFO's output against its points, Smooth");
@@ -390,198 +206,6 @@ private:
                 }
         expectEquals(differ, 0, "every setting as before (first: " + first + ")");
         expectEquals(juce::roundToInt(r330e::plainOf(*after, "pA.lfo1.points")), 4, "the points at their default");
-    }
-
-    R330E_TEST_APART void envelopeScreen()
-    {
-        beginTest("Amp EG's big screen: a click on the card's picture opens it; a drag is one undo step and moves the knobs");
-        auto o = r330e::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& synth = *o->synth;
-        auto& rack = panel.board().rack();
-        expect(r330e::click(panel, "card.A.AMPEG.picture").startsWith("Clicked"), "the picture clicked");
-        auto& full = rack.unfolded();
-        expect(full.isBig(), "the big screen");
-        auto* editor = dynamic_cast<r330e::pe::EnvelopeEditor*>(full.bigEditor());
-        expect(editor != nullptr, "its picture edits");
-        if (editor == nullptr)
-            return;
-        bool curveKnob = false;
-        for (auto* k : full.knobs())
-            curveKnob = curveKnob || (k->parameter() != nullptr && k->parameter()->getParameterID().endsWith("Curve"));
-        expect(! curveKnob, "no Curve knob on the big screen");
-        expect(editor->handlesShown(), "the handles always on a big screen");
-        // the decay's point dragged right and down: Decay and Sustain move, one undo step
-        const float decay = r330e::plainOf(synth, "pA.env1.decay"), sustain = r330e::plainOf(synth, "pA.env1.sustain");
-        const auto hs = editor->handles();
-        expect(r330e::click(panel, "card.A.AMPEG.opened.picture.point.decay", {}, "0.5 0.7").startsWith("Clicked"), "the decay's point dragged");
-        const float decayNow = r330e::plainOf(synth, "pA.env1.decay"), sustainNow = r330e::plainOf(synth, "pA.env1.sustain");
-        expect(decayNow != decay && sustainNow != sustain, "Decay " + juce::String(decayNow) + " ms, Sustain " + juce::String(sustainNow));
-        // the place it was dragged to stands for the values set (the frame held through the drag)
-        const auto box = editor->frame().box;
-        expectWithinAbsoluteError(sustainNow, (box.getBottom() - 0.7f * 250.0f) / box.getHeight(), 0.02f, "Sustain from the height dragged to");
-        synth.undo();
-        expectWithinAbsoluteError(r330e::plainOf(synth, "pA.env1.decay"), decay, 0.01f, "Decay back on one undo");
-        expectWithinAbsoluteError(r330e::plainOf(synth, "pA.env1.sustain"), sustain, 1.0e-4f, "Sustain back on the same undo");
-        // a bend: the release's curve
-        const float rel = r330e::plainOf(synth, "pA.env1.releaseCurve");
-        (void) r330e::click(panel, "card.A.AMPEG.opened.picture.bend.release", 0.15);
-        expect(r330e::plainOf(synth, "pA.env1.releaseCurve") != rel, "Rel Curve set by its bend");
-        // Ctrl: ten times finer
-        const float attack = r330e::plainOf(synth, "pA.env1.attack");
-        const auto at = editor->handles().front().at;
-        editor->dragHandle(0, at + juce::Point<float>(40.0f, 0.0f), true);
-        const float fine = r330e::plainOf(synth, "pA.env1.attack") - attack;
-        synth.undo();
-        editor->dragHandle(0, at + juce::Point<float>(4.0f, 0.0f), false);
-        const float coarse = r330e::plainOf(synth, "pA.env1.attack") - attack;
-        expectWithinAbsoluteError(fine, coarse, std::abs(coarse) * 0.05f + 0.05f, "40 px with Ctrl as 4 without");
-        juce::ignoreUnused(hs);
-        expect(r330e::click(panel, "escape").startsWith("Clicked") || ! rack.bigScreenOpen(), "Escape");
-        panel.frameNow();
-        expect(! rack.bigScreenOpen(), "closed");
-    }
-
-    R330E_TEST_APART void filterHandle()
-    {
-        beginTest("The filter's handle on the card's picture and the big screen: sideways Cutoff, up and down Resonance");
-        auto o = r330e::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& synth = *o->synth;
-        if (auto* t = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter("pA.p1.type")))
-            t->setValueNotifyingHost(t->convertTo0to1(static_cast<float>(t->choices.indexOf("Ladder"))));
-        panel.frameNow();
-        auto* part = panel.board().map().find("card.A.P1.picture");
-        auto* handle = dynamic_cast<r330e::pe::FilterEditor*>(part);
-        expect(handle != nullptr, "the card's picture has a handle");
-        if (handle == nullptr)
-            return;
-        expect(! handle->handlesShown(), "hidden at rest");
-        handle->setHover(true, handle->picture().getCentre());
-        expect(handle->handlesShown(), "shown with the pointer on the picture");
-        handle->setHover(false);
-        // the settings it moves: the card's Cutoff and Resonance
-        const juce::String cutoff = handle->cutoffSetting(), resonance = handle->resonanceSetting();
-        expect(cutoff.startsWith("pA.p1.") && resonance.startsWith("pA.p1."), cutoff + ", " + resonance);
-        if (auto* p = r330e::parameter(synth, cutoff))
-            p->setValueNotifyingHost(0.5f);
-        if (auto* p = r330e::parameter(synth, resonance))
-            p->setValueNotifyingHost(0.3f);
-        panel.frameNow();
-        (void) handle->readValues();
-        auto* c = r330e::parameter(synth, cutoff);
-        auto* res = r330e::parameter(synth, resonance);
-        expect(c != nullptr && res != nullptr, "Cutoff " + cutoff + ", Resonance " + resonance);
-        if (c == nullptr || res == nullptr)
-            return;
-        const float cutBefore = c->getValue(), resBefore = res->getValue();
-        const auto h = handle->handles().front().at;
-        handle->dragHandle(0, h + juce::Point<float>(20.0f, -10.0f));
-        expect(c->getValue() > cutBefore, "right: a higher Cutoff");
-        expect(res->getValue() > resBefore, "up: more Resonance");
-        expectWithinAbsoluteError(c->getValue(), r330e::pe::cutoffPlaceAt(h.x + 20.0f, handle->boxTransform()), 1.0e-4f, "Cutoff where the handle went");
-        synth.undo();
-        expectWithinAbsoluteError(c->getValue(), cutBefore, 1.0e-6f, "Cutoff back on one undo");
-        expectWithinAbsoluteError(res->getValue(), resBefore, 1.0e-6f, "Resonance back on the same undo");
-        // the big screen: no Cutoff and Resonance knobs, the handle on the rulers
-        expect(r330e::openFullView(panel, "card.A.P1"), "the full view open");
-        auto& full = panel.board().rack().unfolded();
-        expect(full.isBig(), "a big screen");
-        bool cutKnob = false;
-        for (auto* k : full.knobs())
-            cutKnob = cutKnob || (k->parameter() != nullptr && (k->parameter()->getParameterID() == cutoff || k->parameter()->getParameterID() == resonance));
-        expect(! cutKnob, "Cutoff and Resonance leave it");
-        auto* big = dynamic_cast<r330e::pe::FilterEditor*>(full.bigEditor());
-        expect(big != nullptr && big->handlesShown(), "its handle always shown");
-        if (big != nullptr)
-        {
-            expect(r330e::click(panel, "card.A.P1.opened.picture.handle", {}, "0.5 0.4").startsWith("Clicked"), "dragged by the MCP");
-            expectWithinAbsoluteError(c->getValue(), r330e::pe::cutoffPlaceAt(big->atShare(0.5f, 0.4f).x, big->boxTransform()), 1.0e-4f, "Cutoff where it went");
-        }
-        // EQ and the step modulator are not part of this: no handle on another type
-        if (auto* t = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter("pA.p1.type")); t != nullptr && t->choices.contains("Formant"))
-        {
-            (void) r330e::click(panel, "escape");
-            t->setValueNotifyingHost(t->convertTo0to1(static_cast<float>(t->choices.indexOf("Formant"))));
-            panel.frameNow();
-            expect(dynamic_cast<r330e::pe::FilterEditor*>(panel.board().map().find("card.A.P1.picture")) == nullptr, "no handle on a Formant");
-        }
-    }
-
-    R330E_TEST_APART void lfoScreen()
-    {
-        beginTest("The LFO: Drawn, its editor, the card's picture edits at 8 px, one undo step a drag");
-        auto o = r330e::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto& synth = *o->synth;
-        auto& rack = panel.board().rack();
-        auto* shape = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter("pA.lfo1.shape"));
-        expect(shape != nullptr && shape->choices.contains("Drawn"), "the Shape has Drawn");
-        rack.chooseSource("lfo1");
-        panel.frameNow();
-        auto* card = dynamic_cast<r330e::pe::LfoEditor*>(panel.board().map().find("modrow.picture"));
-        expect(card != nullptr, "the card's picture: modrow.picture");
-        if (card == nullptr)
-            return;
-        expect(! card->editable(), "not Drawn: the picture only");
-        expect(r330e::click(panel, "modrow.picture").startsWith("Clicked"), "a click");
-        expect(rack.lfoScreen().isOpen(), "opens the editor");
-        auto* big = rack.lfoScreen().editor();
-        expect(big != nullptr, "its picture");
-        if (big == nullptr)
-            return;
-        // a starting shape: one undo step, the Shape Drawn
-        expect(r330e::click(panel, "lfo.shape.Square").startsWith("Clicked"), "Square");
-        expectEquals(shape->getCurrentChoiceName(), juce::String("Drawn"), "Drawn");
-        expectEquals(big->drawn().points(), 3, "Square's points");
-        synth.undo();
-        expect(shape->getCurrentChoiceName() != "Drawn", "the starting shape one undo step");
-        (void) r330e::click(panel, "lfo.shape.Triangle");
-        // the grid typed
-        (void) r330e::click(panel, "lfo.grid", 4.0);
-        expectEquals(rack.lfoGrid(0, "lfo1"), 4, "the grid 4");
-        (void) r330e::click(panel, "lfo.grid", 40.0);
-        expectEquals(rack.lfoGrid(0, "lfo1"), 16, "16 at most");
-        // a double-click adds a point, another on it removes it
-        const auto b = big->box();
-        big->doubleClickAt({ b.getX() + 0.5f * b.getWidth(), b.getCentreY() });
-        expectEquals(big->drawn().points(), 5, "added");
-        const auto added = r330e::pe::lfoPointAt(big->drawn().x[2], big->drawn().level[2], b);
-        big->doubleClickAt(added);
-        expectEquals(big->drawn().points(), 4, "removed");
-        // a drag: one undo step
-        const float level = r330e::plainOf(synth, "pA.lfo1.point2Level");
-        expect(r330e::click(panel, "lfo.picture.point.2", {}, "0.25 0.1").startsWith("Clicked"), "point 2 moved");
-        expectWithinAbsoluteError(r330e::plainOf(synth, "pA.lfo1.point2Level"), 0.1f, 1.0e-3f, "its level");
-        synth.undo();
-        expectWithinAbsoluteError(r330e::plainOf(synth, "pA.lfo1.point2Level"), level, 1.0e-4f, "back on one undo");
-        expect(big->typePoint(1, "30 %") && std::abs(r330e::plainOf(synth, "pA.lfo1.point2Level") - 0.3f) < 1.0e-4f, "a level typed");
-        expect(big->deletePoint(1) && big->drawn().points() == 3, "Delete");
-        // Shift's steps
-        expect(r330e::click(panel, "lfo.picture.step", {}, "0.6 0.9").startsWith("Clicked"), "a step");
-        (void) r330e::click(panel, "lfo.shape.Triangle"); // 4 points again, far apart on the card
-        expect(r330e::click(panel, "escape").startsWith("Clicked"), "Escape");
-        panel.frameNow();
-        expect(! rack.lfoScreen().isOpen(), "closed");
-        // the card's picture edits a few points, not 16 steps
-        card = dynamic_cast<r330e::pe::LfoEditor*>(panel.board().map().find("modrow.picture"));
-        if (card == nullptr)
-            return;
-        (void) card->readValues();
-        expect(card->editable(), "a few points: edited on the card (" + card->says() + ")");
-        big = nullptr;
-        rack.openLfoScreen("lfo1", 0);
-        panel.frameNow();
-        (void) r330e::click(panel, "lfo.shape.Randomsteps");
-        (void) r330e::click(panel, "escape");
-        (void) card->readValues();
-        expect(! card->editable(), "16 steps: the picture only, a click opens the editor");
     }
 };
 

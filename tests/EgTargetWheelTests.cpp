@@ -1,34 +1,25 @@
 // 0.19.0 (D582, the owner's "do the sound thing"): the designer's two parts that waited for the engine. The EG card's
 // Target (pX.voice.env2Target: Cutoff, Pitch, Cutoff + Pitch since 0.31.0), what EG int moves, an upright switch of three stops in his
 // place, fourth on the card; and the Wheel on Layer LFO 1's settings card (pX.voice.wheelToGlfo1, 0 to 100 %), last,
-// as on his card. Their places and words, the clicks, the Matrix's fixed rows, the hints, the MCP server's tools,
-// saving and loading with and without them, and pictures panel-0190-*.png beside the test program. The engine's own
-// tests (V3VoiceTests, V3PartTests) hear what they do. Processors and editors on the heap, each check in a member
-// function of its own (MSVC Debug frames).
+// as on his card. The Matrix's fixed row, the MCP server's tools, and saving and loading with and without them.
+// The engine's own tests (V3VoiceTests, V3PartTests) hear what they do. Processors on the heap, each check in a
+// member function of its own (MSVC Debug frames).
 
 #include <cmath>
 #include <memory>
 #include <optional>
 
 #include <juce_audio_processors/juce_audio_processors.h>
-#include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/ModRoutings.h"
 #include "mcp/CoolSynthTools.h"
 #include "mcp/McpServer.h"
 #include "parameters/v3/PartParameters.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Focus.h"
-#include "plugin/panel/Rack.h"
-#include "plugin/panel/Sources.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "presets/PatchState.h"
 #include "synth/v3/Modulation.h"
 #include "synth/v3/Voice.h"
-#include "ui/controls/Knob.h"
 
 #if JUCE_MSVC
  #define EGTW_TEST_APART __declspec(noinline)
@@ -41,8 +32,6 @@ namespace
 namespace egtw
 {
     namespace pv = coolsynth::parameters::v3;
-    using coolsynth::controls::Knob;
-    using coolsynth::ui::RoutingRow;
 
     int soundNamed(const juce::String& wanted)
     {
@@ -51,41 +40,6 @@ namespace egtw
                 return i;
         return -1;
     }
-
-    struct Opened
-    {
-        std::unique_ptr<SynthAudioProcessor> synth;
-        std::unique_ptr<juce::AudioProcessorEditor> editor;
-        PanelEditor* panel = nullptr;
-    };
-
-    /** A sound in a panel of the look (1 Ice, 0 Fresh), the lid open on layer A's tab. */
-    std::unique_ptr<Opened> open(int look, const juce::String& sound = "Basic Arp")
-    {
-        auto o = std::make_unique<Opened>();
-        o->synth = std::make_unique<SynthAudioProcessor>();
-        o->synth->setCurrentProgram(juce::jmax(0, soundNamed(sound)));
-        o->synth->getViewState().macrosOpen = true;
-        o->editor.reset(o->synth->createEditorAndMakeActive());
-        o->panel = dynamic_cast<PanelEditor*>(o->editor.get());
-        if (o->panel != nullptr)
-        {
-            coolsynth::panel::focus::forgetForTesting();
-            auto& view = o->synth->getViewState();
-            view.cardSizes.clear();
-            view.pinnedCards.clear();
-            view.touchedCards.clear();
-            o->panel->board().setSkin(look, true);
-            if (! view.lidOpen)
-                (void) o->panel->clickForMcp("lid");
-            (void) o->panel->clickForMcp("tab.layerA");
-            o->panel->board().pointAtForTesting(nullptr);
-            o->panel->frameNow();
-        }
-        return o;
-    }
-
-    Knob* knobAt(PanelEditor& panel, const juce::String& name) { return dynamic_cast<Knob*>(panel.board().map().find(name)); }
 
     juce::AudioParameterChoice* targetOf(SynthAudioProcessor& synth, pv::Part part = pv::Part::a)
     {
@@ -150,75 +104,6 @@ namespace egtw
 } // namespace egtw
 } // namespace
 
-// ---- The EG card's Target -------------------------------------------------------------------------------------------------
-
-class EgTargetTests final : public juce::UnitTest
-{
-public:
-    EgTargetTests() : juce::UnitTest("0.19.0: the EG card's Target, what EG int moves", "Interface") {}
-
-    void runTest() override
-    {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        clicks();
-    }
-
-private:
-    EGTW_TEST_APART void clicks()
-    {
-        beginTest("a click anywhere on Target steps it on (0.31.0), the MCP's click by name takes its stop; Space steps; one undo step each");
-        auto o = egtw::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& panel = *o->panel;
-        auto* target = egtw::targetOf(*o->synth);
-        auto* knob = egtw::knobAt(panel, "card.A.EG.knob.4");
-        expect(target != nullptr && knob != nullptr);
-        if (target == nullptr || knob == nullptr)
-            return;
-        expectEquals(target->getIndex(), 0, "Cutoff, the default");
-        expect(panel.clickForMcp("card.A.EG.knob.4").startsWith("Clicked"));
-        expectEquals(target->getIndex(), 1, "a click: Pitch");
-        expect(panel.clickForMcp("card.A.EG.knob.4").startsWith("Clicked"));
-        expectEquals(target->getIndex(), 2, "again: Cutoff + Pitch");
-        expect(panel.clickForMcp("card.A.EG.knob.4").startsWith("Clicked"));
-        expectEquals(target->getIndex(), 0, "again: back to Cutoff");
-        const auto said = panel.clickForMcp("card.A.EG.knob.4", {}, "Cutoff + Pitch");
-        expect(said.startsWith("Clicked") && target->getIndex() == 2, "by its word: " + said);
-        const auto wrong = panel.clickForMcp("card.A.EG.knob.4", {}, "Resonance");
-        expectEquals(target->getIndex(), 2, "a word it has not changes nothing: " + wrong);
-        expect(o->synth->undo(), "one undo step");
-        expectEquals(target->getIndex(), 0, "undone: Cutoff");
-
-        // the mouse (0.31.0): a click anywhere on it, a word, the pill or its name, steps on, round to Cutoff
-        panel.frameNow();
-        const auto words = knob->pillWordsArea();
-        const auto& t = knob->placement->track;
-        const auto clickAt = [&](juce::Point<float> at)
-        {
-            auto source = juce::Desktop::getInstance().getMainMouseSource();
-            const auto now = juce::Time::getCurrentTime();
-            const juce::MouseEvent e(source, at, {}, juce::MouseInputSource::defaultPressure, 0.0f, 0.0f, 0.0f, 0.0f, knob, knob, now, at, now, 1, false);
-            knob->mouseDown(e);
-            knob->mouseUp(e);
-        };
-        // three stops down the 38-high pill; a click on the bottom word from Cutoff steps one, not to the word
-        clickAt({ words.getX() + 4.0f, t.getBottom() - 4.0f });
-        expectEquals(target->getIndex(), 1, "a click on the word C + P: the next, Pitch");
-        clickAt({ words.getX() + 4.0f, t.getY() + 4.0f });
-        expectEquals(target->getIndex(), 2, "on the word Cutoff: the next, Cutoff + Pitch");
-        clickAt(t.getCentre());
-        expectEquals(target->getIndex(), 0, "on the pill: the next, round to Cutoff");
-        clickAt(knob->nameArea().getCentre());
-        expectEquals(target->getIndex(), 1, "on its name: the next");
-        target->setValueNotifyingHost(0.0f);
-        expect(knob->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey)), "Space");
-        expectEquals(target->getIndex(), 1, "Space steps on");
-    }
-};
-
-static EgTargetTests egTargetTests;
-
 // ---- The Wheel on Layer LFO 1 ---------------------------------------------------------------------------------------------
 
 class LayerLfoWheelTests final : public juce::UnitTest
@@ -228,7 +113,6 @@ public:
 
     void runTest() override
     {
-        const juce::ScopedJuceInitialiser_GUI gui;
         matrixRow();
     }
 
@@ -236,36 +120,33 @@ private:
     EGTW_TEST_APART void matrixRow()
     {
         beginTest("the Matrix lists wheel to Layer LFO 1's depth, at 0 too since 0.22.0; its amount is the setting");
-        auto o = egtw::open(1);
-        if (o->panel == nullptr)
-            return;
-        auto& rack = o->panel->board().rack();
-        auto* wheel = egtw::wheelOf(*o->synth);
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(juce::jmax(0, egtw::soundNamed("Basic Arp")));
+        auto routings = std::make_unique<coolsynth::ui::ModRoutings>(*synth);
+        auto* wheel = egtw::wheelOf(*synth);
         if (wheel == nullptr)
             return;
         const int wheelSource = static_cast<int>(coolsynth::synth::v3::ModSource::wheel);
         const auto rowOf = [&]() -> std::optional<coolsynth::ui::RoutingRow>
         {
-            for (const auto& r : rack.routings().rows())
+            for (const auto& r : routings->rows())
                 if (r.kind == coolsynth::ui::RoutingRow::Kind::builtIn && r.layer == 0 && r.source == wheelSource && r.targetType == "Layer LFO 1")
                     return r;
             return std::nullopt;
         };
-        const auto before = rack.routings().rows().size();
+        const auto before = routings->rows().size();
         expect(rowOf().has_value() && std::abs(rowOf()->amount) < 1.0e-6f, "listed at 0 too (0.22.0), so it can be found");
         wheel->setValueNotifyingHost(0.5f);
-        o->panel->frameNow();
         const auto r = rowOf();
         expect(r.has_value() && std::abs(r->amount - 0.5f) < 1.0e-3f && r->targetName.contains("Layer LFO 1"), "a fixed row at 50 %");
-        expectEquals(static_cast<int>(rack.routings().rows().size()), static_cast<int>(before), "the same row, no new one");
+        expectEquals(static_cast<int>(routings->rows().size()), static_cast<int>(before), "the same row, no new one");
         if (r.has_value())
         {
-            rack.routings().setAmount(*r, 0.25f); // the Matrix's bar on the row writes the setting
+            routings->setAmount(*r, 0.25f); // the Matrix's bar on the row writes the setting
             expectWithinAbsoluteError(wheel->getValue(), 0.25f, 1.0e-3f, "its amount the setting");
-            expectWithinAbsoluteError(egtw::wheelOf(*o->synth, egtw::pv::Part::b)->getValue(), 0.0f, 1.0e-6f, "B's untouched");
+            expectWithinAbsoluteError(egtw::wheelOf(*synth, egtw::pv::Part::b)->getValue(), 0.0f, 1.0e-6f, "B's untouched");
         }
         wheel->setValueNotifyingHost(0.0f);
-        o->panel->frameNow();
         expect(rowOf().has_value(), "still listed at 0");
     }
 };

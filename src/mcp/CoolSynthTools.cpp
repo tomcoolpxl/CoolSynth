@@ -2,11 +2,13 @@
 #include "SynthLookups.h"
 
 #include <algorithm>
+#include <set>
 
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "diagnostics/FlightRecorder.h"
+#include "interface/ComputerKeys.h"
 #include "interface/ControllerInput.h"
 #include "interface/InterfaceModel.h"
 #include "interface/PartNames.h"
@@ -14,8 +16,8 @@
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
-#include "plugin/PanelEditor.h"
-#include "plugin/panel/Board.h"
+#include "plugin/OwnFiles.h"
+#include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/FileNoteNames.h"
@@ -37,64 +39,6 @@ namespace coolsynth::mcp
             return juce::var(o);
         }
 
-        /** The panel in the app's window, wherever it sits among the window's components (D227). */
-        PanelEditor* findPanel(juce::Component* component)
-        {
-            if (component == nullptr)
-                return nullptr;
-            if (auto* panel = dynamic_cast<PanelEditor*>(component))
-                return panel;
-            for (auto* child : component->getChildren())
-                if (auto* panel = findPanel(child))
-                    return panel;
-            return nullptr;
-        }
-
-        /** The panel's picture, while the panel is still built (remove-panel step D). Message thread. */
-        juce::var panelPicture(const std::function<juce::Component*()>& window, const juce::var& args)
-        {
-            auto* component = window ? window() : nullptr;
-            if (component == nullptr || component->getWidth() <= 0)
-                return textResult("No window to picture.", true);
-            const auto area = args["area"].toString();
-            juce::Image image;
-            juce::String what;
-            if (auto* shown = findPanel(component))
-                shown->frameNow(); // what moved since the last frame, drawn now
-            if (area.isNotEmpty())
-            {
-                auto* panel = findPanel(component);
-                if (panel == nullptr)
-                    return textResult("No panel in the window.", true);
-                juce::String error;
-                const float zoom = args.hasProperty("zoom") ? static_cast<float>(static_cast<double>(args["zoom"])) : 2.0f;
-                image = panel->pictureForMcp(area, zoom, error);
-                if (! image.isValid())
-                    return textResult(error, true);
-                what = "The panel's " + area + ", ";
-            }
-            else
-            {
-                const float scale = args.hasProperty("scale") ? juce::jlimit(1.0f, 4.0f, static_cast<float>(static_cast<double>(args["scale"]))) : 2.0f;
-                image = component->createComponentSnapshot(component->getLocalBounds(), true, scale);
-                what = "CoolSynth's window at " + juce::String(scale, 1) + " times its size, ";
-            }
-            juce::MemoryOutputStream png;
-            juce::PNGImageFormat().writeImageToStream(image, png);
-            juce::String saved;
-            if (const auto path = args["file"].toString(); path.isNotEmpty())
-            {
-                if (! juce::File::isAbsolutePath(path))
-                    return textResult("file must be a full path.", true);
-                const juce::File file(path);
-                (void) file.getParentDirectory().createDirectory();
-                if (! file.replaceWithData(png.getData(), png.getDataSize()))
-                    return textResult("Cannot write " + file.getFullPathName() + ".", true);
-                saved = " Written to " + file.getFullPathName() + ".";
-            }
-            return imageResult(png.getMemoryBlock(), what + juce::String(image.getWidth()) + " x " + juce::String(image.getHeight()) + " pixels." + saved);
-        }
-
         /** The app's window and how to reach its message thread, for the tools that work the screen. They run on the
             server's own thread (Tool::ownThread) and wait there for the page's answers, which come on the message
             thread after it ran their script. */
@@ -109,22 +53,6 @@ namespace coolsynth::mcp
                     runner(job);
                 else
                     job();
-            }
-
-            /** A part of the panel's tools while the panel is still built (remove-panel step D): on the message thread. */
-            juce::var withPanel(const std::function<juce::var(PanelEditor*)>& job) const
-            {
-                juce::var answer;
-                onMessageThread([this, &answer, &job] { answer = job(findPanel(window ? window() : nullptr)); });
-                return answer;
-            }
-
-            /** Whether the window holds the page (the web editor). */
-            bool hasPage() const
-            {
-                bool found = false;
-                onMessageThread([this, &found] { found = coolsynth::webtrial::findPage(window ? window() : nullptr) != nullptr; });
-                return found;
             }
 
             struct Answer
@@ -862,14 +790,10 @@ namespace coolsynth::mcp
                                          { "file", typeSchema("string", "Optional: a full path to write the PNG to as well") } }),
                           [screen](const juce::var& args)
                           {
-                              if (screen.hasPage())
-                              {
-                                  const auto area = args["area"].toString();
-                                  const double zoom = area.isNotEmpty() ? (args.hasProperty("zoom") ? juce::jlimit(1.0, 3.0, static_cast<double>(args["zoom"])) : 2.0)
-                                                                        : (args.hasProperty("scale") ? juce::jlimit(1.0, 4.0, static_cast<double>(args["scale"])) : 0.0);
-                                  return screen.picture(area, zoom, args["file"].toString());
-                              }
-                              return screen.withPanel([&args, &screen](PanelEditor*) { return panelPicture(screen.window, args); });
+                              const auto area = args["area"].toString();
+                              const double zoom = area.isNotEmpty() ? (args.hasProperty("zoom") ? juce::jlimit(1.0, 3.0, static_cast<double>(args["zoom"])) : 2.0)
+                                                                    : (args.hasProperty("scale") ? juce::jlimit(1.0, 4.0, static_cast<double>(args["scale"])) : 0.0);
+                              return screen.picture(area, zoom, args["file"].toString());
                           },
                           true });
 
@@ -881,17 +805,8 @@ namespace coolsynth::mcp
                           objectSchema({ { "name", typeSchema("string", "Optional: a part's name, to read only it and what it holds") } }),
                           [screen](const juce::var& args)
                           {
-                              if (screen.hasPage())
-                              {
-                                  const auto read = screen.run("CS_SCREEN.read(" + juce::JSON::toString(args["name"].toString()) + ")");
-                                  return textResult(read.text, ! read.ok);
-                              }
-                              return screen.withPanel([](PanelEditor* panel)
-                              {
-                                  if (panel == nullptr)
-                                      return textResult("No panel to read: the app's window is closed or shows something else.", true);
-                                  return textResult(panel->describeForMcp());
-                              });
+                              const auto read = screen.run("CS_SCREEN.read(" + juce::JSON::toString(args["name"].toString()) + ")");
+                              return textResult(read.text, ! read.ok);
                           },
                           true });
 
@@ -907,18 +822,18 @@ namespace coolsynth::mcp
                                          { "slot", typeSchema("integer", "The generator slot, 1 to 3") },
                                          { "files", typeSchema("array", "Full paths of WAV, AIFF or FLAC files, or of one folder") } },
                                        { "layer", "slot", "files" }),
-                          [window, &synth](const juce::var& args)
+                          [&synth](const juce::var& args)
                           {
-                              auto* panel = findPanel(window ? window() : nullptr);
-                              if (panel == nullptr)
-                                  return textResult("No panel: the app's window is closed or shows something else.", true);
+                              namespace s = coolsynth::samples;
                               juce::StringArray paths;
                               if (const auto* list = args["files"].getArray())
                                   for (const auto& p : *list)
                                       paths.add(p.toString());
                               const int part = args["layer"].toString().equalsIgnoreCase("B") ? 1 : 0;
                               const int slot = juce::jlimit(1, pv3::partGeneratorSlots, static_cast<int>(args["slot"]));
-                              const auto said = panel->board().dropFilesOn(part, slot, paths);
+                              const s::SlotRef ref { part, slot };
+                              const auto card = s::cardOf(synth, ref);
+                              const auto said = card.has_value() ? s::own::load(synth, ref, s::own::take(paths, *card)) : s::own::hoverWords(paths, std::nullopt, {});
                               synth.levelUserFilesNow(); // its gain and note here and now
                               const auto file = synth.getUserFile(part, slot);
                               const double note = synth.getUserFileNote(part, slot);
@@ -934,19 +849,17 @@ namespace coolsynth::mcp
 
         tools.push_back({ "add_files",
                           "Copies files (full paths) into your files as the Samples tab's Add files button does after its window (the button itself "
-                          "opens the system's file window, which this tool leaves out): the same rules for a name in use; nothing is loaded. With the "
-                          "browser open on Samples, Your files, the list shows them, the first scrolled to.",
+                          "opens the system's file window, which this tool leaves out): the same rules for a name in use; nothing is loaded.",
                           objectSchema({ { "files", typeSchema("array", "Full paths of WAV, AIFF or FLAC files") } }, { "files" }),
-                          [window](const juce::var& args)
+                          [](const juce::var& args)
                           {
-                              auto* panel = findPanel(window ? window() : nullptr);
-                              if (panel == nullptr)
-                                  return textResult("No panel: the app's window is closed or shows something else.", true);
                               juce::StringArray paths;
                               if (const auto* list = args["files"].getArray())
                                   for (const auto& p : *list)
                                       paths.add(p.toString());
-                              return textResult(panel->board().addFiles(paths));
+                              juce::String said;
+                              const auto added = coolsynth::samples::own::add(paths, said);
+                              return textResult(said + (added.isEmpty() ? juce::String() : " (" + added.joinIntoString(", ") + ")"));
                           } });
 
         tools.push_back({ "click",
@@ -964,20 +877,9 @@ namespace coolsynth::mcp
                                        { "name" }),
                           [screen](const juce::var& args)
                           {
-                              if (screen.hasPage())
-                                  return screen.actAndRead("CS_SCREEN.click(" + juce::JSON::toString(args["name"].toString()) + ", "
-                                                           + (args.hasProperty("value") ? juce::String(static_cast<double>(args["value"])) : juce::String("null")) + ", "
-                                                           + juce::JSON::toString(args["choice"].toString()) + ")");
-                              return screen.withPanel([&args](PanelEditor* panel)
-                              {
-                                  if (panel == nullptr)
-                                      return textResult("No panel to click: the app's window is closed or shows something else.", true);
-                                  const auto result = panel->clickForMcp(args["name"].toString(),
-                                                                         args.hasProperty("value") ? std::optional<double>(static_cast<double>(args["value"]))
-                                                                                                     : std::nullopt,
-                                                                         args["choice"].toString());
-                                  return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing") || result.startsWith("Not "));
-                              });
+                              return screen.actAndRead("CS_SCREEN.click(" + juce::JSON::toString(args["name"].toString()) + ", "
+                                                       + (args.hasProperty("value") ? juce::String(static_cast<double>(args["value"])) : juce::String("null")) + ", "
+                                                       + juce::JSON::toString(args["choice"].toString()) + ")");
                           },
                           true });
 
@@ -989,24 +891,14 @@ namespace coolsynth::mcp
                           "'release' lets go. Answers with what it was dropped on, then the view, the hint line and the focus.",
                           objectSchema({ { "from", typeSchema("string", "Where it is pressed: a part's name, e.g. 'source.lfo1', or 'x,y'; 'release' lets a held drag go") },
                                          { "onto", typeSchema("string", "Where it is let go: a part's name, e.g. 'pA.p1.p1', 'x,y' or 'nothing'") },
-                                         { "drop", typeSchema("boolean", "Let go (true by default); false keeps it held over 'onto'") },
-                                         { "amount", typeSchema("number", "The panel's only (a ring's or a socket's amount, -1 to 1)") } },
+                                         { "drop", typeSchema("boolean", "Let go (true by default); false keeps it held over 'onto'") } },
                                        { "from" }),
                           [screen](const juce::var& args)
                           {
                               const bool drop = ! args.hasProperty("drop") || static_cast<bool>(args["drop"]);
-                              if (screen.hasPage())
-                                  return screen.actAndRead(args["from"].toString() == "release" ? juce::String("CS_SCREEN.release()")
-                                                           : "(CS_SCREEN.release(), CS_SCREEN.drag(" + juce::JSON::toString(args["from"].toString()) + ", "
-                                                                 + juce::JSON::toString(args["onto"].toString()) + ", " + (drop ? "true" : "false") + "))");
-                              return screen.withPanel([&args, drop](PanelEditor* panel)
-                              {
-                                  if (panel == nullptr)
-                                      return textResult("No panel to drag on: the app's window is closed or shows something else.", true);
-                                  const auto result = panel->dragForMcp(args["from"].toString(), args["onto"].toString(), drop,
-                                                                        args.hasProperty("amount") ? std::optional<double>(static_cast<double>(args["amount"])) : std::nullopt);
-                                  return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing") || result.startsWith("Not "));
-                              });
+                              return screen.actAndRead(args["from"].toString() == "release" ? juce::String("CS_SCREEN.release()")
+                                                       : "(CS_SCREEN.release(), CS_SCREEN.drag(" + juce::JSON::toString(args["from"].toString()) + ", "
+                                                             + juce::JSON::toString(args["onto"].toString()) + ", " + (drop ? "true" : "false") + "))");
                           },
                           true });
 
@@ -1017,43 +909,9 @@ namespace coolsynth::mcp
                           objectSchema({ { "name", typeSchema("string", "A part's name, e.g. 'source.lfo1', 'x,y', or 'nothing'") } }, { "name" }),
                           [screen](const juce::var& args)
                           {
-                              if (screen.hasPage())
-                                  return screen.actAndRead("CS_SCREEN.hover(" + juce::JSON::toString(args["name"].toString()) + ")");
-                              return screen.withPanel([&args](PanelEditor* panel)
-                              {
-                                  if (panel == nullptr)
-                                      return textResult("No panel to hover on: the app's window is closed or shows something else.", true);
-                                  const auto result = panel->hoverForMcp(args["name"].toString());
-                                  return textResult(result + "\n\n" + panel->describeForMcp(false), result.startsWith("Nothing"));
-                              });
+                              return screen.actAndRead("CS_SCREEN.hover(" + juce::JSON::toString(args["name"].toString()) + ")");
                           },
                           true });
-
-        tools.push_back({ "keys",
-                          "Presses keys on the panel as the computer's keyboard does (WP12), never sent to the system: each goes to the "
-                          "control with the keys' focus and up to the panel. Tab and Shift+Tab walk every control, F6 and Shift+F6 jump "
-                          "between regions, Return and Space press a button, Shift+F10 or Menu open the focused control's menu, Escape "
-                          "closes; letters, arrows, Page Up, Page Down, Home, End, Delete, Backspace, Ctrl+Z. Answers with the focus after "
-                          "each key: its name and what a screen reader hears (role, name, value, states). read_screen's FOCUS line says "
-                          "where it is; 'focus.mark' pictures the mark round it.",
-                          objectSchema({ { "keys", juce::var(object({ { "type", "array" }, { "items", object({ { "type", "string" } }) },
-                                                                      { "description", "Key presses in order, e.g. [\"Tab\", \"Shift+Tab\", \"F6\", \"Return\", \"Shift+F10\"]" } })) },
-                                         { "from", typeSchema("string", "Optional: a name read_screen lists, given the focus first (as a Tab to it would)") } },
-                                       { "keys" }),
-                          [window](const juce::var& args)
-                          {
-                              auto* panel = findPanel(window ? window() : nullptr);
-                              if (panel == nullptr)
-                                  return textResult("No panel to press keys on: the app's window is closed or shows something else.", true);
-                              juce::StringArray keys;
-                              if (const auto* list = args["keys"].getArray())
-                                  for (const auto& k : *list)
-                                      keys.add(k.toString());
-                              else if (args["keys"].isString())
-                                  keys.addTokens(args["keys"].toString(), ",", {});
-                              const auto result = panel->keysForMcp(keys, args["from"].toString());
-                              return textResult(result, result.startsWith("Nothing") || result.contains("Not a key"));
-                          } });
 
         tools.push_back({ "computer_keys",
                           "The computer keyboard as piano keys, the app's (0.9.5): holds keys by their place, named as on a US keyboard "
@@ -1061,45 +919,71 @@ namespace coolsynth::mcp
                           "octave, C and V the velocity, Space Hold; the on-screen keys show C0 to A6 at octave 0). Each call holds exactly the keys listed: what was held and is not "
                           "listed is let go, an empty list lets every one go and reads the real keyboard again. 'hold' sets Hold, 'on' "
                           "switches the computer keys (KEYS on the hint line). Answers with the keys, octave, velocity, Hold and the "
-                          "notes sounding; read_screen's KEYS line says the same.",
+                          "notes sounding.",
                           objectSchema({ { "keys", juce::var(object({ { "type", "array" }, { "items", object({ { "type", "string" } }) },
                                                                       { "description", "The keys held, by US names, e.g. [\"A\", \"D\", \"G\"]; [] lets go" } })) },
                                          { "hold", typeSchema("boolean", "Optional: Hold on or off") },
                                          { "on", typeSchema("boolean", "Optional: the computer keys on or off") } },
                                        {}),
-                          [window](const juce::var& args)
+                          [window, &synth](const juce::var& args)
                           {
-                              auto* panel = findPanel(window ? window() : nullptr);
-                              if (panel == nullptr)
-                                  return textResult("No panel to play on: the app's window is closed or shows something else.", true);
-                              juce::StringArray keys;
+                              using coolsynth::ui::ComputerKeys;
+                              auto* page = coolsynth::webtrial::findPage(window ? window() : nullptr);
+                              if (page == nullptr)
+                                  return textResult("No page to play on: the app's window is closed or shows something else.", true);
+                              if (! synth.isApp() || synth.inDaw())
+                                  return textResult("Not here: the computer keys are the app's; in a host the keys are the host's.", true);
+                              juce::StringArray held;
                               if (const auto* list = args["keys"].getArray())
                                   for (const auto& k : *list)
-                                      keys.add(k.toString());
+                                      held.add(k.toString());
                               else if (args["keys"].isString())
-                                  keys.addTokens(args["keys"].toString(), ",", {});
-                              std::optional<bool> hold, on;
-                              if (args.hasProperty("hold"))
-                                  hold = static_cast<bool>(args["hold"]);
-                              if (args.hasProperty("on"))
-                                  on = static_cast<bool>(args["on"]);
-                              const auto result = panel->computerKeysForMcp(keys, hold, on);
-                              return textResult(result, result.startsWith("Not") || result.startsWith("No "));
-                          } });
-
-        tools.push_back({ "read_access",
-                          "Reads the panel as a screen reader (Narrator, VoiceOver) gets it (WP12): one element a line, indented by its "
-                          "place in the tree: its role, name, value, range, states (checked, expanded, selected...), actions and "
-                          "description. Without 'name' the whole panel as shown; with a name read_screen lists, that part and what it "
-                          "holds (a card, a region, a dialog).",
-                          objectSchema({ { "name", typeSchema("string", "Optional: a name read_screen lists, e.g. 'card.A.P2'") } }),
-                          [window](const juce::var& args)
-                          {
-                              auto* panel = findPanel(window ? window() : nullptr);
-                              if (panel == nullptr)
-                                  return textResult("No panel to read: the app's window is closed or shows something else.", true);
-                              const auto result = panel->accessForMcp(args["name"].toString());
-                              return textResult(result, result.startsWith("Nothing"));
+                                  held.addTokens(args["keys"].toString(), ",", {});
+                              std::set<int> places;
+                              juce::StringArray unknown;
+                              for (const auto& k : held)
+                                  if (k.trim().isNotEmpty())
+                                  {
+                                      if (const int p = ComputerKeys::placeNamed(k); p != 0)
+                                          places.insert(p);
+                                      else
+                                          unknown.add(k.trim());
+                                  }
+                              if (! unknown.isEmpty())
+                                  return textResult("Not a computer key: " + unknown.joinIntoString(", ") + " (A S D F G H J K L ; ' W E T Y U O P Z X C V Space).", true);
+                              auto& typing = page->computerKeys();
+                              auto& model = synth.getInterfaceModel();
+                              if (args.hasProperty("on") && static_cast<bool>(args["on"]) != synth.computerKeysOn())
+                              {
+                                  synth.chooseComputerKeys(static_cast<bool>(args["on"]));
+                                  if (! synth.computerKeysOn())
+                                      typing.releaseAll();
+                              }
+                              if (args.hasProperty("hold") && static_cast<bool>(args["hold"]) != model.holdOn())
+                                  model.toggleHold();
+                              if (synth.computerKeysOn())
+                              {
+                                  const bool letGo = places.empty();
+                                  typing.holdFromOutside(std::move(places));
+                                  (void) typing.readKeys(true);
+                                  if (typing.takeSpace())
+                                      model.toggleHold();
+                                  if (letGo)
+                                      typing.holdFromOutside(std::nullopt);
+                              }
+                              if (! synth.computerKeysOn())
+                                  return textResult("Computer keys: off (Keys on the hint line switches them on)");
+                              const auto name = [](int n) { return juce::MidiMessage::getMidiNoteName(n, true, true, 4); };
+                              juce::StringArray down, notes;
+                              for (const int p : typing.placesDown())
+                                  down.add(ComputerKeys::usNameOf(p));
+                              for (const int n : typing.notesSounding())
+                                  notes.add(name(n));
+                              return textResult("Computer keys: on, layout " + typing.layout().name + " (" + typing.letterOf(ComputerKeys::placeA) + " plays "
+                                                + name(typing.lowNote()) + "), octave " + name(typing.lowNote()) + " to " + name(typing.lowNote() + 17) + ", velocity "
+                                                + juce::String(typing.velocity()) + ", Hold " + (model.holdOn() ? "on" : "off") + ", held "
+                                                + (down.isEmpty() ? juce::String("none") : down.joinIntoString(" ")) + ", sounding "
+                                                + (notes.isEmpty() ? juce::String("none") : notes.joinIntoString(" ")));
                           } });
 
         tools.push_back({ "read_log",

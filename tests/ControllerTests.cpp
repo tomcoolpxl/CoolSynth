@@ -4,6 +4,7 @@
 #include <juce_core/juce_core.h>
 
 #include "interface/ControllerInput.h"
+#include "interface/ControllerSetupCard.h"
 #include "interface/InterfaceModel.h"
 #include "interface/MiniLab3Driver.h"
 #include "midi/ControllerMap.h"
@@ -15,14 +16,13 @@
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/RemoteControlPages.h"
-#include "plugin/panel/Controller.h"
 #include "interface/CardSettings.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 
 /*
     Any controller on the panel (D211): the map, the turn detection, value scaling, the ready profiles, and a
-    controller's messages through the processor to the panel and away from the sound. Heap processors in their own
+    controller's messages through the processor to the interface model and away from the sound. Heap processors in their own
     class: the test runner's stack frame is small in Debug.
 */
 class ControllerTests final : public juce::UnitTest
@@ -921,14 +921,15 @@ public:
 
         beginTest("The guided setup's 17 steps: Knob 1 to 8 first, then the browse knob and the Page button (K14, 0.9.6)");
         {
-            const auto steps = coolsynth::panel::guidedSteps();
+            namespace card = coolsynth::ui::controllerCard;
+            const auto steps = card::guidedSteps();
             expectEquals(static_cast<int>(steps.size()), 17);
             juce::StringArray names;
             for (auto place : steps)
-                names.add(coolsynth::panel::guidedStepLines(place)[0]);
+                names.add(card::guidedStepLines(place)[0]);
             expectEquals(names.joinIntoString(", "), juce::String("Knob 1, Knob 2, Knob 3, Knob 4, Knob 5, Knob 6, Knob 7, Knob 8, Browse knob, Browse knob press, "
                                                                   "Page button, Layer A, Layer B, FX Mix, Volume, Shift, Back")); // WP37: FX send; 0.34.0 (D664): FX Mix
-            expect(coolsynth::panel::guidedStepLines(Place::page)[1].contains("Skip"), "the Page button step says it may be skipped");
+            expect(card::guidedStepLines(Place::page)[1].contains("Skip"), "the Page button step says it may be skipped");
         }
     }
 };

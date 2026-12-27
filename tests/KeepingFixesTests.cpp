@@ -1,33 +1,21 @@
 // Keeping (0.9.3, TODO 60 and the keeping paper's host preset field): a saved sound whose library instrument is not
-// installed is greyed in My sounds, as a factory one is; a project's saved sound whose file is gone keeps the file's
-// path, so the project finds it again when it comes back; after a saved sound loads, the host's preset field names it,
-// not the last factory sound. Each test was run before its repair and seen failing. One UnitTest class each, the
-// processors and editors on the heap.
+// installed is named so; a project's saved sound whose file is gone keeps the file's path, so the project finds it
+// again when it comes back; after a saved sound loads, the host's preset field names it, not the last factory sound.
+// Each test was run before its repair and seen failing. One UnitTest class each, the processors on the heap.
 
+#include <cmath>
 #include <memory>
 
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Browser.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "parameters/v3/SlotParameters.h"
-#include "plugin/panel/PlayStrip.h"
-#include "plugin/panel/SoundList.h"
-#include "plugin/panel/Announcer.h"
-#include "plugin/panel/Focus.h"
-#include "plugin/panel/KeysRow.h"
-#include "plugin/panel/Rack.h"
 #include "interface/Pictures.h"
-#include "interface/InterfaceModel.h"
 #include "synth/v3/SampleLibrary.h"
 #include "synth/v3/UserLibrary.h"
-#include "ui/kit/Skin.h"
 
 namespace
 {
@@ -51,25 +39,6 @@ namespace
         return juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
     }
 
-    /** The board in both looks, as panel-<name>.png and panel-<name>-ice.png beside the test program. */
-    void shootBothLooks(PanelEditor& panel, const juce::String& name)
-    {
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        auto& board = panel.board();
-        for (int t = 0; t < 2; ++t)
-        {
-            board.setSkin(t, true);
-            panel.frameNow();
-            const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-ice")) + ".png");
-            (void) file.deleteFile();
-            juce::FileOutputStream out(file);
-            juce::PNGImageFormat().writeImageToStream(image, out);
-        }
-        board.setSkin(0, true);
-        panel.frameNow();
-    }
-
     /** A folder of the test's own for My Sounds, gone again at the end. */
     struct OwnMySounds
     {
@@ -90,14 +59,14 @@ namespace
 class SavedSoundNotInstalledTests final : public juce::UnitTest
 {
 public:
-    SavedSoundNotInstalledTests() : juce::UnitTest("Keeping (0.9.3): a saved sound whose instrument is not installed is greyed (TODO 60)", "CoolSynth") {}
+    SavedSoundNotInstalledTests() : juce::UnitTest("Keeping (0.9.3): a saved sound whose instrument is not installed is named so (TODO 60)", "CoolSynth") {}
 
     void runTest() override
     {
         namespace sv3 = coolsynth::synth::v3;
         const juce::ScopedJuceInitialiser_GUI gui;
         const OwnMySounds own;
-        beginTest("A saved Steinway Grand with no library: greyed in My sounds, and why");
+        beginTest("A saved Steinway Grand with no library: its file names the missing instrument");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(factoryNamed("Steinway Grand"));
         expect(synth->saveMySound("My Steinway", false) == SynthAudioProcessor::SaveResult::saved, "saved");
@@ -113,64 +82,8 @@ public:
             expectEquals(SynthAudioProcessor::missingInstrumentIn(*xml), juce::String("Steinway Grand"), "the instrument named from the file");
         if (const auto xml = juce::parseXML(coolsynth::presets::MySounds::fileFor("My Reese")))
             expectEquals(SynthAudioProcessor::missingInstrumentIn(*xml), juce::String(), "a saved sound with no instrument");
-
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel != nullptr)
-        {
-            auto& board = panel->board();
-            auto& browser = board.browser();
-            board.openFullBrowser(); // 0.25.0 (D604): openBrowser() is the sound list's popup
-            browser.chooseTab(coolsynth::panel::Browser::Tab::mine);
-            panel->frameNow();
-            const auto names = browser.namesShown();
-            logMessage(names.joinIntoString(" | "));
-            const auto valueOfRow = [&](const juce::String& nameText)
-            {
-                const int at = names.indexOf(nameText);
-                const auto row = "browser.row." + juce::String(at + 1);
-                for (const auto& e : board.map().all())
-                    if (e.name == row)
-                        return e.valueText ? e.valueText() : juce::String();
-                return juce::String("(not in the map)");
-            };
-            expect(valueOfRow("My Steinway").contains("(greyed: Steinway Grand is not installed)"), valueOfRow("My Steinway"));
-            expect(! valueOfRow("My Reese").contains("greyed"), valueOfRow("My Reese"));
-            shootBothLooks(*panel, "mine-greyed");
-            browser.hide();
-
-            // the sound list greys the row too (0.9.6, TODO 62), and says why; 0.25.0 (D604): the name's popup
-            auto& model = synth->getInterfaceModel();
-            if (! board.soundListOpen())
-                board.openBrowser();
-            model.setSearch("Steinway");
-            panel->frameNow();
-            const auto lidSays = board.soundList().says();
-            logMessage(lidSays);
-            expect(lidSays.contains("Steinway Grand") && lidSays.contains("(greyed: Steinway Grand is not installed)"), lidSays);
-            juce::String lidRow;
-            for (const auto& e : board.map().all())
-                if (e.name.startsWith("list.row.") && ! e.name.endsWith(".menu") && e.valueText && e.valueText().contains("Steinway"))
-                    lidRow = e.valueText();
-            expect(lidRow.contains("(greyed: Steinway Grand is not installed)"), "read_screen's row: " + lidRow);
-            shootBothLooks(*panel, "lid-greyed");
-            model.setSearch({});
-            board.openFullBrowser();
-            browser.chooseTab(coolsynth::panel::Browser::Tab::mine);
-            panel->frameNow();
-            library.setRoot(root);
-            panel->frameNow();
-            browser.chooseTab(coolsynth::panel::Browser::Tab::sounds);
-            browser.chooseTab(coolsynth::panel::Browser::Tab::mine);
-            panel->frameNow();
-            if (library.installed(sv3::InstrumentCatalogue::instance().find("steinway-grand"), 0))
-                expect(! valueOfRow("My Steinway").contains("greyed"), "installed again: not greyed, " + valueOfRow("My Steinway"));
-            browser.hide();
-        }
         library.setRoot(root);
         (void) nowhere.deleteRecursively();
-        editor.reset();
     }
 };
 
@@ -280,23 +193,17 @@ public:
 
 static HostPresetFieldTests hostPresetFieldTests;
 
-// K15 (0.9.6, WP21): a Sample slot whose own file is not there reads "Missing" on its card, in NO AUDIO's red where it
-// sits, the path and "(file missing)" on the hint line; the glass's block the same; read_screen says both.
+// K15 (0.9.6, WP21): a Sample slot whose own file is not there is named missing by the processor, with its path.
 class MissingFileMarkTests final : public juce::UnitTest
 {
 public:
-    MissingFileMarkTests() : juce::UnitTest("Keeping (0.9.6): a missing sample file reads Missing on its card and the glass (K15)", "CoolSynth") {}
+    MissingFileMarkTests() : juce::UnitTest("Keeping (0.9.6): a missing sample file is named missing, with its path (K15)", "CoolSynth") {}
 
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("A file not there: \"Missing\" in the red, its path and \"(file missing)\" on the hint line; put back, its name again");
+        beginTest("A file not there: the processor names its path; put back, nothing missing");
         auto synth = std::make_unique<SynthAudioProcessor>();
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
         namespace pv3 = coolsynth::parameters::v3;
         if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter(
                 pv3::typeParameterId({ pv3::Part::a, pv3::SlotKind::generator, 1 }))))
@@ -307,49 +214,8 @@ public:
         synth->setUserFile(0, 1, nameText);
         expectEquals(synth->missingUserFile(0, 1), path.getFullPathName(), "the processor names the path");
         synth->followMissingFiles(true); // the processor's once-a-second look, as its timer makes it
-        if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view shown, not toggled
-            (void) panel->clickForMcp("lid");
-        (void) panel->clickForMcp("tab.layerA");
-        panel->frameNow();
 
-        auto& map = panel->board().map();
-        juce::Component* chooser = nullptr;
-        juce::String said;
-        for (const auto& e : map.all())
-            if (e.name.startsWith("card.A.G1.knob.") && e.valueText && e.valueText().startsWith("a file's list, Sample"))
-            {
-                chooser = e.component;
-                said = e.valueText();
-            }
-        expect(chooser != nullptr, "A G1's Sample place on its card");
-        if (chooser == nullptr)
-            return;
-        expect(said.contains("Sample = Missing, " + path.getFullPathName() + " (file missing)"), "read_screen: " + said);
-        expect(chooser->getHelpText().startsWith(path.getFullPathName() + " (file missing)"), "the hint line: " + chooser->getHelpText());
-        const auto& c = panel->board().skin().colours;
-        for (int look = 0; look < 2; ++look)
-        {
-            panel->board().setSkin(look, true);
-            const auto& lookColours = panel->board().skin().colours;
-            const float onPlate = coolsynth::kit::contrastRatio(lookColours.alarm, lookColours.plate);
-            logMessage(juce::String(look == 0 ? "Graphite" : "Silver") + ": Missing's red on the card's plate " + juce::String(onPlate, 2) + " to 1");
-            expect(onPlate >= 4.5f, juce::String(onPlate, 2));
-        }
-        panel->board().setSkin(0, true);
-
-        // 0.10.0 (WP29): the chain's chip in place of the glass's block, its second line "! Missing" on its well
-        auto* glass = map.find("chain.A.G1");
-        expect(glass != nullptr && glass->getHelpText().contains(path.getFullPathName() + " (file missing)"), glass != nullptr ? glass->getHelpText() : juce::String("no chip"));
-        const auto glassSaid = map.describe().fromFirstOccurrenceOf("chain.A.G1: ", false, false).upToFirstOccurrenceOf("\n", false, false);
-        // 0.25.0 (D604): the designer's chip marks it with a red dot at its top right, no word on it
-        expect(glassSaid.contains("a red dot at its top right, " + path.getFullPathName() + " (file missing)"), "chain.A.G1: " + glassSaid);
-        const float onGlass = coolsynth::kit::contrastRatio(c.alarmOnDark, c.well);
-        logMessage("Missing's red on the chip's well: " + juce::String(onGlass, 2) + " to 1; chain.A.G1 says " + glassSaid);
-        expect(onGlass >= 4.5f, juce::String(onGlass, 2));
-        expect(panel->describeForMcp().contains("(a red dot, " + path.getFullPathName() + " (file missing))"), "read_screen's chain line");
-        shootBothLooks(*panel, "k15-missing");
-
-        // put back: its name again
+        // put back: nothing missing
         path.getParentDirectory().createDirectory();
         juce::AudioBuffer<float> one(1, 4410);
         one.clear();
@@ -363,136 +229,55 @@ public:
         }
         expect(synth->missingUserFile(0, 1).isEmpty(), "found: nothing missing");
         synth->followMissingFiles(true); // the processor's once-a-second look, now
-        panel->frameNow();
-        expect(! panel->describeForMcp().contains("(file missing)"), "the glass follows");
-        for (const auto& e : map.all())
-            if (e.component == chooser && e.valueText)
-                expect(! e.valueText().contains("Missing") && e.valueText().contains("Sample = gone"), e.valueText());
         path.getParentDirectory().deleteRecursively();
         synth->setUserFile(0, 1, {});
-        editor.reset();
         synth.reset();
     }
 };
 
 static MissingFileMarkTests missingFileMarkTests;
 
-/** 0.9.6, TODO 57 and 45: a sound the list's cursor loads says its notice; the SVF's screen draws its own low-pass and
-    its Character. */
-class CursorNoticeAndSvfScreenTests final : public juce::UnitTest
+/** 0.9.6, TODO 45: the SVF's screen draws its own low-pass and its Character. */
+class SvfScreenTests final : public juce::UnitTest
 {
 public:
-    CursorNoticeAndSvfScreenTests() : juce::UnitTest("Keeping (0.9.6): a cursor load's notice said, the SVF's own screen (TODO 57, 45)", "CoolSynth") {}
+    SvfScreenTests() : juce::UnitTest("Keeping (0.9.6): the SVF's own screen (TODO 45)", "CoolSynth") {}
 
     void runTest() override
     {
-        namespace focus = coolsynth::panel::focus;
         namespace screens = coolsynth::ui::screens;
-        const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("Supersaw loaded from its focused row in the list: \"uses both layers\" said, not only shown");
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        auto& board = panel->board();
-        auto& model = synth->getInterfaceModel();
-        {
-            // 0.25.0 (D604): the sound list is the name's popup, open for its rows
-            if (! board.soundListOpen())
-                board.openBrowser();
-            model.setSearch("Supersaw");
-            panel->frameNow();
-            juce::Component* row = nullptr;
-            for (const auto& r : board.regions())
-                if (r.name == "Sound list")
-                    for (auto* c : r.controls)
-                        if (c != nullptr && c->getTitle() == "Supersaw")
-                            row = c;
-            expect(row != nullptr, "Supersaw's row");
-            if (row != nullptr)
-            {
-                focus::moveTo(*row, focus::How::keys);
-                panel->frameNow();
-                model.loadSoundInto(factoryNamed("Supersaw"), 0);
-                panel->frameNow();
-                bool said = false;
-                for (const auto& line : board.announcer().lines())
-                    said = said || line.text.contains("uses both layers");
-                expect(said, "said: " + (board.announcer().lines().empty() ? juce::String() : board.announcer().lines().back().text));
-                expect(board.hintLine().says().contains("uses both layers"), "and shown: " + board.hintLine().says());
-                focus::moveTo(*panel, focus::How::mouse);
-            }
-            model.setSearch({});
-            (void) board.closeSoundList();
-            panel->frameNow();
-        }
-
         beginTest("The SVF's low-pass its own 12 dB slope, not the ladder's LP24; a SID Character moves its screen");
+        const auto yAt = [](const juce::Path& p, float x)
         {
-            const auto yAt = [](const juce::Path& p, float x)
+            float best = 1.0e9f, y = 0.0f;
+            for (juce::Path::Iterator i(p); i.next();)
             {
-                float best = 1.0e9f, y = 0.0f;
-                for (juce::Path::Iterator i(p); i.next();)
-                {
-                    using It = juce::Path::Iterator;
-                    const auto end = i.elementType == It::cubicTo ? juce::Point<float>(i.x3, i.y3)
-                                   : i.elementType == It::quadraticTo ? juce::Point<float>(i.x2, i.y2) : juce::Point<float>(i.x1, i.y1);
-                    if (i.elementType != It::closePath)
-                        if (const float d = std::abs(end.x - x); d < best)
-                        {
-                            best = d;
-                            y = end.y;
-                        }
-                }
-                return y;
-            };
-            const float place = 0.6f, r = 0.1f;
-            const auto svf = screens::filter("LP", place, r, 0.0f, false), ladder = screens::filter("LP", place, r, 0.0f, true);
-            // past the corner: 12 dB an octave against 24, the SVF's line higher (less far down)
-            // the corner where the screens put a cutoff (cornerOf); both are their real responses since 0.9.7 (WP23)
-            const float corner = 34.0f + (place - screens::example::svfCutoff) * 33.0f / (screens::example::ladderCutoff - screens::example::svfCutoff);
-            logMessage("10 units past the corner (two octaves): SVF y " + juce::String(yAt(svf, corner + 10.0f), 1) + ", ladder y " + juce::String(yAt(ladder, corner + 10.0f), 1));
-            expect(yAt(svf, corner + 10.0f) < yAt(ladder, corner + 10.0f) - 5.0f, "the SVF falls slower");
-            const auto clean = screens::filter("LP", 1.0f, r, 0.0f, false, 0, 0.5f);
-            const auto sid8580 = screens::filter("LP", 1.0f, r, 0.0f, false, 2, 0.5f);
-            const auto sid6581 = screens::filter("LP", 0.5f, 0.6f, 0.0f, false, 1, 0.5f);
-            expect(! (clean == sid8580), "the 8580 holds its cutoff under 12.5 kHz: its picture differs at the top");
-            expect(! (screens::filter("LP", 0.5f, 0.6f, 0.0f, false, 0, 0.5f) == sid6581), "the 6581's curve and steps");
-            expect(yAt(sid8580, 69.0f) > yAt(clean, 69.0f), "the 8580 darker at the top"); // x 69: 16 kHz, under half the rate (both are 0 there, 0.9.7)
-
-            // the card's screen reads them: P1 an SVF at SID 8580, its cutoff at the top
-            auto& rack = board.rack();
-            if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view shown, not toggled
-                (void) panel->clickForMcp("lid");
-            (void) panel->clickForMcp("tab.layerA");
-            const auto p1 = model.slotsOf(1, 0)[0]; // a copy: slotsOf gives a new list
-            if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter(p1.typeId)))
-                model.setSlotType(0, 1, 0, choice->choices.indexOf("SVF"));
-            panel->frameNow();
-            const auto prefix = p1.typeId.upToLastOccurrenceOf(".", false, false);
-            auto* cutoff = synth->getValueTreeState().getParameter(prefix + ".p1");
-            auto* character = synth->getValueTreeState().getParameter(prefix + ".p7");
-            expect(cutoff != nullptr && character != nullptr, prefix);
-            if (cutoff != nullptr && character != nullptr)
-            {
-                cutoff->setValueNotifyingHost(1.0f);
-                character->setValueNotifyingHost(1.0f); // SID 8580
-                if (auto* mode = synth->getValueTreeState().getParameter(prefix + ".p5"))
-                    mode->setValueNotifyingHost(0.0f); // LP (the Ladder's mode carried over reads HP here)
-                panel->frameNow();
-                panel->frameNow();
-                const auto shown = rack.screenOf(1, 0).line;
-                logMessage("P1 " + rack.viewOf(1, 0).typeName + ", character " + character->getCurrentValueAsText() + ", cutoff "
-                           + cutoff->getCurrentValueAsText() + "; y at 16 kHz: shown " + juce::String(yAt(shown, 69.0f), 1) + ", clean "
-                           + juce::String(yAt(clean, 69.0f), 1) + ", 8580 " + juce::String(yAt(sid8580, 69.0f), 1));
-                expect(! (shown == screens::filter("LP", 1.0f, 0.1f, 0.0f, false, 0, 0.5f)), "not the clean SVF's picture");
-                expect(yAt(shown, 69.0f) > yAt(clean, 69.0f), "the card's screen darker at the top, as the 8580");
+                using It = juce::Path::Iterator;
+                const auto end = i.elementType == It::cubicTo ? juce::Point<float>(i.x3, i.y3)
+                               : i.elementType == It::quadraticTo ? juce::Point<float>(i.x2, i.y2) : juce::Point<float>(i.x1, i.y1);
+                if (i.elementType != It::closePath)
+                    if (const float d = std::abs(end.x - x); d < best)
+                    {
+                        best = d;
+                        y = end.y;
+                    }
             }
-        }
-        editor.reset();
+            return y;
+        };
+        const float place = 0.6f, r = 0.1f;
+        const auto svf = screens::filter("LP", place, r, 0.0f, false), ladder = screens::filter("LP", place, r, 0.0f, true);
+        // past the corner: 12 dB an octave against 24, the SVF's line higher (less far down)
+        // the corner where the screens put a cutoff (cornerOf); both are their real responses since 0.9.7 (WP23)
+        const float corner = 34.0f + (place - screens::example::svfCutoff) * 33.0f / (screens::example::ladderCutoff - screens::example::svfCutoff);
+        logMessage("10 units past the corner (two octaves): SVF y " + juce::String(yAt(svf, corner + 10.0f), 1) + ", ladder y " + juce::String(yAt(ladder, corner + 10.0f), 1));
+        expect(yAt(svf, corner + 10.0f) < yAt(ladder, corner + 10.0f) - 5.0f, "the SVF falls slower");
+        const auto clean = screens::filter("LP", 1.0f, r, 0.0f, false, 0, 0.5f);
+        const auto sid8580 = screens::filter("LP", 1.0f, r, 0.0f, false, 2, 0.5f);
+        const auto sid6581 = screens::filter("LP", 0.5f, 0.6f, 0.0f, false, 1, 0.5f);
+        expect(! (clean == sid8580), "the 8580 holds its cutoff under 12.5 kHz: its picture differs at the top");
+        expect(! (screens::filter("LP", 0.5f, 0.6f, 0.0f, false, 0, 0.5f) == sid6581), "the 6581's curve and steps");
+        expect(yAt(sid8580, 69.0f) > yAt(clean, 69.0f), "the 8580 darker at the top"); // x 69: 16 kHz, under half the rate (both are 0 there, 0.9.7)
     }
 };
 
-static CursorNoticeAndSvfScreenTests cursorNoticeAndSvfScreenTests;
+static SvfScreenTests svfScreenTests;

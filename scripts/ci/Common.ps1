@@ -483,11 +483,6 @@ function Test-CoolSynthPrereleaseTag {
 # The app's groups held to times on the clock (paint frames, a key's place against the timer): they fail under load
 # (TODO 45, 56), so they run alone on a runner of their own, with one retry of a group that failed.
 $script:CoolSynthTimingGroups = @(
-    'Interface kit'
-    'Panel'
-    'Panel: the live parts'
-    'Panel: the lid and the Matrix'
-    'Panel: the rack, worked'
     'Latency'
 )
 

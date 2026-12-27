@@ -1,8 +1,8 @@
-// The editing review's bundle 8 (WP15, D469): the Atelier is the first room wherever the panel lists rooms, the Workshop
-// after it, the other rooms in their order; the sound list's rooms, its search and its kinds, the browser's Room column
-// and its All rooms list, the arrow keys over both. The host's program numbers of 0.9.0's sounds stay what they were at
-// the v0.9.0 tag (K17), and a new CoolSynth opens on the same sound. Group "Interface". The processors and the editor
-// live on the heap (MSVC Debug frames); the saved sounds and the ratings are the test's own.
+// The editing review's bundle 8 (WP15, D469): the Atelier is the first room wherever rooms are listed, the Workshop
+// after it, the other rooms in their order; the sound list's rooms, its search and its kinds, the arrow keys over them.
+// The host's program numbers of 0.9.0's sounds stay what they were at the v0.9.0 tag (K17), and a new CoolSynth opens
+// on the same sound. Group "Interface". The processors live on the heap (MSVC Debug frames); the saved sounds and the
+// ratings are the test's own.
 
 #include <algorithm>
 #include <memory>
@@ -11,12 +11,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/InterfaceModel.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Browser.h"
-#include "plugin/panel/SoundList.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "presets/Ratings.h"
@@ -80,28 +75,6 @@ namespace
             out.add(rows[i]);
         return out;
     }
-
-    /** A part of the board pictured at 200 %, both looks, as panel-<name>.png and panel-<name>-ice.png. */
-    bool picture(coolsynth::panel::Board& board, PanelEditor& panel, juce::Rectangle<int> area, const juce::String& name)
-    {
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        bool ok = true;
-        for (int t = 0; t < 2; ++t)
-        {
-            board.setSkin(t, true);
-            panel.frameNow();
-            auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 1 ? "-ice" : "") + ".png");
-            file.deleteFile();
-            juce::FileOutputStream out(file);
-            ok = juce::PNGImageFormat().writeImageToStream(image, out) && ok;
-        }
-        board.setSkin(0, true);
-        panel.frameNow();
-        return ok;
-    }
-
-    juce::Rectangle<int> onBoard(coolsynth::panel::Board& board, juce::Component& c) { return board.getLocalArea(&c, c.getLocalBounds()); }
 }
 
 class AtelierFirstTests final : public juce::UnitTest
@@ -111,7 +84,6 @@ public:
 
     using MySounds = coolsynth::presets::MySounds;
     using Ratings = coolsynth::presets::Ratings;
-    using Tab = coolsynth::panel::Browser::Tab;
 
     ATELIER_FIRST_APART void programNumbers()
     {
@@ -263,83 +235,6 @@ public:
         expect(! model.listedByKind(), "by room again");
     }
 
-    ATELIER_FIRST_APART void panelParts()
-    {
-        beginTest("The browser: the Room column lists the Atelier under All rooms, the Workshop after; All rooms starts with the Atelier's sounds");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        synth->setCurrentProgram(presetNamed("Main Stage", "Reese"));
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        auto& board = panel->board();
-        board.setShowingForTesting(true);
-        // 0.25.0 (D604): the sound list is the name's popup (was the closed lid's lane)
-        if (! board.soundListOpen())
-            board.openBrowser();
-        panel->frameNow();
-
-        // the sound list's rooms, pictured
-        auto& model = synth->getInterfaceModel();
-        model.openHomeFor(0);
-        model.browserBack();
-        model.cursorBrowser(-100); // the cursor up to the Atelier, so the list shows the top of the rooms
-        model.cursorBrowser(2);
-        panel->frameNow();
-        const auto says = board.soundList().says();
-        expect(says.indexOf("Atelier") >= 0 && says.indexOf("Atelier") < says.indexOf("Workshop"), "the list's words: " + says.substring(0, 200));
-        expect(picture(board, *panel, onBoard(board, board.soundList()), "atelier-first-list"));
-
-        auto& browser = board.browser();
-        if (! browser.showing())
-            board.openFullBrowser(); // 0.25.0: openBrowser() is the sound list's popup
-        browser.chooseTab(Tab::sounds);
-        for (int c = 0; c < 3; ++c)
-            browser.chooseFilter(c, {});
-        browser.typeSearch({});
-        panel->frameNow();
-        expect(browser.showing(), "the browser open");
-
-        // the Room column, top down: its rows in their place (a row scrolled out of view keeps no bounds of its own)
-        std::vector<std::pair<int, juce::String>> roomRows;
-        for (const auto& e : board.map().all())
-            if (e.name.startsWith("browser.room.") && e.component != nullptr && e.component->getParentComponent() != nullptr)
-                roomRows.emplace_back(e.component->getParentComponent()->getIndexOfChildComponent(e.component),
-                                      e.name.fromFirstOccurrenceOf("browser.room.", false, false));
-        std::sort(roomRows.begin(), roomRows.end());
-        juce::StringArray column;
-        for (const auto& [y, nameText] : roomRows)
-            column.add(nameText);
-        juce::StringArray wanted { "All rooms" };
-        wanted.addArray(shownRooms());
-        expectEquals(column.joinIntoString(", "), wanted.joinIntoString(", "), "the Room column");
-
-        // All rooms: the Atelier's sounds first, the Workshop's after its last
-        browser.scrollTo(0);
-        panel->frameNow();
-        const auto first = browser.namesShown();
-        expect(! first.isEmpty() && first[0] == "Chip Bounce", "the list's first row: " + first.joinIntoString(", ").substring(0, 120));
-        expect(picture(board, *panel, browser.plateArea().getSmallestIntegerContainer(), "atelier-first-browser"));
-
-        beginTest("The browser's arrow keys follow the order shown: down from the Atelier's last sound is the Workshop's first");
-        synth->setCurrentProgram(presetNamed("Atelier", "Rolling Tines"));
-        panel->frameNow();
-        expect(browser.keyPressed(juce::KeyPress(juce::KeyPress::downKey)), "Down taken");
-        panel->frameNow();
-        expectEquals(synth->getPatchName(), juce::String("Basic Saw"), "Down from Rolling Tines");
-        expect(browser.keyPressed(juce::KeyPress(juce::KeyPress::homeKey)), "Home taken");
-        panel->frameNow();
-        expectEquals(synth->getPatchName(), juce::String("Chip Bounce"), "Home: the list's first, the Atelier's first");
-        browser.chooseFilter(0, "Workshop");
-        panel->frameNow();
-        expect(browser.listSize() == 14, "the Workshop's 14 alone (Basic Kit left in 0.21.0, D590): " + juce::String(browser.listSize()));
-        browser.chooseFilter(0, {});
-        browser.hide();
-        panel->frameNow();
-    }
-
     void runTest() override
     {
         const auto temp = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth atelier first test");
@@ -349,7 +244,6 @@ public:
         programNumbers();
         opening();
         soundList();
-        panelParts();
         Ratings::setFileForTesting({});
         MySounds::setFolderForTesting({});
         (void) temp.deleteRecursively();

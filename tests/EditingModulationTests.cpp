@@ -2,7 +2,7 @@
 // to the setting. Change type, Paste and Clear take away the routings that end in the slot and say how many; Swap and
 // Copy with modulation carry a routing across layers only where its source means the same there, and count the rest;
 // a layer copy leaves no macro name on a knob that moves nothing; a modulation is removed in one step. Group
-// "Interface". The processors and the editor live on the heap (MSVC Debug frames).
+// "Interface". The processors live on the heap (MSVC Debug frames).
 
 #include <cmath>
 #include <memory>
@@ -14,15 +14,9 @@
 #include "interface/SlotClipboard.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Menu.h"
-#include "plugin/panel/Rack.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Modulation.h"
-#include "ui/controls/Knob.h"
 
 #if JUCE_MSVC
  #define MODULATION_TEST_APART __declspec(noinline)

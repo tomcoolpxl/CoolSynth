@@ -1,15 +1,12 @@
 // The first minutes (0.9.3, docs/design/interface-packages/WP15-ux-review-first-minutes.md): U2, no sound output said
 // by the app's words; U6, a soloed layer ended by a whole load. Each test was run before its repair and seen failing.
-// Group "Interface"; one UnitTest class each, the processors and editors on the heap (MSVC Debug frames).
+// Group "Interface"; one UnitTest class each, the processors on the heap (MSVC Debug frames).
 
 #include <memory>
 
 #include <juce_audio_devices/juce_audio_devices.h>
-#include <juce_gui_basics/juce_gui_basics.h>
 
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
 #include "presets/FactoryPresets.h"
 #include "standalone/StandaloneAudioSupport.h"
 
@@ -122,7 +119,6 @@ public:
 
     void runTest() override
     {
-        const juce::ScopedJuceInitialiser_GUI gui;
         beginTest("A whole load ends solo, so the sound loaded is heard");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->getViewState().lidOpen = false;
@@ -133,17 +129,9 @@ public:
                 both = i;
         expect(both >= 0, "a sound of both layers");
         synth->loadSound(both);
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
         synth->setSoloLayer(1);
-        panel->frameNow();
         synth->loadSound(presetNamed("Reese"));
         expectEquals(synth->soloLayer(), -1, "no layer soloed after a whole load");
-        panel->frameNow();
-        expect(! panel->board().roomLine().containsIgnoreCase("solo"), "the room line without it");
         synth->setSoloLayer(0);
         synth->setCurrentProgram(both);
         expectEquals(synth->soloLayer(), -1, "a host's program change too");

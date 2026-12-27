@@ -396,6 +396,7 @@ namespace coolsynth::webtrial
                 });
             }
             juce::Component& pageArea() override { return *this; }
+            coolsynth::ui::ComputerKeys& computerKeys() override { return typing; }
 
         private:
             // ---- the page's files ---------------------------------------------------------------------------------

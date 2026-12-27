@@ -1,7 +1,7 @@
 // 0.27.0 (D624, D626): the Quality setting in Preferences, Standard and High, the computer's and no host parameter; each
 // layer's envelope follower, its eight settings at the very end of the host's list, a source in the Matrix after the
 // rest; and the Audio Unit's parameter numbers, JUCE's hashes of the parameter IDs, all different. The engine's
-// own tests (V3QualityFollowerTests) hear what they do. Processors and editors on the heap, each check in a member
+// own tests (V3QualityFollowerTests) hear what they do. Processors on the heap, each check in a member
 // function of its own (MSVC Debug frames). No test writes the computer's settings: the processor writes them only for a
 // host or the app.
 
@@ -15,15 +15,8 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "parameters/v3/PartParameters.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Focus.h"
-#include "plugin/panel/Rack.h"
-#include "plugin/panel/Sources.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
-#include "ui/controls/Knob.h"
 
 #if JUCE_MSVC
  #define QF_TEST_APART __declspec(noinline)
@@ -36,7 +29,6 @@ namespace
 namespace qf
 {
     namespace pv = coolsynth::parameters::v3;
-    using coolsynth::controls::Knob;
 
     constexpr double kRate = 48000.0;
     constexpr int kBlock = 256;

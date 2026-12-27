@@ -19,40 +19,6 @@ juce_add_binary_data(CoolSynthFactoryBank
     NAMESPACE FactoryBankData
     SOURCES ${COOLSYNTH_BANK_FILES})
 
-juce_add_binary_data(CoolSynthImages
-    SOURCES
-        resources/icon/coolsynth-icon-512.png) # the icon beside the version in Preferences
-
-# The interface's typefaces (D375, WP01; 0.13.0, D560): the outside designer's Inter and JetBrains Mono, made from the
-# prototyping kit's files (Inter's variable font instanced at 400, 500 and 600), and Archivo ExtraBold (the title until
-# 0.25.0, now the designer's picture, D606; still the kit's title face);
-# Archivo SemiCondensed SemiBold and Bold only measure the widths parts take from their words. All SIL OFL 1.1. With them the
-# designer's two grain pictures (resources/look), the kit's other files.
-juce_add_binary_data(CoolSynthKitFonts
-    HEADER_NAME KitFonts.h
-    NAMESPACE KitFonts
-    SOURCES
-        resources/fonts/Inter-Regular.ttf
-        resources/fonts/Inter-Medium.ttf
-        resources/fonts/Inter-SemiBold.ttf
-        resources/fonts/JetBrainsMono-Regular.ttf
-        resources/fonts/JetBrainsMono-Medium.ttf
-        resources/fonts/ArchivoSemiCondensed-SemiBold.ttf
-        resources/fonts/ArchivoSemiCondensed-Bold.ttf
-        resources/fonts/Archivo-ExtraBold.ttf
-        resources/look/patternLight.png
-        resources/look/patternDark.png
-        resources/look/title.png) # the designer's own picture of the title (D606)
-
-# The new interface's kit (D375, WP01): fonts, shaped text, kept images, the skin, the drawing of each primitive.
-# Since WP04 the panel draws with it: it is part of the shared sources below.
-set(COOLSYNTH_KIT_SOURCES
-    src/ui/kit/Fonts.cpp
-    src/ui/kit/KeptImages.cpp
-    src/ui/kit/Skin.cpp
-    src/ui/kit/Draw.cpp
-    src/ui/kit/TopCard.cpp)
-
 include(CTest)
 # The engine (D265), its own repository as a submodule: its sources, its data and its own test program.
 add_subdirectory(external/coolsynth-engine)
@@ -138,19 +104,9 @@ set(COOLSYNTH_SHARED_SOURCES
     src/interface/ModRoutings.cpp
     src/interface/SlotClipboard.cpp
     src/interface/ControllerInput.cpp
-    src/plugin/PanelEditor.cpp
-    src/plugin/panel/Board.cpp
-    src/plugin/panel/PlayStrip.cpp
-    src/plugin/panel/SoundList.cpp
-    src/plugin/panel/KeysRow.cpp
-    src/plugin/panel/HintPopup.cpp
-    src/plugin/panel/Editor.cpp
-    src/plugin/panel/Matrix.cpp
     src/interface/RouteLines.cpp
     src/interface/CardSettings.cpp
-    src/plugin/panel/Rack.cpp
     src/interface/Pictures.cpp
-    src/plugin/panel/Sources.cpp
     src/interface/Modulators.cpp
     src/interface/MenuSpec.cpp
     src/interface/KeysRules.cpp
@@ -162,32 +118,9 @@ set(COOLSYNTH_SHARED_SOURCES
     src/interface/Preferences.cpp
     src/interface/SampleTab.cpp
     src/interface/AddFiles.cpp
-    src/plugin/panel/PictureEdit.cpp
-    src/plugin/panel/SampleScreen.cpp
-    src/plugin/panel/PictureEditEqStep.cpp
-    src/plugin/panel/Drag.cpp
-    src/plugin/panel/Prefs.cpp
-    src/plugin/panel/Controller.cpp
-    src/plugin/panel/Menu.cpp
     src/interface/SettingMenu.cpp
-    src/plugin/panel/ArpBox.cpp
     src/interface/ArpPattern.cpp
-    src/plugin/panel/ArpScreen.cpp
-    src/plugin/panel/ArpStepGrid.cpp
-    src/plugin/panel/ChordKeys.cpp
-    src/plugin/panel/SmallBox.cpp
-    src/plugin/panel/AboutBox.cpp
-    src/plugin/panel/Browser.cpp
-    src/plugin/panel/SaveSound.cpp
-    src/plugin/panel/Focus.cpp
-    src/plugin/panel/AccessTree.cpp
-    src/plugin/panel/KeyRouter.cpp
     src/interface/ComputerKeys.cpp
-    src/plugin/panel/Announcer.cpp
-    src/plugin/panel/AnnouncerWindows.cpp
-    src/plugin/panel/WindowFrame.cpp
-    src/ui/controls/Knob.cpp
-    ${COOLSYNTH_KIT_SOURCES}
     src/plugin/RemoteControlPages.cpp
     src/plugin/ClapHostModulation.cpp
     src/plugin/LiveState.cpp
@@ -263,8 +196,6 @@ target_link_libraries(CoolSynth
     PRIVATE
         juce::juce_audio_utils
         juce::juce_dsp
-        CoolSynthImages
-        CoolSynthKitFonts
         clap_juce_extensions
         CoolSynthFactoryBank
         coolsynth_engine
@@ -310,7 +241,6 @@ if(BUILD_TESTING)
             tests/OwnRecordingsTests.cpp
             tests/QualityFollowerTests.cpp
             tests/SampleEndTests.cpp
-            tests/MatrixBackTests.cpp
             tests/DeterminismTests.cpp
             tests/V3VoiceCapTests.cpp
             tests/McpServerTests.cpp
@@ -322,29 +252,15 @@ if(BUILD_TESTING)
             tests/HostedPluginTests.cpp
             tests/HostedClapTests.cpp
             tests/ParameterRoundTripTests.cpp
-            tests/KitTests.cpp
             tests/PanelModelTests.cpp
             tests/LiveStateTests.cpp
-            tests/PanelTests.cpp
-            tests/PanelLidTests.cpp
-            tests/PanelRackTests.cpp
-            tests/PanelLiveTests.cpp
-            tests/PanelOldPartsTests.cpp
-            tests/PanelArpBoxTests.cpp
             tests/ArpPatternTests.cpp
             tests/SlotClipboardTests.cpp
-            tests/PanelSoundListTests.cpp
-            tests/PanelBrowserTests.cpp
             tests/PanelSamplesTests.cpp
-            tests/PanelKeysTests.cpp
-            tests/PanelAccessTests.cpp
             tests/LoadingReviewTests.cpp
             tests/EditingReviewTests.cpp
             tests/EditingModulationTests.cpp
             tests/EditingUndoTests.cpp
-            tests/EditingModKnobTests.cpp
-            tests/EditingSeeingTests.cpp
-            tests/EditingKnobPolishTests.cpp
             tests/EditingLastPolishTests.cpp
             tests/AtelierFirstTests.cpp
             tests/MatrixPickTests.cpp
@@ -358,29 +274,17 @@ if(BUILD_TESTING)
             tests/ScreensTruthTests.cpp
             tests/IdleKnobsTests.cpp
             tests/ControllerWordsTests.cpp
-            tests/StateRepairsTests.cpp
-            tests/TopStripTests.cpp
-            tests/LanesCardsTests.cpp
-            tests/LayoutCombineTests.cpp
-            tests/LayoutEnvVoicesTests.cpp
-            tests/LayoutPinsTests.cpp
             tests/RepairFaultsTests.cpp
             tests/RepairPinsShadowTests.cpp
-            tests/ModulationLaneTests.cpp
             tests/PinsTests.cpp
             tests/PickedChangesTests.cpp
-            tests/SideColumnTests.cpp
-            tests/LayoutBoardTests.cpp
-            tests/WindowFoldTests.cpp
             tests/BankRoutesTests.cpp
             tests/Fixes0122Tests.cpp
             tests/PrototypingFactsTests.cpp
-            tests/EgIntAmountBarTests.cpp
             tests/EgTargetWheelTests.cpp
             tests/AccentSlideDiodeTests.cpp
             tests/RetiredSourcesTests.cpp
             tests/StandaloneStartTests.cpp
-            tests/PanelD2DTimingTests.cpp
             tests/Release0220Tests.cpp
             tests/Release0230Tests.cpp
             tests/Release0250Tests.cpp
@@ -391,16 +295,11 @@ if(BUILD_TESTING)
             tests/Release0330Tests.cpp
             tests/Release0330EditTests.cpp
             tests/Release0340SoundTests.cpp
-            tests/Release0340StripTests.cpp
-            tests/Release0340PanelTests.cpp
-            tests/Release0350SampleTests.cpp
             tests/Release0350EqTests.cpp
             tests/Release0350ArpTests.cpp
-            tests/Release0350HintTests.cpp
             tests/Release0350LooseTests.cpp
             tests/Release0350MidiTests.cpp
             tests/TempoClockSaveTests.cpp
-            tests/GraphicsDeviceLoss.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests
@@ -445,8 +344,6 @@ if(BUILD_TESTING)
             juce::juce_audio_utils
             juce::juce_gui_basics
             juce::juce_dsp
-            CoolSynthImages
-            CoolSynthKitFonts
             clap_juce_extensions
             CoolSynthFactoryBank
             coolsynth_engine
@@ -502,8 +399,6 @@ target_link_libraries(CoolSynthRender
         juce::juce_audio_utils
         juce::juce_gui_basics
         juce::juce_dsp
-        CoolSynthImages
-        CoolSynthKitFonts
         clap_juce_extensions
         CoolSynthFactoryBank
         coolsynth_engine
@@ -542,8 +437,6 @@ target_link_libraries(CoolSynthPresetNormalizer
         juce::juce_audio_utils
         juce::juce_gui_basics
         juce::juce_dsp
-        CoolSynthImages
-        CoolSynthKitFonts
         clap_juce_extensions
         CoolSynthFactoryBank
         coolsynth_engine
@@ -568,8 +461,6 @@ target_link_libraries(CoolSynthPackLibrary
         juce::juce_audio_utils
         juce::juce_gui_basics
         juce::juce_dsp
-        CoolSynthImages
-        CoolSynthKitFonts
         clap_juce_extensions
         CoolSynthFactoryBank
         coolsynth_engine

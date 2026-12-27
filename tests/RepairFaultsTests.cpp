@@ -1,44 +1,29 @@
-// 0.11.0's repair build (D524, "Faults found there"): three faults seen in the running app through its MCP server.
+// 0.11.0's repair build (D524, "Faults found there"): a fault seen in the running app through its MCP server.
 //  - The Volume fader reads "+12.0 dB" while Pinned knob 8 (Volume, its default) reads "0.0 dB". The MiniLab's fader 4 at
 //    its top runs the Master to 0 dB and the Boost to +12 dB (D228); the state keeps both (the 0.10.4 session of
 //    2026-12-12 19:24 pushed it there). The fader reads its whole travel, knob 8 only the Master Volume.
-//  - The Modulation lane starts on Env 3, not used, with a chip: this computer's options keep "view.selectedModulator"
-//    as "env3", and the lane gives the chosen source a chip whether it is used or not.
-// (2026-12-22: the third fault's group, the cards' colours after a look change, and the pictures went.)
-// Each fault is driven through the app's own path: the MiniLab driver's own messages (no port), the app's options
-// restored by restoreViewState. Groups "Repair (0.11.0): ...". The processors and editors live on the heap (MSVC Debug frames).
+// (2026-12-22: the third fault's group, the cards' colours after a look change, and the pictures went. 2026-12-27: the
+// Modulation lane's group went with the panel.)
+// The fault is driven through the app's own path: the MiniLab driver's own messages (no port). Groups "Repair (0.11.0):
+// ...". The processors live on the heap (MSVC Debug frames).
 
 #include <functional>
 #include <memory>
-#include <optional>
-#include <vector>
-
-#include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/InterfaceModel.h"
 #include "interface/MiniLab3Driver.h"
-#include "interface/ViewState.h"
 #include "mcp/CoolSynthTools.h"
 #include "mcp/McpServer.h"
 #include "midi/ControllerSetup.h"
 #include "midi/MiniLab3Protocol.h"
 #include "parameters/ParameterIDs.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/PlayStrip.h"
-#include "plugin/panel/Rack.h"
-#include "plugin/panel/Sources.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
-#include "ui/controls/Knob.h"
 
 namespace
 {
 namespace repairFaults
 {
-    using coolsynth::controls::Knob;
-    using coolsynth::panel::Board;
     namespace ids = coolsynth::parameters::ids;
 
     int soundNamed(const juce::String& wanted)
@@ -49,48 +34,15 @@ namespace repairFaults
         return -1;
     }
 
-    struct Opened
+    /** A processor on a factory sound; `before` runs on it next, as the app's start restores its state. */
+    std::unique_ptr<SynthAudioProcessor> openOn(const juce::String& sound, const std::function<void(SynthAudioProcessor&)>& before = nullptr)
     {
-        std::unique_ptr<SynthAudioProcessor> synth;
-        std::unique_ptr<juce::AudioProcessorEditor> editor;
-        PanelEditor* panel = nullptr;
-    };
-
-    /** The editor on a factory sound, the lid as the view state has it (closed in a test); `before` runs on the processor
-        before the editor is made, as the app's start restores its state and options first. No panel: null. */
-    Opened openOn(const juce::String& sound, const std::function<void(SynthAudioProcessor&)>& before = nullptr)
-    {
-        Opened o;
-        o.synth = std::make_unique<SynthAudioProcessor>();
-        o.synth->setCurrentProgram(juce::jmax(0, soundNamed(sound)));
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(juce::jmax(0, soundNamed(sound)));
         if (before)
-            before(*o.synth);
-        o.editor.reset(o.synth->createEditorAndMakeActive());
-        o.panel = dynamic_cast<PanelEditor*>(o.editor.get());
-        if (o.panel != nullptr)
-            o.panel->frameNow();
-        return o;
+            before(*synth);
+        return synth;
     }
-
-    /** The lid open on layer A's tab. */
-    void openLidOnA(PanelEditor& panel, SynthAudioProcessor& synth)
-    {
-        if (! synth.getViewState().lidOpen)
-            (void) panel.clickForMcp("lid");
-        (void) panel.clickForMcp("tab.layerA");
-        panel.frameNow();
-        panel.frameNow();
-    }
-
-    juce::String mapLine(const coolsynth::panel::UiMap& map, const juce::String& part)
-    {
-        for (const auto& e : map.all())
-            if (e.name == part)
-                return e.valueText ? e.valueText() : juce::String();
-        return {};
-    }
-
-    Knob* knobNamed(Board& board, const juce::String& part) { return dynamic_cast<Knob*>(board.map().find(part)); }
 
     // ---- The MiniLab and the MCP ----------------------------------------------------------------------------------
 
@@ -127,84 +79,32 @@ namespace repairFaults
         return (*macros)[knob - 1]["value"].toString();
     }
 
-    /** What the panel, the map and the MCP say of the Volume fader and knob 8. */
+    /** What the model and the MCP say of the Volume fader and knob 8. */
     struct VolumeReading
     {
-        juce::String fader, faderLine, knob8, knob8Hint, knob8Line, knob8ByMcp, master, boost, marks;
+        juce::String fader, knob8ByMcp, master, boost, marks;
         bool knob8IsVolume = false;
     };
 
-    VolumeReading readVolume(PanelEditor& panel, SynthAudioProcessor& synth)
+    VolumeReading readVolume(SynthAudioProcessor& synth)
     {
-        panel.frameNow();
-        panel.frameNow();
-        auto& board = panel.board();
         VolumeReading r;
-        if (auto* fader = knobNamed(board, "fader.volume"))
-            r.fader = fader->valueText();
-        if (auto* eight = knobNamed(board, "macro.8"))
-        {
-            r.knob8 = eight->valueText();
-            r.knob8Hint = eight->hint();
-        }
-        r.faderLine = mapLine(board.map(), "fader.volume");
-        r.knob8Line = mapLine(board.map(), "macro.8");
-        r.knob8ByMcp = knobValueByMcp(synth, 8);
         auto& model = synth.getInterfaceModel();
+        r.fader = model.volumeText();
+        r.knob8ByMcp = knobValueByMcp(synth, 8);
         auto* target = model.knobTarget(8);
         r.knob8IsVolume = target != nullptr && target->getParameterID() == juce::String(ids::volumeMaster);
         if (auto* p = synth.getValueTreeState().getParameter(ids::volumeMaster))
             r.master = p->getCurrentValueAsText();
         if (auto* p = synth.getValueTreeState().getParameter(ids::masterBoost))
             r.boost = p->getCurrentValueAsText();
-        r.marks = board.playStrip().controllerMarksSay();
+        r.marks = model.controllerBadgesOf(juce::String(ids::volumeMaster)).joinIntoString(" ");
         return r;
     }
-
-    // ---- The Modulation lane ------------------------------------------------------------------------------------------
-
-    /** The app's start: this computer's options (plugin.options) read back into the view state by the app's own
-        restoreViewState, with "view.selectedModulator" as a session stored it. The file is a scratch one, removed. */
-    void restoreChosenSource(SynthAudioProcessor& synth, const juce::String& key)
-    {
-        const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("coolsynth-repair-view", ".options", false);
-        juce::PropertiesFile::Options options;
-        options.millisecondsBeforeSaving = -1; // written only when it goes
-        options.storageFormat = juce::PropertiesFile::storeAsXML;
-        {
-            juce::PropertiesFile stored(file, options);
-            coolsynth::ui::storeViewState(synth.getViewState(), stored); // every key a session writes
-            stored.setValue("view.selectedModulator", key);
-            coolsynth::ui::restoreViewState(synth.getViewState(), stored);
-        }
-        file.deleteFile();
-    }
-
-    bool onCards(const juce::String& key) { return key == "env1" || key == "env2"; }
-
-    /** The lane's first source in use in the layer in view, in the chips' order, Env 1 and Env 2 left out (WP34 q6 A:
-        they are on the Amp EG and EG cards); empty when none is used. */
-    juce::String firstInUse(coolsynth::panel::SourceStrip& strip)
-    {
-        const auto& all = coolsynth::panel::sources::all();
-        for (int i = 0; i < strip.chipCount() && i < static_cast<int>(all.size()); ++i)
-            if (! onCards(all[static_cast<std::size_t>(i)].key) && strip.used(i))
-                return all[static_cast<std::size_t>(i)].key;
-        return {};
-    }
-
-    bool usedKey(coolsynth::panel::SourceStrip& strip, const juce::String& key)
-    {
-        const auto& all = coolsynth::panel::sources::all();
-        for (int i = 0; i < strip.chipCount() && i < static_cast<int>(all.size()); ++i)
-            if (all[static_cast<std::size_t>(i)].key == key)
-                return strip.used(i);
-        return false;
-    }
 }
 }
 
-// ---- Fault 1: the Volume fader and knob 8 ------------------------------------------------------------------------------
+// ---- The fault: the Volume fader and knob 8 ----------------------------------------------------------------------------
 
 class RepairVolumeReadsTests final : public juce::UnitTest
 {
@@ -224,33 +124,26 @@ public:
 private:
     void expectOneVolume(const repairFaults::VolumeReading& r, const juce::String& when)
     {
-        logMessage(when + ": fader " + r.fader + ", knob 8 " + r.knob8 + ", get_sound knob 8 " + r.knob8ByMcp + ", Master Volume " + r.master
-                   + ", Boost " + r.boost + "; marks " + r.marks);
+        logMessage(when + ": fader " + r.fader + ", get_sound knob 8 " + r.knob8ByMcp + ", Master Volume " + r.master + ", Boost " + r.boost
+                   + "; marks " + r.marks);
         expect(r.knob8IsVolume, when + ": knob 8 is Volume (pinned there: WP40 has no defaults)");
-        expect(r.fader.isNotEmpty() && r.knob8.isNotEmpty(), when + ": both read");
-        expectEquals(r.knob8, r.fader, when + ": knob 8 reads as the Volume fader");
-        expect(r.knob8Hint.contains(r.fader), when + ": knob 8's hint line says the fader's value " + r.fader + ": " + r.knob8Hint);
-        expect(r.knob8Line.contains("= " + r.fader), when + ": read_screen's macro.8 says " + r.fader + ": " + r.knob8Line);
-        expect(r.faderLine.contains("= " + r.fader), when + ": read_screen's fader.volume: " + r.faderLine);
+        expect(r.fader.isNotEmpty(), when + ": the fader reads");
         expectEquals(r.knob8ByMcp, r.fader, when + ": get_sound's knob 8 reads as the fader");
     }
 
     void miniLabAtTheTop()
     {
         using namespace repairFaults;
-        beginTest("Juno Pad, the MiniLab connected, its fader 4 at the top (127): the fader, knob 8 and get_sound say +12.0 dB");
+        beginTest("Juno Pad, the MiniLab connected, its fader 4 at the top (127): the fader and get_sound say +12.0 dB");
         auto o = openOn("Juno Pad");
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& synth = *o.synth;
+        auto& synth = *o;
         auto& model = synth.getInterfaceModel();
         model.setHardwareConnected(true); // the MiniLab on its driver: its marks F1 to F4 on the faders
         miniLabFader(synth, 3, 127);
         // the condition as seen: the Master at 0 dB and +12 dB of Boost over it (D228), what plays
         expectWithinAbsoluteError(model.masterBoostDb(), 12.0f, 0.01f, "the MiniLab's top: +12 dB of Boost");
         synth.pinToKnob(coolsynth::parameters::ids::volumeMaster, 7); // 0.14.0 (WP40, D566): knob 8 has no default; pinned
-        const auto r = readVolume(*o.panel, synth);
+        const auto r = readVolume(synth);
         expect(r.marks.contains("F4"), "the MiniLab's F4 on Volume: " + r.marks);
         expectEquals(r.master, juce::String("0.0 dB"), "the Master Volume at its top");
         expectEquals(r.fader, juce::String("+12.0 dB"), "the fader reads what plays, the Boost over 0 dB");
@@ -261,18 +154,15 @@ private:
     void belowTheTop()
     {
         using namespace repairFaults;
-        beginTest("Supersaw, the MiniLab's fader 4 at half (64): no Boost; the fader, knob 8 and get_sound say the Master's value");
+        beginTest("Supersaw, the MiniLab's fader 4 at half (64): no Boost; the fader and get_sound say the Master's value");
         auto o = openOn("Supersaw");
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& synth = *o.synth;
+        auto& synth = *o;
         auto& model = synth.getInterfaceModel();
         model.setHardwareConnected(true);
         miniLabFader(synth, 3, 64);
         expectEquals(model.masterBoostDb(), 0.0f, "no Boost below the top");
         synth.pinToKnob(coolsynth::parameters::ids::volumeMaster, 7); // WP40: pinned, no default
-        const auto r = readVolume(*o.panel, synth);
+        const auto r = readVolume(synth);
         expectEquals(r.fader, r.master, "the fader reads the Master Volume");
         expectOneVolume(r, "at half");
         model.setHardwareConnected(false);
@@ -295,112 +185,18 @@ private:
             s.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
             s.getInterfaceModel().setHardwareConnected(true); // connected at the start, nothing moved yet
         });
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& synth = *o.synth;
+        auto& synth = *o;
         expectWithinAbsoluteError(synth.getInterfaceModel().masterBoostDb(), 12.0f, 0.01f, "the Boost restored with the state");
         synth.pinToKnob(coolsynth::parameters::ids::volumeMaster, 7); // WP40: pinned, no default
-        const auto r = readVolume(*o.panel, synth);
+        const auto r = readVolume(synth);
         expectEquals(r.fader, juce::String("+12.0 dB"), "the restored fader reads what plays");
         expectOneVolume(r, "restored");
         // and after a sound is loaded (the faders and the Boost stay, D184, D225)
         synth.setCurrentProgram(juce::jmax(0, soundNamed("Supersaw")));
         synth.pinToKnob(coolsynth::parameters::ids::volumeMaster, 7); // WP40: a sound's pins are its own: pinned again
-        expectOneVolume(readVolume(*o.panel, synth), "restored, then Supersaw loaded");
+        expectOneVolume(readVolume(synth), "restored, then Supersaw loaded");
         synth.getInterfaceModel().setHardwareConnected(false);
     }
 };
 
 static RepairVolumeReadsTests repairVolumeReadsTests;
-
-// ---- Fault 2: where the Modulation lane starts -------------------------------------------------------------------------
-
-class RepairModLaneStartTests final : public juce::UnitTest
-{
-public:
-    RepairModLaneStartTests() : juce::UnitTest("Repair (0.11.0): the Modulation lane starts on the first source in use", "CoolSynth") {}
-
-    void runTest() override
-    {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        startsOnFirstInUse("Juno Pad", {});
-        startsOnFirstInUse("Supersaw", {});
-        startsOnFirstInUse("Juno Pad", "env1");
-        startsOnFirstInUse("Juno Pad", "env2");
-        startsOnFirstInUse("Juno Pad", "env3");
-        startsOnFirstInUse("Supersaw", "env3");
-        startsOnFirstInUse("Juno Pad", "genv");
-        afterALoadAndAnAdd();
-    }
-
-private:
-    /** The lane on layer A's tab against its first source in use; returns that source's key. */
-    juce::String checkLane(PanelEditor& panel, SynthAudioProcessor& synth, const juce::String& when)
-    {
-        using namespace repairFaults;
-        auto& board = panel.board();
-        auto& strip = board.rack().strip();
-        const auto first = firstInUse(strip);
-        const auto& chosen = synth.getViewState().selectedModulator;
-        const auto* shown = board.rack().modulatorRow().source();
-        logMessage(when + ": chosen " + chosen + ", the row on " + (shown != nullptr ? shown->name : juce::String("none")) + ", first in use "
-                   + first + "; chips " + strip.shownKeys().joinIntoString(" "));
-        expect(first.isNotEmpty(), when + ": the sound uses a source of the lane in layer A");
-        expectEquals(chosen, first, when + ": the lane starts on the first source in use");
-        expect(shown != nullptr && shown->key == first, when + ": the modulator row on it");
-        const auto rowSays = board.rack().modulatorRow().says();
-        expect(! rowSays.contains("Not used"), when + ": the row does not say \"Not used\": " + rowSays);
-        for (const auto* key : { "env3", "genv" })
-            if (! usedKey(strip, key))
-                expect(! strip.shownKeys().contains(key), when + ": " + juce::String(key) + ", not used, has no chip: " + strip.shownKeys().joinIntoString(" "));
-        for (const auto* key : { "env1", "env2" })
-            expect(! strip.shownKeys().contains(key), when + ": " + juce::String(key) + " on its card, no chip");
-        return first;
-    }
-
-    void startsOnFirstInUse(const juce::String& sound, const juce::String& stored)
-    {
-        using namespace repairFaults;
-        const auto when = sound + (stored.isEmpty() ? juce::String(", a fresh view state") : ", \"" + stored + "\" restored from the options");
-        beginTest(when + ": the lane starts on the first source in use; an unused Env 3 or Global Env has no chip");
-        auto o = openOn(sound, [stored](SynthAudioProcessor& s)
-        {
-            if (stored.isNotEmpty())
-                restoreChosenSource(s, stored);
-        });
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        openLidOnA(*o.panel, *o.synth);
-        (void) checkLane(*o.panel, *o.synth, when);
-    }
-
-    void afterALoadAndAnAdd()
-    {
-        using namespace repairFaults;
-        beginTest("\"env3\" restored on Juno Pad, then Supersaw loaded: its first source in use; \"+ Add modulator\" Env 3 shows its chip, chosen");
-        auto o = openOn("Juno Pad", [](SynthAudioProcessor& s) { restoreChosenSource(s, "env3"); });
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
-            return;
-        auto& panel = *o.panel;
-        auto& synth = *o.synth;
-        openLidOnA(panel, synth);
-        synth.setCurrentProgram(juce::jmax(0, soundNamed("Supersaw")));
-        panel.frameNow();
-        panel.frameNow();
-        (void) checkLane(panel, synth, "Supersaw loaded after \"env3\" restored");
-        // the player adds Env 3: its chip, chosen, the row on it, "Not used" there as it moves nothing yet
-        const auto said = panel.clickForMcp("source.add", std::nullopt, "Env 3");
-        expect(said.startsWith("Clicked"), said);
-        panel.frameNow();
-        auto& strip = panel.board().rack().strip();
-        expect(strip.shownKeys().contains("env3"), "Env 3 added: its chip: " + strip.shownKeys().joinIntoString(" "));
-        expectEquals(synth.getViewState().selectedModulator, juce::String("env3"), "and chosen");
-        const auto* shown = panel.board().rack().modulatorRow().source();
-        expect(shown != nullptr && shown->key == "env3", "the modulator row on Env 3");
-    }
-};
-
-static RepairModLaneStartTests repairModLaneStartTests;

@@ -18,13 +18,7 @@
 #include "interface/InterfaceModel.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Browser.h"
-#include "plugin/panel/Menu.h"
-#include "plugin/panel/UiMap.h"
-#include "ui/controls/Knob.h"
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
 
@@ -502,76 +496,42 @@ public:
 
 static IdleKnobsTests idleKnobsTests;
 
-/** The panel's side (WP26 picks 1 and 2, D483): the hint line's reason and step after the value, the screen reader's
-    and read_screen's words, the knob menu's first row, the look in both skins (panel-098-idle*.png). */
-class IdleKnobsPanelTests final : public juce::UnitTest
+/** The words and the one action (WP26 picks 1 and 2, D483): the reason and step a knob's hint shows, and the action
+    a knob's menu starts with. */
+class IdleKnobsWordsTests final : public juce::UnitTest
 {
 public:
-    IdleKnobsPanelTests() : juce::UnitTest("Idle knobs (0.9.8): the hint's step, the menu's row, the look, the MCP", "Interface") {}
+    IdleKnobsWordsTests() : juce::UnitTest("Idle knobs (0.9.8): the reason and step, the one action", "Interface") {}
 
     void runTest() override
     {
-        namespace ctl = coolsynth::controls;
         const juce::ScopedJuceInitialiser_GUI gui;
         beginTest("The faders: Layer B with B empty, Effects with no master effect (WP26 N7)");
         auto synth = std::make_unique<SynthAudioProcessor>();
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        auto& board = panel->board();
+        auto& model = synth->getInterfaceModel();
         auto& state = synth->getValueTreeState();
-        // 0.25.0 (D604): the arp's knobs are the Play view's Arp lane (were the closed lid's)
-        if (! synth->getViewState().playOpen)
-            board.togglePlay();
-        if (auto* arp = state.getParameter("arpEnabled"))
+        if (auto* arp = state.getParameter(ids::arpEnabled))
             arp->setValueNotifyingHost(0.0f);
-        panel->frameNow();
-        auto* rate = dynamic_cast<ctl::Knob*>(board.map().find("arp.rate"));
-        expect(rate != nullptr, "arp.rate");
-        if (rate == nullptr)
-            return;
-        const auto screen = panel->describeForMcp(true);
-        auto* layerB = dynamic_cast<ctl::Knob*>(board.map().find("fader.layerB")); // 0.34.0 (D664): volumeB no second name
-        auto* effects = dynamic_cast<ctl::Knob*>(board.map().find("volumeFx"));
-        expect(layerB != nullptr && layerB->idleWords() == "layer empty, choose a sound for B", layerB != nullptr ? layerB->hint() : juce::String("fader.layerB"));
+        const auto layerB = model.idleOf(ids::layerVolumeB);
+        expectEquals(layerB.words(), juce::String("layer empty, choose a sound for B"));
         // 0.11.0 (WP34 bundle 3): no slot code in the step, "add one"
-        expect(effects != nullptr && effects->idleWords() == "no master effects, add one", effects != nullptr ? effects->hint() : juce::String("volumeFx"));
-        expect(screen.contains("Layer B = ") && screen.contains("idle: layer empty, choose a sound for B"), "read_screen's fader words");
+        expectEquals(model.idleOf(ids::volumeFx).words(), juce::String("no master effects, add one"));
 
-        beginTest("The menu starts with the step where one action does it (WP26 pick 2 A), through the MCP");
-        auto said = panel->clickForMcp("arp.rate.menu");
-        expect(board.menu().showing(), "the knob's menu: " + said);
-        auto rows = board.menu().rows();
-        expect(! rows.empty() && rows.front().text == "Turn on Arp", "first row: " + (rows.empty() ? juce::String() : rows.front().text));
-        said = panel->clickForMcp("arp.rate.menu.Turn on Arp");
-        panel->frameNow();
-        expect(state.getParameter("arpEnabled")->getValue() >= 0.5f && ! rate->idle(),
-               "the arp on, the knob awake: " + said + " | arp " + juce::String(state.getParameter("arpEnabled")->getValue()) + ", " + rate->hint());
-        expect(rate->hint().contains("idle") == false, rate->hint());
+        beginTest("The step where one action does it (WP26 pick 2 A): Turn on Arp, one undo step");
+        const auto rate = model.idleOf(ids::arpRateDivision);
+        expect(rate.idle(), "the arp's Div idle with the arp off");
+        expectEquals(rate.action, juce::String("Turn on Arp"));
+        expect(model.wake(rate), "done");
+        expect(state.getParameter(ids::arpEnabled)->getValue() >= 0.5f && ! model.idleOf(ids::arpRateDivision).idle(), "the arp on, the knob awake");
         expect(synth->undo(), "one undo step");
-        panel->frameNow();
-        expect(rate->idle(), "undone: idle again");
+        expect(model.idleOf(ids::arpRateDivision).idle(), "undone: idle again");
 
-        beginTest("No row where the step needs a choice; Choose a sound for B… opens the browser loading into B");
-        if (auto* free = dynamic_cast<ctl::Knob*>(board.map().find("macro.8")); free != nullptr && free->idle())
-        {
-            (void) panel->clickForMcp("macro.8.menu");
-            rows = board.menu().rows();
-            expect(! rows.empty() && rows.front().text == "Reset", free->idleWords() + ": first row " + (rows.empty() ? juce::String() : rows.front().text));
-            board.menu().close();
-        }
-        (void) panel->clickForMcp("fader.layerB.menu"); // 0.34.0 (D664): volumeB has no second name
-        rows = board.menu().rows();
+        beginTest("Choose a sound for B… is an action for the sound list of layer B, not done by the model");
         const juce::String choose = "Choose a sound for B" + juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6"));
-        expect(! rows.empty() && rows.front().text == choose, "first row: " + (rows.empty() ? juce::String() : rows.front().text));
-        (void) panel->clickForMcp("fader.layerB.menu." + choose);
-        panel->frameNow();
-        expect(board.browser().showing() && synth->getInterfaceModel().loadTarget() == 1, "the browser, Load into B");
-        board.browser().hide();
-        panel->frameNow();
+        expectEquals(layerB.action, choose);
+        expectEquals(layerB.chooseSoundFor, 1, "the sound list for B");
+        expect(! model.wake(layerB), "the editor's to open");
     }
 };
 
-static IdleKnobsPanelTests idleKnobsPanelTests;
+static IdleKnobsWordsTests idleKnobsWordsTests;

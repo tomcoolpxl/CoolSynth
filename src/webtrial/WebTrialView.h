@@ -6,6 +6,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 class SynthAudioProcessor;
+namespace coolsynth::ui { class ComputerKeys; }
 
 /*
     The web UI trial's view (docs/design/web-ui-trial.md): a page in JUCE's WebBrowserComponent (WebView2), its bridge
@@ -52,6 +53,8 @@ namespace coolsynth::webtrial
         virtual void evaluate(const juce::String& script, std::function<void(const juce::var& value, const juce::String& error)> done) = 0;
         /** The component the page fills: its place in the window is the page's (0, 0). */
         [[nodiscard]] virtual juce::Component& pageArea() = 0;
+        /** The computer keys the page plays (the app's), on the synth's keyboard state. */
+        [[nodiscard]] virtual coolsynth::ui::ComputerKeys& computerKeys() = 0;
     };
 
     /** The first view inside `within` (the app's window, an editor), or none. Here, so a program that has no view

@@ -1,24 +1,11 @@
 // The app's tempo with Tap and the opening (0.9.5, D474, docs/design/interface-packages/WP19-playing-without-a-keyboard-proposals.md
 // Parts 2 and 3; U7's interface part, TODO 25, D235; TODO 63). Each test was run before its piece was built and seen
-// failing. Group "Interface"; one UnitTest class each, the processors and editors on the heap (MSVC Debug frames).
+// failing. Group "Interface"; one UnitTest class each, the processors on the heap (MSVC Debug frames).
 
-#include <cmath>
 #include <memory>
 
-#include <juce_gui_basics/juce_gui_basics.h>
-
-#include "interface/InterfaceModel.h"
 #include "interface/TapTempo.h"
-#include "parameters/ParameterIDs.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Editor.h"
-#include "interface/ComputerKeys.h"
-#include "plugin/panel/KeysRow.h"
-#include "plugin/panel/Parts.h"
-#include "plugin/panel/PlayStrip.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 
 namespace
@@ -31,41 +18,8 @@ namespace
         return -1;
     }
 
-    juce::String valueIn(const coolsynth::panel::UiMap& map, const juce::String& name)
-    {
-        for (const auto& e : map.all())
-            if (e.name == name)
-                return e.valueText ? e.valueText() : juce::String();
-        return "(none)";
-    }
-
     // the tempo the arp and the synced LFOs and delays follow with no host tempo: the app's own in the app
     float tempoParameter(SynthAudioProcessor& synth) { return synth.internalTempo(); }
-
-    juce::MouseEvent mouseAt(juce::Component& target, juce::Point<float> at, int clicks, juce::ModifierKeys mods = {})
-    {
-        auto source = juce::Desktop::getInstance().getMainMouseSource();
-        const auto now = juce::Time::getCurrentTime();
-        return juce::MouseEvent(source, at, mods, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &target, &target, now, at, now, clicks, false);
-    }
-
-    void shootBothLooks(PanelEditor& panel, const juce::String& name)
-    {
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        auto& board = panel.board();
-        for (int t = 0; t < 2; ++t)
-        {
-            board.setSkin(t, true);
-            panel.frameNow();
-            const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-ice")) + ".png");
-            file.deleteFile();
-            juce::FileOutputStream out(file);
-            juce::PNGImageFormat().writeImageToStream(image, out);
-        }
-        board.setSkin(0, true);
-        panel.frameNow();
-    }
 }
 
 class TapTempoTests final : public juce::UnitTest
@@ -95,30 +49,13 @@ static TapTempoTests tapTempoTests;
 class AppTempoTests final : public juce::UnitTest
 {
 public:
-    AppTempoTests() : juce::UnitTest("Tempo (0.9.5): the app's tempo with TAP, kept through loads; a host's shown", "Interface") {}
+    AppTempoTests() : juce::UnitTest("Tempo (0.9.5): the app's tempo, kept through loads", "Interface") {}
 
     void runTest() override
     {
-        const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("The app: TAP left of the tempo, the tempo a value; loads keep it");
+        beginTest("The app: loads keep its tempo");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->actAsAppForTesting(true);
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        auto& board = panel->board();
-        auto& map = board.map();
-        panel->frameNow();
-        auto* tap = map.find("play.tap");
-        auto* tempo = map.find("tempo");
-        expect(tap != nullptr && tap->isVisible(), "TAP shown");
-        expect(tempo != nullptr, "the tempo");
-        if (tap == nullptr || tempo == nullptr)
-            return;
-        expect(tempo->getHelpText().contains("drag") && tempo->getHelpText().contains("double-click"), tempo->getHelpText());
-
         synth->chooseAppTempo(97.0);
         expectWithinAbsoluteError(tempoParameter(*synth), 97.0f, 0.01f, "the app tempo is the tempo");
         synth->loadSound(presetNamed("Quill Tines"));
@@ -126,75 +63,14 @@ public:
         synth->loadSound(presetNamed("Mandola Haze"));
         expectWithinAbsoluteError(tempoParameter(*synth), 97.0f, 0.01f, "a sound with its arp on keeps it too (saved 100)");
         expect(! synth->isPatchDirty(), "and the sound is not edited by it");
-        expectEquals(valueIn(map, "tempo"), juce::String("value, 97.0 BPM"));
 
-        beginTest("Tap: two taps set the tempo, then the last four");
-        double now = 10000.0;
-        board.playStrip().tapClockForTesting = [&now] { return now; };
-        expect(panel->clickForMcp("play.tap").startsWith("Clicked"));
-        now += 600.0;
-        (void) panel->clickForMcp("play.tap");
-        expectWithinAbsoluteError(synth->appTempo(), 100.0, 0.01, "600 ms: 100 BPM");
-        now += 500.0;
-        (void) panel->clickForMcp("play.tap");
-        now += 500.0;
-        (void) panel->clickForMcp("play.tap");
-        expectWithinAbsoluteError(synth->appTempo(), 60000.0 / (1600.0 / 3.0), 0.01, "four taps: their three intervals");
-        expectWithinAbsoluteError(tempoParameter(*synth), static_cast<float>(synth->appTempo()), 0.01f);
-
-        beginTest("The tempo as a knob: drag, Shift fine, the wheel, double-click back to 120, typed");
-        synth->chooseAppTempo(120.0);
-        panel->frameNow();
-        const auto centre = tempo->getLocalBounds().toFloat().getCentre();
-        tempo->mouseDown(mouseAt(*tempo, centre, 1));
-        tempo->mouseDrag(mouseAt(*tempo, centre.translated(0.0f, -20.0f), 1));
-        tempo->mouseUp(mouseAt(*tempo, centre.translated(0.0f, -20.0f), 1));
-        const double dragged = synth->appTempo();
-        expect(dragged > 120.0, "up 20 px: faster, " + juce::String(dragged));
-        tempo->mouseDown(mouseAt(*tempo, centre, 1, juce::ModifierKeys::shiftModifier));
-        tempo->mouseDrag(mouseAt(*tempo, centre.translated(0.0f, -20.0f), 1, juce::ModifierKeys::shiftModifier));
-        tempo->mouseUp(mouseAt(*tempo, centre.translated(0.0f, -20.0f), 1, juce::ModifierKeys::shiftModifier));
-        expect(synth->appTempo() > dragged && synth->appTempo() - dragged < (dragged - 120.0) * 0.5, "Shift: finer");
-        juce::MouseWheelDetails wheel {};
-        wheel.deltaY = -0.35f;
-        const double beforeWheel = synth->appTempo();
-        tempo->mouseWheelMove(mouseAt(*tempo, centre, 0), wheel);
-        expect(synth->appTempo() < beforeWheel, "the wheel toward the player: slower");
-        tempo->mouseDoubleClick(mouseAt(*tempo, centre, 2));
-        expectWithinAbsoluteError(synth->appTempo(), 120.0, 0.001, "double-click: 120");
-        expect(tempo->keyPressed(juce::KeyPress(juce::KeyPress::returnKey)), "Enter opens the typing");
-        auto* well = dynamic_cast<coolsynth::panel::TempoWell*>(tempo);
-        expect(well != nullptr && well->typingBox() != nullptr, "the typing box open");
-        if (auto* box = well != nullptr ? well->typingBox() : nullptr; box != nullptr)
-        {
-            box->setText("133.5");
-            if (box->onReturnKey) // what Return does, at once (TextEditor posts it as a message)
-                box->onReturnKey();
-        }
-        expectWithinAbsoluteError(synth->appTempo(), 133.5, 0.001, "typed 133.5");
+        beginTest("The app's tempo is held to 40 .. 240");
         synth->chooseAppTempo(500.0);
         expectWithinAbsoluteError(synth->appTempo(), 240.0, 0.001, "held to 240");
         synth->chooseAppTempo(5.0);
         expectWithinAbsoluteError(synth->appTempo(), 40.0, 0.001, "and to 40");
         synth->chooseAppTempo(120.0);
-        juce::String said;
-        expect(panel->clickForMcp("tempo", 0.5).startsWith("Clicked"), "the MCP sets it by its travel");
-        expectWithinAbsoluteError(synth->appTempo(), 140.0, 0.01, "half way: 140");
-        synth->chooseAppTempo(120.0);
-        shootBothLooks(*panel, "tempo-tap");
-
-        beginTest("In a host: the host's tempo shown, no TAP, the tempo no value");
-        panel->inHostForTesting = true;
-        panel->frameNow();
-        expect(! tap->isVisible(), "no TAP");
-        expect(! tempo->getHelpText().contains("drag"), tempo->getHelpText());
-        const double kept = synth->appTempo();
-        tempo->mouseDown(mouseAt(*tempo, centre, 1));
-        tempo->mouseDrag(mouseAt(*tempo, centre.translated(0.0f, -40.0f), 1));
-        tempo->mouseUp(mouseAt(*tempo, centre.translated(0.0f, -40.0f), 1));
-        expectWithinAbsoluteError(synth->appTempo(), kept, 0.001, "a drag sets nothing");
-        expect(valueIn(map, "tempo").startsWith("display, "), valueIn(map, "tempo"));
-        panel->inHostForTesting = false;
+        expectWithinAbsoluteError(tempoParameter(*synth), 120.0f, 0.01f, "the app tempo is the tempo");
     }
 };
 
@@ -207,7 +83,6 @@ public:
 
     void runTest() override
     {
-        const juce::ScopedJuceInitialiser_GUI gui;
         beginTest("The start sound is Atelier's Quill Tines, RESET SOUND's too; 0.9.0's program numbers stay");
         expectEquals(juce::String(SynthAudioProcessor::startSoundName), juce::String("Quill Tines"));
         const int start = SynthAudioProcessor::startSoundIndex();

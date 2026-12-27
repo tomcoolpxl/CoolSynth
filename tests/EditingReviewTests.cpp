@@ -1,22 +1,16 @@
 // The editing review (WP15, docs/design/interface-packages/WP15-ux-review-editing.md): each fault the review found in
 // how a player edits a sound, held by a check that failed before its repair. Each check's message names the paper's
-// fault (E1, E3, ...). Group "Interface". The processors and the editor live on the heap (MSVC Debug frames).
+// fault (E1, E3, ...). Group "Interface". The processors live on the heap (MSVC Debug frames).
 
 #include <cmath>
 #include <memory>
-
-#include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/InterfaceModel.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
-#include "ui/controls/Knob.h"
 
 #if JUCE_MSVC
  #define EDITING_TEST_APART __declspec(noinline)
@@ -66,7 +60,7 @@ namespace
     }
 }
 
-/** Bundle 1, the sound and the panel agree: E1, E4, E7, E8. */
+/** Bundle 1, the sound and the editor agree: E1, E4, E7, E8. */
 class EditingAgreeTests final : public juce::UnitTest
 {
 public:
@@ -180,39 +174,12 @@ public:
         expectWithinAbsoluteError(fader->getValue(), faderBefore, 1.0e-5f, "E8: one undo takes a fader's sweep back");
     }
 
-    EDITING_TEST_APART void volumeKeysJoin()
-    {
-        beginTest("E8: Volume's arrow keys and wheel join into one undo step, as every other knob's do");
-        const juce::ScopedJuceInitialiser_GUI gui;
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        synth->setCurrentProgram(juce::jmax(0, presetNamed("Supersaw")));
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
-        auto* volume = dynamic_cast<coolsynth::controls::Knob*>(panel->board().map().find("volume"));
-        auto* master = parameterOf(*synth, coolsynth::parameters::ids::volumeMaster);
-        expect(volume != nullptr && master != nullptr, "the Volume knob");
-        if (volume == nullptr || master == nullptr)
-            return;
-        volume->setFromOutside(0.5f);
-        const float before = master->getValue();
-        for (int i = 0; i < 10; ++i)
-            (void) volume->keyPressed(juce::KeyPress(juce::KeyPress::downKey));
-        expect(master->getValue() < before - 1.0e-3f, "the keys turned Volume down");
-        expect(synth->undo(), "an undo step");
-        expectWithinAbsoluteError(master->getValue(), before, 1.0e-5f, "E8: one undo takes ten key steps on Volume back");
-        editor.reset();
-    }
-
     void runTest() override
     {
         resetGoesToTheTypesStart();
         changeTypeLetsTheFileGo();
         padlockOnlyOnItsType();
         controllerMovesJoin();
-        volumeKeysJoin();
     }
 };
 

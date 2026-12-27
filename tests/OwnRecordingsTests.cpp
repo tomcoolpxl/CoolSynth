@@ -10,13 +10,9 @@
 #include "mcp/McpServer.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/OwnFiles.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/UserFileLevel.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Browser.h"
-#include "plugin/panel/KeysRow.h"
 #include "presets/Ratings.h"
 #include "synth/v3/UserLibrary.h"
 
@@ -66,7 +62,7 @@ namespace
         auto& state = synth.getValueTreeState();
         if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(pv3::typeParameterId(g(layer, slot)))))
             type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf("Sample"))));
-        // the Sample's own defaults, as the panel's type list sets them
+        // the Sample's own defaults, as a change of type sets them
         const auto prefix = juce::String(layer == 0 ? "pA" : "pB") + ".g" + juce::String(slot) + ".p";
         for (int i = 1; i <= pv3::genericParameterCount; ++i)
             if (auto* generic = dynamic_cast<pv3::GenericSlotParameter*>(state.getParameter(prefix + juce::String(i))))
@@ -142,7 +138,7 @@ public:
         olderFolder();
         tune();
         oldState();
-        panel();
+        drops();
 
         coolsynth::synth::v3::UserLibrary::instance().setFolder(juce::File());
         coolsynth::presets::Ratings::setFileForTesting(juce::File());
@@ -327,23 +323,14 @@ private:
         expectEquals(most, 0.0f, "bit for bit");
     }
 
-    OWN_TEST_APART void panel()
+    OWN_TEST_APART void drops()
     {
         auto synth = std::make_unique<SynthAudioProcessor>();
-        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
-        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
         beginTest("A drop on a Sample card: copied, loaded, Tune Auto, one undo step");
-        expect(panel != nullptr);
-        if (panel == nullptr)
-            return;
         makeSample(*synth, 0, 1);
         synth->setUserFile(0, 1, "Voice.wav");
-        auto& view = synth->getViewState();
-        view.lidOpen = true;
-        panel->board().viewChanged();
-        panel->frameNow();
         writeWav(outside.getChildFile("Take.wav"), { 196.0 });
-        const auto said = panel->board().dropFilesOn(0, 1, { outside.getChildFile("Take.wav").getFullPathName() });
+        const auto said = own::load(*synth, { 0, 1 }, own::take({ outside.getChildFile("Take.wav").getFullPathName() }, Card::sample));
         expectEquals(said, juce::String("Loaded Take.wav into A G1"));
         expectEquals(synth->getUserFile(0, 1), juce::String("Take.wav"));
         expect(mine.getChildFile("Take.wav").existsAsFile());
@@ -352,32 +339,9 @@ private:
         expectEquals(synth->getUserFile(0, 1), juce::String("Voice.wav"), "undo puts the card back");
         expect(mine.getChildFile("Take.wav").existsAsFile(), "the copy stays in your files");
 
-        beginTest("Your files: Add files under the list; a click on a file tries it, one undo step");
-        auto& board = panel->board();
-        auto& browser = board.browser();
-        browser.showForCard(0, 1);
-        browser.chooseFilter(3, "Your files");
-        panel->frameNow();
-        auto* add = board.map().find("browser.addFiles");
-        expect(add != nullptr && add->isVisible(), "Add files shown (not clicked: it opens the system's window)");
-        const auto names = browser.namesShown();
-        const int at = names.indexOf("New");
-        expect(at >= 0, names.joinIntoString(", "));
-        if (at >= 0)
-        {
-            (void) panel->clickForMcp("browser.row." + juce::String(at + 1));
-            expectEquals(synth->getUserFile(0, 1), juce::String("New.wav"));
-            expect(synth->undo());
-            expectEquals(synth->getUserFile(0, 1), juce::String("Voice.wav"));
-        }
-        const auto words = board.addFiles({ outside.getChildFile("Kick.wav").getFullPathName() });
-        expect(words.contains("Kick.wav"), words);
-        browser.hide();
-
         beginTest("MCP: drop_files loads as a drop does and says the note found, Tune and Files");
         {
-            juce::Component* shown = editor.get();
-            coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+            coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, []() -> juce::Component* { return nullptr; }, nullptr), nullptr);
             writeWav(outside.getChildFile("Hum.wav"), { 220.0 });
             auto* args = new juce::DynamicObject();
             args->setProperty("layer", "A");

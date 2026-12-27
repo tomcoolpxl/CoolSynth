@@ -33,7 +33,7 @@ The point is to feel how fast a web UI can be changed compared with the C++ pane
 - Its own build folder, so `build/` is untouched:
   - `cmake -S . -B build-webtrial -G "Visual Studio 17 2022" -A x64 -DCOOLSYNTH_WEB_TRIAL=ON -DBUILD_TESTING=OFF`
   - `cmake --build build-webtrial --config Debug --target CoolSynth_Standalone`
-  - `build-webtrial/CoolSynth_artefacts/Debug/Standalone/CoolSynth.exe --web-trial`
+  - `build-webtrial/CoolSynth_artefacts/Debug/Standalone/CoolSynth.exe` (the page is its only editor; `--web-trial` is gone)
 - Without `--web-trial` the app is the normal one. The plugin's own editor is the C++ panel unless `COOLSYNTH_WEB_EDITOR=1` (see The web editor in the plugin).
 - With the option OFF (the default, and every release and CI build) nothing of it is compiled and there is no WebView2 dependency.
 - `COOLSYNTH_WEB_TRIAL_DIR=<full path>` reads the page from another folder.

@@ -2,7 +2,7 @@
 // option A as the user picked it): the place, then the setting. Only the names change: the first group holds every
 // parameter's ID, order and range, and the host's program list, against the list written by the 0.9.5 code
 // (tests/data/host-parameters-0.9.5.txt; COOLSYNTH_WRITE_HOST_LIST=<file> writes it again). Group "Plugin"; one
-// UnitTest class each, the processors and editors on the heap (MSVC Debug frames).
+// UnitTest class each, the processors on the heap (MSVC Debug frames).
 
 #include <cmath>
 #include <memory>
@@ -13,12 +13,7 @@
 #include "KnownState.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Menu.h"
-#include "plugin/panel/UiMap.h"
-#include "ui/controls/Knob.h"
 
 namespace
 {

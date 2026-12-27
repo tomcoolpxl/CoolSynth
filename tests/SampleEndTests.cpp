@@ -1,10 +1,10 @@
 // 0.28.0 (D627, D630): End on the Sample card. Each source slot's End (pX.gN.end, 0 to 100 %, 100 % by default), six host
 // parameters at the very end of the host's list; a destination for each source in the Matrix's list, after the rest;
-// sounds saved before it load with End at 100 % and play bit for bit, at Quality Standard and High; the card's knobs
-// Sample, Start, End, Loop; End's mark on the card's screen; when End rests (not a Sample, Slices on, a folder's Kit);
-// the MCP's set_values, list_parameters and read_screen. Pictures panel-0280-*.png beside the test program. The
-// engine's own tests (V3SampleTests, V3NoClickTests) hear the stop itself. Processors and editors on the heap, each
-// check in a member function of its own (MSVC Debug frames). No test writes the computer's settings or Documents.
+// sounds saved before it load with End at 100 % and play bit for bit, at Quality Standard and High; when End rests
+// (not a Sample, Slices on, a folder's Kit);
+// the MCP's set_values, list_parameters and get_sound. The engine's own tests (V3SampleTests, V3NoClickTests) hear the
+// stop itself. Processors on the heap, each check in a member function of its own (MSVC Debug frames). No test writes
+// the computer's settings or Documents.
 
 #include <algorithm>
 #include <cmath>
@@ -13,23 +13,17 @@
 
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_audio_processors/juce_audio_processors.h>
-#include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/InterfaceModel.h"
+#include "interface/ModRoutings.h"
 #include "mcp/CoolSynthTools.h"
 #include "mcp/McpServer.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
-#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
-#include "plugin/panel/Board.h"
-#include "plugin/panel/Focus.h"
-#include "plugin/panel/Rack.h"
-#include "interface/Pictures.h"
-#include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
+#include "synth/v3/Modulation.h"
 #include "synth/v3/UserLibrary.h"
-#include "ui/controls/Knob.h"
 
 #if JUCE_MSVC
  #define SE_TEST_APART __declspec(noinline)
@@ -42,7 +36,6 @@ namespace
 namespace se
 {
     namespace pv = coolsynth::parameters::v3;
-    using coolsynth::controls::Knob;
 
     constexpr double kRate = 48000.0;
     constexpr int kBlock = 256;
@@ -147,53 +140,6 @@ namespace se
         block.reset();
         juce::AudioProcessor::copyXmlToBinary(*root, block);
         return taken;
-    }
-
-    struct Opened
-    {
-        std::unique_ptr<SynthAudioProcessor> synth;
-        std::unique_ptr<juce::AudioProcessorEditor> editor;
-        PanelEditor* panel = nullptr;
-    };
-
-    /** A sound in a panel of the look (1 Ice, 0 Fresh), the Editor view shown on layer A. */
-    std::unique_ptr<Opened> open(int look, const juce::String& sound = "Basic Sample")
-    {
-        auto o = std::make_unique<Opened>();
-        o->synth = std::make_unique<SynthAudioProcessor>();
-        o->synth->rememberHighQuality = [](bool) {}; // nothing to this computer's settings
-        o->synth->setCurrentProgram(juce::jmax(0, soundNamed(sound)));
-        o->synth->getViewState().macrosOpen = true;
-        o->synth->getViewState().playOpen = false;
-        o->editor.reset(o->synth->createEditorAndMakeActive());
-        o->panel = dynamic_cast<PanelEditor*>(o->editor.get());
-        if (o->panel != nullptr)
-        {
-            coolsynth::panel::focus::forgetForTesting();
-            auto& view = o->synth->getViewState();
-            view.cardSizes.clear();
-            view.pinnedCards.clear();
-            view.touchedCards.clear();
-            o->panel->board().setSkin(look, true);
-            if (! view.lidOpen)
-                (void) o->panel->clickForMcp("lid");
-            (void) o->panel->clickForMcp("tab.layerA");
-            o->panel->frameNow();
-        }
-        return o;
-    }
-
-    /** The card's knobs in their order, each its name in the map and the parameter it sets. */
-    std::vector<std::pair<juce::String, juce::String>> cardKnobs(PanelEditor& panel, const juce::String& card)
-    {
-        std::vector<std::pair<juce::String, juce::String>> knobs;
-        for (int i = 1; i <= 12; ++i)
-        {
-            const auto name = card + ".knob." + juce::String(i);
-            if (auto* k = dynamic_cast<Knob*>(panel.board().map().find(name)); k != nullptr && k->parameter() != nullptr)
-                knobs.push_back({ name, k->parameter()->getParameterID() });
-        }
-        return knobs;
     }
 
     juce::String callTool(coolsynth::mcp::Server& server, const juce::String& name, juce::DynamicObject* args)
@@ -407,37 +353,25 @@ private:
 
     SE_TEST_APART void throughTheMcp()
     {
-        beginTest("MCP: set_values sets End, list_parameters lists it, read_screen shows it on the card, get_sound names it");
-        auto o = se::open(1);
-        if (o->panel == nullptr)
-            return;
-        juce::Component* shown = o->editor.get();
-        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*o->synth, [shown] { return shown; }, nullptr), nullptr);
+        beginTest("MCP: set_values sets End, list_parameters lists it, get_sound names it");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->rememberHighQuality = [](bool) {}; // nothing to this computer's settings
+        synth->setCurrentProgram(juce::jmax(0, se::soundNamed("Basic Sample")));
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, nullptr, nullptr), nullptr);
         auto* values = new juce::DynamicObject();
         values->setProperty("pA.g1.end", "70 %");
         auto* args = new juce::DynamicObject();
         args->setProperty("values", juce::var(values));
         const auto set = se::callTool(server, "set_values", args);
         expect(set.contains("pA.g1.end = 70 %"), set);
-        expectEquals(se::textOf(*o->synth, "pA.g1.end"), juce::String("70 %"));
+        expectEquals(se::textOf(*synth, "pA.g1.end"), juce::String("70 %"));
 
         auto* listArgs = new juce::DynamicObject();
         listArgs->setProperty("prefix", "pA.g1.end");
         const auto listed = se::callTool(server, "list_parameters", listArgs);
         expect(listed.contains("pA.g1.end | End | 70 % | in a DAW: A Source 1 End"), listed);
 
-        o->panel->frameNow();
-        const auto screen = se::callTool(server, "read_screen", new juce::DynamicObject());
-        const auto knobs = se::cardKnobs(*o->panel, "card.A.G1");
-        juce::String endName;
-        for (const auto& k : knobs)
-            if (k.second == "pA.g1.end")
-                endName = k.first;
-        expect(endName.isNotEmpty(), "End's knob on the card");
-        expect(screen.contains("  " + endName + ": "), "read_screen lists " + endName);
-        expect(screen.contains("70 %"), "with its value");
-
-        se::setText(*o->synth, "pA.g2.type", "VA");
+        se::setText(*synth, "pA.g2.type", "VA");
         const auto sound = se::callTool(server, "get_sound", new juce::DynamicObject());
         expect(sound.contains("pA.g1.end") && sound.contains("pA.g2.p1"), "get_sound names End on the Sample");
         expect(! sound.contains("pA.g2.end"), "and on no other source: not the VA's");

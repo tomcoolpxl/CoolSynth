@@ -12,7 +12,6 @@
 #include "interface/CombineModes.h"
 #include "interface/InterfaceModel.h"
 #include "interface/SlotClipboard.h"
-#include "plugin/PanelEditor.h"
 #include "interface/Modulators.h"
 #include "interface/ViewState.h"
 #include "plugin/SynthAudioProcessor.h"
