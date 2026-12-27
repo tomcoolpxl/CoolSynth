@@ -13676,3 +13676,18 @@ The owner's idea, shown as two variants of the real page, and his pick: "Beside 
 - With two layers the Arp row then shows 13 of the Arp's 15 controls and the Chord keeps its keyboard.
 - The window fades with the Arp off by the Arp lane's own idle rule.
 - Open: what more the larger window shows; today it is the same pattern picture, larger. Mock-up only, nothing in C++.
+
+## D682: the web UI trial's look and the Synth view's gaps against the C++ panel (2026-12-27, the night's choices included)
+
+- The page's look against the C++ panel's is the owner's pick per part, both shown; neither wins by default. Function and content the panel has and the page lacks are carried over without asking. His words: he likes the page's clean, fine-line look, and "sometimes the C++ look is being carefully crafted".
+- A bundle of the panel's look went into the page's shared parts (9835ba39) before that rule and he kept it: the top bar's group plates and picked colours, Init, Save and Revert as dark segments, the picked layer's plate in the chain, the knob's arc clear of the cap's shadow, pink held keys with rounded feet, the lamps, the Volume fader's 0 dB tick and amber zone. The cards' richer small pictures stay out.
+- The owner's order of work: the Synth view's gaps first, then the new Play view served by the app. The screen becomes the web page; the C++ panel stays only until the page does all it does.
+- Built in the page on the stand-in, the night of 27 December, the owner asleep, each choice taken as closest to the panel with the page's look kept:
+  - Fold under a card's picture; a folded card is the page's own narrow card and the whole card opens it (other option: the panel's 68-wide card with "Open ›"). A card the player folded stays folded; one the fitting folded reopens.
+  - The Mods card with its amount bar, route menu, idle words, Matrix button and power dot, all settings in one row. "1 of 2" is left out: it does not fit the card's 94 (other option: a higher Mods lane).
+  - "+ Add modulator", dragging a tile onto a knob, rings on modulated knobs (rest dot and reach; the live dot waits for per-tick values).
+  - The mix block between two sources; it never gives way, cards fold first, as the panel reserves its room.
+  - The slot menu with the panel's rows; it opens under the card's name (the panel: at the pointer); no shortcut keys shown (the page has none); no "Keep this size" row (the page keeps sizes its own way).
+  - Dragging a card by its head: its name follows the pointer (other option: a picture of the card); a drop on + moves the cards between (other option: fill only the empty slot); on a folded card the whole card is the head.
+- Held for the owner: the big card with his ideas on collapsing and combining rows; the three look differences (the Mods tiles' own curves, the fill under a picture's line, the Layer cards' pictures); what the larger Arp window shows.
+- What the app must serve for all of this is listed in TODO.md under the Synth view entry.
