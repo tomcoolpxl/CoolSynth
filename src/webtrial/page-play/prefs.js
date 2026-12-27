@@ -99,9 +99,14 @@ Link.ready.then(() => {
     cpu.replaceChildren(...(p.cpu || []).map((line) => make("div", "", line)));
     version.textContent = p.version || "";
     about.version.textContent = p.version || "";
-    const look = LOOKS[p.theme];
-    if (look && window.CS && CS.set && document.querySelector("cs-panel").getAttribute("look") !== look) CS.set("look", look);
   }
+  // the theme is the page's look at start and at once on each change, Preferences open or not (prefs.set from the box,
+  // the MCP server or another window): its own lasting subscription, the box's ends when it closes
+  function applyLook(theme) {
+    const look = LOOKS[theme], panel = document.querySelector("cs-panel");
+    if (look && panel && panel.getAttribute("look") !== look) CS.set("look", look);
+  }
+  CS.ready.then(() => Link.subscribe("prefs", (x) => applyLook(x && x.theme)));
 
   /* Audio and MIDI: the standalone's devices (its AudioDeviceManager, the panel's settings window): the device type,
      the output, the sample rate and the buffer size the device offers, each MIDI input on or off; the device
