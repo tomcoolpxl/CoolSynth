@@ -35,12 +35,10 @@
   /* the larger Arp view (arp.js): the rows' names' column, the on/off keys' row (a number and a click), the note and
      octave buttons' row, the two loops' dots */
   --arp-view-label: 76px; --arp-view-key: var(--space-20); --arp-view-button: var(--space-20); --arp-view-dots: var(--space-28);
-  /* the edit cue (editcue.js, the option editcue): frame, the editing panel's ring in its part's hue; grow, the time it
-     grows from its small picture and back; grips, a grip's look at rest (its share of the well's ink) and the editable
-     well's lift over a display's black (the well's ink mixed in) */
-  --edit-frame: 2px; --edit-grow-time: 220ms; --edit-grip-rest: .4; --edit-well-lift: 7%;
+  /* an editable picture's cue: a grip's opacity at rest, and the editable well's lift over a display's black (the
+     well's ink mixed in) */
+  --edit-grip-rest: .4; --edit-well-lift: 7%;
 }
-@media (prefers-reduced-motion: reduce) { :root { --edit-grow-time: 0ms; } }
 
 body { margin: 0; background: #050708; }
 cs-panel { background: #0d1114; border-radius: 0 0 var(--radius-12) var(--radius-12); }
@@ -533,26 +531,15 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .words-short, .arp-view-steps[data-short] .words-long { display: none; }
 .arp-view-steps[data-short] .words-short { display: inline; }
 .arp-view-steps[data-short] :is(.arp-view-note, .arp-view-octave) > cs-button { padding: 0; }
-/* the edit cue (editcue.js): any panel that holds an editable picture carries data-edit-panel, the picture
-   data-editable, both --edit-hue (its part's hue); a draggable mark's group data-grip (y: dragged up and down, x:
-   along) with an .edit-grip in it. One option's rules each, under the root class */
-/* frame: the panel ringed and titled in its part's hue, so it reads as that part's own panel, not a display */
-.opt-editcue-frame [data-edit-panel] { outline: var(--edit-frame) solid var(--edit-hue); outline-offset: calc(-1 * var(--edit-frame)); }
-.opt-editcue-frame [data-edit-panel] > .box-head { color: var(--edit-hue); }
-/* grow: while it shrinks back, the panel stays where it was over the row, out of its flow (arp.js show) */
-:has(> [data-edit-leaving]) { position: relative; }
-[data-edit-leaving] { position: absolute !important; z-index: 1; margin: 0; }
-/* tabs: the head's tabs where the scope's chips sit, as high as those chips */
-.edit-tabs > cs-tab { height: var(--chip-slim); padding: 0 var(--space-10); font-size: var(--text-11); }
-/* grips: each draggable bar's grip at its moving edge, lit under the pointer and while held; the pointer a resize
-   cursor over a bar, a hand over a key; the editable well a shade lighter than a display's */
-.edit-grip { display: none; fill: var(--cs-well); opacity: var(--edit-grip-rest); pointer-events: none; }
-.opt-editcue-grips .edit-grip { display: inline; }
-.opt-editcue-grips [data-grip]:hover .edit-grip, .opt-editcue-grips [data-grip][data-held] .edit-grip { opacity: 1; }
-.opt-editcue-grips [data-grip="y"] { cursor: ns-resize; }
-.opt-editcue-grips [data-grip="x"] { cursor: ew-resize; }
-.opt-editcue-grips [data-editable] { position: relative; isolation: isolate; }
-.opt-editcue-grips [data-editable]::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+/* an editable picture (docs/design/web-ui-trial.md, "Editable pictures"): the well that takes drags and clicks carries
+   data-editable, a shade lighter than a display's; a draggable mark's group data-grip (y: dragged up and down, x:
+   along) with an .edit-grip at its moving edge, faint at rest, full under the pointer and while held (data-held) */
+.edit-grip { fill: var(--cs-well); opacity: var(--edit-grip-rest); pointer-events: none; }
+[data-grip]:hover .edit-grip, [data-grip][data-held] .edit-grip { opacity: 1; }
+[data-grip="y"] { cursor: ns-resize; }
+[data-grip="x"] { cursor: ew-resize; }
+[data-editable] { position: relative; isolation: isolate; }
+[data-editable]::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
   background: color-mix(in srgb, var(--cs-well-ink) var(--edit-well-lift), transparent); }
 /* the larger view's Open on the Arp lane's tag: the eye's place and look, at the tag's top */
 cs-lane > .strip-open { position: absolute !important; left: 0; top: 4px; width: var(--cs-lane-strip); height: 14px; z-index: 2;
