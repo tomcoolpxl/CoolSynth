@@ -479,6 +479,8 @@ namespace coolsynth::webtrial
     {
         const auto str = [](const juce::Array<juce::var>& a, int i) { return i < a.size() ? a[i].toString() : juce::String(); };
         return options
+            // the page handled the last link.tick (link.js onTick): the next may go
+            .withEventListener("linkTaken", [this](const juce::var&) { tickTaken(); })
             .withNativeFunction("linkWatch", [this](const juce::Array<juce::var>& a, auto done) { done(watch(a.isEmpty() ? juce::var() : a[0])); })
             .withNativeFunction("linkUnwatch", [this](const juce::Array<juce::var>& a, auto done)
             {
@@ -563,6 +565,8 @@ namespace coolsynth::webtrial
         stamp = structureStamp();
     }
 
+    void LinkBridge::tickTaken() noexcept { tickOut = false; }
+
     void LinkBridge::pageGone()
     {
         auto& model = synth.getInterfaceModel();
@@ -584,6 +588,7 @@ namespace coolsynth::webtrial
         closeController(); // a guided setup's step stops listening with the page
         subscribed.clear();
         scopeLocked = false; // the padlock was the page's
+        tickOut = false;
         ready = false;
     }
 
@@ -1428,7 +1433,7 @@ namespace coolsynth::webtrial
         topics["layerLane"] = { Rate::slow, [this] { return layerLane(); } };
         topics["arpLane"] = { Rate::slow, [this] { return playLane(coolsynth::ui::mainKnobs::PlayCard::arp); } };
         topics["chordLane"] = { Rate::slow, [this] { return playLane(coolsynth::ui::mainKnobs::PlayCard::chord); } };
-        topics["pictures"] = { Rate::tick, [this] { return pictures(); } };
+        topics["pictures"] = { Rate::settings, [this] { return pictures(); } }; // drawn from the settings as set
         // the eight knobs (pinned()): a pin, a macro, a name or a value's words changed shows within a quarter second
         topics["pinned"] = { Rate::slow, [this] { return pinned(); } };
         topics["meters"] = { Rate::frame, [this] { return meters(); } };
@@ -2715,6 +2720,11 @@ namespace coolsynth::webtrial
                 emit("link.structure", object({ { "present", present }, { "absent", absent } }));
             }
         }
+        // one tick on its way at a time: while the page has not handled the last (linkTaken) nothing is read or marked
+        // sent, so the next tick carries the newest values and topics instead of a queue of older ones lining up in a
+        // busy page. Four times a second one goes regardless, so a tick the web view dropped (hidden) stops nothing
+        if (tickOut && ! slow)
+            return;
 
         auto* values = new juce::DynamicObject();
         for (auto& [id, w] : watched)
@@ -2746,6 +2756,8 @@ namespace coolsynth::webtrial
             values->setProperty(id, v);
         }
 
+        // a watched setting moved this tick: what is drawn from the settings (Rate::settings) is read again
+        const bool settingsMoved = ! values->getProperties().isEmpty();
         auto* changed = new juce::DynamicObject();
         for (auto& [name, last] : subscribed)
         {
@@ -2757,6 +2769,8 @@ namespace coolsynth::webtrial
                 continue;
             }
             if (topic.rate == Topic::Rate::slow && ! slow)
+                continue;
+            if (topic.rate == Topic::Rate::settings && ! settingsMoved && ! slow)
                 continue;
             if (topic.rate == Topic::Rate::tick && (name == "arp" || name == "arpPattern") && ! frameNew && ! slow)
                 continue;
@@ -2773,6 +2787,7 @@ namespace coolsynth::webtrial
         if (values->getProperties().isEmpty() && changed->getProperties().isEmpty())
             return;
         emit("link.tick", object({ { "values", valuesVar }, { "topics", topicsVar } }));
+        tickOut = true;
         ++ticksSent;
     }
 }

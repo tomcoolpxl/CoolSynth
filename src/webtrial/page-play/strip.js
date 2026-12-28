@@ -599,10 +599,13 @@
 
   /* Every row and lone lane built, fitted now: the fit's measuring pass (shared/editor.js, through page.js's
      EditorFit.follow) runs this in each view it measures, so a view is measured with its rows as its showing makes them
-     (the room observer's fit, a frame later on a real switch), and again with the view put back. */
+     (the room observer's fit, a frame later on a real switch), and again with the view put back. Only the rows laid
+     out now: a row not shown (another view's, one its state hides) has no room to fit to, and the room observer fits
+     it from open when it is shown, as a fit with no room would have left it. */
   const fitted = [];
+  const laidOut = (el) => typeof el.getClientRects !== "function" || el.getClientRects().length > 0;
   function fitAll() {
-    for (const at of fitted) if (at.isConnected !== false) fit(at);
+    for (const at of fitted) if (at.isConnected !== false && laidOut(at)) fit(at);
   }
   const hooks = (window.EditorFit = window.EditorFit || {});
   (hooks.settlers = hooks.settlers || []).push(fitAll);

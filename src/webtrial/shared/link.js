@@ -449,11 +449,17 @@
   }
 
   // ---- events from the synth ----------------------------------------------------------------------------------------
+  // each tick said taken once handled (linkTaken): C++ sends the next only then, so ticks never line up behind a busy
+  // page; what changed meanwhile comes in the next one, its newest state
   function onTick(t) {
     stats.ticks++;
-    const values = t.values || {}, changed = t.topics || {};
-    for (const id in values) if (entries.has(id)) take(id, values[id], false);
-    for (const name in changed) giveTopic(name, changed[name]);
+    try {
+      const values = t.values || {}, changed = t.topics || {};
+      for (const id in values) if (entries.has(id)) take(id, values[id], false);
+      for (const name in changed) giveTopic(name, changed[name]);
+    } finally {
+      if (backend && backend.taken) backend.taken();
+    }
   }
 
   async function onStructure(s) {
@@ -495,6 +501,7 @@
     const backendOf = {
       call: (name, ...args) => (fns[name] || (fns[name] = juce.getNativeFunction(name)))(...args),
       listen: (event, fn) => b.addEventListener(event, fn),
+      taken: () => b.emitEvent("linkTaken", {}), // an event to C++, no answer to wait for (onTick)
     };
     backendOf.listen("ping", (e) => backendOf.call("pong", e.seq));
     return backendOf;

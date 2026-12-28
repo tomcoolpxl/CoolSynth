@@ -212,6 +212,8 @@ Native functions, all on the message thread, for a page that does not use link.j
 Events to the page:
 
 - `link.tick`, at most one a tick (60 a second), only when something changed: `{ values: { id: { norm, value, text, idle } }, topics: { name: data } }`.
+  - One at a time: link.js answers each with the event `linkTaken` once handled, and C++ sends the next only then (four times a second regardless), so a busy page gets the newest state, not a queue.
+  - The topic `pictures` is read only in a tick where a watched value moved, and four times a second.
 - `link.structure`, when a slot's type or the sound's name changed: `{ present: [ids], absent: [ids] }` of the watched ids. link.js then watches every id again.
 - Idle words and the structure are looked at four times a second; values every tick.
 - Nothing is sent before `ready`. A reload ends the page's open drags, lets go the keys it held, and drops its watches and topics.
@@ -843,7 +845,9 @@ Begun as a risk check, the plugin's own editor as the Play view page in place of
 - The fit: the page's tallest state is scaled by CSS zoom to fit both the width and the height, the rest the page's background (the sides when the window is wider than the page's shape, the foot when it is taller).
   - Text is laid out again at the new size; canvases (the scope) are scaled and may soften above 100 %.
 - The tallest state is measured by the page, not assumed: the content now, and once more with both views and their hidden parts shown (two layers' Layer lane, one layer's knob grid), every strip open and the modulator's card shown, undone before the browser paints.
-  - Measured once the kit has drawn, the link is up and the fonts are in, then at each change of the content's size and every two seconds.
+  - Measured once the kit has drawn, the link is up and the fonts are in; then the state shown alone at each change of the content's size.
+  - The pass over every view runs again only when a strip's row, a lane, a card or a part shown by a state is added or taken away, or the window's size changed, and only while nothing is pressed, no key is down and no note sounds. Outside the app it never runs.
+  - In 0.36.0 it ran every two seconds and at every size change: about a second each with many cards, the page frozen meanwhile.
   - The largest of a page's life counts, so the zoom stays put when a view switches or a strip folds.
   - A modulator's card that was never there cannot be measured: when one comes, the zoom gets a little smaller.
 - The page tells C++ what it measured (`editorFit`, a log line "page fit"); C++ keeps the largest of the program, and of the last program in `%TEMP%\CoolSynth-webeditor\play-page-height.txt`, and hands it to the next page as a floor (`tall=` in its address).

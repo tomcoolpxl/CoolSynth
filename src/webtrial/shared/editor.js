@@ -20,7 +20,8 @@
    itself). The page, 1280 wide, is scaled with CSS zoom (its text laid out again, not stretched) so that its tallest
    state fits both the window's width and its height, the rest the page's background. The tallest state is measured,
    not assumed: the content now, and once more with every view and its when= parts shown, every strip open and the
-   modulator's card shown, undone before the browser paints. The largest measured while the page lives counts, and
+   modulator's card shown, undone before the browser paints; that pass only when what the tallest state is made of
+   changed and the player holds nothing (see "When the fit measures" below). The largest measured while the page lives counts, and
    tall=<px> in the address (what earlier pages measured, from C++) as a floor, so the zoom stays steady when a view
    switches or a strip folds. Inside CoolSynth the page tells C++ what it measured (editorFit). A page that fills the
    window's height takes --fit-height and lets go of it while data-fit-measuring is on the root (measureTallest).
@@ -30,7 +31,7 @@
    window; the root's data-fit-over says by how many px in the state shown now (its view, its rows, its sound), set at
    every fit: once the page has laid out, at every change of the content's size (the panel observed, which grows past
    the frame while the body keeps its height) and every two seconds, a timer standing in where a hidden page gets no
-   animation frames. */
+   animation frames. Outside CoolSynth the fit never runs the pass over every view: the design height decides. */
 (function () {
   "use strict";
 
@@ -103,10 +104,15 @@
      100vh with the fit off). While the root carries data-fit-measuring the page drops that fill, so the tallest state
      measured is its content's own height, never the window's, and the zoom does not creep. */
   const MEASURING = "data-fit-measuring";
-  // { now: the content's height in the state shown, most: the tallest state's }
-  function measureTallest() {
+  // { now: the content's height in the state shown, most: the tallest state's }; every: the pass over every view
+  // (measureContent), else the state shown alone
+  function measureTallest(every) {
     if (root.setAttribute) root.setAttribute(MEASURING, "");
-    try { return measureContent(); } finally { if (root.removeAttribute) root.removeAttribute(MEASURING); }
+    try {
+      if (every) return measureContent();
+      const now = heightOf(document.body, scaleNow());
+      return { now, most: now };
+    } finally { if (root.removeAttribute) root.removeAttribute(MEASURING); }
   }
   /* The page in each view, whichever shows: that view alone shown in the views' area, with the area's own parts that
      belong to it (an element beside the views with when="view:<name>", the Play view's Arp row) and
@@ -168,11 +174,13 @@
     return { now, most };
   }
 
-  function fit() {
+  // every: the measuring pass over every view, only inside CoolSynth (outside it the design height decides and the
+  // overflow is the state shown's); else the state shown alone
+  function fit(every) {
     if (!fitOn) return;
     const design = live() ? 0 : designHeight();
     if (design) root.setAttribute(FIXED, ""); else if (root.removeAttribute) root.removeAttribute(FIXED);
-    const got = started ? measureTallest() : null;
+    const got = started ? measureTallest(every === true && !design) : null;
     if (got) measured = Math.max(measured, Math.ceil(got.most));
     // outside CoolSynth the design size, whatever was measured; the shown state's overflow past it said on the root
     if (design && got) root.setAttribute(OVER, String(Math.max(0, Math.ceil(got.now) - design)));
@@ -196,23 +204,36 @@
     }
   }
 
+  /* When the fit measures (0.36.0 ran the pass over every view every two seconds and at every size change: each pass
+     shows every view, refits every strip's row and draws every card again, about a second with many cards, the page
+     frozen meanwhile). Now:
+       the state shown alone, cheap: once the page has laid out, at every change of the content's size (the body and
+       what it holds observed: outside CoolSynth the body keeps the frame's height, the panel in it grows past it) and at
+       every window size; outside CoolSynth also every two seconds, a timer standing in where a page in the background
+       gets no animation frames;
+       the pass over every view, inside CoolSynth only: once the page has laid out, then only when what the tallest
+       state is made of changed: a strip's row, a lane, a card or a part shown by a state (when=) added or taken away,
+       not moved (a card's own drawing, a value or a picture is none of these), and once after the window's size
+       changed (the zoom lays text out again). It waits until the page is idle and nothing is held: no pointer
+       pressed, no key down, no note sounding (the keys topic's held and arp notes); everything asked meanwhile is one
+       pass. */
+  const STRUCTURE = ".view, .strip-row, cs-lane, cs-card, [when]";
+  const isPart = (el) => !!(el && el.nodeType === 1 && el.matches && (el.matches(STRUCTURE) || (el.querySelector && el.querySelector(STRUCTURE))));
   if (fitOn) {
-    window.addEventListener("resize", fit);
+    window.addEventListener("resize", () => fit(false));
     fit();
-    // measured from when the kit has drawn, the link is up and the fonts are in; then at every change of the
-    // content's size, and every two seconds for what changes in a hidden view (a card made while Play shows). The
-    // body and what it holds are observed: outside CoolSynth the body keeps the frame's height, the panel in it grows
-    // past it. A refit waits for the next animation frame, or a timer where none comes (a page in the background)
+    // measured from when the kit has drawn, the link is up and the fonts are in
     const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
     const linked = window.Link && Link.ready ? Link.ready : Promise.resolve();
     Promise.all([fonts, linked.catch(() => {})]).then(() => {
       started = true;
+      // the state shown, once a frame (or a timer where no frame comes)
       let queued = false;
       const soon = () => {
         if (queued) return;
         queued = true;
         let done = false;
-        const run = () => { if (done) return; done = true; queued = false; fit(); };
+        const run = () => { if (done) return; done = true; queued = false; fit(false); };
         if (typeof requestAnimationFrame === "function") requestAnimationFrame(run);
         setTimeout(run, 100);
       };
@@ -221,8 +242,59 @@
         watch.observe(document.body);
         for (const el of document.body.children || []) watch.observe(el);
       }
-      setInterval(soon, 2000);
-      fit();
+      if (!live()) { setInterval(soon, 2000); fit(false); return; }
+
+      // ---- inside CoolSynth: the pass over every view, when asked and idle ----
+      let asked = false, waiting = false, pressed = false, notes = false;
+      const keysDown = new Set();
+      const seen = new WeakSet(); // the parts in the page: one added again was moved (a lane to another row), not new
+      const mark = (el) => { seen.add(el); if (el.querySelectorAll) el.querySelectorAll(STRUCTURE).forEach((x) => seen.add(x)); };
+      const busy = () => pressed || keysDown.size > 0 || notes;
+      const idle = (fn) => (typeof requestIdleCallback === "function" ? requestIdleCallback(fn) : setTimeout(fn, 100));
+      let parts = null;
+      function measureAll() {
+        waiting = false;
+        if (!asked) return;
+        if (busy()) return; // again when the hand lets go (below)
+        asked = false;
+        fit(true);
+        // what the pass itself moved and put back (a lane leaving its row and coming home) asks for nothing
+        if (parts) parts.takeRecords();
+      }
+      const ask = () => {
+        asked = true;
+        if (waiting || busy()) return;
+        waiting = true;
+        idle(measureAll);
+      };
+      const retry = () => { if (asked && !busy()) ask(); };
+      if (typeof MutationObserver === "function" && document.body) {
+        mark(document.body);
+        parts = new MutationObserver((records) => {
+          let changed = false;
+          for (const r of records) {
+            if (r.type === "attributes") { if (r.target.isConnected) { changed = true; mark(r.target); } continue; }
+            for (const n of r.addedNodes) if (n.isConnected && isPart(n) && !seen.has(n)) { changed = true; mark(n); }
+            for (const n of r.removedNodes) if (!n.isConnected && isPart(n)) changed = true;
+          }
+          if (changed) ask();
+        });
+        parts.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["when"] });
+      }
+      window.addEventListener("resize", ask);
+      window.addEventListener("pointerdown", () => { pressed = true; }, true);
+      const letGo = () => { pressed = false; retry(); };
+      window.addEventListener("pointerup", letGo, true);
+      window.addEventListener("pointercancel", letGo, true);
+      window.addEventListener("keydown", (ev) => { if (ev.code) keysDown.add(ev.code); }, true);
+      window.addEventListener("keyup", (ev) => { keysDown.delete(ev.code); retry(); }, true);
+      window.addEventListener("blur", () => { pressed = false; keysDown.clear(); retry(); });
+      Link.subscribe("keys", (k) => {
+        notes = !!k && (((k.held || []).length > 0) || ((k.arp || []).length > 0));
+        retry();
+      });
+      fit(true);
+      if (parts) parts.takeRecords();
     });
   }
 

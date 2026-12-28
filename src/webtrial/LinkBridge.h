@@ -58,8 +58,11 @@ namespace coolsynth::webtrial
         /** The page went (a reload): open gestures end, the keys it holds let go, every watch and subscription dropped. */
         void pageGone();
         /** About 60 times a second: the changed values and topics in one link.tick event; four times a second the
-            idle words and the structure. */
+            idle words and the structure. One link.tick at a time: none while the page has not said it handled the last
+            (tickTaken), except four times a second, so a slow page gets the newest state rather than a queue. */
         void tick();
+        /** The page handled the last link.tick (its event linkTaken). */
+        void tickTaken() noexcept;
         /** link.tick events sent since the last call. */
         int takeTicksSent() noexcept;
         /** The component the page shows in (the web view): a setting's menu opens over it (menu.show), and the host's
@@ -81,7 +84,9 @@ namespace coolsynth::webtrial
         };
         struct Topic
         {
-            enum class Rate { frame, tick, slow } rate = Rate::slow; // frame: each new live record, always sent
+            // frame: each new live record, always sent; tick: read each tick; settings: read in a tick where a watched
+            // setting moved, and four times a second (what is drawn from the settings as set); slow: four times a second
+            enum class Rate { frame, tick, settings, slow } rate = Rate::slow;
             std::function<juce::var()> read;
         };
         using Action = std::function<juce::var(const juce::var& args)>;
@@ -170,6 +175,7 @@ namespace coolsynth::webtrial
         Emit emit;
         int reader = 1;
         bool ready = false;
+        bool tickOut = false; // a link.tick sent and not yet handled by the page (tickTaken)
         std::map<juce::String, Watched> watched;
         struct Served
         {
