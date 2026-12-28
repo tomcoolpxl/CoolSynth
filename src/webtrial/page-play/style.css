@@ -32,7 +32,7 @@
   --arp-pattern-least: 122px;
   /* the Arp window beside the lens (picture's Play view): its share of the lens's height, at most half */
   --arp-window-share: 0.5;
-  /* the larger Arp view (arp.js): the rows' names' column, the on/off keys' row (a number and a click), the note and
+  /* the Arp's large view (arp.js): the rows' names' column, the on/off keys' row (a number and a click), the note and
      octave buttons' row, the two loops' dots */
   --arp-view-label: 76px; --arp-view-key: var(--space-20); --arp-view-button: var(--space-20); --arp-view-dots: var(--space-28);
   /* an editable picture's cue: a grip's opacity at rest, and the editable well's lift over a display's black (the
@@ -42,11 +42,16 @@
      number's dot, a bar's gap to its neighbour and its notch; on a card's small picture a point a size smaller */
   --grip-point: 5px; --grip-point-label: 7px; --grip-hit: 11px; --grip-bend: 3.5px; --grip-label: 8px; --grip-bar-gap: 1px; --grip-notch: 2px;
   --grip-point-small: 3.5px; --grip-hit-small: 8px; --grip-dot-share: .4; --grip-bar-rest: .55; --grip-bar-held: .85;
-  /* a large picture (bigpicture.js): the level words' column left of the plot, the time words' row under it, the room
-     round it (a handle at the edge whole); the box's size over the view */
+  /* a card picture's large view (bigpicture.js): the level words' column left of the plot, the time words' row under
+     it, the room round it (a handle at the edge whole; the ruler words keep it too); the scrim over the views */
   --big-picture-scale: 44px; --big-picture-foot: 18px; --big-picture-pad: 8px;
-  --big-picture-box-w: 760px; --big-picture-box-h: 420px; --big-picture-scrim: color-mix(in srgb, #000 55%, transparent);
-  /* a large picture's flag (grips.js): its tag's height and the room either side of its words, the room either side of
+  --big-picture-scrim: color-mix(in srgb, #000 55%, transparent);
+  /* a large view over the dimmed views (box.js "over"): its margin inside the views' area; the shape a picture plays
+     drawn faint behind its words while it has nothing to edit */
+  --large-view-margin: var(--space-12); --large-view-ghost: .3;
+  /* a large view's title: the share of the part's colour mixed with the ink */
+  --large-view-title-hue: 60%;
+  /* a large view's flag (grips.js): its tag's height and the room either side of its words, the room either side of
      its line a press finds it in; a Sample's overview strip's height (bigpicture.js) */
   --grip-flag-tag: 14px; --grip-flag-pad: 4px; --grip-flag-hit: 5px; --big-picture-overview: 28px;
 }
@@ -143,6 +148,9 @@ cs-card[picture="none"] > .cs-in > .cs-under { display: none; }
    less on a card switched off */
 .cs-screen > svg.pic-under { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
 svg.pic-under > .pic-fill { fill: var(--cs-hue-well); opacity: .18; }
+/* a picture's line and fill in its part's colour, the strip's tag, as the large view's title (the envelopes' well hue
+   is the near-white of the amp, unreadable on the well); a card switched off keeps the kit's grey */
+cs-card:not([off]) .cs-screen, .big-picture { --cs-hue-well: var(--cs-tag-hue, var(--cs-hue)); }
 cs-card[off] svg.pic-under { opacity: .4; }
 /* a card's head, its lamp and name, is a row of its own; the controls' row starts under it, so no control reaches into
    the head whatever its height (a four-word upright switch, a knob, a chooser). The kit lays the controls 22 over its
@@ -224,7 +232,7 @@ cs-panel[view="play"] .topcard > .chainrow { display: none; }
    lane is (its idle-when=, the rule below) */
 .side-plate { flex: none; height: calc(var(--arp-window-share) * (100% - var(--space-6))); display: flex; flex-direction: column; gap: var(--space-6);
   padding: var(--space-8) var(--space-12) var(--space-10); border-radius: var(--radius-8); }
-.side-plate > .side-title { flex: none; font: var(--cs-weight-label-bold) var(--text-11)/1 var(--cs-font-label); color: var(--cs-tag-arp, var(--cs-ink)); }
+.side-plate > .side-title { flex: none; font: var(--cs-weight-label-bold) var(--text-11)/1 var(--cs-font-label); color: var(--cs-ink); }
 .side-plate > .lane-part { flex: 1 1 0; min-height: 0; border-radius: var(--radius-4); overflow: hidden; background: var(--cs-screen-fill, var(--cs-well, #10161a)); }
 .side-plate > .lane-part > svg { display: block; width: 100%; height: 100%; }
 .lensrow cs-faders[variant="lettered"] { align-items: stretch; }
@@ -499,27 +507,28 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .browser-foot > #browserLocks[hidden] + #browserUndo[hidden] + #browserClear { margin-left: auto; }
 .browser-foot > [hidden], .browser-head > [hidden] { display: none; }
 .browser-locks { align-self: center; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/1 var(--cs-font-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-/* the arp's own notes (arp.js): Notes on the plate's title, the box beside the plate, a step a column of its number,
-   its note and its octave */
+/* the Arp window opens the Arp's large view (arp.js): a click anywhere on it, Open at its title's right the sign */
 .side-plate > .side-title { display: flex; align-items: center; gap: var(--space-8); }
-.side-title > .side-more { height: auto; padding: 0; font: inherit; color: var(--cs-dim); }
-.side-title > .side-more:first-of-type { margin-left: auto; }
-.arp-notes { padding: var(--space-12) var(--space-16); gap: var(--space-10); }
-.arp-notes-steps { display: flex; flex-wrap: wrap; gap: var(--space-4); }
-.arp-notes-step { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); text-align: center; }
-.arp-notes-step > cs-button { min-width: 0; height: 20px; padding: 0 var(--space-4); justify-content: center; font-size: var(--text-10); }
-.arp-notes-step > cs-button[dim] { opacity: var(--cs-idle-opacity); }
-/* the larger Arp view (arp.js): in the lens's place (data-box="in"), a plate that floats, its head the box's title and
+.side-title > .side-more { height: auto; padding: 0; margin-left: auto; font: inherit; color: var(--cs-ink); }
+/* a picture or window that opens a large view: the zoom-in pointer, and a ring while its large view is open */
+[data-opens] { cursor: zoom-in; }
+[data-opens][data-open] { box-shadow: inset 0 0 0 2px var(--cs-hue-well, var(--cs-ink)); }
+/* the Arp's large view (arp.js): in the lens's place (data-box="in"), a plate that floats, its head the box's title and
    × only; under it the well of steps, a column a step after the rows' names. The step rows share the well's height: the
    notes the largest, about three fifths of the step rows, velocity under them, length a thin lane, the on/off keys a
-   row of a number's height; the note and octave buttons and the loops' dots their own heights. The lens and the Arp
-   window go while it is open (the view holds the pattern and the loops), so the faders take the window's column */
-.arp-view { gap: var(--space-6); padding: var(--space-8) var(--space-10) var(--space-10); box-sizing: border-box;
+   row of a number's height; the note and octave buttons and the loops' dots their own heights. The lens goes while it
+   is open; the Arp window stays beside it, marked open */
+/* the one head and plate of a large view, the Arp's and a card picture's: the same padding, corners and ×, the title in
+   the part's colour (the lane's tag hue, the card's), mixed with the ink so the pale tags read on the light plate */
+.arp-view, .big-picture { gap: var(--space-6); padding: var(--space-8) var(--space-10) var(--space-10); box-sizing: border-box;
   min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-8); background: var(--cs-float-ground);
   box-shadow: var(--cs-float-shadow), inset 0 0 0 1px var(--cs-box-edge); }
+:is(.arp-view, .big-picture) > .box-head { flex: none; }
+:is(.arp-view, .big-picture) > .box-head > span:first-child { font-weight: var(--cs-weight-label-bold);
+  color: color-mix(in oklab, var(--cs-tag-hue, var(--cs-hue, var(--cs-ink))) var(--large-view-title-hue), var(--cs-ink)); }
+.arp-view { --cs-tag-hue: var(--cs-tag-arp); }
 .lensrow > .arp-view { position: relative; flex: 1 1 0; }
-.lensrow[data-arp-view] > .lens, .lensrow[data-arp-view] > .lens-side > .side-plate { display: none; }
-.arp-view > .box-head { flex: none; }
+.lensrow[data-arp-view] > .lens { display: none; }
 .arp-view-steps { flex: 1 1 0; min-height: 0; display: grid; column-gap: var(--space-8); row-gap: var(--space-4); padding: var(--space-10) var(--space-12);
   grid-template-columns: var(--arp-view-label) minmax(0, 1fr);
   grid-template-rows: minmax(0, 6fr) minmax(0, 2fr) minmax(0, 1fr) var(--arp-view-key) var(--arp-view-button) var(--arp-view-button) var(--arp-view-dots);
@@ -567,15 +576,8 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
 .grip-lane { fill: transparent; }
 .grip-bar { fill: var(--cs-hue-well); opacity: var(--grip-bar-rest); }
 [data-grip]:hover .grip-bar, [data-grip][data-held] .grip-bar { opacity: var(--grip-bar-held); }
-.cs-screen[data-opens] { cursor: zoom-in; }
-.cs-screen[data-opens][data-open] { box-shadow: inset 0 0 0 1px var(--cs-hue-well); }
-/* a card's large picture (bigpicture.js): a plate as the larger Arp view's, its head the card's name in its colour and
-   ×, the well under it at the room left; in a box over the dimmed views */
-.big-picture { gap: var(--space-6); padding: var(--space-8) var(--space-10) var(--space-10); box-sizing: border-box;
-  min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-8); background: var(--cs-float-ground);
-  box-shadow: var(--cs-float-shadow), inset 0 0 0 1px var(--cs-box-edge); }
-.big-picture > .box-head { flex: none; }
-.big-picture > .box-head > span:first-child { color: var(--cs-tag-hue, var(--cs-hue)); font-weight: var(--cs-weight-label-bold); }
+/* a card picture's large view (bigpicture.js): a plate as the Arp's large view's, its head the card's name in its
+   colour and ×, the well under it at the room left; in a box over the dimmed views (data-box="over") */
 .big-picture-well { flex: 1 1 0; min-height: 0; border-radius: var(--radius-4); overflow: hidden; background: var(--cs-screen-fill, var(--cs-well, #10161a));
   background-origin: padding-box; background-clip: padding-box; }
 .big-picture-well > svg { position: absolute; inset: 0; display: block; overflow: visible; }
@@ -606,11 +608,13 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
 .grip-flag-tag { fill: var(--cs-hue-well); rx: 2px; }
 .big-picture-dim { position: absolute; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center;
   background: var(--big-picture-scrim); }
-.big-picture-dim > .big-picture { position: relative; width: var(--big-picture-box-w); height: var(--big-picture-box-h); max-width: 100%; max-height: 100%; }
+/* as large as the views' area less a margin, whatever the views show (the pinned row and the keys hidden too) */
+.big-picture-dim > .big-picture { inset: var(--large-view-margin); }
+.big-picture-line .ghost { fill: none; stroke: var(--cs-hue-well); stroke-width: 2; opacity: var(--large-view-ghost); }
 [data-editable] { position: relative; isolation: isolate; }
 [data-editable]::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
   background: color-mix(in srgb, var(--cs-well-ink) var(--edit-well-lift), transparent); }
-/* the larger view's Open on the Arp lane's tag: the eye's place and look, at the tag's top */
+/* the Arp's large view's Open on the Arp lane's tag: the eye's place and look, at the tag's top */
 cs-lane > .strip-open { position: absolute !important; left: 0; top: 4px; width: var(--cs-lane-strip); height: 14px; z-index: 2;
   display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--cs-label-ink, var(--cs-ink)); opacity: .75; }
 cs-lane[closed] > .strip-open { left: var(--cs-label-inset, 4px); width: var(--cs-lane-label); top: calc(var(--cs-label-inset, 4px) + var(--space-4)); }

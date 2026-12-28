@@ -1,5 +1,5 @@
 /* Editable pictures (docs/design/web-ui-trial.md, "Editable pictures"): the one way a picture is edited with the
-   mouse, on a card's small picture (pictures.js) and on a large picture (bigpicture.js). The synth serves a picture's
+   mouse, on a card's small picture (pictures.js) and on a large view (bigpicture.js). The synth serves a picture's
    handles in the topic pictures, per key: { name, x, y (0 to 1 of the picture's box, down), axes (x, y or xy), kind
    (point, bend, bar or flag), says }, with label (a band's number, a flag's tag), wheel (what the wheel does on it), a
    bar's w and base (its width and the line it stands on), a flag's side (its tag left or right of its line, at the top
@@ -16,7 +16,7 @@
                    picture.add { key, x, y, free }
      the wheel     picture.wheel { key, handle, steps } on a handle that says what the wheel does (an EQ band's Width)
    The handle dragged is held at the pointer (on its axes, inside the box) until the synth's answer to the release is
-   in, as the larger Arp view holds a bar; not after Shift moved it, which leaves it short of the pointer. The hint line
+   in, as the Arp's large view holds a bar; not after Shift moved it, which leaves it short of the pointer. The hint line
    says the handle's words and what the mouse does. Each handle is a part for the MCP server, "<key>.<name>", its value
    its words; a click there with a choice "x y" moves it as one drag (screen.js). Nothing here knows a picture. */
 (function () {

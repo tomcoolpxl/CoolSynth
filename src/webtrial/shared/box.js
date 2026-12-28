@@ -1,20 +1,31 @@
 /* A box over the page (docs/design/web-ui-trial.md, "A box"): its head with the title and ×, Escape, a press outside
    where asked, and its anchor; the body is the box's own. The anchor is the box's data-box=: "views" over the views,
    which keep their place under it (the newest such box shown, the rest of the views hidden); "under" under its
-   opener; "beside" beside an element, placed by Box.place; "in" a place in the page's own layout, which its owner puts
-   it in (the larger Arp view, in the lens's place). Its look is style.css's [data-box] rules.
+   opener; "beside" beside an element, placed by Box.place; and the two places of a large view (the rule in the doc's
+   "Large views"): "in" a place in the page's own layout, which its owner puts it in (what belongs to the whole sound,
+   the Arp's large view in the scope's place), "over" over the dimmed views (a card picture's large view). Its look is
+   style.css's [data-box] rules.
 
-   Box.wire(el, opts) -> { show(on), shown(), title(text), head }
+   A large view ("in" or "over") is one at a time: opening one closes the other. It closes by its ×, Escape, its
+   opener pressed again (Box.toggle) or a view switch (Box.closeLarge, page.js), never by a press elsewhere, so the
+   keys, the faders and the top card keep working while it is open.
+
+   Box.wire(el, opts) -> { show(on, opener), shown(), title(text), head }
      el's head: its child with data-box-head (its own words, the × added at its end), else one made with a title
      from data-box-title=; the × is el's part= + ".close", its id el's id + "Close", the title's id el's id + "Title"
      opts.close()   what × does, and a press outside; by default the box hides
      opts.escape()  what Escape does (a step back before closing, an audition ended); by default close
-     opts.outside   true: a press outside the box closes it
+     opts.outside   true: a press outside the box closes it (never a large view's)
+     show(true, opener) marks the opener data-open while the box shows (its ring), and takes it off after
    Escape goes to the newest box shown, once the kit's menus had it, and not when a handler used it already.
+   Box.toggle(ev, isOpen, open, close)  an opener's press: open, or, open already, close; the second press of a
+                  double-click never closes, so a double-click opens and leaves it open
+   Box.closeLarge()   closes the large view open, if any
    Box.place(el, at)  el beside the element at: right of it, else left, inside the place el is laid out in. */
 (function () {
   "use strict";
   const all = [], open = []; // every box wired; the boxes shown, the newest last
+  const LARGE = ["in", "over"];
 
   function cover() {
     // the views under a "views" box keep their place, hidden; the newest such box is the one shown
@@ -45,13 +56,18 @@
     x.textContent = "\u00D7";
     x.addEventListener("click", close);
     head.append(x);
+    const anchor = el.getAttribute("data-box"), large = LARGE.includes(anchor);
     const b = {
-      el, head, anchor: el.getAttribute("data-box"), outside: !!opts.outside, close,
+      el, head, anchor, large, outside: !!opts.outside && !large, close, opener: null,
       escape: () => (opts.escape ? opts.escape() : close()),
-      show(on) {
+      show(on, opener) {
+        // a large view opened closes the other
+        if (on && large) for (const o of open.slice()) if (o !== b && o.large) o.close();
         const i = open.indexOf(b);
         if (on && i < 0) open.push(b); else if (!on && i >= 0) open.splice(i, 1);
         el.hidden = !on;
+        if (b.opener && (!on || (opener && opener !== b.opener))) { b.opener.removeAttribute("data-open"); b.opener = null; }
+        if (on && opener) { b.opener = opener; opener.setAttribute("data-open", ""); }
         cover();
       },
       shown: () => open.includes(b),
@@ -61,6 +77,14 @@
     b.show(!el.hidden);
     return b;
   }
+  // a box made for one opening (bigpicture.js) let go once it is gone
+  function forget(b) { const i = all.indexOf(b); if (i >= 0) all.splice(i, 1); }
+
+  function toggle(ev, isOpen, openIt, closeIt) {
+    if (!isOpen) openIt();
+    else if (!(ev && ev.detail > 1)) closeIt();
+  }
+  function closeLarge() { for (const b of open.slice()) if (b.large) b.close(); }
 
   // beside the element at: right of it, else left, else shifted in, always inside the place el is laid out in (its
   // style's max sizes keep it no bigger); in that place's own pixels (the rects over the page's zoom, as the kit's
@@ -95,5 +119,5 @@
     for (const b of open.slice()) if (b.outside && !b.el.contains(ev.target)) b.close();
   }, true);
 
-  window.Box = { wire, place };
+  window.Box = { wire, place, toggle, closeLarge, forget };
 })();

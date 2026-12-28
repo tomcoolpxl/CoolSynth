@@ -23,7 +23,7 @@
     { id: "arpLane", kind: "arp", part: "lane.arp", holds: "topic", topic: "arpLane", fold: false, fill: true, cards: "arp", frame: PLAY_FRAME,
       parts: ["arpPattern"], attrs: { "idle-when": "arp:off" } },
     { id: "chordLane", kind: "chord", part: "lane.chord", holds: "topic", topic: "chordLane", fold: false, cards: "chord", frame: PLAY_FRAME,
-      cardPart: { name: "chordKeys", hint: "The Chord with its keys beside it" }, attrs: { "idle-when": "chord:off" } },
+      cardPart: { name: "chordKeys", hint: "its keys beside it" }, attrs: { "idle-when": "chord:off" } },
   ];
 
   /* The Layer lane at the panel's height where the facts serve it (ViewState.h layerLane and laneTopPad): its cards
@@ -64,9 +64,8 @@
     title.textContent = "Arp";
     plate.append(title);
     play.append(plate);
-    if (window.ArpNotes) ArpNotes.attach(title); // the arp's own notes per step, its Notes button on the title (arp.js)
     // the room the Arp row leaves past its card goes into the spacing of its controls (spread, strip.js)
     const lanes = SynthStrip.build(play.parentElement, [[inPlay(ARP, { growParts: true, partsIn: plate.id, spread: true })]], play);
-    if (window.ArpView) ArpView.attach(title, lanes[ARP.id]); // the larger Arp view's Open on the title and the lane's tag (arp.js)
+    if (window.ArpView) ArpView.attach(plate, title, lanes[ARP.id]); // the Arp's large view: a click on the window, its Open, the lane's tag (arp.js)
   });
 })();

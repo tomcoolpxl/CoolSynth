@@ -276,7 +276,8 @@
        sounding  a note or its tail; note, pitch (Hz) and noteName of the newest note (the last one while it rings out)
        peak      the trace's peak, 1 the full scale
        env       the layer's amp envelope: stage (attack, decay, sustain, release, idle), progress in it 0 to 1, level
-                 0 to 1, and its shape: attack, decay, release in seconds, sustain 0 to 1 */
+                 0 to 1, and its shape: attack, decay, release in seconds, sustain 0 to 1; opens: the key of the
+                 layer's Amp Env large view, which a click on the lens's envelope opens */
   const LENS = { columns: 1024, before: 128, table: 512, harmonics: 32, scope: 192 }; // scope: the record's columns (LiveScope)
   let noteOnAt = 0, noteOffAt = -1e9, offLevel = 0, lastNote = 48;
   const ms = (id) => (settings.has(id) ? plainOf(settings.get(id), normOf(id)) : 0);
@@ -416,7 +417,7 @@
     const shown = found || def || stages[stages.length - 1], at = stages.indexOf(shown);
     const loud = LOUDNESS[sound];
     if (loud && held.has(heldByAddress) && performance.now() - noteOnAt > loud.again * 1000) noteOnAt = performance.now();
-    const env = ampEnv(L), sounding = held.size > 0 || env.stage === "release";
+    const env = Object.assign(ampEnv(L), { opens: `p${L}.amp.large` }), sounding = held.size > 0 || env.stage === "release";
     const note = held.size ? Math.max(...held) : lastNote, f0 = 440 * Math.pow(2, (note - 69) / 12), t = performance.now() / 1000;
     let { out, mixed } = signals(stages, f0, t, env.level);
     if (loud) {
@@ -1539,7 +1540,6 @@
       if (!(step >= 1 && step <= 16)) return { ok: false, error: "step 1 to 16" };
       arpNotes[step - 1] = { note: a.note === undefined ? -1 : Number(a.note), octave: Number(a.octave) || 0 };
     },
-    "arp.clearNotes": () => { arpNotes.forEach((n) => { n.note = -1; n.octave = 0; }); },
     // the pictures' drags taken back and done again (the synth's undo holds every edit; the made-up one these)
     undo: () => { const h = doneSteps.pop(); if (!h) return { ok: true, done: false }; restore(h.before); future.push(h); return { ok: true, done: true, words: "Undo " + h.what }; },
     redo: () => { const h = future.pop(); if (!h) return { ok: true, done: false }; restore(h.after); doneSteps.push(h); return { ok: true, done: true, words: "Redo " + h.what }; },

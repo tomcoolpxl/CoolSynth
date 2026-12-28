@@ -1,8 +1,9 @@
-/* A card's large picture (docs/design/web-ui-trial.md, "Editable pictures"): an envelope's, the EQ's, a drawn LFO's or
-   a Sample's, opened by a click on the card's small picture (pictures.js, where the synth serves the small picture's
-   opens= key). A plate with the card's name in its colour, its buttons and ×, under it a well holding the picture at
-   its size: the time or frequency ruler under it, the level or gain lines beside, the synth's line and fill, and its
-   handles (grips.js), worked as on a card.
+/* A card picture's large view (docs/design/web-ui-trial.md, "Editable pictures" and "Large views"): an envelope's,
+   the EQ's, a drawn LFO's or a Sample's, opened by a click on the card's small picture (pictures.js, where the synth
+   serves the small picture's opens= key) or on what else names it (the stage lens's envelope, lens.js). A plate with
+   the card's name in its colour, its buttons and ×, under it a well holding the picture at its size: the time or
+   frequency ruler under it, the level or gain lines beside, the synth's line and fill, and its handles (grips.js),
+   worked as on a card.
    The picture is the synth's, served in the topic pictures by its key like a card's ({ name, card, lines, fill,
    handles, rulers: { x: [{ at, words, main }], y: [...] } }, each at 0 to 1 of the plot), with where it has them:
      buttons  its head's: { name, words, kind: press, toggle (on) or count (value, low, high), says }; a press is
@@ -15,9 +16,12 @@
               shows the whole); it is told as picture.view { key, from, to, columns } and the synth serves the rest for
               it: the handles, the rulers and the spans over the span shown, the topic's waves[key] (its peaks in the
               columns, { from, to, low, high }, -1 to 1) and overviews[key] (the whole's)
-   This file draws and places it. It opens in a box over the dimmed views (the owner's pick of 28 December); Escape, ×
-   or a press outside it closes it (a zooming one tells picture.view with no columns). Open, it follows the topic
-   pictures only; closed, nothing (D687). picture=<key> in the address (pA.amp.large) opens that picture at start. */
+   This file draws it. It opens in a large view's box over the dimmed views (box.js's anchor "over", the owner's pick
+   of 28 December), as large as the views' area less a margin; it closes as every large view does (box.js: ×, Escape,
+   its opener again, a view switch, another large view opened; a zooming one tells picture.view with no columns).
+   While it says it has nothing to edit (words), the card's own small picture is drawn faint behind the words, so the
+   shape it plays shows. Open, it follows the topic pictures only; closed, nothing (D687). picture=<key> in the address
+   (pA.amp.large) opens that picture at start. */
 (function () {
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
@@ -71,6 +75,8 @@
     const drawn = sv("g", { class: "big-picture-line" });
     if (e.fill) for (const l of lines) drawn.append(sv("path", { class: "fill", d: `${pathOf(l)} L${X(l[l.length - 2])} ${Y(1)} L${X(l[0])} ${Y(1)} Z` }));
     for (const l of lines) drawn.append(sv("path", { class: "stroke", d: pathOf(l) }));
+    // nothing to edit yet: the shape it plays (the card's small picture) faint behind the words
+    if (e.words && !lines.length) for (const l of (v.ghost || []).filter((g) => g.length >= 4)) drawn.append(sv("path", { class: "ghost", d: pathOf(l) }));
     v.plotRect.setAttribute("x", plot.x); v.plotRect.setAttribute("y", plot.y);
     v.plotRect.setAttribute("width", plot.w); v.plotRect.setAttribute("height", plot.h);
     v.drawing.replaceChildren(spans, rulers, wave, drawn);
@@ -80,13 +86,22 @@
     v.grips.redraw();
     if (e.zoom) { tellView(v); drawOverview(v); }
   }
-  // a ruler's words where they fit: inside the well, none over another (the main line's first, then in order)
+  // a ruler's words where they fit: moved in to keep the well's inset (gap) from its edges, none over another (the main
+  // line's first, then in order); one too large for the well left out
   function roomForWords(rulers, W, H, gap) {
     const kept = [];
     const texts = [...rulers.querySelectorAll("text")];
     const main = new Set(texts.filter((t) => t.previousElementSibling && t.previousElementSibling.classList.contains("main")));
+    const into = (at, size, room) => (at < gap ? gap - at : at + size > room - gap ? room - gap - (at + size) : 0);
     for (const t of [...main, ...texts.filter((x) => !main.has(x))]) {
-      const b = t.getBBox(), box = { l: b.x - gap / 2, r: b.x + b.width + gap / 2, t: b.y, b: b.y + b.height };
+      let b = t.getBBox();
+      const dx = into(b.x, b.width, W), dy = into(b.y, b.height, H);
+      if (dx || dy) {
+        t.setAttribute("x", Number(t.getAttribute("x")) + dx);
+        t.setAttribute("y", Number(t.getAttribute("y")) + dy);
+        b = { x: b.x + dx, y: b.y + dy, width: b.width, height: b.height };
+      }
+      const box = { l: b.x - gap / 2, r: b.x + b.width + gap / 2, t: b.y, b: b.y + b.height };
       const inside = b.x >= 0 && b.x + b.width <= W && b.y >= 0 && b.y + b.height <= H;
       if (!inside || kept.some((k) => box.l < k.r && box.r > k.l && box.t < k.b && box.b > k.t)) t.remove();
       else kept.push(box);
@@ -230,22 +245,29 @@
     now = null;
     if (v.overview) Link.action("picture.view", { key: v.key, columns: 0 }); // its span shown no more
     v.wired.show(false);
+    Box.forget(v.wired);
     v.stops.forEach((s) => s && s());
     if (v.ro) v.ro.disconnect();
     v.grips.stop();
     v.dim.remove();
-    if (v.opener && v.opener.isConnected) v.opener.removeAttribute("data-open");
   }
 
-  function open(key, card) {
+  // the card's colours on the plate: its name and its line in its part's colour (its strip's tag, style.css)
+  function colours(v, cardKey) {
+    const card = cardKey ? document.querySelector(`cs-card[data-picture="${CSS.escape(cardKey)}"]`) : null;
+    if (!card) return;
+    v.coloured = true;
+    const cs = getComputedStyle(card);
+    for (const name of ["--cs-hue", "--cs-tag-hue"]) { const c = cs.getPropertyValue(name); if (c) v.box.style.setProperty(name, c.trim()); }
+  }
+
+  /* Opens the large view of key; opener the element pressed (marked open while it shows). Box.toggle in the openers
+     makes the same opener close it again. */
+  function open(key, opener) {
     if (now && now.key === key) return;
     close();
-    if (!card) return;
     const box = make("cs-box", "big-picture");
-    for (const [k, val] of Object.entries({ id: "bigPicture", part: "picture", "data-box": "in", "data-box-title": card.getAttribute("name") || "", hidden: "" })) box.setAttribute(k, val);
-    // the card's colours on the plate: its name in its family's (its strip's tag), the line in the card's picture's
-    const cs = getComputedStyle(card);
-    for (const name of ["--cs-hue", "--cs-hue-well", "--cs-tag-hue"]) { const c = cs.getPropertyValue(name); if (c) box.style.setProperty(name, c.trim()); }
+    for (const [k, val] of Object.entries({ id: "bigPicture", part: "picture", "data-box": "over", "data-box-title": "", hidden: "" })) box.setAttribute(k, val);
     const well = make("div", "big-picture-well");
     well.setAttribute("data-editable", "");
     well.setAttribute("part", key);
@@ -256,10 +278,10 @@
     words.hidden = true;
     well.append(svg, words);
     box.append(well);
-    const v = { key, card, box, well, svg, drawing, plotRect, words, entry: null, stops: [], plotBox: { x: 0, y: 0, w: 1, h: 1 },
-                view: { from: 0, to: 1 }, viewTold: "", buttonsShown: "", wave: null, overview: null, overviewPeaks: null };
+    const v = { key, box, well, svg, drawing, plotRect, words, entry: null, stops: [], plotBox: { x: 0, y: 0, w: 1, h: 1 },
+                view: { from: 0, to: 1 }, viewTold: "", buttonsShown: "", wave: null, overview: null, overviewPeaks: null, ghost: null, coloured: false };
     v.grips = window.PictureGrips.attach(well, key, { svg, plot: () => plotRect, size: () => ({ w: v.plotBox.w, h: v.plotBox.h }), origin: () => ({ x: v.plotBox.x, y: v.plotBox.y }) });
-    v.wired = Box.wire(box, { close, outside: true });
+    v.wired = Box.wire(box, { close });
     // the buttons in the head, before its ×
     v.tools = make("div", "big-picture-tools");
     v.wired.head.insertBefore(v.tools, v.wired.head.lastElementChild);
@@ -272,14 +294,13 @@
       return "Added a point at " + x + ", " + y + " of " + key + ".";
     };
     well.addEventListener("wheel", (ev) => wheel(v, ev), { passive: false });
-    v.opener = card._pic || null;
-    if (v.opener) v.opener.setAttribute("data-open", "");
     now = v;
-    // the box over the dimmed views
+    // the box over the dimmed views (a cover: screen.js's click does not land on it for a part under it)
     v.dim = make("div", "big-picture-dim");
+    v.dim.setAttribute("data-box-cover", "");
     v.dim.append(box);
     document.getElementById("views").append(v.dim);
-    v.wired.show(true);
+    v.wired.show(true, opener || null);
     v.ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { draw(v); drawOverview(v); }) : null;
     if (v.ro) v.ro.observe(well);
     let shown = "";
@@ -287,6 +308,9 @@
       const e = all && all.cards && all.cards[key];
       if (!e) { close(); return; } // the card's picture gone (its type changed, the sound did)
       v.entry = e;
+      if (!v.coloured) colours(v, e.card);
+      const small = (e.words && e.card && all.cards[e.card]) || null, ghost = small ? small.lines : null;
+      if (JSON.stringify(ghost) !== JSON.stringify(v.ghost)) { v.ghost = ghost; shown = ""; }
       if (e.name && e.name !== box.getAttribute("data-box-title")) { box.setAttribute("data-box-title", e.name); v.wired.title(e.name); }
       well.toggleAttribute("data-choose", !!e.adds);
       buttons(v);
@@ -297,6 +321,7 @@
       if (s !== shown || wave !== v.wave) { shown = s; v.wave = wave; draw(v); }
       v.grips.show(e);
     }));
+    if (now !== v) v.stops.forEach((s) => s && s()); // closed at once: no such picture served
   }
   // picture=<key> in the address: opened at start, once its card is made (the strips are laid out after the chain
   // comes); looked for a few times at start only
@@ -307,7 +332,7 @@
     const look = (all) => {
       const e = all && all.cards && all.cards[asked];
       const card = e && e.card ? document.querySelector(`cs-card[data-picture="${CSS.escape(e.card)}"]`) : null;
-      if (card) { open(asked, card); return true; }
+      if (card) { open(asked, card._pic || null); return true; }
       return false;
     };
     let last = null;

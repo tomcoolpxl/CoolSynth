@@ -1338,7 +1338,9 @@ namespace coolsynth::webtrial
                 // the Amp Env's times and sustain, as its card's picture reads them (cardScreen::envelopeOf)
                 namespace cs = coolsynth::ui::cardScreen;
                 const auto e = cs::envelopeOf(cs::valuesOf(synth.getValueTreeState(), cs::planOf(coolsynth::ui::envelopeCardView(l, true))));
-                lensStages.envelope[static_cast<std::size_t>(l)] = object({ { "attack", e.attack }, { "decay", e.decay }, { "sustain", e.sustain }, { "release", e.release } });
+                // and the key of its large view, which a click on the lens's envelope opens (its card's picture's)
+                lensStages.envelope[static_cast<std::size_t>(l)] = object({ { "attack", e.attack }, { "decay", e.decay }, { "sustain", e.sustain }, { "release", e.release },
+                                                                            { "opens", editing->opensOf(juce::String(l == 0 ? "pA" : "pB") + ".amp") } });
             }
         }
         const auto& stages = *lensStages.stages[static_cast<std::size_t>(layer)].getArray();
@@ -1579,7 +1581,7 @@ namespace coolsynth::webtrial
                         { "semitones", semitones } });
     }
 
-    /** The arp's pattern as the full view's pattern screen draws it (ArpPattern.h arppattern): the page of 16 slots
+    /** The arp's pattern as the Arp's large view and the Arp window draw it (ArpPattern.h arppattern): the page of 16 slots
         holding the step playing (else the first), over the notes the arp walks now (none: the screen's example, C E G). */
     juce::var LinkBridge::arpPattern() const
     {
@@ -2044,7 +2046,6 @@ namespace coolsynth::webtrial
             synth.getLiveState().askScope(code, scopeLayer);
             return ok();
         };
-        actions["arp.clearNotes"] = [this, ok](const juce::var&) { synth.clearArpStepNotes(); return ok(); };
         actions["undo"] = [this, ok](const juce::var&) { return ok(object({ { "done", synth.undo() } })); };
         actions["redo"] = [this, ok](const juce::var&) { return ok(object({ { "done", synth.redo() } })); };
         actions["tempo.set"] = [this, ok, no](const juce::var& a)

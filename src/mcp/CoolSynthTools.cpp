@@ -396,7 +396,7 @@ namespace coolsynth::mcp
                           } });
 
         tools.push_back({ "set_slot_type",
-                          "Gives a slot a type (e.g. slot 'pA.g1', type 'Sample'), with that type's own defaults, as the panel's "
+                          "Gives a slot a type (e.g. slot 'pA.g1', type 'Sample'), with that type's own defaults, as the page's "
                           "type list does. Types: generators Off, VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip; "
                           "processors Off, Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb, Diode; effects by their names (Distortion). "
                           "The stored name Drive works for both.",
@@ -412,13 +412,13 @@ namespace coolsynth::mcp
 
         tools.push_back({ "list_presets",
                           "The factory presets: index, room, family and name, optionally only one room's. Listed in the "
-                          "panel's order (the Atelier first); the index is the host's program number.",
+                          "sound list's order (the Atelier first); the index is the host's program number.",
                           objectSchema({ { "room", typeSchema("string", "A room's name, e.g. 'Night Bus'; empty lists all.") } }),
                           [](const juce::var& args)
                           {
                               const auto room = args["room"].toString();
                               juce::StringArray lines;
-                              for (int i : coolsynth::presets::factoryShownOrder()) // as the panel lists them (D469)
+                              for (int i : coolsynth::presets::factoryShownOrder()) // as the sound list lists them (D469)
                               {
                                   const auto& p = coolsynth::presets::getFactoryPreset(i);
                                   if (room.isEmpty() || p.category.equalsIgnoreCase(room))
@@ -666,10 +666,10 @@ namespace coolsynth::mcp
 
         tools.push_back({ "panel",
                           "Works CoolSynth as a controller's knobs do, on the model they drive: turn a knob (1-8: the settings of the "
-                          "card the knobs follow, eight a page, or the 8 macros with the Editor view hidden) or the main knob (the browse knob) by "
+                          "card the knobs follow, eight a page, or the 8 macros when they follow no card) or the main knob (the browse knob) by "
                           "steps, press a knob or the main knob, or 'page': press steps to the card's next page and round, turn steps "
                           "and stops at the ends. The pads do nothing in CoolSynth (D406). What it moves is heard and shows on the "
-                          "panel's knobs; the card and page show in read_screen's MINILAB DISPLAY line and its outline's numbers.",
+                          "page's knobs; the controller tool's answer names the card and page the knobs follow.",
                           objectSchema({ { "control", typeSchema("string", "'knob', 'main' (the big knob under the screen), 'page' (the Page button)") },
                                          { "number", typeSchema("integer", "The knob (1-8); not for 'main'") },
                                          { "action", typeSchema("string", "'press' or 'turn'") },
@@ -799,7 +799,7 @@ namespace coolsynth::mcp
                           "A picture of CoolSynth's window as the player sees it now, or of one part of the page, enlarged: for checking "
                           "the drawing itself (text cut off, overlaps, colours). Anything set a moment before is in it. read_screen gives "
                           "what it shows as text. Windows only for the page (on the Mac and Linux it says it is not available).",
-                          objectSchema({ { "area", typeSchema("string", "Optional: any name read_screen lists ('fader.volume', 'arp.notes.box'), or "
+                          objectSchema({ { "area", typeSchema("string", "Optional: any name read_screen lists ('fader.volume', 'arpView'), or "
                                                                         "'x,y,w,h' in the view's pixels, as read_screen's boxes; empty: the whole window") },
                                          { "zoom", typeSchema("number", "With an area: 1 to 3 times its size, 2 by default") },
                                          { "scale", typeSchema("number", "The whole window: 1 to 4 times its size; the screen's own pixels by default") },
@@ -826,7 +826,7 @@ namespace coolsynth::mcp
                           },
                           true });
 
-        // 0.26.0: the player's own files in, as the panel takes them (OwnFiles.h)
+        // 0.26.0: the player's own files in, as a drop on a card takes them (OwnFiles.h)
         tools.push_back({ "drop_files",
                           "Drops files or a folder (full paths) on a layer's Sample or Grain card, as a drop from the file manager does: "
                           "they are copied into your files (Documents/CoolSynth/My Samples; the same name with the same contents is the one there, "
@@ -883,13 +883,15 @@ namespace coolsynth::mcp
                           "does: pressed and let go on whatever lies there, so a box or a menu over it takes the click as it would take "
                           "the player's. A setting (a knob, a slider, a fader: its name is its id or its part= name) with a value 0 to 1 is "
                           "moved there as one drag, one undo step; with a choice the text is typed on its value line, as Enter value then "
-                          "Return. A text field takes the choice as its text; a part whose click opens one of the page's menus (the larger "
-                          "Arp view's 'arpView.notes.3' or 'arpView.notes.3.octave') takes it as the row to pick there. The larger Arp "
+                          "Return. A text field takes the choice as its text; a part whose click opens one of the page's menus (the Arp's "
+                          "large view's 'arpView.notes.3' or 'arpView.notes.3.octave') takes it as the row to pick there. The Arp's large "
                           "view's bars and keys are settings by id ('arpStepVelocity3', 'arpStepLength3', 'arpStepOn3'). A picture's handle "
                           "(read_screen lists it as '<picture>.<handle>' with its value: 'pA.p1.cutoff', 'pA.amp.large.decay', "
                           "'pA.mod.step.s3', 'pA.i2.large.band1') takes a choice 'x y', each 0 to 1 of its picture across and down, and "
-                          "moves there as one drag, one undo step; a small picture that opens a large one says so ('opens pA.amp.large') "
-                          "and opens it with a click. A large picture's head buttons are parts too ('pA.mod.lfo1.large.sine', "
+                          "moves there as one drag, one undo step; a small picture that opens a large view says so ('opens pA.amp.large') "
+                          "and opens it with a click. A large view stays open until its × ('picture.close' for a card picture's, "
+                          "'arpView.close' for the Arp's), Escape (it closes the topmost), the same opener again or a view switch. "
+                          "A large view's head buttons are parts too ('pA.mod.lfo1.large.sine', "
                           "'pA.mod.lfo1.large.steps', 'pA.g1.large.snap'); its count takes a choice, the number ('pA.mod.lfo1.large.grid' "
                           "'16'). The drawn LFO's picture itself ('pA.mod.lfo1.large') takes a choice 'x y' and adds a point there; a "
                           "Sample's overview ('pA.g1.large.overview') a choice 'from to', each 0 to 1 of the recording, and shows that "

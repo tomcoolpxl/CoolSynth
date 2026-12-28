@@ -102,7 +102,7 @@ namespace coolsynth::ui::mainKnobs
     [[nodiscard]] juce::String egTargetId(int layer);
 
     /** The Layer lane's cards (0.34.0, D665), in the lane's order. */
-    enum class LayerCard { output, range, voices, layers, more }; // more: one layer's all (0.34.0, the strip's low row's ›)
+    enum class LayerCard { output, range, voices, layers };
     /** A Layer lane card's settings for layer 0 or 1. Output: Volume (`mix.level`, the layer fader's), Pan, Transpose,
         Fine. Range: Low key, High key, Low vel, High vel. Voices: Mode, Voices, Glide, Bend; while `unison` the
         Unison's Voices, Detune and Spread; then Accent, Threshold, Slide, Glide Mode, Priority. Layers (the sound's,
@@ -111,10 +111,10 @@ namespace coolsynth::ui::mainKnobs
     [[nodiscard]] Settings layerSettings(LayerCard, int layer, bool unison = false, bool splitByKey = false);
     /** The Layer lane's four cards in its order. */
     inline constexpr LayerCard laneCards[] { LayerCard::output, LayerCard::range, LayerCard::voices, LayerCard::layers };
-    /** A Layer lane card's name: Output, Range, Voices, Layers (Layer for more). */
+    /** A Layer lane card's name: Output, Range, Voices, Layers. */
     [[nodiscard]] const char* layerCardName(LayerCard);
     /** Whether a Layer lane card shows (D665): Output and Voices always; Range and Layers only with two layers (layer B
-        holding anything); more, one layer's whole screen, only with one. */
+        holding anything). */
     [[nodiscard]] bool layerCardShown(LayerCard, bool twoLayers);
     /** Whether the layer's Mode (`pX.play.mode`: Poly, Mono, Legato, Unison, Kit) is Unison now, which brings the Voices
         card its Unison settings. */

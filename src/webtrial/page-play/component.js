@@ -1,12 +1,9 @@
 /* The one component part (docs/design/web-ui-trial.md, "The Synth view page"): a module type described once, as the
    link's slot.describe gives it, { type, name, detail, group, settings: [{ id, name, wholeName, main, control, choices,
-   group }], types, groups, picture }, and drawn in one of several views of that one description:
+   group }], types, groups, picture }, and drawn in a view of that one description:
      card   the lane's card: built here, with its wide state: a card with rest settings shows the kit's single arrow
             at its right edge, which widens it to its rest settings after the main ones and turns to go back (arrow())
-     tile   the chain's tile: not built; the chain stays the kit's cs-chain
-     big    the full view: not built
-   A view is an entry in VIEWS, { element(desc, opts), wire(el, desc, opts) }: a later worker adds one there, or with
-   SynthComponent.addView, without touching the description or the other views. Nothing here knows a type: a view
+   A view is an entry in VIEWS, { element(desc, opts), wire(el, desc, opts) }. Nothing here knows a type: a view
    draws the description's name, group colour and settings; a picture where the description names one (picture=, the
    synth's lines, pictures.js); settings in groups (group=, a hair line between two, a group's caption in its line,
    a lamp in the line that opens its group, as the panel's Arp and Chord cards); a part where a lane gives one
@@ -186,11 +183,15 @@
     card._wideKey = key;
     const part = opts.part || (card.getAttribute("part") ? card.getAttribute("part") + ".more" : null); // for the hint line and the MCP
     if (part) card._grow.setAttribute("part", part);
-    // narrowed by knobs (shrink) the kit's own words stand ("All settings · 4 more")
+    // the page's words always, "Name · click: action", never the kit's own ("All settings · 4 more")
     const hint = () => {
-      if (!card._grow || (card._shrunk && !shownOpen(card))) return;
-      card._grow.setAttribute("hint", !shownOpen(card) ? opts.hint || "Its other settings beside these"
-        : card.hasAttribute("wide") && card._counts.all > card._counts.main ? "Back to its main settings" : "Back to fewer settings, as its row has room");
+      if (!card._grow) return;
+      const action = !shownOpen(card) ? opts.hint || "its other settings beside these"
+        : card.hasAttribute("wide") && card._counts.all > card._counts.main ? "back to its main settings" : "back to fewer settings, as its row has room";
+      // its name, else (a lane's card with none: the Arp's, the Chord's) its lane's label
+      const lane = card.closest && card.closest("cs-lane"), label = lane && lane.querySelector(":scope > .cs-label");
+      const name = (card.getAttribute("name") || "").trim() || (label ? label.textContent.trim() : "");
+      card._grow.setAttribute("hint", [name, "click: " + action].filter(Boolean).join(" \u00B7 "));
     };
     const kitRender = card.render;
     card.render = function () { kitRender.call(this); hint(); }; // the kit letters its own words on the arrow at each render
@@ -394,7 +395,6 @@
 
   const VIEWS = {
     card: { element, wire },
-    // tile, big: a later worker's, each its own element and wire from the same description
   };
 
   /* A component in a view: { el, wire }, el not yet in the page, wire() once it is (it answers a function that lets
@@ -446,7 +446,7 @@
   // and widens it again (strip.js), the kept choice untouched; definePart and part(name, el), a card's or a lane's
   // part (strip.js)
   window.SynthComponent = {
-    make: makeView, addView: (name, impl) => { VIEWS[name] = impl; }, views: () => Object.keys(VIEWS), menu,
+    make: makeView, menu,
     definePart, part: partOf, isWide: wideAt, keptFolded, keepFolded,
     keptWide: (card) => !!(card._wideKey && wideAt(card._wideKey)),
     shrink, unshrink, fixOpen, isFixedOpen: (card) => !!card._fixedOpen, opened, hidePart, shownOpen,

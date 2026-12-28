@@ -163,7 +163,7 @@
   SynthComponent.definePart("arpPattern", {
     width: least,
     make(box) {
-      box.setAttribute("hint", "The pattern: the notes the arp plays, a column a step, the step playing shaded; under it the Euclid loops");
+      box.setAttribute("hint", "Arp pattern: the notes it plays, the Euclid loops under them \u00B7 click: the large view");
       const w = patternWindow(box);
       // a part that grows draws again when its box changes size
       const ro = box.hasAttribute("data-grow") && typeof ResizeObserver === "function" ? new ResizeObserver(w.resize) : null;
@@ -172,20 +172,19 @@
     },
   });
 
-  /* The arp's own notes per step (the panel's Notes lane, ArpStepGrid; kept with the sound, D672): a box beside the
-     Arp's plate, opened by Notes on its title; a step follows the order, or plays a held note (1st the lowest; past the
-     notes held it counts round) shifted by whole octaves, -2 to +2. From the arp topic's stepNotes; a pick is
-     arp.setNote { step, note, octave } (note left out: the order's), one undo step; Clear edits arp.clearNotes. The
-     steps shown: the arp's steps (layer A's), all of them while it has none. */
+  /* The arp's own notes per step (kept with the sound, D672), on the large view's Note and Octave rows: a step follows
+     the order, or plays a held note (1st the lowest; past the notes held it counts round) shifted by whole octaves,
+     -2 to +2. From the arp topic's stepNotes; a pick is arp.setNote { step, note, octave } (note left out: the
+     order's), one undo step. */
   const NOTES = 8, OCTAVES = [-2, -1, 0, 1, 2];
   const ordinal = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
   const octWords = (o) => (o === 0 ? "0 oct" : (o > 0 ? "+" : "\u2212") + Math.abs(o) + " oct");
   const noteWords = (s) => (s.note < 0 ? "Order" : ordinal(s.note + 1));
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-  /* A step's note and octave buttons (the Notes box's and the larger view's), their parts under prefix: a click opens
-     the step's choices, a pick is arp.setNote */
+  /* A step's note and octave buttons, their parts under prefix: a click opens the step's choices, a pick is
+     arp.setNote */
   function noteButtons(s, prefix) {
-    // each with its short words too, shown where a column is too narrow for the long (the larger view's data-short)
+    // each with its short words too, shown where a column is too narrow for the long (the large view's data-short)
     const words = (long, short) => { const b = make("cs-button"); b.setAttribute("aria-label", long); b.append(make("span", "words-long", long), make("span", "words-short", short)); return b; };
     const note = words(noteWords(s), s.note < 0 ? "Ord" : ordinal(s.note + 1)), oct = words(octWords(s.octave), octWords(s.octave).replace(" oct", ""));
     note.setAttribute("part", prefix + s.step);
@@ -207,55 +206,15 @@
     });
     return [note, oct];
   }
-  function attach(title) {
-    const open = make("cs-button", "cs-plain side-more", "Notes\u2026");
-    open.setAttribute("part", "arp.notes");
-    open.setAttribute("hint", "Notes: each step's own note, or the order's");
-    title.append(open);
-    const box = make("cs-box", "arp-notes");
-    for (const [k, v] of Object.entries({ id: "arpNotes", part: "arp.notes.box", "data-box": "beside", "data-box-title": "Arp notes", hidden: "" })) box.setAttribute(k, v);
-    const grid = make("div", "arp-notes-steps"), foot = make("div", "box-row"), clear = make("cs-button", "", "Clear edits");
-    clear.setAttribute("part", "arp.notes.clear");
-    clear.addEventListener("click", () => { if (!clear.hasAttribute("dim")) Link.act("arp.clearNotes", {}, "Clear edits"); });
-    foot.append(clear);
-    box.append(grid, foot);
-    document.getElementById("views").append(box);
-    const wired = Box.wire(box, { close: () => show(false) }); // ×, Escape or Notes again close it (its menus are outside it)
-    let stop = null, last = "";
-    function show(on) {
-      wired.show(on);
-      if (!on) { if (stop) { stop(); stop = null; } last = ""; return; }
-      if (!stop) stop = Link.subscribe("arp", draw);
-      Box.place(box, title.parentElement);
-    }
-    open.addEventListener("click", (ev) => { ev.stopPropagation(); show(!wired.shown()); });
-    function draw(a) {
-      const own = (a && a.stepNotes) || [], count = (a && a.layers && a.layers[0] && a.layers[0].steps) || own.length;
-      const shown = own.slice(0, count), now = JSON.stringify(shown);
-      if (now === last) return;
-      last = now;
-      const edited = own.filter((s) => s.note >= 0).length;
-      clear.textContent = "Clear edits" + (edited ? " (" + edited + (edited === 1 ? " step)" : " steps)") : "");
-      clear.toggleAttribute("dim", !edited);
-      grid.replaceChildren(...shown.map((s) => {
-        const col = make("div", "arp-notes-step");
-        col.append(make("span", "box-label", String(s.step)), ...noteButtons(s, "arp.notes."));
-        return col;
-      }));
-    }
-    if (/[?&]arpnotes=1(&|$)/.test(location.search)) show(true);
-  }
-  window.ArpNotes = { attach };
-
-  /* The larger Arp view (docs/design/web-ui-trial.md, its paragraph "The larger Arp view"): in the lens's place (box.js's anchor
-     "in", a place of the Play view), the lens and the Arp window gone while it is open (the view holds the pattern and
-     the loops), so the faders take the window's room; the knobs, the Layer and Chord row and the Arp row stay under it,
-     usable, so its head is the box's title and × alone. Opened by Open on the Arp window's title and on the Arp lane's
-     tag, closed by its × or Escape. Under the head a well a column a step (16) holding, by its rows (style.css, shares
-     of the well): the pattern's notes with the beats' lines and the step playing shaded (the topic arpPattern), each
-     step's velocity and length (arpStepVelocity1 to 16, arpStepLength1 to 16, dragged as a knob is: one gesture, one
-     undo step), its on/off key (arpStepOn1 to 16, clicked: one undo step), its own note and octave (the Notes box's
-     buttons, arp.setNote), the two Euclid loops' dots (loopDots). A step past the arp's Steps dim. The hint line takes
+  /* The Arp's large view (docs/design/web-ui-trial.md, "Large views" and "The Arp's large view"): what belongs to the
+     whole sound, so in the scope's place (box.js's anchor "in", a place of the Play view): the lens gone while it is
+     open; the Arp window beside it stays, marked open; the knobs, the Layer and Chord row and the Arp row stay under it,
+     usable, so its head is the box's title and × alone. Opened by a click on the Arp window, its Open, or the Arp
+     lane's tag, each a toggle; it closes as every large view does (box.js). Under the head a well a column a step (16)
+     holding, by its rows (style.css, shares of the well): the pattern's notes with the beats' lines and the step
+     playing shaded (the topic arpPattern), each step's velocity and length (arpStepVelocity1 to 16, arpStepLength1 to
+     16, dragged as a knob is: one gesture, one undo step), its on/off key (arpStepOn1 to 16, clicked: one undo step),
+     its own note and octave (noteButtons, arp.setNote), the two Euclid loops' dots (loopDots). A step past the arp's Steps dim. The hint line takes
      the synth's words for a bar or a key (a setting's says, LinkBridge hintsOf). Built at its first opening; while
      closed it follows nothing. A value moves only its own step's marks, a note pick only its own step's buttons; the
      notes are drawn again only when the pattern changed, the shade moves alone, the lanes again at a new size. */
@@ -393,6 +352,8 @@
       well.toggleAttribute("data-short", buttons.some((b) => b.scrollWidth > b.clientWidth + 1));
     }
     function resize() {
+      // nothing at no size (a view not shown): drawn when it has one
+      if (!(cells.velocity.clientWidth > 0 && well.clientHeight > 0)) return;
       const now = cells.velocity.clientWidth + "x" + well.clientHeight;
       if (now === size) return;
       size = now;
@@ -475,11 +436,11 @@
       if (pointing && pointing.step === n && stepIds(n)[pointing.key] === id) sayAt(pointing);
     }
 
-    function show(on) {
+    function show(on, opener) {
       if (on && stops.length) return; // open already
       if (on) home();
-      wired.show(on);
-      if (lensrow) lensrow.toggleAttribute("data-arp-view", on); // the lens and the Arp window give it their place
+      wired.show(on, opener);
+      if (lensrow) lensrow.toggleAttribute("data-arp-view", on); // the lens gives it its place
       if (!on) { stops.forEach((s) => s && s()); stops = []; if (ro) ro.disconnect(); pointing = held = null; return; }
       size = "";
       lastNotes = "";
@@ -500,28 +461,36 @@
     return { show, shown: () => wired.shown() };
   }
 
-  /* Open on the Arp window's title and on the Arp lane's tag (lanes.js calls this once both are made); arpview=open in
-     the address opens the view at start. */
-  function attachView(title, lane) {
+  /* The openers (lanes.js calls this once they are made): a click anywhere on the Arp window (its Open on the title the
+     visible sign of it) and the Arp lane's tag, each a toggle (Box.toggle); the one pressed is marked open while the
+     view shows. arpview=open in the address opens the view at start. */
+  const OPEN_HINT = "Arp \u00B7 click: the large view";
+  function attachView(plate, title, lane) {
     if (!lane) return;
     let view = null;
-    const open = () => { if (!view) view = arpView(); view.show(true); };
+    const press = (ev, opener) => {
+      ev.stopPropagation();
+      Box.toggle(ev, !!view && view.shown(), () => { if (!view) view = arpView(); view.show(true, opener); }, () => view.show(false));
+    };
+    plate.setAttribute("data-opens", "arpView");
+    plate.setAttribute("hint", OPEN_HINT);
+    plate.addEventListener("click", (ev) => press(ev, plate));
     const button = make("cs-button", "cs-plain side-more", "Open");
     button.setAttribute("part", "arp.open");
-    button.setAttribute("hint", "Open: the larger Arp view");
-    button.addEventListener("click", (ev) => { ev.stopPropagation(); open(); });
+    button.setAttribute("hint", OPEN_HINT);
     title.append(button);
     // on the lane's tag, above its eye: the eye's own place and look (strip.js, style.css)
     const tag = make("span", "strip-open");
     tag.setAttribute("part", (lane.getAttribute("part") || lane.id) + ".open");
-    tag.setAttribute("hint", "Open the larger Arp view");
+    tag.setAttribute("data-opens", "arpView");
+    tag.setAttribute("hint", OPEN_HINT);
     const icon = el("svg", { viewBox: "0 0 14 14", width: 14, height: 14 });
     icon.append(el("path", { d: "M8 2h4v4M6 12H2V8M12 2 8 6M2 12l4-4", style: "fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round" }));
     tag.append(icon);
-    tag.addEventListener("click", (ev) => { ev.stopPropagation(); open(); });
+    tag.addEventListener("click", (ev) => press(ev, tag));
     lane.append(tag);
     // at start once every part is made (lens.js's row comes after the lanes'): after the other ready handlers
-    if (/[?&]arpview=open(&|$)/.test(location.search)) Link.ready.then(open);
+    if (/[?&]arpview=open(&|$)/.test(location.search)) Link.ready.then(() => { if (!view) view = arpView(); view.show(true, plate); });
   }
   window.ArpView = { attach: attachView };
 })();

@@ -4,7 +4,7 @@
    moves in 12 dB steps per note (never stretched continuously), the stage before it faint behind, one soft afterglow
    (the frame before);
    the chain's stages along its top as the selector (the kit's chain chips, "Out" last) with the amp envelope's small
-   shape and its moving dot and the padlock; the stage's name, the one before it, the note, its pitch and the peak along
+   shape and its moving dot (a click opens the layer's Amp Env large view, bigpicture.js) and the padlock; the stage's name, the one before it, the note, its pitch and the peak along
    its foot. At silence a flat dim line and "No note".
    From the link's topic scope (its stage lens fields: trace, before, stages, chosen, locked, sounding, note, pitch,
    noteName, peak, env; the shape in the doc and shared/link-fake.js). It chooses as the chain and the small scope do
@@ -91,7 +91,7 @@
     trace.append(grid, centre, beforePath, glowPath, mainPath, peak, flat);
     const envShape = line(`stroke: var(--cs-well-amp); stroke-width: ${DRAW.envWidth}; stroke-linejoin: round`), envDot = shape("circle", { r: DRAW.envDot });
     envSvg.append(envShape, envDot);
-    Object.assign(el, { row, lens, stages, envSvg, envShape, envDot, lock, scale, trace, silent, name, before, reading, grid, centre, beforePath, glowPath, mainPath, peak, flat });
+    Object.assign(el, { row, lens, stages, env, envSvg, envShape, envDot, lock, scale, trace, silent, name, before, reading, grid, centre, beforePath, glowPath, mainPath, peak, flat });
   }
 
   // ---- the stages: the kit's chain chips in a row, "›" between, "+" between two sources -----------------------------
@@ -212,6 +212,12 @@
   function drawEnv() {
     const e = data.env;
     if (!e) return;
+    // the layer's Amp Env large view a click opens (the synth's opens, as a card's small picture's)
+    const opens = e.opens || "";
+    if ((el.env.getAttribute("data-opens") || "") !== opens) {
+      if (opens) el.env.setAttribute("data-opens", opens); else el.env.removeAttribute("data-opens");
+      el.env.setAttribute("hint", opens ? "Amp Env \u00b7 click: the large view" : "The amp envelope: where the newest note is in its life");
+    }
     const { w, h } = sizeOf(el.envSvg);
     if (!w || !h) return;
     // the shape: attack, decay and release as wide as the root of their times, the sustain half their sum
@@ -279,6 +285,11 @@
       if (chip) { TopCard.choose(chip.dataset.card); dirty = true; }
     });
     el.lock.addEventListener("click", (ev) => { ev.stopPropagation(); TopCard.toggleLock(); dirty = true; });
+    // the envelope opens its large view, or closes it again (Box.toggle)
+    el.env.addEventListener("click", (ev) => {
+      const at = el.env.getAttribute("data-opens");
+      if (at && window.BigPicture) Box.toggle(ev, BigPicture.shown() === at, () => BigPicture.open(at, el.env), BigPicture.close);
+    });
     el.trace.addEventListener("click", () => { TopCard.chooseOutput(); dirty = true; });
     el.trace.addEventListener("pointerenter", () => { hovering = true; said = ""; dirty = true; });
     el.trace.addEventListener("pointerleave", () => { hovering = false; });

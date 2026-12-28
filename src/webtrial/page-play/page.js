@@ -112,12 +112,16 @@
       if (pinned !== appPinned) { appPinned = pinned; set("pinned", pinned); }
       // the app's Play, Synth and Matrix (its Editor, its Matrix tab)
       const now = !v.editor ? "play" : v.tab === "matrix" ? "matrix" : "synth";
-      if (now !== appView) { appView = now; set("view", now); }
+      if (now !== appView) { if (appView !== null) Box.closeLarge(); appView = now; set("view", now); }
       if (v.layer === appLayer) return;
       appLayer = v.layer;
       if (v.layer === "A" || state("layers") === "two") set("layer", v.layer);
     });
-    onState("view", (v) => { if (!measuring && appView !== null && v !== appView) { appView = v; Link.action("view.set", { view: v, layer: state("layer") }); } });
+    // a view switch (Play, Synth, Matrix, a layer tab) closes the large view open (box.js); the fit's measuring pass
+    // switches nothing for real, so it closes nothing
+    onState("view", (v) => { if (!measuring && appView !== null && v !== appView) { Box.closeLarge(); appView = v; Link.action("view.set", { view: v, layer: state("layer") }); } });
+    let shownLayer = null;
+    onState("layer", (l) => { if (shownLayer !== null && l !== shownLayer) Box.closeLarge(); shownLayer = l; });
     onState("keys", (k) => { if (appKeys !== null && k !== appKeys) { appKeys = k; Link.action("view.set", { keys: k === "shown" }); } });
     onState("pinned", (p) => { if (appPinned !== null && p !== appPinned) { appPinned = p; Link.action("view.set", { controls: p === "shown" }); } });
     onState("layer", (l) => { if (state("view") === "synth" && appLayer !== null && l !== appLayer) { appLayer = l; Link.action("view.set", { layer: l }); } });

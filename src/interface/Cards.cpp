@@ -66,7 +66,7 @@ namespace coolsynth::ui
         if (code == "EG")
             return juce::String(layer == 1 ? "B" : "A") + dot + pv::envelopeName(2);
         if (kind == mainKnobs::Kind::layer)
-            return code == "LAYERS" || code == "MORE" ? label : owner + dot + label; // MORE: "Layer A", one layer's whole screen
+            return code == "LAYERS" ? label : owner + dot + label;
         // 0.11.0 (WP34 bundle 3): the slot's name, not its code: "A · VA 2", "Master · Reverb 2", "B · Filter 1"
         if (named.isNotEmpty())
             return (owner == "M" ? juce::String("Master") : owner) + dot + named;
@@ -275,24 +275,13 @@ namespace coolsynth::ui
                 plan.drawing = Drawing::voices;
                 plan.ids = { pv::playParameterId(part, "voices") };
             }
-            else if (v.code == "MOD" && sources::find(v.modulator) != nullptr)
-            {
-                // 0.35.0: a modulator's big screen: its picture as the modulator row draws it, large; every setting read
-                plan.drawing = Drawing::modulator;
-                for (const auto& s : v.settings.main)
-                    if (s.id.isNotEmpty())
-                        plan.ids.push_back(s.id);
-                for (const auto& s : v.settings.rest)
-                    if (s.id.isNotEmpty())
-                        plan.ids.push_back(s.id);
-            }
             else if (v.kind == mainKnobs::Kind::layer)
             {
                 // 0.34.0 (D665, the drawing low-row-2-2026-12-23's pictures): Output a level bar and a pan line with its
                 // dot; Range the layer's keys lit on a small keyboard and its velocities on a bar; Voices four staggered
                 // lines; Layers both layers' keys, A in the drawing's blue, B in the layer's hue, the split between
                 plan.drawing = Drawing::layer;
-                plan.layerPicture = v.code == "OUTPUT" || v.code == "MORE" ? 0 : v.code == "RANGE" ? 1 : v.code == "VOICES" ? 2 : 3; // MORE: one layer's level and pan
+                plan.layerPicture = v.code == "OUTPUT" ? 0 : v.code == "RANGE" ? 1 : v.code == "VOICES" ? 2 : 3;
                 const auto mixOf = [](pv::Part at, const char* field) { return pv::mixParameterId(at, field); };
                 switch (plan.layerPicture)
                 {
@@ -532,7 +521,7 @@ namespace coolsynth::ui
         return "gain " + amount + (on != nullptr && on->getValue() < 0.5f ? " when on" : "");
     }
 
-    /** An arp step's velocity, length or switch as the larger Arp view words it (0.37.0): "Velocity, step 3  50 % of the
+    /** An arp step's velocity, length or switch as the Arp's large view words it (0.37.0): "Velocity, step 3  50 % of the
         key's velocity", "Length, step 3  50 % of Gate 60 % = 30 %" (the share of the step the note sounds, as the engine's
         Arpeggiator plays it: the step's length times Gate), "Step 3: on"; empty for any other setting. */
     juce::String arpStepWords(SynthAudioProcessor& synth, const juce::String& id)
@@ -567,7 +556,7 @@ namespace coolsynth::ui
     {
         auto& modRoutings = synth.getModRoutings();
         const auto parameter = [&synth](const juce::String& id) { return parameterOf(synth, id); };
-        // the larger Arp view's step words, after the place as every line (hintsOf leaves an empty place out)
+        // the Arp's large view's step words, after the place as every line (hintsOf leaves an empty place out)
         if (const auto step = arpStepWords(synth, place.setting.id); step.isNotEmpty())
             return place.where + dot + step;
         // WP11's line before the mouse's words: "A · P2 Ladder · Cutoff: 12.0 kHz · mod: Warmth -35 %, Env 2"

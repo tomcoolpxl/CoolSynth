@@ -9,7 +9,8 @@
    CS_SCREEN.box(name)         "x,y,w,h" of a part shown, or "" (screenshot's area)
    CS_SCREEN.click(target, value, choice)
                                the pointer pressed and let go on the part's middle (or at "x,y"), as the mouse does,
-                               on whatever lies there; a value 0 to 1 moves a setting as one drag, a choice types it
+                               on whatever lies there (a part named under an open box is not clicked: the answer
+                               names the box and its ×); a value 0 to 1 moves a setting as one drag, a choice types it
                                (a setting's value line, or a text field's text), or picks that row in the page's menu
                                the part's click opens (an arp step's note or octave); on a picture's handle a choice
                                "x y" (0 to 1 of its picture) moves it there as one drag
@@ -157,10 +158,21 @@
     return el;
   }
   const said = (el, x, y) => (el ? nameOf(el.closest(NAMED) || el) || el.tagName.toLowerCase() : "nothing") + " at " + round(x) + "," + round(y);
+  // an open box (box.js: [data-box], or a large view's dimmed cover) lying over a part named: the box, else null
+  function coverOver(p) {
+    if (!p.el) return null;
+    const hit = document.elementFromPoint(p.x, p.y), cover = hit && hit.closest("[data-box], [data-box-cover]");
+    if (!cover || cover.contains(p.el) || p.el.contains(cover)) return null;
+    return cover.matches("[data-box]") ? cover : cover.querySelector("[data-box]") || cover;
+  }
 
   function click(target, value, choice) {
     const p = pointOf(target);
     if (!p) return "Nothing named " + target + " is shown.";
+    // a click by name on a part under an open box would land on the box: said, not done
+    const none = (v) => v === undefined || v === null || v === "";
+    const over = none(value) && (none(choice) || !(p.el && p.el.getAttribute("setting"))) ? coverOver(p) : null;
+    if (over) { const n = nameOf(over); return target + " is under the open " + (n || "box") + ": close it first (" + (n ? n + ".close" : "its ×") + ", or Escape)."; }
     const id = p.el && p.el.getAttribute("setting");
     if (value !== undefined && value !== null && value !== "") {
       if (!id || !window.Link) return "Not a setting: " + target + " takes no value.";

@@ -237,7 +237,7 @@ Sent when they change, the live ones with each new live record:
 - `keys`, each tick: `{ held: [notes], newest, arp: [notes], first, span, octave, maxOctave, bend, mod, bendWords, modWords }`: `held` the keys down (the page's, the panel's, a keyboard's); `arp` the note each arp's step just played; `first` the first key shown and `span` the keys after it, the panel's (`KeysRow::firstShown`, C0 moved by the octave shift); `bend` -1 to 1 and `mod` 0 to 1 as the sound heard them, their words the panel's strips' (`KeysRow::wheelWords`, the bend by the range of the layer in view, `bendRangeInView`).
 - `knobs`: `{ dragPixels, fineDragPixels, wheelStep }`, how the panel's knob moves (Knob); link.js gives them to every value control.
 - `arp`, with each record: `{ layers: [{ on, steps, length, euclidStep, notes, step, stepNotes: [16] }, B], stepNotes: [{ step: 1..16, note, octave }], loops }`; a step note of -1 follows the order. `loops` are the two Euclid loops of the layer the arp plays as the engine builds them (the live record's `arpLoops`): `{ on, trigger: { length, hits: [bool], now }, note }`, `now` the slot just played, -1 none or Euclid off.
-- `arpPattern`, each tick: the page of 16 steps the arp plays, as the full view's pattern screen makes it (`arppattern::make`, Euclid's first pick aligned): `{ steps: [{ rest, range, notes, low, high }], low, high, example, playing, page, pages, pattern }`; the notes held, or C E G with `example` true; `playing` the step lit on this page, -1 while the arp is off.
+- `arpPattern`, each tick: the page of 16 steps the arp plays, as the Arp's pattern picture makes it (`arppattern::make`, Euclid's first pick aligned): `{ steps: [{ rest, range, notes, low, high }], low, high, example, playing, page, pages, pattern }`; the notes held, or C E G with `example` true; `playing` the step lit on this page, -1 while the arp is off.
 - `chord`, four times a second: `{ on, type, typeText, custom, learning, semitones }`, the notes as the Chord's keys draw them on C.
 - `tempo`: `{ bpm, app, clock, settable, low, high, reset, dragPixels, fineDragPixels, wheelStep, fineWheelStep }`: `app` the app's tempo; `settable` true in the app, where the page may change it, false in a host, where it is the host's (`bpm`) and read only; the rest the panel's tempo's range, reset, drag and wheel (TempoWell, Knob).
 - `view`, the panel's views: `{ controls, play, editor, keys, tab: "A" | "B" | "matrix", layer, twoLayers, folded }`; `folded` the slots whose cards are folded in the view state's card sizes ("pA.g1", size 2), which the panel keeps per computer and clears on a load.
@@ -267,7 +267,7 @@ Sent when they change, the live ones with each new live record:
 - The Mods lane's: `modulator.show { layer, key }`, "+ Add modulator"'s pick, the tile kept until the next load, no route made; `route.add { source, id }` answers `{ key }`, a tile dropped on a knob, the route made as the rack's drop makes it (+25 % or -25 % by the room above the value), in the setting's layer (a master effect's in the layer in view); `route.reach { layer, source }` answers `{ ids }`, the settings whose `ModRoutings::reach` is yes.
 - The Matrix's: `route.set`, `route.remove`, `route.menu`, see The Matrix view.
 - MIDI controller setup's: `controller.*`, see MIDI controller setup.
-- `arp.setNote { step: 1..16, note, octave }` (note -1 gives the step back to the order), `arp.clearNotes`.
+- `arp.setNote { step: 1..16, note, octave }` (note -1 gives the step back to the order).
 - `undo`, `redo` answer `{ done }`; `tempo.set { bpm }`, refused in a host.
 - `layer.add` answers `{ added }`: "+ Layer B", the Init layer into an empty layer B, one undo step (`viewSteps::addLayerB`).
 - `menu.show { id, x, y, width, height }`: the setting's right-click menu, the panel's own, as JUCE's PopupMenu over the web view at the page's point (x and y in the viewport, width and height the viewport's size); `menu.close` closes an open one; `learn.cancel` and `macro.rename { id, text }` answer its rows. See The setting's menu below.
@@ -369,7 +369,7 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 
 ### Left out
 
-- The Arp's and the Chord's full views, the layer's big screen (the low row's More), the browser's Samples tab, Preferences, About, the MiniLab marks, the Controls and Keys buttons of the title bar.
+- The MiniLab marks, the Controls and Keys buttons of the title bar.
 
 ### The sound browser
 
@@ -464,9 +464,9 @@ A sample's click from the sound's name makes the browser that card's too; a soun
 
 ### The arp's own notes
 
-Notes… on the Arp plate's title opens a box beside the plate (`arpnotes=1`): a column a step, its note (Order, 1st to 8th note held) and its octave (−2 to +2 oct), each a menu; Clear edits with its count. From the arp topic's `stepNotes`; a pick is `arp.setNote { step, note, octave }` (no note: the order's), Clear edits `arp.clearNotes`; both are the bridge's already. The steps shown are the arp's, all 16 while it has none.
+A step's note and octave are set on the Note and Octave rows of the Arp's large view (see below), on the arp topic's `stepNotes`; a pick is `arp.setNote { step, note, octave }` (no note: the order's). The Notes box beside the Arp window and its Clear edits are gone (28 December): the large view is the one editor.
 
-Checked (27 December): the stand-in run at the usual addresses plus `host=1`, `prefs=1`, `prefs=audio`, `about=1` and `arpnotes=1`, with checks for each part's rows, a pick and its action, Reset's ask, the theme, the devices and Escape, the layer menu's copy and delete, the Samples tab's For words, a sample's load, Add files, Clear layer and its refusal, the computer keys and the arp notes. No heights: the stand-in has no layout, so the hint line's width with the computer keys and the boxes' sizes are not measured. Not seen in a browser or the app.
+Checked (27 December): the stand-in run at the usual addresses plus `host=1`, `prefs=1`, `prefs=audio` and `about=1`, with checks for each part's rows, a pick and its action, Reset's ask, the theme, the devices and Escape, the layer menu's copy and delete, the Samples tab's For words, a sample's load, Add files, Clear layer and its refusal and the computer keys. No heights: the stand-in has no layout, so the hint line's width with the computer keys and the boxes' sizes are not measured. Not seen in a browser or the app.
 
 ### The link additions
 
@@ -497,7 +497,21 @@ Named, not changed: put back as values, the file is the one before (26 December)
 ### A box
 
 `shared/box.js` gives a box its head (a title, or the box's own head row marked `data-box-head`), its × (the box's part with `.close`), Escape and, where asked, closing at a press outside; the body stays the box's own script.
-Its anchor is `data-box=`: `views` over the views, which keep their place hidden under it; `under` its opener; `beside` an element (`Box.place`). The look is one block in style.css.
+Its anchor is `data-box=`: `views` over the views, which keep their place hidden under it; `under` its opener; `beside` an element (`Box.place`); `in` and `over` a large view (below). The look is one block in style.css.
+`show(on, opener)` marks the opener `data-open` while the box shows; `Box.toggle` is the opener's click (a second click closes, the second click of a double-click never does); `Box.closeLarge()` closes the large view open.
+
+### Large views
+
+One rule for both places, 28 December.
+- What belongs to the whole sound opens in the scope's place (`data-box="in"`): the Arp's large view.
+- A card's picture opens over the dimmed views (`data-box="over"`), as large as the views' area less `--large-view-margin`, whatever the views show (the pinned row and the keys hidden too).
+- ×, Escape or the same opener again closes it; so does a view switch (Play, Synth, Matrix, a layer tab), at page.js where the view really changes (the fit's measuring pass changes nothing for real).
+- A press elsewhere never closes one: the dim, the keys, the faders and the top card stay in use while it is open. Menus and small boxes still close at a press outside.
+- Escape closes the newest thing open only: a menu or a small box before the large view.
+- One at a time: opening one closes the other. A double-click on a small picture opens it and leaves it open. Nothing stays open hidden.
+- A small picture that opens one has the zoom-in pointer and a ring while it is open; one with handles edits in place; any other does nothing. The scope's Amp in the Play view opens the Amp Env's.
+- The head is one: the title in the part's colour, the same padding, corners and ×. The noun is "large view" everywhere; a hint is "Name · click: action".
+- For the tools the × is `arpView.close` or `picture.close`; read_screen lists it, and `click` on a part under an open box clicks nothing and names the box to close first.
 Escape goes to the newest box shown, after the kit's menus had it; the box's own step comes first (the controller's guided setup goes back, an audition ends, Save's Replace step goes back to the name).
 The sound browser, Save, the routes box and MIDI controller setup use it.
 
@@ -557,13 +571,12 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 ### A component and its views
 
 - component.js holds one component part: a module type described once, drawn in a view chosen by name, `SynthComponent.make(description, "card", options)`.
-- Only the card view is built. Its place is the table `VIEWS` in component.js, `{ card: { element, wire } }`.
+- It has the one view, the card. Its place is the table `VIEWS` in component.js, `{ card: { element, wire } }`.
 - Its wide state, as the panel's since 0.32.0: a card with rest settings shows the kit's single arrow (`arrows="one"`, the "›" glyph) in a side column at its right edge; a click widens the card in its row to its rest settings after the main ones (the kit's `knobs=` count) and turns the arrow to go back. The kit's own click there (all settings raised over the lanes) is not used.
   - Kept per card while the page lives (a slot by its place, a Layer lane card by its code), also when the card is made again.
   - The same for every card: the Synth view's, the modulator's, the Layer lane's and the Chord's, whose wide state shows its keys (a card part, `SynthComponent.definePart`).
 - Settings in groups (the Arp's, the Chord's): a hair line between two groups, a group's caption upright in its line, a lamp (Learn) in the line that opens its group, at the panel's widths.
-- A later worker adds `tile` (the chain's tile) or `big` (the full view) as another entry there, or with `SynthComponent.addView`, without touching the description or the card.
-- Asking for a view that is not built says so and names the views there are. The chain's tiles stay the kit's own `cs-chain`.
+- Asking for another view says so and names the views there are. The chain's tiles stay the kit's own `cs-chain`.
 
 ### How a card is made from a description
 
@@ -599,7 +612,6 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 
 ### Left out
 
-- Big screens and full views, the big view.
 - The LFO editor; "1 of 2" under the modulator's amount bar (it would need 99.5 of the card's 94); the Matrix view showing only the chosen source's routes; "Open ›" lettered on a folded card; the live dot on a ring (it needs each modulated setting's value in use per tick, which the engine's live record does not carry; TODO.md).
 - The slot menu's keys (Ctrl+X and the rest: the page has no such keys) and the effects' "Keep this size"; the lifted card's picture (its name follows the pointer instead).
 - The sample screen and the browser; a chooser opens a plain list of its choices.
@@ -666,10 +678,10 @@ Each step starts only after the cheaper one is approved; the sketch mode is not 
 The seven options of 28 December were picked the same day and are plain code: the Arp window shows the pattern over the two Euclid loops (`arpwindow`, `loops`; arp.js); the room the Arp row leaves goes into the spacing of the Arp card's controls (`arprow`, `spread`; strip.js `spread`); the Synth view's pinned knobs have their name and value beside a 48 dial in 60-high places (`pinrow`, `panel`; the size class `knob-beside`); the Play view's large knobs stay 88 (`playknobs`, `now`); each Mods tile draws its modulator's own curve in its family's hue, dim while it moves nothing (`modtiles`, `own`); a card picture is filled under its line where the synth serves `fill` (`picturefill`, `panel`); the Layer cards have no pictures (`layerpictures`, `none`).
 The stand-in's start words for the Arp window: `arp=on`, `euclid=on`, `chord=60,64,67` (notes held from load).
 
-The larger Arp view: the owner picked it on 28 December from two page options (`arpview`, `arpviewsize`, now gone; the size `overscope`), and it is plain code (arp.js `arpView`).
-Open on the Arp window's title and the arrows at the top of the Arp lane's tag show it in the lens's place; its × or Escape close it, and the lens and the Arp window come back. `arpview=open` in the address opens it at load.
-While it is open the lens and the Arp window are hidden (the view holds the pattern and the loops), so the faders take the window's room; the knobs, the Layer and Chord row and the Arp row stay under it and work, so its head is the box's title and × alone.
-Under the head a well a column a step: the pattern's notes with the beats' lines and the step playing shaded (the topic `arpPattern`), each step's velocity and length bars (`arpStepVelocity1` to 16, `arpStepLength1` to 16) and its numbered on/off key (`arpStepOn1` to 16), its note and octave buttons (the Notes box's, `arp.setNote` on the topic `arp`'s `stepNotes`), and the two loops' dots; a step past Steps dim.
+The Arp's large view: the owner picked it on 28 December from two page options (`arpview`, `arpviewsize`, now gone; the size `overscope`), and it is plain code (arp.js `arpView`).
+A click on the Arp window (Open at its title's right the sign) or on the arrows at the top of the Arp lane's tag shows it in the lens's place, and the same again closes it (see Large views). `arpview=open` in the address opens it at load.
+While it is open the lens is hidden; the Arp window stays beside it, marked open; the knobs, the Layer and Chord row and the Arp row stay under it and work, so its head is the box's title and × alone.
+Under the head a well a column a step: the pattern's notes with the beats' lines and the step playing shaded (the topic `arpPattern`), each step's velocity and length bars (`arpStepVelocity1` to 16, `arpStepLength1` to 16) and its numbered on/off key (`arpStepOn1` to 16), its note and octave buttons (`arp.setNote` on the topic `arp`'s `stepNotes`), and the two loops' dots; a step past Steps dim.
 The step rows share the well's height, the notes about three fifths, velocity under them, length thin, the keys a number high (style.css `--arp-view-*`). The well's glass covers its padding, as the small Arp window's, so the rows sit inside it at the lens's padding.
 A bar is dragged as a knob is: `Link.begin`, a set a frame, `Link.end`, one gesture and one undo step, the bar drawn at once; a key's click is a set of its own, one undo step.
 The hint line takes the synth's words for a bar or a key, a setting's `says` (LinkBridge `hintsOf`, Cards.cpp `arpStepWords`: "Length, step 3  50 % of Gate 60 % = 30 %", "Velocity, step 3  50 % of the key's velocity", "Step 3: on"), followed by "drag" or what a click does.
@@ -677,16 +689,16 @@ read_screen lists each step's bars and key by their settings (`setting=` with `d
 A value moves only its own step's marks, a note pick only its own step's buttons, the step playing moves the shade alone, and while closed the view follows nothing.
 Where a column is too narrow for "Order" or "+1 oct", the note and octave buttons show short words ("Ord", "+1"), checked at a new size or new buttons only; read_screen keeps the long words (`aria-label`).
 
-Editable pictures: a well that takes drags and clicks shows it, the owner's pick of 28 December ("grips"; the larger Arp view first, later the envelopes, filters, LFO shapes, EQ and sample).
+Editable pictures: a well that takes drags and clicks shows it, the owner's pick of 28 December ("grips"; the Arp's large view first, later the envelopes, filters, LFO shapes, EQ and sample).
 The well carries `data-editable` and is a shade lighter than a display's (`--edit-well-lift`); a draggable mark's group carries `data-grip` (`y` or `x`, its resize cursor) with an `.edit-grip` notch just inside its moving edge, faint at rest (`--edit-grip-rest`), full under the pointer and while held (`data-held`). style.css holds the rules, for any picture.
-A picture's handles come from the synth: the topic `pictures` gives a key its `handles`, each `{ name, x, y, axes, kind, says }` (0 to 1 of the box, down; axes `x`, `y` or `xy`, `xy` the move cursor; kind `point`, `bend`, `bar` or `flag`), with `label`, `wheel`, a bar's `w` and `base` and a flag's `side` where they help; a card's small picture names the large one a click opens (`opens`), and a large picture carries `name`, `card` and `rulers` (`{ x: [{ at, words, main }], y: [...] }`).
+A picture's handles come from the synth: the topic `pictures` gives a key its `handles`, each `{ name, x, y, axes, kind, says }` (0 to 1 of the box, down; axes `x`, `y` or `xy`, `xy` the move cursor; kind `point`, `bend`, `bar` or `flag`), with `label`, `wheel`, a bar's `w` and `base` and a flag's `side` where they help; a card's small picture names the large view a click opens (`opens`, also on the scope topic's `env`), and a large view carries `name`, `card` and `rulers` (`{ x: [{ at, words, main }], y: [...] }`).
 grips.js draws them in any well and sends what the mouse does: `picture.drag { key, handle, x, y, fine, phase }` (begin, a move a frame, end; Shift is `fine`), `picture.reset { key, handle }` on a double-click, `picture.wheel { key, handle, steps }`. The synth maps them to its settings, one drag one undo step; the page maps nothing and holds the handle at the pointer until the answer to the release is in.
 The hint line says the handle's `says` and its mouse words; each handle is a part for read_screen (`<key>.<name>`), and `click` with a choice "x y" moves it as one drag.
-Served by the synth and the stand-in alike: the step sequencer's bars on its Mods card (a stroke across draws), the Ladder, SVF and Diode filters' handle on their card (Cutoff sideways, Resonance up and down), and the large Amp Env and Filter Env (three points and a bend handle a curve, a time ruler with the note-off line) and the EQ (four numbered bands, Freq and Gain, the wheel Width); in the stand-in `slots=pA.i1:EQ` in the address puts a type in a slot, `picture=pA.amp.large` opens a large picture at load.
+Served by the synth and the stand-in alike: the step sequencer's bars on its Mods card (a stroke across draws), the Ladder, SVF and Diode filters' handle on their card (Cutoff sideways, Resonance up and down), and the large Amp Env and Filter Env (three points and a bend handle a curve, a time ruler with the note-off line) and the EQ (four numbered bands, Freq and Gain, the wheel Width); in the stand-in `slots=pA.i1:EQ` in the address puts a type in a slot, `picture=pA.amp.large` opens a large view at load.
 In the synth `interface/PictureEdit.h` holds the geometry once, the old panel's: where each handle is and what a place on the picture sets. A drag begins each setting's gesture at its first touch and ends them all at the release, so a stroke across the bars is one undo step; the envelope's time scale is held while a drag is on and fitted again after it.
 The `pictures` topic goes out as a patch after the first: only the pictures that changed (`{ patch, cards, gone }`, link.js puts them in), so a drag sends one picture a tick.
-A large picture opens in a box over the dimmed views (bigpicture.js), the owner's pick of 28 December; a press outside, Escape or × closes it.
-A large picture may carry `buttons` for its head (`press`, `toggle` or `count`, sent as `picture.press { key, button, value }`), `words` while it has nothing to edit, `adds` (a double-click off the handles is `picture.add { key, x, y, free }`) and `spans` (a loop tinted). Alt is `free` on a drag: off the synth's snap.
+A card picture's large view opens in a box over the dimmed views (bigpicture.js), the owner's pick of 28 December; it closes as Large views says.
+A large view may carry `buttons` for its head (`press`, `toggle` or `count`, sent as `picture.press { key, button, value }`), `words` while it has nothing to edit (the card's small picture drawn faint behind them, so an LFO not drawn shows the shape it plays), `adds` (a double-click off the handles is `picture.add { key, x, y, free }`) and `spans` (a loop tinted). Alt is `free` on a drag: off the synth's snap.
 The drawn LFO (an LFO card's picture opens it): points and a bend handle a line on a grid of 1 to 16 (8 at first, kept with the sound, not a host setting), the starting shapes Sine, Triangle, Saw, Square and Random steps, and Steps, a bar a grid cell drawn across. Any edit sets Shape to Drawn.
 A Sample (its card's picture opens it): the flags Start and End at the top, Loop Start and Loop End at the foot while a factory sample loops, the crossfade's handle, Snap to zero (on at first). Its `zoom` makes the span shown the page's: the wheel zooms, Shift-wheel scrolls, the overview strip under the well drags it and a double-click there shows the whole. The page tells `picture.view { key, from, to, columns }` (no columns when it closes) and the synth serves the handles and rulers over that span and the peaks apart from the cards, `waves` (the span's) and `overviews` (the whole's), so a flag's move sends neither again.
 

@@ -54,7 +54,7 @@ namespace coolsynth::ui::mainKnobs
             { Kind::effect, "Delay", { "Time", "Feedback", "Mix", "Mode" } },
             { Kind::effect, "Reverb", { "Size", "Damping", "Mix", "Shimmer" } },
             { Kind::effect, "Compressor", { "Amount", "Mix", "", "" } },
-            // 0.35.0: the four bands' gains; their frequencies are set on the big screen's picture
+            // 0.35.0: the four bands' gains; their frequencies are set on the picture's large view
             { Kind::effect, "EQ", { "Band 1 Gain", "Band 2 Gain", "Band 3 Gain", "Band 4 Gain" } },
             { Kind::effect, "Pump", { "Depth", "Division", "Release", "" } },
             { Kind::effect, "Grain", { "Size", "Density", "Pitch", "Mix" } },
@@ -499,7 +499,7 @@ namespace coolsynth::ui::mainKnobs
             case LayerCard::voices:
                 out.main = { Setting { pv::playParameterId(part, "mode"), "Mode" }, Setting { pv::playParameterId(part, "voices"), "Voices" },
                              Setting { pv::voiceParameterId(part, "glide"), "Glide" }, Setting { pv::playParameterId(part, "bendRange"), "Bend" } };
-                // while Mode is Unison its three right after the four (the big screen's "Unison" group)
+                // while Mode is Unison its three right after the four
                 if (unison)
                     out.rest = { { pv::playParameterId(part, "unison"), "Voices" }, { pv::playParameterId(part, "unisonDetune"), "Detune" },
                                  { pv::playParameterId(part, "unisonSpread"), "Spread" } };
@@ -511,24 +511,6 @@ namespace coolsynth::ui::mainKnobs
                 out.main = { Setting { pv::partModeParameterId, "Mode" }, Setting { splitId(splitByKey), "Split" },
                              Setting { pv::layerBalanceParameterId, "Balance" }, Setting { pv::velocityFadeParameterId, "Fade" } };
                 out.rest = { { pv::layerDetuneParameterId, "Detune" }, { pv::layerSpreadParameterId, "Spread" } };
-                break;
-            case LayerCard::more:
-                // 0.34.0 (the owner's correction): one layer's big screen from the strip's low row: everything of the
-                // layer in groups: Output, Voices, Unison (while Mode is Unison), then Glide Down, Drift, Voice Spread
-                // and Glide Legato Only (a switch: the head line)
-                out.main = { Setting { mix("level"), "Volume" }, Setting { mix("pan"), "Pan" }, Setting { mix("transpose"), "Transpose" },
-                             Setting { mix("fine"), "Fine" } };
-                out.rest = { { pv::playParameterId(part, "mode"), "Mode" }, { pv::playParameterId(part, "voices"), "Voices" },
-                             { pv::voiceParameterId(part, "glide"), "Glide" }, { pv::playParameterId(part, "bendRange"), "Bend" },
-                             { pv::voiceParameterId(part, "accent"), "Accent" }, { pv::voiceParameterId(part, "accentThreshold"), "Threshold" },
-                             { pv::voiceParameterId(part, "slide"), "Slide" }, { pv::voiceParameterId(part, "glideMode"), "Glide Mode" },
-                             { pv::playParameterId(part, "priority"), "Priority" } };
-                if (unison)
-                    out.rest.insert(out.rest.end(), { { pv::playParameterId(part, "unison"), "Voices" }, { pv::playParameterId(part, "unisonDetune"), "Detune" },
-                                                      { pv::playParameterId(part, "unisonSpread"), "Spread" } });
-                out.rest.insert(out.rest.end(), { { pv::voiceParameterId(part, "glideDown"), "Glide Down" }, { pv::voiceParameterId(part, "drift"), "Drift" },
-                                                  { pv::playParameterId(part, "voiceSpread"), "Voice Spread" },
-                                                  { pv::playParameterId(part, "glideLegato"), "Glide Legato Only" } });
                 break;
         }
         return out;
@@ -542,9 +524,8 @@ namespace coolsynth::ui::mainKnobs
             case LayerCard::range: return "Range";
             case LayerCard::voices: return "Voices";
             case LayerCard::layers: return "Layers";
-            case LayerCard::more: break;
         }
-        return "Layer";
+        return "";
     }
 
     bool layerCardShown(LayerCard card, bool twoLayers)
@@ -555,9 +536,8 @@ namespace coolsynth::ui::mainKnobs
             case LayerCard::voices: return true;
             case LayerCard::range:
             case LayerCard::layers: return twoLayers;
-            case LayerCard::more: break;
         }
-        return ! twoLayers;
+        return false;
     }
 
     namespace

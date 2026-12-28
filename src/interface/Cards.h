@@ -55,14 +55,11 @@ namespace coolsynth::ui
         mainKnobs::Kind kind = mainKnobs::Kind::source;
         mainKnobs::Settings settings;
         int layerArp = -1;              // the Notes card's Arp switch (0.29.0; gone with 0.31.0's layer choice): always -1
-        juce::String modulator;         // 0.35.0: the "MOD" card's modulator ("env3", "chaos"): a modulator's big screen
         [[nodiscard]] juce::String where() const;
         /** Its MCP name: "card.A.G1"; the Amp Env card "card.A.AMPEG" (WP34; its code stays "AMP"); a Layer lane card
             "layer.output", "layer.range", "layer.voices", "layer.layers" (0.34.0, D665: the lane shows one layer). */
         [[nodiscard]] juce::String nameBase() const
         {
-            if (code == "MOD") // 0.35.0: a modulator's big screen, modrow.big.opened.*
-                return "modrow.big";
             if (kind == mainKnobs::Kind::layer)
                 return "layer." + code.toLowerCase();
             return "card." + owner + "." + (code == "AMP" ? juce::String("AMPEG") : code);
