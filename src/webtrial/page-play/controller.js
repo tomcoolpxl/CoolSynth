@@ -95,17 +95,89 @@ Link.ready.then(() => {
     }
     if (!rows.length) { place.replaceChildren(head, make("div", "box-says", state.learnedEmpty)); return; }
     const columns = make("div", "controller-learned-row controller-learned-columns");
-    columns.append(make("span"), make("span", "", w.controllerColumn), make("span", "", w.movesColumn), make("span", "", w.rangeColumn), make("span"));
+    columns.append(make("span"), make("span", "", w.controllerColumn), make("span", "", w.movesColumn), make("span", "", w.rangeColumn), make("span"), make("span"));
     const list = make("cs-list", "controller-learned-list");
     rows.forEach((r, i) => {
       const row = make("cs-item", "controller-learned-row");
       row.dataset.id = r.id;
+      const listening = state.listening && state.listening.id === r.id;
+      // the control's cell: what it is, or while Learn listens "Move a control…" and what was heard so far
+      const control = make("span", "controller-control", listening ? state.listening.words : r.control);
+      control.toggleAttribute("listening", !!listening);
+      // Learn: the next control moved takes the row, its range kept; Cancel while it listens (the old panel's row)
+      const learn = button(listening ? w.cancel : w.learn, "controller.learned.learn", { id: r.id },
+        listening ? w.cancel + " \u00B7 click" : w.learn + ": move a control to take this row, its range kept \u00B7 click");
+      learn.setAttribute("part", "controller.learned.learn." + r.id);
+      learn.toggleAttribute("listening", !!listening);
       const remove = button("\u00D7", "controller.learned.remove", { id: r.id }, r.moves + " \u00B7 " + w.remove);
-      row.append(make("span", "", String(i + 1)), make("span", "controller-control", r.control), make("span", "controller-moves", r.moves),
-        make("span", "controller-range", r.low + " \u2013 " + r.high), remove);
+      remove.setAttribute("part", "controller.learned.remove." + r.id);
+      row.append(make("span", "", String(i + 1)), control, make("span", "controller-moves", r.moves), range(r, w), learn, remove);
       list.append(row);
     });
     place.replaceChildren(head, columns, list);
+  }
+
+  /* A learned row's range (the old panel's): Lowest, the bar from the lower end to the higher, Highest. A field dragged
+     up or right raises it, 200 px the whole range, ten times finer with Ctrl; while dragging the words and the bar
+     follow (controller.learned.range with preview, the newest once a frame, nothing kept), written once at the
+     release as one undo step; a double-click gives back its end of the whole range. A range turned round (its high
+     under its low) shows as a fading bar. */
+  function range(r, w) {
+    const cell = make("span", "controller-range");
+    const low = make("span", "controller-end", r.low), high = make("span", "controller-end", r.high);
+    const bar = make("span", "controller-bar"), swept = make("i");
+    bar.append(swept);
+    const now = { low: r.lowNorm, high: r.highNorm };
+    const drawBar = () => {
+      const a = Math.min(now.low, now.high), b = Math.max(now.low, now.high);
+      swept.style.left = (100 * a).toFixed(2) + "%";
+      swept.style.width = "max(2px, " + (100 * (b - a)).toFixed(2) + "%)";
+      bar.toggleAttribute("turned", now.high < now.low);
+    };
+    drawBar();
+    let pending = null, waiting = false;
+    const send = () => {
+      if (!pending || waiting) return;
+      const args = pending;
+      pending = null;
+      waiting = true;
+      act("controller.learned.range", args).then((x) => {
+        waiting = false;
+        if (x && x.ok !== false && args.preview) { low.textContent = x.low; high.textContent = x.high; }
+        if (pending) requestAnimationFrame(send);
+      });
+    };
+    const want = (preview) => {
+      pending = { id: r.id, low: now.low, high: now.high, preview };
+      if (!preview) { send(); return; }
+      requestAnimationFrame(send);
+    };
+    for (const [field, end, words] of [[low, "low", w.lowest], [high, "high", w.highest]]) {
+      field.setAttribute("part", "controller.learned." + end + "." + r.id);
+      field.setAttribute("hint", words + ": " + field.textContent + " \u00B7 drag: up or right raises it, Ctrl: finer \u00B7 double-click: " + (end === "low" ? "0" : "all the way"));
+      let start = null;
+      field.addEventListener("pointerdown", (ev) => {
+        if (ev.button !== 0) return;
+        ev.preventDefault();
+        field.setPointerCapture(ev.pointerId);
+        start = { x: ev.clientX, y: ev.clientY, v: now[end], moved: false };
+      });
+      field.addEventListener("pointermove", (ev) => {
+        if (!start) return;
+        const travel = (ev.clientX - start.x) - (ev.clientY - start.y);
+        if (!start.moved && Math.abs(travel) < 2) return;
+        start.moved = true;
+        now[end] = Math.max(0, Math.min(1, start.v + travel / (ev.ctrlKey || ev.metaKey ? 2000 : 200)));
+        drawBar();
+        want(true);
+      });
+      const up = () => { if (start && start.moved) want(false); start = null; };
+      field.addEventListener("pointerup", up);
+      field.addEventListener("pointercancel", up);
+      field.addEventListener("dblclick", () => { now[end] = end === "low" ? 0 : 1; drawBar(); want(false); });
+    }
+    cell.append(low, bar, high);
+    return cell;
   }
 
   // a step of the guided setup: its number, place, what to do, the current mapping, what was heard; Back, Skip, the

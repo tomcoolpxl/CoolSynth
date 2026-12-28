@@ -170,6 +170,87 @@ public:
         }
         bridge->act("view.set", args({ { "card", "pA.g1" }, { "folded", false } }));
         expectEquals(synth->viewStateRemembered(), before + 2, "opened, kept too");
+
+        beginTest("popupHints: the hint line's ? turns the pop-up hints off and on, kept per computer");
+        expect(view.popupHints && static_cast<bool>(topic(*bridge, "view")["popupHints"]), "on at first");
+        bridge->act("view.set", args({ { "popupHints", false } }));
+        expect(! view.popupHints && ! static_cast<bool>(topic(*bridge, "view")["popupHints"]), "off");
+        expectEquals(synth->viewStateRemembered(), before + 3, "kept");
+        bridge->act("view.set", args({ { "popupHints", true } }));
+        expect(view.popupHints, "on again");
+
+        beginTest("hint.card: the card's words from the hint line's, Ctrl-click: type where a knob takes a typed value");
+        const auto card = bridge->act("hint.card", args({ { "text", "Cutoff: 1.20 kHz \u00B7 drag: change \u00B7 double-click: reset" },
+                                                          { "id", "pA.p1.p1" }, { "canType", true } }));
+        expect(static_cast<bool>(card["ok"]) && card["title"].toString().isNotEmpty(), juce::JSON::toString(card));
+        expect(card["gestures"].toString().contains("double-click"), card["gestures"].toString());
+        expect(card["gestures"].toString().contains("-click: type"), "typing named: " + card["gestures"].toString());
+        const auto plain = bridge->act("hint.card", args({ { "text", "Undo \u00B7 click" } }));
+        expectEquals(plain["title"].toString(), juce::String("Undo"), "a control that is no setting");
+        expect(bridge->act("hint.card", args({ { "text", "" } }))["title"].isVoid(), "no words, no card");
+    }
+};
+
+class LinkControllerTests final : public juce::UnitTest
+{
+public:
+    LinkControllerTests() : juce::UnitTest("Link: the controller setup's learned rows", "Link") {}
+
+    static void play(SynthAudioProcessor& synth, const juce::MidiMessage& message)
+    {
+        juce::AudioBuffer<float> buffer(2, 128);
+        juce::MidiBuffer midi;
+        midi.addEvent(message, 0);
+        buffer.clear();
+        synth.processBlock(buffer, midi);
+        synth.flushMappedControllerEventsSync();
+    }
+
+    void runTest() override
+    {
+        namespace cm = coolsynth::midi;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto& setup = cm::ControllerSetup::instance();
+        const juce::String id = "pA.p1.p1";
+        cm::ControllerMap map;
+        map.link(id, { cm::ControlId::Kind::cc, 1, 74 }, cm::Encoding::absolute);
+        setup.useForTesting(map); // never the player's own setup file
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->prepareToPlay(48000.0, 128);
+        auto bridge = bridgeOf(*synth);
+
+        beginTest("controller.learned.range: a preview only says the ends; the release writes them, one undo step");
+        expect(static_cast<bool>(bridge->act("controller.open", args({}))["ok"]));
+        const auto preview = bridge->act("controller.learned.range", args({ { "id", id }, { "low", 0.25 }, { "high", 0.75 }, { "preview", true } }));
+        expect(static_cast<bool>(preview["ok"]) && preview["low"].toString().isNotEmpty(), juce::JSON::toString(preview));
+        expect(std::abs(setup.map().linkOf(id)->low) < 1.0e-6f, "nothing written by a preview");
+        bridge->act("controller.learned.range", args({ { "id", id }, { "low", 0.25 }, { "high", 0.75 } }));
+        expect(std::abs(setup.map().linkOf(id)->low - 0.25f) < 1.0e-4f && std::abs(setup.map().linkOf(id)->high - 0.75f) < 1.0e-4f, "written");
+        expect(synth->getUndoLabel().startsWith("MIDI range"), synth->getUndoLabel());
+        const auto row = topic(*bridge, "controller")["learned"][0];
+        expect(std::abs(static_cast<float>(row["lowNorm"]) - 0.25f) < 1.0e-4f, "served back: " + juce::JSON::toString(row));
+        expect(! static_cast<bool>(bridge->act("controller.learned.range", args({ { "id", "nothing" }, { "low", 0 }, { "high", 1 } }))["ok"]));
+
+        beginTest("controller.learned.learn: the next control moved takes the row, its range kept; again cancels");
+        expect(static_cast<bool>(bridge->act("controller.learned.learn", args({ { "id", id } }))["listening"]));
+        expectEquals(topic(*bridge, "controller")["listening"]["id"].toString(), id);
+        bridge->act("controller.learned.learn", args({ { "id", id } }));
+        expect(! setup.isLearning() && topic(*bridge, "controller")["listening"].isVoid(), "cancelled");
+        bridge->act("controller.learned.learn", args({ { "id", id } }));
+        for (int v : { 60, 61, 62, 63, 62, 61, 60 })
+            play(*synth, juce::MidiMessage::controllerEvent(1, 70, v));
+        setup.finishLearningNow();
+        const auto* link = setup.map().linkOf(id);
+        expect(link != nullptr && link->control.number == 70, "the row on CC 70");
+        expect(link != nullptr && std::abs(link->low - 0.25f) < 1.0e-4f, "its range kept");
+        expect(synth->getUndoLabel().startsWith("MIDI learn"), synth->getUndoLabel());
+        expect(topic(*bridge, "controller")["listening"].isVoid(), "the row a row again");
+
+        beginTest("a row's Learn stops when the box closes");
+        bridge->act("controller.learned.learn", args({ { "id", id } }));
+        bridge->act("controller.close", args({}));
+        expect(! setup.isLearning(), "no learn left listening");
+        setup.useForTesting({});
     }
 };
 
@@ -786,3 +867,4 @@ static LinkPagesTests linkPagesTests;
 static LinkPrefsTests linkPrefsTests;
 static LinkComputerKeysTests linkComputerKeysTests;
 static LinkSamplesTabTests linkSamplesTabTests;
+static LinkControllerTests linkControllerTests;

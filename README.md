@@ -105,7 +105,7 @@ The top card shows the signal chain of each layer and the master effects as tile
 
 A card widens to show all its settings, or folds to its name. Cards are dragged by their head to reorder them. A click on a Sample or Grain card's sample opens the sound browser on its samples; the browser's Undo takes back the last load.
 
-The hint line at the foot says what the control under the pointer does.
+The hint line at the foot says what the control under the pointer does; pop-up hints show the same beside the control, and the ? at the line's end turns them off.
 
 A dot under a knob shows that it is modulated; hover over the knob to see the range.
 

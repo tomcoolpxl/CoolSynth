@@ -27,6 +27,16 @@ namespace coolsynth::ui::viewSteps
         return true;
     }
 
+    bool showPopupHints(SynthAudioProcessor& synth, bool shown)
+    {
+        auto& view = synth.getViewState();
+        if (view.popupHints == shown)
+            return false;
+        view.popupHints = shown;
+        synth.rememberViewState();
+        return true;
+    }
+
     bool showPair(SynthAudioProcessor& synth, bool editor)
     {
         auto& view = synth.getViewState();

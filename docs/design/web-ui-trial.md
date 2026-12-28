@@ -343,6 +343,7 @@ It follows the kit's parts, spacing and Ice look, and panel.html where that lays
 - The Arp's and the Chord's cards are made as the Layer lane's: from the synth's description (the topics `arpLane` and `chordLane`) by the strip and component parts; the pattern and the keys are declared parts of the lane's description (lanes.js).
 - The hint line: the synth's words for a bound control (its `hint`), else the kit's; the octave's ‹ › at its right.
   - A switch takes the synth's `clickHint` instead: its value and the choice a click goes to ("Mode: LP24 · click: LP12 · right-click: menu"), made by the panel's `Knob::hintLine` as a knob's line.
+  - Pop-up hints (hints.js, D669, D672): the line's words laid out as a card beside the control, its words made by `hint.card { text, id, name, canType }` in `src/interface/HintCard.cpp` (title, place, value and range, notes, "Modulated by" chips, gestures, Unison's and Mode's pictures). The first shows after 500 ms at rest, the next at once until the pointer rests 1 s on none; a press, drag, wheel or key hides it. The "?" at the line's end turns them on and off (`view.set { popupHints }`, the view topic's `popupHints`, kept per computer).
 - The keys, from C0, played with the mouse.
 
 ### What is live
@@ -419,12 +420,12 @@ Preferences' Set up…, or MIDI controller setup… in a control's menu, opens i
 Its words and doings are the panel card's own, moved into `src/interface/ControllerSetupCard.cpp` and called by both: the rows and their words, the ready setups, Load, Remove all mappings, the learned controls and their removal, and the guided setup's steps with Back, Skip, Done, Cancel and the pause after a heard control.
 The learned list's words for none name what the page has (a control's menu, MIDI learn), from the same file.
 
-- The two columns: Status, Controller presets with Load, Guided setup with Start…; MiniLab 3 driver On and Off, Reset asking first. Under them the learned controls, each with ×, and Remove all… asking first.
+- The two columns: Status, Controller presets with Load, Guided setup with Start…; MiniLab 3 driver On and Off, Reset asking first. Under them the learned controls, each with its range, Learn and ×, and Remove all… asking first.
+- A row's Learn listens for the next control moved, which takes the row with its range kept, one undo step; the control's cell says "Move a control…" and what was heard, Learn becomes Cancel. A button heard is refused with a notice; the box closing, the guided setup or the row's removal stops it.
+- A row's range: Lowest, a bar from one end to the other (fading when turned round), Highest. An end dragged up or right raises it, 200 px the whole range, Ctrl ten times finer; its words follow while dragging and the release writes it, one undo step; a double-click gives back its end of the whole range.
 - Start… shows one step at a time, its dots in the foot; Escape goes back to the box, a second Escape closes it.
-- The topic: `{ open, words, rows: [{ key, label, says, column }], driver, presets, chosen, askReset, learned: [{ id, control, moves, low, high, turned }], learnedEmpty, askLearned, steps: { at, count, number, place, how, current, heard, waiting } }`, `steps` only while the guided setup runs.
-- The actions: `controller.open`, `controller.close`, `controller.escape`, `controller.driver { on }`, `controller.choose { index }`, `controller.load`, `controller.reset` with `.remove` and `.cancel`, `controller.learned.remove { id }`, `controller.learned.removeAll` with `.remove` and `.cancel`, `controller.guided`, `controller.step.back`, `.skip`, `.done`, `.cancel`; the names the panel card's parts have in its map.
-
-Left out: a learned row's Learn and its range drag (the range shows as words).
+- The topic: `{ open, words, rows: [{ key, label, says, column }], driver, presets, chosen, askReset, learned: [{ id, control, moves, low, high, lowNorm, highNorm, turned }], listening: { id, words }, learnedEmpty, askLearned, steps: { at, count, number, place, how, current, heard, waiting } }`, `steps` only while the guided setup runs.
+- The actions: `controller.open`, `controller.close`, `controller.escape`, `controller.driver { on }`, `controller.choose { index }`, `controller.load`, `controller.reset` with `.remove` and `.cancel`, `controller.learned.remove { id }`, `controller.learned.learn { id }`, `controller.learned.range { id, low, high, preview }` (preview: only the ends' words back, nothing written), `controller.learned.removeAll` with `.remove` and `.cancel`, `controller.guided`, `controller.step.back`, `.skip`, `.done`, `.cancel`; the names the panel card's parts have in its map.
 Checked: the standalone and the VST3 built (Debug, web trial) and the panel's standalone; the stand-in run with checks for opening by the gear, a menu row and the address, the driver, a pick and Load, Reset and Remove all asking first, a row's ×, the steps, Escape and ×. Not seen in a browser or the app.
 
 ### Preferences and About

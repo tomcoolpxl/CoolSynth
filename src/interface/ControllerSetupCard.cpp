@@ -63,7 +63,7 @@ namespace coolsynth::ui::controllerCard
         static const Words w { "MIDI controller", utf8("MIDI controller \xc2\xb7 Guided setup"), "Choose a controller", "none chosen", "Load",
                                utf8("Start\xe2\x80\xa6"), "On", "Off", utf8("Remove all mappings\xe2\x80\xa6"), "Remove", "Cancel", "Back", "Skip", "Done",
                                "Learned controls", "none", utf8("Remove all\xe2\x80\xa6"), "Learn", "Controller", "Moves", "Range, lowest to highest",
-                               utf8("Move a control\xe2\x80\xa6") };
+                               utf8("Move a control\xe2\x80\xa6"), "Lowest", "Highest" };
         return w;
     }
 

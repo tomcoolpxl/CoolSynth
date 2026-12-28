@@ -451,7 +451,7 @@
                     wheelStep: 1, fineWheelStep: 0.1 }),
     // folded: the slots whose cards the player folded (the synth's ViewState cardSizes, "2 folded"), kept per computer there
     view: () => ({ controls: view.controls, play: view.play, editor: !view.play, keys: view.keys, tab: view.matrix ? "matrix" : view.layer, layer: view.layer, twoLayers: !layerBEmpty(),
-                   folded: [...view.folded] }),
+                   folded: [...view.folded], popupHints: view.popupHints }),
     learn: () => ({ id: learnId, tag: "Learn" }),
     modulators: () => ({ layers: ["A", "B"].map((L) => { const keys = modsShown(L); return { letter: L, list: keys.map((key) => modulator(L, key)), addable: L === "B" && layerBEmpty() ? [] : addable(L, keys) }; }) }),
   };
@@ -460,7 +460,7 @@
   TOPICS.chordLane = () => playLane("CHORD");
   TOPICS.pictures = pictures;
   TOPICS.pinned = pinned;
-  const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A", keys: true, controls: true, folded: new Set() }; // the pinned row shown at start, as the synth's Controls (ViewState macrosOpen)
+  const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A", keys: true, controls: true, folded: new Set(), popupHints: true }; // the pinned row shown at start, as the synth's Controls (ViewState macrosOpen)
 
   /* The eight knobs (the topic pinned), the shape LinkBridge.cpp pinned() serves from InterfaceModel's eight knobs
      (InterfaceModel.h, "The eight knobs: pins"): each knob's kind as its KnobKind (pin; default, a free 5 to 8 showing
@@ -969,6 +969,22 @@
       if (a.keys !== undefined) view.keys = !!a.keys;
       // the panel's pinned row, its Controls view (Board::toggleMacros, ViewState macrosOpen); hidden at start here
       if (a.controls !== undefined) view.controls = !!a.controls;
+      // the hint line's "?": the pop-up hints on or off (ViewState popupHints)
+      if (a.popupHints !== undefined) view.popupHints = !!a.popupHints;
+    },
+    // the pop-up hint's card from the hint line's words (interface/HintCard.cpp, a short form): the name, the place
+    // before the first "a: b", the value, the gestures; the synth also adds the range, the modulators and the pictures
+    "hint.card": (a) => {
+      const parts = String(a.text || "").split(" \u00B7 ");
+      const isGesture = (p) => /^(drag|click|double-click|right-click|wheel|ctrl|cmd|shift|alt)\b/i.test(p);
+      const gestures = parts.filter((p, i) => i > 0 && isGesture(p));
+      const rest = parts.filter((p, i) => i > 0 && !isGesture(p));
+      const head = parts[0] || "";
+      if (!head) return { ok: true };
+      const colon = head.indexOf(": ");
+      const s = a.id ? settings.get(a.id) : null;
+      return { ok: true, title: colon > 0 ? head.slice(0, colon) : head, place: "", value: colon > 0 ? head.slice(colon + 2) : "",
+        range: s && s.min !== undefined ? s.min + " to " + s.max : "", notes: rest, mods: [], gestures: gestures.join(" \u00B7 "), picture: null };
     },
     "arp.setNote": (a) => {
       const step = Number(a.step);
@@ -1087,7 +1103,10 @@
   const CW = { title: "MIDI controller", guidedTitle: "MIDI controller \u00B7 Guided setup", choose: "Choose a controller", load: "Load", start: "Start\u2026",
     on: "On", off: "Off", resetAll: "Remove all mappings\u2026", remove: "Remove", cancel: "Cancel", back: "Back", skip: "Skip", done: "Done",
     learnedTitle: "Learned controls", learnedNone: "none", removeAllLearned: "Remove all\u2026", controllerColumn: "Controller", movesColumn: "Moves",
-    rangeColumn: "Range, lowest to highest" };
+    rangeColumn: "Range, lowest to highest", learn: "Learn", lowest: "Lowest", highest: "Highest" };
+  // a learned row's range ends as the setting writes them (0 to 1) and their words; Learn listening on a row
+  const rangeWords = (l, v) => l.id === "space" ? Math.round(v * 100) + " %" : v >= 0.5 ? (20 * Math.pow(1000, v) / 1000).toFixed(1) + " kHz" : Math.round(20 * Math.pow(1000, v)) + " Hz";
+  let listeningRow = "";
   const PRESETS = [{ name: "Akai MPK mini mk3", note: "Program 1 on the keyboard. Its pads are not used." },
     { name: "Arturia KeyLab Essential 49", note: "Arturia mode, the DAW button off." }, { name: "Novation Launchkey 37 mk3", note: "Its knobs on Device." }];
   const STEP_NAMES = ["Knob 1", "Knob 2", "Knob 3", "Knob 4", "Knob 5", "Knob 6", "Knob 7", "Knob 8", "Browse knob", "Browse knob press", "Page button",
@@ -1095,8 +1114,8 @@
   const howOf = (n) => /^Knob/.test(n) ? "Turn the knob a little right, then left, and release." : /^(Layer|FX|Volume)/.test(n) ? "Move the fader or knob for this volume up and down."
     : "Press the button for " + n + ".";
   const ct = { open: false, driver: true, chosen: -1, inUse: -1, askReset: false, askLearned: false, mapped: {}, step: -1, heard: "", before: null,
-    learned: [{ id: "pA.p1.cutoff", control: "CC 74 ch 1", moves: "A \u00B7 Ladder \u00B7 Cutoff", low: "20 Hz", high: "20.0 kHz" },
-      { id: "space", control: "CC 91 ch 1", moves: "Space", low: "0 %", high: "100 %" }] };
+    learned: [{ id: "pA.p1.cutoff", control: "CC 74 ch 1", moves: "A \u00B7 Ladder \u00B7 Cutoff", lowNorm: 0, highNorm: 1 },
+      { id: "space", control: "CC 91 ch 1", moves: "Space", lowNorm: 0.2, highNorm: 0.8 }] };
   let advance = 0; // counts the steps shown: a heard control's pause moves on only from its own step
   const statusOf = () => (ct.inUse >= 0 ? PRESETS[ct.inUse].name + " (detected)." : Object.keys(ct.mapped).length + ct.learned.length
     ? "Custom mapping: " + (Object.keys(ct.mapped).length + ct.learned.length) + " controls." : "None. Keys play notes; knobs and faders are not mapped.")
@@ -1108,7 +1127,8 @@
       { key: "guided", label: "Guided setup", says: "Maps the browse knob, the knobs, the faders, Shift and Back one by one. Skip what your keyboard lacks.", column: 0 },
       { key: "driver", label: "MiniLab 3 driver", says: ct.driver ? "On: CoolSynth drives the MiniLab's screen and knobs." : "Off: the MiniLab 3 works like any other keyboard.", column: 1 },
       { key: "reset", label: "Reset", says: ct.askReset ? "Removes every mapping on this computer. Continue?" : "Removes the guided setup's and the learned ones.", column: 1 }],
-    learned: ct.learned.map((l) => Object.assign({ turned: false }, l)),
+    learned: ct.learned.map((l) => Object.assign({ turned: l.highNorm < l.lowNorm, low: rangeWords(l, l.lowNorm), high: rangeWords(l, l.highNorm) }, l)),
+    listening: ct.learned.some((l) => l.id === listeningRow) ? { id: listeningRow, words: "Move a control\u2026" } : null,
     learnedEmpty: "No learned controls yet: right-click a control and choose MIDI learn, then move a knob or fader on your keyboard.",
     askLearned: ct.askLearned && ct.learned.length ? "Remove all " + ct.learned.length + " learned controls? The guided setup's stay." : "",
   }, ct.step < 0 ? {} : { steps: { at: ct.step, count: STEP_NAMES.length, number: "Step " + (ct.step + 1) + " of " + STEP_NAMES.length, place: STEP_NAMES[ct.step],
@@ -1126,6 +1146,19 @@
     "controller.reset.cancel": () => { ct.askReset = false; },
     "controller.reset.remove": () => { ct.askReset = false; ct.inUse = -1; ct.mapped = {}; ct.learned = []; },
     "controller.learned.remove": (a) => { const had = ct.learned.length; ct.learned = ct.learned.filter((l) => l.id !== a.id); if (had === ct.learned.length) return { ok: false, error: "no learned control " + a.id }; },
+    // a row's Learn (again: Cancel); LinkFake.controllerMoved() while it listens takes the row
+    "controller.learned.learn": (a) => {
+      if (!ct.learned.some((l) => l.id === a.id)) return { ok: false, error: "no learned control " + a.id };
+      listeningRow = listeningRow === a.id ? "" : String(a.id);
+      return { ok: true, listening: listeningRow === a.id };
+    },
+    "controller.learned.range": (a) => {
+      const l = ct.learned.find((x) => x.id === a.id);
+      if (!l) return { ok: false, error: "no learned control " + a.id };
+      const low = Math.max(0, Math.min(1, Number(a.low))), high = Math.max(0, Math.min(1, Number(a.high)));
+      if (!a.preview) { l.lowNorm = low; l.highNorm = high; }
+      return { ok: true, low: rangeWords(l, low), high: rangeWords(l, high) };
+    },
     "controller.learned.removeAll": () => { ct.askLearned = ct.learned.length > 0; },
     "controller.learned.removeAll.cancel": () => { ct.askLearned = false; },
     "controller.learned.removeAll.remove": () => { ct.askLearned = false; const removed = ct.learned.length > 0; ct.learned = []; return { ok: true, removed }; },
@@ -1417,6 +1450,9 @@
         setTimeout(() => { if (advance === shown) goStep(at + 1); }, 900);
         return;
       }
+      // a learned row's Learn: the row takes the control, its range kept
+      const row = ct.learned.find((l) => l.id === listeningRow);
+      if (row) { row.control = "CC 22 ch 1"; listeningRow = ""; return; }
       if (!learnId) return;
       emit("link.notice", { words: ((settings.get(learnId) || {}).name || learnId) + ": CC 74 ch 1", ms: 6000 });
       learnId = "";

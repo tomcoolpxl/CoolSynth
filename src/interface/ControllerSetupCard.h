@@ -29,7 +29,8 @@ namespace coolsynth::ui::controllerCard
     struct Words
     {
         juce::String title, guidedTitle, choose, noneChosen, load, start, on, off, resetAll, remove, cancel, back, skip, done,
-            learnedTitle, learnedNone, removeAllLearned, learn, controllerColumn, movesColumn, rangeColumn, listening;
+            learnedTitle, learnedNone, removeAllLearned, learn, controllerColumn, movesColumn, rangeColumn, listening,
+            lowest, highest; // a learned row's range ends
     };
     [[nodiscard]] const Words& words();
 

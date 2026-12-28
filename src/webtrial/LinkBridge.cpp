@@ -17,6 +17,7 @@
 #include "interface/CardSettings.h"
 #include "interface/Cards.h"
 #include "interface/Chain.h"
+#include "interface/HintCard.h"
 #include "interface/ControlRules.h"
 #include "interface/KeysRules.h"
 #include "interface/Levels.h"
@@ -1496,7 +1497,8 @@ namespace coolsynth::webtrial
             const auto& v = synth.getViewState();
             return object({ { "controls", v.macrosOpen }, { "play", v.playOpen }, { "editor", v.lidOpen }, { "keys", ! v.keysFolded },
                             { "tab", v.tab == 2 ? "matrix" : v.tab == 1 ? "B" : "A" }, { "layer", v.lastLayerTab == 1 ? "B" : "A" },
-                            { "twoLayers", ! synth.getInterfaceModel().layerEmpty(1) }, { "folded", foldedCards(v) } });
+                            { "twoLayers", ! synth.getInterfaceModel().layerEmpty(1) }, { "folded", foldedCards(v) },
+                            { "popupHints", v.popupHints } });
         } };
     }
 
@@ -1751,6 +1753,8 @@ namespace coolsynth::webtrial
                 (void) steps::showKeys(synth, static_cast<bool>(a["keys"]));
             if (a.hasProperty("controls"))
                 (void) steps::showControls(synth, static_cast<bool>(a["controls"]));
+            if (a.hasProperty("popupHints"))
+                (void) steps::showPopupHints(synth, static_cast<bool>(a["popupHints"]));
             lastSlow = 0.0;
             if (a["view"].toString() == "matrix")
             {
@@ -1764,6 +1768,48 @@ namespace coolsynth::webtrial
                 if (const int layer = a["layer"].toString() == "B" ? 1 : 0; view.tab != layer && (layer == 0 || ! synth.getInterfaceModel().layerEmpty(1)))
                     (void) steps::showTab(synth, layer);
             return ok();
+        };
+        // the pop-up hint's words for the control under the pointer (interface/HintCard.h): { text, id, name, canType },
+        // the hint line's text, its setting (none: a control that is no setting), its name, whether a Ctrl-click types
+        actions["hint.card"] = [this, ok](const juce::var& a)
+        {
+            const auto id = a["id"].toString();
+            auto* p = id.isNotEmpty() ? coolsynth::mcp::parameter(synth, id) : nullptr;
+            juce::StringArray stops; // a choice's names, the knob's stops of a slot's setting (2 to 12), as the card shows them
+            if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(p))
+                stops = choice->choices;
+            else if (p != nullptr && dynamic_cast<juce::AudioParameterInt*>(p) == nullptr)
+                if (const int n = choiceSteps(id, *p); n >= 2 && n <= 12)
+                    for (int k = 0; k < n; ++k)
+                        stops.add(p->getText(static_cast<float>(k) / static_cast<float>(n - 1), 64));
+            const auto served = servedSettings.find(id);
+            const auto name = served != servedSettings.end() ? served->second.name : a["name"].toString();
+            const auto c = coolsynth::ui::hintCardFor(a["text"].toString(), p, stops, name, static_cast<bool>(a["canType"]));
+            if (c.empty())
+                return ok();
+            using Picture = coolsynth::ui::HintCard::Picture;
+            juce::var picture;
+            if (c.picture == Picture::unison)
+            {
+                juce::Array<juce::var> rows;
+                for (int i = 0; i < c.pictureCount; ++i)
+                    rows.add(coolsynth::ui::unisonRow(i, c.pictureCount));
+                picture = object({ { "kind", "unison" }, { "rows", rows }, { "value", c.pictureValue }, { "words", c.pictureWords } });
+            }
+            else if (c.picture == Picture::mode)
+            {
+                juce::Array<juce::var> modes;
+                for (int i = 0; i < c.modes.size(); ++i)
+                    modes.add(object({ { "name", c.modes[i] }, { "curve", c.curves[i] } }));
+                picture = object({ { "kind", "mode" }, { "modes", modes }, { "value", c.pictureValue } });
+            }
+            juce::Array<juce::var> notes, mods;
+            for (const auto& n : c.notes)
+                notes.add(n);
+            for (const auto& m : c.modulators)
+                mods.add(m);
+            return ok(object({ { "title", c.title }, { "place", c.place }, { "value", c.value }, { "range", c.range }, { "notes", notes },
+                               { "mods", mods }, { "gestures", c.gestures }, { "picture", picture }, { "says", c.says() } }));
         };
         actions["arp.setNote"] = [this, ok, no](const juce::var& a)
         {
@@ -2343,8 +2389,62 @@ namespace coolsynth::webtrial
         lastSlow = 0.0;
     }
 
+    void LinkBridge::stopRowLearn()
+    {
+        if (rowLearnToken != 0 && coolsynth::midi::ControllerSetup::instance().learningWith(rowLearnToken))
+            coolsynth::midi::ControllerSetup::instance().stopLearning(rowLearnToken);
+        rowLearnToken = 0;
+        rowLearnId = {};
+        rowLearnHeard = {};
+        lastSlow = 0.0;
+    }
+
+    /** A learned row's Learn (the old panel's LearnedList::learn): the next control moved takes the row, its range and
+        its place kept, one undo step; a button heard is refused with a notice; a second click on the row cancels. */
+    void LinkBridge::learnRow(const juce::String& id)
+    {
+        namespace card = coolsynth::ui::controllerCard;
+        namespace cm = coolsynth::midi;
+        const bool again = rowLearnId == id;
+        stopRowLearn();
+        if (again)
+            return;
+        juce::String moves = id;
+        for (const auto& l : card::learnedLines(synth.getInterfaceModel()))
+            if (l.id == id)
+                moves = l.moves;
+        std::weak_ptr<bool> living = alive;
+        rowLearnId = id;
+        rowLearnToken = cm::ControllerSetup::instance().learn(&synth.getControllerInput(), cm::ControllerSetup::Expect::turn,
+            [this, living, id, moves](const cm::ControllerSetup::Heard& h)
+            {
+                if (living.expired() || rowLearnId != id)
+                    return;
+                rowLearnToken = 0;
+                rowLearnId = {};
+                rowLearnHeard = {};
+                lastSlow = 0.0;
+                if (h.button)
+                {
+                    notice(moves + " needs a knob, not a button. Click Learn to retry.", 6000);
+                    return;
+                }
+                auto changed = cm::ControllerSetup::instance().map();
+                changed.link(id, h.control, h.encoding); // its range and its row kept
+                card::editMap(synth, "MIDI learn " + moves, std::move(changed));
+            },
+            [this, living, id](const juce::String& progress)
+            {
+                if (living.expired() || rowLearnId != id)
+                    return;
+                rowLearnHeard = card::progressWords(progress).upToFirstOccurrenceOf(". ", false, false);
+                lastSlow = 0.0;
+            });
+    }
+
     void LinkBridge::closeController()
     {
+        stopRowLearn();
         guided.stop();
         controllerOpen = false;
         askReset = askLearned = false;
@@ -2363,7 +2463,8 @@ namespace coolsynth::webtrial
                                     { "on", w.on }, { "off", w.off }, { "resetAll", w.resetAll }, { "remove", w.remove }, { "cancel", w.cancel },
                                     { "back", w.back }, { "skip", w.skip }, { "done", w.done }, { "learnedTitle", w.learnedTitle },
                                     { "learnedNone", w.learnedNone }, { "removeAllLearned", w.removeAllLearned }, { "controllerColumn", w.controllerColumn },
-                                    { "movesColumn", w.movesColumn }, { "rangeColumn", w.rangeColumn } });
+                                    { "movesColumn", w.movesColumn }, { "rangeColumn", w.rangeColumn }, { "learn", w.learn },
+                                    { "lowest", w.lowest }, { "highest", w.highest } });
         juce::Array<juce::var> rows, presets, learned;
         for (const auto& r : card::rows(model, presetChosen, askReset))
             rows.add(object({ { "key", r.key }, { "label", r.label }, { "says", r.says }, { "column", r.column } }));
@@ -2372,12 +2473,19 @@ namespace coolsynth::webtrial
         const auto lines = card::learnedLines(model);
         for (const auto& l : lines)
             learned.add(object({ { "id", l.id }, { "control", l.control }, { "moves", l.moves }, { "low", card::rangeText(synth, l.id, l.low) },
-                                 { "high", card::rangeText(synth, l.id, l.high) }, { "turned", l.high < l.low } }));
+                                 { "high", card::rangeText(synth, l.id, l.high) }, { "turned", l.high < l.low },
+                                 { "lowNorm", l.low }, { "highNorm", l.high } }));
+        // a row's Learn listening: its row gone, the learn ends (the old panel's refresh)
+        if (rowLearnId.isNotEmpty() && std::none_of(lines.begin(), lines.end(), [this](const card::Learned& l) { return l.id == rowLearnId; }))
+            stopRowLearn();
         const int count = static_cast<int>(lines.size());
         auto state = object({ { "open", true }, { "words", words }, { "rows", rows }, { "driver", setup.miniLabDriverOn() }, { "presets", presets },
                               { "chosen", presetChosen }, { "askReset", askReset }, { "learned", learned },
                               { "learnedEmpty", card::learnedEmptyWords(card::Surface::page) },
-                              { "askLearned", askLearned && count > 0 ? card::removeAllLearnedWords(count) : juce::String() } });
+                              { "askLearned", askLearned && count > 0 ? card::removeAllLearnedWords(count) : juce::String() },
+                              { "listening", rowLearnId.isNotEmpty() ? object({ { "id", rowLearnId },
+                                                                                { "words", rowLearnHeard.isNotEmpty() ? rowLearnHeard : w.listening } })
+                                                                     : juce::var() } });
         if (guided.active())
         {
             const auto t = guided.texts();
@@ -2801,8 +2909,37 @@ namespace coolsynth::webtrial
             for (const auto& l : card::learnedLines(synth.getInterfaceModel()))
                 if (l.id == id)
                 {
+                    if (rowLearnId == id)
+                        stopRowLearn();
                     card::removeLearned(synth, id, l.moves);
                     return ok();
+                }
+            return no("no learned control " + id);
+        };
+        // a row's Learn, again to cancel (the old panel's row)
+        actions["controller.learned.learn"] = [this, ok, no](const juce::var& a)
+        {
+            const auto id = a["id"].toString();
+            const auto lines = card::learnedLines(synth.getInterfaceModel());
+            if (std::none_of(lines.begin(), lines.end(), [&id](const card::Learned& l) { return l.id == id; }))
+                return no("no learned control " + id);
+            if (guided.active())
+                return no("the guided setup is listening");
+            learnRow(id);
+            return ok(object({ { "listening", rowLearnId == id } }));
+        };
+        // a row's range { id, low, high, preview }: the ends 0 to 1 as the setting writes them; with preview only their
+        // words (a drag going on), else written, one undo step (card::setRange)
+        actions["controller.learned.range"] = [this, ok, no](const juce::var& a)
+        {
+            const auto id = a["id"].toString();
+            const auto low = juce::jlimit(0.0f, 1.0f, static_cast<float>(a["low"])), high = juce::jlimit(0.0f, 1.0f, static_cast<float>(a["high"]));
+            for (const auto& l : card::learnedLines(synth.getInterfaceModel()))
+                if (l.id == id)
+                {
+                    if (! static_cast<bool>(a["preview"]))
+                        (void) card::setRange(synth, id, l.moves, low, high);
+                    return ok(object({ { "low", card::rangeText(synth, id, low) }, { "high", card::rangeText(synth, id, high) } }));
                 }
             return no("no learned control " + id);
         };
@@ -2815,12 +2952,14 @@ namespace coolsynth::webtrial
         actions["controller.learned.removeAll.remove"] = [this, ok](const juce::var&)
         {
             askLearned = false;
+            stopRowLearn();
             return ok(object({ { "removed", card::removeAllLearned(synth) } }));
         };
         // the guided setup: Start…, Back, Skip, Done and Cancel (the setup put back as it was at Start)
         actions["controller.guided"] = [this, ok](const juce::var&)
         {
             askReset = askLearned = false;
+            stopRowLearn();
             guided.start();
             return ok();
         };
@@ -2835,8 +2974,11 @@ namespace coolsynth::webtrial
         const auto a = actions.find(name);
         if (a == actions.end())
             return object({ { "ok", false }, { "error", "no action " + name } });
-        if (name.startsWith("browser.") || name.startsWith("sound.") || name.startsWith("controller."))
-            lastSlow = 0.0; // the browser's, the sound's and the controller's topics with the next tick
+        // the browser's, the sound's and the controller's topics with the next tick; a range's drag in progress changes
+        // none, only its own words come back
+        const bool preview = name == "controller.learned.range" && static_cast<bool>(args["preview"]);
+        if ((name.startsWith("browser.") || name.startsWith("sound.") || name.startsWith("controller.")) && ! preview)
+            lastSlow = 0.0;
         return a->second(args);
     }
 
@@ -2857,6 +2999,9 @@ namespace coolsynth::webtrial
             learnToken = 0;
             notice({}, 1);
         }
+        // a learned row's Learn taken over by another learn: its row is a row again
+        if (rowLearnToken != 0 && ! coolsynth::midi::ControllerSetup::instance().learningWith(rowLearnToken))
+            stopRowLearn();
         guided.tick(); // the guided setup's next step after a heard control's pause, another window's learn waited for
         const auto now = juce::Time::getMillisecondCounterHiRes();
         const bool slow = now - lastSlow >= 250.0;

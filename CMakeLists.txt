@@ -121,6 +121,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/interface/SettingMenu.cpp
     src/interface/ArpPattern.cpp
     src/interface/ComputerKeys.cpp
+    src/interface/HintCard.cpp
     src/plugin/RemoteControlPages.cpp
     src/plugin/ClapHostModulation.cpp
     src/plugin/LiveState.cpp

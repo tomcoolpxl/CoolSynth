@@ -412,7 +412,16 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .controller-learned { display: flex; flex-direction: column; gap: var(--space-6); padding-top: var(--space-10); border-top: 1px solid var(--cs-hair); }
 .controller-learned-head .box-ask { color: var(--cs-ink); font: var(--cs-weight-label) var(--text-11)/1 var(--cs-font-label); }
 .controller-count { margin-right: auto; color: var(--cs-dim); font: var(--text-11)/1 var(--cs-font-mono); }
-.controller-learned-row { display: grid; grid-template-columns: 22px 150px minmax(0, 1fr) 180px 24px; column-gap: var(--space-8); align-items: center; }
+.controller-learned-row { display: grid; grid-template-columns: 22px 150px minmax(0, 1fr) 230px 64px 24px; column-gap: var(--space-8); align-items: center; }
+/* a learned row's range: Lowest, the bar between the ends (fading when turned round), Highest; the ends dragged
+   (controller.js range) */
+.controller-range { display: flex; align-items: center; gap: var(--space-6); }
+.controller-end { flex: 0 0 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: ns-resize; touch-action: none; user-select: none; }
+.controller-end:last-child { text-align: right; }
+.controller-bar { position: relative; flex: 1; height: 4px; border-radius: 2px; background: var(--cs-hair); }
+.controller-bar > i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--cs-source); }
+.controller-bar[turned] > i { background: linear-gradient(to left, var(--cs-source), transparent); }
+.controller-control[listening] { color: var(--cs-source); }
 .controller-learned-columns { color: var(--cs-dim); font: var(--cs-weight-label-bold) var(--text-10)/18px var(--cs-font-label); }
 .controller-learned-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .controller-control, .controller-range { font-family: var(--cs-font-mono); }
@@ -520,6 +529,35 @@ cs-keys#keys .key-letter { position: absolute; left: 0; right: 0; bottom: var(--
 cs-keys#keys .cs-black .key-letter { color: var(--cs-white-key-top); }
 cs-keys#keys .keys-range { position: absolute; top: 0; height: var(--cs-keys-top, 3px); border-radius: var(--radius-2);
   background: var(--cs-source); opacity: .85; }
+/* the pop-up hints (hints.js; the old panel's HintPopup, hints-2-2026-12-23's .tip): the page's floating ground as its
+   menus, 10 padding, 5 between the lines, at most 300 wide; the title and its place tag on one line, the words, a
+   picture (Unison's voices, the filter's Mode), the value lit in the mono face and its range dim, "Modulated by" and
+   its chips, the gestures dim under a hair. It takes no clicks. The "?" at the hint line's end turns them on and off */
+.hint-pop { position: absolute; z-index: 70; left: 0; top: 0; box-sizing: border-box; max-width: 300px; padding: var(--space-10);
+  display: flex; flex-direction: column; gap: 5px; pointer-events: none; border-radius: var(--radius-4); color: var(--cs-ink);
+  background: var(--cs-float-ground); box-shadow: var(--cs-float-shadow), inset 0 0 0 1px var(--cs-box-edge);
+  font: var(--cs-weight-label) var(--text-11)/14px var(--cs-font-label); }
+.hint-pop[hidden] { display: none; }
+.hint-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-12); }
+.hint-title { font: var(--cs-weight-label-bold) var(--text-12)/16px var(--cs-font-label); }
+.hint-place, .hint-dim { color: var(--cs-dim); }
+.hint-place { font-size: var(--text-10); white-space: nowrap; }
+.hint-value { display: flex; align-items: baseline; gap: var(--space-8); }
+.hint-number { color: var(--cs-hue, var(--cs-ink)); font: var(--cs-weight-label-bold) var(--text-11)/16px var(--cs-font-mono); white-space: nowrap; }
+.hint-mods { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.hint-chip { padding: 1px var(--space-6); border-radius: var(--radius-3); background: var(--cs-hair); font-size: var(--text-10); }
+.hint-gestures { padding-top: 5px; border-top: 1px solid var(--cs-hair); color: var(--cs-dim); font-size: var(--text-10); line-height: 13px; }
+.hint-unison { display: flex; align-items: center; gap: var(--space-8); }
+.hint-pop svg path { fill: none; stroke: var(--cs-dim); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.hint-pop svg path.lit, .hint-mode[lit] svg path { stroke: var(--cs-ink); }
+.hint-modes { display: flex; gap: var(--space-6); }
+.hint-mode { width: 50px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding-top: 3px; border-radius: var(--radius-4);
+  color: var(--cs-dim); font-size: var(--text-9); line-height: 11px; }
+.hint-mode[lit] { background: var(--cs-hair); color: var(--cs-ink); }
+cs-hint .hints-switch { display: inline-flex; align-items: center; gap: var(--space-4); margin-left: calc(2 * var(--cs-gap)); cursor: pointer;
+  font: var(--cs-weight-label-bold) var(--text-11)/1 var(--cs-font-label); color: var(--cs-dim); }
+cs-hint .hints-switch[on] { color: var(--cs-ink); }
+cs-hint .hints-switch[on] .keys-lens { background: var(--cs-lamp-on, #ff3d7a); }
 /* Preferences' Knob value arcs Off (prefs.js): the round knobs without their track and value arc, the pointer kept */
 .value-arcs-off cs-knob .cs-dial > svg:first-child { display: none; }
 /* the keys' octave in the hint line (keys.js): its word, ‹ the first key ›, in the line's right-hand face */

@@ -237,6 +237,11 @@ namespace coolsynth::webtrial
         coolsynth::ui::controllerCard::GuidedSetup guided { synth };
         bool controllerOpen = false, askReset = false, askLearned = false;
         int presetChosen = -1;                // the ready setup the list shows, -1 none
+        // a learned row's Learn listening (the old panel's row): its id, its learn's token, what was heard so far
+        juce::String rowLearnId, rowLearnHeard;
+        int rowLearnToken = 0;
+        void learnRow(const juce::String& id);
+        void stopRowLearn();
         std::shared_ptr<bool> alive = std::make_shared<bool>(true); // an open menu's choice comes back only while the bridge lives
     };
 }
