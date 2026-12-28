@@ -15,7 +15,8 @@
     never scrolls: it scales its tallest state to fit the editor's width and height (shared/editor.js, CSS zoom, so
     text is laid out again rather than a picture stretched), the rest its background. The editor opens 1280 wide and
     as high as that tallest state was measured (knownPageHeight: earlier editors of this program, else the last
-    program's), and keeps that shape when the host or the corner resizes it, from half to twice. Only when no
+    program's), both times the kept scale (Preferences' Window size, a project's, the last corner drag's), and keeps
+    that shape when the host or the corner resizes it, from half to twice; such a resize is the kept scale. Only when no
     measurement was known yet (900 guessed) does it resize itself, once, to the page's first measurement; after that a
     taller state the page meets later is fitted by the page (a smaller zoom) and kept for the next editor, never by
     resizing an open editor: hosts take an editor that resizes itself badly. The log: one file per program in the temp
@@ -27,15 +28,15 @@ namespace coolsynth::webtrial
     {
         constexpr int guessedHeight = 900; // before any page measured its tallest state
 
-        /** The editor's first size: 1280 wide by the page's height, both smaller if that is taller than 90 % of the
-            main screen's free height. */
-        juce::Point<int> firstSize(int pageHeight)
+        /** The editor's first size: 1280 wide by the page's height at the kept scale (Preferences' Window size, a
+            project's own, a corner drag's), both smaller if that is taller than 90 % of the main screen's free height. */
+        juce::Point<int> firstSize(int pageHeight, double kept)
         {
-            double scale = 1.0;
+            double scale = kept;
             if (const auto* screen = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
-                if (const int room = juce::roundToInt(screen->userBounds.getHeight() * 0.9f); room > 0 && pageHeight > room)
+                if (const int room = juce::roundToInt(screen->userBounds.getHeight() * 0.9f); room > 0 && pageHeight * scale > room)
                     scale = static_cast<double>(room) / pageHeight;
-            scale = std::max(scale, 0.5); // the size limits' half
+            scale = juce::jlimit(0.5, 2.0, scale); // the size limits
             return { juce::roundToInt(pageWidth * scale), juce::roundToInt(pageHeight * scale) };
         }
 
@@ -76,7 +77,7 @@ namespace coolsynth::webtrial
         {
         public:
             WebEditor(SynthAudioProcessor& s, const juce::String& page)
-                : juce::AudioProcessorEditor(s), tag("#" + juce::String(instanceNumber(s))), file(logFile())
+                : juce::AudioProcessorEditor(s), synth(s), tag("#" + juce::String(instanceNumber(s))), file(logFile())
             {
                 ++opened();
                 write("web editor opened (page " + page + ", " + juce::String(s.inDaw() ? "in a host: " : "the app: ")
@@ -99,11 +100,20 @@ namespace coolsynth::webtrial
                 shapeFor(pageHeight);
                 setConstrainer(&shape);
                 setResizable(true, true);
-                const auto size = firstSize(pageHeight);
                 write("first size for a page " + juce::String(pageHeight) + " px high at 1280 wide ("
-                      + (guessed ? juce::String("guessed: no page measured yet") : juce::String("as pages measured it")) + ")");
-                setSize(size.x, size.y);
+                      + (guessed ? juce::String("guessed: no page measured yet") : juce::String("as pages measured it")) + "), scale "
+                      + juce::String(s.keptEditorScale(), 2));
+                fitToKeptScale();
                 openedAt = juce::Time::getMillisecondCounterHiRes();
+            }
+
+            /** The kept scale's size (the first, or Preferences' Window size chosen): its own resize, not kept as a
+                corner drag's. */
+            void fitToKeptScale()
+            {
+                const auto size = firstSize(pageHeight, synth.keptEditorScale());
+                const juce::ScopedValueSetter<bool> own(sizing, true);
+                setSize(size.x, size.y);
             }
 
             ~WebEditor() override
@@ -124,6 +134,10 @@ namespace coolsynth::webtrial
                 write("size " + juce::String(getWidth()) + " x " + juce::String(getHeight()) + ", the page at "
                       + juce::String(100.0 * std::min(static_cast<double>(getWidth()) / pageWidth, static_cast<double>(getHeight()) / pageHeight), 1)
                       + " %, screen scale " + juce::String(scale, 2));
+                // a corner drag or the host's resize: the project keeps that scale, the next editor opens at it (as
+                // the old panel kept it); the editor's own sizes keep the scale asked for
+                if (! sizing && getWidth() > 0)
+                    synth.keepEditorScale(static_cast<double>(getWidth()) / pageWidth);
             }
 
         private:
@@ -144,6 +158,7 @@ namespace coolsynth::webtrial
                       + juce::String(pageHeight) + ": the editor takes that shape, once");
                 pageHeight = tallest;
                 shapeFor(pageHeight);
+                const juce::ScopedValueSetter<bool> own(sizing, true);
                 setSize(getWidth(), juce::roundToInt(pageHeight * scale));
             }
 
@@ -162,15 +177,27 @@ namespace coolsynth::webtrial
                                 false, false, "\n");
             }
 
+            SynthAudioProcessor& synth;
             juce::String tag;
             juce::File file;
             juce::ComponentBoundsConstrainer shape;
             std::unique_ptr<juce::Component> view;
             double openedAt = 0.0;
             int pageHeight = guessedHeight;
-            bool guessed = true, resizedOnce = false;
+            bool guessed = true, resizedOnce = false, sizing = false;
         };
     }
 
     juce::AudioProcessorEditor* makeEditor(SynthAudioProcessor& synth) { return new WebEditor(synth, "play"); }
+
+    void fitToWindowSize(juce::Component* within)
+    {
+        if (within == nullptr)
+            return;
+        auto* editor = dynamic_cast<WebEditor*>(within);
+        if (editor == nullptr)
+            editor = within->findParentComponentOfClass<WebEditor>();
+        if (editor != nullptr)
+            editor->fitToKeptScale();
+    }
 }

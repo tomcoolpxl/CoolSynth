@@ -255,6 +255,8 @@ Link.ready.then(() => {
   // its head, × and place under Save (shared/box.js); Escape as Cancel, the Replace step back to the name first
   const save = Box.wire($("saveBox"), { close: hideSave, escape: cancelSave });
   $("save").addEventListener("click", () => { if (!$("save").hasAttribute("dim")) openSave(); }); // only while edited, as the panel's
+  // Preferences' Save sound…: the same box, edited or not (the old panel's Prefs row)
+  window.SaveSound = { open: openSave };
   $("saveTempo").addEventListener("click", () => { saving.ownTempo = !saving.ownTempo; $("saveTempo").toggleAttribute("chosen", saving.ownTempo); });
   $("saveSave").addEventListener("click", pressSave);
   $("saveCancel").addEventListener("click", cancelSave);

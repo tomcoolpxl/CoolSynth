@@ -509,6 +509,15 @@ cs-hint { padding: var(--space-8) var(--space-16) var(--space-6); height: var(--
 cs-keys#keys { margin: 0 0 var(--space-12); }
 cs-keys#keys .cs-white, cs-keys#keys .cs-black { cursor: pointer; }
 cs-keys#keys .cs-wheel { cursor: ns-resize; }
+/* the computer keys' letters on the keys they play (keys.js), at a key's foot in the other key colour's ink, as the old
+   keys row; the line over the player's keyboard in the keys' top edge, in the source colour (D192, D218, D431) */
+cs-keys#keys .key-letter { position: absolute; left: 0; right: 0; bottom: var(--space-4); text-align: center; pointer-events: none;
+  font: var(--cs-weight-label-bold) var(--text-9)/1 var(--cs-font-label); color: var(--cs-black-key); }
+cs-keys#keys .cs-black .key-letter { color: var(--cs-white-key-top); }
+cs-keys#keys .keys-range { position: absolute; top: 0; height: var(--cs-keys-top, 3px); border-radius: var(--radius-2);
+  background: var(--cs-source); opacity: .85; }
+/* Preferences' Knob value arcs Off (prefs.js): the round knobs without their track and value arc, the pointer kept */
+.value-arcs-off cs-knob .cs-dial > svg:first-child { display: none; }
 /* the keys' octave in the hint line (keys.js): its word, ‹ the first key ›, in the line's right-hand face */
 cs-hint .keys-octave { display: flex; align-items: center; gap: var(--cs-gap); margin-right: calc(2 * var(--cs-gap)); font: var(--cs-hint-right-weight, var(--cs-weight-label-bold)) var(--text-10)/1 var(--cs-hint-right-font, var(--cs-font-label)); }
 cs-hint .keys-octave .oct-word { color: var(--cs-dim); }

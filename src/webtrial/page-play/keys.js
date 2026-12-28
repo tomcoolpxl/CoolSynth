@@ -172,6 +172,42 @@
       vel.setAttribute("hint", "Velocity: " + computer.velocity + " for the computer keys \u00B7 C: softer \u00B7 V: louder");
     };
 
+    /* On the keys (the old keys row's): the computer keys' letters on the keys they play while they are on, and the
+       line over the player's keyboard (its notes from the synth), clipped to the keys shown; drawn again only when
+       they or the keys' start changed, and after each of the kit's renders, which makes the keys anew. The line's
+       place is the white keys' own px (the kit's, this keyboard is not drawn at its box's size). */
+    let marksWas = "";
+    const marks = () => {
+      const letters = state && state.computer && state.computer.letters, range = state && state.keyboard;
+      for (const l of keys.querySelectorAll(".key-letter")) l.remove();
+      const bed = keys.querySelector(".cs-keybed");
+      let line = bed && bed.querySelector(".keys-range");
+      if (letters) {
+        for (const k of keysOf(keys)) {
+          const n = Number(k.dataset.note), letter = letters.each[n - letters.low];
+          if (!letter) continue;
+          const s = mk("key-letter", letter, "", "keys.letter." + noteName(n));
+          k.append(s);
+        }
+      }
+      const whites = [...keys.querySelectorAll(".cs-white")].filter((k) => range && Number(k.dataset.note) >= range.low && Number(k.dataset.note) <= range.high);
+      if (!bed || !whites.length) { if (line) line.remove(); return; }
+      if (!line) { line = mk("keys-range", "", "", "keys.range"); bed.append(line); }
+      const px = (v) => parseFloat(v) || 0, first = whites[0], last = whites[whites.length - 1];
+      const x0 = px(first.style.left), x1 = px(last.style.left) + px(last.style.width);
+      Object.assign(line.style, { left: (x0 + 1).toFixed(2) + "px", width: Math.max(0, x1 - x0 - 2).toFixed(2) + "px" });
+      line.setAttribute("hint", range.says);
+      line.setAttribute("aria-label", range.says);
+    };
+    const showMarks = () => {
+      const now = JSON.stringify([state && state.computer && state.computer.letters, state && state.keyboard, keys.getAttribute("from")]);
+      if (now === marksWas) return;
+      marksWas = now;
+      marks();
+    };
+    const keysRender = keys.render;
+    keys.render = function () { keysRender.apply(this, arguments); number(keys); marks(); };
+
     Link.subscribe("keys", (k) => {
       state = k;
       showComputer(k.computer);
@@ -195,6 +231,7 @@
       for (const i of [0, 1]) if (hand !== i) at[i] = i === 0 ? k.bend || 0 : k.mod || 0;
       draw();
       show();
+      showMarks();
     });
 
     const keyAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest && keys.contains(el) ? el.closest("[data-note]") : null; };

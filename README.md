@@ -97,7 +97,7 @@ The title bar holds Layer A and Layer B, the views Play, Synth and Matrix, the t
 - Play, Synth or Matrix, one at a time. Play: a large scope, the eight Pinned knobs, the arpeggiator and the chord mode. Synth: the whole sound, one layer at a time, as rows of cards, with the modulators. Matrix: every modulation routing of the sound.
 - A Layer lane in Play and Synth holds the picked layer's volume, pan, tuning, key and velocity ranges and voice settings, and with two layers how they play together.
 - The eight Pinned knobs are saved with the sound. Each is a macro, or any setting you pin to it.
-- The on-screen keyboard has the pitch and mod wheels; a switch on the hint line hides it.
+- The on-screen keyboard has the pitch and mod wheels; a switch on the hint line hides it. It shows the computer keys' letters while they play, and a line over the range of your MIDI keyboard.
 
 The top card shows the signal chain of each layer and the master effects as tiles.
 - Click a module to see its output on the scope, synced to the note's pitch; the padlock holds the picture.
@@ -111,7 +111,7 @@ A dot under a knob shows that it is modulated; hover over the knob to see the ra
 
 ![CoolSynth in the Play view with one layer: the scope with the chain's stages, the faders, the arp's picture, the eight Pinned knobs large, the Layer lane, and the chord and arp lanes](screenshot-lid.png)
 
-Two themes are in Preferences: Ice (light, the default) and Fresh (dark).
+Two themes are in Preferences: Ice (light, the default) and Fresh (dark). Preferences also sets the window size and turns the knobs' value arcs off.
 
 ![The Fresh theme: the title bar, the top card, the Pinned knobs and layer A's cards](screenshot-fresh.png)
 

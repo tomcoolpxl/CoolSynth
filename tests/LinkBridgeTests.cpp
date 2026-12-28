@@ -10,6 +10,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "interface/CombineModes.h"
+#include "interface/ComputerKeys.h"
+#include "midi/ControllerSetup.h"
 #include "interface/InterfaceModel.h"
 #include "interface/SlotClipboard.h"
 #include "interface/Modulators.h"
@@ -534,6 +536,25 @@ public:
         expect(! static_cast<bool>(bridge->act("prefs.set", args({ { "key", "window" }, { "value", 1 } }))["ok"]));
         expectEquals(bridge->act("prefs.set", args({ { "key", "clock" }, { "value", 1 } }))["error"].toString(), juce::String("the app's only"));
 
+        beginTest("prefs.set: Window size keeps the scale new windows open at; Knob value arcs on and off; others refused");
+        const double scale = synth->keptEditorScale();
+        expect(static_cast<bool>(bridge->act("prefs.set", args({ { "key", "windowSize" }, { "value", 150 } }))["ok"]));
+        expectEquals(synth->windowSize(), 150);
+        expectWithinAbsoluteError(synth->keptEditorScale(), 1.5, 1.0e-9);
+        p = topic(*bridge, "prefs");
+        expectEquals(static_cast<int>(p["windowSize"]), 150);
+        expect(p["windowSizes"].size() == 5 && p["windowSizeSays"].toString().startsWith("In per cent."), juce::JSON::toString(p));
+        expect(! static_cast<bool>(bridge->act("prefs.set", args({ { "key", "windowSize" }, { "value", 110 } }))["ok"]));
+        synth->keepEditorScale(1.1); // a corner drag: no size lit
+        expect(topic(*bridge, "prefs")["windowSize"].isVoid());
+        synth->keepEditorScale(scale);
+        const bool arcs = synth->panelValueMarks();
+        expect(static_cast<bool>(bridge->act("prefs.set", args({ { "key", "valueArcs" }, { "value", ! arcs } }))["ok"]));
+        expect(synth->panelValueMarks() == ! arcs);
+        expect(static_cast<bool>(topic(*bridge, "prefs")["valueArcs"]) == ! arcs);
+        synth->choosePanelValueMarks(arcs);
+        expect(! static_cast<bool>(bridge->act("prefs.set", args({ { "key", "valueArcs" }, { "value", 1 } }))["ok"]));
+
         beginTest("sound.reset: the default sound, layer B cleared, layer A in view");
         bridge->act("layer.add", args({}));
         expect(! synth->getInterfaceModel().layerEmpty(1) && synth->getViewState().layerInView() == 1);
@@ -587,7 +608,30 @@ public:
         expect(! synth->computerKeysOn());
         expect(! static_cast<bool>(bridge->act("keys.hold", args({ { "on", true } }))["ok"]), "Hold needs the keys");
         bridge->act("keys.computer", args({ { "on", true } }));
+
+        beginTest("The computer keys' letters: from their lowest note, the letter each plays; none while they are off");
+        coolsynth::ui::ComputerKeys typing(synth->getKeyboardState(), model);
+        bridge->setComputerKeys(&typing);
+        auto letters = topic(*bridge, "keys")["computer"]["letters"];
+        expectEquals(static_cast<int>(letters["low"]), typing.lowNote());
+        expectEquals(letters["each"].size(), 18);
+        expectEquals(letters["each"][0].toString(), typing.letterForNote(typing.lowNote()));
+        bridge->act("keys.computer", args({ { "on", false } }));
+        expect(topic(*bridge, "keys")["computer"]["letters"].isVoid());
+        bridge->act("keys.computer", args({ { "on", true } }));
+        bridge->setComputerKeys(nullptr);
         synth->actAsAppForTesting(false);
+
+        beginTest("The player's keyboard over the keys: its notes and words while Keyboard size has one, none without");
+        auto& setup = coolsynth::midi::ControllerSetup::instance();
+        setup.useForTesting({}); // nothing written to this computer's setup
+        setup.setKeyboardKeys(25);
+        const auto keyboard = topic(*bridge, "keys")["keyboard"];
+        expect(keyboard.isObject(), juce::JSON::toString(keyboard));
+        expectEquals(static_cast<int>(keyboard["high"]) - static_cast<int>(keyboard["low"]), 24);
+        expect(keyboard["says"].toString().startsWith("Your keyboard's 25 keys: "), keyboard["says"].toString());
+        setup.setKeyboardKeys(0);
+        expect(topic(*bridge, "keys")["keyboard"].isVoid() || model.hardwareConnected());
 
         beginTest("layer.menu: the panel's rows with their column's head; one layer: Delete dim, its card rows");
         const auto menu = bridge->act("layer.menu", args({ { "layer", "A" } }));

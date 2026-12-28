@@ -429,13 +429,12 @@ Checked: the standalone and the VST3 built (Debug, web trial) and the panel's st
 The gear opens Preferences over the views, as the sound browser; `prefs=1` in the address opens it from the start, `prefs=audio` with Audio and MIDI in it. The logo opens About, a small box beside it (`about=1`). prefs.js.
 The rows, their names, choices and the words under a row are the panel's (Prefs.cpp, its two columns); the values and the words that change are the synth's.
 
-- Left: Audio and MIDI (the standalone only), MIDI controller with Set up… (closes Preferences, opens MIDI controller setup), Keyboard size, MIDI clock in (the standalone only), Reset with Reset sound… asking first, Quality.
-- Right: Multicore, Velocity curve, Theme (Ice, Fresh: the page's look follows the topic), MCP server (where the app has one).
+- Left: Sound with Save sound… (closes Preferences, opens the Save box, edited or not), Audio and MIDI (the standalone only), MIDI controller with Set up… (closes Preferences, opens MIDI controller setup), Keyboard size, MIDI clock in (the standalone only), Reset with Reset sound… asking first, Quality.
+- Right: Multicore, Velocity curve, Theme (Ice, Fresh: the page's look follows the topic), Knob value arcs (Off: the round knobs without their track and value arc, a class on the page's root), Window size (75 to 200 per cent; this window takes it at once, new ones open at it; a corner drag is kept with the project and lights none), MCP server (where the app has one).
 - The foot: the two CPU lines and the version.
 - Audio and MIDI shows the standalone's devices in the box in place of the rows: Device type, Output, Sample rate, Buffer size, each MIDI input on or off, the device playing under them; Back or Escape returns. The panel opened a window of its own for them.
 - About: CoolSynth, the version, Close; a click outside, Escape or the logo again closes it.
-- Left out of the panel's rows: Save sound… (the top card has Save), Window size (the page has one size, TODO.md) and Knob value arcs.
-- Topic `prefs`: `{ app, audio, controller, keyboard, keyboardSays, multicore, quality, velocity, clock, clockBpm, theme, mcp: { on, says }, cpu: [two lines], version }`; `audio`, `clock` and `mcp` null where they do not apply. Action `prefs.set { key, value }` for keyboard, multicore, quality, velocity, clock, theme and mcp; `sound.reset`.
+- Topic `prefs`: `{ app, audio, controller, keyboard, keyboardSays, multicore, quality, velocity, clock, clockBpm, theme, valueArcs, windowSize, windowSizes, windowSizeSays, mcp: { on, says }, cpu: [two lines], version }`; `audio`, `clock` and `mcp` null where they do not apply, `windowSize` null after a corner drag. Action `prefs.set { key, value }` for keyboard, multicore, quality, velocity, clock, theme, valueArcs, windowSize and mcp; `sound.reset`.
 - Topic `audio` (the standalone's): `{ type, types, output, outputs, rate, rates, buffer, buffers, midiInputs: [{ id, name, on }], says }`; actions `audio.set { type | output | rate | buffer }` and `audio.midi { id, on }`.
 
 A part's action whose refusal the player must see goes through `Link.act(name, args, what)`: the synth's reason on the hint line as "what: why", held as a notice is, so it wins over a notice just before it.
@@ -445,7 +444,9 @@ A part's action whose refusal the player must see goes through `Link.act(name, a
 A right click on Layer A or Layer B (B's while there is one) opens the panel's layer menu (Editor::showLayerMenu): Copy to Layer B, Delete layer, Swap A and B, Double, the other layer an octave down or up, Solo, Copy layer, Paste into layer A or B, and a second column copying one card into the other layer.
 `layer.menu { layer }` answers the slot menu's row shape with a `head` on each row naming its column; `layer.do { layer, key }` does a row and answers `{ ok, words }`, its words a notice.
 The sound browser's foot has Clear layer A or B, the layer the topic's `clearLayer` names (the panel browser's foot: Load into's layer, on Whole B while it has a sound): `layer.clear { layer }`.
-The hint line has the computer keys before the octave, as the panel's: Keys on or off, then Velocity and Hold while they are on; from the keys topic's `computer: { on, hold, velocity }` (null in a host, where none shows), `keys.computer { on }` and `keys.hold { on }`.
+The hint line has the computer keys before the octave, as the panel's: Keys on or off, then Velocity and Hold while they are on; from the keys topic's `computer: { on, hold, velocity, letters: { low, each } }` (null in a host, where none shows), `keys.computer { on }` and `keys.hold { on }`.
+While they are on, each key they play shows its letter at its foot (parts `keys.letter.C4`...).
+The keys' top edge has the line over the player's keyboard (part `keys.range`, the old keys row's, D192, D218) while Keyboard size has one or the MiniLab is there: the keys topic's `keyboard: { low, high, says }`, null without.
 
 ### The Samples tab and Add files
 
@@ -851,7 +852,7 @@ Begun as a risk check, the plugin's own editor as the Play view page in place of
   - The largest of a page's life counts, so the zoom stays put when a view switches or a strip folds.
   - A modulator's card that was never there cannot be measured: when one comes, the zoom gets a little smaller.
 - The page tells C++ what it measured (`editorFit`, a log line "page fit"); C++ keeps the largest of the program, and of the last program in `%TEMP%\CoolSynth-webeditor\play-page-height.txt`, and hands it to the next page as a floor (`tall=` in its address).
-- The editor opens 1280 wide and as high as that measurement, both smaller when that is taller than 90 % of the main screen; the corner and the host may resize it, keeping that shape, from half to twice.
+- The editor opens 1280 wide and as high as that measurement, both times the kept scale (Preferences' Window size, the project's, the last corner drag's), both smaller when that is taller than 90 % of the main screen; the corner and the host may resize it, keeping that shape, from half to twice, and that size is kept.
 - The editor resizes itself only once, and only when no measurement was known yet (900 guessed, the first run on a computer): to the page's first measurement.
   - After that the frame is fixed and the page fits a taller state by its zoom; the new height is kept for the next editor.
   - Chosen as steadier than an editor that follows its content: hosts handle a plugin that resizes itself while open badly, and the tallest state is reached by folding and opening strips, which would resize the window back and forth.

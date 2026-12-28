@@ -18,6 +18,7 @@ Link.ready.then(() => {
 
   // the choices of a row: [value, words]; the words under it for the value chosen (Prefs.cpp's says)
   const ROWS = [
+    { key: "saveSound", label: "Sound", column: 0, button: "Save sound" + ELLIPSIS, open: () => { show(false); if (window.SaveSound) window.SaveSound.open(); } },
     { key: "audio", label: "Audio and MIDI", column: 0, when: (p) => p.audio !== null, button: "Audio and MIDI settings" + ELLIPSIS, open: () => sheet(true),
       says: (p) => p.audio },
     { key: "controller", label: "MIDI controller", column: 0, button: "Set up" + ELLIPSIS, open: () => { show(false); Link.act("controller.open", {}, "MIDI controller"); },
@@ -34,6 +35,9 @@ Link.ready.then(() => {
     { key: "velocity", label: "Velocity curve", column: 1, choices: [[0, "Soft"], [1, "Normal"], [2, "Hard"]],
       says: (p) => ["Full volume with light playing.", "Linear.", "Needs harder playing for full volume."][p.velocity] },
     { key: "theme", label: "Theme", column: 1, choices: [["ice", "Ice"], ["fresh", "Fresh"]] },
+    { key: "valueArcs", label: "Knob value arcs", column: 1, choices: [[true, "On"], [false, "Off"]] },
+    // the sizes the synth offers; none lit after a corner drag to another size
+    { key: "windowSize", label: "Window size", column: 1, choices: (p) => (p.windowSizes || []).map((n) => [n, String(n)]), says: (p) => p.windowSizeSays },
     { key: "mcp", label: "MCP server", column: 1, when: (p) => p.mcp !== null, choices: [[false, "Off"], [true, "On"]], value: (p) => p.mcp.on, says: (p) => p.mcp.says },
   ];
   const LOOKS = { ice: "panel-ice", fresh: "panel-fresh" };
@@ -60,7 +64,7 @@ Link.ready.then(() => {
   function choiceRow(r) {
     const seg = make("span", "cs-seg");
     const now = r.value ? r.value(p) : p[r.key];
-    for (const [value, words] of r.choices) {
+    for (const [value, words] of typeof r.choices === "function" ? r.choices(p) : r.choices) {
       const b = make("cs-button", "", words);
       b.setAttribute("part", "prefs." + r.key + "." + String(value).toLowerCase());
       b.toggleAttribute("chosen", now === value);
@@ -106,7 +110,11 @@ Link.ready.then(() => {
     const look = LOOKS[theme], panel = document.querySelector("cs-panel");
     if (look && panel && panel.getAttribute("look") !== look) CS.set("look", look);
   }
-  CS.ready.then(() => Link.subscribe("prefs", (x) => applyLook(x && x.theme)));
+  // Knob value arcs Off: the round knobs without their track and value arc (style.css), the same way
+  CS.ready.then(() => Link.subscribe("prefs", (x) => {
+    applyLook(x && x.theme);
+    document.documentElement.classList.toggle("value-arcs-off", !!x && x.valueArcs === false);
+  }));
 
   /* Audio and MIDI: the standalone's devices (its AudioDeviceManager, the panel's settings window): the device type,
      the output, the sample rate and the buffer size the device offers, each MIDI input on or off; the device

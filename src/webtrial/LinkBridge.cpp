@@ -38,6 +38,8 @@
 #include "presets/Ratings.h"
 #include "synth/SynthParameters.h"
 #include "synth/v3/ChordMemory.h"
+#include "webtrial/WebEditor.h"
+#include "webtrial/WebTrialView.h"
 
 /*
     The link's C++ half. The page's side is src/webtrial/shared/link.js; the API is written down in
@@ -1311,13 +1313,33 @@ namespace coolsynth::webtrial
         const auto w = synth.wheelsHeard();
         const float bend = w.bend >= 0 ? juce::jlimit(-1.0f, 1.0f, static_cast<float>(w.bend - 8192) / 8191.0f) : 0.0f;
         const float mod = w.mod >= 0 ? static_cast<float>(w.mod) / 127.0f : 0.0f;
-        return object({ { "held", held }, { "newest", frameAny ? frame.scope.note : -1 }, { "arp", arp },
+        // the computer keys' letters on the keys they play while they are on (the old keys row's), from their lowest
+        // note: "" where no key plays that note
+        juce::var letters;
+        if (typing != nullptr && synth.computerKeysOn())
+        {
+            juce::Array<juce::var> each;
+            for (int n = typing->lowNote(); n <= typing->lowNote() + 17; ++n)
+                each.add(typing->letterForNote(n));
+            letters = object({ { "low", typing->lowNote() }, { "each", each } });
+        }
+        // the player's keyboard over the keys (D192, D218): its notes and its words, none without a size
+        juce::var keyboard;
+        if (const int count = model.keyboardKeys(); count > 0)
+        {
+            const int low = model.keyboardLowKey(), high = low + model.keyboardKeySpan();
+            keyboard = object({ { "low", low }, { "high", high },
+                                { "says", "Your keyboard's " + juce::String(count) + " keys: " + juce::MidiMessage::getMidiNoteName(low, true, true, 4)
+                                              + " to " + juce::MidiMessage::getMidiNoteName(high, true, true, 4) } });
+        }
+        return object({ { "held", held }, { "newest", frameAny ? frame.scope.note : -1 }, { "arp", arp }, { "keyboard", keyboard },
                         { "first", KR::firstShown(model) }, { "span", KR::shownSpan }, { "octave", model.octaveShift() },
                         { "maxOctave", coolsynth::ui::InterfaceModel::maxOctaveShift },
                         { "bend", bend }, { "mod", mod },
                         { "bendWords", KR::wheelWords(true, bend, KR::bendRangeInView(synth)) }, { "modWords", KR::wheelWords(false, mod, 2.0f) },
                         { "computer", appKeys() ? object({ { "on", synth.computerKeysOn() }, { "hold", model.holdOn() },
-                                                           { "velocity", typing != nullptr ? juce::var(typing->velocity()) : juce::var() } })
+                                                           { "velocity", typing != nullptr ? juce::var(typing->velocity()) : juce::var() },
+                                                           { "letters", letters } })
                                                 : juce::var() } });
     }
 
@@ -2263,7 +2285,18 @@ namespace coolsynth::webtrial
         namespace P = coolsynth::ui::prefs;
         const bool app = appKeys();
         juce::Array<juce::var> cpu { P::cpuLoadWords(synth), P::cpuCoresWords() };
+        juce::Array<juce::var> sizes;
+        for (const int size : P::windowSizes)
+            sizes.add(size);
+        // Window size's "Too large here": the page's measured height against the main screen's free height
+        int room = 0;
+        if (const auto* screen = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+            room = juce::roundToInt(screen->userBounds.getHeight());
+        const int lit = P::windowSizeOf(synth.keptEditorScale());
         return object({ { "app", app }, { "audio", app && synth.soundOutputWords ? juce::var(synth.soundOutputWords()) : juce::var() },
+                        { "windowSize", lit > 0 ? juce::var(lit) : juce::var() }, { "windowSizes", sizes },
+                        { "windowSizeSays", P::windowSizeWords(knownPageHeight(), room) },
+                        { "valueArcs", synth.panelValueMarks() },
                         { "controller", P::controllerWords(synth) },
                         { "keyboard", coolsynth::midi::ControllerSetup::instance().keyboardKeys() }, { "keyboardSays", P::keyboardWords(synth) },
                         { "multicore", synth.multiCore() }, { "quality", synth.highQuality() ? "high" : "standard" },
@@ -2452,7 +2485,15 @@ namespace coolsynth::webtrial
                 synth.choosePanelTheme(v.toString() == "ice" ? 1 : 0); // the saved numbers: 0 Fresh, 1 Ice
             else if (key == "mcp" && v.isBool() && synth.chooseMcpServer)
                 synth.chooseMcpServer(v);
-            else if (! juce::StringArray { "keyboard", "multicore", "quality", "velocity", "clock", "theme", "mcp" }.contains(key))
+            else if (key == "windowSize" && whole
+                     && std::find(coolsynth::ui::prefs::windowSizes.begin(), coolsynth::ui::prefs::windowSizes.end(), n) != coolsynth::ui::prefs::windowSizes.end())
+            {
+                synth.chooseWindowSize(n);
+                fitToWindowSize(menuPlace.getComponent()); // this window at it now, as the old panel's
+            }
+            else if (key == "valueArcs" && v.isBool())
+                synth.choosePanelValueMarks(v);
+            else if (! juce::StringArray { "keyboard", "multicore", "quality", "velocity", "clock", "theme", "mcp", "windowSize", "valueArcs" }.contains(key))
                 return no("no setting " + key);
             else
                 return no(key + " has no value " + v.toString());

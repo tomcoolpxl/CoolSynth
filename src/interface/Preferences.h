@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 #include <juce_core/juce_core.h>
 
 class SynthAudioProcessor;
@@ -26,4 +28,12 @@ namespace coolsynth::ui::prefs
     [[nodiscard]] juce::String cpuCoresWords();
     /** "Version 0.35.3": the foot's and About's. */
     [[nodiscard]] juce::String versionWords();
+
+    /** Window size's choices in per cent, the size new windows open at (the old panel's Prefs, D483). */
+    inline constexpr std::array<int, 5> windowSizes { 75, 100, 125, 150, 200 };
+    /** The choice a window kept at `scale` shows lit: the size within half a per cent of it, else 0 (a corner drag). */
+    [[nodiscard]] int windowSizeOf(double scale);
+    /** Window size's line: "In per cent. New windows open at it.", then the sizes a page `pageHeight` high at 100 %
+        would be taller than `room` at ("Too large here: 150, 200."); no such part where either is unknown (0). */
+    [[nodiscard]] juce::String windowSizeWords(int pageHeight, int room);
 }

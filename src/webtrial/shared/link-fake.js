@@ -1140,9 +1140,9 @@
   // docs/design/web-ui-trial.md, "Preferences and About", "A layer's menu", "The Samples tab") ------------------------
   // host=1 in the address: a host, not the standalone app (no Audio and MIDI, no MIDI clock in, no computer keys)
   const IN_HOST = /[?&]host=1(&|$)/.test(location.search);
-  const prefs = { keyboard: 0, multicore: true, quality: "standard", velocity: 1, clock: 0, theme: "ice", mcp: false };
+  const prefs = { keyboard: 0, multicore: true, quality: "standard", velocity: 1, clock: 0, theme: "ice", mcp: false, windowSize: 100, valueArcs: true };
   const PREF_VALUES = { keyboard: [0, 25, 37, 49, 61, 88], multicore: [true, false], quality: ["standard", "high"], velocity: [0, 1, 2], clock: [0, 1, 2],
-                        theme: ["ice", "fresh"], mcp: [false, true] };
+                        theme: ["ice", "fresh"], mcp: [false, true], windowSize: [75, 100, 125, 150, 200], valueArcs: [true, false] };
   // the app's audio and MIDI devices (the standalone's AudioDeviceManager), made up
   const audio = { type: "Windows Audio", output: "Speakers (Realtek(R) Audio)", rate: 48000, buffer: 128,
                   midi: [{ id: "midi1", name: "Arturia MiniLab 3", on: true }, { id: "midi2", name: "loopMIDI Port", on: false }] };
@@ -1155,6 +1155,8 @@
     multicore: prefs.multicore, quality: prefs.quality, velocity: prefs.velocity,
     clock: IN_HOST ? null : prefs.clock, clockBpm: 0, theme: prefs.theme,
     mcp: IN_HOST ? null : { on: prefs.mcp, says: prefs.mcp ? "On: port 47640, 0 clients." : "Off." },
+    windowSize: prefs.windowSize, windowSizes: PREF_VALUES.windowSize, windowSizeSays: "In per cent. New windows open at it. Too large here: 150, 200.",
+    valueArcs: prefs.valueArcs,
     cpu: ["Load 4 % \u00B7 peak 9 %", "8 cores \u00B7 16 threads \u00B7 4 worker threads"], version: "Version 0.35.3",
   });
   TOPICS.audio = () => (IN_HOST ? { absent: true } : {
@@ -1164,7 +1166,17 @@
   // the computer keys (ComputerKeys, the panel's hint line KEYS, HOLD, Velocity): the app's only
   const computer = { on: true, hold: false, velocity: 100 };
   const keysTopic = TOPICS.keys;
-  TOPICS.keys = () => Object.assign(keysTopic(), { computer: IN_HOST ? null : Object.assign({}, computer) });
+  // their letters on the keys they play (a US keyboard's), from C4 moved by the octave; the player's keyboard's line
+  // while Preferences has a size (25 keys from C3, as the MiniLab's)
+  const LETTERS = ["A", "W", "S", "E", "D", "F", "T", "G", "Y", "H", "U", "J", "K", "O", "L", "P", ";", "'"];
+  const nameOfNote = (n) => NOTE_NAMES[n % 12] + (Math.floor(n / 12) - 1);
+  TOPICS.keys = () => {
+    const k = keysTopic(), low = 60 + 12 * (k.octave || 0);
+    const range = prefs.keyboard > 0 ? { low: 48, high: 48 + prefs.keyboard - 1 } : null;
+    if (range) range.says = "Your keyboard's " + prefs.keyboard + " keys: " + nameOfNote(range.low) + " to " + nameOfNote(range.high);
+    return Object.assign(k, { keyboard: range,
+                              computer: IN_HOST ? null : Object.assign({}, computer, { letters: computer.on ? { low, each: LETTERS } : null }) });
+  };
 
   // a layer's menu (the panel's Editor::showLayerMenu): the slot menu's row shape, a head on each row naming its column
   let layerClip = "", solo = "";

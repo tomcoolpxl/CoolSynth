@@ -1,5 +1,7 @@
 #include "interface/Preferences.h"
 
+#include <cmath>
+
 #include "BuildInfo.h"
 #include "interface/InterfaceModel.h"
 #include "midi/ControllerSetup.h"
@@ -59,6 +61,26 @@ namespace coolsynth::ui::prefs
     }
 
     juce::String versionWords() { return "Version " + coolsynth::build::getVersion(); }
+
+    int windowSizeOf(double scale)
+    {
+        for (const int size : windowSizes)
+            if (std::abs(scale * 100.0 - size) < 0.5)
+                return size;
+        return 0;
+    }
+
+    juce::String windowSizeWords(int pageHeight, int room)
+    {
+        juce::String words("In per cent. New windows open at it.");
+        if (pageHeight <= 0 || room <= 0)
+            return words;
+        juce::StringArray large;
+        for (const int size : windowSizes)
+            if (pageHeight * size > room * 100)
+                large.add(juce::String(size));
+        return large.isEmpty() ? words : words + " Too large here: " + large.joinIntoString(", ") + ".";
+    }
 
     juce::String mcpWords(SynthAudioProcessor& synth) { return synth.mcpServerStatus ? synth.mcpServerStatus() : juce::String(); }
 
