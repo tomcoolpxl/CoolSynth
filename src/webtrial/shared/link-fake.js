@@ -217,6 +217,21 @@
   const ORDERS = [[0, 1, 2, 3], [3, 2, 1, 0], [0, 1, 2, 3, 2, 1], [2, 0, 3, 1], [0, 3, 1, 2], [2, 1, 3, 0], [0, 3, 1, 2], [3, 0, 2, 1],
     [2, 0, 3, 3, 1, 0, 2, 1], [0, 1, 2, 1, 2, 3, 2, 1], null, [3, 2, 1, 0, 1, 2], [0, 1, 2, 3, 3, 2, 1, 0], [3, 2, 1, 0, 0, 1, 2, 3],
     [0, 1, 0, 2, 0, 3], [0, 3, 0, 2, 0, 1], [0, 3, 1, 3, 2, 3], [2, 3, 1, 3, 0, 3], [1, 2, 0, 3]];
+  // a Euclid loop's hits, as the engine's makeEuclideanCycle (Bjorklund, turned so its first hit is slot 1)
+  function euclidCycle(pulses, steps) {
+    steps = Math.max(1, Math.min(16, steps)); pulses = Math.max(0, Math.min(steps, pulses));
+    if (pulses === 0 || pulses >= steps) return new Array(steps).fill(pulses > 0);
+    const counts = [], rest = [pulses];
+    let divisor = steps - pulses, level = 0;
+    while (rest[level] > 1) { counts[level] = Math.floor(divisor / rest[level]); rest[level + 1] = divisor % rest[level]; divisor = rest[level]; level++; }
+    counts[level] = divisor;
+    const raw = [];
+    const build = (l) => { if (l === -1) { raw.push(false); return; } if (l === -2) { raw.push(true); return; }
+      for (let i = 0; i < (counts[l] || 0); i++) build(l - 1); if (rest[l]) build(l - 2); };
+    build(level);
+    const first = Math.max(0, raw.indexOf(true));
+    return Array.from({ length: steps }, (_, i) => !!raw[(i + first) % steps]);
+  }
   function arpPattern() {
     const s = settings.get("arpPattern"), order = s ? plainOf(s, normOf("arpPattern")) : 0;
     const notes = held.size ? [...held].sort((a, b) => a - b) : [60, 64, 67], walk = ORDERS[order];
@@ -374,6 +389,11 @@
   const LOUDNESS = { 1: { amp: 0.08, half: 0.35, again: 2 } };
   const heldByAddress = Number.isInteger(Number(START.get("note"))) && START.get("note") !== null ? Number(START.get("note")) : -1;
   if (heldByAddress >= 0 && heldByAddress < 128) { held.add(heldByAddress); lastNote = heldByAddress; noteOnAt = performance.now(); }
+  // arp=on and euclid=on start the arp and its Euclid loops on (the Arp window's comparisons); chord=60,64,67 holds those
+  // notes from load, as note= holds one
+  if (START.get("arp") === "on") values.set("arpEnabled", 1);
+  if (START.get("euclid") === "on") values.set("arpRhythm", 1);
+  for (const n of String(START.get("chord") || "").split(",").map(Number)) if (Number.isInteger(n) && n > 0 && n < 128) { held.add(n); lastNote = n; noteOnAt = performance.now(); }
   const peakOf = (h) => Math.max(0, ...sampled(h, LENS.before, false, () => 0).map(Math.abs));
   const scaledAll = (s, g) => ({ out: s.out.map((h) => scaled(h, g)), mixed: scaled(s.mixed, g) });
   function lens() {
@@ -439,8 +459,14 @@
     },
     knobs: () => ({ dragPixels: 180, fineDragPixels: 800, wheelStep: 1 / 50 }),
     arp: () => {
-      const one = { on: normOf("arpEnabled") >= 0.5, steps: 0, length: 0, euclidStep: -1, notes: [...held], step: -1, stepNotes: new Array(16).fill(-1) };
-      return { layers: [one, Object.assign({}, one, { on: false })], stepNotes: arpNotes.map((n, i) => ({ step: i + 1, note: n.note, octave: n.octave })) };
+      // loops (the arpwindow option's euclid variant, page-play/arp.js): the two Euclid loops as the engine builds them
+      // (EuclideanRhythm.h makeEuclideanCycle), each its slots' hits and the slot playing (the clock step less Offset)
+      const plain = (id) => (settings.has(id) ? plainOf(settings.get(id), normOf(id)) : 0);
+      const on = normOf("arpEnabled") >= 0.5, step = on && held.size ? Math.floor((performance.now() - t0) / 125) : -1, offset = plain("arpOffset");
+      const loop = (lengthId, hitsId) => { const length = Math.max(1, plain(lengthId)); return { length, hits: euclidCycle(plain(hitsId), length), now: step < 0 ? -1 : (((step - offset) % length) + length) % length }; };
+      const loops = { on: plain("arpRhythm") >= 1, trigger: loop("arpEuclideanSteps", "arpEuclideanPulses"), note: loop("arpNoteSteps", "arpNotePulses") };
+      const one = { on, steps: 0, length: 0, euclidStep: loops.on ? loops.trigger.now : -1, notes: [...held], step: -1, stepNotes: new Array(16).fill(-1) };
+      return { layers: [one, Object.assign({}, one, { on: false })], stepNotes: arpNotes.map((n, i) => ({ step: i + 1, note: n.note, octave: n.octave })), loops };
     },
     chord: () => ({ on: normOf("chord.on") >= 0.5, type: plainOf(settings.get("chord.type") || { min: 0, max: 0 }, normOf("chord.type")),
                     typeText: settings.has("chord.type") ? textOf(settings.get("chord.type"), normOf("chord.type")) : "",
@@ -590,7 +616,9 @@
         return out;
       };
       const rest = (unison && c.unison ? c.unison : []).concat(c.rest || []);
-      return { code: c.code, name: c.name, settings: c.main.map(item(true)).concat(rest.map(item(false))).filter((s) => settings.has(s.id)) };
+      // picture: its key in the pictures topic (layerPictures), drawn by the layerpictures option's panel value
+      return { code: c.code, name: c.name, picture: `p${L}.layer.${c.code.toLowerCase()}`,
+               settings: c.main.map(item(true)).concat(rest.map(item(false))).filter((s) => settings.has(s.id)) };
     }) })) };
   }
 
@@ -619,17 +647,48 @@
     const env = (p) => { const a = 0.05 + 0.25 * n(p + ".attack"), d = a + 0.05 + 0.25 * n(p + ".decay"), su = 0.9 - 0.8 * n(p + ".sustain"), r = Math.max(d, 1 - 0.3 * n(p + ".release"));
                          return [[0.04, 0.91, a, 0.11, d, su, r, su, 0.96, 0.91]]; };
     const cycle = (k) => [Array.from({ length: 33 }, (_, i) => [i / 32, 0.5 - 0.35 * Math.sin((i / 32) * 2 * Math.PI * k)]).flat()];
+    // an LFO's one cycle by its Shape, as the panel's tile (Modulators.cpp: one cycle, the square its corners)
+    const shapeCycle = (id) => {
+      const s = textNow(id).toLowerCase();
+      const f = /tri/.test(s) ? (t) => (t < 0.5 ? 4 * t - 1 : 3 - 4 * t) : /saw|ramp/.test(s) ? (t) => 2 * t - 1 : /square|pulse/.test(s) ? null : (t) => Math.sin(t * 2 * Math.PI);
+      if (!f) return [[0, 0.15, 0.5, 0.15, 0.5, 0.85, 1, 0.85]];
+      return [Array.from({ length: 33 }, (_, i) => [i / 32, 0.5 - 0.35 * f(i / 32)]).flat()];
+    };
     for (const L of ["A", "B"]) {
       cards[`p${L}.amp`] = { lines: env(`p${L}.env1`), fill: true };
       cards[`p${L}.eg`] = { lines: env(`p${L}.env2`), fill: true };
+      // an envelope modulator's picture fills, as the panel's modulator card (Sources.cpp: envelopes only)
       for (const m of ((MODS[Math.max(0, sound)] || {})[L] || []))
-        if (/env|lfo/.test(m)) cards[`p${L}.mod.${m}`] = { lines: /env/.test(m) ? env(`p${L}.${m}`) : cycle(1), fill: false };
+        if (/env|lfo/.test(m)) cards[`p${L}.mod.${m}`] = { lines: /env/.test(m) ? env(`p${L}.${m}`) : shapeCycle(`p${L}.${m}.shape`), fill: /env/.test(m) };
+      Object.assign(cards, layerPictures(L));
     }
     for (const prefix of Object.keys(TYPES)) {
       const c = genericOf(prefix + ".p1"), cut = c ? normOf(c.id) : 0.5;
       cards[prefix] = kindOf(prefix) === "filter" ? { lines: [[0, 0.4, cut, 0.4, Math.min(1, cut + 0.3), 0.95]], fill: true } : { lines: cycle(1 + (prefix.length % 2)), fill: false };
     }
     return { cards };
+  }
+  /* The Layer lane's cards' pictures (the layerpictures option, page-play/lanes.js), as the panel drew them (Rack.cpp
+     layer pictures): no lines, marks in the picture's box, 0 to 1 across and down: rects [x, y, w, h, opacity], dots
+     [x, y, r (a share of the width), opacity], strokes [x1, y1, x2, y2, width in px, opacity]. Output a level bar and the
+     pan; Range the key span over a keyboard and the velocity span; Voices four lines, the playing ones lit; Layers both
+     layers' key spans. Made-up from the settings here; C++ would serve them from Rack.cpp's drawing. */
+  function layerPictures(L) {
+    const n = (id) => (settings.has(id) ? normOf(id) : 0.5), p = `p${L}.`;
+    const span = (lo, hi, y, h, op) => [n(lo), y, Math.max(0.02, n(hi) - n(lo)), h, op];
+    const level = n(p + "mix.level"), pan = n(p + "mix.pan");
+    const unison = textNow(p + "play.mode") === "Unison";
+    const voices = settings.has(p + (unison ? "play.unison" : "play.voices")) ? plainOf(settings.get(p + (unison ? "play.unison" : "play.voices")), n(p + (unison ? "play.unison" : "play.voices"))) : 1;
+    const split = textNow("part.mode") === "Split";
+    return {
+      [p + "layer.output"]: { lines: [], marks: { rects: [[0.1, 0.07, 0.08, 0.86, 0.2], [0.1, 0.07 + 0.86 * (1 - level), 0.08, 0.86 * level, 1]],
+        strokes: [[0.3, 0.5, 0.93, 0.5, 1.5, 0.4], [0.615, 0.41, 0.615, 0.59, 1, 0.6]], dots: [[0.3 + 0.63 * pan, 0.5, 0.05, 1]] } },
+      [p + "layer.range"]: { lines: [], marks: { rects: [[0, 0.12, 1, 0.46, 0.16], span(p + "mix.keyLow", p + "mix.keyHigh", 0.12, 0.46, 0.9), [0, 0.8, 1, 0.04, 0.22],
+        span(p + "mix.velLow", p + "mix.velHigh", 0.79, 0.06, 1)] } },
+      [p + "layer.voices"]: { lines: [], marks: { strokes: [0, 1, 2, 3].map((i) => [0.3 + i * 0.12, 0.2 + i * 0.04, 0.3 + i * 0.12, 0.8 + i * 0.04, 2, i === 0 ? 1 : i < voices ? 0.5 : 0.18]) } },
+      [p + "layer.layers"]: { lines: [], marks: { rects: [[0, 0.13, 1, 0.5, 0.16], span("pA.mix.keyLow", "pA.mix.keyHigh", 0.13, 0.25, 0.75), span("pB.mix.keyLow", "pB.mix.keyHigh", 0.38, 0.25, 0.9)],
+        strokes: split ? [[n("pB.mix.keyLow"), 0.08, n("pB.mix.keyLow"), 0.68, 1.2, 1]] : [[0.05, 0.82, 0.95, 0.82, 1.2, 0.5]] } },
+    };
   }
 
   // a modulator as the modulation lane shows it: its name, its picture's shape and its settings card's settings, the

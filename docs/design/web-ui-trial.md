@@ -663,7 +663,17 @@ Its sounds 6 and 7, Static Hit and Velour Stack, are the factory sounds with the
 The owner's way of working on the page (26 December) has three steps: a sketch of labelled blocks at true size, a mock-up in the real page from the kit's real parts on the made-up synth with no C++, then the build with C++ serving the data, checked in the app.
 Each step starts only after the cheaper one is approved; the sketch mode is not built yet (TODO.md).
 
-No option is declared now; `compare.html` says so. The two of 27 December were picked and are plain code: the Play view is the picture view, direction A, "picture and knobs" (`play`), and the stage lens shows the true level in 12 dB steps (`lens`, the value `range`; below). An address with `opt.play=` or `opt.lens=` still loads, the word logged as declared by nothing.
+Seven options are declared since 28 December, each for an open point the owner picks from (the stand-in only, no C++; defaults the page as before):
+
+- `arpwindow` (arp.js): what the Arp window beside the scope shows: `pattern` as now; `steps`, the pattern's notes with the beats' lines and the step playing shaded over each step's velocity, length and on/off (the host settings arpStepVelocity, arpStepLength and arpStepOn 1 to 16, dragged and clicked there, the hint line saying a length's share of the Gate); `loops`, the pattern over the two Euclid loops as rows of dots (the arp topic's `loops`, served by the stand-in only).
+- `arprow` (lanes.js, strip.js `spread`): the Arp row's room past the Arp card with one layer: `empty`; `chord`, the Chord always in the Arp row; `spread`, the Arp card's controls spread over the row.
+- `pinrow` and `playknobs` (pinned.js, style.css): the Synth view's pinned knobs with their words under the dial (`now`, 70), beside a 48 dial as the old panel's 60 places (`panel`), or beside a 32 dial in a 48 row (`small`); the Play view's large knobs at 88 or 72.
+- `modtiles` (mods.js): the Mods tiles' kind drawing, or each modulator's own served curve in its family's hue, an unused one dim (`own`, the old panel's).
+- `picturefill` (pictures.js): a card picture's line alone, or filled under it at 18 % where the synth serves `fill` (`panel`).
+- `layerpictures` (lanes.js, pictures.js marks): the Layer cards without pictures, or with the old panel's (`panel`): served marks (rects, dots, strokes) under the line, made up by the stand-in from the settings.
+
+The stand-in's start words for them: `arp=on`, `euclid=on`, `chord=60,64,67` (notes held from load).
+The two of 27 December were picked and are plain code: the Play view is the picture view, direction A, "picture and knobs" (`play`), and the stage lens shows the true level in 12 dB steps (`lens`, the value `range`; below). An address with `opt.play=` or `opt.lens=` still loads, the word logged as declared by nothing.
 In the made-up synth Quill Tines' Amp peaks at 0.08 as a note starts and halves every 0.35 s (the app's Comb Clav), the topic's `low` and `high` are its trace over its own peak, and `note=` holds a note from load (struck again every 2 s on Quill Tines).
 The Arp's pattern sits beside the scope, the owner's pick of 27 December: a plate under the faders in the column beside the lens (lens.js `.lens-side` stacks what the page marks `data-beside="lens"`), the Arp's title on it, at most half the lens's height (`--arp-window-share`), idle with the Arp lane; the lane's `partsIn` names that box, so the Arp row holds its card alone.
 Side by side, each value's frame is the window's shape, 1280 by the design height from the page (editor.js `EditorShape`), as wide as its share of the page, the page scaled whole inside it, its label over it.

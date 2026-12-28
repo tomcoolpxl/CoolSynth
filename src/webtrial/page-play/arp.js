@@ -43,9 +43,159 @@
   // in a part that grows, its least width: the token --arp-pattern-least (style.css), what a row too tight leaves it
   const least = (box) => (typeof getComputedStyle === "function" ? parseFloat(getComputedStyle(box).getPropertyValue("--arp-pattern-least")) || 0 : 0);
 
+  /* What the Arp window beside the lens shows (lanes.js puts the pattern there): the pattern as now; the steps, the
+     pattern's notes by pitch over each step's velocity, length and on/off (the arp's host settings arpStepVelocity1 to
+     16, arpStepLength1 to 16, arpStepOn1 to 16, dragged and clicked there); or the pattern over the two Euclid loops as
+     rows of dots (the arp topic's loops). Each drawn in the box's size, again only when what it shows changed. */
+  const WINDOW = Options.declare("arpwindow", {
+    about: "What the Arp window beside the scope shows: the pattern, the steps with their velocity, length and on/off, or the pattern over the Euclid loops",
+    values: { pattern: "The pattern (now)", steps: "Steps: notes, velocity, length, on", loops: "The pattern over the Euclid loops" },
+    default: "pattern",
+    see: { view: "play", arp: "on", euclid: "on", chord: "60,64,67" },
+  });
+  const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const noteName = (n) => NAMES[n % 12] + (Math.floor(n / 12) - 2);
+  const pct = (v) => Math.round(v * 100) + " %";
+  const say = (words) => { const h = document.querySelector("cs-hint"); if (h && h.say) h.say(words); };
+  const ARP = "fill:var(--cs-well-arp, var(--cs-arp))", DIM = "fill:var(--cs-well-dim)";
+
+  /* The pattern's notes in a region { x, y, w, h }: the beats' lines and numbers over it (a beat 4 steps), the step
+     playing shaded, each note a bar at its pitch, a rest nothing, a random step its span. */
+  function notesIn(svg, p, r) {
+    const col = r.w / 16, low = p.low, span = Math.max(1, p.high - p.low);
+    const y = (n) => (p.high === p.low ? r.y + r.h / 2 : r.y + r.h - 3 - ((n - low) / span) * (r.h - 6));
+    for (let b = 0; b < 4; b++) {
+      const x = r.x + b * 4 * col;
+      if (b) svg.append(el("line", { x1: x, y1: r.y - 9, x2: x, y2: r.y + r.h, style: "stroke:var(--cs-well-dim);stroke-width:1;opacity:.35" }));
+      svg.append(el("text", { x: x + 2, y: r.y - 2, style: "fill:var(--cs-well-dim);font:var(--cs-weight-label) 9px var(--cs-font-label)" }, String(b + 1)));
+    }
+    p.steps.forEach((s, i) => {
+      const x = r.x + i * col;
+      if (i === p.playing) svg.append(el("rect", { x, y: r.y, width: col, height: r.h, style: "fill:var(--cs-well-ink);opacity:.16" }));
+      if (s.rest) return;
+      if (s.range) { svg.append(el("rect", { x: x + 1.5, y: y(s.high) - 1.5, width: col - 3, height: y(s.low) - y(s.high) + 3, rx: 1.5, style: ARP + ";opacity:.35" })); return; }
+      for (const n of s.notes) svg.append(el("rect", { x: x + 1.5, y: y(n) - 1.5, width: col - 3, height: 3, rx: 1.5, style: ARP + `;opacity:${i === p.playing ? 1 : 0.8}` }));
+    });
+  }
+
+  /* The steps: the pattern, then per step its velocity (a bar up from the foot), its length (a bar along) and its on/off
+     (a numbered key, lit while on); a step past the arp's Steps dim. Velocity and length dragged up and down, on/off
+     clicked; the hint line says the step's value, a length of the Gate's too. */
+  const ids = (n) => ({ on: "arpStepOn" + n, velocity: "arpStepVelocity" + n, length: "arpStepLength" + n });
+  function stepsWindow(box) {
+    let p = null, queued = false, rows = null, W = 0;
+    const value = (id) => { const e = Link.get(id); return e && typeof e.norm === "number" ? e.norm : 0; };
+    const plainOf = (id) => { const e = Link.get(id); return e && typeof e.value === "number" ? e.value : 0; };
+    function draw() {
+      queued = false;
+      if (!p) return;
+      const s = sizeOf(box); W = s.W;
+      const H = s.H, top = 10, room = H - top - 10;
+      const ph = Math.round(room * 0.45), vh = Math.round(room * 0.29), lh = Math.max(8, Math.round(room * 0.1));
+      rows = { x: 4, w: W - 8, pattern: [top, ph], velocity: [top + ph + 4, vh], length: [top + ph + 4 + vh + 3, lh] };
+      rows.on = [rows.length[0] + lh + 3, Math.max(10, H - (rows.length[0] + lh + 3) - 1)];
+      const svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}` }), col = rows.w / 16, count = plainOf("arpSteps") || 16;
+      notesIn(svg, p, { x: rows.x, y: rows.pattern[0], w: rows.w, h: rows.pattern[1] });
+      for (let i = 0; i < 16; i++) {
+        const x = rows.x + i * col, id = ids(i + 1), g = el("g", { opacity: i < count ? 1 : 0.3 });
+        const [vy, vH] = rows.velocity, [ly, lH] = rows.length, [oy, oH] = rows.on, v = value(id.velocity), l = value(id.length), on = value(id.on) >= 0.5;
+        g.append(el("rect", { x: x + 1.5, y: vy, width: col - 3, height: vH, rx: 1.5, style: DIM + ";opacity:.15" }),
+          el("rect", { x: x + 1.5, y: vy + vH * (1 - v), width: col - 3, height: vH * v, rx: 1.5, style: ARP + (on ? "" : ";opacity:.35") }),
+          el("rect", { x: x + 1.5, y: ly, width: col - 3, height: lH, rx: 1.5, style: DIM + ";opacity:.15" }),
+          el("rect", { x: x + 1.5, y: ly, width: (col - 3) * l, height: lH, rx: 1.5, style: ARP + (on ? "" : ";opacity:.35") }),
+          el("rect", { x: x + 1, y: oy, width: col - 2, height: oH, rx: 2, style: on ? "fill:var(--cs-well-ink);opacity:.85" : "fill:none;stroke:var(--cs-well-dim);stroke-width:1" }),
+          el("text", { x: x + col / 2, y: oy + oH / 2 + 3, "text-anchor": "middle", style: `fill:${on ? "var(--cs-well, #10161a)" : "var(--cs-well-dim)"};font:var(--cs-weight-label-bold) 8px var(--cs-font-mono)` }, String(i + 1)));
+        svg.append(g);
+      }
+      box.replaceChildren(svg);
+    }
+    const later = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+    // where the pointer is: the step and the row
+    function at(ev) {
+      const svg = box.firstChild;
+      if (!rows || !svg || !svg.getBoundingClientRect) return null;
+      const b = svg.getBoundingClientRect(), k = b.width / W || 1, x = (ev.clientX - b.left) / k, y = (ev.clientY - b.top) / k;
+      const step = Math.min(15, Math.max(0, Math.floor((x - rows.x) / (rows.w / 16)))) + 1;
+      const row = ["pattern", "velocity", "length", "on"].find((r) => y >= rows[r][0] - 2 && y <= rows[r][0] + rows[r][1] + 2) || null;
+      return { step, row, y };
+    }
+    function words(a) {
+      if (!a || !a.row) return "";
+      const id = ids(a.step);
+      if (a.row === "velocity") return `Velocity, step ${a.step}  ${pct(value(id.velocity))} of the key's velocity \u00B7 drag`;
+      if (a.row === "length") { const l = value(id.length), g = plainOf("arpGate"); return `Length, step ${a.step}  ${pct(l)} of Gate ${pct(g)} = ${pct(l * g)} \u00B7 drag`; }
+      if (a.row === "on") return `Step ${a.step}: ${value(id.on) >= 0.5 ? "on \u00B7 click: off" : "off \u00B7 click: on"}`;
+      const s = p && p.steps[a.step - 1];
+      return s ? `Step ${a.step}: ${s.rest ? "rest" : s.range ? "random" : s.notes.map(noteName).join(" ")}` : "";
+    }
+    box.addEventListener("pointermove", (ev) => { if (!box._dragging) say(words(at(ev))); });
+    box.addEventListener("pointerdown", (ev) => {
+      const a = at(ev);
+      if (!a || ev.button !== 0) return;
+      const id = ids(a.step);
+      if (a.row === "on") { Link.set(id.on, value(id.on) >= 0.5 ? 0 : 1); say(words(a)); return; }
+      if (a.row !== "velocity" && a.row !== "length") return;
+      // velocity: the bar's top where the pointer is; length: up and down from where it was, the band's height 4 times
+      const target = id[a.row], [y0, h] = rows[a.row], from = value(target), start = a.y;
+      const set = (e) => { const b = at(e) || a; const v = a.row === "velocity" ? 1 - (b.y - y0) / h : from + (start - b.y) / (h * 4); Link.set(target, Math.min(1, Math.max(0, v))); say(words(a)); };
+      box._dragging = true; Link.begin(target); set(ev);
+      if (box.setPointerCapture) box.setPointerCapture(ev.pointerId);
+      const up = () => { box._dragging = false; Link.end(target); box.removeEventListener("pointermove", set); box.removeEventListener("pointerup", up); };
+      box.addEventListener("pointermove", set); box.addEventListener("pointerup", up);
+    });
+    const stops = [Link.subscribe("arpPattern", (x) => { p = x; later(); })];
+    for (let n = 1; n <= 16; n++) for (const id of Object.values(ids(n))) stops.push(Link.on(id, later));
+    stops.push(Link.on("arpSteps", later), Link.on("arpGate", later));
+    return { redraw: later, stop: () => stops.forEach((s) => s && s()) };
+  }
+
+  /* The pattern over the Euclid loops: the pattern as now in the upper part; under it the trigger loop and the note loop,
+     a dot a slot, lit where it plays, the slot playing ringed; dim while Euclid is off. */
+  function loopsWindow(box) {
+    let p = null, loops = null, queued = false;
+    const ROW = 13, LABEL = 40;
+    function draw() {
+      queued = false;
+      if (!p) return;
+      const { W, H } = sizeOf(box), svg = el("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
+      const foot = loops ? 2 * ROW + 6 : 0;
+      notesIn(svg, p, { x: 4, y: 10, w: W - 8, h: H - 10 - foot - 4 });
+      if (loops) {
+        const g = el("g", { opacity: loops.on ? 1 : 0.35 }), pitch = (W - LABEL - 6) / 16;
+        [["Trigger", loops.trigger], ["Note", loops.note]].forEach(([name, loop], r) => {
+          const cy = H - foot + 3 + r * ROW + ROW / 2;
+          g.append(el("text", { x: 4, y: cy + 3, style: DIM + ";font:var(--cs-weight-label) 9px var(--cs-font-label)" }, name));
+          loop.hits.forEach((hit, i) => {
+            const cx = LABEL + i * pitch + pitch / 2;
+            g.append(el("circle", { cx, cy, r: hit ? 3.2 : 2, style: hit ? ARP : DIM + ";opacity:.5" }));
+            if (loops.on && i === loop.now) g.append(el("circle", { cx, cy, r: 5, style: "fill:none;stroke:var(--cs-well-ink);stroke-width:1.2" }));
+          });
+        });
+        svg.append(g);
+      }
+      box.replaceChildren(svg);
+    }
+    const later = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+    box.addEventListener("pointermove", () => {
+      if (!loops) return;
+      const l = (x) => `${x.length} slots, ${x.hits.filter(Boolean).length} triggers`;
+      say(loops.on ? `Euclid  Trigger loop: ${l(loops.trigger)} \u00B7 Note loop: ${l(loops.note)}` : "Euclid off: the loops do nothing \u00B7 turn on Euclid");
+    });
+    const stops = [Link.subscribe("arpPattern", (x) => { p = x; later(); }),
+      Link.subscribe("arp", (a) => { const now = JSON.stringify(a && a.loops); if (now !== JSON.stringify(loops)) { loops = (a && a.loops) || null; later(); } })];
+    return { redraw: later, stop: () => stops.forEach((s) => s && s()) };
+  }
+
   SynthComponent.definePart("arpPattern", {
     width: least,
     make(box) {
+      if (WINDOW !== "pattern" && box.hasAttribute("data-grow")) {
+        const w = (WINDOW === "steps" ? stepsWindow : loopsWindow)(box);
+        box.setAttribute("hint", WINDOW === "steps" ? "The steps: the notes, each step's velocity, length and on/off" : "The pattern over the Euclid loops");
+        const ro = typeof ResizeObserver === "function" ? new ResizeObserver(w.redraw) : null;
+        if (ro) ro.observe(box);
+        return () => { if (ro) ro.disconnect(); w.stop(); };
+      }
       box.setAttribute("hint", "The pattern: the notes the arp plays, a column a step, the step playing lit");
       let last = "", shown = null, size = "";
       // a part that grows draws again when its box changes size

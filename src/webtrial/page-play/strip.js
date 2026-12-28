@@ -30,6 +30,7 @@
      movesTo the id of a lane in another row: while its own row cannot hold it beside the others (their cards whole,
              the parts that grow at their least), it leaves that row for the end of that lane's row, and comes back
              when it fits again (settle()); there it is a guest: the row's own lanes take its spare room first
+     spread  true: the room its row leaves past its whole cards goes into their controls' pitch (the arprow option)
      pad     a topic lane's distance from its cards to its top and foot, in px (else the stylesheet's 6)
      attrs   the lane's other attributes (idle-when=)
      add     a "+" tile at its end while a slot is free: { head, words }, its menu the types the synth offers there
@@ -170,7 +171,7 @@
       el._least = p.width; // a part that grows: its least width (component.js definePart)
       return { el, stop: p.stop };
     });
-    const card = (c) => SynthComponent.make({ name: c.name, settings: c.settings, groups: c.groups }, "card", {
+    const card = (c) => SynthComponent.make({ name: c.name, settings: c.settings, groups: c.groups, picture: c.picture }, "card", {
       kind: desc.kind, key: prefix + "." + c.code, part: desc.cardPart && desc.cardPart.name, partHint: desc.cardPart && desc.cardPart.hint,
       partGrow: !!(desc.cardPart && desc.cardPart.grow),
       attrs: Object.assign({ part: prefix + "." + c.code.toLowerCase(), "data-code": c.code }, desc.frame || {}),
@@ -435,7 +436,29 @@
     for (const l of row ? lanesIn(row) : [lane]) for (const c of cardsOf(l)) won.delete(keyOf(c));
     won.set(key, true);
   }
+  /* A lane with spread= (the arprow option's spread value, lanes.js): its cards at their frame's pitch while the row
+     fits, then, where every card of it shows whole, the room its row leaves past them shared into the pitch of their
+     controls, an equal whole px each. */
+  const pitchOf = (l) => Number((l._desc.frame || {}).pitch) || 0;
+  const setPitch = (c, p) => { if (Number(c.getAttribute("pitch")) === p) return; c.setAttribute("pitch", p); if (c.render) c.render(); };
+  const spreads = (lanes) => lanes.filter((l) => l._desc && l._desc.spread && pitchOf(l));
+  function spread(lanes, room) {
+    for (const l of spreads(lanes)) {
+      const cards = cardsOf(l);
+      if (!room || l.hasAttribute("folded") || cards.some((c) => c.getAttribute("size") === "folded" || givenUp(c))) continue;
+      const width = lanes.length > 1 ? px(l.style.width, 0) : room;
+      const places = cards.reduce((sum, c) => sum + (Number(c.getAttribute("knobs")) || (c._counts ? c._counts.all : 0)), 0);
+      const more = places ? Math.floor((width - need(l)) / places) : 0;
+      if (more > 0) for (const c of cards) setPitch(c, pitchOf(l) + more);
+    }
+  }
   function fitRow(first) {
+    const { lanes } = rowOf(first);
+    for (const l of spreads(lanes)) for (const c of cardsOf(l)) setPitch(c, pitchOf(l));
+    fitWhole(first);
+    spread(lanes, rowOf(first).room);
+  }
+  function fitWhole(first) {
     const { lanes, room } = rowOf(first);
     const unfolded = lanes.filter((l) => !l.hasAttribute("folded"));
     const cards = unfolded.flatMap(cardsOf);
