@@ -39,6 +39,8 @@
   const START = new URLSearchParams(location.search);
   const startSound = Math.abs(Number(START.get("sound")) || 0) % SOUNDS.length;
   const TYPES = Object.assign({}, LAYOUTS[startSound]);
+  // slots=pA.i2:EQ,f2:Delay in the address: those slots hold those types at start (a mock-up's card the sound lacks)
+  for (const pair of (START.get("slots") || "").split(",").filter(Boolean)) { const [slot, type] = pair.split(":"); if (slot && type) TYPES[slot.trim()] = type.trim(); }
   // the modulators each sound has in use, per layer (the Synth view page's modulation lane)
   const MODS = [{ A: ["lfo1"] }, { A: ["velocity"] }, { A: ["env3", "lfo1"] }, { A: ["glfo1"], B: ["velocity"] }, { A: ["step"], B: ["lfo2"] }, { A: ["lfo1"] }, { A: ["random"] }, { A: ["lfo1", "glfo1", "aftertouch"], B: ["glfo1", "wheel"] }];
   const layerEmpty = (L) => ![1, 2, 3].some((i) => TYPES["p" + L + ".g" + i] || TYPES["p" + L + ".p" + i]);
@@ -397,6 +399,10 @@
   if (heldByAddress >= 0 && heldByAddress < 128) { held.add(heldByAddress); lastNote = heldByAddress; noteOnAt = performance.now(); }
   // arp=on and euclid=on start the arp and its Euclid loops on (the Arp window's comparisons); chord=60,64,67 holds those
   // notes from load, as note= holds one
+  // a made-up pattern for a sound whose step sequencer is in use, so its bars show something to drag (levels -1 to 1)
+  const STEP_PATTERNS = { 4: [0.8, -0.2, 0.4, -0.6, 0.9, 0.1, -0.4, 0.5, 0.7, -0.8, 0.2, 0.0, 0.6, -0.3, 0.3, -0.5] };
+  function stepsOf(index) { (STEP_PATTERNS[index] || []).forEach((v, i) => values.set(`pA.step.s${i + 1}`, (v + 1) / 2)); }
+  stepsOf(startSound);
   if (START.get("arp") === "on") values.set("arpEnabled", 1);
   if (START.get("euclid") === "on") values.set("arpRhythm", 1);
   for (const n of String(START.get("chord") || "").split(",").map(Number)) if (Number.isInteger(n) && n > 0 && n < 128) { held.add(n); lastNote = n; noteOnAt = performance.now(); }
@@ -436,7 +442,7 @@
              noteName: NOTE_NAMES[note % 12] + (Math.floor(note / 12) - 1), peak: Math.round(peak * 1e5) / 1e5, env };
   }
   const TOPICS = {
-    sound: () => ({ name: sound < 0 ? "Init" : sound >= MINE_BASE ? (mineOf(sound) || { name: "?" }).name : SOUNDS[sound], edited, kind: "", program: sound, room: "Made-up", canUndo: edited, canRedo: false }),
+    sound: () => ({ name: sound < 0 ? "Init" : sound >= MINE_BASE ? (mineOf(sound) || { name: "?" }).name : SOUNDS[sound], edited, kind: "", program: sound, room: "Made-up", canUndo: edited || doneSteps.length > 0, canRedo: future.length > 0 }),
     load: () => ({ voices: held.size, voiceLimit: 32, cpu: 3 + held.size }),
     arpPattern,
     chain,
@@ -659,25 +665,277 @@
       if (!f) return [[0, 0.15, 0.5, 0.15, 0.5, 0.85, 1, 0.85]];
       return [Array.from({ length: 33 }, (_, i) => [i / 32, 0.5 - 0.35 * f(i / 32)]).flat()];
     };
-    // the step sequencer's steps played, a level each, as Modulators.cpp shapeOf
-    const steps = (p) => {
-      const count = Math.max(1, Math.min(16, settings.has(p + ".length") ? plainOf(settings.get(p + ".length"), n(p + ".length")) : 16));
-      return [Array.from({ length: count }, (_, i) => { const y = 0.5 - 0.35 * (2 * n(`${p}.s${i + 1}`) - 1); return [i / count, y, (i + 1) / count, y]; }).flat()];
-    };
     for (const L of ["A", "B"]) {
-      cards[`p${L}.amp`] = { lines: env(`p${L}.env1`), fill: true };
-      cards[`p${L}.eg`] = { lines: env(`p${L}.env2`), fill: true };
-      // the tiles' modulators: an envelope's picture filled, as the panel's modulator card (Sources.cpp: envelopes only)
+      // an envelope card's picture opens its large picture on a click (opens: that picture's key)
+      for (const [code, e] of Object.entries(ENVS)) {
+        cards[`p${L}.${code}`] = { lines: env(`p${L}.${e.env}`), fill: true, opens: `p${L}.${code}.large` };
+        cards[`p${L}.${code}.large`] = envPicture(`p${L}.${code}.large`, `p${L}.${e.env}`, e.name, `p${L}.${code}`);
+      }
+      // the tiles' modulators: an envelope's picture filled, as the panel's modulator card (Sources.cpp: envelopes only);
+      // the step sequencer's steps as bars to draw on the card
       for (const m of modsShown(L))
         if (/env|lfo/.test(m) || m === "step")
-          cards[`p${L}.mod.${m}`] = { lines: /env/.test(m) ? env(`p${L}.${m}`) : m === "step" ? steps(`p${L}.step`) : shapeCycle(`p${L}.${m}.shape`), fill: /env/.test(m) };
+          cards[`p${L}.mod.${m}`] = m === "step" ? stepPicture(L) : { lines: /env/.test(m) ? env(`p${L}.${m}`) : shapeCycle(`p${L}.${m}.shape`), fill: /env/.test(m) };
     }
     for (const prefix of Object.keys(TYPES)) {
       const c = genericOf(prefix + ".p1"), cut = c ? normOf(c.id) : 0.5;
-      cards[prefix] = kindOf(prefix) === "filter" ? { lines: [[0, 0.4, cut, 0.4, Math.min(1, cut + 0.3), 0.95]], fill: true } : { lines: cycle(1 + (prefix.length % 2)), fill: false };
+      if (FILTER_GRIP.includes(TYPES[prefix])) cards[prefix] = filterPicture(prefix);
+      else if (TYPES[prefix] === "EQ") { cards[prefix] = Object.assign(eqPicture(prefix, false), { opens: prefix + ".large" }); cards[prefix + ".large"] = eqPicture(prefix, true); }
+      else cards[prefix] = kindOf(prefix) === "filter" ? { lines: [[0, 0.4, cut, 0.4, Math.min(1, cut + 0.3), 0.95]], fill: true } : { lines: cycle(1 + (prefix.length % 2)), fill: false };
     }
     return { cards };
   }
+
+  /* ---- editable pictures (docs/design/web-ui-trial.md, "Editable pictures"): the synth's half, played here --------
+     A picture the player edits carries its handles in the topic pictures, each { name, x, y (0 to 1 of the picture's
+     box, down), axes (x, y or xy: what a drag moves), kind (point, bend or bar), says (its words for the hint line) },
+     and where they help label (a band's number), wheel (what the wheel does on it), w and base (a bar's width and the
+     line it stands on); a large picture also rulers { x: [{ at, words, main }], y: [...] }, its name and the card it
+     belongs to; a card's small picture opens (the key of the large one a click opens). The page maps nothing: a drag
+     is the action picture.drag { key, handle, x, y, fine, phase: begin, move or end }, x and y where the handle is to
+     go; double-click picture.reset { key, handle }; the wheel picture.wheel { key, handle, steps }. Here, as the synth
+     would: a drag from its begin to its end is one undo step (undo, redo), Shift (fine) moves a tenth as far, an
+     envelope's time scale is held while a drag is on and fitted again after it. Made-up drawings, not the synth's. */
+  const ENVS = { amp: { env: "env1", name: "Amp Env" }, eg: { env: "env2", name: "Filter Env" } };
+  const FILTER_GRIP = ["Ladder", "SVF", "Diode"];
+  const FINE = 0.1;
+  const plainNow = (id) => { const s = settingOf(id); return s ? plainOf(s, normOf(id)) : 0; };
+  const textAt = (id) => { const s = settingOf(id); return s ? textOf(s, normOf(id)) : ""; };
+  function setPlain(id, v) {
+    const s = settingOf(id);
+    if (!s || !isFinite(v)) return;
+    const min = Number(s.min), max = Number(s.max);
+    setNorm(id, max > min ? (v - min) / (max - min) : 0);
+  }
+  const toDefault = (id) => { if (absent(id)) return; values.delete(id); dirty.add(id); edited = true; };
+  const LOG_SPAN = Math.log(1000); // 20 Hz to 20 kHz across a picture
+  const hzX = (hz) => Math.log(Math.max(20, hz) / 20) / LOG_SPAN, xHz = (x) => 20 * Math.pow(1000, clamp(x));
+  const signed = (v, unit) => (v > 0.0005 ? "+" : v < -0.0005 ? "\u2212" : "") + Math.abs(v).toFixed(1) + unit;
+
+  // ---- an envelope's large picture: its stages at their real times in 80 % of the width, the sustain the rest before
+  // the note-off line; three points (Attack; Decay and Sustain; Release) and a bend handle in each curve's middle
+  const SUSTAIN_W = 0.2, STAGES_W = 1 - SUSTAIN_W, SEG = 24, CURVE_K = 4;
+  const bent = (t, c) => (Math.abs(c) < 1e-3 ? t : (Math.exp(c * CURVE_K * t) - 1) / (Math.exp(c * CURVE_K) - 1));
+  // the curve whose middle lies at share s of its way (the inverse of bent at 0.5), -1 to 1
+  const curveFor = (s) => Math.max(-1, Math.min(1, (2 / CURVE_K) * Math.log(1 / Math.min(bent(0.5, -1), Math.max(bent(0.5, 1), s)) - 1)));
+  const envOf = (p) => ({ a: plainNow(p + ".attack") / 1000, d: plainNow(p + ".decay") / 1000, s: plainNow(p + ".sustain"), r: plainNow(p + ".release") / 1000,
+                          ac: plainNow(p + ".attackCurve"), dc: plainNow(p + ".decayCurve"), rc: plainNow(p + ".releaseCurve") });
+  const envFrames = new Map(); // a large envelope's share of the width a second, held while a drag is on
+  function frameOf(key, e) {
+    if (!(edit && edit.key === key && envFrames.has(key))) envFrames.set(key, STAGES_W / Math.max(0.05, e.a + e.d + e.r));
+    return envFrames.get(key);
+  }
+  function envLayout(e, k) { const xa = e.a * k, xd = xa + e.d * k, xo = xd + SUSTAIN_W; return { k, xa, xd, xo, xr: xo + e.r * k }; }
+  // the level of each curve at t of its way, and its middle
+  const attackAt = (e, t) => bent(t, e.ac), decayAt = (e, t) => 1 - (1 - e.s) * bent(t, e.dc), releaseAt = (e, t) => e.s * (1 - bent(t, e.rc));
+  function rulerStep(x) { const p = Math.pow(10, Math.floor(Math.log10(x))); return [1, 2, 5, 10].map((m) => m * p).find((s) => s >= x - 1e-12); }
+  const timeWords = (t) => (t < 1 ? +(t * 1000).toFixed(t < 0.01 ? 1 : 0) + " ms" : +t.toFixed(2) + " s");
+  function envPicture(key, p, name, card) {
+    const e = envOf(p), l = envLayout(e, frameOf(key, e)), pts = [0, 1];
+    const seg = (x0, x1, lvl) => { for (let i = 1; i <= SEG; i++) pts.push(x0 + ((x1 - x0) * i) / SEG, 1 - lvl(i / SEG)); };
+    seg(0, l.xa, (t) => attackAt(e, t));
+    seg(l.xa, l.xd, (t) => decayAt(e, t));
+    pts.push(l.xo, 1 - e.s);
+    seg(l.xo, l.xr, (t) => releaseAt(e, t));
+    const T = (id) => textAt(p + "." + id);
+    const handles = [
+      { name: "attack", x: l.xa, y: 0, axes: "x", kind: "point", says: "Attack " + T("attack") },
+      { name: "decay", x: l.xd, y: 1 - e.s, axes: "xy", kind: "point", says: "Decay " + T("decay") + " \u00B7 Sustain " + T("sustain") },
+      { name: "release", x: l.xr, y: 1, axes: "x", kind: "point", says: "Release " + T("release") },
+      { name: "attackCurve", x: l.xa / 2, y: 1 - attackAt(e, 0.5), axes: "y", kind: "bend", says: "Attack curve " + T("attackCurve") },
+      { name: "decayCurve", x: (l.xa + l.xd) / 2, y: 1 - decayAt(e, 0.5), axes: "y", kind: "bend", says: "Decay curve " + T("decayCurve") },
+      { name: "releaseCurve", x: (l.xo + l.xr) / 2, y: 1 - releaseAt(e, 0.5), axes: "y", kind: "bend", says: "Release curve " + T("releaseCurve") },
+    ];
+    // the time ruler: a step of 1, 2 or 5 a power of ten, about eight across; the release's from the note-off line
+    const step = rulerStep(1 / l.k / 8), x = [];
+    for (let t = 0; t * l.k <= l.xd + 1e-9; t += step) x.push({ at: t * l.k, words: timeWords(t) });
+    for (let t = step; l.xo + t * l.k <= 1 + 1e-9; t += step) x.push({ at: l.xo + t * l.k, words: "+" + timeWords(t) });
+    x.push({ at: l.xo, words: "Note off", main: true });
+    const y = [{ at: 0, words: "100 %" }, { at: 0.5, words: "50 %" }, { at: 1, words: "0", main: true }];
+    return { name, card, lines: [pts], fill: true, handles, rulers: { x, y } };
+  }
+  function envEditor(key, p) {
+    const now = () => { const e = envOf(p); return { e, l: envLayout(e, frameOf(key, e)) }; };
+    const ids = ["attack", "decay", "sustain", "release", "attackCurve", "decayCurve", "releaseCurve"].map((s) => p + "." + s);
+    const of = { attack: ["attack"], decay: ["decay", "sustain"], release: ["release"], attackCurve: ["attackCurve"], decayCurve: ["decayCurve"], releaseCurve: ["releaseCurve"] };
+    return {
+      ids, handles: () => envPicture(key, p, "", "").handles,
+      move(name, at) {
+        const { e, l } = now(), level = 1 - at.y;
+        if (name === "attack") setPlain(p + ".attack", (1000 * at.x) / l.k);
+        if (name === "decay") { setPlain(p + ".decay", (1000 * (at.x - l.xa)) / l.k); setPlain(p + ".sustain", 1 - at.y); }
+        if (name === "release") setPlain(p + ".release", (1000 * (at.x - l.xo)) / l.k);
+        if (name === "attackCurve") setPlain(p + ".attackCurve", curveFor(level));
+        if (name === "decayCurve" && 1 - e.s > 0.02) setPlain(p + ".decayCurve", curveFor((1 - level) / (1 - e.s)));
+        if (name === "releaseCurve" && e.s > 0.02) setPlain(p + ".releaseCurve", curveFor(1 - level / e.s));
+      },
+      reset: (name) => (of[name] || []).forEach((s) => toDefault(p + "." + s)),
+    };
+  }
+
+  // ---- a filter's handle on its card's picture: at the curve's peak, sideways Cutoff, up and down Resonance
+  const FILTER_BASE = 0.45, FILTER_PEAK = 0.35;
+  function filterPicture(prefix) {
+    const c = hzX(plainNow(prefix + ".p1")), r = clamp(plainNow(prefix + ".p2"));
+    const bump = (t) => r * FILTER_PEAK * Math.exp(-Math.pow((t - c) / 0.06, 2));
+    const yAt = (t) => Math.min(0.98, FILTER_BASE - bump(t) + (t > c ? 1.6 * (t - c) : 0));
+    const line = Array.from({ length: 49 }, (_, i) => [i / 48, yAt(i / 48)]).flat();
+    return { lines: [line], fill: true,
+             handles: [{ name: "cutoff", x: c, y: FILTER_BASE - r * FILTER_PEAK, axes: "xy", kind: "point", says: "Cutoff " + textAt(prefix + ".p1") + " \u00B7 Resonance " + textAt(prefix + ".p2") }] };
+  }
+  function filterEditor(prefix) {
+    return {
+      ids: [prefix + ".p1", prefix + ".p2"], handles: () => filterPicture(prefix).handles,
+      move(name, at) { setPlain(prefix + ".p1", xHz(at.x)); setPlain(prefix + ".p2", clamp((FILTER_BASE - at.y) / FILTER_PEAK)); },
+      reset() { toDefault(prefix + ".p1"); toDefault(prefix + ".p2"); },
+    };
+  }
+
+  // ---- the step sequencer's bars on its card: -100 % to +100 % about the middle line; a drag across bars draws
+  const STEP_SPAN = 0.45;
+  const stepCount = (L) => Math.max(1, Math.min(16, Math.round(plainNow(`p${L}.step.length`)) || 16));
+  const stepWords = (v) => (v > 0.005 ? "+" : v < -0.005 ? "\u2212" : "") + Math.round(Math.abs(v) * 100) + " %";
+  function stepPicture(L) {
+    const count = stepCount(L), v = (i) => plainNow(`p${L}.step.s${i}`);
+    // each step's level its own short line, the bar's top (no risers between: the bars are the steps)
+    const lines = Array.from({ length: count }, (_, i) => { const y = 0.5 - STEP_SPAN * v(i + 1); return [i / count, y, (i + 1) / count, y]; });
+    return { lines, fill: false,
+             handles: Array.from({ length: count }, (_, i) => ({ name: "s" + (i + 1), x: (i + 0.5) / count, w: 1 / count, base: 0.5, y: 0.5 - STEP_SPAN * v(i + 1),
+                                                                axes: "y", kind: "bar", says: `Step ${i + 1}: ${stepWords(v(i + 1))}` })) };
+  }
+  function stepEditor(L) {
+    const id = (i) => `p${L}.step.s${i}`, valueAt = (y) => Math.max(-1, Math.min(1, (0.5 - y) / STEP_SPAN));
+    return {
+      ids: Array.from({ length: 16 }, (_, i) => id(i + 1)), handles: () => stepPicture(L).handles,
+      // a bar set where the pointer is; the bars passed since the last one take the line between, so a quick stroke
+      // leaves no gap; Shift (fine) moves the bar pressed alone
+      move(name, at, d) {
+        const i = Number(String(name).slice(1)), v = valueAt(at.y);
+        if (!(i >= 1 && i <= stepCount(L))) return;
+        const from = d && d.lastBar && !d.fine ? d.lastBar : null;
+        if (from && from.i !== i) for (let j = from.i + Math.sign(i - from.i); j !== i; j += Math.sign(i - from.i)) setPlain(id(j), from.v + ((v - from.v) * (j - from.i)) / (i - from.i));
+        setPlain(id(i), v);
+        if (d) d.lastBar = { i, v };
+      },
+      reset: (name) => setPlain(id(Number(String(name).slice(1))), 0),
+    };
+  }
+
+  // ---- the EQ's large picture: four numbered band points, sideways Freq, up and down Gain, the wheel Width
+  const EQ_DB = 36; // +18 dB at the top, -18 at the foot
+  const bandIds = (P, b) => ({ freq: `${P}.p${3 * b + 1}`, gain: `${P}.p${3 * b + 2}`, width: `${P}.p${3 * b + 3}`, type: `${P}.p${13 + b}` });
+  const bandOf = (P, b) => { const id = bandIds(P, b); return { hz: plainNow(id.freq), db: plainNow(id.gain), q: plainNow(id.width), type: textAt(id.type) }; };
+  const octavesOf = (q) => (2 / Math.LN2) * Math.asinh(1 / (2 * Math.max(0.1, q)));
+  const GAINED = ["Bell", "Low shelf", "High shelf"];
+  function bandDb(b, hz) {
+    const o = Math.log2(hz / b.hz), w = octavesOf(b.q);
+    switch (b.type) {
+      case "Bell": return b.db * Math.exp(-(o * o) / (2 * Math.pow(w / 2, 2)));
+      case "Low shelf": return b.db / (1 + Math.pow(hz / b.hz, 2));
+      case "High shelf": return b.db / (1 + Math.pow(b.hz / hz, 2));
+      case "Low cut": return -10 * Math.log10(1 + Math.pow(b.hz / hz, 4));
+      case "High cut": return -10 * Math.log10(1 + Math.pow(hz / b.hz, 4));
+      case "Notch": return -30 * Math.exp(-(o * o) / (2 * Math.pow(w / 4, 2)));
+      default: return 0;
+    }
+  }
+  const dbY = (db) => Math.max(0.01, Math.min(0.99, 0.5 - db / EQ_DB));
+  function eqPicture(P, large) {
+    const bands = [0, 1, 2, 3].map((b) => bandOf(P, b)), total = (hz) => bands.reduce((s, b) => s + bandDb(b, hz), 0);
+    const line = Array.from({ length: 97 }, (_, i) => [i / 96, dbY(total(xHz(i / 96)))]).flat();
+    if (!large) return { lines: [line], fill: false };
+    const handles = bands.map((b, i) => {
+      const gained = GAINED.includes(b.type), id = bandIds(P, i);
+      return { name: "band" + (i + 1), label: String(i + 1), x: hzX(b.hz), y: gained ? dbY(b.db) : dbY(total(b.hz)), axes: gained ? "xy" : "x", kind: "point", wheel: "Width",
+               says: `Band ${i + 1} \u00B7 ${b.type} ${textAt(id.freq)}` + (gained ? " " + signed(b.db, " dB") : "") + ` \u00B7 Width ${b.q.toFixed(2)}` };
+    });
+    const hzWords = { 100: "100", 1000: "1k", 10000: "10k" };
+    const x = [50, 100, 200, 500, 1000, 2000, 5000, 10000].map((hz) => ({ at: hzX(hz), words: hzWords[hz] || "" }));
+    const y = [12, 6, 0, -6, -12].map((db) => ({ at: dbY(db), words: db === 0 ? "0 dB" : (db > 0 ? "+" : "\u2212") + Math.abs(db), main: db === 0 }));
+    return { name: nameOf(P), card: P, lines: [line], fill: false, handles, rulers: { x, y } };
+  }
+  function eqEditor(P) {
+    const band = (name) => Number(String(name).replace("band", "")) - 1;
+    return {
+      ids: Array.from({ length: 16 }, (_, i) => `${P}.p${i + 1}`), handles: () => eqPicture(P, true).handles,
+      move(name, at) {
+        const b = band(name), id = bandIds(P, b);
+        if (!(b >= 0 && b < 4)) return;
+        setPlain(id.freq, xHz(at.x));
+        if (GAINED.includes(bandOf(P, b).type)) setPlain(id.gain, (0.5 - at.y) * EQ_DB);
+      },
+      // a band's gain back to 0 dB at its own frequency; a cut its frequency back
+      reset(name) { const b = band(name), id = bandIds(P, b); if (GAINED.includes(bandOf(P, b).type)) setPlain(id.gain, 0); else toDefault(id.freq); },
+      // a notch up narrows the band (a higher Q)
+      wheel(name, steps) { const id = bandIds(P, band(name)); setPlain(id.width, plainNow(id.width) * Math.pow(1.15, steps)); },
+    };
+  }
+
+  // the picture a key names, and what dragging it does; null where it takes no editing
+  function editorOf(key) {
+    let m;
+    if ((m = /^p([AB])\.(amp|eg)\.large$/.exec(key))) return envEditor(key, `p${m[1]}.${ENVS[m[2]].env}`);
+    if ((m = /^p([AB])\.mod\.step$/.exec(key)) && modsShown(m[1]).includes("step")) return stepEditor(m[1]);
+    if ((m = /^((?:p[AB]\.)?[if]\d)\.large$/.exec(key)) && TYPES[m[1]] === "EQ") return eqEditor(m[1]);
+    if (/^p[AB]\.p\d$/.test(key) && FILTER_GRIP.includes(TYPES[key])) return filterEditor(key);
+    return null;
+  }
+  // the undo steps of the pictures' drags (the synth's own undo holds every edit; here only these)
+  const doneSteps = [], future = [];
+  const snapshot = (ids) => new Map(ids.map((id) => [id, values.has(id) ? values.get(id) : undefined]));
+  function commit(before, what, merge) {
+    const after = snapshot([...before.keys()]);
+    if ([...before].every(([id, v]) => after.get(id) === v)) return false;
+    const top = doneSteps[doneSteps.length - 1];
+    if (merge && top && top.what === what && performance.now() - top.at < 600) { top.after = after; top.at = performance.now(); return true; }
+    doneSteps.push({ before, after, what, at: performance.now() });
+    future.length = 0;
+    return true;
+  }
+  function restore(map) { for (const [id, v] of map) { if (v === undefined) values.delete(id); else values.set(id, v); dirty.add(id); } edited = true; }
+  let edit = null; // the drag on now: { key, ed, handle, kind, place, last, before, fine, lastBar }
+  const PICTURE_ACTIONS = {
+    "picture.drag": (a) => {
+      const key = String(a.key || ""), ed = editorOf(key), x = Number(a.x), y = Number(a.y), fine = !!a.fine;
+      if (!ed) return { ok: false, error: "no picture to edit: " + key };
+      if (!isFinite(x) || !isFinite(y)) return { ok: false, error: "x and y: 0 to 1 of the picture" };
+      if (a.phase === "begin") {
+        const h = ed.handles().find((k) => k.name === a.handle);
+        if (!h) return { ok: false, error: "no handle " + a.handle + " on " + key };
+        edit = { key, ed, handle: h.name, kind: h.kind, place: { x: h.x, y: h.y }, last: { x, y }, before: snapshot(ed.ids), fine };
+        // a bar takes the press where it is; a point moves only as the pointer does
+        if (h.kind === "bar") { edit.place = { x, y }; ed.move(h.name, edit.place, edit); }
+        return { ok: true };
+      }
+      if (!edit || edit.key !== key) return { ok: false, error: "no drag on " + key };
+      if (a.phase !== "move" && a.phase !== "end") return { ok: false, error: "phase: begin, move or end" };
+      const by = fine ? FINE : 1;
+      edit.place = { x: edit.place.x + (x - edit.last.x) * by, y: edit.place.y + (y - edit.last.y) * by };
+      edit.last = { x, y };
+      if (fine !== edit.fine) { edit.fine = fine; edit.lastBar = null; }
+      // across the bars the pointer's own bar, unless fine
+      if (edit.kind === "bar" && !fine) { edit.place = { x, y }; ed.move(String(a.handle || edit.handle), edit.place, edit); }
+      else ed.move(edit.handle, edit.place, edit);
+      if (a.phase === "end") { commit(edit.before, key + "." + edit.handle); edit = null; envFrames.delete(key); }
+      return { ok: true };
+    },
+    "picture.reset": (a) => {
+      const key = String(a.key || ""), ed = editorOf(key);
+      if (!ed || !ed.handles().some((h) => h.name === a.handle)) return { ok: false, error: "no handle " + a.handle + " on " + key };
+      const before = snapshot(ed.ids);
+      ed.reset(a.handle);
+      commit(before, key + "." + a.handle + " default");
+      return { ok: true };
+    },
+    "picture.wheel": (a) => {
+      const key = String(a.key || ""), ed = editorOf(key), steps = Number(a.steps) || 0;
+      if (!ed || !ed.wheel || !ed.handles().some((h) => h.name === a.handle && h.wheel)) return { ok: false, error: "no wheel on " + a.handle + " of " + key };
+      const before = snapshot(ed.ids);
+      ed.wheel(a.handle, steps);
+      commit(before, key + "." + a.handle + " wheel", true); // a turn of several notches one undo step
+      return { ok: true };
+    },
+  };
 
   // a modulator as the modulation lane shows it: its name, its picture's shape and its settings card's settings, the
   // drawn ones its main ones (as Sources.cpp's cardSettings; the ids from the facts)
@@ -1039,8 +1297,9 @@
       arpNotes[step - 1] = { note: a.note === undefined ? -1 : Number(a.note), octave: Number(a.octave) || 0 };
     },
     "arp.clearNotes": () => { arpNotes.forEach((n) => { n.note = -1; n.octave = 0; }); },
-    undo: () => ({ ok: true, done: false }),
-    redo: () => ({ ok: true, done: false }),
+    // the pictures' drags taken back and done again (the synth's undo holds every edit; the made-up one these)
+    undo: () => { const h = doneSteps.pop(); if (!h) return { ok: true, done: false }; restore(h.before); future.push(h); return { ok: true, done: true, words: "Undo " + h.what }; },
+    redo: () => { const h = future.pop(); if (!h) return { ok: true, done: false }; restore(h.after); doneSteps.push(h); return { ok: true, done: true, words: "Redo " + h.what }; },
     "tempo.set": (a) => {
       if (!TOPICS.tempo().settable) return { ok: false, error: "the tempo is the host's" };
       tempo = Math.min(240, Math.max(40, Number(a.bpm) || 120));
@@ -1068,6 +1327,7 @@
       setNorm("pA.mix.keyHigh", (under - Number(hi.min)) / (Number(hi.max) - Number(hi.min)));
     },
   };
+  Object.assign(ACTIONS, PICTURE_ACTIONS);
 
   // ---- the sound browser and Save (LinkBridge.cpp's browser topic and actions) -------------------------------------
   // the factory's six with made-up rooms, kinds and engines; two saved sounds (ids from the synth's mySoundBase)
@@ -1462,6 +1722,8 @@
       };
     },
     settingsKnown: () => settings.size,
+    // the pictures' undo steps so far (their key and handle), for a check
+    pictureSteps: () => doneSteps.map((h) => h.what),
     // the synth's menu is C++'s (menu.show opens nothing here): its rows that answer the page, by hand from the
     // console or a check. menuRow(id, "learn"): MIDI learn waits for it; menuRow(id, "rename"): Rename… types its name
     // on the page; controllerMoved(): the learn hears a control

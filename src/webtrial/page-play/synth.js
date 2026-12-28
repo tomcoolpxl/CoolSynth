@@ -289,6 +289,7 @@
           if (!el) continue;
           if (s.combine) { keep.add(s.slot + ".combine"); els.push(combineOf(s)); }
           els.push(el);
+          if (el._bigPart) els.push(el._bigPart); // its large picture opened in its row (bigpicture.js), after it
           const name = s.name || "";
           if (name && el.getAttribute("name") !== name) { el.setAttribute("name", name); if (el._title) el.render(); } // "VA" became "VA 1"
         }

@@ -38,6 +38,14 @@
   /* an editable picture's cue: a grip's opacity at rest, and the editable well's lift over a display's black (the
      well's ink mixed in) */
   --edit-grip-rest: .4; --edit-well-lift: 7%;
+  /* a picture's handles (grips.js): a point's dot and the room a press finds it in, a bend handle's ring, a band's
+     number's dot, a bar's gap to its neighbour and its notch; on a card's small picture a point a size smaller */
+  --grip-point: 5px; --grip-point-label: 7px; --grip-hit: 11px; --grip-bend: 3.5px; --grip-label: 8px; --grip-bar-gap: 1px; --grip-notch: 2px;
+  --grip-point-small: 3.5px; --grip-hit-small: 8px; --grip-dot-share: .4; --grip-bar-rest: .55; --grip-bar-held: .85;
+  /* a large picture (bigpicture.js): the level words' column left of the plot, the time words' row under it, the room
+     round it (a handle at the edge whole); its least width in its card's row; the box's size over the view */
+  --big-picture-scale: 44px; --big-picture-foot: 18px; --big-picture-pad: 8px; --big-picture-least: 360px;
+  --big-picture-box-w: 760px; --big-picture-box-h: 420px; --big-picture-scrim: color-mix(in srgb, #000 55%, transparent);
 }
 
 body { margin: 0; background: #050708; }
@@ -538,6 +546,50 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 [data-grip]:hover .edit-grip, [data-grip][data-held] .edit-grip { opacity: 1; }
 [data-grip="y"] { cursor: ns-resize; }
 [data-grip="x"] { cursor: ew-resize; }
+[data-grip="xy"] { cursor: move; }
+/* a picture's handles (grips.js), in the picture's line colour: a point a filled dot with the well's dot in it (its
+   grip), a band's number in it instead; a bend handle a small ring; a bar from its base line with a notch at its top */
+svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
+.cs-screen[data-editable] > svg.cs-pic { pointer-events: none; } /* the kit's line, drawn again over them, lets the handles have the pointer */
+.grip-hit { r: var(--grip-hit); fill: transparent; }
+.grip-point { r: var(--grip-point); fill: var(--cs-hue-well); }
+.grip-bend { r: var(--grip-bend); fill: var(--cs-well); stroke: var(--cs-hue-well); stroke-width: 1.5; }
+.edit-grip.grip-dot { r: calc(var(--grip-point) * var(--grip-dot-share)); }
+.grip-bend + .edit-grip.grip-dot { r: calc(var(--grip-bend) * var(--grip-dot-share)); fill: var(--cs-hue-well); }
+.grip-point.labelled { r: var(--grip-point-label); }
+.edit-grip.grip-label { opacity: 1; font: var(--cs-weight-label-bold) var(--grip-label)/1 var(--cs-font-label); text-anchor: middle; dominant-baseline: central; }
+.cs-screen .grip-hit { r: var(--grip-hit-small); }
+.cs-screen .grip-point { r: var(--grip-point-small); }
+.cs-screen .edit-grip.grip-dot { r: calc(var(--grip-point-small) * var(--grip-dot-share)); }
+.grip-lane { fill: transparent; }
+.grip-bar { fill: var(--cs-hue-well); opacity: var(--grip-bar-rest); }
+[data-grip]:hover .grip-bar, [data-grip][data-held] .grip-bar { opacity: var(--grip-bar-held); }
+.cs-screen[data-opens] { cursor: zoom-in; }
+.cs-screen[data-opens][data-open] { box-shadow: inset 0 0 0 1px var(--cs-hue-well); }
+/* a card's large picture (bigpicture.js): a plate as the larger Arp view's, its head the card's name in its colour and
+   ×, the well under it at the room left; in the scope's place, beside the card, or in a box over the dimmed views */
+.big-picture { gap: var(--space-6); padding: var(--space-8) var(--space-10) var(--space-10); box-sizing: border-box;
+  min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-8); background: var(--cs-float-ground);
+  box-shadow: var(--cs-float-shadow), inset 0 0 0 1px var(--cs-box-edge); }
+.big-picture > .box-head { flex: none; }
+.big-picture > .box-head > span:first-child { color: var(--cs-tag-hue, var(--cs-hue)); font-weight: var(--cs-weight-label-bold); }
+.big-picture-well { flex: 1 1 0; min-height: 0; border-radius: var(--radius-4); overflow: hidden; background: var(--cs-screen-fill, var(--cs-well, #10161a));
+  background-origin: padding-box; background-clip: padding-box; }
+.big-picture-well > svg { position: absolute; inset: 0; display: block; overflow: visible; }
+.big-picture-plot { fill: transparent; pointer-events: none; }
+.big-picture-rulers line { stroke: var(--cs-well-ink); opacity: .12; stroke-width: 1; }
+.big-picture-rulers line.main { opacity: .35; }
+.big-picture-rulers text { font: var(--text-10) var(--cs-font-mono); fill: var(--cs-well-dim); }
+.big-picture-line .stroke { fill: none; stroke: var(--cs-hue-well); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.big-picture-line .fill { fill: var(--cs-hue-well); opacity: .18; }
+.chainrow > .big-picture, .lensrow > .big-picture { position: relative; flex: 1 1 0; }
+.chainrow[data-big-picture] > .chainplate { display: none; }
+.lensrow[data-big-picture] > .lens, .lensrow[data-big-picture] > .lens-side > .side-plate { display: none; }
+.lane-part.big-picture-part { flex: 1 1 0; min-width: 0; align-self: stretch; display: flex; }
+.big-picture-part > .big-picture { position: relative; flex: 1 1 0; }
+.big-picture-dim { position: absolute; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center;
+  background: var(--big-picture-scrim); }
+.big-picture-dim > .big-picture { position: relative; width: var(--big-picture-box-w); height: var(--big-picture-box-h); max-width: 100%; max-height: 100%; }
 [data-editable] { position: relative; isolation: isolate; }
 [data-editable]::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
   background: color-mix(in srgb, var(--cs-well-ink) var(--edit-well-lift), transparent); }

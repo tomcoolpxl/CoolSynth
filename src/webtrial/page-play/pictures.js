@@ -42,19 +42,56 @@
     svg.replaceChildren(area);
   }
 
+  /* A card's picture the player edits (grips.js, "Editable pictures"): where the synth serves handles, they are drawn
+     over the kit's line in the picture's own size (the kit's line is the box stretched, so a point 0 to 1 of the box
+     lies on it) and the picture is a data-editable well; where it serves opens, a click opens that large picture
+     (bigpicture.js). The picture is a part for the MCP server by its key. */
+  function editing(card, key, p) {
+    const box = card._pic;
+    if (!box || !box.querySelector) return;
+    const handles = !!(p && Array.isArray(p.handles) && p.handles.length), opens = (p && p.opens) || "";
+    box.toggleAttribute("data-editable", handles);
+    if (handles || opens) box.setAttribute("part", key); else box.removeAttribute("part");
+    if (opens) box.setAttribute("data-opens", opens); else box.removeAttribute("data-opens");
+    if (opens) box.setAttribute("hint", (card.getAttribute("name") || "") + " \u00B7 click: open the large picture"); else box.removeAttribute("hint");
+    if (opens && !box._opens) {
+      box._opens = true;
+      box.addEventListener("click", () => { const at = box.getAttribute("data-opens"); if (at && window.BigPicture) BigPicture.open(at, card); });
+    }
+    if (!handles) {
+      if (card._grips) { card._grips.stop(); card._grips.svg.remove(); card._grips = null; }
+      return;
+    }
+    if (!card._grips) {
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("class", "pic-grips");
+      box.append(svg);
+      const size = () => ({ w: Number(box.dataset.w) || W, h: Number(box.dataset.h) || H });
+      card._grips = Object.assign(window.PictureGrips.attach(box, key, { svg, plot: () => svg, size }), { svg });
+    }
+    if (box.lastElementChild !== card._grips.svg) box.append(card._grips.svg); // over the kit's line, drawn again
+    const { w, h } = { w: Number(box.dataset.w) || W, h: Number(box.dataset.h) || H };
+    for (const [k, v] of Object.entries({ width: w, height: h, viewBox: `0 0 ${w} ${h}` })) card._grips.svg.setAttribute(k, v);
+    card._grips.show(p);
+  }
+
   /* Draws the card's picture now and whenever its served lines change; returns a function that stops it. */
   function attach(card, desc) {
     if (!desc.picture) return () => {};
+    card.setAttribute("data-picture", desc.picture); // the card a large picture belongs to (bigpicture.js)
     let last;
-    return Link.subscribe("pictures", (all) => {
+    const stop = Link.subscribe("pictures", (all) => {
       const p = all && all.cards && all.cards[desc.picture];
       const path = pathOf(p ? p.lines : []), key = path + JSON.stringify(p ? [p.fill, p.under] : null);
-      if (key === last) return;
-      last = key;
-      card.setAttribute("path", path);
-      if (card.repaint) card.repaint();
-      under(card, p);
+      if (key !== last) {
+        last = key;
+        card.setAttribute("path", path);
+        if (card.repaint) card.repaint();
+        under(card, p);
+      }
+      editing(card, desc.picture, p); // after the kit's repaint, which puts its line last: the handles over it
     });
+    return () => { stop(); if (card._grips) { card._grips.stop(); card._grips.svg.remove(); card._grips = null; } };
   }
 
   window.SynthPictures = { has: (desc) => !!(desc && desc.picture), attach, pathOf, size: { w: W, h: H } };

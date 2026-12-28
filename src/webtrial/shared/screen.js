@@ -11,7 +11,8 @@
                                the pointer pressed and let go on the part's middle (or at "x,y"), as the mouse does,
                                on whatever lies there; a value 0 to 1 moves a setting as one drag, a choice types it
                                (a setting's value line, or a text field's text), or picks that row in the page's menu
-                               the part's click opens (an arp step's note or octave)
+                               the part's click opens (an arp step's note or octave); on a picture's handle a choice
+                               "x y" (0 to 1 of its picture) moves it there as one drag
    CS_SCREEN.hover(target)     the pointer moved onto it ("nothing": off the page)
    CS_SCREEN.drag(from, onto, drop)
                                pressed on from, moved in steps onto onto, let go unless drop is false
@@ -167,6 +168,13 @@
       return "Set " + target + " to " + Number(value) + " of its travel, one drag.";
     }
     if (choice !== undefined && choice !== null && choice !== "") {
+      // a picture's handle (grips.js): a choice "x y", 0 to 1 of its picture, moves it there as one drag
+      const handle = p.el && p.el.closest && p.el.closest("[data-handle]");
+      if (handle && handle.csMoveTo) {
+        const [hx, hy] = String(choice).trim().split(/[\s,]+/).map(Number);
+        if (!isFinite(hx) || !isFinite(hy)) return "A handle takes a choice \"x y\", each 0 to 1 of its picture.";
+        return handle.csMoveTo(hx, hy);
+      }
       const field = p.el && (p.el.matches("input, textarea") ? p.el : p.el.querySelector("input, textarea"));
       if (field) {
         field.focus();
