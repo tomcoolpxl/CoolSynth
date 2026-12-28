@@ -13803,3 +13803,24 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
   - The Synth view's rows stay as they are. Not picked: rows collapsing to titles, rows combined, tabs per section (sketches only, not committed).
 - The owner's two Arp drawings of 28 December are inspiration, not the design; nothing is copied from them.
 - Seen: a web view that fails to start leaves a blank white window (TODO.md).
+
+## D689: 0.37.0 built and released; the arp's step editor, its size picked, as 0.38.0 (2026-12-28)
+
+- 0.37.0 holds the small missing parts and the owner's seven picks of D688 as plain code (`41bd7ce3`), the losing variants and their options deleted.
+  - The engine's live record now carries both Euclid loops and each loop's playing slot, so the bridge reads them. Not taken: the bridge building the cycles itself.
+  - A modulator without a curve (key, wheel, velocity, chaos, follower, random LFO) shows a flat line in its family's colour. Not taken: a kind drawing.
+  - Mods tiles get no fill; an envelope's fill follows its "under" outline.
+  - The small Arp window is the picked "loops" variant unchanged, without the order's name.
+- The owner still wanted a step editor in a larger view. It was shown as a mock-up in the real page (`ae2c1ae2`), found good but too big over the whole view.
+- Four smaller sizes were built as variants (`119816f2`) and asked by pick list. Picked: in the scope's place. Not picked: half the scope's width with the scope live, a drawer up from the Arp row, a floating box over the dimmed view.
+- Built as plain code and working in the app (`cde6f4cd`), the other sizes and both options deleted.
+  - Each step's on/off, velocity and length are the existing settings; no new or reordered settings, so saved sounds load as before.
+  - A bar drag is one undo step, as a knob's; a key click is one.
+  - The view has no head: the Arp row under it has the controls. Not taken: the owner's drawing's separate head and Euclid cards.
+  - No Steps control in the view; steps past Steps are dimmed.
+  - The hint words come from C++ without mouse words; the view adds "drag" or "click". Not taken: the knob hint, which names actions the bars do not have.
+  - MCP: a `choice` on a part that opens a menu now picks that menu's row.
+- The owner's finding, labels touching the well's edge: in Ice the well's glass was painted only inside its padding. Fixed at the well, whose glass now covers its padding as the small Arp window's does.
+- Seen in a test copy of the Windows app by the MCP tools: opening, a velocity bar set and undone, a key off, a note picked, the length bar's hint words, closing.
+- Not tried: the loops' rings against the sound with a host playing, the view on the Mac and Linux, the view inside a DAW.
+- Next, named by the owner: 0.39.0 is editing on the pictures, and nothing else. Found on the way and not picked: the faders differ from the old screen in three points (Volume's cap has no room above 0 dB, Volume's track has no white fill, an unused fader's meter greys).
