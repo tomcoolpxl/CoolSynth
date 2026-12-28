@@ -13772,3 +13772,15 @@ Next: the MCP server's screen tools on the page, the page as the only editor, th
 Seen in the Windows app, in test copies: the Play and Synth views from the built-in pages, Preferences with the Audio and MIDI sheet, the layer menu, the Samples tab, the Arp notes box, a folded card kept over a restart, the Fresh look at once and at start, `read_screen`, `click` and `screenshot`.
 
 Not tried by hand: the plugin in a DAW since the removal, the Mac and Linux screens, Add files, the Preferences actions that change a real device, a modulator tile dropped on a knob read back as a route, the page going from Fresh back to Ice in the app.
+
+## D687: 0.36.1, the web screen's stutter (2026-12-28)
+
+The owner's report on 0.36.0: the screen is halting, more so with many controls, and falls behind when many notes and chords are played.
+
+- Measured in the Windows app with nothing touched: frames of 7 ms, and every 1.5 to 2 seconds a stop of 900 to 970 ms. The cause was the page's fit measuring every view every two seconds, which refits every row and redraws every card and knob (`shared/editor.js`).
+- Fixed in b350f858. The full measuring pass runs once at start, then only when a row, lane or card is added or removed or the window's size changes, and it waits until no pointer, key or note is held. C++ sends no new tick until the page has taken the last one, so the newest values replace unsent ones; the cards' pictures are read when a watched value moved, not 60 times a second.
+- Measured after it: no long task in six idle seconds, none while 40 four-note chords were played in the Synth and Play views, worst frame 14 ms; window 1281 by 983 and zoom 0.9348 as before.
+- Choices the builder took, with the option not taken: the app keeps measuring its height (other: take the design height of 987; the measured height is about 1016, so the zoom would change); the pass is set off by parts added or removed in the page (other: the link's structure event, which comes before the new cards exist); it waits for an idle moment with nothing held (other: at once); ticks wait for the page's answer with four a second as the fallback (other: the emit function reporting a dropped event); the pass skips hidden rows, which their own observer refits when shown.
+- Known: with Hold or a latched arp a pass after a sound change waits until the notes stop, and the page shows at the old zoom until then.
+- The Mac session's key fix (4961448d: no hung notes, no alert sound) goes out in the same release; it was checked with fake events only, not on a Mac.
+- Released as 0.36.1 without a local test run beyond the Link groups, and without the plugin tried in a DAW.
