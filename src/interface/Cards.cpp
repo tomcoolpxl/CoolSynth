@@ -561,7 +561,10 @@ namespace coolsynth::ui
             return place.where + dot + step;
         // WP11's line before the mouse's words: "A · P2 Ladder · Cutoff: 12.0 kHz · mod: Warmth -35 %, Env 2"
         auto* p = parameter(place.setting.id);
-        juce::String text = place.where + dot + place.setting.name + ": " + (p != nullptr ? p->getCurrentValueAsText() : juce::String());
+        // Volume as it plays, the boost over 0 dB included ("+6.0 dB"), as its fader and get_sound read it (0.11.0 repair)
+        const bool volume = place.setting.id == coolsynth::parameters::ids::volumeMaster;
+        juce::String text = place.where + dot + place.setting.name + ": "
+                            + (volume ? synth.getInterfaceModel().volumeText() : p != nullptr ? p->getCurrentValueAsText() : juce::String());
         for (int envLayer = 0; envLayer < 2; ++envLayer)
             if (p != nullptr && place.setting.id == envKnobId(envLayer))
             {

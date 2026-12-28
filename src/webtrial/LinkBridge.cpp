@@ -645,17 +645,7 @@ namespace coolsynth::webtrial
                             set(property.name.toString(), static_cast<float>(property.value));
                 done({});
             })
-            .withNativeFunction("linkSetText", [this, str](const juce::Array<juce::var>& a, auto done)
-            {
-                const auto id = str(a, 0);
-                if (auto* p = coolsynth::mcp::parameter(synth, id))
-                {
-                    set(id, p->getValueForText(str(a, 1)));
-                    done(valueOf(id, *p, false));
-                    return;
-                }
-                done(object({ { "id", id }, { "absent", true } }));
-            })
+            .withNativeFunction("linkSetText", [this, str](const juce::Array<juce::var>& a, auto done) { done(setText(str(a, 0), str(a, 1))); })
             .withNativeFunction("linkBegin", [this, str](const juce::Array<juce::var>& a, auto done)
             {
                 begin(str(a, 0));
@@ -756,7 +746,8 @@ namespace coolsynth::webtrial
     juce::var LinkBridge::valueOf(const juce::String& id, juce::RangedAudioParameter& p, bool withIdle)
     {
         const float norm = p.getValue();
-        const auto text = p.getCurrentValueAsText();
+        // Volume as it plays, "+6.0 dB" while boosted (InterfaceModel::volumeText, its fader's reading)
+        const auto text = id == coolsynth::parameters::ids::volumeMaster ? synth.getInterfaceModel().volumeText() : p.getCurrentValueAsText();
         auto v = object({ { "id", id }, { "norm", norm }, { "value", p.convertFrom0to1(norm) }, { "text", text } });
         // the short value where it has one (mainKnobs::shortValueOf: the knobs' short words, Strum's, else D439's short form), for a
         // control too narrow for the whole text
@@ -838,6 +829,13 @@ namespace coolsynth::webtrial
         o->setProperty("unit", p->getLabel());
         o->setProperty("min", p->getNormalisableRange().start);
         o->setProperty("max", p->getNormalisableRange().end);
+        // a fader whose travel goes on past this setting's top (Volume's boost): the setting there and its share of the
+        // travel, the moves through volume.travel, the only one there is (InterfaceModel::travelOverOf)
+        if (const auto over = coolsynth::ui::InterfaceModel::travelOverOf(id); over.setting.isNotEmpty())
+        {
+            o->setProperty("over", object({ { "setting", over.setting }, { "share", over.share } }));
+            o->setProperty("moves", "volume.travel");
+        }
         const bool stepped = ! continuous(*p);
         o->setProperty("stepped", stepped);
         if (stepped)
@@ -1151,6 +1149,8 @@ namespace coolsynth::webtrial
             auto& w = watched[id];
             w.present = ! d["absent"];
             w.norm = w.present ? static_cast<float>(d["norm"]) : -1.0f;
+            auto* over = w.present ? coolsynth::mcp::parameter(synth, d["over"]["setting"].toString()) : nullptr;
+            w.over = over != nullptr ? over->getValue() : 0.0f;
             w.idle = w.present ? d["idle"].toString() : juce::String();
             w.hint = w.present ? d["hint"].toString() : juce::String();
             w.clickHint = w.present ? d["clickHint"].toString() : juce::String();
@@ -1186,6 +1186,52 @@ namespace coolsynth::webtrial
         // a set outside a drag (a wheel, a click, a typed value): a gesture of its own, joined with the one before on the
         // same setting within 300 ms into one undo step, as the old panel's wheel and keys (InterfaceModel::nudge)
         synth.setAsJoinedStep(*p, normalised, coolsynth::ui::InterfaceModel::nudgeJoinMilliseconds);
+    }
+
+    juce::var LinkBridge::setText(const juce::String& id, const juce::String& text)
+    {
+        auto* p = coolsynth::mcp::parameter(synth, id);
+        if (p == nullptr)
+            return object({ { "id", id }, { "absent", true } });
+        // Volume's words over its whole travel, the boost's included (the old panel's Volume, PlayStrip volumeTravel)
+        if (coolsynth::ui::InterfaceModel::travelOverOf(id).setting.isNotEmpty())
+        {
+            if (const auto place = synth.getInterfaceModel().masterPlaceOfText(text))
+            {
+                moveVolume(*place);
+                return valueOf(id, *p, false);
+            }
+        }
+        set(id, p->getValueForText(text));
+        return valueOf(id, *p, false);
+    }
+
+    void LinkBridge::moveVolume(float place)
+    {
+        namespace pids = coolsynth::parameters::ids;
+        auto* master = coolsynth::mcp::parameter(synth, pids::volumeMaster);
+        auto* boost = coolsynth::mcp::parameter(synth, pids::masterBoost);
+        if (master == nullptr || boost == nullptr)
+            return;
+        auto& model = synth.getInterfaceModel();
+        const auto places = model.masterPlacesAt(place);
+        const auto move = [&]
+        {
+            model.dragTo(*master, places.master);
+            model.dragTo(*boost, places.boost);
+        };
+        if (gestures.count(pids::volumeMaster) > 0)
+            return move();
+        // a move of its own (a wheel's notch, a typed value): both settings' gestures around it, one undo step, joined
+        // with the one before within 300 ms as a wheel's notches on any setting (InterfaceModel::nudge)
+        synth.runAsJoinedStep(master, coolsynth::ui::InterfaceModel::nudgeJoinMilliseconds, [&]
+        {
+            model.beginDrag(*master);
+            model.beginDrag(*boost);
+            move();
+            model.endDrag(*boost);
+            model.endDrag(*master);
+        });
     }
 
     // ---- the structure: which settings exist and the chain ----------------------------------------------------------
@@ -2069,7 +2115,7 @@ namespace coolsynth::webtrial
         // the Layers card's Split in Split mode (D665, D673): the split note moves B's Key Low and A's Key High under it
         // together, one undo step, as the old panel's Split knob (mainKnobs::splitPlaces). { phase: "begin" } and
         // { phase: "end" } hold one gesture over both; { norm } (B's Key Low's own 0 to 1) moves them, in a gesture or
-        // as a step of its own
+        // as a step of its own; { phase: "reset" } its default
         actions["layer.split"] = [this, ok, no](const juce::var& a)
         {
             namespace mk = coolsynth::ui::mainKnobs;
@@ -2094,12 +2140,13 @@ namespace coolsynth::webtrial
             };
             if (phase == "begin")
                 begin();
-            if (a.hasProperty("norm"))
+            // { phase: "reset" }: a double-click, B's Key Low's default
+            if (phase == "reset" || a.hasProperty("norm"))
             {
                 const bool own = gestures.count(ids[0]) == 0;
                 if (own)
                     begin();
-                const auto places = mk::splitPlaces(*bLow, *aHigh, static_cast<float>(a["norm"]));
+                const auto places = mk::splitPlaces(*bLow, *aHigh, phase == "reset" ? bLow->getDefaultValue() : static_cast<float>(a["norm"]));
                 model.dragTo(*bLow, places.bLow);
                 model.dragTo(*aHigh, places.aHigh);
                 if (own)
@@ -2107,6 +2154,33 @@ namespace coolsynth::webtrial
             }
             if (phase == "end")
                 end();
+            return ok();
+        };
+        // Volume's fader over its whole travel (the setting volumeMaster's `over` and `moves`, InterfaceModel::travelOverOf):
+        // the Master Volume to 0 dB, then the boost over it, as the old panel's Volume and the MiniLab's fader 4.
+        // { phase: "begin" } and { phase: "end" } hold one gesture over both settings, one undo step; { norm } (the
+        // place on the whole travel, 0 to 1) moves them, in that gesture or as a step of its own; { phase: "reset" }
+        // (a double-click) puts 0 dB back with no boost
+        actions["volume.travel"] = [this, ok, no](const juce::var& a)
+        {
+            namespace pids = coolsynth::parameters::ids;
+            const juce::String ids[] { pids::volumeMaster, pids::masterBoost };
+            if (coolsynth::mcp::parameter(synth, ids[0]) == nullptr || coolsynth::mcp::parameter(synth, ids[1]) == nullptr)
+                return no("no volume");
+            auto& model = synth.getInterfaceModel();
+            const auto phase = a["phase"].toString();
+            if (phase == "begin")
+                for (const auto& id : ids)
+                    if (gestures.insert(id).second)
+                        model.beginDrag(*coolsynth::mcp::parameter(synth, id));
+            if (phase == "reset")
+                moveVolume(coolsynth::ui::InterfaceModel::masterResetPlace);
+            else if (a.hasProperty("norm"))
+                moveVolume(static_cast<float>(a["norm"]));
+            if (phase == "end")
+                for (int i = 1; i >= 0; --i)
+                    if (gestures.erase(ids[i]) > 0)
+                        model.endDrag(*coolsynth::mcp::parameter(synth, ids[i]));
             return ok();
         };
     }
@@ -3250,21 +3324,26 @@ namespace coolsynth::webtrial
             if (p == nullptr || ! w.present)
                 continue; // an absent one comes back by the structure event and a watch again
             const float norm = p->getValue();
+            // Volume's boost moved: its text and hint with it, in the same tick as the boost's own value
+            const auto overId = coolsynth::ui::InterfaceModel::travelOverOf(id).setting;
+            auto* overP = overId.isEmpty() ? nullptr : coolsynth::mcp::parameter(synth, overId);
+            const float over = overP != nullptr ? overP->getValue() : 0.0f;
             juce::String idle = w.idle, hint = w.hint, clickHint = w.clickHint, says;
             // the idle words and the hint (what moves it, a lock) again four times a second, the hint with each value too;
             // a value is sent only in a tick that read its hints, so its words alone (says) go with it fresh
             if (slow)
                 idle = synth.getInterfaceModel().idleOf(id).words();
-            if (slow || norm != w.norm)
+            if (slow || norm != w.norm || over != w.over)
             {
                 const auto hints = hintsOf(id, *p);
                 hint = hints.drag;
                 clickHint = hints.click;
                 says = hints.says;
             }
-            if (norm == w.norm && idle == w.idle && hint == w.hint && clickHint == w.clickHint)
+            if (norm == w.norm && over == w.over && idle == w.idle && hint == w.hint && clickHint == w.clickHint)
                 continue;
             w.norm = norm;
+            w.over = over;
             w.idle = idle;
             w.hint = hint;
             w.clickHint = clickHint;

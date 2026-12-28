@@ -160,7 +160,8 @@ Then, in the body:
 - `cs-button` with a setting: a click flips it, `chosen` shows it on.
 - Elements added later (a card's generated knobs, a page's own rows) are bound when they appear, and let go when they leave; a changed `setting=` rebinds.
 - `data-link="off"` keeps an element out.
-- `data-link-moves="<action>"` on a knob sends its drag to that action instead of the setting (`{ phase: "begin" }`, `{ norm }` once a frame, `{ phase: "end" }`; a double-click `{ norm }` of the default); its value and text still come from `setting=`. The Layers card's Split uses it in Split mode.
+- A press that moved nothing is not drawn again at its release, so the browser fires its click and a double-click resets (0.40.0; before, the drawing at each release took the pressed part away and no double-click came).
+- `data-link-moves="<action>"` on a knob sends its drag to that action instead of the setting (`{ phase: "begin" }`, `{ norm }` once a frame, `{ phase: "end" }`; a double-click `{ phase: "reset" }`); its value and text still come from `setting=`. The Layers card's Split uses it in Split mode; a setting whose description carries `moves` (Volume's `volume.travel`) goes the same way with no attribute.
 - A knob letters the whole text where it fits its value's place, else the entry's `short`, else its place cuts it with an ellipsis (page-play's style.css).
 - `data-link-name` makes the element take the synth's name for the setting (a slot's generic knob changes its name with the type); without it the kit's name stays.
 - The hint line says the entry's `hint` over a bound element, and again while it is dragged; a right-click opens its menu (`Link.menu`), Ctrl-click types a value on its value line (`Link.type`). A value control types at the release of a Ctrl press that moved nothing, not at a click: the release draws the control anew, which takes the pressed part out of the page, and a browser then fires no click.
@@ -209,7 +210,7 @@ Native functions, all on the message thread, for a page that does not use link.j
 
 - `linkWatch(ids)` answers `{ id: description }`; `linkUnwatch(ids)`.
 - `linkSet({ id: norm, ... })`: several at once.
-- `linkSetText(id, text)` answers the value.
+- `linkSetText(id, text)` answers the value; on Volume over its whole travel, the boost too.
 - `linkBegin(id)`, `linkEnd(id)`: the panel's beginDrag and endDrag, so the host sees one gesture and Undo takes one step.
 - A set outside a drag (the wheel, a click) is joined with the one before on the same setting within 300 ms into one undo step, as the panel's wheel (setAsJoinedStep).
 - `linkReset(id)`: the panel's resetToDefault, a slot's type's own default.
@@ -280,7 +281,8 @@ Sent when they change, the live ones with each new live record:
 - `layer.add` answers `{ added }`: "+ Layer B", the Init layer into an empty layer B, one undo step (`viewSteps::addLayerB`).
 - `menu.show { id, x, y, width, height }`: the setting's right-click menu, the panel's own, as JUCE's PopupMenu over the web view at the page's point (x and y in the viewport, width and height the viewport's size); `menu.close` closes an open one; `learn.cancel` and `macro.rename { id, text }` answer its rows. See The setting's menu below.
 - `keys.octave { steps }`: the panel's octave ‹ › (`shiftOctave`). `wheel.pitch { value }` (-1 to 1) and `wheel.mod { value }` (0 to 1): sent as the panel's Pitch and Mod strips send them, a bend and CC 1.
-- `layer.split { phase, norm }`: the Layers card's Split in Split mode, B's Low key at the note and A's High key under it, one undo step for a drag (`mainKnobs::splitPlaces`, the panel's own, D665, D673).
+- `layer.split { phase, norm }`: the Layers card's Split in Split mode, B's Low key at the note and A's High key under it, one undo step for a drag (`mainKnobs::splitPlaces`, the panel's own, D665, D673); `phase: "reset"` its default.
+- `volume.travel { phase, norm }`: Volume's fader over its whole travel, the Master Volume then the boost, one undo step for a drag; `phase: "reset"` 0 dB with no boost (see "The faders are the old screen's").
 - Adding one is a line in `LinkBridge::addActions`: a name and a function from the JSON arguments to the JSON answer. A topic is a line in `addTopics`, with its rate.
 
 ### The setting's menu
@@ -688,11 +690,11 @@ The stand-in's start words for the Arp window: `arp=on`, `euclid=on`, `chord=60,
 
 The knob's cap is drawn in its own SVG (`capedge`, picked `vector` on 28 December): kit.js Knob.render in the kit's source, carried into `shared/kit/` as the same change, so the rim where the cap meets the ring is smooth; designer.css's ring mask is gone, and Knob value arcs Off hides the `.cs-ring` group alone.
 
-The faders as the old screen's (0.40.0), three options to pick from (topcard.js), each a kit attribute in the kit's source and copy:
-- `fadervolumetop`: `old` puts Volume's 0 dB a fifth below the top with the boost's travel above it (`over-share`, the synth's InterfaceModel::masterBoostTravel, not served yet, written in topcard.js; the boost's 0 to 12 dB is the setting masterBoost's). A drag moves Volume, then the boost, both in one gesture.
-- `fadervolumefill`: `old` fills Volume's track as the layer faders', amber only past 0 dB (`boost="over"`).
-- `faderidlemeter`: `old` greys an unused fader's travel and value and keeps its meter dark (`idle-meter="kept"`).
-`page-play/faders.html` shows the three, now and old, at true size. The stand-in's `boost=6` starts the boost at 6 dB; it makes FX Mix idle with no master effect (sound 2) and counts overlapping setting gestures as one step (`LinkFake.gestureSteps()`).
+The faders are the old screen's (0.40.0, the owner's release list), plain code in the kit's source and copy: Volume's 0 dB a fifth below the top with the boost's travel above it, its track filled as the layer faders', amber only past 0 dB; an unused fader's travel and value greyed, its meter kept dark.
+The synth serves Volume's travel with the setting volumeMaster: `over` `{ setting: "masterBoost", share }` (InterfaceModel::travelOverOf, the share masterBoostTravel) and `moves` `volume.travel`; link.js sets the kit's `over-share` and `over-setting` from it and follows masterBoost, so a boost from a loaded sound, the DAW or undo shows.
+`volume.travel` takes `{ phase: "begin" }`, `{ norm }` (the place on the whole travel), `{ phase: "end" }` and `{ phase: "reset" }` (a double-click: 0 dB, no boost), both settings one gesture and one undo step (InterfaceModel::masterPlacesAt); typed words go through linkSetText ("+6 dB" the boost, "-3 dB" the Master Volume, masterPlaceOfText).
+Volume's text and hint read it as it plays, "+6.0 dB" while boosted (volumeText), sent in the same tick as the boost; the fader carries the state `boost` meanwhile, which read_screen lists. MCP's `click` with a value on a part with `moves` goes through that action (screen.js), over Volume's whole travel.
+The stand-in serves the same (its own copy of the share, beside its other made-up synth rules); `boost=6` starts the boost at 6 dB; FX Mix is idle with no master effect (sound 2); overlapping setting gestures count as one step (`LinkFake.gestureSteps()`).
 
 The Arp's large view: the owner picked it on 28 December from two page options (`arpview`, `arpviewsize`, now gone; the size `overscope`), and it is plain code (arp.js `arpView`).
 A click on the Arp window (Open at its title's right the sign) or on the arrows at the top of the Arp lane's tag shows it in the lens's place, and the same again closes it (see Large views). `arpview=open` in the address opens it at load.

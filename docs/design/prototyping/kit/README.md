@@ -318,12 +318,8 @@ A fader: its track and thumb, a meter beside it, its name and value under it.
 
     <cs-fader setting="volumeA" name="Layer A" variant="slim" level="0.6"></cs-fader>
 
-variant="lettered" is the designer's 0.25.0 fader, in a cs-faders variant="lettered": a groove filled to the value with four ticks, a dark cap with its letter (letter="A", "B", "Fx", "Vol"), the meter's glass window beside it (level=), the value under both. boost marks the groove's top amber (Volume over 0 dB); idle= dims it (FX send with no master effect).
-
-Three attributes bring back the old panel's faders (0.40.0, being compared; not decided):
-- over-share="0.25" with over-setting="masterBoost" and over= (0 to 1): the travel goes on past the setting's top for the boost, the top at 1 / (1 + share) with the strong tick, the other ticks its quarters; a drag fills the setting, then the boost.
-- boost="over": the groove filled as the others', amber only past the setting's top.
-- idle-meter="kept": an idle fader's travel and value pale, its meter window as dark as ever.
+variant="lettered" is the designer's 0.25.0 fader with the old panel's ways (0.40.0), in a cs-faders variant="lettered": a groove filled to the value with four ticks, a dark cap with its letter (letter="A", "B", "Fx", "Vol"), the meter's glass window beside it (level=), the value under both. idle= pales its travel and value and keeps its meter as dark as ever (FX Mix with no master effect).
+- over-share="0.25" with over-setting="masterBoost" and over= (0 to 1): the travel goes on past the setting's top for the boost, the top at 1 / (1 + share) with the strong tick, the other ticks its quarters; a drag fills the setting, then the boost. The fill turns amber only past the top, and the fader carries boost while it is (a state it sets itself).
 
 ### cs-slider
 

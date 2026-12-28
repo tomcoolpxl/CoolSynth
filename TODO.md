@@ -425,14 +425,12 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
 
 ## Interface and code
 
-- Found while building the fader options of 0.40.0 (topcard.js), not built:
-  - The synth does not serve Volume's boost share (InterfaceModel::masterBoostTravel, 0.25): `fadervolumetop=old`
-    writes it in topcard.js. Serve it with the faders (a topic or the setting's description) if `old` is picked.
-  - The kit's gainText and the stand-in's textOf read a dB setting with a range (pA.mix.level, -60 to +6 dB) as a
-    gain: Layer A and B at 0 dB say "off" on the stand-in.
-  - Volume's amber top (`boost`, the designer's) is a gradient 79 px high: in the Play view's tall faders it sits in
-    the middle of the fill, and in Ice it draws no fill at all (`--cs-groove-fill` is unset there, the gradient falls).
-  - The faders' meters have no words of their own on the hint line ("Out: -6.0 dB peak", the old panel's).
+- Found while building the faders of 0.40.0 as the old screen's, not built:
+  - The faders' meters have no words of their own on the hint line, as the old panel's had ("Out: -6.0 dB peak",
+    "Out: -inf dB" in silence, "Layer A meter: +1.0 dB peak, over 0 dB"; PlayStrip.cpp before be748e7a).
+  - The stand-in moves a layer's Layer Volume (pA.mix.level, -60 to +6 dB) along a straight line, the synth along its
+    fader's cube (layerVolumeRange, 0 dB at about 0.794): on the stand-in Layer A's cap at 0 dB sits higher than in
+    the app. The facts carry no law for it (settings.json has no skew for a plain setting).
 
 - Found while building 0.22.0, not built:
   - Compare (the sound as saved against the edit) left out of 0.22.0 whole: it needs rules first for a save, an edit

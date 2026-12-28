@@ -85,11 +85,18 @@ namespace coolsynth::webtrial
         void set(const juce::String& id, float normalised);
         void begin(const juce::String& id);
         void end(const juce::String& id);
+        /** The page's linkSetText: words typed on a setting as its own reading; on Volume over its whole travel, the
+            boost too ("+6 dB"), one undo step. Its value after. */
+        juce::var setText(const juce::String& id, const juce::String& text);
 
     private:
+        /** Volume at a place on its whole travel, 0 to 1 (InterfaceModel::masterPlacesAt): both settings in the gesture
+            open (volume.travel's begin), else as one undo step of their own. */
+        void moveVolume(float place);
         struct Watched
         {
             float norm = -1.0f;
+            float over = -1.0f; // the place of the setting its fader's travel goes on into (Volume's boost)
             juce::String idle, hint, clickHint;
             bool present = false;
         };

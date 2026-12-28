@@ -1,7 +1,7 @@
 // The web UI trial's link (docs/design/web-ui-trial.md, "The link"): what the Play view's picture needs from the bridge,
 // The topic pinned after a pin and a macro, view.set's keys and controls, scope.show's lock
 // served back with the stage lens's fields; for the Synth view the Mods lane's tiles and add menu, a route made and
-// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab; the arp's Euclid loops and an envelope modulator's fill; the larger Arp view's steps; editing on the pictures. Group "Link". One UnitTest class each, the processors on the heap (MSVC
+// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab; the arp's Euclid loops and an envelope modulator's fill; the larger Arp view's steps; editing on the pictures; Volume's fader over its whole travel. Group "Link". One UnitTest class each, the processors on the heap (MSVC
 // Debug frames).
 
 #include <memory>
@@ -1317,6 +1317,106 @@ public:
     }
 };
 
+class LinkVolumeTravelTests final : public juce::UnitTest
+{
+public:
+    LinkVolumeTravelTests() : juce::UnitTest("Link: Volume's fader over its whole travel, the boost past 0 dB", "Link") {}
+
+    void runTest() override
+    {
+        namespace ids = coolsynth::parameters::ids;
+        using Model = coolsynth::ui::InterfaceModel;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        juce::var lastTick;
+        auto link = std::make_unique<coolsynth::webtrial::LinkBridge>(*synth, [&lastTick](const char* event, const juce::var& payload)
+        {
+            if (juce::String(event) == "link.tick")
+                lastTick = payload;
+        });
+        link->pageReady();
+        auto& model = synth->getInterfaceModel();
+        auto* master = synth->getValueTreeState().getParameter(ids::volumeMaster);
+        auto* boost = synth->getValueTreeState().getParameter(ids::masterBoost);
+        const auto travel = [&link](std::initializer_list<std::pair<const char*, juce::var>> a)
+        {
+            return static_cast<bool>(link->act("volume.travel", args(a))["ok"]);
+        };
+        const auto described = [&link](const char* id) { return link->watch(juce::Array<juce::var> { juce::var(id) })[id]; };
+
+        beginTest("The setting serves its fader's travel: the boost past its top, the synth's share, the action that moves both");
+        const auto volume = described(ids::volumeMaster);
+        expectEquals(volume["over"]["setting"].toString(), juce::String(ids::masterBoost));
+        expectWithinAbsoluteError(static_cast<float>(volume["over"]["share"]), Model::masterBoostTravel, 1.0e-6f, "InterfaceModel::masterBoostTravel");
+        expectEquals(volume["moves"].toString(), juce::String("volume.travel"));
+        expect(described(ids::volumeFx)["over"].isVoid() && described(ids::volumeFx)["moves"].isVoid(), "FX Mix has none");
+
+        beginTest("A drag from below 0 dB to +6 dB moves the Master Volume and the boost, one undo step");
+        master->setValueNotifyingHost(0.6f);
+        boost->setValueNotifyingHost(0.0f);
+        const float masterBefore = master->getValue();
+        expect(travel({ { "phase", "begin" } }));
+        expect(travel({ { "norm", 0.4 } }));
+        expectWithinAbsoluteError(master->getValue(), 0.5f, 1.0e-4f, "below 0 dB the Master Volume's own travel");
+        expectEquals(model.masterBoostDb(), 0.0f, "no boost there");
+        expect(travel({ { "norm", 0.9 } }));
+        expect(travel({ { "phase", "end" } }));
+        expectWithinAbsoluteError(master->getValue(), 1.0f, 1.0e-4f, "past 0 dB the Master at its top");
+        expectWithinAbsoluteError(model.masterBoostDb(), 6.0f, 0.01f, "half the boost's travel: +6 dB");
+        expectEquals(described(ids::volumeMaster)["text"].toString(), juce::String("+6.0 dB"), "the value as it plays");
+        expect(described(ids::volumeMaster)["hint"].toString().contains("Volume: +6.0 dB"), described(ids::volumeMaster)["hint"].toString());
+        expect(synth->undo(), "one undo step");
+        expectWithinAbsoluteError(master->getValue(), masterBefore, 1.0e-4f, "the Master Volume back");
+        expectEquals(model.masterBoostDb(), 0.0f, "and the boost, in the same step");
+
+        beginTest("A double-click: 0 dB with no boost, one undo step");
+        boost->setValueNotifyingHost(boost->convertTo0to1(9.0f));
+        master->setValueNotifyingHost(1.0f);
+        expect(travel({ { "phase", "reset" } }));
+        expectWithinAbsoluteError(master->getValue(), 1.0f, 1.0e-4f);
+        expectEquals(model.masterBoostDb(), 0.0f);
+        expectEquals(described(ids::volumeMaster)["text"].toString(), master->getCurrentValueAsText(), "the Master Volume's own text again");
+        expect(synth->undo());
+        expectWithinAbsoluteError(model.masterBoostDb(), 9.0f, 0.01f, "the boost back");
+
+        beginTest("Typed words over the whole travel: \"+6 dB\" the boost, \"-3 dB\" the Master Volume with no boost");
+        expectEquals(link->setText(ids::volumeMaster, "+6 dB")["text"].toString(), juce::String("+6.0 dB"));
+        expectWithinAbsoluteError(model.masterBoostDb(), 6.0f, 0.01f);
+        expectWithinAbsoluteError(master->getValue(), 1.0f, 1.0e-4f);
+        expect(synth->undo(), "one undo step");
+        expectWithinAbsoluteError(model.masterBoostDb(), 9.0f, 0.01f, "both back at once");
+        const auto minus3 = link->setText(ids::volumeMaster, "-3 dB")["text"].toString();
+        expectEquals(model.masterBoostDb(), 0.0f, "no boost below 0 dB");
+        expect(minus3.startsWith("-3"), minus3);
+        expect(synth->undo());
+
+        beginTest("A boost set elsewhere (a load, the DAW, undo): Volume's text in the same tick as the boost's value");
+        boost->setValueNotifyingHost(0.0f);
+        master->setValueNotifyingHost(1.0f);
+        (void) described(ids::masterBoost);
+        (void) described(ids::volumeMaster);
+        link->tickTaken();
+        link->tick();
+        boost->setValueNotifyingHost(boost->convertTo0to1(3.0f));
+        link->tickTaken();
+        link->tick();
+        expectEquals(lastTick["values"][ids::volumeMaster]["text"].toString(), juce::String("+3.0 dB"));
+        expect(lastTick["values"][ids::masterBoost].isObject(), "the boost's own value with it");
+
+        beginTest("The Master's travel from InterfaceModel: 0 dB at 1 / (1 + share), +12 dB at the top");
+        const auto top = model.masterPlacesAt(1.0f), zero = model.masterPlacesAt(Model::masterResetPlace), low = model.masterPlacesAt(0.4f);
+        expectWithinAbsoluteError(top.master, 1.0f, 1.0e-5f);
+        expectWithinAbsoluteError(boost->convertFrom0to1(top.boost), Model::masterBoostMaxDb, 0.01f);
+        expectWithinAbsoluteError(zero.master, 1.0f, 1.0e-5f);
+        expectWithinAbsoluteError(zero.boost, 0.0f, 1.0e-5f);
+        expectWithinAbsoluteError(low.master, 0.5f, 1.0e-5f);
+        expectWithinAbsoluteError(model.masterPlaceOfText("+12 dB").value_or(-1.0f), 1.0f, 1.0e-5f);
+        expect(! model.masterPlaceOfText("loud").has_value(), "no number, no place");
+    }
+};
+
+static LinkVolumeTravelTests linkVolumeTravelTests;
 static LinkPageStartTests linkPageStartTests;
 static LinkLfoSampleEditTests linkLfoSampleEditTests;
 static LinkPictureEditTests linkPictureEditTests;

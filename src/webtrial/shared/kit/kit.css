@@ -586,10 +586,9 @@ cs-scope .cs-locked { position: absolute; left: 27px; top: 50%; margin-top: -43p
 cs-faders[variant="lettered"] { margin: 0; padding: 0; height: auto; width: 100%; justify-content: space-between; align-items: center; }
 cs-faders[variant="lettered"]::before { display: none; }
 cs-fader[variant="lettered"] { width: 48px; height: auto; display: grid; grid-template-columns: 22px 11px; column-gap: 5px; row-gap: 3px; justify-content: center; }
-cs-fader[variant="lettered"][idle] { opacity: var(--cs-idle-opacity, .38); }
-/* idle-meter="kept": an idle fader's travel and value pale, its meter's window as dark as ever (the old panel's) */
-cs-fader[variant="lettered"][idle][idle-meter="kept"] { opacity: 1; }
-cs-fader[variant="lettered"][idle][idle-meter="kept"] > :not(.cs-window) { opacity: var(--cs-idle-opacity, .38); }
+/* an idle fader's travel and value pale, its meter's window as dark as ever (the old panel's) */
+cs-fader[variant="lettered"][idle] { opacity: 1; }
+cs-fader[variant="lettered"][idle] > :not(.cs-window) { opacity: var(--cs-idle-opacity, .38); }
 cs-fader .cs-travel { position: relative; width: 22px; height: 91px; }
 cs-fader .cs-groove, cs-slider .cs-groove { position: absolute; border-radius: 2px; overflow: hidden; background: var(--cs-groove, #a9b6be); box-shadow: var(--cs-groove-lip, 0 1px 0 rgba(255,255,255,.75)); }
 cs-fader .cs-groove { left: 9px; top: 6px; width: 4px; height: 79px; }

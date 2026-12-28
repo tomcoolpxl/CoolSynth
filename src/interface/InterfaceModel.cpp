@@ -1471,7 +1471,7 @@ namespace coolsynth::ui
 
     float InterfaceModel::masterTravel() const
     {
-        return faderValue(3) + masterBoostTravel * masterBoostDb() / 12.0f;
+        return faderValue(3) + masterBoostTravel * masterBoostDb() / masterBoostMaxDb;
     }
 
     void InterfaceModel::moveMasterAlongTravel(float travel)
@@ -1487,7 +1487,7 @@ namespace coolsynth::ui
         }
         if (faderValue(3) < 0.999f)
             moveFader(3, 1.0f, false);
-        setMasterBoost(12.0f * (travel - 1.0f) / masterBoostTravel);
+        setMasterBoost(masterBoostMaxDb * (travel - 1.0f) / masterBoostTravel);
     }
 
     void InterfaceModel::moveFaderFromController(int fader, float position01)
@@ -1502,6 +1502,35 @@ namespace coolsynth::ui
     float InterfaceModel::controllerFaderPosition(int fader) const
     {
         return clampInt(fader, 0, 3) == 3 ? masterTravel() / (1.0f + masterBoostTravel) : faderValue(fader);
+    }
+
+    InterfaceModel::TravelOver InterfaceModel::travelOverOf(const juce::String& id)
+    {
+        if (id == coolsynth::parameters::ids::volumeMaster)
+            return { coolsynth::parameters::ids::masterBoost, masterBoostTravel };
+        return {};
+    }
+
+    InterfaceModel::MasterPlaces InterfaceModel::masterPlacesAt(float place01) const
+    {
+        // below 0 dB no boost; past it the Master at its top (D225: what the fader shows is what plays)
+        const float travel = juce::jlimit(0.0f, 1.0f, place01) * (1.0f + masterBoostTravel);
+        MasterPlaces places;
+        places.master = std::min(1.0f, travel);
+        if (auto* p = parameter(coolsynth::parameters::ids::masterBoost))
+            places.boost = p->convertTo0to1(travel > 1.0f ? masterBoostMaxDb * (travel - 1.0f) / masterBoostTravel : 0.0f);
+        return places;
+    }
+
+    std::optional<float> InterfaceModel::masterPlaceOfText(const juce::String& typed) const
+    {
+        const auto number = typed.retainCharacters("+-.0123456789");
+        auto* master = parameter(coolsynth::parameters::ids::volumeMaster);
+        if (number.isEmpty() || master == nullptr)
+            return std::nullopt;
+        if (const float db = number.getFloatValue(); db > 0.0f)
+            return (1.0f + masterBoostTravel * std::min(masterBoostMaxDb, db) / masterBoostMaxDb) / (1.0f + masterBoostTravel);
+        return master->getValueForText(typed) / (1.0f + masterBoostTravel);
     }
 
     void InterfaceModel::moveFader(int fader, float value01, bool pickup)

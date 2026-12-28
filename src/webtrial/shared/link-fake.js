@@ -108,6 +108,9 @@
     if (s.choices) return s.choices[Math.max(0, Math.min(s.choices.length - 1, x - Number(s.min)))];
     if (s.kind === "bool") return x >= 0.5 ? "On" : "Off";
     if (s.shown && /dB/.test(s.shown.join(""))) {
+      // stored in dB itself (a layer's Layer Volume, -60 to +6 dB): its own number, "off" at the bottom, as the synth's
+      // (PartParameters.cpp); else a gain 0 to 1 shown in dB (Volume, FX Mix)
+      if (Number(s.min) < 0) return x <= Number(s.min) ? s.shown[0] : (Math.abs(x) < 0.05 ? 0 : x).toFixed(1) + " dB";
       if (x <= 0) return s.shown[0];
       const db = 20 * Math.log10(x) + (parseFloat(s.shown[1]) || 0);
       return (db > 0.05 ? "+" : "") + db.toFixed(1) + " dB";
@@ -127,7 +130,10 @@
     const s = settingOf(id), k = count(s);
     let n = null;
     if (k >= 2) { for (let i = 0; i < k; i++) if (textOf(s, i / (k - 1)).toLowerCase() === String(text).toLowerCase()) n = i / (k - 1); }
-    if (n === null) { const x = parseFloat(text); if (!isNaN(x)) { const max = Number(s.max), min = Number(s.min); const v = s.unit === "%" && max <= 1.0001 ? x / 100 : x; n = max > min ? (v - min) / (max - min) : 0; } }
+    // a gain 0 to 1 shown in dB (Volume, FX Mix): the words in dB back to the gain, its bottom words ("off") the bottom
+    const gain = s.shown && /dB/.test(s.shown.join("")) && Number(s.min) >= 0;
+    if (n === null && gain && String(text).trim().toLowerCase() === String(s.shown[0]).toLowerCase()) n = 0;
+    if (n === null) { const x = parseFloat(text); if (!isNaN(x)) { const max = Number(s.max), min = Number(s.min); const v = gain ? Math.pow(10, (x - (parseFloat(s.shown[1]) || 0)) / 20) : s.unit === "%" && max <= 1.0001 ? x / 100 : x; n = max > min ? (v - min) / (max - min) : 0; } }
     return n;
   }
   const idleOf = (id) => id.startsWith("pB.") && layerBEmpty() ? "layer B empty"
@@ -145,8 +151,17 @@
     return !!m && m[2] !== "type" && !TYPES[m[1]] && /^(p\d+|level|pan|oct|semi|fine|key|combine|amount|norm|tune|files|end)$/.test(m[2]);
   }
 
+  /* A fader whose travel goes on past its setting's top into another (the synth's InterfaceModel::travelOverOf, served
+     as the setting's `over` with `moves`): Volume's, the boost over 0 dB on a quarter more of the travel, made up here
+     as the synth serves it. While boosted Volume reads "+6.0 dB" (InterfaceModel::volumeText). */
+  const TRAVELS = { volumeMaster: { setting: "masterBoost", share: 0.25, moves: "volume.travel" } };
+  function travelText(id) {
+    const o = TRAVELS[id], b = o && settings.get(o.setting);
+    const db = b ? plainOf(b, normOf(o.setting)) : 0;
+    return db > 0 ? "+" + db.toFixed(1) + " dB" : "";
+  }
   function valueOf(id) {
-    const s = settingOf(id), n = normOf(id), text = textOf(s, n);
+    const s = settingOf(id), n = normOf(id), text = travelText(id) || textOf(s, n);
     const out = { id, norm: n, value: plainOf(s, n), text, idle: idleOf(id) };
     // the synth's hint line (LinkBridge hintsOf, the panel's Knob::hintLine): made up in its shape
     const where = s.layer || "", idle = out.idle, dot = " \u00b7 ";
@@ -173,7 +188,27 @@
       unit: s.unit || "", min: Number(s.min), max: Number(s.max), stepped: k >= 2,
     });
     if (k >= 2) { out.steps = k; if (k <= 128) out.choices = Array.from({ length: k }, (_, i) => textOf(s, i / (k - 1))).filter((c, i) => offered(id, i)); }
+    const o = TRAVELS[id];
+    if (o) { out.over = { setting: o.setting, share: o.share }; out.moves = o.moves; }
     return out;
+  }
+  /* Volume at a place on its whole travel (the synth's InterfaceModel::masterPlacesAt): the Master Volume to its top,
+     the boost past it; both in the gesture open, else a gesture of their own (one step) */
+  function moveTravel(id, place) {
+    const o = TRAVELS[id], t = clamp(place) * (1 + o.share), own = !gestures.open.has(id);
+    if (own) { CALLS.linkBegin(id); CALLS.linkBegin(o.setting); }
+    setNorm(id, Math.min(1, t));
+    setNorm(o.setting, t > 1 ? (t - 1) / o.share : 0);
+    if (own) { CALLS.linkEnd(o.setting); CALLS.linkEnd(id); }
+  }
+  // typed words on it as its place: over 0 dB the boost ("+6 dB"), else the setting's own (the synth's masterPlaceOfText)
+  function travelPlaceOfText(id, text) {
+    const o = TRAVELS[id], m = /[-+]?\d*\.?\d+/.exec(String(text));
+    if (!m) return null;
+    const db = Number(m[0]), b = settings.get(o.setting);
+    if (db > 0) return (1 + o.share * Math.min(Number(b.max), db) / Number(b.max)) / (1 + o.share);
+    const n = normForText(id, text);
+    return n === null ? null : clamp(n) / (1 + o.share);
   }
   function setNorm(id, n) {
     if (absent(id)) return;
@@ -1568,10 +1603,20 @@
     "layer.split": (a) => {
       const lo = settings.get("pB.mix.keyLow"), hi = settings.get("pA.mix.keyHigh");
       if (!lo || !hi) return { ok: false, error: "no split" };
+      if (a.phase === "reset") a = { norm: defaultNorm(lo) }; // a double-click: B's Key Low's default
       if (a.norm === undefined) return;
       setNorm("pB.mix.keyLow", a.norm);
       const under = Math.max(0, plainOf(lo, normOf("pB.mix.keyLow")) - 1);
       setNorm("pA.mix.keyHigh", (under - Number(hi.min)) / (Number(hi.max) - Number(hi.min)));
+    },
+    // Volume over its whole travel (LinkBridge's volume.travel): begin and end one gesture over both settings, norm
+    // the place on the whole travel, reset 0 dB with no boost
+    "volume.travel": (a) => {
+      const id = "volumeMaster", o = TRAVELS[id];
+      if (a.phase === "begin" && !gestures.open.has(id)) { CALLS.linkBegin(id); CALLS.linkBegin(o.setting); }
+      if (a.phase === "reset") moveTravel(id, 1 / (1 + o.share));
+      else if (a.norm !== undefined) moveTravel(id, Number(a.norm));
+      if (a.phase === "end" && gestures.open.has(id)) { CALLS.linkEnd(o.setting); CALLS.linkEnd(id); }
     },
   };
   Object.assign(ACTIONS, PICTURE_ACTIONS);
@@ -1929,8 +1974,9 @@
     linkSet: (vals) => { for (const id in vals || {}) setNorm(id, vals[id]); },
     linkSetText: (id, text) => {
       if (absent(id)) return { id, absent: true };
-      const n = normForText(id, text);
-      if (n !== null) setNorm(id, n);
+      const place = TRAVELS[id] ? travelPlaceOfText(id, text) : null;
+      const n = place === null ? normForText(id, text) : null;
+      if (place !== null) moveTravel(id, place); else if (n !== null) setNorm(id, n);
       dirty.delete(id);
       return valueOf(id);
     },
@@ -1957,6 +2003,8 @@
     const vals = {}, tops = {};
     // four times a second the idle words of every watched setting, as the synth's slow pass
     if (++ticks % 15 === 0) for (const id of watched) if (!absent(id) && idleSent.get(id) !== idleOf(id)) dirty.add(id);
+    // Volume's text with its boost, in the boost's tick
+    for (const id in TRAVELS) if (dirty.has(TRAVELS[id].setting)) dirty.add(id);
     for (const id of dirty) if (watched.has(id) && !absent(id)) { vals[id] = valueOf(id); idleSent.set(id, vals[id].idle); }
     dirty.clear();
     for (const [name, last] of subscribed) {

@@ -176,7 +176,11 @@
     const id = p.el && p.el.getAttribute("setting");
     if (value !== undefined && value !== null && value !== "") {
       if (!id || !window.Link) return "Not a setting: " + target + " takes no value.";
-      Link.begin(id); Link.set(id, Number(value)); Link.end(id);
+      // through the action that moves it where it has one (link.js: data-link-moves, the synth's moves: Volume's
+      // whole travel with its boost, the Split knob), as its drag does
+      const entry = Link.get(id), via = p.el.dataset.linkMoves || (entry && entry.moves) || "";
+      if (via) { Link.action(via, { phase: "begin" }); Link.action(via, { norm: Number(value) }); Link.action(via, { phase: "end" }); }
+      else { Link.begin(id); Link.set(id, Number(value)); Link.end(id); }
       return "Set " + target + " to " + Number(value) + " of its travel, one drag.";
     }
     if (choice !== undefined && choice !== null && choice !== "") {

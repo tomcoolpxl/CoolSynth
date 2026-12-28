@@ -140,12 +140,12 @@
   }
 
   function begin(id) { flush(); const e = entryOf(id); e.dragging++; backend && backend.call("linkBegin", id); }
-  function end(id) {
+  function end(id, redraw = true) {
     flush(); // the drag's last value inside its gesture
     const e = entryOf(id);
     if (e.dragging > 0) e.dragging--;
     backend && backend.call("linkEnd", id);
-    if (!e.dragging) for (const el of e.els) show(el, e); // the place the synth holds, now the drag let go
+    if (!e.dragging && redraw) for (const el of e.els) show(el, e); // the place the synth holds, now the drag let go
   }
 
   // ---- a kit element as a control ---------------------------------------------------------------------------------
@@ -170,6 +170,7 @@
       // text where it fits its value's place, else the panel's short form where the synth gave one (D439); past that
       // the value's place cuts it with an ellipsis (style.css)
       if (!e.dragging) el._norm = e.norm;
+      overOf(el, e);
       el._value = undefined;
       // while a MIDI learn waits for it, its value line the synth's tag ("Learn"), as the panel's knob
       el.setAttribute("text", learnNow ? learning.tag : e.text);
@@ -185,6 +186,21 @@
       el.toggleAttribute("chosen", e.norm >= 0.5);
     }
     if (el.render) el.render();
+  }
+
+  /* A fader whose travel goes on past its setting's top into another setting (the synth's `over`: Volume's boost,
+     { setting: "masterBoost", share }): the kit draws it from over-share and over-setting and the other setting's place
+     (_over), which follows that setting here, so a boost set elsewhere (a loaded sound, the DAW, undo) shows; the moves
+     go through the setting's `moves` action (bind). */
+  function overOf(el, e) {
+    const b = el._link, o = e.over && e.over.setting ? e.over : null;
+    if (!b || (b.overId || "") === (o ? o.setting : "")) return;
+    if (b.overOff) { b.overOff(); b.overOff = null; }
+    b.overId = o ? o.setting : "";
+    if (!o) { el.removeAttribute("over-share"); el.removeAttribute("over-setting"); el._over = undefined; return; }
+    el.setAttribute("over-share", String(o.share));
+    el.setAttribute("over-setting", o.setting);
+    b.overOff = on(o.setting, (oe) => { if (!entryOf(e.id).dragging && !oe.absent) { el._over = oe.norm || 0; if (el.render) el.render(); } });
   }
 
   /* The short form where the whole text does not fit the value's place. Measured when the element has its size: one
@@ -226,37 +242,42 @@
     if (kind === "valued") {
       // the kit's drag, Shift and wheel call move(n) with the new place: ours sends it to the synth. With
       // data-link-moves="<action>" the moves go to that action instead, which moves the setting and what goes with it
-      // as one gesture (layer.split): { phase: "begin" }, { norm } once a frame, { phase: "end" }; its value and text
-      // still come from setting=
-      const via = el.dataset.linkMoves;
+      // as one gesture (layer.split): { phase: "begin" }, { norm } once a frame, { phase: "end" }, a double-click
+      // { phase: "reset" }; its value and text still come from setting=. The synth's description may name the action
+      // itself (moves: Volume's volume.travel, its norm the place on the whole travel, the boost's included)
+      const via = () => el.dataset.linkMoves || entryOf(id).moves || "";
       const kitMove = el.move;
       let down = false, moved = false; // a press held, and whether the kit moved the control during it
-      el.move = (n) => { if (down) moved = true; el._norm = clamp(n); el.render(); if (via) actionMove(via, n); else set(id, n); };
+      // the place drawn at once: a fader whose travel goes on past its setting (over-share) splits it (the kit's placeAt)
+      const place = (n) => { if (typeof el.placeAt === "function") el.placeAt(n); else el._norm = clamp(n); };
+      el.move = (n) => { if (down) moved = true; place(n); el.render(); if (via()) actionMove(via(), n); else set(id, n); };
       b.off.push(() => { el.move = kitMove; });
-      const press = () => { if (!via) return begin(id); entryOf(id).dragging++; action(via, { phase: "begin" }); };
-      const release = () => {
-        if (!via) return end(id);
+      const press = () => { if (!via()) return begin(id); entryOf(id).dragging++; action(via(), { phase: "begin" }); };
+      // a press that moved nothing is not drawn again at its release: the pressed part stays in the page, so the browser
+      // fires its click, and two make the double-click that resets it (a drawing at each release took the part away, and
+      // no double-click came: UI Events fire a click only where the press's target is still there)
+      const release = (redraw) => {
+        if (!via()) return end(id, redraw);
         flush();
         const e2 = entryOf(id);
         if (e2.dragging > 0) e2.dragging--;
-        action(via, { phase: "end" });
-        if (!e2.dragging) show(el, e2);
+        action(via(), { phase: "end" });
+        if (!e2.dragging && redraw) show(el, e2);
       };
       on("pointerdown", (ev) => { if (ev.button === 0 && !down) { down = true; moved = false; press(); } });
       const up = (ev) => {
         if (!down) return;
         down = false;
-        release();
+        release(moved);
         // Ctrl-click (Cmd-click on a Mac) types a value, as the panel's knob (Knob::mouseUp): at the release of a press
-        // that moved nothing. Not from click: the release draws the control anew (show, the kit's render), which takes
-        // the pressed part out of the page, and a browser then fires no click for that press (UI Events)
+        // that moved nothing, so a click that does not come (a part drawn anew under the press) leaves it typing too
         if (ev.type === "pointerup" && (ev.ctrlKey || ev.metaKey) && !moved) type(el);
       };
       on("pointerup", up);
       on("pointercancel", up);
       on("lostpointercapture", up);
       // the kit puts its own default back at a double-click; the synth's comes back as a value
-      on("dblclick", () => { if (via) action(via, { norm: entryOf(id).default }); else reset(id); show(el, entryOf(id)); });
+      on("dblclick", () => { if (via()) action(via(), { phase: "reset" }); else reset(id); show(el, entryOf(id)); });
       // a Ctrl-click with no press before it (a script's): the same; typing already open stays as it is
       on("click", (ev) => { if (ev.ctrlKey || ev.metaKey) type(el); });
     } else if (kind === "switch") {
@@ -275,6 +296,7 @@
     const b = el._link;
     if (!b) return;
     for (const f of b.off) f();
+    if (b.overOff) b.overOff();
     delete el._link;
     if (el._shortWatch) { el._shortWatch.disconnect(); delete el._shortWatch; }
     const e = entries.get(b.id);

@@ -567,6 +567,30 @@ namespace coolsynth::ui
             at four fifths and +12 dB at the top, as on the screen (D228, the user's choice). */
         void moveFaderFromController(int fader, float position01);
         [[nodiscard]] float controllerFaderPosition(int fader) const;
+        /** The boost's top, +12 dB over the Master Volume's 0 dB (D225). */
+        static constexpr float masterBoostMaxDb = 12.0f;
+        /** A fader whose travel goes on past its setting's top into a second setting: Volume's, the Master Volume to
+            0 dB, then the boost over it on `share` more of the travel (D225, D228). The second setting's id, empty for
+            every other setting. The web page draws the fader from it (LinkBridge serves it as the setting's `over`). */
+        struct TravelOver
+        {
+            juce::String setting;
+            float share = 0.0f;
+        };
+        [[nodiscard]] static TravelOver travelOverOf(const juce::String& id);
+        /** A place on Volume's whole travel, 0 to 1 (0 dB at 1 / (1 + masterBoostTravel)), as its two settings' places,
+            each 0 to 1: the Master Volume's, its top past 0 dB, and the boost's, 0 below 0 dB (the old panel's PlayStrip
+            volumeTravel, the MiniLab's fader 4 as moveFaderFromController moves it). */
+        struct MasterPlaces
+        {
+            float master = 0.0f, boost = 0.0f;
+        };
+        [[nodiscard]] MasterPlaces masterPlacesAt(float place01) const;
+        /** Words typed on Volume as its place on the whole travel: over 0 dB the boost ("+6 dB"), else the Master
+            Volume's own reading ("-3 dB"); none when the words hold no number. */
+        [[nodiscard]] std::optional<float> masterPlaceOfText(const juce::String& typed) const;
+        /** Volume's place at a double-click: 0 dB, no boost. */
+        static constexpr float masterResetPlace = 1.0f / (1.0f + masterBoostTravel);
 
         // ---- The bank -----------------------------------------------------------------------
         struct Category
