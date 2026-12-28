@@ -260,6 +260,7 @@
      closed it follows nothing. A value moves only its own step's marks, a note pick only its own step's buttons; the
      notes are drawn again only when the pattern changed, the shade moves alone, the lanes again at a new size. */
   const STEPS = 16;
+  const GRIP = 2; // a bar's grip mark (the edit cue grips): its thickness, about the bars' 1.5 corner across
   const stepIds = (n) => ({ velocity: "arpStepVelocity" + n, length: "arpStepLength" + n, on: "arpStepOn" + n });
   const pct = (v) => Math.round(v * 100) + " %";
   const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -269,10 +270,19 @@
   // the well's rows: [key, label]; their heights style.css's (grid rows of .arp-view-steps)
   const VIEW_ROWS = [["notes", ""], ["velocity", "Velocity"], ["length", "Length"], ["on", "On/Off"], ["note", "Note"], ["octave", "Octave"], ["loops", LOOP_ROWS.map((r) => r[1] + " loop")]];
 
-  function arpView() {
+  // the view's hue, the Arp lane's own (its tag's, as the Arp window's title), for the edit cue (editcue.js)
+  const HUE = "var(--cs-tag-arp, var(--cs-arp))";
+
+  /* small: the Arp window it opens from, which it grows out of and shrinks back into (the edit cue grow) */
+  function arpView(small) {
     const box = make("cs-box", "arp-view");
     for (const [k, v] of Object.entries({ id: "arpView", part: "arpView", "data-box": "in", "data-box-title": "Arp", hidden: "" })) box.setAttribute(k, v);
     const well = make("div", "arp-view-steps"), cells = {};
+    EditCue.mark(box, well, HUE);
+    // the edit cue tabs: the head names the scope it takes the place of and itself; Scope closes it
+    const tabs = EditCue.tabs([{ name: "Scope", part: "arpView.scope", hint: "Scope: close the Arp steps, the scope back", press: () => show(false) },
+      { name: "Arp steps", part: "arpView.steps", hint: "Arp steps: each step's notes, velocity, length and on/off", lit: true }]);
+    if (tabs) box.append(tabs);
     well.style.setProperty("--arp-view-steps", STEPS); // the note and octave buttons' columns (style.css)
     for (const [key, label] of VIEW_ROWS) {
       const name = make("span", "arp-view-label"), cell = make("div", "arp-view-" + key);
@@ -319,18 +329,22 @@
       bars = [];
       for (let i = 0; i < STEPS; i++) {
         const n = i + 1, id = stepIds(n), x = i * v.col;
-        const vg = el("g", { setting: id.velocity, "data-link": "off", "aria-label": "Velocity, step " + n });
+        // each bar a grip at its moving edge (the edit cue grips: shown and lit by style.css), the velocity's on its
+        // top, the length's at its end
+        const vg = el("g", { setting: id.velocity, "data-link": "off", "data-grip": "y", "aria-label": "Velocity, step " + n });
         const vbar = el("rect", { x: x + 1.5, width: v.col - 3, rx: 1.5, style: ARP });
         vg.append(el("rect", { x: x + 1.5, y: 0, width: v.col - 3, height: v.h, rx: 1.5, style: DIM + ";opacity:.15" }), vbar);
-        const lg = el("g", { setting: id.length, "data-link": "off", "aria-label": "Length, step " + n });
+        const vgrip = EditCue.grip(vg, { x: x + v.col / 4, width: v.col / 2, height: GRIP, rx: GRIP / 2 });
+        const lg = el("g", { setting: id.length, "data-link": "off", "data-grip": "x", "aria-label": "Length, step " + n });
         const lbar = el("rect", { x: x + 1.5, y: 0, height: l.h, rx: 1.5, style: ARP });
         lg.append(el("rect", { x: x + 1.5, y: 0, width: l.col - 3, height: l.h, rx: 1.5, style: DIM + ";opacity:.15" }), lbar);
+        const lgrip = EditCue.grip(lg, { y: l.h / 4, width: GRIP, height: l.h / 2, rx: GRIP / 2 });
         const og = el("g", { setting: id.on, "data-link": "off", "aria-label": "Step " + n + " on" });
         const key = el("rect", { x: x + 1, y: 0.5, width: o.col - 2, height: o.h - 1, rx: 2 });
         const num = el("text", { x: x + o.col / 2, y: o.h / 2 + 3, "text-anchor": "middle" }, String(n));
         og.append(key, num);
         v.svg.append(vg); l.svg.append(lg); o.svg.append(og);
-        bars.push({ vg, vbar, lg, lbar, og, key, num, vh: v.h, lw: l.col - 3 });
+        bars.push({ vg, vbar, vgrip, lg, lbar, lgrip, lx: x + 1.5, og, key, num, vh: v.h, lw: l.col - 3 });
       }
       for (let n = 1; n <= STEPS; n++) mark(n);
       dim();
@@ -342,6 +356,9 @@
       b.vbar.setAttribute("y", b.vh * (1 - v));
       b.vbar.setAttribute("height", b.vh * v);
       b.lbar.setAttribute("width", b.lw * l);
+      // a notch just inside the bar's moving edge
+      b.vgrip.setAttribute("y", Math.min(b.vh - GRIP, b.vh * (1 - v) + GRIP));
+      b.lgrip.setAttribute("x", b.lx + Math.max(0, b.lw * l - 2 * GRIP));
       for (const bar of [b.vbar, b.lbar]) bar.style.opacity = on ? "" : ".35";
       b.key.setAttribute("style", on ? "fill:var(--cs-well-ink);opacity:.85" : "fill:none;stroke:var(--cs-well-dim);stroke-width:1");
       b.num.setAttribute("style", `fill:${on ? "var(--cs-well, #10161a)" : "var(--cs-well-dim)"};font:var(--cs-weight-label-bold) var(--text-9) var(--cs-font-mono)`);
@@ -444,8 +461,12 @@
       };
       dragging = true; held = { id: target, norm: normOf(target), done: false }; Link.begin(target); set(ev);
       if (well.setPointerCapture) well.setPointerCapture(ev.pointerId);
+      // the bar held keeps its grip lit while the pointer leaves it (style.css, the edit cue grips)
+      const group = bars[a.step - 1] && bars[a.step - 1][a.key === "velocity" ? "vg" : "lg"];
+      if (group) group.setAttribute("data-held", "");
       const up = () => {
         dragging = false;
+        if (group) group.removeAttribute("data-held");
         held.done = true; // drawn until the synth's answer comes in (Link.on below)
         Link.end(target);
         for (const [type, fn] of [["pointermove", set], ["pointerup", up], ["pointercancel", up]]) well.removeEventListener(type, fn);
@@ -459,16 +480,41 @@
       if (pointing && pointing.step === n && stepIds(n)[pointing.key] === id) sayAt(pointing);
     }
 
-    function show(on) {
-      if (on && stops.length) return; // open already
-      if (on) home();
+    // the edit cue grow: a close under way (its count, so a new opening wins over its end)
+    let closing = 0;
+    const still = () => { if (box.getAnimations) for (const a of box.getAnimations()) a.cancel(); }; // a grow or shrink under way ends
+    function leave(on) {
+      closing++;
+      still();
+      box.removeAttribute("data-edit-leaving");
+      for (const p of ["left", "top", "width", "height"]) box.style.removeProperty(p);
       wired.show(on);
       if (lensrow) lensrow.toggleAttribute("data-arp-view", on); // the lens and the Arp window give it their place
-      if (!on) { stops.forEach((s) => s && s()); stops = []; if (ro) ro.disconnect(); pointing = held = null; return; }
+    }
+    function show(on) {
+      if (on && stops.length) return; // open already
+      if (!on && !stops.length) return; // closed already
+      if (on) home();
+      if (!on) {
+        stops.forEach((s) => s && s()); stops = []; if (ro) ro.disconnect(); pointing = held = null;
+        // grow: the view stays where it is, out of the row's flow, while the lens and the Arp window come back under
+        // it, then shrinks into the window and goes
+        if (EditCue.value !== "grow" || !lensrow || !small || !wired.shown()) { leave(false); return; }
+        still();
+        const k = lensrow.currentCSSZoom || 1, r = lensrow.getBoundingClientRect(), b = box.getBoundingClientRect(), n = ++closing;
+        Object.assign(box.style, { left: (b.left - r.left) / k + "px", top: (b.top - r.top) / k + "px", width: b.width / k + "px", height: b.height / k + "px" });
+        box.setAttribute("data-edit-leaving", "");
+        lensrow.removeAttribute("data-arp-view");
+        EditCue.shrink(box, small.getBoundingClientRect(), () => { if (n === closing) leave(false); });
+        return;
+      }
+      const from = small && !(lensrow && lensrow.hasAttribute("data-arp-view")) ? small.getBoundingClientRect() : null; // before it hides
+      leave(true);
       size = "";
       lastNotes = "";
       stepsShown = [];
       resize();
+      EditCue.grow(box, from);
       if (ro) ro.observe(well);
       stops.push(Link.subscribe("arpPattern", (x) => { p = x; showNotes(); }),
         Link.subscribe("arp", (a) => {
@@ -489,7 +535,7 @@
   function attachView(title, lane) {
     if (!lane) return;
     let view = null;
-    const open = () => { if (!view) view = arpView(); view.show(true); };
+    const open = () => { if (!view) view = arpView(title.closest(".side-plate") || title.parentElement); view.show(true); };
     const button = make("cs-button", "cs-plain side-more", "Open");
     button.setAttribute("part", "arp.open");
     button.setAttribute("hint", "Open: the larger Arp view");
