@@ -422,6 +422,11 @@ public:
     [[nodiscard]] juce::String arpCardView() const;
     [[nodiscard]] juce::String arpCardBeforeFold() const;
     void setArpCardView(const juce::String& view, const juce::String& beforeFold);
+    /** 0.39.0: a drawn LFO's grid in its large picture, its steps a cycle (`lfo` its ids' start, "pA.lfo1"), kept with
+        the sound as the Arp card's state is (its LFO_GRIDS child, saved and loaded with it), never a host parameter; 0
+        for none set. Not an undo step, not an edit of the sound. */
+    [[nodiscard]] int lfoGrid(const juce::String& lfo) const;
+    void setLfoGrid(const juce::String& lfo, int steps);
     /** 0.35.0 (D672): the arp's own notes per step, kept with the sound (its ARP_NOTES child of the state, saved and
         loaded with it; a sound saved before has none), not host parameters. A step follows the order (note -1) or plays
         a held note (0 the lowest; past the notes held it counts round again) shifted by whole octaves (-2 to +2). */

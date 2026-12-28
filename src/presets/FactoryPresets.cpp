@@ -287,6 +287,8 @@ namespace coolsynth::presets
         apvts.state.removeChild(apvts.state.getChildWithName("ARP_CARD"), nullptr);
         // 0.35.0 (D672): nor any arp step's own note: every step follows the order
         apvts.state.removeChild(apvts.state.getChildWithName("ARP_NOTES"), nullptr);
+        // 0.39.0: nor a drawn LFO's grid: each at its start
+        apvts.state.removeChild(apvts.state.getChildWithName("LFO_GRIDS"), nullptr);
 
         for (const auto& entry : preset.entries)
         {

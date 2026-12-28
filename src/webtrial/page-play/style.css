@@ -46,6 +46,9 @@
      round it (a handle at the edge whole); the box's size over the view */
   --big-picture-scale: 44px; --big-picture-foot: 18px; --big-picture-pad: 8px;
   --big-picture-box-w: 760px; --big-picture-box-h: 420px; --big-picture-scrim: color-mix(in srgb, #000 55%, transparent);
+  /* a large picture's flag (grips.js): its tag's height and the room either side of its words, the room either side of
+     its line a press finds it in; a Sample's overview strip's height (bigpicture.js) */
+  --grip-flag-tag: 14px; --grip-flag-pad: 4px; --grip-flag-hit: 5px; --big-picture-overview: 28px;
 }
 
 body { margin: 0; background: #050708; }
@@ -582,6 +585,25 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
 .big-picture-rulers text { font: var(--text-10) var(--cs-font-mono); fill: var(--cs-well-dim); }
 .big-picture-line .stroke { fill: none; stroke: var(--cs-hue-well); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .big-picture-line .fill { fill: var(--cs-hue-well); opacity: .18; }
+/* its head's buttons before the ×; its words while it has nothing to edit; a loop's stretch tinted; a recording's peaks;
+   a Sample's overview strip under the well, the part shown its box */
+.big-picture-tools { display: flex; align-items: center; gap: var(--space-4); margin-left: auto; margin-right: var(--space-8); }
+.big-picture-count { display: flex; align-items: center; gap: var(--space-4); margin-left: var(--space-6);
+  color: var(--cs-dim); font: var(--cs-weight-label) var(--text-10)/1 var(--cs-font-label); }
+.big-picture-count-value { min-width: 2ch; text-align: center; color: var(--cs-ink); font-family: var(--cs-font-mono); }
+.big-picture-words { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  color: var(--cs-well-dim); font: var(--cs-weight-label) var(--text-11)/1 var(--cs-font-label); }
+.big-picture-words[hidden] { display: none; }
+.big-picture-spans rect { fill: var(--cs-hue-well); opacity: .12; }
+.big-picture-wave path { fill: var(--cs-well-ink); opacity: .55; }
+.big-picture-overview { flex: none; height: var(--big-picture-overview); position: relative; border-radius: var(--radius-4); overflow: hidden;
+  background: var(--cs-screen-fill, var(--cs-well, #10161a)); cursor: grab; }
+.big-picture-overview > svg { position: absolute; inset: 0; display: block; }
+.big-picture-overview-wave { fill: var(--cs-well-ink); opacity: .4; }
+.big-picture-overview-box { fill: var(--cs-hue-well); fill-opacity: .15; stroke: var(--cs-hue-well); stroke-width: 1; }
+.grip-flag-hit { fill: transparent; }
+.grip-flag-line { stroke: var(--cs-hue-well); stroke-width: 1.5; }
+.grip-flag-tag { fill: var(--cs-hue-well); rx: 2px; }
 .big-picture-dim { position: absolute; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center;
   background: var(--big-picture-scrim); }
 .big-picture-dim > .big-picture { position: relative; width: var(--big-picture-box-w); height: var(--big-picture-box-h); max-width: 100%; max-height: 100%; }

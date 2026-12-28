@@ -24,6 +24,8 @@
 #include "presets/FactoryPresets.h"
 #include "presets/Ratings.h"
 #include "synth/v3/LiveTap.h"
+#include "synth/v3/SampleGenerator.h"
+#include "synth/v3/Samples.h"
 #include "webtrial/LinkBridge.h"
 
 #include <CoolSynthPages.h>
@@ -1108,6 +1110,155 @@ public:
     }
 };
 
+// 0.39.0: the drawn LFO's large picture and a Sample's flags, through the same actions (a class of its own: the test
+// runner's frames)
+class LinkLfoSampleEditTests final : public juce::UnitTest
+{
+public:
+    LinkLfoSampleEditTests() : juce::UnitTest("Link: the drawn LFO and the Sample's flags", "Link") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        juce::var lastTick;
+        auto link = std::make_unique<coolsynth::webtrial::LinkBridge>(*synth, [&lastTick](const char* event, const juce::var& payload)
+        {
+            if (juce::String(event) == "link.tick")
+                lastTick = payload;
+        });
+        link->pageReady();
+        auto& state = synth->getValueTreeState();
+        const auto units = [&state](const juce::String& id) { return coolsynth::ui::cardScreen::unitsOf(*dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(id))); };
+        const auto act = [&link](const char* action, std::initializer_list<std::pair<const char*, juce::var>> a) { return static_cast<bool>(link->act(action, args(a))["ok"]); };
+        const auto drag = [&act](const juce::String& key, const juce::String& handle, const char* phase, double x, double y, bool free = false)
+        {
+            return act("picture.drag", { { "key", key }, { "handle", handle }, { "x", x }, { "y", y }, { "phase", phase }, { "free", free } });
+        };
+        const auto handleOf = [](const juce::var& entry, const juce::String& wanted)
+        {
+            if (entry["handles"].isArray())
+                for (const auto& h : *entry["handles"].getArray())
+                    if (h["name"].toString() == wanted)
+                        return h;
+            return juce::var();
+        };
+        const juce::String lfo = "pA.mod.lfo1.large";
+        const auto id = [](const juce::String& field) { return "pA.lfo1." + field; };
+        constexpr int drawnShape = 8;
+
+        beginTest("An LFO's card opens its large picture; a starting shape is one undo step and sets Shape to Drawn");
+        link->act("modulator.show", args({ { "layer", "A" }, { "key", "lfo1" } }));
+        auto cards = topic(*link, "pictures")["cards"];
+        expectEquals(cards["pA.mod.lfo1"]["opens"].toString(), lfo);
+        expect(cards[juce::Identifier(lfo)]["words"].toString().isNotEmpty() && cards[juce::Identifier(lfo)]["handles"].size() == 0, "not drawn: its words, no handles");
+        expect(cards[juce::Identifier(lfo)]["buttons"].size() == 7, juce::JSON::toString(cards[juce::Identifier(lfo)]["buttons"], true));
+        const int shapeBefore = juce::roundToInt(units(id("shape")));
+        expect(act("picture.press", { { "key", lfo }, { "button", "triangle" } }));
+        expectEquals(juce::roundToInt(units(id("shape"))), drawnShape);
+        expectEquals(juce::roundToInt(units(id("points"))), 4);
+        expect(synth->undo(), "one undo step");
+        expectEquals(juce::roundToInt(units(id("shape"))), shapeBefore, "the shape and its points undone at once");
+        expect(act("picture.press", { { "key", lfo }, { "button", "triangle" } }));
+
+        beginTest("A point dragged lands on the grid (Alt frees it); a point added and removed, each one undo step");
+        auto large = topic(*link, "pictures")["cards"][juce::Identifier(lfo)];
+        expect(! handleOf(large, "p2").isVoid() && ! handleOf(large, "l1").isVoid(), juce::JSON::toString(large["handles"], true).substring(0, 300));
+        expect(drag(lfo, "p2", "begin", 0.25, 0.0));
+        expect(drag(lfo, "p2", "end", 0.6, 0.0));
+        expectWithinAbsoluteError(units(id("point2X")), 0.625f, 1.0e-4f, "on the eighth's line");
+        expect(synth->undo());
+        expectWithinAbsoluteError(units(id("point2X")), 0.25f, 1.0e-4f);
+        expect(drag(lfo, "p2", "begin", 0.25, 0.0, true));
+        expect(drag(lfo, "p2", "end", 0.6, 0.0, true));
+        expectWithinAbsoluteError(units(id("point2X")), 0.6f, 1.0e-3f, "Alt: off the grid");
+        expect(synth->undo());
+        expect(act("picture.add", { { "key", lfo }, { "x", 0.5 }, { "y", 0.5 } }));
+        expectEquals(juce::roundToInt(units(id("points"))), 5);
+        expect(act("picture.reset", { { "key", lfo }, { "handle", "p3" } }));
+        expectEquals(juce::roundToInt(units(id("points"))), 4, "the point removed");
+        expect(! act("picture.reset", { { "key", lfo }, { "handle", "p1" } }), "the first point stays");
+        expect(synth->undo() && juce::roundToInt(units(id("points"))) == 5, "the removal one undo step");
+
+        beginTest("The grid's count is kept with the sound, not as a setting; Steps draws across the cells in one undo step");
+        expect(act("picture.press", { { "key", lfo }, { "button", "grid" }, { "value", 16 } }));
+        expectEquals(synth->lfoGrid("pA.lfo1"), 16);
+        large = topic(*link, "pictures")["cards"][juce::Identifier(lfo)];
+        expectEquals(large["rulers"]["x"].size(), 17);
+        {
+            juce::MemoryBlock saved;
+            synth->getStateInformation(saved);
+            auto again = std::make_unique<SynthAudioProcessor>();
+            again->setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
+            expectEquals(again->lfoGrid("pA.lfo1"), 16, "saved and loaded with the sound");
+        }
+        expect(act("picture.press", { { "key", lfo }, { "button", "steps" } }));
+        large = topic(*link, "pictures")["cards"][juce::Identifier(lfo)];
+        expect(! handleOf(large, "c16").isVoid() && handleOf(large, "p1").isVoid(), "a bar a cell");
+        const int pointsBefore = juce::roundToInt(units(id("points")));
+        expect(drag(lfo, "c1", "begin", 0.5 / 16.0, 0.1));
+        expect(drag(lfo, "c4", "end", 3.5 / 16.0, 0.1));
+        expect(units(id("line1Step")) >= 0.5f && units(id("point1Level")) > 0.8f, "the first cell a step, high");
+        expect(synth->undo());
+        expectEquals(juce::roundToInt(units(id("points"))), pointsBefore, "the stroke one undo step");
+
+        beginTest("A Sample's large picture: its flags once shown, their rules, its peaks served for the span shown");
+        auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.g1.type"));
+        expect(type != nullptr);
+        (void) synth->getInterfaceModel().changeType("pA.g1.type", type->choices.indexOf("Sample"), "Type");
+        const juce::String key = "pA.g1.large";
+        cards = topic(*link, "pictures")["cards"];
+        expectEquals(cards["pA.g1"]["opens"].toString(), key);
+        expect(cards[juce::Identifier(key)]["zoom"].isObject() && cards[juce::Identifier(key)]["handles"].size() == 0, "closed: nothing read");
+        link->tickTaken();
+        link->tick();
+        expect(act("picture.view", { { "key", key }, { "from", 0.0 }, { "to", 1.0 }, { "columns", 400 } }));
+        auto pictures = topic(*link, "pictures");
+        large = pictures["cards"][juce::Identifier(key)];
+        for (const auto* flag : { "start", "end", "loopstart", "loopend", "fade" })
+            expect(! handleOf(large, flag).isVoid(), flag);
+        expectEquals(pictures["waves"][juce::Identifier(key)]["low"].size(), 400);
+        expectEquals(pictures["overviews"][juce::Identifier(key)]["high"].size(), 400);
+        expect(drag(key, "start", "begin", 0.0, 0.0));
+        expect(drag(key, "start", "end", 0.3, 0.0));
+        {
+            const float at = units("pA.g1.p2");
+            const int frame = juce::roundToInt(at * static_cast<float>(coolsynth::synth::v3::SampleBank::length));
+            const float* data = coolsynth::synth::v3::SampleBank::instance().data(0, 0);
+            expect(std::abs(at - 0.3f) < 0.01f && ((data[frame - 1] < 0.0f) != (data[frame] < 0.0f) || (data[frame] < 0.0f) != (data[frame + 1] < 0.0f)),
+                   "Start on a zero crossing near 0.3: " + juce::String(at, 5));
+        }
+        expect(synth->undo(), "one undo step");
+        expect(drag(key, "end", "begin", 1.0, 0.0));
+        expect(drag(key, "end", "end", 0.0, 0.0));
+        expect(units("pA.g1.end") > units("pA.g1.p2"), "End stays after Start");
+        expect(drag(key, "loopend", "begin", 1.0, 1.0));
+        expect(drag(key, "loopend", "end", 0.0, 1.0, true));
+        expectWithinAbsoluteError(static_cast<double>(units("pA.g1.p5") - units("pA.g1.p4")), coolsynth::synth::v3::SampleGenerator::shortestLoopFrames / coolsynth::synth::v3::SampleBank::length,
+                                  1.0e-5, "the loop at least the engine's shortest");
+
+        beginTest("The peaks are not sent again for a flag's move; a new span sends the span's alone");
+        link->tickTaken();
+        link->tick();
+        expect(drag(key, "start", "begin", 0.0, 0.0));
+        expect(drag(key, "start", "end", 0.1, 0.0));
+        link->tickTaken();
+        link->tick();
+        auto sent = lastTick["topics"]["pictures"];
+        expect(sent["cards"].hasProperty(juce::Identifier(key)) && ! sent.hasProperty("waves") && ! sent.hasProperty("overviews"),
+               juce::JSON::toString(sent, true).substring(0, 300));
+        expect(act("picture.view", { { "key", key }, { "from", 0.25 }, { "to", 0.5 }, { "columns", 400 } }));
+        link->tickTaken();
+        link->tick();
+        sent = lastTick["topics"]["pictures"];
+        expect(sent["waves"].hasProperty(juce::Identifier(key)) && ! sent.hasProperty("overviews"), juce::JSON::toString(sent, true).substring(0, 300));
+        expect(act("picture.view", { { "key", key }, { "columns", 0 } }));
+        expect(! topic(*link, "pictures")["waves"].hasProperty(juce::Identifier(key)), "closed: no peaks");
+    }
+};
+
+static LinkLfoSampleEditTests linkLfoSampleEditTests;
 static LinkPictureEditTests linkPictureEditTests;
 static LinkArpStepsTests linkArpStepsTests;
 static LinkArpLoopsTests linkArpLoopsTests;

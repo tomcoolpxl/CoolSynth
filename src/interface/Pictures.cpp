@@ -1216,18 +1216,39 @@ namespace coolsynth::ui::screens
         return std::make_shared<juce::SharedResourcePointer<Reader>>();
     }
 
+    namespace
+    {
+        /** The zone the engine plays for a C4 at full velocity, its first take (0.9.7: the nearest root before, which a
+            zone mapped over C4 from another root lost to); a kit's the file nearest C4. */
+        const coolsynth::synth::v3::SampleZone* zoneOf(const coolsynth::synth::v3::LoadedStyle& style)
+        {
+            const coolsynth::synth::v3::SampleZone* best = style.kit ? nullptr : style.pick(60.0f, 1.0f, 0);
+            if (style.kit) // a kit plays one file a key: the one nearest C4, as before
+            {
+                const auto off = [](const coolsynth::synth::v3::SampleZone& z) { return std::abs(z.root - 60); };
+                for (const auto& z : style.zones)
+                    if (best == nullptr || off(z) < off(*best))
+                        best = &z;
+            }
+            return best;
+        }
+
+        /** 0.39.0: a style's C4 zone into a read: its frames, both sides as one, and their rate. */
+        void takeWave(Read& out, const coolsynth::synth::v3::LoadedStyle& style)
+        {
+            const auto* z = zoneOf(style);
+            if (z == nullptr || z->frames <= 0)
+                return;
+            out.rate = z->rate;
+            out.wave.resize(static_cast<std::size_t>(z->frames));
+            for (int f = 0; f < z->frames; ++f)
+                out.wave[static_cast<std::size_t>(f)] = z->channels > 1 ? 0.5f * (z->at(f, 0) + z->at(f, 1)) : z->at(f, 0);
+        }
+    }
+
     Outline styleOutline(const coolsynth::synth::v3::LoadedStyle& style)
     {
-        // the zone the engine plays for a C4 at full velocity, its first take (0.9.7: the nearest root before, which a zone
-        // mapped over C4 from another root lost to)
-        const coolsynth::synth::v3::SampleZone* best = style.kit ? nullptr : style.pick(60.0f, 1.0f, 0);
-        if (style.kit) // a kit plays one file a key: the one nearest C4, as before
-        {
-            const auto off = [](const coolsynth::synth::v3::SampleZone& z) { return std::abs(z.root - 60); };
-            for (const auto& z : style.zones)
-                if (best == nullptr || off(z) < off(*best))
-                    best = &z;
-        }
+        const auto* best = zoneOf(style);
         return best != nullptr ? peaksOf([best](int f) { return best->at(f, 0); }, best->frames) : Outline();
     }
 
@@ -1252,7 +1273,10 @@ namespace coolsynth::ui::screens
                 return std::shared_ptr<const Read>(out); // nothing to show: the page's picture, the card says Missing (K15)
             const auto loaded = sv3::UserLibrary::load(file);
             if (loaded.sample != nullptr)
+            {
                 out->outline = styleOutline(*loaded.sample);
+                takeWave(*out, *loaded.sample);
+            }
             if (const auto* grains = loaded.grains.get(); grains != nullptr) // as a Grain reads it (0.9.7)
                 out->grainSeconds = grainSecondsOf(grains->length, grains->rate, grains->rootHz);
             if (const auto* table = loaded.wavetable.get())
@@ -1285,6 +1309,7 @@ namespace coolsynth::ui::screens
                 return nullptr; // still loading: tried again
             auto out = std::make_shared<Read>();
             out->outline = styleOutline(*loaded);
+            takeWave(*out, *loaded);
             return out;
         }, true);
     }

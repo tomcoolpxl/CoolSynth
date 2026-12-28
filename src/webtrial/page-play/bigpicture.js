@@ -1,20 +1,43 @@
-/* A card's large picture (docs/design/web-ui-trial.md, "Editable pictures"): an envelope's or the EQ's, opened by a
-   click on the card's small picture (pictures.js, where the synth serves the small picture's opens= key). A plate with
-   the card's name in its colour and ×, under it a well holding the picture at its size: the time or frequency ruler
-   under it, the level or gain lines beside, the synth's line and fill, and its handles (grips.js), worked as on a card.
+/* A card's large picture (docs/design/web-ui-trial.md, "Editable pictures"): an envelope's, the EQ's, a drawn LFO's or
+   a Sample's, opened by a click on the card's small picture (pictures.js, where the synth serves the small picture's
+   opens= key). A plate with the card's name in its colour, its buttons and ×, under it a well holding the picture at
+   its size: the time or frequency ruler under it, the level or gain lines beside, the synth's line and fill, and its
+   handles (grips.js), worked as on a card.
    The picture is the synth's, served in the topic pictures by its key like a card's ({ name, card, lines, fill,
-   handles, rulers: { x: [{ at, words, main }], y: [...] } }, each at 0 to 1 of the plot); this file draws and places it.
-   It opens in a box over the dimmed views (the owner's pick of 28 December); Escape, × or a press outside it closes it.
-   Open, it follows the topic pictures only; closed, nothing (D687).
-   picture=<key> in the address (pA.amp.large) opens that picture at start. */
+   handles, rulers: { x: [{ at, words, main }], y: [...] } }, each at 0 to 1 of the plot), with where it has them:
+     buttons  its head's: { name, words, kind: press, toggle (on) or count (value, low, high), says }; a press is
+              picture.press { key, button }, a count's − and + and a number typed picture.press { key, button, value }
+     words    what it says while it has nothing to edit, in the well's middle
+     adds     a double-click off the handles adds a point there (grips.js)
+     spans    stretches across it tinted, [from, to] (a loop)
+     zoom     it shows a span of a recording: { least, notch, scroll, seconds }. The span is this page's (the wheel zooms
+              round the pointer, Shift-wheel scrolls, the overview strip under the well drags it, a double-click there
+              shows the whole); it is told as picture.view { key, from, to, columns } and the synth serves the rest for
+              it: the handles, the rulers and the spans over the span shown, the topic's waves[key] (its peaks in the
+              columns, { from, to, low, high }, -1 to 1) and overviews[key] (the whole's)
+   This file draws and places it. It opens in a box over the dimmed views (the owner's pick of 28 December); Escape, ×
+   or a press outside it closes it (a zooming one tells picture.view with no columns). Open, it follows the topic
+   pictures only; closed, nothing (D687). picture=<key> in the address (pA.amp.large) opens that picture at start. */
 (function () {
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
   const make = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
   const sv = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); return e; };
   const token = (at, name) => parseFloat(getComputedStyle(at).getPropertyValue(name)) || 0;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-  let now = null; // the picture open: { key, card, box, dim, well, svg, grips, stops, ro }
+  let now = null; // the picture open: { key, card, box, dim, well, svg, grips, stops, ro, view, ... }
+
+  // peaks { low, high } as a band across a box: the highs left to right, the lows back
+  function bandOf(p, X, Y) {
+    const n = (p && p.low && p.low.length) || 0;
+    if (!n) return "";
+    const at = (i) => X((i + 0.5) / n);
+    let d = "";
+    for (let i = 0; i < n; i++) d += (i ? " L" : "M") + at(i) + " " + Y(p.high[i]);
+    for (let i = n - 1; i >= 0; i--) d += " L" + at(i) + " " + Y(p.low[i]);
+    return d + " Z";
+  }
 
   // ---- the picture drawn at the well's size --------------------------------------------------------------------------
   function draw(v) {
@@ -37,6 +60,12 @@
       rulers.append(sv("line", { x1: X(0), x2: X(1), y1: Y(m.at), y2: Y(m.at), class: m.main ? "main" : "" }));
       if (m.words) { const t = sv("text", { x: plot.x - pad, y: Y(m.at), "text-anchor": "end", "dominant-baseline": "middle" }); t.textContent = m.words; rulers.append(t); }
     }
+    // the stretches tinted (a loop) under the rest
+    const spans = sv("g", { class: "big-picture-spans" });
+    for (const [a, b] of e.spans || []) spans.append(sv("rect", { x: X(a), y: Y(0), width: Math.max(0, (b - a) * plot.w).toFixed(1), height: plot.h }));
+    // a recording's peaks over the span shown: -1 at the foot, 1 at the top
+    const wave = sv("g", { class: "big-picture-wave" });
+    if (v.wave) wave.append(sv("path", { d: bandOf(v.wave, X, (s) => Y(0.5 - s / 2)) }));
     const lines = (e.lines || []).filter((l) => l.length >= 4);
     const pathOf = (l) => l.reduce((s, c, i) => (i % 2 ? s + Y(c) : s + (i ? " L" : "M") + X(c) + " "), "");
     const drawn = sv("g", { class: "big-picture-line" });
@@ -44,9 +73,12 @@
     for (const l of lines) drawn.append(sv("path", { class: "stroke", d: pathOf(l) }));
     v.plotRect.setAttribute("x", plot.x); v.plotRect.setAttribute("y", plot.y);
     v.plotRect.setAttribute("width", plot.w); v.plotRect.setAttribute("height", plot.h);
-    v.drawing.replaceChildren(rulers, drawn);
+    v.drawing.replaceChildren(spans, rulers, wave, drawn);
     roomForWords(rulers, W, H, pad);
+    v.words.textContent = e.words || "";
+    v.words.hidden = !e.words;
     v.grips.redraw();
+    if (e.zoom) { tellView(v); drawOverview(v); }
   }
   // a ruler's words where they fit: inside the well, none over another (the main line's first, then in order)
   function roomForWords(rulers, W, H, gap) {
@@ -61,11 +93,142 @@
     }
   }
 
+  // ---- the head's buttons ---------------------------------------------------------------------------------------------
+  function buttons(v) {
+    const e = v.entry, list = (e && e.buttons) || [], s = JSON.stringify(list);
+    if (s === v.buttonsShown) return;
+    v.buttonsShown = s;
+    const press = (name, words, value) => Link.act("picture.press", Object.assign({ key: v.key, button: name }, value === undefined ? {} : { value }), words);
+    v.tools.replaceChildren(...list.map((b) => {
+      const part = v.key + "." + b.name;
+      if (b.kind === "count") {
+        // its name, − its number +; a number typed (the MCP's choice) sets it
+        const box = make("span", "big-picture-count");
+        for (const [k, val] of Object.entries({ part, "data-choose": "", "aria-label": b.words, "aria-valuetext": String(b.value), hint: b.says || "" })) box.setAttribute(k, val);
+        const step = (d, sign) => {
+          const btn = make("cs-button");
+          btn.setAttribute("part", part + (d < 0 ? ".less" : ".more"));
+          btn.setAttribute("small", "");
+          btn.setAttribute("hint", b.words + ": " + (d < 0 ? "fewer" : "more"));
+          btn.textContent = sign;
+          if ((d < 0 && b.value <= b.low) || (d > 0 && b.value >= b.high)) btn.setAttribute("dim", "");
+          btn.addEventListener("click", () => { const to = clamp(b.value + d, b.low, b.high); if (to !== b.value) press(b.name, b.words, to); });
+          return btn;
+        };
+        const words = make("span", "big-picture-count-words"), value = make("span", "big-picture-count-value");
+        words.textContent = b.words;
+        value.textContent = String(b.value);
+        box.append(words, step(-1, "\u2212"), value, step(1, "+"));
+        box.csChoose = (text) => {
+          const n = Math.round(Number(text));
+          if (!isFinite(n)) return b.words + " takes a number, " + b.low + " to " + b.high + ".";
+          press(b.name, b.words, clamp(n, b.low, b.high));
+          return "Set " + part + " to " + clamp(n, b.low, b.high) + ".";
+        };
+        return box;
+      }
+      const btn = make("cs-button");
+      for (const [k, val] of Object.entries({ part, hint: b.says || b.words, small: "" })) btn.setAttribute(k, val);
+      btn.textContent = b.words;
+      // a toggle on chosen, as the kit's chosen button
+      if (b.kind === "toggle") { btn.toggleAttribute("chosen", !!b.on); btn.setAttribute("aria-valuetext", b.on ? "on" : "off"); }
+      btn.addEventListener("click", () => press(b.name, b.words));
+      return btn;
+    }));
+  }
+
+  // ---- a zooming picture's span: the page's, told to the synth -----------------------------------------------------------
+  let viewQueued = false;
+  function tellView(v) {
+    const columns = Math.max(1, Math.round(v.plotBox.w)), s = [v.view.from, v.view.to, columns].join(" ");
+    if (s === v.viewTold) return;
+    v.viewTold = s;
+    if (viewQueued) return;
+    viewQueued = true;
+    // a span a frame, the newest (a hidden page draws no frames: a timer too)
+    const send = () => {
+      if (!viewQueued) return;
+      viewQueued = false;
+      if (now !== v) return;
+      Link.action("picture.view", { key: v.key, from: v.view.from, to: v.view.to, columns: Math.max(1, Math.round(v.plotBox.w)) });
+    };
+    requestAnimationFrame(send);
+    setTimeout(send, 50);
+  }
+  function setView(v, from, to) {
+    const z = (v.entry && v.entry.zoom) || {}, least = Math.min(1, Math.max(1e-9, z.least || 0));
+    const span = clamp(to - from, least, 1);
+    from = clamp(from, 0, 1 - span);
+    v.view = { from, to: from + span };
+    tellView(v);
+    drawOverview(v);
+  }
+  function wheel(v, ev) {
+    const z = v.entry && v.entry.zoom;
+    if (!z || !ev.deltaY || ev.defaultPrevented) return;
+    ev.preventDefault();
+    const { from, to } = v.view, span = to - from, sign = Math.sign(ev.deltaY);
+    if (ev.shiftKey) { setView(v, from + sign * span * z.scroll, to + sign * span * z.scroll); return; }
+    // round the place under the pointer: a notch up keeps `notch` of the span, down shows as much more
+    const r = v.plotRect.getBoundingClientRect(), share = clamp((ev.clientX - r.left) / (r.width || 1), 0, 1), around = from + share * span;
+    const k = sign < 0 ? z.notch : 1 / z.notch;
+    setView(v, around - (around - from) * k, around + (to - around) * k);
+  }
+  function drawOverview(v) {
+    const o = v.overview;
+    if (!o) return;
+    const W = o.clientWidth, H = o.clientHeight;
+    if (!(W > 0 && H > 0)) return;
+    for (const [k, val] of Object.entries({ width: W, height: H, viewBox: `0 0 ${W} ${H}` })) v.overSvg.setAttribute(k, val);
+    const whole = v.overviewPeaks;
+    v.overWave.setAttribute("d", bandOf(whole, (f) => (f * W).toFixed(1), (s) => ((0.5 - s / 2) * H).toFixed(1)));
+    v.overBox.setAttribute("x", (v.view.from * W).toFixed(1));
+    v.overBox.setAttribute("width", Math.max(1, (v.view.to - v.view.from) * W).toFixed(1));
+    v.overBox.setAttribute("height", H);
+    o.setAttribute("aria-valuetext", v.view.from.toFixed(3) + " to " + v.view.to.toFixed(3) + " of the recording");
+  }
+  function overview(v) {
+    const o = make("div", "big-picture-overview");
+    for (const [k, val] of Object.entries({ part: v.key + ".overview", "data-choose": "", "aria-label": "Overview",
+                                           hint: "Overview: the whole recording, the box the part shown \u00B7 drag the box \u00B7 double-click: the whole" })) o.setAttribute(k, val);
+    v.overSvg = sv("svg");
+    v.overWave = sv("path", { class: "big-picture-overview-wave" });
+    v.overBox = sv("rect", { class: "big-picture-overview-box", y: 0 });
+    v.overSvg.append(v.overWave, v.overBox);
+    o.append(v.overSvg);
+    const shareAt = (ev) => { const r = o.getBoundingClientRect(); return clamp((ev.clientX - r.left) / (r.width || 1), 0, 1); };
+    let grab = null;
+    const move = (ev) => { if (grab === null) return; const span = v.view.to - v.view.from, from = shareAt(ev) - grab; setView(v, from, from + span); };
+    const up = () => { grab = null; o.removeEventListener("pointermove", move); o.removeEventListener("pointerup", up); o.removeEventListener("pointercancel", up); };
+    o.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0) return;
+      ev.preventDefault();
+      const s = shareAt(ev), span = v.view.to - v.view.from;
+      // the box taken where it was pressed; a press beside it brings its middle there
+      grab = s >= v.view.from && s <= v.view.to ? s - v.view.from : span / 2;
+      if (o.setPointerCapture && ev.pointerId !== undefined) try { o.setPointerCapture(ev.pointerId); } catch (_) { /* a made-up pointer */ }
+      o.addEventListener("pointermove", move);
+      o.addEventListener("pointerup", up);
+      o.addEventListener("pointercancel", up);
+      move(ev);
+    });
+    o.addEventListener("dblclick", (ev) => { ev.preventDefault(); setView(v, 0, 1); });
+    o.addEventListener("wheel", (ev) => wheel(v, ev), { passive: false });
+    o.csChoose = (text) => {
+      const [a, b] = String(text).split(/[\s,]+/).map(Number);
+      if (!isFinite(a) || !isFinite(b)) return "The overview takes a choice \"from to\", each 0 to 1 of the recording.";
+      setView(v, Math.min(a, b), Math.max(a, b));
+      return "Shows " + v.view.from.toFixed(3) + " to " + v.view.to.toFixed(3) + " of the recording.";
+    };
+    return o;
+  }
+
   // ---- open and close -------------------------------------------------------------------------------------------------
   function close() {
     const v = now;
     if (!v) return;
     now = null;
+    if (v.overview) Link.action("picture.view", { key: v.key, columns: 0 }); // its span shown no more
     v.wired.show(false);
     v.stops.forEach((s) => s && s());
     if (v.ro) v.ro.disconnect();
@@ -89,11 +252,26 @@
     const svg = sv("svg");
     const drawing = sv("g"), plotRect = sv("rect", { class: "big-picture-plot" });
     svg.append(plotRect, drawing);
-    well.append(svg);
+    const words = make("div", "big-picture-words");
+    words.hidden = true;
+    well.append(svg, words);
     box.append(well);
-    const v = { key, card, box, well, svg, drawing, plotRect, entry: null, stops: [], plotBox: { x: 0, y: 0, w: 1, h: 1 } };
+    const v = { key, card, box, well, svg, drawing, plotRect, words, entry: null, stops: [], plotBox: { x: 0, y: 0, w: 1, h: 1 },
+                view: { from: 0, to: 1 }, viewTold: "", buttonsShown: "", wave: null, overview: null, overviewPeaks: null };
     v.grips = window.PictureGrips.attach(well, key, { svg, plot: () => plotRect, size: () => ({ w: v.plotBox.w, h: v.plotBox.h }), origin: () => ({ x: v.plotBox.x, y: v.plotBox.y }) });
     v.wired = Box.wire(box, { close, outside: true });
+    // the buttons in the head, before its ×
+    v.tools = make("div", "big-picture-tools");
+    v.wired.head.insertBefore(v.tools, v.wired.head.lastElementChild);
+    // the MCP's choice "x y" on the well adds a point where the picture takes one (grips.js's double-click)
+    well.csChoose = (text) => {
+      const [x, y] = String(text).split(/[\s,]+/).map(Number);
+      if (!(v.entry && v.entry.adds)) return "Nothing to add on " + key + ".";
+      if (!isFinite(x) || !isFinite(y)) return "The picture takes a choice \"x y\", each 0 to 1 of it, and adds a point there.";
+      Link.act("picture.add", { key, x, y }, "Add a point");
+      return "Added a point at " + x + ", " + y + " of " + key + ".";
+    };
+    well.addEventListener("wheel", (ev) => wheel(v, ev), { passive: false });
     v.opener = card._pic || null;
     if (v.opener) v.opener.setAttribute("data-open", "");
     now = v;
@@ -102,7 +280,7 @@
     v.dim.append(box);
     document.getElementById("views").append(v.dim);
     v.wired.show(true);
-    v.ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => draw(v)) : null;
+    v.ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { draw(v); drawOverview(v); }) : null;
     if (v.ro) v.ro.observe(well);
     let shown = "";
     v.stops.push(Link.subscribe("pictures", (all) => {
@@ -110,8 +288,13 @@
       if (!e) { close(); return; } // the card's picture gone (its type changed, the sound did)
       v.entry = e;
       if (e.name && e.name !== box.getAttribute("data-box-title")) { box.setAttribute("data-box-title", e.name); v.wired.title(e.name); }
-      const s = JSON.stringify([e.lines, e.rulers, e.fill]);
-      if (s !== shown) { shown = s; draw(v); }
+      well.toggleAttribute("data-choose", !!e.adds);
+      buttons(v);
+      if (e.zoom && !v.overview) { v.overview = overview(v); box.append(v.overview); }
+      const wave = (all.waves && all.waves[key]) || null, whole = (all.overviews && all.overviews[key]) || null;
+      if (whole !== v.overviewPeaks) { v.overviewPeaks = whole; drawOverview(v); }
+      const s = JSON.stringify([e.lines, e.rulers, e.fill, e.spans, e.words, e.zoom]);
+      if (s !== shown || wave !== v.wave) { shown = s; v.wave = wave; draw(v); }
       v.grips.show(e);
     }));
   }

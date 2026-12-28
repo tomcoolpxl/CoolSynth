@@ -1,7 +1,9 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -10,6 +12,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "interface/Pictures.h"
+#include "synth/v3/Lfo.h"
 
 class SynthAudioProcessor;
 
@@ -19,8 +22,11 @@ class SynthAudioProcessor;
     The geometry is the old panel's (v0.35.1's PictureEdit), pure functions on the picture's box, here 0 to 1 across and
     down: the envelopes' large picture (three points and three bends, its time scale fitted and held while a drag is
     on), a filter card's handle (Cutoff sideways, Resonance up and down), the EQ's large picture (a numbered point per
-    band on the curve: Freq sideways, Gain up and down, the wheel its Width) and the step sequencer's bars on its card.
-    Editing keeps a drag: each setting's gesture begun at its first touch and all ended at the release, one undo step.
+    band on the curve: Freq sideways, Gain up and down, the wheel its Width), the step sequencer's bars on its card, the
+    drawn LFO's large picture (its points and bends on a grid, the starting shapes, steps drawn across the grid's cells;
+    v0.35.1's LfoEditor) and a Sample's large picture (its recording with the flags Start, End, Loop Start, Loop End and
+    the crossfade's handle; v0.35.1's SampleScreen, D667). Editing keeps a drag: each setting's gesture begun at its
+    first touch and all ended at the release, one undo step.
 */
 namespace coolsynth::ui::pictureEdit
 {
@@ -79,11 +85,55 @@ namespace coolsynth::ui::pictureEdit
     /** A band's width (its Q) after `notches` of the wheel: up narrower. */
     [[nodiscard]] float widthAfter(float q, float notches);
 
+    // ---- The drawn LFO's large picture: the phase across, the level up (1 at the top, 0 at the foot) -------------------
+
+    /** The grid's steps a cycle: 1 to 16 (the shape's 16 lines at most), 8 at first. */
+    inline constexpr int mostGrid = 16, startGrid = 8;
+    /** A drawn shape as the editor holds it: its points (2 to 17), each line's bend and step. */
+    struct Drawn
+    {
+        std::vector<float> x, level, bend;
+        std::vector<bool> step;
+        [[nodiscard]] int points() const noexcept { return static_cast<int>(x.size()); }
+        bool operator==(const Drawn&) const = default;
+    };
+    [[nodiscard]] Drawn drawnOf(const coolsynth::synth::v3::LfoDrawnShape&);
+    [[nodiscard]] coolsynth::synth::v3::LfoDrawnShape shapeOf(const Drawn&, float smooth);
+    /** The line a phase lies on (the last point at or before it). */
+    [[nodiscard]] int lineAt(const Drawn&, float x);
+    /** Adds a point between the points either side (never on the first's or last's place); its index, -1 when 17 are
+        there. The line it splits keeps its bend and step on both halves. */
+    int addPoint(Drawn&, float x, float level);
+    /** Removes a point (not the first or the last); false when it cannot. */
+    bool removePoint(Drawn&, int index);
+    /** A point to x (between its neighbours; the first at 0, the last at 1) and a level. */
+    void movePoint(Drawn&, int index, float x, float level);
+    /** A line bent so its middle passes `level` (a step becomes a line); nothing on a flat one. */
+    void bendLine(Drawn&, int line, float level);
+    /** A cell of the grid held at `level` as a step, the line into it keeping its way there; false when the points would
+        be too many. */
+    bool stepCell(Drawn&, int grid, int cell, float level);
+    /** x on the grid's nearest line. */
+    [[nodiscard]] float snapToGrid(float x, int grid);
+    /** The starting shapes' names (Sine, Triangle, Saw, Square, Random steps) and each one's shape; Random steps' 16
+        levels from `seed`. */
+    [[nodiscard]] const juce::StringArray& startingShapes();
+    [[nodiscard]] Drawn startingShape(const juce::String& name, std::uint32_t seed);
+    /** The shape's line in a box 0 to 1 (down): its corners exact, its curves in short pieces. */
+    [[nodiscard]] juce::Path drawnLine(const coolsynth::synth::v3::LfoDrawnShape&);
+
+    // ---- A Sample's large picture: the recording across (0 to 1 of it), its flags ---------------------------------------
+
+    /** The zero crossing nearest `frame` within `within` frames (the frame of the pair nearer zero), else `frame`. */
+    [[nodiscard]] int zeroCrossingNear(const float* frames, int count, int frame, int within);
+
     // ---- What the link serves -----------------------------------------------------------------------------------------
 
     /** A picture's handle as the topic pictures gives it (grips.js): its place 0 to 1 of the picture's box (down), what
-        a drag moves (axes x, y or xy), its kind (point, bend or bar); `ids` the settings it moves, then those it only
-        names, in the order its words say them; a band's number, what the wheel does on it, a bar's width and base. */
+        a drag moves (axes x, y or xy), its kind (point, bend, bar or flag: a line across the picture with its tag at the
+        top for a y under a half, else at the foot); `ids` the settings it moves, then those it only names, in the order
+        its words say them; a band's number or a flag's tag, what the wheel does on it, a bar's width and base; `says`
+        its words where it moves no setting of its own (a grid's cell); a flag's tag `side` of its line, left or right. */
     struct Handle
     {
         juce::String name;
@@ -93,6 +143,29 @@ namespace coolsynth::ui::pictureEdit
         int moves = 0; // how many of `ids` a drag moves (the first ones)
         juce::String label, wheel;
         float w = 0.0f, base = 1.0f;
+        juce::String says, side;
+    };
+    /** A button in a large picture's head (picture.press): its name and words, its kind (press, toggle: on or off, or
+        count: a number from low to high, set by its own − and +, or typed), its words for the hint line. */
+    struct Button
+    {
+        juce::String name, words, kind = "press";
+        bool on = false;
+        int value = 0, low = 0, high = 0;
+        juce::String says;
+    };
+    /** A large picture that zooms (the Sample's): the shortest span shown (a share of the whole), the span a notch of the
+        wheel takes (its share kept, the rest as many times smaller), the share of the span a scroll's notch moves, and
+        the whole's seconds. The span shown is the page's (picture.view). */
+    struct Zoom
+    {
+        double least = 1.0, notch = 1.0, scroll = 0.0, seconds = 0.0;
+    };
+    /** Peaks at the width shown: each column's lowest and highest, -1 to 1 of the recording's loudest. */
+    struct Peaks
+    {
+        double from = 0.0, to = 1.0;
+        std::vector<float> low, high;
     };
     /** A ruler's line: where (0 to 1 of the plot), its words, whether it is the main one (0 dB, the note-off line). */
     struct Mark
@@ -101,13 +174,20 @@ namespace coolsynth::ui::pictureEdit
         juce::String words;
         bool main = false;
     };
-    /** A large picture: its name, the card it belongs to, its line in the box 0 to 1, filled or not, its rulers. */
+    /** A large picture: its name, the card it belongs to, its line in the box 0 to 1, filled or not, its rulers; its
+        head's buttons, its words while it has nothing to edit, the stretches across it tinted (a loop), and how it
+        zooms where it does (its x then 0 to 1 of the whole, the page showing a span of it). */
     struct Large
     {
         juce::String name, card;
         juce::Path line;
         bool fill = false;
         std::vector<Mark> x, y;
+        std::vector<Button> buttons;
+        juce::String words;
+        bool adds = false; // a double-click off the handles adds a point there (picture.add)
+        std::vector<std::pair<float, float>> spans;
+        std::optional<Zoom> zoom;
     };
 
     class Editing
@@ -134,28 +214,65 @@ namespace coolsynth::ui::pictureEdit
         [[nodiscard]] std::optional<Large> largeOf(const juce::String& key) const;
 
         /** The page's picture.drag: phase begin, move or end; x and y where the handle is to go (0 to 1 of the box);
-            fine with Shift. A drag across the step bars names the bar under the pointer. Empty, or why it was refused. */
-        juce::String drag(const juce::String& key, const juce::String& handle, float x, float y, bool fine, const juce::String& phase);
-        /** The page's double-click: the handle's settings to their defaults (a bar and a band's gain to 0), one undo step. */
+            fine with Shift; free with Alt (a place off the snap: the LFO's grid, the Sample's zero crossings). A drag
+            across the step bars names the bar under the pointer. Empty, or why it was refused. */
+        juce::String drag(const juce::String& key, const juce::String& handle, float x, float y, bool fine, const juce::String& phase,
+                          bool free = false);
+        /** The page's double-click: the handle's settings to their defaults (a bar and a band's gain to 0; the LFO's
+            point removed, its bend straight), one undo step. */
         juce::String reset(const juce::String& key, const juce::String& handle);
         /** The page's wheel on a handle that has one (an EQ band's Width): `steps` notches, up narrower; notches close
             together one undo step. */
         juce::String wheel(const juce::String& key, const juce::String& handle, float steps);
+        /** The page's double-click off the handles, at x and y (0 to 1 of the box): the LFO's point added there (on the
+            grid, unless free), one undo step; a shape not drawn yet starts from the Triangle. */
+        juce::String add(const juce::String& key, float x, float y, bool free = false);
+        /** A large picture's head button pressed (Button): a starting shape written (one undo step), a toggle turned, a
+            count set to `value` (none: one more). */
+        juce::String press(const juce::String& key, const juce::String& button, std::optional<int> value);
+        /** The span a zooming picture shows (0 to 1 of the whole) in `columns` across, its peaks served for it (peaksOf,
+            overviewOf); 0 columns: shown no more (the box closed). */
+        juce::String view(const juce::String& key, double from, double to, int columns);
+        /** The keys shown with a span, and their peaks: the span's and the whole's at the same width; none until the
+            recording is read. */
+        [[nodiscard]] juce::StringArray viewKeys() const;
+        [[nodiscard]] std::optional<Peaks> peaksOf(const juce::String& key) const;
+        [[nodiscard]] std::optional<Peaks> overviewOf(const juce::String& key) const;
         /** The page went: a drag on ends, its gestures with it. */
         void letGo();
+        /** The page went: the spans shown with it. */
+        void forgetViews();
 
     private:
         struct Target;
         struct Held;
+        struct Recording;
+        struct Shown;
         [[nodiscard]] Target targetOf(const juce::String& key) const;
         [[nodiscard]] screens::Envelope envelopeNow(const Target&) const;
+        [[nodiscard]] coolsynth::synth::v3::LfoDrawnShape drawnNow(const Target&) const;
+        [[nodiscard]] bool isDrawn(const Target&) const;
+        [[nodiscard]] int gridOf(const Target&) const;
+        void writeShape(const Target&, const Drawn&);
+        [[nodiscard]] std::shared_ptr<const Recording> recordingOf(const Target&) const;
+        [[nodiscard]] double snapped(const Target&, const Recording&, double place) const;
+        [[nodiscard]] std::pair<double, double> spanOf(const juce::String& key) const;
         void place(const Target&, const juce::String& handle, juce::Point<float> at);
         void touch(const juce::String& id, float normalised);
+        void setUnits(const juce::String& id, float units);
+        [[nodiscard]] float unitsNow(const juce::String& id) const;
         void endTouches();
 
         SynthAudioProcessor& synth;
         Hand hand;
         std::unique_ptr<Held> held;
         std::set<juce::String> touched;
+        // the view settings of the large pictures, by key: the LFO's Steps mode on, the Sample's Snap to zero off; the
+        // spans shown; the recordings read, by what they are; the screens' reads kept while a span is shown
+        std::set<juce::String> stepsMode, snapOff;
+        mutable std::map<juce::String, std::unique_ptr<Shown>> shown;
+        mutable std::map<juce::String, std::shared_ptr<const Recording>> recordings;
+        mutable std::shared_ptr<void> reads;
+        std::uint32_t randomSeed = 1;
     };
 }

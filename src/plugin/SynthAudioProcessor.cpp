@@ -860,6 +860,23 @@ void SynthAudioProcessor::setArpCardView(const juce::String& view, const juce::S
     card.setProperty("before", beforeFold, nullptr);
 }
 
+namespace
+{
+    // 0.39.0: LFO_GRIDS, a property per drawn LFO with its grid set ("pA_lfo1" = 8)
+    const juce::Identifier lfoGridsTag { "LFO_GRIDS" };
+    juce::Identifier lfoGridKey(const juce::String& lfo) { return juce::Identifier(lfo.replaceCharacter('.', '_')); }
+}
+
+int SynthAudioProcessor::lfoGrid(const juce::String& lfo) const
+{
+    return static_cast<int>(parameters.state.getChildWithName(lfoGridsTag).getProperty(lfoGridKey(lfo), 0));
+}
+
+void SynthAudioProcessor::setLfoGrid(const juce::String& lfo, int steps)
+{
+    parameters.state.getOrCreateChildWithName(lfoGridsTag, nullptr).setProperty(lfoGridKey(lfo), steps, nullptr);
+}
+
 // ---- 0.35.0 (D672): the arp's own notes per step ------------------------------------------------------------------
 
 namespace
@@ -5124,6 +5141,10 @@ bool SynthAudioProcessor::buildSanitizedParameterStateTree(const juce::ValueTree
     sanitizedState.removeChild(sanitizedState.getChildWithName(arpNotesTag), nullptr);
     if (const auto notes = incomingState.getChildWithName(arpNotesTag); notes.isValid())
         sanitizedState.appendChild(notes.createCopy(), nullptr);
+    // 0.39.0: the drawn LFOs' grids come with the sound; a sound without them shows each at its start
+    sanitizedState.removeChild(sanitizedState.getChildWithName(lfoGridsTag), nullptr);
+    if (const auto grids = incomingState.getChildWithName(lfoGridsTag); grids.isValid())
+        sanitizedState.appendChild(grids.createCopy(), nullptr);
     return true;
 }
 
@@ -5149,6 +5170,7 @@ void SynthAudioProcessor::resetAutomatableParametersToDefaults()
     parameters.state.removeChild(parameters.state.getChildWithName(coolsynth::parameters::v3::userFilesTag), nullptr);
     parameters.state.removeChild(parameters.state.getChildWithName(arpCardTag), nullptr); // 0.33.0: the Arp card normal
     parameters.state.removeChild(parameters.state.getChildWithName(arpNotesTag), nullptr); // 0.35.0: every step the order's
+    parameters.state.removeChild(parameters.state.getChildWithName(lfoGridsTag), nullptr); // 0.39.0: the grids at their start
 }
 
 // ---- Undo and patch identity ---------------------------------------------------

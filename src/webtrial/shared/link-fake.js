@@ -676,14 +676,27 @@
       for (const m of modsShown(L))
         if (/env|lfo/.test(m) || m === "step")
           cards[`p${L}.mod.${m}`] = m === "step" ? stepPicture(L) : { lines: /env/.test(m) ? env(`p${L}.${m}`) : shapeCycle(`p${L}.${m}.shape`), fill: /env/.test(m) };
+      // an LFO's card opens its drawn shape's large picture
+      for (const m of modsShown(L).filter((x) => /lfo/.test(x))) {
+        const key = `p${L}.mod.${m}`, p = `p${L}.${m}`;
+        cards[key].opens = key + ".large";
+        cards[key + ".large"] = lfoPicture(key + ".large", p, MOD_NAMES[m] || m, key);
+      }
     }
     for (const prefix of Object.keys(TYPES)) {
       const c = genericOf(prefix + ".p1"), cut = c ? normOf(c.id) : 0.5;
       if (FILTER_GRIP.includes(TYPES[prefix])) cards[prefix] = filterPicture(prefix);
       else if (TYPES[prefix] === "EQ") { cards[prefix] = Object.assign(eqPicture(prefix, false), { opens: prefix + ".large" }); cards[prefix + ".large"] = eqPicture(prefix, true); }
+      else if (TYPES[prefix] === "Sample") { cards[prefix] = { lines: cycle(3), fill: false, opens: prefix + ".large" }; cards[prefix + ".large"] = samplePicture(prefix + ".large", prefix); }
       else cards[prefix] = kindOf(prefix) === "filter" ? { lines: [[0, 0.4, cut, 0.4, Math.min(1, cut + 0.3), 0.95]], fill: true } : { lines: cycle(1 + (prefix.length % 2)), fill: false };
     }
-    return { cards };
+    // a Sample's recording in the columns the page shows it in: the span's and the whole's, apart from the cards
+    const waves = {}, overviews = {};
+    for (const [key, v] of Object.entries(sampleViews)) if (cards[key]) {
+      waves[key] = Object.assign({ from: v.from, to: v.to }, peaksOver(v.from, v.to, v.columns));
+      overviews[key] = peaksOver(0, 1, v.columns);
+    }
+    return { cards, waves, overviews };
   }
 
   /* ---- editable pictures (docs/design/web-ui-trial.md, "Editable pictures"): the synth's half, played here --------
@@ -693,7 +706,9 @@
      line it stands on); a large picture also rulers { x: [{ at, words, main }], y: [...] }, its name and the card it
      belongs to; a card's small picture opens (the key of the large one a click opens). The page maps nothing: a drag
      is the action picture.drag { key, handle, x, y, fine, phase: begin, move or end }, x and y where the handle is to
-     go; double-click picture.reset { key, handle }; the wheel picture.wheel { key, handle, steps }. Here, as the synth
+     go; double-click picture.reset { key, handle }; the wheel picture.wheel { key, handle, steps }; off the handles
+     picture.add { key, x, y }; a head button picture.press { key, button, value }; a Sample's span shown picture.view
+     { key, from, to, columns }, its peaks served in waves and overviews (bigpicture.js). Here, as the synth
      would: a drag from its begin to its end is one undo step (undo, redo), Shift (fine) moves a tenth as far, an
      envelope's time scale is held while a drag is on and fitted again after it. Made-up drawings, not the synth's. */
   const ENVS = { amp: { env: "env1", name: "Amp Env" }, eg: { env: "env2", name: "Filter Env" } };
@@ -871,9 +886,207 @@
     };
   }
 
+  // ---- a drawn LFO's large picture: its points and bends on a grid (1 to 16, 8 at first, kept with the sound), the
+  // starting shapes, Steps (a drag across the grid's cells draws steps); any edit sets Shape to Drawn
+  const LFO_MOST = 17, LFO_BEND = 8, LFO_BENT_LEAST = 0.02;
+  const lfoGrids = {}, lfoSteps = new Set(); // the grids by the LFO's ids' start; the large pictures in Steps
+  let lfoSeed = 1;
+  const share = (t, b) => (Math.abs(b) < 1e-3 ? t : (Math.exp(b * LFO_BEND * t) - 1) / (Math.exp(b * LFO_BEND) - 1));
+  const bendFor = (s) => { s = Math.min(0.98, Math.max(0.02, s)); let lo = -1, hi = 1; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (share(0.5, m) > s) lo = m; else hi = m; } return (lo + hi) / 2; };
+  const gridOf = (p) => lfoGrids[p] || 8;
+  const isDrawn = (p) => textAt(p + ".shape") === "Drawn";
+  function drawnNow(p) {
+    const n = Math.max(2, Math.min(LFO_MOST, Math.round(plainNow(p + ".points")))), d = { x: [], level: [], bend: [], step: [] };
+    for (let i = 1; i <= n; i++) {
+      d.x.push(plainNow(`${p}.point${i}X`)); d.level.push(plainNow(`${p}.point${i}Level`));
+      if (i < n) { d.bend.push(plainNow(`${p}.line${i}Bend`)); d.step.push(plainNow(`${p}.line${i}Step`) >= 0.5); }
+    }
+    d.x[0] = 0; d.x[n - 1] = 1;
+    return d;
+  }
+  function writeDrawn(p, d) {
+    setPlain(p + ".shape", 8);
+    setPlain(p + ".points", d.x.length);
+    for (let i = 1; i <= LFO_MOST; i++) {
+      const used = i <= d.x.length, line = i < d.x.length;
+      setPlain(`${p}.point${i}X`, used ? d.x[i - 1] : 1); setPlain(`${p}.point${i}Level`, used ? d.level[i - 1] : 0.5);
+      if (i < LFO_MOST) { setPlain(`${p}.line${i}Bend`, line ? d.bend[i - 1] : 0); setPlain(`${p}.line${i}Step`, line && d.step[i - 1] ? 1 : 0); }
+    }
+  }
+  const lineAt = (d, x) => { let i = 0; while (i + 2 < d.x.length && d.x[i + 1] <= x) i++; return i; };
+  const levelAt = (d, x) => { const i = lineAt(d, x), w = d.x[i + 1] - d.x[i]; return d.step[i] ? d.level[i] : d.level[i] + (d.level[i + 1] - d.level[i]) * share(w > 0 ? (x - d.x[i]) / w : 0, d.bend[i]); };
+  function addPoint(d, x, level) {
+    if (d.x.length >= LFO_MOST || x <= 0 || x >= 1) return false;
+    const i = lineAt(d, x);
+    d.x.splice(i + 1, 0, x); d.level.splice(i + 1, 0, clamp(level)); d.bend.splice(i + 1, 0, d.bend[i]); d.step.splice(i + 1, 0, d.step[i]);
+    return true;
+  }
+  function stepCell(d, grid, cell, level) {
+    // made-up: the cell's ends made points, the ones inside it gone, the cell a step at the level
+    const a = cell / grid, b = (cell + 1) / grid, near = (x) => d.x.findIndex((v) => Math.abs(v - x) < 1e-4);
+    for (const x of [a, b]) if (near(x) < 0) addPoint(d, x, levelAt(d, x));
+    for (let i = d.x.length - 2; i > 0; i--) if (d.x[i] > a + 1e-4 && d.x[i] < b - 1e-4) { d.x.splice(i, 1); d.level.splice(i, 1); d.bend.splice(i, 1); d.step.splice(i, 1); }
+    const i = near(a);
+    if (i < 0 || d.x.length > LFO_MOST) return;
+    d.level[i] = clamp(level); d.step[i] = true; d.bend[i] = 0;
+  }
+  function startingShape(name) {
+    const S = Math.SQRT1_2, f = bendFor(S), s = bendFor(1 - S);
+    if (name === "sine") return { x: [0, 0.25, 0.5, 0.75, 1], level: [0.5, 1, 0.5, 0, 0.5], bend: [f, s, f, s], step: [false, false, false, false] };
+    if (name === "saw") return { x: [0, 1], level: [0, 1], bend: [0], step: [false] };
+    if (name === "square") return { x: [0, 0.5, 1], level: [1, 0, 0], bend: [0, 0], step: [true, true] };
+    if (name === "random") {
+      let r = (lfoSeed++ * 2654435761) >>> 0 || 1;
+      const lv = Array.from({ length: 16 }, () => { r ^= r << 13; r >>>= 0; r ^= r >>> 17; r ^= r << 5; r >>>= 0; return (r >>> 8) / 16777216; });
+      return { x: lv.map((_, i) => i / 16).concat([1]), level: lv.concat([lv[0]]), bend: lv.map(() => 0), step: lv.map(() => true) };
+    }
+    return { x: [0, 0.25, 0.75, 1], level: [0.5, 1, 0, 0.5], bend: [0, 0, 0], step: [false, false, false] };
+  }
+  const LFO_STARTS = [["sine", "Sine"], ["triangle", "Triangle"], ["saw", "Saw"], ["square", "Square"], ["random", "Random steps"]];
+  const pct = (v) => { const p = Math.round(v * 100); return (p > 0 ? "+" : p < 0 ? "\u2212" : "") + Math.abs(p) + " %"; };
+  function lfoPicture(key, p, name, card) {
+    const grid = gridOf(p), drawn = isDrawn(p), steps = lfoSteps.has(key), d = drawnNow(p), handles = [];
+    const line = [];
+    if (drawn) for (let i = 0; i + 1 < d.x.length; i++) {
+      if (!i) line.push(d.x[0], 1 - d.level[0]);
+      if (d.step[i]) { line.push(d.x[i + 1], 1 - d.level[i], d.x[i + 1], 1 - d.level[i + 1]); continue; }
+      for (let k = 1; k <= 16; k++) line.push(d.x[i] + ((d.x[i + 1] - d.x[i]) * k) / 16, 1 - (d.level[i] + (d.level[i + 1] - d.level[i]) * share(k / 16, d.bend[i])));
+    }
+    if (drawn && steps)
+      for (let c = 0; c < grid; c++) { const v = levelAt(d, (c + 0.5) / grid); handles.push({ name: "c" + (c + 1), x: (c + 0.5) / grid, y: 1 - v, w: 1 / grid, base: 0.5, axes: "y", kind: "bar", says: `Step ${c + 1} of ${grid}: ${pct(2 * v - 1)}` }); }
+    else if (drawn) {
+      d.x.forEach((x, i) => handles.push({ name: "p" + (i + 1), x, y: 1 - d.level[i], axes: i && i < d.x.length - 1 ? "xy" : "y", kind: "point",
+                                           says: `Point ${i + 1}: step ${+(x * grid).toFixed(1)} of ${grid}, ${pct(2 * d.level[i] - 1)}` }));
+      d.bend.forEach((b, i) => { if (!d.step[i] && Math.abs(d.level[i + 1] - d.level[i]) >= LFO_BENT_LEAST)
+        handles.push({ name: "l" + (i + 1), x: (d.x[i] + d.x[i + 1]) / 2, y: 1 - (d.level[i] + (d.level[i + 1] - d.level[i]) * share(0.5, b)), axes: "y", kind: "bend", says: `Line ${i + 1} curve ${b.toFixed(2)}` }); });
+    }
+    const buttons = LFO_STARTS.map(([n, w]) => ({ name: n, words: w, kind: "press", says: w + ": the shape drawn from it, Shape to Drawn" }))
+      .concat([{ name: "steps", words: "Steps", kind: "toggle", on: steps, says: "Steps: " + (steps ? "on \u00B7 click: off" : "off \u00B7 click: on") },
+               { name: "grid", words: "Grid", kind: "count", value: grid, low: 1, high: 16, says: `Grid: ${grid} steps a cycle \u00B7 Alt: off the grid` }]);
+    const x = Array.from({ length: grid + 1 }, (_, i) => ({ at: i / grid, words: String(i), main: !i || i === grid }));
+    const out = { name, card, lines: drawn ? [line] : [], fill: false, handles, buttons, rulers: { x, y: [{ at: 0, words: "+1" }, { at: 0.5, words: "0", main: true }, { at: 1, words: "\u22121" }] } };
+    if (!steps) out.adds = true;
+    if (!drawn) out.words = "Not drawn: pick a starting shape above, or double-click to add a point";
+    return out;
+  }
+  function lfoEditor(key, p) {
+    const ids = [p + ".shape", p + ".points"];
+    for (let i = 1; i <= LFO_MOST; i++) ids.push(`${p}.point${i}X`, `${p}.point${i}Level`, `${p}.line${i}Bend`, `${p}.line${i}Step`);
+    return {
+      ids, handles: () => lfoPicture(key, p, "", "").handles,
+      move(name, at, e) {
+        const d = drawnNow(p), grid = gridOf(p), level = clamp(1 - at.y), n = Number(String(name).slice(1));
+        if (name[0] === "p") {
+          const i = n - 1, x = e && e.free ? clamp(at.x) : Math.round(clamp(at.x) * grid) / grid;
+          d.level[i] = level;
+          if (i > 0 && i < d.x.length - 1) d.x[i] = Math.min(d.x[i + 1], Math.max(d.x[i - 1], x));
+        } else if (name[0] === "l" && Math.abs(d.level[n] - d.level[n - 1]) > 1e-3) { d.bend[n - 1] = bendFor((level - d.level[n - 1]) / (d.level[n] - d.level[n - 1])); d.step[n - 1] = false; }
+        else if (name[0] === "c") {
+          const from = e && e.lastBar && !e.fine ? e.lastBar : null;
+          if (from && from.i !== n) for (let j = from.i + Math.sign(n - from.i); j !== n; j += Math.sign(n - from.i)) stepCell(d, grid, j - 1, from.v + ((level - from.v) * (j - from.i)) / (n - from.i));
+          stepCell(d, grid, n - 1, level);
+          if (e) e.lastBar = { i: n, v: level };
+        }
+        writeDrawn(p, d);
+      },
+      reset(name) {
+        const d = drawnNow(p), n = Number(String(name).slice(1));
+        if (name[0] === "p") { if (n <= 1 || n >= d.x.length) return; d.x.splice(n - 1, 1); d.level.splice(n - 1, 1); d.bend.splice(n - 1, 1); d.step.splice(n - 1, 1); }
+        else if (name[0] === "l") d.bend[n - 1] = 0;
+        else if (name[0] === "c") stepCell(d, gridOf(p), n - 1, 0.5);
+        writeDrawn(p, d);
+      },
+      add(x, y, free) {
+        if (lfoSteps.has(key)) return false;
+        const d = isDrawn(p) ? drawnNow(p) : startingShape("triangle");
+        if (!addPoint(d, free ? clamp(x) : Math.round(clamp(x) * gridOf(p)) / gridOf(p), 1 - y)) return false;
+        writeDrawn(p, d);
+        return true;
+      },
+      press(button, value) {
+        if (LFO_STARTS.some(([n]) => n === button)) { writeDrawn(p, startingShape(button)); return "edit"; }
+        if (button === "steps") { if (!lfoSteps.delete(key)) lfoSteps.add(key); return "view"; }
+        if (button === "grid") { lfoGrids[p] = Math.max(1, Math.min(16, value === undefined || value === "" ? (gridOf(p) % 16) + 1 : Math.round(Number(value)) || 8)); return "view"; }
+        return "";
+      },
+    };
+  }
+
+  // ---- a Sample's large picture: a made-up recording (two seconds of a fading tone), the flags Start and End on top,
+  // Loop Start and Loop End below while Loop is on, the crossfade's handle; the span shown the page's (picture.view)
+  const REC_RATE = 48000, REC_FRAMES = 96000, REC_LEAST = 32, REC_SNAP = 64;
+  const recording = Float32Array.from({ length: REC_FRAMES }, (_, f) => Math.sin((2 * Math.PI * 220 * f) / REC_RATE) * Math.exp(-f / 50000) * (0.7 + 0.3 * Math.sin(f / 900)));
+  const sampleViews = {}; // key -> { from, to, columns }
+  const snapOff = new Set();
+  const peaksKept = new Map(); // the last few worked out, by span and columns (the topic is read every tick here)
+  function peaksOver(from, to, columns) {
+    const k = from + " " + to + " " + columns;
+    if (!peaksKept.has(k)) { if (peaksKept.size > 8) peaksKept.clear(); peaksKept.set(k, peaksWorked(from, to, columns)); }
+    return peaksKept.get(k);
+  }
+  function peaksWorked(from, to, columns) {
+    const low = [], high = [];
+    for (let c = 0; c < columns; c++) {
+      const a = Math.floor((from + ((to - from) * c) / columns) * REC_FRAMES), b = Math.max(a + 1, Math.ceil((from + ((to - from) * (c + 1)) / columns) * REC_FRAMES));
+      let lo = 1, hi = -1;
+      for (let f = a; f < Math.min(b, REC_FRAMES); f++) { lo = Math.min(lo, recording[f]); hi = Math.max(hi, recording[f]); }
+      low.push(+lo.toFixed(3)); high.push(+hi.toFixed(3));
+    }
+    return { low, high };
+  }
+  function zeroNear(place, within) {
+    const f0 = Math.round(place * REC_FRAMES);
+    for (let d = 0; d <= within; d++) for (const f of [f0 - d, f0 + d]) if (f >= 0 && f + 1 < REC_FRAMES && (recording[f] < 0) !== (recording[f + 1] < 0)) return f / REC_FRAMES;
+    return place;
+  }
+  const SAMPLE_FLAGS = [["start", "Start", "p2"], ["end", "End", "end"], ["loopstart", "Loop Start", "p4"], ["loopend", "Loop End", "p5"]];
+  function samplePicture(key, P) {
+    const v = sampleViews[key] || { from: 0, to: 1 }, span = Math.max(1e-9, v.to - v.from), across = (s) => (s - v.from) / span;
+    const loop = textAt(P + ".p3") === "On" || plainNow(P + ".p3") >= 0.5, handles = [];
+    const snap = !snapOff.has(key);
+    const out = { name: nameOf(P), card: P, lines: [], fill: false, handles, zoom: { least: REC_LEAST / REC_FRAMES, notch: 0.8, scroll: 0.125, seconds: REC_FRAMES / REC_RATE },
+                  buttons: [{ name: "snap", words: "Snap to zero", kind: "toggle", on: snap, says: "Snap to zero: " + (snap ? "on \u00B7 Alt: off \u00B7 click: off" : "off \u00B7 click: on") }],
+                  rulers: { x: [], y: [{ at: 0.5, words: "", main: true }] } };
+    if (!sampleViews[key]) return out;
+    SAMPLE_FLAGS.forEach(([name, words, f], i) => {
+      if (i >= 2 && !loop) return;
+      const s = plainNow(P + "." + f), x = across(s);
+      if (x >= 0 && x <= 1) handles.push({ name, label: words, x, y: i < 2 ? 0 : 1, side: i % 2 ? "left" : "right", axes: "x", kind: "flag", says: words + " " + textAt(P + "." + f) + " \u00B7 " + (s * REC_FRAMES / REC_RATE).toFixed(2) + " s" });
+    });
+    if (loop) {
+      const a = plainNow(P + ".p4"), b = plainNow(P + ".p5"), x = across(b - 0.5 * (b - a) * plainNow(P + ".p6"));
+      if (x >= 0 && x <= 1) handles.push({ name: "fade", x, y: 0.75, axes: "x", kind: "point", says: "Loop Fade " + textAt(P + ".p6") });
+      out.spans = [[Math.max(0, across(a)), Math.min(1, across(b))]];
+    }
+    const secs = REC_FRAMES / REC_RATE, step = rulerStep((span * secs) / 8);
+    for (let t = Math.ceil((v.from * secs) / step) * step; t <= v.to * secs + 1e-9; t += step) out.rulers.x.push({ at: across(t / secs), words: timeWords(t) });
+    return out;
+  }
+  function sampleEditor(key, P) {
+    const ids = ["p2", "end", "p4", "p5", "p6"].map((f) => P + "." + f);
+    return {
+      ids, handles: () => samplePicture(key, P).handles,
+      move(name, at, e) {
+        const v = sampleViews[key] || { from: 0, to: 1, columns: 1 }, place = clamp(v.from + (v.to - v.from) * clamp(at.x));
+        if (name === "fade") { const a = plainNow(P + ".p4"), b = plainNow(P + ".p5"); setPlain(P + ".p6", b > a ? clamp((b - place) / (0.5 * (b - a))) : 0); return; }
+        const within = Math.max(REC_SNAP, Math.ceil((8 * (v.to - v.from) * REC_FRAMES) / Math.max(1, v.columns)));
+        const s = !snapOff.has(key) && !(e && e.free) ? zeroNear(place, within) : place, least = 2 / REC_FRAMES, loop = REC_SNAP / REC_FRAMES;
+        const put = (f, lo, hi) => setPlain(P + "." + f, Math.min(Math.max(lo, hi), Math.max(lo, s)));
+        if (name === "start") put("p2", 0, plainNow(P + ".end") - least);
+        if (name === "end") put("end", Math.min(1, plainNow(P + ".p2") + least), 1);
+        if (name === "loopstart") put("p4", 0, plainNow(P + ".p5") - loop);
+        if (name === "loopend") put("p5", Math.min(1, plainNow(P + ".p4") + loop), 1);
+      },
+      reset(name) { const f = (SAMPLE_FLAGS.find(([n]) => n === name) || [])[2] || (name === "fade" ? "p6" : ""); if (f) toDefault(P + "." + f); },
+      press(button) { if (button !== "snap") return ""; if (!snapOff.delete(key)) snapOff.add(key); return "view"; },
+    };
+  }
+
   // the picture a key names, and what dragging it does; null where it takes no editing
   function editorOf(key) {
     let m;
+    if ((m = /^p([AB])\.mod\.((?:g)?lfo\d)\.large$/.exec(key)) && modsShown(m[1]).includes(m[2])) return lfoEditor(key, `p${m[1]}.${m[2]}`);
+    if ((m = /^(p[AB]\.g\d)\.large$/.exec(key)) && TYPES[m[1]] === "Sample") return sampleEditor(key, m[1]);
     if ((m = /^p([AB])\.(amp|eg)\.large$/.exec(key))) return envEditor(key, `p${m[1]}.${ENVS[m[2]].env}`);
     if ((m = /^p([AB])\.mod\.step$/.exec(key)) && modsShown(m[1]).includes("step")) return stepEditor(m[1]);
     if ((m = /^((?:p[AB]\.)?[if]\d)\.large$/.exec(key)) && TYPES[m[1]] === "EQ") return eqEditor(m[1]);
@@ -902,7 +1115,7 @@
       if (a.phase === "begin") {
         const h = ed.handles().find((k) => k.name === a.handle);
         if (!h) return { ok: false, error: "no handle " + a.handle + " on " + key };
-        edit = { key, ed, handle: h.name, kind: h.kind, place: { x: h.x, y: h.y }, last: { x, y }, before: snapshot(ed.ids), fine };
+        edit = { key, ed, handle: h.name, kind: h.kind, place: { x: h.x, y: h.y }, last: { x, y }, before: snapshot(ed.ids), fine, free: !!a.free };
         // a bar takes the press where it is; a point moves only as the pointer does
         if (h.kind === "bar") { edit.place = { x, y }; ed.move(h.name, edit.place, edit); }
         return { ok: true };
@@ -912,6 +1125,7 @@
       const by = fine ? FINE : 1;
       edit.place = { x: edit.place.x + (x - edit.last.x) * by, y: edit.place.y + (y - edit.last.y) * by };
       edit.last = { x, y };
+      edit.free = !!a.free;
       if (fine !== edit.fine) { edit.fine = fine; edit.lastBar = null; }
       // across the bars the pointer's own bar, unless fine
       if (edit.kind === "bar" && !fine) { edit.place = { x, y }; ed.move(String(a.handle || edit.handle), edit.place, edit); }
@@ -933,6 +1147,35 @@
       const before = snapshot(ed.ids);
       ed.wheel(a.handle, steps);
       commit(before, key + "." + a.handle + " wheel", true); // a turn of several notches one undo step
+      return { ok: true };
+    },
+    // a double-click off the handles: the drawn LFO's point added there
+    "picture.add": (a) => {
+      const key = String(a.key || ""), ed = editorOf(key), x = Number(a.x), y = Number(a.y);
+      if (!ed || !ed.add) return { ok: false, error: "no point to add on " + key };
+      const before = snapshot(ed.ids);
+      if (!(isFinite(x) && isFinite(y) && ed.add(x, y, !!a.free))) return { ok: false, error: "Not on the first or the last point's place" };
+      commit(before, key + " add");
+      return { ok: true };
+    },
+    // a large picture's head button: a starting shape (one undo step), a toggle, a count to `value`
+    "picture.press": (a) => {
+      const key = String(a.key || ""), ed = editorOf(key);
+      if (!ed || !ed.press) return { ok: false, error: "no button " + a.button + " on " + key };
+      const before = snapshot(ed.ids), did = ed.press(String(a.button || ""), a.value);
+      if (!did) return { ok: false, error: "no button " + a.button + " on " + key };
+      if (did === "edit") commit(before, key + "." + a.button);
+      return { ok: true };
+    },
+    // the span a Sample's large picture shows, in how many columns; none: shown no more
+    "picture.view": (a) => {
+      const key = String(a.key || ""), columns = Math.round(Number(a.columns) || 0);
+      if (columns <= 0) { delete sampleViews[key]; return { ok: true }; }
+      if (!/^p[AB]\.g\d\.large$/.test(key)) return { ok: false, error: "no span to show on " + key };
+      let from = clamp(Math.min(Number(a.from) || 0, Number(a.to))), to = clamp(Math.max(Number(a.from) || 0, Number(a.to)));
+      if (!isFinite(to)) to = 1;
+      if (to - from < REC_LEAST / REC_FRAMES) { to = Math.min(1, from + REC_LEAST / REC_FRAMES); from = to - REC_LEAST / REC_FRAMES; }
+      sampleViews[key] = { from, to, columns: Math.min(4096, columns) };
       return { ok: true };
     },
   };

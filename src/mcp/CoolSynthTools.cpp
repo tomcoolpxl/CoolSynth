@@ -889,7 +889,11 @@ namespace coolsynth::mcp
                           "(read_screen lists it as '<picture>.<handle>' with its value: 'pA.p1.cutoff', 'pA.amp.large.decay', "
                           "'pA.mod.step.s3', 'pA.i2.large.band1') takes a choice 'x y', each 0 to 1 of its picture across and down, and "
                           "moves there as one drag, one undo step; a small picture that opens a large one says so ('opens pA.amp.large') "
-                          "and opens it with a click. Menus the synth opens (a right-click's, a slot's) are "
+                          "and opens it with a click. A large picture's head buttons are parts too ('pA.mod.lfo1.large.sine', "
+                          "'pA.mod.lfo1.large.steps', 'pA.g1.large.snap'); its count takes a choice, the number ('pA.mod.lfo1.large.grid' "
+                          "'16'). The drawn LFO's picture itself ('pA.mod.lfo1.large') takes a choice 'x y' and adds a point there; a "
+                          "Sample's overview ('pA.g1.large.overview') a choice 'from to', each 0 to 1 of the recording, and shows that "
+                          "span. Menus the synth opens (a right-click's, a slot's) are "
                           "the system's own and not on the page. Answers with what was clicked, then the view, the hint line and the focus "
                           "a moment later.",
                           objectSchema({ { "name", typeSchema("string", "A part's name from read_screen, e.g. 'sound.next', 'view.editor', "
@@ -897,7 +901,8 @@ namespace coolsynth::mcp
                                          { "value", typeSchema("number", "For a setting: 0 to 1 of its travel") },
                                          { "choice", typeSchema("string", "For a setting: a value typed ('40%', '1.2 kHz'); for a text field: its text; "
                                                                           "for a part that opens a menu: the row to pick ('3rd note', '+1 oct'); "
-                                                                          "for a picture's handle: 'x y' ('0.4 0.25')") } },
+                                                                          "for a picture's handle: 'x y' ('0.4 0.25'); for a count: "
+                                                                          "its number; for an overview: 'from to'") } },
                                        { "name" }),
                           [screen](const juce::var& args)
                           {

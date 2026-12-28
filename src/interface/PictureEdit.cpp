@@ -12,6 +12,8 @@
 #include "synth/v3/EqInsert.h"
 #include "synth/v3/Inserts.h"
 #include "synth/v3/Lfo.h"
+#include "synth/v3/SampleGenerator.h"
+#include "synth/v3/Samples.h"
 
 namespace coolsynth::ui::pictureEdit
 {
@@ -188,26 +190,412 @@ namespace coolsynth::ui::pictureEdit
 
     float widthAfter(float q, float notches) { return juce::jlimit(Eq::minQ, Eq::maxQ, q * std::exp2(notches / notchesToDouble)); }
 
+    // ---- The drawn LFO (v0.35.1's, the panel's LfoEditor) ------------------------------------------------------------------
+
+    Drawn drawnOf(const sv3::LfoDrawnShape& s)
+    {
+        auto d = s;
+        sv3::prepareDrawn(d);
+        Drawn out;
+        for (int i = 0; i < d.points; ++i)
+        {
+            out.x.push_back(d.x[static_cast<std::size_t>(i)]);
+            out.level.push_back(d.level[static_cast<std::size_t>(i)]);
+            if (i + 1 < d.points)
+            {
+                out.bend.push_back(d.bend[static_cast<std::size_t>(i)]);
+                out.step.push_back(d.step[static_cast<std::size_t>(i)]);
+            }
+        }
+        return out;
+    }
+
+    sv3::LfoDrawnShape shapeOf(const Drawn& d, float smooth)
+    {
+        sv3::LfoDrawnShape s;
+        s.points = juce::jlimit(2, sv3::LfoDrawnShape::mostPoints, d.points());
+        for (std::size_t i = 0; i < s.x.size(); ++i)
+        {
+            s.x[i] = i < d.x.size() ? d.x[i] : 1.0f;
+            s.level[i] = i < d.level.size() ? d.level[i] : 0.5f;
+        }
+        for (std::size_t i = 0; i < s.bend.size(); ++i)
+        {
+            s.bend[i] = i < d.bend.size() ? d.bend[i] : 0.0f;
+            s.step[i] = i < d.step.size() && d.step[i];
+        }
+        s.smooth = smooth;
+        sv3::prepareDrawn(s);
+        return s;
+    }
+
+    int lineAt(const Drawn& d, float x)
+    {
+        int i = 0;
+        while (i + 2 < d.points() && d.x[static_cast<std::size_t>(i + 1)] <= x)
+            ++i;
+        return i;
+    }
+
+    int addPoint(Drawn& d, float x, float level)
+    {
+        if (d.points() >= sv3::LfoDrawnShape::mostPoints || d.points() < 2 || x <= 0.0f || x >= 1.0f)
+            return -1;
+        const int line = lineAt(d, x);
+        const auto at = static_cast<std::size_t>(line);
+        const auto where = static_cast<std::ptrdiff_t>(line + 1);
+        d.x.insert(d.x.begin() + where, juce::jlimit(d.x[at], d.x[at + 1], x));
+        d.level.insert(d.level.begin() + where, juce::jlimit(0.0f, 1.0f, level));
+        d.bend.insert(d.bend.begin() + where, d.bend[at]);
+        d.step.insert(d.step.begin() + where, d.step[at]);
+        return line + 1;
+    }
+
+    bool removePoint(Drawn& d, int index)
+    {
+        if (index <= 0 || index >= d.points() - 1 || d.points() <= 2)
+            return false;
+        const auto where = static_cast<std::ptrdiff_t>(index);
+        d.x.erase(d.x.begin() + where);
+        d.level.erase(d.level.begin() + where);
+        d.bend.erase(d.bend.begin() + where); // the line before it reaches on to the next point, as it was
+        d.step.erase(d.step.begin() + where);
+        return true;
+    }
+
+    void movePoint(Drawn& d, int index, float x, float level)
+    {
+        if (index < 0 || index >= d.points())
+            return;
+        const auto at = static_cast<std::size_t>(index);
+        d.level[at] = juce::jlimit(0.0f, 1.0f, level);
+        if (index == 0)
+            d.x[at] = 0.0f;
+        else if (index == d.points() - 1)
+            d.x[at] = 1.0f;
+        else
+            d.x[at] = juce::jlimit(d.x[at - 1], d.x[at + 1], x);
+    }
+
+    void bendLine(Drawn& d, int line, float level)
+    {
+        if (line < 0 || line + 1 >= d.points())
+            return;
+        const auto at = static_cast<std::size_t>(line);
+        const float l0 = d.level[at], l1 = d.level[at + 1];
+        if (std::abs(l1 - l0) < 1.0e-3f)
+            return;
+        // the share of the way the middle has gone, kept off the ends (a bend's law reaches them only at infinity)
+        constexpr float farthest = 0.02f;
+        d.bend[at] = bendThrough(juce::jlimit(farthest, 1.0f - farthest, (level - l0) / (l1 - l0)));
+        d.step[at] = false;
+    }
+
+    bool stepCell(Drawn& d, int grid, int cell, float level)
+    {
+        grid = juce::jlimit(1, mostGrid, grid);
+        if (cell < 0 || cell >= grid || d.points() < 2)
+            return false;
+        const float a = static_cast<float>(cell) / static_cast<float>(grid), b = static_cast<float>(cell + 1) / static_cast<float>(grid);
+        constexpr float same = 1.0e-4f;
+        const auto old = shapeOf(d, 0.0f);
+        const auto keep = [&d](Drawn& out, int k, bool line)
+        {
+            out.x.push_back(d.x[static_cast<std::size_t>(k)]);
+            out.level.push_back(d.level[static_cast<std::size_t>(k)]);
+            if (line && k + 1 < d.points())
+            {
+                out.bend.push_back(d.bend[static_cast<std::size_t>(k)]);
+                out.step.push_back(d.step[static_cast<std::size_t>(k)]);
+            }
+        };
+        Drawn out;
+        // the points before the cell, and its start
+        int i = 0;
+        for (; i < d.points() && d.x[static_cast<std::size_t>(i)] < a - same; ++i)
+            keep(out, i, true);
+        // a point already at the cell's start takes the level (the last of several there); else one is added
+        int startAt = -1;
+        for (int k = i; k < d.points() && d.x[static_cast<std::size_t>(k)] <= a + same; ++k)
+            startAt = k;
+        for (int k = i; k < startAt; ++k) // the upright ones before it stay
+            keep(out, k, true);
+        // the line into the cell keeps its way there: unless it is a step (which holds, then jumps), an upright pair at
+        // the cell's start, the old level, then the step's
+        if (a > same && ! out.x.empty() && ! out.step.empty() && ! out.step.back())
+        {
+            const float arriving = startAt >= 0 ? d.level[static_cast<std::size_t>(startAt)] : sv3::drawnLevelAt(old, static_cast<double>(a));
+            if (std::abs(arriving - juce::jlimit(0.0f, 1.0f, level)) > same)
+            {
+                out.x.push_back(a);
+                out.level.push_back(arriving);
+                out.bend.push_back(0.0f);
+                out.step.push_back(false);
+            }
+        }
+        out.x.push_back(a);
+        out.level.push_back(juce::jlimit(0.0f, 1.0f, level));
+        out.bend.push_back(0.0f);
+        out.step.push_back(true);
+        // the cell's end: a point there stays with everything after it; else one at the old shape's level, its line the
+        // old line's
+        int rest = -1;
+        for (int k = 0; k < d.points() && rest < 0; ++k)
+            if (std::abs(d.x[static_cast<std::size_t>(k)] - b) <= same)
+                rest = k;
+        if (rest < 0)
+        {
+            const int line = lineAt(d, b);
+            out.x.push_back(b);
+            out.level.push_back(sv3::drawnLevelAt(old, static_cast<double>(b)));
+            out.bend.push_back(d.bend[static_cast<std::size_t>(line)]);
+            out.step.push_back(d.step[static_cast<std::size_t>(line)]);
+            rest = line + 1;
+        }
+        for (int k = rest; k < d.points(); ++k)
+            keep(out, k, true);
+        // the last point's line, which leads nowhere, goes
+        while (! out.bend.empty() && out.bend.size() + 1 > out.x.size())
+        {
+            out.bend.pop_back();
+            out.step.pop_back();
+        }
+        if (out.points() > sv3::LfoDrawnShape::mostPoints || out.points() < 2)
+            return false;
+        out.x.front() = 0.0f;
+        out.x.back() = 1.0f;
+        d = std::move(out);
+        return true;
+    }
+
+    float snapToGrid(float x, int grid)
+    {
+        const float g = static_cast<float>(juce::jlimit(1, mostGrid, grid));
+        return std::round(x * g) / g;
+    }
+
+    const juce::StringArray& startingShapes()
+    {
+        static const juce::StringArray names { "Sine", "Triangle", "Saw", "Square", "Random steps" };
+        return names;
+    }
+
+    Drawn startingShape(const juce::String& name, std::uint32_t seed)
+    {
+        Drawn d;
+        const auto line = [&d](float bend, bool step)
+        {
+            d.bend.push_back(bend);
+            d.step.push_back(step);
+        };
+        const auto point = [&d](float x, float level)
+        {
+            d.x.push_back(x);
+            d.level.push_back(level);
+        };
+        if (name == "Sine")
+        {
+            // four quarters, each bent so its middle lies where the sine's is (0.5 + 0.5 sin 45 degrees)
+            const float middle = 0.5f * std::sqrt(2.0f);
+            const float fast = bendThrough(middle), slow = bendThrough(1.0f - middle);
+            point(0.0f, 0.5f); point(0.25f, 1.0f); point(0.5f, 0.5f); point(0.75f, 0.0f); point(1.0f, 0.5f);
+            line(fast, false); line(slow, false); line(fast, false); line(slow, false);
+        }
+        else if (name == "Saw")
+        {
+            point(0.0f, 0.0f); point(1.0f, 1.0f);
+            line(0.0f, false);
+        }
+        else if (name == "Square")
+        {
+            point(0.0f, 1.0f); point(0.5f, 0.0f); point(1.0f, 0.0f);
+            line(0.0f, true); line(0.0f, true);
+        }
+        else if (name == "Random steps")
+        {
+            // the shape's 16 lines, each a step at a level of its own (from the seed), back to the first's
+            constexpr int steps = sv3::LfoDrawnShape::mostPoints - 1;
+            juce::Random random(static_cast<juce::int64>(seed));
+            std::array<float, steps> levels {};
+            for (auto& v : levels)
+                v = random.nextFloat();
+            for (int i = 0; i < steps; ++i)
+            {
+                point(static_cast<float>(i) / static_cast<float>(steps), levels[static_cast<std::size_t>(i)]);
+                line(0.0f, true);
+            }
+            point(1.0f, levels[0]);
+        }
+        else // Triangle: the engine's own, from the middle up
+        {
+            const sv3::LfoDrawnShape start;
+            for (int i = 0; i < start.points; ++i)
+            {
+                point(start.x[static_cast<std::size_t>(i)], start.level[static_cast<std::size_t>(i)]);
+                if (i + 1 < start.points)
+                    line(0.0f, false);
+            }
+        }
+        return d;
+    }
+
+    juce::Path drawnLine(const sv3::LfoDrawnShape& s)
+    {
+        juce::Path p;
+        const int n = juce::jlimit(2, sv3::LfoDrawnShape::mostPoints, s.points);
+        p.startNewSubPath(s.x[0], levelY(s.level[0]));
+        constexpr int pieces = 32; // a bent line's
+        for (int i = 0; i + 1 < n; ++i)
+        {
+            const auto at = static_cast<std::size_t>(i);
+            const float x0 = s.x[at], x1 = s.x[at + 1], l0 = s.level[at], l1 = s.level[at + 1];
+            if (s.step[at])
+            {
+                p.lineTo(x1, levelY(l0));
+                p.lineTo(x1, levelY(l1));
+                continue;
+            }
+            const int count = std::abs(s.bend[at]) < 1.0e-3f ? 1 : pieces;
+            for (int k = 1; k <= count; ++k)
+            {
+                const float t = static_cast<float>(k) / static_cast<float>(count);
+                p.lineTo(x0 + (x1 - x0) * t, levelY(l0 + (l1 - l0) * static_cast<float>(sv3::drawnShare(t, s.bend[at]))));
+            }
+        }
+        return p;
+    }
+
+    // ---- A Sample's recording ---------------------------------------------------------------------------------------------
+
+    int zeroCrossingNear(const float* frames, int count, int frame, int within)
+    {
+        if (frames == nullptr || count < 2)
+            return frame;
+        frame = juce::jlimit(0, count - 1, frame);
+        // outward from the frame: the first pair whose signs differ, its frame nearer zero
+        for (int d = 0; d <= within; ++d)
+            for (const int f : { frame - d, frame + d })
+            {
+                if (f < 0 || f + 1 >= count)
+                    continue;
+                const float a = frames[f], b = frames[f + 1];
+                if (a == 0.0f)
+                    return f;
+                if ((a < 0.0f) != (b < 0.0f))
+                    return std::abs(a) <= std::abs(b) ? f : f + 1;
+            }
+        return frame;
+    }
+
     // ---- The editing ------------------------------------------------------------------------------------------------------
 
     /** What a key names: its kind, its card's key, the settings it reads. */
     struct Editing::Target
     {
-        enum class Kind { none, envelope, filter, eq, steps } kind = Kind::none;
+        enum class Kind { none, envelope, filter, eq, steps, lfo, sample } kind = Kind::none;
         bool opens = false;            // a card's small picture that opens a large one (key + ".large")
-        int layer = 0;
+        int layer = 0, slot = 0;       // a Sample's slot, 1 to 3
         juce::String card, name;       // the card's key ("pA.amp", "pA.i2"); a large picture's name
+        juce::String prefix;           // a drawn LFO's ids' start ("pA.lfo1")
         std::vector<juce::String> ids; // an envelope's plan's; a filter's Cutoff and Resonance; the EQ's slot values (p1 to
-                                       // p17); the steps' s1 to s16
+                                       // p17); the steps' s1 to s16; a Sample's (sampleIds)
     };
 
-    /** A drag on: its picture and handle, where the handle is (the pointer, Shift's slowing in), the pointer last, Shift;
-        the envelope's scale held; Resonance's or a band's gain at the press and the press's height; the bar set last. */
+    namespace
+    {
+        // a Sample's large picture: its settings in Target::ids, in this order (SampleGenerator's p2, End, p4 to p7, p1,
+        // p8), the flags' names, and its picture's room: the crossfade's handle this far down
+        enum SampleField { startField, endField, loopStartField, loopEndField, fadeField, loopField, reverseField, sampleField, styleField };
+        const std::array<const char*, 4> sampleFlags { "start", "end", "loopstart", "loopend" };
+        const std::array<const char*, 4> sampleFlagWords { "Start", "End", "Loop Start", "Loop End" };
+        constexpr const char* fadeHandle = "fade";
+        constexpr float fadeHandleY = 0.75f;
+        // its view: the shortest span shown, in frames; the span a wheel's notch keeps, and the share of it a scroll's
+        // notch moves; the frames a zero crossing is looked for within, at least, and in columns shown
+        constexpr double leastFramesShown = 32.0, zoomNotch = 0.8, scrollNotch = 0.125;
+        constexpr int snapLeastFrames = 64, snapColumns = 8;
+        // the columns a span's peaks are served in at most; the frames a block of the kept peaks holds
+        constexpr int mostColumns = 4096, peakBlock = 64;
+        // the LFO's handles: a bend handle on a line whose ends differ by at least this much
+        constexpr float bentLeast = 0.02f;
+
+        juce::String signedPercent(float v)
+        {
+            const int p = juce::roundToInt(v * 100.0f);
+            return (p > 0 ? "+" : p < 0 ? juce::String(juce::CharPointer_UTF8("\xe2\x88\x92")) : juce::String()) + juce::String(std::abs(p)) + " %";
+        }
+    }
+
+    /** A Sample's recording as its large picture shows it: its frames (both sides as one), their rate, whether the synth
+        made it (the factory's; its loop and Reverse are the slot's), the peaks of each block of frames, the loudest. */
+    struct Editing::Recording
+    {
+        std::shared_ptr<const screens::Read> read; // a file's or an instrument's, kept while shown
+        const float* frames = nullptr;
+        int count = 0;
+        double rate = 0.0;
+        bool generated = false;
+        std::vector<float> low, high;
+        float loudest = 0.0f;
+
+        [[nodiscard]] Peaks peaks(double from, double to, int columns) const
+        {
+            Peaks out;
+            out.from = from;
+            out.to = to;
+            columns = juce::jlimit(1, mostColumns, columns);
+            out.low.resize(static_cast<std::size_t>(columns));
+            out.high.resize(static_cast<std::size_t>(columns));
+            const double scale = loudest > 0.0f ? 1.0 / loudest : 1.0;
+            for (int c = 0; c < columns; ++c)
+            {
+                const int a = juce::jlimit(0, count, static_cast<int>(std::floor((from + (to - from) * c / columns) * count)));
+                const int b = juce::jlimit(a + 1, std::max(a + 1, count), static_cast<int>(std::ceil((from + (to - from) * (c + 1) / columns) * count)));
+                float lo = 0.0f, hi = 0.0f;
+                bool any = false;
+                const auto take = [&](float l, float h)
+                {
+                    lo = any ? std::min(lo, l) : l;
+                    hi = any ? std::max(hi, h) : h;
+                    any = true;
+                };
+                if (b - a >= 2 * peakBlock) // wide: the blocks inside, the frames at the edges
+                {
+                    const int firstBlock = (a + peakBlock - 1) / peakBlock, lastBlock = b / peakBlock;
+                    for (int f = a; f < std::min(b, firstBlock * peakBlock); ++f)
+                        take(frames[f], frames[f]);
+                    for (int k = firstBlock; k < lastBlock; ++k)
+                        take(low[static_cast<std::size_t>(k)], high[static_cast<std::size_t>(k)]);
+                    for (int f = std::max(a, lastBlock * peakBlock); f < b; ++f)
+                        take(frames[f], frames[f]);
+                }
+                else
+                    for (int f = a; f < std::min(b, count); ++f)
+                        take(frames[f], frames[f]);
+                out.low[static_cast<std::size_t>(c)] = static_cast<float>(juce::jlimit(-1.0, 1.0, lo * scale));
+                out.high[static_cast<std::size_t>(c)] = static_cast<float>(juce::jlimit(-1.0, 1.0, hi * scale));
+            }
+            return out;
+        }
+    };
+
+    /** A zooming picture's span shown, the columns it is shown in, and its peaks worked out for them (from the
+        recording they were worked out from). */
+    struct Editing::Shown
+    {
+        double from = 0.0, to = 1.0;
+        int columns = 0;
+        std::shared_ptr<const Recording> recording;
+        std::optional<Peaks> wave, overview;
+    };
+
+    /** A drag on: its picture and handle, where the handle is (the pointer, Shift's slowing in), the pointer last, Shift,
+        Alt; the envelope's scale held; Resonance's or a band's gain at the press and the press's height; the bar set last. */
     struct Editing::Held
     {
         juce::String key, handle, kind;
         juce::Point<float> at, last;
-        bool fine = false;
+        bool fine = false, free = false;
         EnvelopeFrame frame;
         float startValue = 0.0f, startY = 0.0f;
         int lastBar = -1;
@@ -228,6 +616,19 @@ namespace coolsynth::ui::pictureEdit
         t.layer = letter == "pB" ? 1 : 0;
         if (layered && rest.startsWith(".mod."))
         {
+            namespace src = coolsynth::ui::sources;
+            if (const auto* s = src::find(rest.fromFirstOccurrenceOf(".mod.", false, false)); s != nullptr && (s->kind == src::Kind::lfo || s->kind == src::Kind::globalLfo))
+            {
+                // an LFO's card opens its drawn shape's large picture
+                t.opens = ! large;
+                if (large)
+                {
+                    t.kind = Target::Kind::lfo;
+                    t.name = s->name;
+                    t.prefix = pv::lfoParameterId(t.layer == 1 ? pv::Part::b : pv::Part::a, src::lfoName(*s), "shape").upToLastOccurrenceOf(".", false, false);
+                }
+                return t;
+            }
             if (rest != ".mod.step")
                 return t; // the other modulators' pictures take no editing
             if (! large)
@@ -266,6 +667,19 @@ namespace coolsynth::ui::pictureEdit
                 t.name = names::nameOf(synth.getValueTreeState(), t.card, false);
                 for (int i = 1; i <= sv3::eqParameter::output + 1; ++i)
                     t.ids.push_back(t.card + ".p" + juce::String(i));
+            }
+        }
+        else if (view.typeName == "Sample" && layered && rest.startsWith(".g"))
+        {
+            t.opens = ! large;
+            if (large)
+            {
+                using P = sv3::SampleGenerator::Param;
+                t.kind = Target::Kind::sample;
+                t.name = names::nameOf(synth.getValueTreeState(), t.card, false);
+                t.slot = rest.substring(2).getIntValue();
+                const auto p = [&t](int param) { return t.card + ".p" + juce::String(param + 1); };
+                t.ids = { p(P::start), t.card + ".end", p(P::loopStart), p(P::loopEnd), p(P::fade), p(P::loop), p(P::reverse), p(P::sample), p(P::style) };
             }
         }
         return t;
@@ -313,6 +727,131 @@ namespace coolsynth::ui::pictureEdit
         cs::Plan plan;
         plan.ids = t.ids;
         return cs::envelopeOf(cs::valuesOf(synth.getValueTreeState(), plan));
+    }
+
+    float Editing::unitsNow(const juce::String& id) const { return unitsOf(synth, id); }
+
+    void Editing::setUnits(const juce::String& id, float units)
+    {
+        if (auto* p = parameterOf(synth, id))
+            touch(id, cardScreen::placeOfUnits(*p, units));
+    }
+
+    // ---- the drawn LFO's settings ------------------------------------------------------------------------------------------
+
+    sv3::LfoDrawnShape Editing::drawnNow(const Target& t) const
+    {
+        // as the engine reads them (Modulators.cpp settingsOf)
+        const auto u = [&](const juce::String& field) { return unitsNow(t.prefix + "." + field); };
+        sv3::LfoDrawnShape d;
+        d.points = juce::roundToInt(u("points"));
+        d.smooth = u("smooth");
+        for (int i = 0; i < sv3::LfoDrawnShape::mostPoints; ++i)
+        {
+            const juce::String k(i + 1);
+            d.x[static_cast<std::size_t>(i)] = u("point" + k + "X");
+            d.level[static_cast<std::size_t>(i)] = u("point" + k + "Level");
+            if (i + 1 < sv3::LfoDrawnShape::mostPoints)
+            {
+                d.bend[static_cast<std::size_t>(i)] = u("line" + k + "Bend");
+                d.step[static_cast<std::size_t>(i)] = u("line" + k + "Step") >= 0.5f;
+            }
+        }
+        sv3::prepareDrawn(d);
+        return d;
+    }
+
+    bool Editing::isDrawn(const Target& t) const
+    {
+        return juce::roundToInt(unitsNow(t.prefix + ".shape")) == static_cast<int>(sv3::LfoShape::drawn);
+    }
+
+    int Editing::gridOf(const Target& t) const
+    {
+        const int g = synth.lfoGrid(t.prefix);
+        return g > 0 ? juce::jlimit(1, mostGrid, g) : startGrid;
+    }
+
+    void Editing::writeShape(const Target& t, const Drawn& d)
+    {
+        // Shape to Drawn, then every point and line (the ones past the last at their starts, as the engine leaves them)
+        const auto id = [&t](const juce::String& field) { return t.prefix + "." + field; };
+        setUnits(id("shape"), static_cast<float>(static_cast<int>(sv3::LfoShape::drawn)));
+        const auto s = shapeOf(d, unitsNow(id("smooth")));
+        const sv3::LfoDrawnShape unused;
+        setUnits(id("points"), static_cast<float>(s.points));
+        for (int i = 0; i < sv3::LfoDrawnShape::mostPoints; ++i)
+        {
+            const auto at = static_cast<std::size_t>(i);
+            const juce::String k(i + 1);
+            const bool used = i < s.points;
+            setUnits(id("point" + k + "X"), used ? s.x[at] : unused.x.back());
+            setUnits(id("point" + k + "Level"), used ? s.level[at] : unused.level.back());
+            if (i + 1 < sv3::LfoDrawnShape::mostPoints)
+            {
+                const bool line = i + 1 < s.points;
+                setUnits(id("line" + k + "Bend"), line ? s.bend[at] : 0.0f);
+                setUnits(id("line" + k + "Step"), line && s.step[at] ? 1.0f : 0.0f);
+            }
+        }
+    }
+
+    // ---- a Sample's recording ------------------------------------------------------------------------------------------------
+
+    std::shared_ptr<const Editing::Recording> Editing::recordingOf(const Target& t) const
+    {
+        // what the slot plays: the player's file, a library instrument's style, or the factory's own (SampleRack.cpp's
+        // order); a file or an instrument read on the screens' worker, none until it is
+        const auto file = synth.getUserFile(t.layer, t.slot);
+        const int sample = juce::roundToInt(unitsNow(t.ids[sampleField])), style = juce::roundToInt(unitsNow(t.ids[styleField]));
+        const auto key = file.isNotEmpty() ? "file:" + file
+                         : sample >= sv3::SampleBank::sampleCount ? "style:" + juce::String(sample) + ":" + juce::String(style)
+                                                                  : "made:" + juce::String(sample);
+        if (const auto kept = recordings.find(key); kept != recordings.end())
+            return kept->second;
+        auto r = std::make_shared<Recording>();
+        if (file.isNotEmpty() || sample >= sv3::SampleBank::sampleCount)
+        {
+            if (reads == nullptr)
+                reads = screens::keepReads();
+            r->read = file.isNotEmpty() ? screens::userFileRead(file) : screens::instrumentRead(sample - sv3::SampleBank::sampleCount, style);
+            if (r->read == nullptr || r->read->wave.empty())
+                return nullptr; // still reading (asked again), or nothing to show
+            r->frames = r->read->wave.data();
+            r->count = static_cast<int>(r->read->wave.size());
+            r->rate = r->read->rate;
+        }
+        else
+        {
+            r->generated = true;
+            r->frames = sv3::SampleBank::instance().data(juce::jlimit(0, sv3::SampleBank::sampleCount - 1, sample), 0);
+            r->count = sv3::SampleBank::length;
+            r->rate = sv3::SampleBank::sourceRate;
+        }
+        if (r->frames == nullptr || r->count <= 0)
+            return nullptr;
+        const int blocks = (r->count + peakBlock - 1) / peakBlock;
+        r->low.assign(static_cast<std::size_t>(blocks), 0.0f);
+        r->high.assign(static_cast<std::size_t>(blocks), 0.0f);
+        for (int b = 0; b < blocks; ++b)
+        {
+            const auto [lo, hi] = std::minmax_element(r->frames + b * peakBlock, r->frames + std::min(r->count, (b + 1) * peakBlock));
+            r->low[static_cast<std::size_t>(b)] = *lo;
+            r->high[static_cast<std::size_t>(b)] = *hi;
+            r->loudest = std::max({ r->loudest, std::abs(*lo), std::abs(*hi) });
+        }
+        recordings[key] = r;
+        return r;
+    }
+
+    double Editing::snapped(const Target& t, const Recording& r, double place) const
+    {
+        // the zero crossing nearest, within a few columns' frames as shown (at least snapLeastFrames)
+        const auto s = shown.find(t.card + ".large");
+        const bool known = s != shown.end() && s->second->columns > 0;
+        const double framesPerColumn = known ? (s->second->to - s->second->from) * r.count / s->second->columns : 0.0;
+        const int within = std::max(snapLeastFrames, static_cast<int>(std::ceil(snapColumns * framesPerColumn)));
+        return zeroCrossingNear(r.frames, r.count, static_cast<int>(std::lround(place * r.count)), within) / static_cast<double>(r.count);
     }
 
     std::vector<Handle> Editing::handlesOf(const juce::String& key, const juce::Path& cardLine) const
@@ -386,9 +925,101 @@ namespace coolsynth::ui::pictureEdit
                 }
                 break;
             }
+            case Target::Kind::lfo:
+            {
+                if (! isDrawn(t))
+                    break; // nothing drawn yet: the starting shapes and a double-click (largeOf's words)
+                const auto s = drawnNow(t);
+                const int grid = gridOf(t);
+                const auto stepWords = [grid](float x)
+                {
+                    const float steps = x * static_cast<float>(grid);
+                    const bool whole = std::abs(steps - std::round(steps)) < 0.01f;
+                    return "step " + (whole ? juce::String(juce::roundToInt(steps)) : juce::String(steps, 1)) + " of " + juce::String(grid);
+                };
+                if (stepsMode.count(key) > 0)
+                {
+                    // Steps: a bar a cell of the grid, at the shape's level in the cell's middle, from the middle line
+                    for (int c = 0; c < grid; ++c)
+                    {
+                        const float mid = (static_cast<float>(c) + 0.5f) / static_cast<float>(grid);
+                        const float level = sv3::drawnLevelAt(s, static_cast<double>(mid));
+                        Handle h { "c" + juce::String(c + 1), mid, levelY(level), "y", "bar" };
+                        h.w = 1.0f / static_cast<float>(grid);
+                        h.base = levelY(0.5f);
+                        h.says = "Step " + juce::String(c + 1) + " of " + juce::String(grid) + ": " + signedPercent(2.0f * level - 1.0f);
+                        out.push_back(h);
+                    }
+                    break;
+                }
+                const auto d = drawnOf(s);
+                for (int i = 0; i < d.points(); ++i)
+                {
+                    const auto at = static_cast<std::size_t>(i);
+                    const bool end = i == 0 || i == d.points() - 1;
+                    Handle h { "p" + juce::String(i + 1), d.x[at], levelY(d.level[at]), end ? "y" : "xy", "point" };
+                    h.says = "Point " + juce::String(i + 1) + ": " + stepWords(d.x[at]) + ", " + signedPercent(2.0f * d.level[at] - 1.0f);
+                    out.push_back(h);
+                }
+                for (int i = 0; i + 1 < d.points(); ++i)
+                {
+                    const auto at = static_cast<std::size_t>(i);
+                    const float l0 = d.level[at], l1 = d.level[at + 1];
+                    if (d.step[at] || std::abs(l1 - l0) < bentLeast)
+                        continue; // a step or a flat line has nothing to bend
+                    Handle h { "l" + juce::String(i + 1), (d.x[at] + d.x[at + 1]) * 0.5f, levelY(l0 + (l1 - l0) * shareAtMiddle(d.bend[at])), "y", "bend" };
+                    h.says = "Line " + juce::String(i + 1) + " curve " + (d.bend[at] > 0.005f ? "+" : "") + juce::String(d.bend[at], 2);
+                    out.push_back(h);
+                }
+                break;
+            }
+            case Target::Kind::sample:
+            {
+                const auto r = shown.count(key) > 0 ? recordingOf(t) : nullptr; // a picture not shown reads nothing
+                if (r == nullptr)
+                    break;
+                // each flag at its place in the span shown (none outside it), Start and End at the top, the loop's at the
+                // foot while the slot loops the factory's recording (one of the player's plays its own loop); mirrored
+                // under Reverse, as the engine reads it from its end
+                const auto [from, to] = spanOf(key);
+                const bool mirrored = r->generated && unitsNow(t.ids[reverseField]) >= 0.5f;
+                const bool loop = r->generated && unitsNow(t.ids[loopField]) >= 0.5f;
+                const auto across = [&, from = from, to = to](double setting) { return static_cast<float>(((mirrored ? 1.0 - setting : setting) - from) / std::max(1.0e-9, to - from)); };
+                const auto seconds = [&r](double setting) { return juce::String(setting * r->count / std::max(1.0, r->rate), 2) + " s"; };
+                for (int f = startField; f <= loopEndField; ++f)
+                {
+                    if (f >= loopStartField && ! loop)
+                        break;
+                    const auto at = static_cast<std::size_t>(f);
+                    const double setting = unitsNow(t.ids[at]);
+                    const float x = across(setting);
+                    if (x < 0.0f || x > 1.0f)
+                        continue;
+                    Handle h { sampleFlags[at], x, f < loopStartField ? 0.0f : 1.0f, "x", "flag", { t.ids[at] }, 1 };
+                    h.label = sampleFlagWords[at];
+                    h.side = (f == startField || f == loopStartField) != mirrored ? "right" : "left";
+                    h.says = seconds(mirrored ? 1.0 - setting : setting);
+                    out.push_back(h);
+                }
+                if (loop)
+                {
+                    // the crossfade's start: the engine fades over half the loop at Loop Fade 1
+                    const double a = unitsNow(t.ids[loopStartField]), b = unitsNow(t.ids[loopEndField]);
+                    const float x = across(b - 0.5 * (b - a) * unitsNow(t.ids[fadeField]));
+                    if (x >= 0.0f && x <= 1.0f)
+                        out.push_back({ fadeHandle, x, fadeHandleY, "x", "point", { t.ids[fadeField] }, 1 });
+                }
+                break;
+            }
             case Target::Kind::none: break;
         }
         return out;
+    }
+
+    std::pair<double, double> Editing::spanOf(const juce::String& key) const
+    {
+        const auto s = shown.find(key);
+        return s != shown.end() ? std::pair { s->second->from, s->second->to } : std::pair { 0.0, 1.0 };
     }
 
     juce::String Editing::opensOf(const juce::String& key) const
@@ -441,6 +1072,73 @@ namespace coolsynth::ui::pictureEdit
             for (int db = -static_cast<int>(Eq::mostGainDb) + gainRulerDb; db < static_cast<int>(Eq::mostGainDb); db += gainRulerDb)
                 out.y.push_back({ dbY(db), db == 0 ? juce::String("0 dB") : (db > 0 ? juce::String("+") : juce::String(juce::CharPointer_UTF8("\xe2\x88\x92"))) + juce::String(std::abs(db)),
                                   db == 0 });
+            return out;
+        }
+        if (t.kind == Target::Kind::lfo)
+        {
+            const int grid = gridOf(t);
+            const bool drawn = isDrawn(t), steps = stepsMode.count(key) > 0;
+            out.adds = ! steps;
+            if (drawn)
+                out.line = drawnLine(drawnNow(t));
+            else
+                out.words = "Not drawn: pick a starting shape above, or double-click to add a point";
+            // the grid's lines, numbered by the steps from the cycle's start; the levels +1, 0 and -1
+            for (int i = 0; i <= grid; ++i)
+                out.x.push_back({ static_cast<float>(i) / static_cast<float>(grid), juce::String(i), i == 0 || i == grid });
+            out.y.push_back({ levelY(1.0f), "+1" });
+            out.y.push_back({ levelY(0.5f), "0", true });
+            out.y.push_back({ levelY(0.0f), juce::String(juce::CharPointer_UTF8("\xe2\x88\x92")) + "1" });
+            for (const auto& name : startingShapes())
+                out.buttons.push_back({ name.upToFirstOccurrenceOf(" ", false, false).toLowerCase(), name, "press", false, 0, 0, 0,
+                                        name + ": the shape drawn from it, Shape to Drawn" });
+            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            Button stepsButton { "steps", "Steps", "toggle", steps };
+            stepsButton.says = steps ? "Steps: on, a drag across the grid's cells draws steps" + dot + "click: off"
+                                     : "Steps: off" + dot + "click: a drag across the grid's cells draws steps";
+            out.buttons.push_back(stepsButton);
+            out.buttons.push_back({ "grid", "Grid", "count", false, grid, 1, mostGrid,
+                                    "Grid: " + juce::String(grid) + " steps a cycle, the points snap to its lines" + dot + "Alt: off the grid" });
+            return out;
+        }
+        if (t.kind == Target::Kind::sample)
+        {
+            const auto r = shown.count(key) > 0 ? recordingOf(t) : nullptr; // a picture not shown reads nothing
+            const bool snap = snapOff.count(key) == 0;
+            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            out.buttons.push_back({ "snap", "Snap to zero", "toggle", snap, 0, 0, 0,
+                                    snap ? "Snap to zero: on, a flag lands on the zero crossing nearest" + dot + "Alt: off" + dot + "click: off"
+                                         : "Snap to zero: off" + dot + "click: on, a flag lands on the zero crossing nearest" });
+            // it zooms: the page shows a span of it (picture.view), its shortest and its seconds once it is read
+            Zoom z;
+            z.notch = zoomNotch;
+            z.scroll = scrollNotch;
+            out.zoom = z;
+            if (r == nullptr)
+            {
+                if (shown.count(key) > 0)
+                    out.words = "Reading the recording";
+                return out;
+            }
+            const auto [from, to] = spanOf(key);
+            const double seconds = r->count / std::max(1.0, r->rate);
+            out.zoom->least = std::min(1.0, leastFramesShown / r->count);
+            out.zoom->seconds = seconds;
+            // the time ruler over the span shown; the level's middle line; the loop tinted
+            const double shownSeconds = (to - from) * seconds, step = rulerStep(shownSeconds);
+            for (double s = std::ceil(from * seconds / step) * step; s <= to * seconds + 1.0e-9; s += step)
+                out.x.push_back({ static_cast<float>((s / seconds - from) / std::max(1.0e-9, to - from)), timeWords(s) });
+            out.y.push_back({ 0.5f, juce::String(), true });
+            if (r->generated && unitsNow(t.ids[loopField]) >= 0.5f)
+            {
+                const bool mirrored = unitsNow(t.ids[reverseField]) >= 0.5f;
+                double a = unitsNow(t.ids[loopStartField]), b = unitsNow(t.ids[loopEndField]);
+                if (mirrored)
+                    std::tie(a, b) = std::pair { 1.0 - b, 1.0 - a };
+                const auto across = [&, from = from, to = to](double v) { return static_cast<float>(juce::jlimit(0.0, 1.0, (v - from) / std::max(1.0e-9, to - from))); };
+                if (across(b) > across(a))
+                    out.spans.push_back({ across(a), across(b) });
+            }
             return out;
         }
         return std::nullopt;
@@ -541,11 +1239,70 @@ namespace coolsynth::ui::pictureEdit
                 held->lastLevel = v;
                 break;
             }
+            case Target::Kind::lfo:
+            {
+                // the shape changed as the old panel's LfoEditor changed it, then written whole (Shape to Drawn)
+                auto d = drawnOf(drawnNow(t));
+                const float level = juce::jlimit(0.0f, 1.0f, 1.0f - at.y);
+                const int grid = gridOf(t);
+                if (const int p = numberAfter(handle, "p"); p >= 1)
+                    movePoint(d, p - 1, held->free ? juce::jlimit(0.0f, 1.0f, at.x) : snapToGrid(juce::jlimit(0.0f, 1.0f, at.x), grid), level);
+                else if (const int l = numberAfter(handle, "l"); l >= 1)
+                    bendLine(d, l - 1, level);
+                else if (const int c = numberAfter(handle, "c"); c >= 1 && c <= grid)
+                {
+                    // the cell under the pointer held at its height; the cells passed since the last one too, so a quick
+                    // stroke leaves no gap (the old panel's dragOff)
+                    const int from = held->fine || held->lastBar < 1 ? c : held->lastBar;
+                    for (int k = std::min(from, c); k <= std::max(from, c); ++k)
+                        if (k == c || k != held->lastBar)
+                        {
+                            const float share = from == c ? 1.0f : static_cast<float>(k - from) / static_cast<float>(c - from);
+                            (void) stepCell(d, grid, k - 1, from == c ? level : held->lastLevel + (level - held->lastLevel) * share);
+                        }
+                    held->lastBar = c;
+                    held->lastLevel = level;
+                }
+                writeShape(t, d);
+                break;
+            }
+            case Target::Kind::sample:
+            {
+                const auto r = recordingOf(t);
+                if (r == nullptr)
+                    break;
+                // the pointer's place in the span shown, mirrored under Reverse; a flag on the zero crossing nearest
+                // (Snap to zero, unless Alt), Start before End, the loop at least the engine's shortest
+                const auto [from, to] = spanOf(held->key);
+                const bool mirrored = r->generated && unitsNow(t.ids[reverseField]) >= 0.5f;
+                const auto setting = [mirrored](double place) { return mirrored ? 1.0 - place : place; };
+                const double place = juce::jlimit(0.0, 1.0, from + (to - from) * static_cast<double>(juce::jlimit(0.0f, 1.0f, at.x)));
+                if (handle == fadeHandle)
+                {
+                    const double a = unitsNow(t.ids[loopStartField]), b = unitsNow(t.ids[loopEndField]), half = 0.5 * (b - a);
+                    setUnits(t.ids[fadeField], half > 0.0 ? static_cast<float>(juce::jlimit(0.0, 1.0, (b - setting(place)) / half)) : 0.0f);
+                    break;
+                }
+                const bool snap = snapOff.count(held->key) == 0 && ! held->free;
+                const double v = setting(snap ? snapped(t, *r, place) : place);
+                const double least = std::max(2.0 / r->count, 1.0e-4), shortest = sv3::SampleGenerator::shortestLoopFrames / r->count;
+                const auto u = [&](int field) { return static_cast<double>(unitsNow(t.ids[static_cast<std::size_t>(field)])); };
+                const auto put = [&](int field, double low, double high) { setUnits(t.ids[static_cast<std::size_t>(field)], static_cast<float>(juce::jlimit(low, std::max(low, high), v))); };
+                if (handle == sampleFlags[startField])
+                    put(startField, 0.0, u(endField) - least);
+                else if (handle == sampleFlags[endField])
+                    put(endField, std::min(1.0, u(startField) + least), 1.0);
+                else if (handle == sampleFlags[loopStartField])
+                    put(loopStartField, 0.0, u(loopEndField) - shortest);
+                else if (handle == sampleFlags[loopEndField])
+                    put(loopEndField, std::min(1.0, u(loopStartField) + shortest), 1.0);
+                break;
+            }
             case Target::Kind::none: break;
         }
     }
 
-    juce::String Editing::drag(const juce::String& key, const juce::String& handle, float x, float y, bool fine, const juce::String& phase)
+    juce::String Editing::drag(const juce::String& key, const juce::String& handle, float x, float y, bool fine, const juce::String& phase, bool free)
     {
         const auto t = targetOf(key);
         if (t.kind == Target::Kind::none)
@@ -567,6 +1324,7 @@ namespace coolsynth::ui::pictureEdit
             // the page's begin is at the handle as served (grips.js; a bar's at the pointer): its moves move it from there
             held->at = held->last = p;
             held->fine = fine;
+            held->free = free;
             held->startY = y;
             if (t.kind == Target::Kind::envelope)
                 held->frame = fitEnvelope(envelopeNow(t));
@@ -588,6 +1346,7 @@ namespace coolsynth::ui::pictureEdit
             return "phase: begin, move or end";
         held->at += (p - held->last) * (fine ? fineFactor : 1.0f);
         held->last = p;
+        held->free = free;
         if (fine != held->fine)
         {
             held->fine = fine;
@@ -614,6 +1373,23 @@ namespace coolsynth::ui::pictureEdit
         if (h == hs.end())
             return "no handle " + handle + " on " + key;
         letGo();
+        if (t.kind == Target::Kind::lfo)
+        {
+            // a point removed (the first and the last stay), a line straight, a step to the middle
+            auto d = drawnOf(drawnNow(t));
+            if (const int p = numberAfter(handle, "p"); p >= 1)
+            {
+                if (! removePoint(d, p - 1))
+                    return "The first and the last point stay";
+            }
+            else if (const int l = numberAfter(handle, "l"); l >= 1 && l < d.points())
+                d.bend[static_cast<std::size_t>(l - 1)] = 0.0f;
+            else if (const int c = numberAfter(handle, "c"); c >= 1)
+                (void) stepCell(d, gridOf(t), c - 1, 0.5f);
+            writeShape(t, d);
+            endTouches();
+            return {};
+        }
         const auto toZero = [this](const juce::String& id)
         {
             if (auto* p = parameterOf(synth, id))
@@ -661,5 +1437,145 @@ namespace coolsynth::ui::pictureEdit
         else
             hand.step(id, normalised);
         return {};
+    }
+
+    juce::String Editing::add(const juce::String& key, float x, float y, bool free)
+    {
+        const auto t = targetOf(key);
+        if (t.kind != Target::Kind::lfo || stepsMode.count(key) > 0)
+            return "no point to add on " + key;
+        if (! std::isfinite(x) || ! std::isfinite(y))
+            return "x and y: 0 to 1 of the picture";
+        letGo();
+        auto d = isDrawn(t) ? drawnOf(drawnNow(t)) : startingShape("Triangle", 0);
+        const float at = juce::jlimit(0.0f, 1.0f, x);
+        if (addPoint(d, free ? at : snapToGrid(at, gridOf(t)), juce::jlimit(0.0f, 1.0f, 1.0f - y)) < 0)
+            return d.points() >= sv3::LfoDrawnShape::mostPoints ? "The shape has its 17 points" : "Not on the first or the last point's place";
+        writeShape(t, d);
+        endTouches();
+        return {};
+    }
+
+    juce::String Editing::press(const juce::String& key, const juce::String& button, std::optional<int> value)
+    {
+        const auto t = targetOf(key);
+        if (t.kind == Target::Kind::lfo)
+        {
+            for (const auto& name : startingShapes())
+                if (button == name.upToFirstOccurrenceOf(" ", false, false).toLowerCase())
+                {
+                    letGo();
+                    writeShape(t, startingShape(name, randomSeed++));
+                    endTouches();
+                    return {};
+                }
+            if (button == "steps")
+            {
+                if (stepsMode.erase(key) == 0)
+                    stepsMode.insert(key);
+                return {};
+            }
+            if (button == "grid")
+            {
+                const int now = gridOf(t);
+                synth.setLfoGrid(t.prefix, juce::jlimit(1, mostGrid, value.has_value() ? *value : now % mostGrid + 1));
+                return {};
+            }
+        }
+        else if (t.kind == Target::Kind::sample && button == "snap")
+        {
+            if (snapOff.erase(key) == 0)
+                snapOff.insert(key);
+            return {};
+        }
+        return "no button " + button + " on " + key;
+    }
+
+    juce::String Editing::view(const juce::String& key, double from, double to, int columns)
+    {
+        if (columns <= 0)
+        {
+            shown.erase(key);
+            if (shown.empty())
+            {
+                recordings.clear(); // the recordings read go with the last picture shown
+                reads.reset();
+            }
+            return {};
+        }
+        if (targetOf(key).kind != Target::Kind::sample)
+            return "no span to show on " + key;
+        if (! std::isfinite(from) || ! std::isfinite(to))
+            return "from and to: 0 to 1 of the recording";
+        auto& s = shown[key];
+        if (s == nullptr)
+            s = std::make_unique<Shown>();
+        if (from > to)
+            std::swap(from, to);
+        from = juce::jlimit(0.0, 1.0, from);
+        to = juce::jlimit(from, 1.0, to);
+        if (const auto r = recordingOf(targetOf(key)); r != nullptr)
+        {
+            // at least the shortest span shown, inside the recording
+            const double least = std::min(1.0, leastFramesShown / r->count);
+            if (to - from < least)
+            {
+                to = std::min(1.0, from + least);
+                from = to - least;
+            }
+        }
+        const bool same = s->columns == juce::jlimit(1, mostColumns, columns) && s->from == from && s->to == to;
+        s->from = from;
+        s->to = to;
+        s->columns = juce::jlimit(1, mostColumns, columns);
+        if (! same)
+            s->wave.reset();
+        return {};
+    }
+
+    juce::StringArray Editing::viewKeys() const
+    {
+        juce::StringArray out;
+        for (const auto& [key, s] : shown)
+            out.add(key);
+        return out;
+    }
+
+    std::optional<Peaks> Editing::peaksOf(const juce::String& key) const
+    {
+        const auto s = shown.find(key);
+        if (s == shown.end())
+            return std::nullopt;
+        auto& one = *s->second;
+        const auto r = recordingOf(targetOf(key));
+        if (r == nullptr)
+            return std::nullopt;
+        if (r != one.recording)
+        {
+            one.recording = r; // another recording: both worked out again
+            one.wave.reset();
+            one.overview.reset();
+        }
+        if (! one.wave.has_value())
+            one.wave = r->peaks(one.from, one.to, one.columns);
+        return one.wave;
+    }
+
+    std::optional<Peaks> Editing::overviewOf(const juce::String& key) const
+    {
+        if (! peaksOf(key).has_value())
+            return std::nullopt;
+        auto& one = *shown.at(key);
+        if (! one.overview.has_value() || static_cast<int>(one.overview->low.size()) != one.columns)
+            one.overview = one.recording->peaks(0.0, 1.0, one.columns);
+        return one.overview;
+    }
+
+    void Editing::forgetViews()
+    {
+        shown.clear();
+        recordings.clear();
+        reads.reset();
+        stepsMode.clear();
     }
 }

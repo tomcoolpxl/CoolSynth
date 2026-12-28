@@ -175,6 +175,9 @@
         if (!isFinite(hx) || !isFinite(hy)) return "A handle takes a choice \"x y\", each 0 to 1 of its picture.";
         return handle.csMoveTo(hx, hy);
       }
+      // a part that takes a choice of its own (bigpicture.js: a count's number, an overview's span, a point added)
+      const chooser = p.el && p.el.closest && p.el.closest("[data-choose]");
+      if (chooser && chooser.csChoose) return chooser.csChoose(String(choice).trim());
       const field = p.el && (p.el.matches("input, textarea") ? p.el : p.el.querySelector("input, textarea"));
       if (field) {
         field.focus();

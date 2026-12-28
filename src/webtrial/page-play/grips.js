@@ -1,16 +1,19 @@
 /* Editable pictures (docs/design/web-ui-trial.md, "Editable pictures"): the one way a picture is edited with the
    mouse, on a card's small picture (pictures.js) and on a large picture (bigpicture.js). The synth serves a picture's
    handles in the topic pictures, per key: { name, x, y (0 to 1 of the picture's box, down), axes (x, y or xy), kind
-   (point, bend or bar), says }, with label (a band's number), wheel (what the wheel does on it), and a bar's w and base
-   (its width and the line it stands on). This file draws each as a data-grip group (its resize or move cursor) with
+   (point, bend, bar or flag), says }, with label (a band's number, a flag's tag), wheel (what the wheel does on it), a
+   bar's w and base (its width and the line it stands on), a flag's side (its tag left or right of its line, at the top
+   for a y under a half, else at the foot). This file draws each as a data-grip group (its resize or move cursor) with
    its grip mark (.edit-grip, faint at rest, full under the pointer and while held) in the picture's data-editable well,
    and sends what the mouse does; the synth maps it to its settings and serves the picture again:
-     a drag        picture.drag { key, handle, x, y, fine, phase }: begin at the press, move as the pointer moves (one a
-                   frame, the newest), end at the release; x and y where the handle is to go, 0 to 1 of the box (the
-                   pointer, less where on the handle it was pressed, so a press off its middle does not jump); fine
-                   while Shift is held, as on the page's knobs. A press on a bar's column takes that bar; a drag across
-                   the bars draws, each move naming the bar under the pointer. One drag, one undo step (the synth's).
-     double-click  picture.reset { key, handle }: the handle's default
+     a drag        picture.drag { key, handle, x, y, fine, free, phase }: begin at the press, move as the pointer moves
+                   (one a frame, the newest), end at the release; x and y where the handle is to go, 0 to 1 of the box
+                   (the pointer, less where on the handle it was pressed, so a press off its middle does not jump); fine
+                   while Shift is held, as on the page's knobs; free while Alt is (off the synth's snap). A press on a
+                   bar's column takes that bar; a drag across the bars draws, each move naming the bar under the
+                   pointer. One drag, one undo step (the synth's).
+     double-click  picture.reset { key, handle }: the handle's default; off the handles, where the entry says adds,
+                   picture.add { key, x, y, free }
      the wheel     picture.wheel { key, handle, steps } on a handle that says what the wheel does (an EQ band's Width)
    The handle dragged is held at the pointer (on its axes, inside the box) until the synth's answer to the release is
    in, as the larger Arp view holds a bar; not after Shift moved it, which leaves it short of the pointer. The hint line
@@ -57,6 +60,13 @@
         parts.bar = el("rect", { class: "grip-bar" });
         parts.grip = el("rect", { class: "edit-grip" });
         g.append(parts.lane, parts.bar, parts.grip);
+      } else if (h.kind === "flag") {
+        // a line across the picture, the room a press finds it in, its tag at the top or the foot with its words (the grip)
+        parts.hit = el("rect", { class: "grip-flag-hit" });
+        parts.line = el("line", { class: "grip-flag-line" });
+        parts.tag = el("rect", { class: "grip-flag-tag" });
+        parts.grip = el("text", { class: "edit-grip grip-label grip-flag-label" });
+        g.append(parts.hit, parts.line, parts.tag, parts.grip);
       } else {
         // the room a press finds it in, the mark, its grip: a dot in its middle, or its number where it has one
         parts.hit = el("circle", { class: "grip-hit" });
@@ -79,6 +89,15 @@
         set(o.parts.lane, { x: left, y: at.y, width: wide, height: H });
         set(o.parts.bar, { x: left, y: Math.min(base, top), width: wide, height: Math.max(1, Math.abs(base - top)) });
         set(o.parts.grip, { x: left + wide / 4, width: wide / 2, height: notch, y: top <= base ? Math.min(base - notch, top + notch) : Math.max(base, top - 2 * notch) });
+      } else if (h.kind === "flag") {
+        const lx = at.x + x * w, tall = token(host, "--grip-flag-tag"), pad = token(host, "--grip-flag-pad"), hit = token(host, "--grip-flag-hit");
+        o.parts.grip.textContent = h.label || "";
+        const wide = (o.parts.grip.getComputedTextLength ? o.parts.grip.getComputedTextLength() : 0) + 2 * pad;
+        const right = h.side !== "left", top = y < 0.5 ? at.y : at.y + H - tall, left = right ? lx : lx - wide;
+        set(o.parts.line, { x1: lx, x2: lx, y1: at.y, y2: at.y + H });
+        set(o.parts.hit, { x: lx - hit, y: at.y, width: 2 * hit, height: H });
+        set(o.parts.tag, { x: left, y: top, width: wide, height: tall });
+        set(o.parts.grip, { x: left + wide / 2, y: top + tall / 2 });
       } else {
         o.g.setAttribute("transform", `translate(${(at.x + x * w).toFixed(1)} ${(at.y + y * H).toFixed(1)})`);
         if (h.label) o.parts.grip.textContent = h.label;
@@ -124,7 +143,7 @@
     function down(ev) {
       if (ev.button !== 0 || !entry || drag) return;
       const s = shareAt(ev), h = handleOf(ev) || barAt(s.x);
-      if (!h) return;
+      if (!h) { pressed = ""; return; } // a double-click here is off the handles
       ev.preventDefault();
       ev.stopPropagation(); // the card's own press (its head's drag) is not this one
       const off = h.kind === "bar" ? { x: 0, y: 0 } : { x: h.x - s.x, y: h.y - s.y };
@@ -133,7 +152,7 @@
       held = { name: h.name, x: s.x + off.x, y: s.y + off.y, fine: !!ev.shiftKey };
       waiting = false;
       clearTimeout(timer);
-      send({ phase: "begin", handle: h.name, x: held.x, y: held.y, fine: !!ev.shiftKey });
+      send({ phase: "begin", handle: h.name, x: held.x, y: held.y, fine: !!ev.shiftKey, free: !!ev.altKey });
       if (host.setPointerCapture && ev.pointerId !== undefined) try { host.setPointerCapture(ev.pointerId); } catch (_) { /* a made-up pointer */ }
       host.addEventListener("pointermove", move);
       host.addEventListener("pointerup", up);
@@ -146,13 +165,13 @@
       // across the bars, the one under the pointer; with Shift the bar pressed alone
       const bar = drag.kind === "bar" && !fine ? barAt(s.x) : null;
       if (drag.kind !== "bar" && fine) drag.moved = true; // a point moved by Shift stays short of the pointer
-      return { name: bar ? bar.name : drag.name, x: s.x + drag.off.x, y: s.y + drag.off.y, fine };
+      return { name: bar ? bar.name : drag.name, x: s.x + drag.off.x, y: s.y + drag.off.y, fine, free: !!ev.altKey };
     }
     function move(ev) {
       if (!drag) return;
       const p = at(ev);
       held = { name: p.name, x: p.x, y: p.y, fine: drag.kind === "bar" ? p.fine : drag.moved };
-      queue({ phase: "move", handle: p.name, x: p.x, y: p.y, fine: p.fine });
+      queue({ phase: "move", handle: p.name, x: p.x, y: p.y, fine: p.fine, free: p.free });
       redraw();
       sayNow();
     }
@@ -162,7 +181,7 @@
       const p = at(ev);
       pending = null; // the release carries the last place
       drag = null;
-      send({ phase: "end", handle: p.name, x: p.x, y: p.y, fine: p.fine }).then(() => {
+      send({ phase: "end", handle: p.name, x: p.x, y: p.y, fine: p.fine, free: p.free }).then(() => {
         waiting = true;
         clearTimeout(timer);
         timer = setTimeout(() => { if (!waiting) return; waiting = false; held = null; redraw(); }, ANSWER_WAIT);
@@ -171,8 +190,15 @@
     }
     function dbl(ev) {
       // the pointer held by the well while pressed, the click lands on the well: the handle pressed last is the one
-      const h = handleOf(ev) || (pressed && find(pressed)) || barAt(shareAt(ev).x);
-      if (!h) return;
+      const s = shareAt(ev), h = handleOf(ev) || (pressed && find(pressed)) || barAt(s.x);
+      if (!h) {
+        // off the handles, on a picture that takes a point there (the synth serves adds: the drawn LFO's)
+        if (!entry || !entry.adds || s.x < 0 || s.x > 1 || s.y < 0 || s.y > 1) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        Link.act("picture.add", { key, x: s.x, y: s.y, free: !!ev.altKey }, "Add a point");
+        return;
+      }
       ev.preventDefault();
       ev.stopPropagation();
       Link.act("picture.reset", { key, handle: h.name }, "Default");

@@ -328,9 +328,41 @@ namespace coolsynth::webtrial
                 }
                 return out;
             };
-            cards->setProperty(opens, object({ { "name", large->name }, { "card", large->card }, { "lines", linesOf(large->line, 1.0f, 1.0f) },
-                                               { "fill", large->fill }, { "handles", handlesOf(opens) },
-                                               { "rulers", object({ { "x", marks(large->x) }, { "y", marks(large->y) } }) } }));
+            auto big = object({ { "name", large->name }, { "card", large->card }, { "lines", linesOf(large->line, 1.0f, 1.0f) },
+                                { "fill", large->fill }, { "handles", handlesOf(opens) },
+                                { "rulers", object({ { "x", marks(large->x) }, { "y", marks(large->y) } }) } });
+            // 0.39.0: its head's buttons, its words while it has nothing to edit, its tinted stretches, how it zooms
+            auto* b = big.getDynamicObject();
+            if (! large->buttons.empty())
+            {
+                juce::Array<juce::var> list;
+                for (const auto& one : large->buttons)
+                {
+                    auto item = object({ { "name", one.name }, { "words", one.words }, { "kind", one.kind }, { "says", one.says } });
+                    if (one.kind == "toggle")
+                        item.getDynamicObject()->setProperty("on", one.on);
+                    if (one.kind == "count")
+                        for (const auto& [k, v] : { std::pair { "value", one.value }, std::pair { "low", one.low }, std::pair { "high", one.high } })
+                            item.getDynamicObject()->setProperty(k, v);
+                    list.add(item);
+                }
+                b->setProperty("buttons", list);
+            }
+            if (large->words.isNotEmpty())
+                b->setProperty("words", large->words);
+            if (large->adds)
+                b->setProperty("adds", true);
+            if (! large->spans.empty())
+            {
+                juce::Array<juce::var> list;
+                for (const auto& [from, to] : large->spans)
+                    list.add(juce::Array<juce::var> { thousandths(from), thousandths(to) });
+                b->setProperty("spans", list);
+            }
+            if (large->zoom)
+                b->setProperty("zoom", object({ { "least", large->zoom->least }, { "notch", large->zoom->notch }, { "scroll", large->zoom->scroll },
+                                                { "seconds", large->zoom->seconds } }));
+            cards->setProperty(opens, big);
         };
         const auto draw = [&](const juce::String& key, const coolsynth::ui::CardView& v)
         {
@@ -389,7 +421,33 @@ namespace coolsynth::webtrial
                         cards->setProperty(letter + ".mod." + s.key, entry);
                     }
         }
-        return object({ { "cards", juce::var(cards) } });
+        // 0.39.0: a zooming large picture's recording (a Sample's), in the columns the page shows it in: `waves` the span
+        // shown, `overviews` the whole; apart from the cards, so a flag's move resends neither (the patch is by entry)
+        auto* waves = new juce::DynamicObject();
+        auto* overviews = new juce::DynamicObject();
+        const auto peaks = [](const coolsynth::ui::pictureEdit::Peaks& p, bool span)
+        {
+            juce::Array<juce::var> low, high;
+            for (std::size_t i = 0; i < p.low.size(); ++i)
+            {
+                low.add(thousandths(p.low[i]));
+                high.add(thousandths(p.high[i]));
+            }
+            auto out = object({ { "low", low }, { "high", high } });
+            if (span)
+                for (const auto& [k, v] : { std::pair { "from", p.from }, std::pair { "to", p.to } })
+                    out.getDynamicObject()->setProperty(k, v);
+            return out;
+        };
+        for (const auto& key : editing->viewKeys())
+            if (cards->hasProperty(key))
+            {
+                if (const auto wave = editing->peaksOf(key))
+                    waves->setProperty(key, peaks(*wave, true));
+                if (const auto whole = editing->overviewOf(key))
+                    overviews->setProperty(key, peaks(*whole, false));
+            }
+        return object({ { "cards", juce::var(cards) }, { "waves", juce::var(waves) }, { "overviews", juce::var(overviews) } });
     }
 
     juce::var LinkBridge::handlesOf(const juce::String& key, const juce::Path& cardLine) const
@@ -409,10 +467,14 @@ namespace coolsynth::webtrial
                         says = says.fromFirstOccurrenceOf(where + dot, false, false);
                     words.add(says);
                 }
+            if (h.says.isNotEmpty()) // its own words after its settings' (a flag's time; an LFO point's step and level)
+                words.add(h.says);
             auto one = object({ { "name", h.name }, { "x", h.x }, { "y", h.y }, { "axes", h.axes }, { "kind", h.kind }, { "says", words.joinIntoString(dot) } });
             auto* o = one.getDynamicObject();
             if (h.label.isNotEmpty())
                 o->setProperty("label", h.label);
+            if (h.side.isNotEmpty())
+                o->setProperty("side", h.side);
             if (h.wheel.isNotEmpty())
                 o->setProperty("wheel", h.wheel);
             if (h.kind == "bar")
@@ -656,7 +718,10 @@ namespace coolsynth::webtrial
     {
         auto& model = synth.getInterfaceModel();
         if (editing != nullptr)
+        {
             editing->letGo(); // a picture's drag on ends with the page
+            editing->forgetViews(); // and the spans its large pictures showed
+        }
         for (const auto& id : gestures)
             if (auto* p = coolsynth::mcp::parameter(synth, id))
                 model.endDrag(*p);
@@ -1658,12 +1723,29 @@ namespace coolsynth::webtrial
         actions["picture.drag"] = [this, pictureDone, number](const juce::var& a)
         {
             return pictureDone(editing->drag(a["key"].toString(), a["handle"].toString(), number(a["x"]), number(a["y"]), static_cast<bool>(a["fine"]),
-                                             a["phase"].toString()));
+                                             a["phase"].toString(), static_cast<bool>(a["free"])));
         };
         actions["picture.reset"] = [this, pictureDone](const juce::var& a) { return pictureDone(editing->reset(a["key"].toString(), a["handle"].toString())); };
         actions["picture.wheel"] = [this, pictureDone, number](const juce::var& a)
         {
             return pictureDone(editing->wheel(a["key"].toString(), a["handle"].toString(), number(a["steps"])));
+        };
+        // 0.39.0: a double-click off the handles (the LFO's point added), a large picture's head button (a starting shape,
+        // a toggle, a count to `value`), and the span a zooming picture shows in how many columns (0: closed)
+        actions["picture.add"] = [this, pictureDone, number](const juce::var& a)
+        {
+            return pictureDone(editing->add(a["key"].toString(), number(a["x"]), number(a["y"]), static_cast<bool>(a["free"])));
+        };
+        actions["picture.press"] = [this, pictureDone](const juce::var& a)
+        {
+            const auto v = a["value"];
+            return pictureDone(editing->press(a["key"].toString(), a["button"].toString(),
+                                              v.isVoid() || v.toString().isEmpty() ? std::nullopt : std::optional<int>(static_cast<int>(v))));
+        };
+        actions["picture.view"] = [this, pictureDone](const juce::var& a)
+        {
+            const auto d = [&a](const char* name, double otherwise) { return a[name].isVoid() ? otherwise : static_cast<double>(a[name]); };
+            return pictureDone(editing->view(a["key"].toString(), d("from", 0.0), d("to", 1.0), static_cast<int>(a["columns"])));
         };
         actions["sound.previous"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(-1); return ok(); };
         actions["sound.next"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(1); return ok(); };
