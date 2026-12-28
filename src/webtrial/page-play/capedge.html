@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Knob rim: five ways</title>
+<!-- The option capedge on one screen, for the designer (capedge.js, capedge.css): the five ways to draw the knob's rim
+     where the cap meets the ring, each row the kit's real knobs with that way's own rules (data-capedge on the row),
+     and beside them the rim's real pixels enlarged. The enlargements are captures of this page made headless (Edge,
+     page zoom 1, display scale 100 % and 150 %), saved in capedge/ and shown pixelated; a knob drawn again inside a
+     zoom would be drawn smooth at the new size and hide the fault. Delete this page and capedge/ with the option. -->
+<script>
+  if (!/[?&]clean=1/.test(location.search))
+    try { history.replaceState(null, "", location.pathname + (location.search ? location.search + "&" : "?") + "clean=1"); }
+    catch (e) { document.documentElement.classList.add("cs-clean"); }
+</script>
+<script src="../shared/kit/facts.js"></script>
+<script src="../shared/kit/kit.js"></script>
+<script src="../shared/kit/panel-looks.js"></script>
+<script>
+  for (var k in window.CS_LOOKS) if (CS_LOOKS[k].images && !CS_LOOKS[k].base) CS_LOOKS[k].base = "../../../docs/design/prototyping/kit/";
+</script>
+<link rel="stylesheet" href="../shared/designer.css">
+<link rel="stylesheet" href="capedge.css">
+<script src="options.js"></script>
+<script src="capedge.js"></script>
+<style>
+  html, body { margin: 0; background: #0d1114; color: #e4ebef; font: 13px/1.3 "Segoe UI", system-ui, sans-serif; }
+  body { width: 950px; height: 960px; overflow: hidden; box-sizing: border-box; padding: 10px 14px; }
+  .note { margin: 0 0 8px; color: #9fb0ba; }
+  .note b { color: #e4ebef; font-weight: 600; }
+  .row { display: flex; align-items: center; gap: 14px; height: 178px; border-top: 1px solid #252d33; }
+  .name { width: 150px; flex: none; font-size: 24px; line-height: 1.15; font-weight: 600; }
+  /* each look's two knobs on its own plates: the card's ground and the pinned row's plate, as the Play view */
+  .row cs-panel { width: max-content; min-width: 0; display: flex; gap: 8px; padding: 8px; border-radius: 10px; flex: none; }
+  .row .card { width: 60px; height: 60px; border-radius: 8px; background: var(--cs-plate); position: relative; }
+  .row .plate { width: 104px; height: 104px; border-radius: 8px; background: var(--cs-strip); position: relative; }
+  .row .card > cs-knob { position: absolute; left: 4px; top: 8px; height: 44px; }
+  .row .plate > cs-knob { position: absolute; left: 8px; top: 8px; width: 88px; height: 88px; }
+  figure { margin: 0; flex: none; text-align: center; }
+  figure img { display: block; image-rendering: pixelated; border: 1px solid #3c4953; }
+  figure.x100 img { width: 128px; height: 128px; }
+  figure.x150 img { width: 144px; height: 144px; }
+  figcaption { margin-top: 4px; color: #9fb0ba; font-size: 12px; }
+</style>
+</head>
+<body>
+<p class="note"><b>The knob's rim, five ways.</b> The small knobs are live, drawn by this browser at <span id="scale">100 %</span>.
+  The enlarged squares are captures of the card knob's rim (light look), every pixel as rendered, at display scale 100 % (×8) and 150 % (×6).</p>
+<template id="row">
+  <div class="row">
+    <div class="name"></div>
+    <cs-panel look="panel-ice"><div class="card"><cs-knob bare norm=".3" hue="filter"></cs-knob></div><div class="plate"><cs-knob bare diameter="88" norm=".2" hue="source"></cs-knob></div></cs-panel>
+    <cs-panel look="panel-fresh"><div class="card"><cs-knob bare norm=".55" hue="effect"></cs-knob></div><div class="plate"><cs-knob bare diameter="88" norm=".35" hue="envelope"></cs-knob></div></cs-panel>
+    <figure class="x100"><img alt=""><figcaption>100 %, ×8</figcaption></figure>
+    <figure class="x150"><img alt=""><figcaption>150 %, ×6</figcaption></figure>
+  </div>
+</template>
+<script>
+  // the five rows from one template: the same knobs, each row with its way's rules
+  (function () {
+    var ways = [["now", "As now"], ["vector", "Cap drawn as a vector"], ["softrim", "Soft rim"], ["gradient", "Shadows as gradient"], ["under", "Ring under the cap"]];
+    var t = document.getElementById("row");
+    ways.forEach(function (w) {
+      var row = t.content.firstElementChild.cloneNode(true);
+      row.setAttribute("data-capedge", w[0]);
+      row.querySelector(".name").textContent = w[1];
+      var imgs = row.querySelectorAll("img");
+      imgs[0].src = "capedge/" + w[0] + "-100.png"; imgs[0].alt = w[1] + ", 100 %";
+      imgs[1].src = "capedge/" + w[0] + "-150.png"; imgs[1].alt = w[1] + ", 150 %";
+      document.body.append(row);
+    });
+    document.getElementById("scale").textContent = Math.round((window.devicePixelRatio || 1) * 100) + " % display scale, page zoom 1";
+  })();
+</script>
+</body>
+</html>
