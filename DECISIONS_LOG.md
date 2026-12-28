@@ -13784,3 +13784,22 @@ The owner's report on 0.36.0: the screen is halting, more so with many controls,
 - Known: with Hold or a latched arp a pass after a sound change waits until the notes stop, and the page shows at the old zoom until then.
 - The Mac session's key fix (4961448d: no hung notes, no alert sound) goes out in the same release; it was checked with fake events only, not on a Mac.
 - Released as 0.36.1 without a local test run beyond the Link groups, and without the plugin tried in a DAW.
+
+## D688: 0.37.0's list, the small missing parts and the owner's picks on the open design points (2026-12-28)
+
+The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix, the small missing parts, the open design points. Editing on the page (pictures, big screens) was not picked.
+
+- The plugin in Ableton Live, the installed 0.36.1: the VST3 loads, the page is ready 0.7 s after the window opens and draws at a steady 144 a second, no errors in its log. Notes and knob drags inside Live were not tried. Nothing needed fixing.
+- The Scoop bucket updates on a schedule, so a `scoop update` right after a release still gives the old version; the Excavator job can be run by hand.
+- The small missing parts are built (70d4e472, 513408a3, b27609ad): Save sound in Preferences, Window size, Knob value arcs, the computer keys' letters and the keyboard's range line on the keys, the sound browser's Undo and locks, a sample row's menu, Samples from a card, pop-up hints with the "?" on the hint line, Learn again and the range drag in the controller setup. The builder's choices, with the option not taken: the MiniLab's range marks read as the line over the keyboard's range (other: controller badges on the knobs); the sample row's menu is new, after the sound row's (the old panel had none); the hint card in the page's floating-menu look (other: the old dark-on-light colours); the key letters at the keys' foot (other: in the hint line); Window size as one line of words (other: the panel's two).
+- The owner's picks, each from a pick list with variants of the real page in the Browser pane (0231ace3 built them as options):
+  - The Arp window beside the scope shows the pattern over the two Euclid loops as rows of dots. Not picked: the steps with velocity, length and on/off (the lead's recommendation), and the pattern alone. The owner then said he still wants a step editor in a larger view; that view is mocked up next.
+  - With one layer the Arp card's controls spread to fill the row. Not picked: the Chord always beside the Arp, and the row left empty.
+  - The Synth view's pinned knobs have their name and value beside the dial in 60-high places, as the old panel. Not picked: words under the dial at 70, and a smaller dial at 40.
+  - The Play view's eight knobs stay at 88. Not picked: 72.
+  - A Mods tile draws its modulator's own curve and dims when it moves nothing. Not picked: one drawing per kind.
+  - A light fill under a picture's line. Not picked: the line only.
+  - The Layer cards get no pictures. Not picked: the old panel's small pictures.
+  - The Synth view's rows stay as they are. Not picked: rows collapsing to titles, rows combined, tabs per section (sketches only, not committed).
+- The owner's two Arp drawings of 28 December are inspiration, not the design; nothing is copied from them.
+- Seen: a web view that fails to start leaves a blank white window (TODO.md).
