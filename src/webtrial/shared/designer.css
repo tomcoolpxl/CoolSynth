@@ -89,9 +89,6 @@ cs-panel {
      layers the picked row on the picked plate, 4 outside it, 8 round, the other row at half strength */
   --chip-lamp: 6px; --chip-lamp-x: 4px; --chip-lamp-y: 7px; --chip-name-after-lamp: 14px;
   --picked-plate-out: 4px; --picked-plate-radius: 8px; --other-row: .5;
-  /* a knob's cap, as a share of the dial's half: the ring's share of the dial times the cap's of the ring (kit.js
-     KNOB_STYLE and the look's knobVariants); the ring drawn over the cap's shadow outside it (Draw.cpp, Knob.cpp) */
-  --knob-cap-share: calc(88% * .7193);
   /* the Synth view's lane tag under the pointer: a 1 px ring (Rack.cpp, the lit tag) */
   --tag-ring: 1px;
 }
@@ -160,18 +157,6 @@ cs-keys .cs-wheel[part="keys.pitch"]::before { content: ""; position: absolute; 
 cs-keys .cs-wheel[part="keys.mod"][data-filled]::before { content: ""; position: absolute; left: var(--wheel-in); right: var(--wheel-in); top: var(--wheel-handle-mid); bottom: var(--wheel-in);
   border-radius: var(--wheel-handle-radius); background: color-mix(in srgb, var(--cs-source) var(--wheel-fill), transparent); }
 cs-keys .cs-wheel-name { font-weight: var(--cs-weight-label-bold); font-size: var(--wheel-name-size); color: var(--wheel-name-ink); }
-
-/* the knobs: the ring and its arc over the cap's shadow, kept off the cap's face; the pointer and the pin's number over
-   both; each knob's cap share by its style (the always and pin variants, the small knob's fixed ring of 16.2 in 18) */
-cs-knob .cs-dial { isolation: isolate; }
-cs-knob .cs-dial > svg:not(.cs-pointer) { z-index: 1;
-  -webkit-mask: radial-gradient(circle closest-side, transparent var(--knob-cap-share), #000 var(--knob-cap-share));
-  mask: radial-gradient(circle closest-side, transparent var(--knob-cap-share), #000 var(--knob-cap-share)); }
-cs-knob .cs-dial > .cs-pointer { z-index: 2; }
-cs-knob .cs-dial > .cs-pin-no { z-index: 3; }
-cs-knob[variant="always"] { --knob-cap-share: calc(100% * .75); }
-cs-knob[variant="pin"] { --knob-cap-share: calc(88% * .7708); }
-cs-knob[size="small"] { --knob-cap-share: calc(100% * 16.2 / 18 * .7193); }
 
 /* the picture glass's ring inside its border (the light look's --screen-ring) */
 cs-card .cs-screen { padding: var(--screen-ring, 0); }

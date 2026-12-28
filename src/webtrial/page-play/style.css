@@ -704,8 +704,8 @@ cs-hint .hints-switch { display: inline-flex; align-items: center; gap: var(--sp
   font: var(--cs-weight-label-bold) var(--text-11)/1 var(--cs-font-label); color: var(--cs-dim); }
 cs-hint .hints-switch[on] { color: var(--cs-ink); }
 cs-hint .hints-switch[on] .keys-lens { background: var(--cs-lamp-on, #ff3d7a); }
-/* Preferences' Knob value arcs Off (prefs.js): the round knobs without their track and value arc, the pointer kept */
-.value-arcs-off cs-knob .cs-dial > svg:first-child { display: none; }
+/* Preferences' Knob value arcs Off (prefs.js): the round knobs without their track and value arc, the cap and pointer kept */
+.value-arcs-off cs-knob .cs-dial .cs-ring { display: none; }
 /* the keys' octave in the hint line (keys.js): its word, ‹ the first key ›, in the line's right-hand face */
 cs-hint .keys-octave { display: flex; align-items: center; gap: var(--cs-gap); margin-right: calc(2 * var(--cs-gap)); font: var(--cs-hint-right-weight, var(--cs-weight-label-bold)) var(--text-10)/1 var(--cs-hint-right-font, var(--cs-font-label)); }
 cs-hint .keys-octave .oct-word { color: var(--cs-dim); }

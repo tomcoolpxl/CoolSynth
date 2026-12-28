@@ -185,6 +185,75 @@
     }
   };
 
+  /* The knob's cap drawn in its own SVG (28 December): the face is capFill as an SVG gradient, capShadow's inner shadows
+     radial gradients over the face, its outer shadows radial gradients under the ring, so the ring meets the cap at the
+     SVG's own smooth edge. (An HTML cap with the ring masked round it drew that edge stepped: a CSS gradient's hard stop
+     has no anti-aliasing.) A capFill that is neither a colour nor a linear-gradient, and a capImage, keep the HTML cap. */
+  const cssList = s => String(s || '').split(/,(?![^(]*\))/).map(x => x.trim()).filter(Boolean);
+  // a box-shadow list as its parts in px (an em is the cap's radius, the cap's font-size)
+  const capShadows = (list, em) => cssList(list).filter(one => one !== 'none').map(one => {
+    const colour = (one.match(/rgba?\([^)]*\)|hsla?\([^)]*\)|#[0-9a-f]{3,8}\b|\b[a-z]+\b(?<!inset)/i) || ['#000'])[0];
+    const n = [...one.replace(colour, '').matchAll(/(-?[\d.]+)(px|em)?/g)].map(m => parseFloat(m[1]) * (m[2] === 'em' ? em : 1));
+    return { inset: /\binset\b/.test(one), dx: n[0] || 0, dy: n[1] || 0, blur: n[2] || 0, spread: n[3] || 0, colour };
+  });
+  // a linear-gradient as its angle (CSS's: 0 up, clockwise) and stops; null for any other gradient
+  const CAP_SIDES = { 'to top': 0, 'to right': 90, 'to bottom': 180, 'to left': 270 };
+  const capLinear = fill => {
+    const m = /^linear-gradient\(\s*(?:([-\d.]+)deg|(to (?:top|right|bottom|left)))\s*,(.*)\)$/i.exec(String(fill || '').trim());
+    if (!m) return null;
+    const stops = cssList(m[3]).map(s => { const p = /\s([-\d.]+)%$/.exec(s); return { colour: p ? s.slice(0, p.index).trim() : s, at: p ? parseFloat(p[1]) / 100 : null }; });
+    stops.forEach((s, i) => { if (s.at === null) s.at = stops.length > 1 ? i / (stops.length - 1) : 0; });
+    return { angle: m[1] !== undefined ? parseFloat(m[1]) : CAP_SIDES[m[2].toLowerCase()], stops };
+  };
+  // the share a Gaussian blur leaves covered t standard deviations outside a straight edge: 1/2 erfc(t / sqrt 2)
+  // (Abramowitz and Stegun 7.1.26, to 1.5e-7)
+  const gaussEdge = t => {
+    const z = Math.abs(t) / Math.SQRT2, k = 1 / (1 + 0.3275911 * z);
+    const erf = 1 - k * (0.254829592 + k * (-0.284496736 + k * (1.421413741 + k * (-1.453152027 + k * 1.061405429)))) * Math.exp(-z * z);
+    return t >= 0 ? (1 - erf) / 2 : (1 + erf) / 2;
+  };
+  let capIds = 0;
+  /* The cap of radius r round (c, c) into the knob's SVG g, round its ring (a g): defs and the outer shadows before it,
+     the face after it. False where the fill is not one an SVG draws (the HTML cap then). */
+  function capInSvg(g, ring, ks, c, r) {
+    const fill = ks.capFill || '#eeeeee', lin = capLinear(fill);
+    if (!lin && /\(/.test(fill.replace(/^(rgba?|hsla?)\([^)]*\)$/i, ''))) return false;
+    const id = 'cs-cap-' + (++capIds), defs = sv('defs');
+    const all = capShadows(ks.capShadow, r), outer = all.filter(s => !s.inset), inner = all.filter(s => s.inset);
+    // a shadow as a radial gradient round its offset centre: outer, its colour fading out from the cap's edge; inner,
+    // clear inside the edge and its colour outside it. The blur is CSS's, a Gaussian of half the blur radius, as nine
+    // stops across one and a half blur radii either side of the edge. Each clear stop is the shadow's own colour at no
+    // opacity (SVG blends stops unpremultiplied: transparent black would darken the ramp).
+    const shade = (s, i, inset) => {
+      const edge = r + (inset ? -s.spread : s.spread), reach = 1.5 * s.blur, b = Math.max(0.01, edge + reach);
+      const gr = sv('radialGradient', { id: `${id}-s${i}`, gradientUnits: 'userSpaceOnUse', cx: c + s.dx, cy: c + s.dy, r: b });
+      const steps = s.blur > 0 ? 8 : 1;
+      for (let k = 0; k <= steps; k++) {
+        const x = steps > 1 ? edge - reach + 2 * reach * k / steps : edge, cover = steps > 1 ? gaussEdge((x - edge) / (s.blur / 2)) : k ? 0 : 1;
+        if (x < 0) continue;
+        gr.append(sv('stop', { offset: Math.min(1, x / b), 'stop-color': s.colour, 'stop-opacity': (inset ? 1 - cover : cover).toFixed(4) }));
+      }
+      defs.append(gr);
+      return inset ? sv('circle', { cx: c, cy: c, r, fill: `url(#${id}-s${i})` }) : sv('circle', { cx: c + s.dx, cy: c + s.dy, r: b, fill: `url(#${id}-s${i})` });
+    };
+    // CSS paints a shadow list's first on top: drawn last here
+    const under = sv('g', { class: 'cs-cap-shadow' }), face = sv('g', { class: 'cs-cap-face' });
+    outer.map((s, i) => shade(s, i, false)).reverse().forEach(e => under.append(e));
+    let paint = fill;
+    if (lin) {
+      // the gradient line through the middle along the angle, as long as CSS makes it for a square box
+      const t = lin.angle * Math.PI / 180, sx = Math.sin(t), sy = -Math.cos(t), half = (Math.abs(sx) + Math.abs(sy)) * r;
+      const gr = sv('linearGradient', { id: id + '-f', gradientUnits: 'userSpaceOnUse', x1: c - sx * half, y1: c - sy * half, x2: c + sx * half, y2: c + sy * half });
+      for (const s of lin.stops) gr.append(sv('stop', { offset: s.at, 'stop-color': s.colour }));
+      defs.append(gr);
+      paint = `url(#${id}-f)`;
+    }
+    face.append(sv('circle', { cx: c, cy: c, r, fill: paint }));
+    inner.map((s, i) => shade(s, outer.length + i, true)).reverse().forEach(e => face.append(e));
+    g.append(defs, under, ring, face);
+    return true;
+  }
+
   /* The measures looks.json names, as the kit's CSS calls them. */
   const MEASURE_VARS = {
     'effectsRow::base': 'card-base', 'effectsRow::pitch': 'card-pitch', 'effectsRow::gap': 'gap', 'effectsRow::slimWidth': 'card-folded',
@@ -1171,10 +1240,16 @@
         const lo = a0 <= 0 ? 0 : a0 * len + 0.4, hi = b0 >= 1 ? len : b0 * len - 0.4;
         if (hi > lo) track.setAttribute('stroke-dasharray', `${lo.toFixed(2)} ${(hi - lo).toFixed(2)} ${(len - hi + 1).toFixed(2)}`);
       }
-      g.append(track);
-      if (lit) g.append(sv('path', { d: arc(c, mid, from, f, sweep), fill: 'none', 'stroke-width': width, style: `stroke:${hue}` }));
-      dial.append(g, h('span', { class: 'cs-cap' + (ks.capImage ? ' cs-image' : ''), style: `left:${c - cap}px;top:${c - cap}px;width:${2 * cap}px;height:${2 * cap}px;font-size:${cap}px` +
-        (ks !== base && ks.capFill ? `;background:${ks.capFill}` : '') + (ks !== base && ks.capShadow ? `;box-shadow:${ks.capShadow}` : '') }));
+      // the track and the value arc in a g of their own (.cs-ring), between the cap's shadow and its face
+      const arcs = sv('g', { class: 'cs-ring' });
+      arcs.append(track);
+      if (lit) arcs.append(sv('path', { d: arc(c, mid, from, f, sweep), fill: 'none', 'stroke-width': width, style: `stroke:${hue}` }));
+      dial.append(g);
+      if (ks.capImage || !capInSvg(g, arcs, ks, c, cap)) {
+        g.append(arcs);
+        dial.append(h('span', { class: 'cs-cap' + (ks.capImage ? ' cs-image' : ''), style: `left:${c - cap}px;top:${c - cap}px;width:${2 * cap}px;height:${2 * cap}px;font-size:${cap}px` +
+          (ks !== base && ks.capFill ? `;background:${ks.capFill}` : '') + (ks !== base && ks.capShadow ? `;box-shadow:${ks.capShadow}` : '') }));
+      }
       const p = svgBox(size, size); p.classList.add('cs-pointer');
       const [x0, y0] = pt(c, outer * ks.pointerFrom, f, sweep), [x1, y1] = pt(c, outer * ks.pointerTo, f, sweep);
       p.append(sv('line', { x1: x0, y1: y0, x2: x1, y2: y1, 'stroke-width': Math.max(1.4, outer * ks.pointerWidth), 'stroke-linecap': 'round', style: `stroke:var(--cs-${kebab(ks.pointer)})` }));

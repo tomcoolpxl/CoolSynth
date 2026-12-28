@@ -661,7 +661,7 @@ These are a look's parts:
   - a measure's name must not be a colour's: it becomes a --cs- property of the same name
 - knobStyle: the knob's drawing
   - ring, cap, pointerFrom, pointerTo, pointerWidth as shares of its size; sweep its travel in degrees
-  - capFill and capShadow, CSS fills and shadows for the cap
+  - capFill and capShadow, CSS fills and shadows for the cap; the kit draws the cap inside the knob's own SVG from them (since 28 December), so capFill is a colour or a linear-gradient (any other fill keeps an HTML cap) and the ring lies over the cap's outer shadow
   - track and pointer, colour names for the track and the pointer
   - capImage, a picture for the cap
 - knobVariants: knobs drawn another way, each by name, over the knobStyle: { always: { diameter: 40.91, cap: 0.75, nameGap: 22, valueGap: 38 } }. A cs-knob takes one with variant="always"; the one named pin draws the Pinned strip's knobs. Besides the knobStyle's parts a variant takes diameter, pinSize, pinFontSize, nameGap and valueGap.

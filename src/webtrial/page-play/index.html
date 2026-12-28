@@ -27,13 +27,11 @@
 </script>
 <script>
   (function () {
-    var t = Date.now(), own = ["options", "capedge", "page", "titlebar", "topcard", "keys", "grips", "pictures", "component", "strip", "arp", "chord", "lanes", "pinned", "lens", "synth", "mods", "bigpicture", "rings", "matrix", "browser", "controller", "prefs", "hints"];
+    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "grips", "pictures", "component", "strip", "arp", "chord", "lanes", "pinned", "lens", "synth", "mods", "bigpicture", "rings", "matrix", "browser", "controller", "prefs", "hints"];
     document.write('<link rel="stylesheet" href="style.css?t=' + t + '">');
     // the designer's styling over the kit's look (docs/design/web-ui-trial.md, "The designer's styling"); kit=1 in the
     // address leaves it out, for the plain kit look
     if (!/[?&]kit=1(&|$)/.test(location.search)) document.write('<link rel="stylesheet" href="../shared/designer.css?t=' + t + '">');
-    // the option capedge's rules (capedge.js)
-    document.write('<link rel="stylesheet" href="capedge.css?t=' + t + '">');
     document.write('<script src="../shared/link.js?t=' + t + '"><\/script>');
     // the web editor's keys and fit (docs/design/web-ui-trial.md, "The web editor in the plugin")
     document.write('<script src="../shared/editor.js?t=' + t + '"><\/script>');
