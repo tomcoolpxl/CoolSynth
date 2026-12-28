@@ -6,6 +6,14 @@
    Not sent: a key in a text field (it keeps its typing), a key a handler of the page already used (preventDefault),
    Escape (the kit closes its menus with it) and Tab (the focus walks the page). A window blur lets C++ end the notes
    of keys held.
+   A key whose down was sent always has its up sent, whatever the page is doing by then (0.36.0 on a Mac: notes hung).
+   Off Windows C++ knows a held key only from these two events (ComputerKeys::holdFromOutside), so an up the page kept
+   left its note sounding for good: the focus in a text field by then, an accent being composed after a held letter,
+   a handler that used the up. And macOS sends no up at all for a key let go while Cmd is down: when Cmd comes up,
+   every key still counted as down is let go.
+   The Mac's app also marks a plain character key as used (preventDefault): its web view otherwise hands the key back
+   to macOS as one nobody took, and macOS plays its alert sound at every press and every repeat. Not in a host, which
+   gets its keys that way; not with Cmd or Ctrl, the menus' and the system's.
 
    No scrolling and the fit, on unless fit=0 is in the address: the page never scrolls (no scroll bar, the wheel, keys,
    a selection's drag or a focus jump move nothing; an inner part such as a strip's row of cards still scrolls inside
@@ -232,19 +240,39 @@
 
   function start() {
     if (!live()) return; // a plain browser: nothing to send to
-    const send = (type, ev) => Link.call("editorKey", {
-      type, code: ev.code, key: ev.key, keyCode: ev.keyCode, repeat: !!ev.repeat,
+    const fields = (ev) => ({
+      code: ev.code, key: ev.key, keyCode: ev.keyCode,
       ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey, meta: ev.metaKey,
-    }).catch(() => {});
+    });
+    const tell = (type, f, repeat) => Link.call("editorKey", Object.assign({ type, repeat: !!repeat }, f)).catch(() => {});
+    const mac = /Mac/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || "");
+    let app = false; // the standalone app, not a host: the keys topic's computer is null in a host
+    Link.subscribe("keys", (k) => { app = !!(k && k.computer); });
+    const sentDown = new Map(); // code -> its fields: every key whose down went to C++ and whose up has not yet
+    const letGoAll = () => {
+      for (const f of sentDown.values()) tell("up", Object.assign({}, f, { ctrl: false, alt: false, shift: false, meta: false }), false);
+      sentDown.clear();
+    };
+    const kept = (ev) => ev.defaultPrevented || ev.isComposing || pageKeeps(ev) || isTextField(targetOf(ev));
     // on the window, in the bubbling phase: the page's own handlers (document and below) see the key first
-    for (const [name, type] of [["keydown", "down"], ["keyup", "up"]]) {
-      window.addEventListener(name, (ev) => {
-        if (ev.defaultPrevented || ev.isComposing || pageKeeps(ev) || isTextField(targetOf(ev))) return;
-        if (name === "keydown" && ev.code === "Space") ev.preventDefault(); // no scroll, no button pressed by it
-        send(type, ev);
-      });
-    }
-    window.addEventListener("blur", () => Link.call("editorKey", { type: "blur" }).catch(() => {}));
+    window.addEventListener("keydown", (ev) => {
+      if (kept(ev)) return;
+      if (ev.code === "Space") ev.preventDefault(); // no scroll, no button pressed by it
+      else if (mac && app && !ev.metaKey && !ev.ctrlKey && typeof ev.key === "string" && ev.key.length === 1)
+        ev.preventDefault(); // the Mac's app: a key nobody took makes macOS play its alert sound
+      if (ev.code) sentDown.set(ev.code, fields(ev));
+      tell("down", fields(ev), ev.repeat);
+    });
+    window.addEventListener("keyup", (ev) => {
+      const wasSent = !!ev.code && sentDown.delete(ev.code);
+      if (!wasSent && kept(ev)) return;
+      tell("up", fields(ev), false);
+      if (ev.key === "Meta") letGoAll(); // macOS sent no up for a key let go while Cmd was down
+    });
+    window.addEventListener("blur", () => {
+      sentDown.clear(); // C++ lets every key go on a blur
+      Link.call("editorKey", { type: "blur" }).catch(() => {});
+    });
   }
 
   if (window.Link && Link.ready) Link.ready.then(start, () => {});
