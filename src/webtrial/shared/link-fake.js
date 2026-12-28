@@ -151,6 +151,12 @@
     const words = wordsOf(id).choices || [], next = words.length >= 2 ? words[(Math.max(0, words.indexOf(text)) + 1) % words.length] : "";
     out.hint = says + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu";
     out.clickHint = next ? says + dot + "click: " + next + dot + "right-click: menu" : "";
+    // the words alone (says), an arp step's as the synth's (Cards.cpp arpStepWords)
+    const step = /^arpStep(On|Velocity|Length)(\d+)$/.exec(id), pct = (x) => Math.round(x * 100) + " %";
+    out.says = !step ? says
+      : step[1] === "Velocity" ? `Velocity, step ${step[2]}  ${text} of the key's velocity`
+      : step[1] === "Length" ? `Length, step ${step[2]}  ${text} of Gate ${pct(normOf("arpGate"))} = ${pct(n * normOf("arpGate"))}`
+      : `Step ${step[2]}: ${text.toLowerCase()}`;
     // a made-up short form for a long choice, as the synth sends the panel's own (D439) where it has one
     if (s.choices && text.length > 9) out.short = text.slice(0, 7) + ".";
     return out;

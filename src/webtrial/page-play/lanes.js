@@ -67,6 +67,6 @@
     if (window.ArpNotes) ArpNotes.attach(title); // the arp's own notes per step, its Notes button on the title (arp.js)
     // the room the Arp row leaves past its card goes into the spacing of its controls (spread, strip.js)
     const lanes = SynthStrip.build(play.parentElement, [[inPlay(ARP, { growParts: true, partsIn: plate.id, spread: true })]], play);
-    if (window.ArpView) ArpView.attach(title, lanes[ARP.id]); // the larger Arp view's Open, where its option is on (arp.js)
+    if (window.ArpView) ArpView.attach(title, lanes[ARP.id]); // the larger Arp view's Open on the title and the lane's tag (arp.js)
   });
 })();

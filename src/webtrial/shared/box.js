@@ -1,7 +1,8 @@
 /* A box over the page (docs/design/web-ui-trial.md, "A box"): its head with the title and ×, Escape, a press outside
    where asked, and its anchor; the body is the box's own. The anchor is the box's data-box=: "views" over the views,
    which keep their place under it (the newest such box shown, the rest of the views hidden); "under" under its
-   opener; "beside" beside an element, placed by Box.place. Its look is style.css's [data-box] rules.
+   opener; "beside" beside an element, placed by Box.place; "in" a place in the page's own layout, which its owner puts
+   it in (the larger Arp view, in the lens's place). Its look is style.css's [data-box] rules.
 
    Box.wire(el, opts) -> { show(on), shown(), title(text), head }
      el's head: its child with data-box-head (its own words, the × added at its end), else one made with a title

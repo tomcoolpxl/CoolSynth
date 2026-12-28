@@ -524,16 +524,12 @@ namespace coolsynth::webtrial
             })
             .withNativeFunction("linkBegin", [this, str](const juce::Array<juce::var>& a, auto done)
             {
-                const auto id = str(a, 0);
-                if (auto* p = coolsynth::mcp::parameter(synth, id); p != nullptr && gestures.insert(id).second)
-                    synth.getInterfaceModel().beginDrag(*p);
+                begin(str(a, 0));
                 done({});
             })
             .withNativeFunction("linkEnd", [this, str](const juce::Array<juce::var>& a, auto done)
             {
-                const auto id = str(a, 0);
-                if (auto* p = coolsynth::mcp::parameter(synth, id); p != nullptr && gestures.erase(id) > 0)
-                    synth.getInterfaceModel().endDrag(*p);
+                end(str(a, 0));
                 done({});
             })
             .withNativeFunction("linkReset", [this, str](const juce::Array<juce::var>& a, auto done)
@@ -676,7 +672,7 @@ namespace coolsynth::webtrial
         const auto waiting = locked ? juce::String() : model.lockElsewhere(p);
         namespace rules = coolsynth::ui::controlRules;
         return { rules::hintLine(says, idleWords, locked, waiting, true),
-                 clickTo.isEmpty() ? juce::String() : rules::hintLine(says, idleWords, locked, waiting, true, clickTo) };
+                 clickTo.isEmpty() ? juce::String() : rules::hintLine(says, idleWords, locked, waiting, true, clickTo), says };
     }
 
     /** All a page needs to draw one setting, or {id, absent: true} when it does not exist now. */
@@ -693,6 +689,7 @@ namespace coolsynth::webtrial
         const auto hints = hintsOf(id, *p);
         o->setProperty("hint", hints.drag);
         o->setProperty("clickHint", hints.click); // a switch's line (link.js takes it for a switch)
+        o->setProperty("says", hints.says);       // the words alone, for a part with mouse words of its own (arp.js's larger view)
         o->setProperty("default", def);
         o->setProperty("defaultText", p->getText(def, 64));
         o->setProperty("unit", p->getLabel());
@@ -1017,6 +1014,18 @@ namespace coolsynth::webtrial
             all->setProperty(id, d);
         }
         return juce::var(all);
+    }
+
+    void LinkBridge::begin(const juce::String& id)
+    {
+        if (auto* p = coolsynth::mcp::parameter(synth, id); p != nullptr && gestures.insert(id).second)
+            synth.getInterfaceModel().beginDrag(*p);
+    }
+
+    void LinkBridge::end(const juce::String& id)
+    {
+        if (auto* p = coolsynth::mcp::parameter(synth, id); p != nullptr && gestures.erase(id) > 0)
+            synth.getInterfaceModel().endDrag(*p);
     }
 
     void LinkBridge::set(const juce::String& id, float normalised)
@@ -3059,8 +3068,9 @@ namespace coolsynth::webtrial
             if (p == nullptr || ! w.present)
                 continue; // an absent one comes back by the structure event and a watch again
             const float norm = p->getValue();
-            juce::String idle = w.idle, hint = w.hint, clickHint = w.clickHint;
-            // the idle words and the hint (what moves it, a lock) again four times a second, the hint with each value too
+            juce::String idle = w.idle, hint = w.hint, clickHint = w.clickHint, says;
+            // the idle words and the hint (what moves it, a lock) again four times a second, the hint with each value too;
+            // a value is sent only in a tick that read its hints, so its words alone (says) go with it fresh
             if (slow)
                 idle = synth.getInterfaceModel().idleOf(id).words();
             if (slow || norm != w.norm)
@@ -3068,6 +3078,7 @@ namespace coolsynth::webtrial
                 const auto hints = hintsOf(id, *p);
                 hint = hints.drag;
                 clickHint = hints.click;
+                says = hints.says;
             }
             if (norm == w.norm && idle == w.idle && hint == w.hint && clickHint == w.clickHint)
                 continue;
@@ -3079,6 +3090,7 @@ namespace coolsynth::webtrial
             v.getDynamicObject()->setProperty("idle", idle);
             v.getDynamicObject()->setProperty("hint", hint);
             v.getDynamicObject()->setProperty("clickHint", clickHint);
+            v.getDynamicObject()->setProperty("says", says);
             values->setProperty(id, v);
         }
 

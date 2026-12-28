@@ -35,8 +35,6 @@
   /* the larger Arp view (arp.js): the rows' names' column, the on/off keys' row (a number and a click), the note and
      octave buttons' row, the two loops' dots */
   --arp-view-label: 76px; --arp-view-key: var(--space-20); --arp-view-button: var(--space-20); --arp-view-dots: var(--space-28);
-  /* its size box (arpviewsize): its share of the views' width */
-  --arp-view-box-share: calc(2 / 3);
 }
 
 body { margin: 0; background: #050708; }
@@ -497,16 +495,25 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .arp-notes-step { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); text-align: center; }
 .arp-notes-step > cs-button { min-width: 0; height: 20px; padding: 0 var(--space-4); justify-content: center; font-size: var(--text-10); }
 .arp-notes-step > cs-button[dim] { opacity: var(--cs-idle-opacity); }
-/* the larger Arp view (arp.js, the option arpview): over the views, the Arp lane again at its head, under it the well
-   of steps, a column a step after the rows' names. The step rows share the well's height: the notes the largest, about
-   three fifths of the step rows, velocity under them, length a thin lane, the on/off keys a row of a number's height;
-   the note and octave buttons and the loops' dots their own heights */
-.arp-view { gap: var(--space-10); padding-top: var(--space-12); }
-.arp-view > .box-head, .arp-view > .strip-row { flex: none; }
+/* the larger Arp view (arp.js): in the lens's place (data-box="in"), a plate that floats, its head the box's title and
+   × only; under it the well of steps, a column a step after the rows' names. The step rows share the well's height: the
+   notes the largest, about three fifths of the step rows, velocity under them, length a thin lane, the on/off keys a
+   row of a number's height; the note and octave buttons and the loops' dots their own heights. The lens and the Arp
+   window go while it is open (the view holds the pattern and the loops), so the faders take the window's column */
+.arp-view { gap: var(--space-6); padding: var(--space-8) var(--space-10) var(--space-10); box-sizing: border-box;
+  min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-8); background: var(--cs-float-ground);
+  box-shadow: var(--cs-float-shadow), inset 0 0 0 1px var(--cs-box-edge); }
+.lensrow > .arp-view { position: relative; flex: 1 1 0; }
+.lensrow[data-arp-view] > .lens, .lensrow[data-arp-view] > .lens-side > .side-plate { display: none; }
+.arp-view > .box-head { flex: none; }
 .arp-view-steps { flex: 1 1 0; min-height: 0; display: grid; column-gap: var(--space-8); row-gap: var(--space-4); padding: var(--space-10) var(--space-12);
   grid-template-columns: var(--arp-view-label) minmax(0, 1fr);
   grid-template-rows: minmax(0, 6fr) minmax(0, 2fr) minmax(0, 1fr) var(--arp-view-key) var(--arp-view-button) var(--arp-view-button) var(--arp-view-dots);
-  border-radius: var(--radius-4); background: var(--cs-screen-fill, var(--cs-well, #10161a)); }
+  border-radius: var(--radius-4); background: var(--cs-screen-fill, var(--cs-well, #10161a));
+  /* the glass over the whole well, as the small Arp window's: its padding insets the content inside the glass (the
+     light look's fill keeps the glass to the content box, which made the padding a wide rim and the rows' names sat on
+     the glass's edge) */
+  background-origin: padding-box; background-clip: padding-box; }
 .arp-view-steps > div { min-width: 0; min-height: 0; position: relative; }
 .arp-view-steps > div > svg { position: absolute; inset: 0; display: block; }
 .arp-view-velocity, .arp-view-length, .arp-view-on { cursor: ns-resize; }
@@ -521,25 +528,6 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .words-short, .arp-view-steps[data-short] .words-long { display: none; }
 .arp-view-steps[data-short] .words-short { display: inline; }
 .arp-view-steps[data-short] :is(.arp-view-note, .arp-view-octave) > cs-button { padding: 0; }
-/* its sizes (arp.js, the option arpviewsize). In a place of the Play view (data-box="in") or a box (float): a plate
-   that floats, its own head the box's title and × only, except the box's, which has the Arp lane too */
-.arp-view:is([data-box="in"], [data-box="float"]) { gap: var(--space-6); padding: var(--space-8) var(--space-10) var(--space-10); box-sizing: border-box;
-  min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-8); background: var(--cs-float-ground);
-  box-shadow: var(--cs-float-shadow), inset 0 0 0 1px var(--cs-box-edge); }
-/* overscope: in the lens's place; split: beside it, each half the scope's width. The Arp window goes (the view
-   holds its pattern and loops), so the faders take its column */
-.lensrow > .arp-view { position: relative; flex: 1 1 0; }
-.lensrow[data-arp-view="overscope"] > .lens { display: none; }
-.lensrow[data-arp-view] > .lens-side > .side-plate { display: none; }
-/* drawer: over the knobs and the Layer row, on the Arp row's top; its place set from those rows (arp.js placeDrawer) */
-.arp-view[data-size="drawer"] { z-index: 40; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-/* box: centred over the views, its share of their width, as high as its content: the step rows then share the
-   lens's least height, the other rows their own */
-.arp-view[data-box="float"] { inset: 0; margin: auto; z-index: 41; width: calc(100% * var(--arp-view-box-share)); height: fit-content; max-height: 100%; }
-.arp-view[data-box="float"] > .arp-view-steps { flex: none;
-  height: calc(var(--scope-min) + var(--arp-view-key) + 2 * var(--arp-view-button) + var(--arp-view-dots) + 6 * var(--space-4)); }
-.arp-view-veil { position: absolute; inset: 0; z-index: 40; }
-.views[data-arp-veil] > :not(.arp-view):not(.arp-view-veil) { opacity: var(--cs-idle-opacity); }
 /* the larger view's Open on the Arp lane's tag: the eye's place and look, at the tag's top */
 cs-lane > .strip-open { position: absolute !important; left: 0; top: 4px; width: var(--cs-lane-strip); height: 14px; z-index: 2;
   display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--cs-label-ink, var(--cs-ink)); opacity: .75; }

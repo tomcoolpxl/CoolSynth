@@ -1,7 +1,7 @@
 // The web UI trial's link (docs/design/web-ui-trial.md, "The link"): what the Play view's picture needs from the bridge,
 // The topic pinned after a pin and a macro, view.set's keys and controls, scope.show's lock
 // served back with the stage lens's fields; for the Synth view the Mods lane's tiles and add menu, a route made and
-// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab; the arp's Euclid loops and an envelope modulator's fill. Group "Link". One UnitTest class each, the processors on the heap (MSVC
+// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab; the arp's Euclid loops and an envelope modulator's fill; the larger Arp view's steps. Group "Link". One UnitTest class each, the processors on the heap (MSVC
 // Debug frames).
 
 #include <memory>
@@ -922,6 +922,54 @@ public:
     }
 };
 
+class LinkArpStepsTests final : public juce::UnitTest
+{
+public:
+    LinkArpStepsTests() : juce::UnitTest("Link: the larger Arp view's steps", "Link") {}
+
+    void runTest() override
+    {
+        namespace ids = coolsynth::parameters::ids;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        auto link = bridgeOf(*synth);
+        link->pageReady();
+        auto* velocity = synth->getValueTreeState().getParameter(ids::arpStepVelocityIds[2]);
+        auto* on = synth->getValueTreeState().getParameter(ids::arpStepOnIds[2]);
+
+        beginTest("A step's velocity dragged through the link: the parameter moved, one undo step");
+        const float before = velocity->getValue();
+        link->begin(ids::arpStepVelocityIds[2]);
+        link->set(ids::arpStepVelocityIds[2], 0.3f);
+        link->set(ids::arpStepVelocityIds[2], 0.5f);
+        link->end(ids::arpStepVelocityIds[2]);
+        expectWithinAbsoluteError(velocity->getValue(), 0.5f, 1.0e-4f);
+        expect(synth->undo(), "one undo step");
+        expectWithinAbsoluteError(velocity->getValue(), before, 1.0e-4f, "the whole drag undone at once");
+
+        beginTest("A step's key clicked: one undo step");
+        link->set(ids::arpStepOnIds[2], 0.0f);
+        expect(on->getValue() < 0.5f);
+        expect(synth->undo());
+        expect(on->getValue() >= 0.5f);
+
+        beginTest("The synth's words for a step's bars and key, and the arp topic's steps");
+        synth->getValueTreeState().getParameter(ids::arpGate)->setValueNotifyingHost(0.6f);
+        synth->getValueTreeState().getParameter(ids::arpStepLengthIds[2])->setValueNotifyingHost(0.5f);
+        const auto watched = link->watch(juce::Array<juce::var> { ids::arpStepLengthIds[2], ids::arpStepVelocityIds[2], ids::arpStepOnIds[2] });
+        expectEquals(watched[ids::arpStepLengthIds[2]]["says"].toString(), juce::String("Length, step 3  50 % of Gate 60 % = 30 %"));
+        expect(watched[ids::arpStepVelocityIds[2]]["says"].toString().endsWith("of the key's velocity"), watched[ids::arpStepVelocityIds[2]]["says"].toString());
+        expectEquals(watched[ids::arpStepOnIds[2]]["says"].toString(), juce::String("Step 3: on"));
+        link->act("arp.setNote", args({ { "step", 3 }, { "note", 1 }, { "octave", 1 } }));
+        const auto steps = topic(*link, "arp")["stepNotes"];
+        expectEquals(steps.size(), ids::arpStepCount);
+        expectEquals(static_cast<int>(steps[2]["note"]), 1);
+        expectEquals(static_cast<int>(steps[2]["octave"]), 1);
+    }
+};
+
+static LinkArpStepsTests linkArpStepsTests;
 static LinkArpLoopsTests linkArpLoopsTests;
 static LinkPinnedTests linkPinnedTests;
 static LinkViewTests linkViewTests;

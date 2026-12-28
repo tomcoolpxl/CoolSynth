@@ -74,6 +74,12 @@ namespace coolsynth::webtrial
         /** The page's linkSubscribe and linkAction (the tests call them too): topics' data by name, an action's answer. */
         juce::var subscribe(const juce::var& names);
         juce::var act(const juce::String& name, const juce::var& args);
+        /** The page's linkWatch, linkSet, linkBegin and linkEnd (the tests call them too): a setting's description,
+            a value set (in a drag: moved; else a step of its own), a drag's one gesture and undo step begun and ended. */
+        juce::var watch(const juce::var& ids);
+        void set(const juce::String& id, float normalised);
+        void begin(const juce::String& id);
+        void end(const juce::String& id);
 
     private:
         struct Watched
@@ -95,8 +101,9 @@ namespace coolsynth::webtrial
         juce::var valueOf(const juce::String& id, juce::RangedAudioParameter&, bool withIdle);
         /** The hint line for a setting (controlRules::hintLine of settingWords::describe), its name as a served card
             letters it where one did: `drag` a knob's; `click` a page's switch's, what a click does (the choice it goes to)
-            in place of the drag's words, empty for a setting that is no choice. */
-        struct Hints { juce::String drag, click; };
+            in place of the drag's words, empty for a setting that is no choice; `says` the words before the mouse's alone
+            (served as says, for a part with mouse words of its own). */
+        struct Hints { juce::String drag, click, says; };
         Hints hintsOf(const juce::String& id, juce::RangedAudioParameter&) const;
         /** A setting's named positions: a choice's, a switch's, a slot value's with option names (InterfaceModel's
             optionCount); 0 for a number. */
@@ -137,8 +144,6 @@ namespace coolsynth::webtrial
         /** A notice on the page's hint line, as the old panel's: the event link.notice { words, ms }, ms 0
             standing until the next, empty words none; one that offers Undo stands undoNotice::milliseconds. */
         void notice(const juce::String& words, int milliseconds);
-        juce::var watch(const juce::var& ids);
-        void set(const juce::String& id, float normalised);
         juce::String structureStamp() const;
         void addTopics();
         void addActions();

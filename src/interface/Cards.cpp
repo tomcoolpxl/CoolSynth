@@ -8,6 +8,7 @@
 #include "interface/PartNames.h"
 #include "interface/SlotClipboard.h"
 #include "interface/ModRoutings.h"
+#include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SampleChoices.h"
@@ -507,10 +508,44 @@ namespace coolsynth::ui
         return "gain " + amount + (on != nullptr && on->getValue() < 0.5f ? " when on" : "");
     }
 
+    /** An arp step's velocity, length or switch as the larger Arp view words it (0.37.0): "Velocity, step 3  50 % of the
+        key's velocity", "Length, step 3  50 % of Gate 60 % = 30 %" (the share of the step the note sounds, as the engine's
+        Arpeggiator plays it: the step's length times Gate), "Step 3: on"; empty for any other setting. */
+    juce::String arpStepWords(SynthAudioProcessor& synth, const juce::String& id)
+    {
+        namespace ids = coolsynth::parameters::ids;
+        const auto stepOf = [&id](const auto& lane)
+        {
+            const auto at = std::find_if(lane.begin(), lane.end(), [&id](const char* x) { return id == x; });
+            return at == lane.end() ? 0 : static_cast<int>(at - lane.begin()) + 1;
+        };
+        auto* p = parameterOf(synth, id);
+        if (p == nullptr)
+            return {};
+        const auto value = p->getCurrentValueAsText();
+        if (const int n = stepOf(ids::arpStepVelocityIds); n > 0)
+            return "Velocity, step " + juce::String(n) + "  " + value + " of the key's velocity";
+        if (const int n = stepOf(ids::arpStepLengthIds); n > 0)
+        {
+            auto* gate = parameterOf(synth, ids::arpGate);
+            if (gate == nullptr)
+                return {};
+            const float share = p->convertFrom0to1(p->getValue()) * gate->convertFrom0to1(gate->getValue());
+            return "Length, step " + juce::String(n) + "  " + value + " of Gate " + gate->getCurrentValueAsText() + " = "
+                   + gate->getText(gate->convertTo0to1(share), 64);
+        }
+        if (const int n = stepOf(ids::arpStepOnIds); n > 0)
+            return "Step " + juce::String(n) + ": " + value.toLowerCase();
+        return {};
+    }
+
     juce::String describe(SynthAudioProcessor& synth, const Place& place)
     {
         auto& modRoutings = synth.getModRoutings();
         const auto parameter = [&synth](const juce::String& id) { return parameterOf(synth, id); };
+        // the larger Arp view's step words, after the place as every line (hintsOf leaves an empty place out)
+        if (const auto step = arpStepWords(synth, place.setting.id); step.isNotEmpty())
+            return place.where + dot + step;
         // WP11's line before the mouse's words: "A · P2 Ladder · Cutoff: 12.0 kHz · mod: Warmth -35 %, Env 2"
         auto* p = parameter(place.setting.id);
         juce::String text = place.where + dot + place.setting.name + ": " + (p != nullptr ? p->getCurrentValueAsText() : juce::String());
