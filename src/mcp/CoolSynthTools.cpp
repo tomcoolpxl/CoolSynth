@@ -885,14 +885,19 @@ namespace coolsynth::mcp
                           "moved there as one drag, one undo step; with a choice the text is typed on its value line, as Enter value then "
                           "Return. A text field takes the choice as its text; a part whose click opens one of the page's menus (the larger "
                           "Arp view's 'arpView.notes.3' or 'arpView.notes.3.octave') takes it as the row to pick there. The larger Arp "
-                          "view's bars and keys are settings by id ('arpStepVelocity3', 'arpStepLength3', 'arpStepOn3'). Menus the synth opens (a right-click's, a slot's) are "
+                          "view's bars and keys are settings by id ('arpStepVelocity3', 'arpStepLength3', 'arpStepOn3'). A picture's handle "
+                          "(read_screen lists it as '<picture>.<handle>' with its value: 'pA.p1.cutoff', 'pA.amp.large.decay', "
+                          "'pA.mod.step.s3', 'pA.i2.large.band1') takes a choice 'x y', each 0 to 1 of its picture across and down, and "
+                          "moves there as one drag, one undo step; a small picture that opens a large one says so ('opens pA.amp.large') "
+                          "and opens it with a click. Menus the synth opens (a right-click's, a slot's) are "
                           "the system's own and not on the page. Answers with what was clicked, then the view, the hint line and the focus "
                           "a moment later.",
                           objectSchema({ { "name", typeSchema("string", "A part's name from read_screen, e.g. 'sound.next', 'view.editor', "
                                                                         "'pA.p1.p1', or 'x,y'") },
                                          { "value", typeSchema("number", "For a setting: 0 to 1 of its travel") },
                                          { "choice", typeSchema("string", "For a setting: a value typed ('40%', '1.2 kHz'); for a text field: its text; "
-                                                                          "for a part that opens a menu: the row to pick ('3rd note', '+1 oct')") } },
+                                                                          "for a part that opens a menu: the row to pick ('3rd note', '+1 oct'); "
+                                                                          "for a picture's handle: 'x y' ('0.4 0.25')") } },
                                        { "name" }),
                           [screen](const juce::var& args)
                           {

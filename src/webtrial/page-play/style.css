@@ -43,8 +43,8 @@
   --grip-point: 5px; --grip-point-label: 7px; --grip-hit: 11px; --grip-bend: 3.5px; --grip-label: 8px; --grip-bar-gap: 1px; --grip-notch: 2px;
   --grip-point-small: 3.5px; --grip-hit-small: 8px; --grip-dot-share: .4; --grip-bar-rest: .55; --grip-bar-held: .85;
   /* a large picture (bigpicture.js): the level words' column left of the plot, the time words' row under it, the room
-     round it (a handle at the edge whole); its least width in its card's row; the box's size over the view */
-  --big-picture-scale: 44px; --big-picture-foot: 18px; --big-picture-pad: 8px; --big-picture-least: 360px;
+     round it (a handle at the edge whole); the box's size over the view */
+  --big-picture-scale: 44px; --big-picture-foot: 18px; --big-picture-pad: 8px;
   --big-picture-box-w: 760px; --big-picture-box-h: 420px; --big-picture-scrim: color-mix(in srgb, #000 55%, transparent);
 }
 
@@ -567,7 +567,7 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
 .cs-screen[data-opens] { cursor: zoom-in; }
 .cs-screen[data-opens][data-open] { box-shadow: inset 0 0 0 1px var(--cs-hue-well); }
 /* a card's large picture (bigpicture.js): a plate as the larger Arp view's, its head the card's name in its colour and
-   ×, the well under it at the room left; in the scope's place, beside the card, or in a box over the dimmed views */
+   ×, the well under it at the room left; in a box over the dimmed views */
 .big-picture { gap: var(--space-6); padding: var(--space-8) var(--space-10) var(--space-10); box-sizing: border-box;
   min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-8); background: var(--cs-float-ground);
   box-shadow: var(--cs-float-shadow), inset 0 0 0 1px var(--cs-box-edge); }
@@ -582,11 +582,6 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
 .big-picture-rulers text { font: var(--text-10) var(--cs-font-mono); fill: var(--cs-well-dim); }
 .big-picture-line .stroke { fill: none; stroke: var(--cs-hue-well); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .big-picture-line .fill { fill: var(--cs-hue-well); opacity: .18; }
-.chainrow > .big-picture, .lensrow > .big-picture { position: relative; flex: 1 1 0; }
-.chainrow[data-big-picture] > .chainplate { display: none; }
-.lensrow[data-big-picture] > .lens, .lensrow[data-big-picture] > .lens-side > .side-plate { display: none; }
-.lane-part.big-picture-part { flex: 1 1 0; min-width: 0; align-self: stretch; display: flex; }
-.big-picture-part > .big-picture { position: relative; flex: 1 1 0; }
 .big-picture-dim { position: absolute; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center;
   background: var(--big-picture-scrim); }
 .big-picture-dim > .big-picture { position: relative; width: var(--big-picture-box-w); height: var(--big-picture-box-h); max-width: 100%; max-height: 100%; }

@@ -107,6 +107,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/interface/RouteLines.cpp
     src/interface/CardSettings.cpp
     src/interface/Pictures.cpp
+    src/interface/PictureEdit.cpp
     src/interface/Modulators.cpp
     src/interface/MenuSpec.cpp
     src/interface/KeysRules.cpp

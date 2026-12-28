@@ -170,6 +170,18 @@ namespace coolsynth::ui
             return p.convertFrom0to1(place);
         }
 
+        float placeOfUnits(const juce::RangedAudioParameter& p, float units)
+        {
+            if (auto* generic = dynamic_cast<const pv::GenericSlotParameter*>(&p))
+            {
+                const int n = p.getParameterID().fromLastOccurrenceOf(".p", false, false).getIntValue();
+                const auto& d = generic->currentDescriptor();
+                if (n >= 1 && n <= d.usedParams)
+                    return sv3::unitsToNormalised(d.params[static_cast<std::size_t>(n - 1)], units);
+            }
+            return p.convertTo0to1(units);
+        }
+
         Plan planOf(const CardView& v)
         {
             Plan plan;
@@ -310,6 +322,18 @@ namespace coolsynth::ui
         }
 
         float unitsOf(const juce::RangedAudioParameter& p) { return unitsAt(p, p.getValue()); }
+
+        std::vector<float> valuesOf(juce::AudioProcessorValueTreeState& state, const Plan& plan)
+        {
+            std::vector<float> values;
+            for (const auto& id : plan.ids)
+            {
+                auto* p = dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(id));
+                values.push_back(p != nullptr ? p->getValue() : 0.0f);
+                values.push_back(p != nullptr ? unitsOf(*p) : 0.0f);
+            }
+            return values;
+        }
 
         screens::Envelope envelopeOf(const std::vector<float>& values)
         {

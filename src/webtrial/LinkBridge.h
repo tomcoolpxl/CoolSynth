@@ -24,6 +24,11 @@ namespace coolsynth::ui
     class ComputerKeys;
 }
 
+namespace coolsynth::ui::pictureEdit
+{
+    class Editing;
+}
+
 namespace coolsynth::ui::mainKnobs
 {
     struct Settings;
@@ -94,6 +99,9 @@ namespace coolsynth::webtrial
             // setting moved, and four times a second (what is drawn from the settings as set); slow: four times a second
             enum class Rate { frame, tick, settings, slow } rate = Rate::slow;
             std::function<juce::var()> read;
+            // its data's fields objects of entries by key (pictures' cards): after the first, only the entries changed go,
+            // as { patch: true, <field>: { key: entry }, gone: { <field>: [keys] } } (link.js puts them in)
+            bool patched = false;
         };
         using Action = std::function<juce::var(const juce::var& args)>;
 
@@ -174,6 +182,11 @@ namespace coolsynth::webtrial
         juce::var layerLane() const;
         juce::var playLane(coolsynth::ui::mainKnobs::PlayCard) const;
         juce::var pictures() const;
+        /** A picture's handles as the topic pictures serves them (pictureEdit::Editing's, with each one's words for the
+            hint line, made as a setting's are); `cardLine` the card's own line in its box. */
+        juce::var handlesOf(const juce::String& key, const juce::Path& cardLine = {}) const;
+        /** A patched topic's data in entries by "<field>/<key>", each as JSON. */
+        static std::map<juce::String, juce::String> entriesOf(const juce::var& data);
         juce::Array<juce::var> cardItems(const coolsynth::ui::mainKnobs::Settings&) const;
         juce::var settingItem(const juce::String& id, const juce::String& name, const juce::String& lettered, bool main,
                               const juce::String& control) const;
@@ -194,6 +207,11 @@ namespace coolsynth::webtrial
         std::set<int> pageNotes;                  // keys the page holds down
         std::map<juce::String, Topic> topics;
         std::map<juce::String, juce::String> subscribed; // name -> the JSON last sent
+        std::map<juce::String, std::map<juce::String, juce::String>> sentEntries; // a patched topic's entries last sent
+        // editing on the pictures (interface/PictureEdit.h): its drags, resets and wheel; a picture action makes what is
+        // drawn from the settings read again with the next tick (the settings it moves may be watched by none)
+        std::unique_ptr<coolsynth::ui::pictureEdit::Editing> editing;
+        bool drawnDue = false;
         std::map<juce::String, Action> actions;
         coolsynth::synth::v3::LiveFrame frame {}; // the newest live record
         bool frameNew = false, frameAny = false;

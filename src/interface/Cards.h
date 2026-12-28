@@ -106,6 +106,10 @@ namespace coolsynth::ui
         /** A setting's value at a place (0 to 1 of its travel) as a number in its own units: a slot's value in its type's
             units, any other as JUCE has it. */
         [[nodiscard]] float unitsAt(const juce::RangedAudioParameter&, float place);
+        /** unitsAt turned round: the place (0 to 1 of its travel) of a value in its own units. */
+        [[nodiscard]] float placeOfUnits(const juce::RangedAudioParameter&, float units);
+        /** A plan's values as the card's screen reads them: each setting's place and its value in its units, in pairs. */
+        [[nodiscard]] std::vector<float> valuesOf(juce::AudioProcessorValueTreeState&, const Plan&);
         /** An envelope's settings from the values of an envelope plan (place, units pairs). */
         [[nodiscard]] screens::Envelope envelopeOf(const std::vector<float>& values);
         /** A reading of values (place, units pairs, in the order of `names`) and the choices' words, for

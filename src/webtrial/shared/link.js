@@ -431,9 +431,19 @@
     };
   }
 
+  // a topic sent as a patch (LinkBridge's tick for a topic of many entries, the pictures'): each object's changed
+  // entries over the last data, `gone` the entries no longer there, by object ({ cards: ["pA.amp"] })
+  function patched(old, p) {
+    const out = Object.assign({}, old);
+    for (const k in p) if (k !== "patch" && k !== "gone") out[k] = Object.assign({}, old[k], p[k]);
+    for (const k in p.gone || {}) { out[k] = Object.assign({}, out[k]); for (const key of p.gone[k]) delete out[k][key]; }
+    return out;
+  }
+
   function giveTopic(name, data) {
     const t = topics.get(name);
     if (!t) return;
+    if (data && data.patch) { if (t.data === undefined) return; data = patched(t.data, data); } // a patch before the whole: the whole comes with the subscribe's answer
     t.data = data;
     for (const fn of t.fns) { try { fn(data); } catch (err) { console.error(err); } }
   }

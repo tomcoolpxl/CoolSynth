@@ -43,6 +43,13 @@ namespace coolsynth::ui::screens
         as the resonance rises. Drive is not drawn. 0.23.0: `mode` 0 LP, 1 BP, 2 HP (DiodeProcessor::modeMagnitude). */
     [[nodiscard]] juce::Path diode(float cutoff, float resonance, int mode = 0);
 
+    /** The corner of the drawing's filters across the box: x 34 for the high-pass at 120 Hz, the low-pass's peak at x 67
+        for 12 kHz; in a straight line between and beyond, by the cutoff's place on its knob (0 to 1). placeAt is it
+        turned round (16.5 to a decade): the cutoff's place at x. Where filter() and diode() put the cutoff, and where a
+        filter card's handle drags it (PictureEdit.h). */
+    [[nodiscard]] float cornerOf(float cutoff);
+    [[nodiscard]] float placeAt(float x);
+
     /** Delay: the drawing's five taps, `timeMs` apart in the drawing's 16 per 375 ms, each echo's height the square root
         of its level (the feedback to its power): the drawing's halves at a feedback of 0.25. */
     [[nodiscard]] juce::Path taps(float feedback, float timeMs);

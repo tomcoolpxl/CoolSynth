@@ -1,7 +1,7 @@
 // The web UI trial's link (docs/design/web-ui-trial.md, "The link"): what the Play view's picture needs from the bridge,
 // The topic pinned after a pin and a macro, view.set's keys and controls, scope.show's lock
 // served back with the stage lens's fields; for the Synth view the Mods lane's tiles and add menu, a route made and
-// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab; the arp's Euclid loops and an envelope modulator's fill; the larger Arp view's steps. Group "Link". One UnitTest class each, the processors on the heap (MSVC
+// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab; the arp's Euclid loops and an envelope modulator's fill; the larger Arp view's steps; editing on the pictures. Group "Link". One UnitTest class each, the processors on the heap (MSVC
 // Debug frames).
 
 #include <memory>
@@ -9,6 +9,7 @@
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "interface/Cards.h"
 #include "interface/CombineModes.h"
 #include "interface/ComputerKeys.h"
 #include "interface/SampleTab.h"
@@ -18,6 +19,7 @@
 #include "interface/Modulators.h"
 #include "interface/ViewState.h"
 #include "parameters/ParameterIDs.h"
+#include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "presets/Ratings.h"
@@ -969,6 +971,144 @@ public:
     }
 };
 
+class LinkPictureEditTests final : public juce::UnitTest
+{
+public:
+    LinkPictureEditTests() : juce::UnitTest("Link: editing on the pictures", "Link") {}
+
+    void runTest() override
+    {
+        namespace pv = coolsynth::parameters::v3;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        juce::var lastTick;
+        auto link = std::make_unique<coolsynth::webtrial::LinkBridge>(*synth, [&lastTick](const char* event, const juce::var& payload)
+        {
+            if (juce::String(event) == "link.tick")
+                lastTick = payload;
+        });
+        link->pageReady();
+        auto& state = synth->getValueTreeState();
+        const auto value = [&state](const juce::String& id) { return state.getParameter(id)->getValue(); };
+        const auto drag = [&link](const juce::String& key, const juce::String& handle, const juce::String& phase, double x, double y)
+        {
+            return static_cast<bool>(link->act("picture.drag", args({ { "key", key }, { "handle", handle }, { "x", x }, { "y", y }, { "phase", phase } }))["ok"]);
+        };
+        const auto handleOf = [](const juce::var& entry, const juce::String& wanted)
+        {
+            for (const auto& h : *entry["handles"].getArray())
+                if (h["name"].toString() == wanted)
+                    return h;
+            return juce::var();
+        };
+
+        beginTest("The topic carries the handles: a filter's on its card, the Amp Env's large picture and the card that opens it");
+        link->act("modulator.show", args({ { "layer", "A" }, { "key", "step" } }));
+        auto cards = topic(*link, "pictures")["cards"];
+        juce::String filter;
+        for (const auto& c : cards.getDynamicObject()->getProperties())
+            if (c.value["handles"].isArray() && ! handleOf(c.value, "cutoff").isVoid())
+                filter = c.name.toString();
+        expect(filter.isNotEmpty(), "a filter card with its handle");
+        expectEquals(cards["pA.amp"]["opens"].toString(), juce::String("pA.amp.large"));
+        const auto large = cards["pA.amp.large"];
+        expectEquals(large["name"].toString(), juce::String("Amp Env"));
+        expectEquals(large["handles"].size(), 6, "three points, three bends");
+        expect(large["rulers"]["x"].size() > 1 && large["rulers"]["y"].size() == 3, juce::JSON::toString(large["rulers"], true));
+        expect(handleOf(large, "decay")["says"].toString().contains("Sustain"), handleOf(large, "decay")["says"].toString());
+
+        beginTest("A drag on the filter's handle moves Cutoff and Resonance as one undo step");
+        {
+            const auto cutoff = filter + ".p1", resonance = filter + ".p2";
+            const float cutoffBefore = value(cutoff), resonanceBefore = value(resonance);
+            const auto h = handleOf(cards[juce::Identifier(filter)], "cutoff");
+            const double x = h["x"], y = h["y"];
+            expect(drag(filter, "cutoff", "begin", x, y));
+            expect(drag(filter, "cutoff", "move", x + 0.1, y - 0.1));
+            expect(drag(filter, "cutoff", "end", x + 0.15, y - 0.2));
+            expect(value(cutoff) > cutoffBefore + 0.01f && value(resonance) > resonanceBefore + 0.01f, "both moved");
+            expect(synth->undo(), "one undo step");
+            expectWithinAbsoluteError(value(cutoff), cutoffBefore, 1.0e-4f);
+            expectWithinAbsoluteError(value(resonance), resonanceBefore, 1.0e-4f, "the whole drag undone at once");
+        }
+
+        beginTest("The envelope's Decay point: Decay and Sustain in one drag, one undo step");
+        {
+            const auto plan = coolsynth::ui::cardScreen::planOf(coolsynth::ui::envelopeCardView(0, true));
+            const auto decay = plan.ids[3], sustain = plan.ids[4];
+            const float decayBefore = value(decay), sustainBefore = value(sustain);
+            const auto h = handleOf(large, "decay");
+            const double x = h["x"], y = h["y"];
+            expect(drag("pA.amp.large", "decay", "begin", x, y));
+            expect(drag("pA.amp.large", "decay", "end", x + 0.05, std::min(1.0, y + 0.2)));
+            expect(value(decay) > decayBefore && value(sustain) < sustainBefore, "longer and lower");
+            expect(synth->undo());
+            expectWithinAbsoluteError(value(decay), decayBefore, 1.0e-4f);
+            expectWithinAbsoluteError(value(sustain), sustainBefore, 1.0e-4f);
+        }
+
+        beginTest("A stroke over the step bars, one skipped, is one undo step; its tick sends the step picture alone");
+        {
+            const auto step = cards["pA.mod.step"];
+            expect(step["handles"].size() >= 4, juce::JSON::toString(step, true));
+            juce::StringArray ids;
+            std::vector<float> before;
+            for (int i = 1; i <= 4; ++i)
+            {
+                ids.add(pv::stepParameterId(pv::Part::a, "s" + juce::String(i)));
+                before.push_back(value(ids[i - 1]));
+            }
+            const auto barX = [&step](int i) { return static_cast<double>(step["handles"][i]["x"]); };
+            link->tickTaken();
+            link->tick(); // the pictures as they are
+            expect(drag("pA.mod.step", "s1", "begin", barX(0), 0.2));
+            expect(drag("pA.mod.step", "s2", "move", barX(1), 0.2));
+            expect(drag("pA.mod.step", "s4", "end", barX(3), 0.2));
+            for (int i = 0; i < 4; ++i)
+                expect(state.getRawParameterValue(ids[i])->load() > 0.5f, ids[i] + " drawn up, s3 between included");
+            link->tickTaken();
+            link->tick();
+            const auto sent = lastTick["topics"]["pictures"];
+            expect(static_cast<bool>(sent["patch"]) && sent["cards"].hasProperty("pA.mod.step") && ! sent["cards"].hasProperty("pA.amp"),
+                   juce::JSON::toString(sent, true).substring(0, 400));
+            expect(synth->undo(), "one undo step");
+            for (int i = 0; i < 4; ++i)
+                expectWithinAbsoluteError(value(ids[i]), before[static_cast<std::size_t>(i)], 1.0e-4f);
+        }
+
+        beginTest("The EQ's large picture: a band dragged moves Freq and Gain as one undo step; the wheel its Width");
+        {
+            auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.i1.type"));
+            expect(type != nullptr);
+            (void) synth->getInterfaceModel().changeType("pA.i1.type", type->choices.indexOf("EQ"), "Type");
+            cards = topic(*link, "pictures")["cards"];
+            expectEquals(cards["pA.i1"]["opens"].toString(), juce::String("pA.i1.large"));
+            const auto eq = cards["pA.i1.large"];
+            expectEquals(eq["handles"].size(), 4, juce::JSON::toString(eq, true).substring(0, 400));
+            juce::String bell;
+            for (const auto& h : *eq["handles"].getArray())
+                if (h["axes"].toString() == "xy" && bell.isEmpty())
+                    bell = h["name"].toString();
+            expect(bell.isNotEmpty(), "a band with a gain");
+            const int b = bell.getTrailingIntValue() - 1;
+            const auto freq = "pA.i1.p" + juce::String(3 * b + 1), gain = "pA.i1.p" + juce::String(3 * b + 2), width = "pA.i1.p" + juce::String(3 * b + 3);
+            const float freqBefore = value(freq), gainBefore = value(gain), widthBefore = value(width);
+            const auto h = handleOf(eq, bell);
+            const double x = h["x"], y = h["y"];
+            expect(drag("pA.i1.large", bell, "begin", x, y));
+            expect(drag("pA.i1.large", bell, "end", x - 0.1, y - 0.1));
+            expect(value(freq) < freqBefore && value(gain) > gainBefore, "lower and up");
+            expect(synth->undo(), "one undo step");
+            expectWithinAbsoluteError(value(freq), freqBefore, 1.0e-4f);
+            expectWithinAbsoluteError(value(gain), gainBefore, 1.0e-4f);
+            expect(static_cast<bool>(link->act("picture.wheel", args({ { "key", "pA.i1.large" }, { "handle", bell }, { "steps", 2 } }))["ok"]));
+            expect(value(width) > widthBefore, "up narrower");
+        }
+    }
+};
+
+static LinkPictureEditTests linkPictureEditTests;
 static LinkArpStepsTests linkArpStepsTests;
 static LinkArpLoopsTests linkArpLoopsTests;
 static LinkPinnedTests linkPinnedTests;

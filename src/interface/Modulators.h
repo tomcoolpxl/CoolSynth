@@ -142,7 +142,18 @@ namespace coolsynth::ui::sources
     [[nodiscard]] LfoTime lfoTimeOf(const Settings&, float x0, float x1);
 
     /** A picture's box, 40 high (the chip's .chip svg inside its 1 px edge): its top, its foot and its middle. */
-    inline constexpr float pictureTop = 6.0f, pictureFoot = 36.0f, pictureMiddle = 20.0f;
+    inline constexpr float pictureTop = 6.0f, pictureFoot = 36.0f, pictureMiddle = 20.0f, pictureHeight = 40.0f;
+    /** The step sequencer's picture (shapeOf's): its line from `pictureInset` to the width less it, the steps played
+        side by side across it, a level of 1 `stepSwing` over the middle. stepX: where step i (0-based) of `count` starts
+        (i = count: the last one's end); stepY: a level's height, stepLevelAt it turned round (-1 to 1). Where the step
+        bars on its card are dragged too (PictureEdit.h). */
+    inline constexpr float pictureInset = 4.0f, stepSwing = 14.0f;
+    [[nodiscard]] inline float stepX(int i, int count, float width)
+    {
+        return pictureInset + (width - 2.0f * pictureInset) * static_cast<float>(i) / static_cast<float>(std::max(1, count));
+    }
+    [[nodiscard]] inline float stepY(float level) { return pictureMiddle - level * stepSwing; }
+    [[nodiscard]] inline float stepLevelAt(float y) { return juce::jlimit(-1.0f, 1.0f, (pictureMiddle - y) / stepSwing); }
     /** A drop's amount on a setting at `value` (0 to 1 of its travel) from `source` (the engine's ModSource), WP15's
         polish: +25 % of the range; where less than 25 % is left above the value and the source runs one way, -25 %, so
         its swing is never cut at the top. */

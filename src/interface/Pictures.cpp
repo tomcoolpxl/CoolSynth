@@ -62,19 +62,20 @@ namespace coolsynth::ui::screens
             return v;
         }
 
-        /** The corner of the drawing's filters: x 34 for the high-pass at 120 Hz, the low-pass's peak at x 67 for 12 kHz;
-            in a straight line between and beyond, by the cutoff's place on its knob. */
-        float cornerOf(float cutoff)
-        {
-            return 34.0f + (cutoff - example::svfCutoff) * (67.0f - 34.0f) / (example::ladderCutoff - example::svfCutoff);
-        }
+    }
 
-        /** The cutoff's place on its knob at x: cornerOf turned round (16.5 to a decade). */
-        float placeAt(float x)
-        {
-            return example::svfCutoff + (x - 34.0f) * (example::ladderCutoff - example::svfCutoff) / (67.0f - 34.0f);
-        }
+    float cornerOf(float cutoff)
+    {
+        return 34.0f + (cutoff - example::svfCutoff) * (67.0f - 34.0f) / (example::ladderCutoff - example::svfCutoff);
+    }
 
+    float placeAt(float x)
+    {
+        return example::svfCutoff + (x - 34.0f) * (example::ladderCutoff - example::svfCutoff) / (67.0f - 34.0f);
+    }
+
+    namespace
+    {
         /** A filter's real response (D381; every mode since 0.9.7, WP23): x as cornerOf has it, y the level, its pass
             band at 30 and 0.45 a dB, from 4 to the foot at 64. `h` is the analog prototype, s at the cutoff 1; the
             filters are trapezoidal (a bilinear transform at the cutoff), so a frequency f plays as s = j tan(pi f / fs) /

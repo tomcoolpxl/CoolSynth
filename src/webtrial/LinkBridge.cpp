@@ -23,6 +23,7 @@
 #include "interface/Levels.h"
 #include "interface/MenuSpec.h"
 #include "interface/Modulators.h"
+#include "interface/PictureEdit.h"
 #include "interface/Notices.h"
 #include "interface/Pictures.h"
 #include "interface/RouteLines.h"
@@ -118,19 +119,6 @@ namespace coolsynth::webtrial
         {
             using D = coolsynth::ui::cardScreen::Drawing;
             return plan.drawing != D::none && plan.drawing != D::layer && plan.drawing != D::modulator;
-        }
-
-        /** A picture plan's values as the card's screen reads them: each setting's place and its value in its units. */
-        std::vector<float> planValues(juce::AudioProcessorValueTreeState& state, const coolsynth::ui::cardScreen::Plan& plan)
-        {
-            std::vector<float> values;
-            for (const auto& id : plan.ids)
-            {
-                auto* p = dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(id));
-                values.push_back(p != nullptr ? p->getValue() : 0.0f);
-                values.push_back(p != nullptr ? coolsynth::ui::cardScreen::unitsOf(*p) : 0.0f);
-            }
-            return values;
         }
 
         /** A number for the page to a thousandth, so a trace of hundreds of points stays short. */
@@ -317,12 +305,39 @@ namespace coolsynth::webtrial
         auto& state = synth.getValueTreeState();
         auto& model = synth.getInterfaceModel();
         auto* cards = new juce::DynamicObject();
+        // a picture the player edits (pictureEdit::Editing): its handles; a small one the key of the large one it opens,
+        // and that large picture (its line in a box 0 to 1, its rulers) beside it
+        const auto editable = [&](const juce::String& key, juce::DynamicObject& entry, const juce::Path& cardLine)
+        {
+            if (const auto h = handlesOf(key, cardLine); h.size() > 0)
+                entry.setProperty("handles", h);
+            const auto opens = editing->opensOf(key);
+            const auto large = opens.isEmpty() ? std::nullopt : editing->largeOf(opens);
+            if (! large)
+                return;
+            entry.setProperty("opens", opens);
+            const auto marks = [](const std::vector<coolsynth::ui::pictureEdit::Mark>& list)
+            {
+                juce::Array<juce::var> out;
+                for (const auto& m : list)
+                {
+                    auto one = object({ { "at", m.at }, { "words", m.words } });
+                    if (m.main)
+                        one.getDynamicObject()->setProperty("main", true);
+                    out.add(one);
+                }
+                return out;
+            };
+            cards->setProperty(opens, object({ { "name", large->name }, { "card", large->card }, { "lines", linesOf(large->line, 1.0f, 1.0f) },
+                                               { "fill", large->fill }, { "handles", handlesOf(opens) },
+                                               { "rulers", object({ { "x", marks(large->x) }, { "y", marks(large->y) } }) } }));
+        };
         const auto draw = [&](const juce::String& key, const coolsynth::ui::CardView& v)
         {
             const auto plan = cs::planOf(v);
             if (! served(plan))
                 return;
-            auto values = planValues(state, plan);
+            auto values = cs::valuesOf(state, plan);
             juce::StringArray texts;
             for (std::size_t i = 0; i < plan.ids.size(); ++i)
             {
@@ -335,8 +350,9 @@ namespace coolsynth::webtrial
             const auto picture = plan.drawing == cs::Drawing::type
                                      ? screens::pictureOf(plan.kind, plan.type, cs::readingOf(plan.names, values, texts))
                                      : cs::lineOf(plan.drawing, plan.type, values, texts, std::nullopt);
-            cards->setProperty(key, object({ { "lines", linesOf(picture.line, screens::boxWidth, screens::boxHeight) },
-                                             { "fill", picture.fill } }));
+            auto entry = object({ { "lines", linesOf(picture.line, screens::boxWidth, screens::boxHeight) }, { "fill", picture.fill } });
+            editable(key, *entry.getDynamicObject(), picture.line);
+            cards->setProperty(key, entry);
         };
         for (int layer = 0; layer < 2; ++layer)
         {
@@ -360,20 +376,64 @@ namespace coolsynth::webtrial
             // a modulator's shape in the modulator row's box, 96 by 40 (Modulators.h sources::shapeOf); an envelope's
             // filled as the old panel's modulator card filled it, under its whole outline where Loop or One Shot leave
             // the sustain out of its line (`under`)
-            constexpr float modulatorHeight = 40.0f;
             const auto tiles = tilesShown(synth, layer);
             for (const auto& s : src::all())
                 if (tiles.contains(s.key))
                     if (const auto shape = src::shapeOf(s, src::settingsOf(state, s, layer, synth.tempoBpm()), screens::boxWidth); ! shape.line.isEmpty())
                     {
-                        auto entry = object({ { "lines", linesOf(shape.line, screens::boxWidth, modulatorHeight) },
+                        auto entry = object({ { "lines", linesOf(shape.line, screens::boxWidth, src::pictureHeight) },
                                               { "fill", s.family == src::Family::envelope } });
                         if (! shape.under.isEmpty())
-                            entry.getDynamicObject()->setProperty("under", linesOf(shape.under, screens::boxWidth, modulatorHeight));
+                            entry.getDynamicObject()->setProperty("under", linesOf(shape.under, screens::boxWidth, src::pictureHeight));
+                        editable(letter + ".mod." + s.key, *entry.getDynamicObject(), shape.line); // the step sequencer's bars
                         cards->setProperty(letter + ".mod." + s.key, entry);
                     }
         }
         return object({ { "cards", juce::var(cards) } });
+    }
+
+    juce::var LinkBridge::handlesOf(const juce::String& key, const juce::Path& cardLine) const
+    {
+        // each handle's words as its settings' own (hintsOf's says), the place said once: "A · Amp Env · Decay 200 ms ·
+        // Sustain 60 %"
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        juce::Array<juce::var> out;
+        for (const auto& h : editing->handlesOf(key, cardLine))
+        {
+            juce::StringArray words;
+            for (const auto& id : h.ids)
+                if (auto* p = coolsynth::mcp::parameter(synth, id))
+                {
+                    auto says = hintsOf(id, *p).says;
+                    if (const auto where = synth.getInterfaceModel().settingWhere(id, dot); ! words.isEmpty() && where.isNotEmpty() && says.startsWith(where + dot))
+                        says = says.fromFirstOccurrenceOf(where + dot, false, false);
+                    words.add(says);
+                }
+            auto one = object({ { "name", h.name }, { "x", h.x }, { "y", h.y }, { "axes", h.axes }, { "kind", h.kind }, { "says", words.joinIntoString(dot) } });
+            auto* o = one.getDynamicObject();
+            if (h.label.isNotEmpty())
+                o->setProperty("label", h.label);
+            if (h.wheel.isNotEmpty())
+                o->setProperty("wheel", h.wheel);
+            if (h.kind == "bar")
+            {
+                o->setProperty("w", h.w);
+                o->setProperty("base", h.base);
+            }
+            out.add(one);
+        }
+        return out;
+    }
+
+    std::map<juce::String, juce::String> LinkBridge::entriesOf(const juce::var& data)
+    {
+        std::map<juce::String, juce::String> entries;
+        if (auto* fields = data.getDynamicObject())
+            for (const auto& field : fields->getProperties())
+                if (auto* each = field.value.getDynamicObject())
+                    for (const auto& entry : each->getProperties())
+                        entries[field.name.toString() + "/" + entry.name.toString()] = juce::JSON::toString(entry.value, true);
+        return entries;
     }
 
     juce::var LinkBridge::describeSlot(const juce::String& slot)
@@ -477,6 +537,18 @@ namespace coolsynth::webtrial
     LinkBridge::LinkBridge(SynthAudioProcessor& s, Emit e, int liveReader)
         : synth(s), emit(std::move(e)), reader(liveReader)
     {
+        // a picture's drag through the link's own gestures: begun at a setting's first touch, all ended at the release
+        coolsynth::ui::pictureEdit::Editing::Hand hand;
+        hand.begin = [this](const juce::String& id) { begin(id); };
+        hand.end = [this](const juce::String& id) { end(id); };
+        hand.move = [this](const juce::String& id, float normalised) { set(id, normalised); };
+        hand.step = [this](const juce::String& id, float normalised) { set(id, normalised); };
+        hand.toDefault = [this](const juce::String& id)
+        {
+            if (auto* p = coolsynth::mcp::parameter(synth, id))
+                set(id, coolsynth::ui::InterfaceModel::stepRuleOf(*p).getDefaultValue());
+        };
+        editing = std::make_unique<coolsynth::ui::pictureEdit::Editing>(synth, std::move(hand));
         addTopics();
         addActions();
         addBrowser();
@@ -542,7 +614,10 @@ namespace coolsynth::webtrial
             .withNativeFunction("linkUnsubscribe", [this](const juce::Array<juce::var>& a, auto done)
             {
                 for (const auto& name : stringsOf(a.isEmpty() ? juce::var() : a[0]))
+                {
                     subscribed.erase(name);
+                    sentEntries.erase(name);
+                }
                 done({});
             })
             .withNativeFunction("linkAction", [this, str](const juce::Array<juce::var>& a, auto done)
@@ -580,6 +655,8 @@ namespace coolsynth::webtrial
     void LinkBridge::pageGone()
     {
         auto& model = synth.getInterfaceModel();
+        if (editing != nullptr)
+            editing->letGo(); // a picture's drag on ends with the page
         for (const auto& id : gestures)
             if (auto* p = coolsynth::mcp::parameter(synth, id))
                 model.endDrag(*p);
@@ -597,6 +674,7 @@ namespace coolsynth::webtrial
         browserAsk = juce::var();
         closeController(); // a guided setup's step stops listening with the page
         subscribed.clear();
+        sentEntries.clear();
         scopeLocked = false; // the padlock was the page's
         tickOut = false;
         ready = false;
@@ -1194,7 +1272,7 @@ namespace coolsynth::webtrial
                 lensStages.stages[static_cast<std::size_t>(l)] = list;
                 // the Amp Env's times and sustain, as its card's picture reads them (cardScreen::envelopeOf)
                 namespace cs = coolsynth::ui::cardScreen;
-                const auto e = cs::envelopeOf(planValues(synth.getValueTreeState(), cs::planOf(coolsynth::ui::envelopeCardView(l, true))));
+                const auto e = cs::envelopeOf(cs::valuesOf(synth.getValueTreeState(), cs::planOf(coolsynth::ui::envelopeCardView(l, true))));
                 lensStages.envelope[static_cast<std::size_t>(l)] = object({ { "attack", e.attack }, { "decay", e.decay }, { "sustain", e.sustain }, { "release", e.release } });
             }
         }
@@ -1493,7 +1571,8 @@ namespace coolsynth::webtrial
         topics["layerLane"] = { Rate::slow, [this] { return layerLane(); } };
         topics["arpLane"] = { Rate::slow, [this] { return playLane(coolsynth::ui::mainKnobs::PlayCard::arp); } };
         topics["chordLane"] = { Rate::slow, [this] { return playLane(coolsynth::ui::mainKnobs::PlayCard::chord); } };
-        topics["pictures"] = { Rate::settings, [this] { return pictures(); } }; // drawn from the settings as set
+        // drawn from the settings as set; a drag's tick sends the pictures it changed alone
+        topics["pictures"] = { Rate::settings, [this] { return pictures(); }, true };
         // the eight knobs (pinned()): a pin, a macro, a name or a value's words changed shows within a quarter second
         topics["pinned"] = { Rate::slow, [this] { return pinned(); } };
         topics["meters"] = { Rate::frame, [this] { return meters(); } };
@@ -1548,6 +1627,8 @@ namespace coolsynth::webtrial
             }
             const auto data = t->second.read();
             subscribed[name] = juce::JSON::toString(data, true);
+            if (t->second.patched)
+                sentEntries[name] = entriesOf(data);
             all->setProperty(name, data);
         }
         return juce::var(all);
@@ -1566,6 +1647,24 @@ namespace coolsynth::webtrial
         const auto no = [](const juce::String& why) { return object({ { "ok", false }, { "error", why } }); };
         const auto note = [](const juce::var& a) { return juce::jlimit(0, 127, static_cast<int>(a["note"])); };
 
+        // editing on the pictures (docs/design/web-ui-trial.md, "Editable pictures"; interface/PictureEdit.h): a drag
+        // from its begin to its end one undo step, a double-click's reset one, the wheel's notches close together one
+        const auto pictureDone = [this, ok, no](const juce::String& why)
+        {
+            drawnDue = true;
+            return why.isEmpty() ? ok() : no(why);
+        };
+        const auto number = [](const juce::var& v) { return v.isVoid() ? std::numeric_limits<float>::quiet_NaN() : static_cast<float>(v); };
+        actions["picture.drag"] = [this, pictureDone, number](const juce::var& a)
+        {
+            return pictureDone(editing->drag(a["key"].toString(), a["handle"].toString(), number(a["x"]), number(a["y"]), static_cast<bool>(a["fine"]),
+                                             a["phase"].toString()));
+        };
+        actions["picture.reset"] = [this, pictureDone](const juce::var& a) { return pictureDone(editing->reset(a["key"].toString(), a["handle"].toString())); };
+        actions["picture.wheel"] = [this, pictureDone, number](const juce::var& a)
+        {
+            return pictureDone(editing->wheel(a["key"].toString(), a["handle"].toString(), number(a["steps"])));
+        };
         actions["sound.previous"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(-1); return ok(); };
         actions["sound.next"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(1); return ok(); };
         // the low row's Init and Revert (as the old panel's Play strip had them): one undo step each; Revert only while edited
@@ -3094,8 +3193,10 @@ namespace coolsynth::webtrial
             values->setProperty(id, v);
         }
 
-        // a watched setting moved this tick: what is drawn from the settings (Rate::settings) is read again
-        const bool settingsMoved = ! values->getProperties().isEmpty();
+        // a watched setting moved this tick, or a picture was edited: what is drawn from the settings (Rate::settings) is
+        // read again
+        const bool settingsMoved = ! values->getProperties().isEmpty() || drawnDue;
+        drawnDue = false;
         auto* changed = new juce::DynamicObject();
         for (auto& [name, last] : subscribed)
         {
@@ -3117,7 +3218,37 @@ namespace coolsynth::webtrial
             if (text == last)
                 continue;
             last = std::move(text);
-            changed->setProperty(name, data);
+            if (! topic.patched)
+            {
+                changed->setProperty(name, data);
+                continue;
+            }
+            // the entries changed and gone alone
+            auto entries = entriesOf(data);
+            auto& sent = sentEntries[name];
+            auto* patch = new juce::DynamicObject();
+            patch->setProperty("patch", true);
+            juce::DynamicObject::Ptr gone = new juce::DynamicObject();
+            for (const auto& [where, json] : entries)
+                if (const auto s = sent.find(where); s == sent.end() || s->second != json)
+                {
+                    const auto field = where.upToFirstOccurrenceOf("/", false, false), key = where.fromFirstOccurrenceOf("/", false, false);
+                    if (! patch->hasProperty(field))
+                        patch->setProperty(field, juce::var(new juce::DynamicObject()));
+                    patch->getProperty(field).getDynamicObject()->setProperty(key, data[juce::Identifier(field)][juce::Identifier(key)]);
+                }
+            for (const auto& [where, json] : sent)
+                if (entries.count(where) == 0)
+                {
+                    const auto field = where.upToFirstOccurrenceOf("/", false, false);
+                    if (! gone->hasProperty(field))
+                        gone->setProperty(field, juce::Array<juce::var>());
+                    gone->getProperty(field).getArray()->add(where.fromFirstOccurrenceOf("/", false, false));
+                }
+            if (! gone->getProperties().isEmpty())
+                patch->setProperty("gone", juce::var(gone.get()));
+            sent = std::move(entries);
+            changed->setProperty(name, juce::var(patch));
         }
         frameNew = false;
 

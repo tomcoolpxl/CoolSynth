@@ -400,7 +400,7 @@ namespace coolsynth::ui::sources
     Shape shapeOf(const Source& s, const Settings& settings, float width)
     {
         Shape shape;
-        const float x0 = 4.0f, x1 = width - 4.0f;
+        const float x0 = pictureInset, x1 = width - pictureInset;
         if (drawsLevel(s, settings))
         {
             // a line at the value now: the mark; about a dashed middle for a source that goes both ways
@@ -482,9 +482,8 @@ namespace coolsynth::ui::sources
                 // web screen's tiles and card, as the LFO's Steps shape above)
                 for (int i = 0; i < shape.stepsPlayed; ++i)
                 {
-                    const float y = middle - shape.steps[static_cast<std::size_t>(i)] * 14.0f;
-                    const float a = x0 + (x1 - x0) * static_cast<float>(i) / static_cast<float>(shape.stepsPlayed);
-                    const float b = x0 + (x1 - x0) * static_cast<float>(i + 1) / static_cast<float>(shape.stepsPlayed);
+                    const float y = stepY(shape.steps[static_cast<std::size_t>(i)]);
+                    const float a = stepX(i, shape.stepsPlayed, width), b = stepX(i + 1, shape.stepsPlayed, width);
                     if (i == 0)
                         shape.line.startNewSubPath(a, y);
                     else

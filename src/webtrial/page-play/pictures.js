@@ -54,6 +54,9 @@
     if (handles || opens) box.setAttribute("part", key); else box.removeAttribute("part");
     if (opens) box.setAttribute("data-opens", opens); else box.removeAttribute("data-opens");
     if (opens) box.setAttribute("hint", (card.getAttribute("name") || "") + " \u00B7 click: open the large picture"); else box.removeAttribute("hint");
+    // read_screen lists it as a picture that opens a large one, by the large one's key
+    if (opens) { box.setAttribute("aria-label", (card.getAttribute("name") || "") + " picture"); box.setAttribute("aria-valuetext", "opens " + opens); }
+    else { box.removeAttribute("aria-label"); box.removeAttribute("aria-valuetext"); }
     if (opens && !box._opens) {
       box._opens = true;
       box.addEventListener("click", () => { const at = box.getAttribute("data-opens"); if (at && window.BigPicture) BigPicture.open(at, card); });
