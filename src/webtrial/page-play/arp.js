@@ -168,7 +168,9 @@
   /* A step's note and octave buttons (the Notes box's and the larger view's), their parts under prefix: a click opens
      the step's choices, a pick is arp.setNote */
   function noteButtons(s, prefix) {
-    const note = make("cs-button", "", noteWords(s)), oct = make("cs-button", "", octWords(s.octave));
+    // each with its short words too, shown where a column is too narrow for the long (the larger view's data-short)
+    const words = (long, short) => { const b = make("cs-button"); b.setAttribute("aria-label", long); b.append(make("span", "words-long", long), make("span", "words-short", short)); return b; };
+    const note = words(noteWords(s), s.note < 0 ? "Ord" : ordinal(s.note + 1)), oct = words(octWords(s.octave), octWords(s.octave).replace(" oct", ""));
     note.setAttribute("part", prefix + s.step);
     note.toggleAttribute("chosen", s.note >= 0);
     note.setAttribute("hint", "Step " + s.step + ": " + (s.note < 0 ? "the order's note" : ordinal(s.note + 1) + " note held") + " \u00B7 click: choose");
@@ -242,6 +244,20 @@
     default: "off",
     see: { view: "play", arp: "on", euclid: "on", chord: "60,64,67", arpview: "open" },
   });
+  /* Its size (the option arpviewsize, with arpview on): whole, over the views (box.js's "views"); overscope, in the
+     lens's place, the lens hidden (style.css .lensrow[data-arp-view]); split, beside the lens, each half the scope's
+     width; drawer, over the rows between the lens and the Arp row, on the Arp row's top (measured from those rows at
+     each change of their size); box, a box over the dimmed views, centred. The sizes that leave the Arp row in sight
+     (overscope, split, drawer) have no head of their own: the Arp's controls are in that row. */
+  const SIZE = Options.declare("arpviewsize", {
+    about: "The larger Arp view's size: over the whole Play view, or a part of it",
+    values: { whole: "Over the whole Play view (now)", overscope: "In the scope's place", split: "Half the scope's width, the scope live",
+      drawer: "Up from the Arp row over the knobs and the Layer row", box: "A box over the dimmed Play view" },
+    default: "whole",
+    see: { view: "play", arp: "on", euclid: "on", chord: "60,64,67", arpview: "open", "opt.arpview": "on" },
+  });
+  const ANCHOR = { whole: "views", box: "float" }[SIZE] || "in"; // box.js's anchor: "in" a place of the Play view
+  const HEADED = SIZE === "whole" || SIZE === "box";
   const STEPS = 16;
   const stepIds = (n) => ({ velocity: "arpStepVelocity" + n, length: "arpStepLength" + n, on: "arpStepOn" + n });
   const pct = (v) => Math.round(v * 100) + " %";
@@ -254,7 +270,7 @@
 
   function arpView(lane) {
     const box = make("cs-box", "arp-view");
-    for (const [k, v] of Object.entries({ id: "arpView", part: "arpView", "data-box": "views", "data-box-title": "Arp", hidden: "" })) box.setAttribute(k, v);
+    for (const [k, v] of Object.entries({ id: "arpView", part: "arpView", "data-box": ANCHOR, "data-size": SIZE, "data-box-title": "Arp", hidden: "" })) box.setAttribute(k, v);
     const well = make("div", "arp-view-steps"), cells = {};
     well.style.setProperty("--arp-view-steps", STEPS); // the note and octave buttons' columns (style.css)
     for (const [key, label] of VIEW_ROWS) {
@@ -265,8 +281,32 @@
       cells[key] = cell;
     }
     box.append(well);
-    document.getElementById("views").append(box);
-    const wired = Box.wire(box, { close: () => show(false) });
+    // its place: over the views, in the lens's row (before the lens, or after it for split), or the box with a veil
+    // under it that takes a press outside. The lens's row is made after the Arp's (lens.js), so it is found at the
+    // first opening
+    const views = document.getElementById("views");
+    views.append(box);
+    let veil = null, lensrow = null, under = null;
+    if (SIZE === "box") { veil = make("div", "arp-view-veil"); veil.hidden = true; views.insertBefore(veil, box); }
+    const wired = Box.wire(box, { close: () => show(false), outside: SIZE === "box" });
+    function home() {
+      if (lensrow) return;
+      lensrow = views.querySelector(".lensrow");
+      const lens = lensrow && lensrow.querySelector(".lens");
+      under = lensrow && lensrow.nextElementSibling;
+      if (SIZE === "overscope" && lens) lensrow.insertBefore(box, lens);
+      else if (SIZE === "split" && lens) lens.after(box);
+    }
+    // drawer: from the top of the row under the lens (the knobs) to the Arp row's top, as wide as the Arp row; the
+    // rows' own rects, measured again only when one of them changes size
+    const arpRow = lane.parentElement;
+    function placeDrawer() {
+      if (SIZE !== "drawer" || !under || !arpRow) return;
+      box.style.visibility = arpRow.getClientRects().length ? "" : "hidden"; // the Arp row not shown (another view): nor the drawer
+      const k = views.currentCSSZoom || 1, v = views.getBoundingClientRect(), a = under.getBoundingClientRect(), r = arpRow.getBoundingClientRect();
+      Object.assign(box.style, { left: (r.left - v.left) / k + "px", top: (a.top - v.top) / k + "px", width: r.width / k + "px", height: Math.max(0, r.top - a.top) / k + "px" });
+    }
+    const placed = SIZE === "drawer" && typeof ResizeObserver === "function" ? new ResizeObserver(placeDrawer) : null;
     let head = null, stops = [], size = "", p = null, lastNotes = "", lastSteps = "", count = STEPS, bars = [], dots = null;
     const svgIn = (cell) => {
       const w = cell.clientWidth || 0, h = cell.clientHeight || 0, svg = el("svg", { width: w, height: h, viewBox: `0 0 ${w} ${h}` });
@@ -338,6 +378,13 @@
       cells.note.replaceChildren(...notes);
       cells.octave.replaceChildren(...octaves);
       dim();
+      tight();
+    }
+    // the buttons' short words where a long one does not fit its column (at a new size or new buttons only)
+    function tight() {
+      well.removeAttribute("data-short");
+      const buttons = [...cells.note.children, ...cells.octave.children];
+      well.toggleAttribute("data-short", buttons.some((b) => b.scrollWidth > b.clientWidth + 1));
     }
     function resize() {
       const now = cells.velocity.clientWidth + "x" + well.clientHeight;
@@ -349,6 +396,7 @@
       const { svg, w, h } = svgIn(cells.loops);
       dots = loopDots(svg, { x: 0, y: 0, w, row: h / LOOP_ROWS.length, label: 0, names: false, prefix: "arpView.loops." }); // the rows' names are the well's labels
       dots.show(loopsNow);
+      tight();
     }
     let loopsNow = null;
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
@@ -402,10 +450,14 @@
     });
 
     function show(on) {
+      if (on) home();
       wired.show(on);
-      if (!on) { stops.forEach((s) => s && s()); stops = []; if (ro) ro.disconnect(); return; }
-      // the head: the Arp lane again, its cards the same topic's (strip.js), built once
-      if (!head) {
+      if (lensrow && ANCHOR === "in" && SIZE !== "drawer") { if (on) lensrow.setAttribute("data-arp-view", SIZE); else lensrow.removeAttribute("data-arp-view"); } // the lens hidden or halved
+      if (veil) { veil.hidden = !on; views.toggleAttribute("data-arp-veil", on); } // the views dimmed under the box
+      if (!on) { stops.forEach((s) => s && s()); stops = []; if (ro) ro.disconnect(); if (placed) placed.disconnect(); return; }
+      if (placed) { placeDrawer(); for (const e of [views, under, arpRow]) placed.observe(e); }
+      // the head: the Arp lane again, its cards the same topic's (strip.js), built once; not where the Arp row is in sight
+      if (!head && HEADED) {
         const d = lane._desc;
         head = SynthStrip.build(box, [[Object.assign({}, d, { id: "arpViewLane", part: "arpView.lane", cards: "arpView", parts: [], partsIn: null,
           growParts: false, fold: false, spread: true,
@@ -449,7 +501,8 @@
     tag.append(icon);
     tag.addEventListener("click", (ev) => { ev.stopPropagation(); open(); });
     lane.append(tag);
-    if (/[?&]arpview=open(&|$)/.test(location.search)) open();
+    // at start once every part is made (lens.js's row comes after the lanes'): after the other ready handlers
+    if (/[?&]arpview=open(&|$)/.test(location.search)) Link.ready.then(open);
   }
   window.ArpView = { attach: attachView };
 })();
