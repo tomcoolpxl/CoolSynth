@@ -32,6 +32,9 @@
   --arp-pattern-least: 122px;
   /* the Arp window beside the lens (picture's Play view): its share of the lens's height, at most half */
   --arp-window-share: 0.5;
+  /* the larger Arp view (arp.js): the rows' names' column, the on/off keys' row (a number and a click), the note and
+     octave buttons' row, the two loops' dots */
+  --arp-view-label: 76px; --arp-view-key: var(--space-20); --arp-view-button: var(--space-20); --arp-view-dots: var(--space-28);
 }
 
 body { margin: 0; background: #050708; }
@@ -346,7 +349,7 @@ cs-lane > .strip-eye svg path:first-child { fill: none; }
 cs-lane > .strip-eye .slash { display: none; }
 cs-lane[folded] > .strip-eye .slash { display: inline; }
 #synthView cs-lane[folded] { width: var(--cs-lane-strip) !important; min-height: 0; overflow: hidden; }
-cs-lane[folded] > :not(.cs-strip):not(.cs-label):not(.strip-eye) { display: none !important; }
+cs-lane[folded] > :not(.cs-strip):not(.cs-label):not(.strip-eye):not(.strip-open) { display: none !important; }
 #synthView cs-lane[folded][kind="modulation"] { height: 60px; }
 /* the type menu: a column a head ("Filters", "Shapers"), or two past 8 types */
 #typeMenu .menu-cols { display: flex; gap: var(--space-4); }
@@ -484,13 +487,39 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .browser-locks { align-self: center; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/1 var(--cs-font-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* the arp's own notes (arp.js): Notes on the plate's title, the box beside the plate, a step a column of its number,
    its note and its octave */
-.side-plate > .side-title { display: flex; align-items: center; justify-content: space-between; }
+.side-plate > .side-title { display: flex; align-items: center; gap: var(--space-8); }
 .side-title > .side-more { height: auto; padding: 0; font: inherit; color: var(--cs-dim); }
+.side-title > .side-more:first-of-type { margin-left: auto; }
 .arp-notes { padding: var(--space-12) var(--space-16); gap: var(--space-10); }
 .arp-notes-steps { display: flex; flex-wrap: wrap; gap: var(--space-4); }
 .arp-notes-step { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); text-align: center; }
 .arp-notes-step > cs-button { min-width: 0; height: 20px; padding: 0 var(--space-4); justify-content: center; font-size: var(--text-10); }
 .arp-notes-step > cs-button[dim] { opacity: var(--cs-idle-opacity); }
+/* the larger Arp view (arp.js, the option arpview): over the views, the Arp lane again at its head, under it the well
+   of steps, a column a step after the rows' names. The step rows share the well's height: the notes the largest, about
+   three fifths of the step rows, velocity under them, length a thin lane, the on/off keys a row of a number's height;
+   the note and octave buttons and the loops' dots their own heights */
+.arp-view { gap: var(--space-10); padding-top: var(--space-12); }
+.arp-view > .box-head, .arp-view > .strip-row { flex: none; }
+.arp-view-steps { flex: 1 1 0; min-height: 0; display: grid; column-gap: var(--space-8); row-gap: var(--space-4); padding: var(--space-10) var(--space-12);
+  grid-template-columns: var(--arp-view-label) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 6fr) minmax(0, 2fr) minmax(0, 1fr) var(--arp-view-key) var(--arp-view-button) var(--arp-view-button) var(--arp-view-dots);
+  border-radius: var(--radius-4); background: var(--cs-screen-fill, var(--cs-well, #10161a)); }
+.arp-view-steps > div { min-width: 0; min-height: 0; position: relative; }
+.arp-view-steps > div > svg { position: absolute; inset: 0; display: block; }
+.arp-view-velocity, .arp-view-length, .arp-view-on { cursor: ns-resize; }
+.arp-view-length { cursor: ew-resize; }
+.arp-view-on { cursor: pointer; }
+.arp-view-label { grid-column: 1; display: flex; flex-direction: column; justify-content: space-around; color: var(--cs-well-dim);
+  font: var(--cs-weight-label) var(--text-10)/1 var(--cs-font-label); white-space: nowrap; }
+.arp-view-note, .arp-view-octave { display: grid; grid-template-columns: repeat(var(--arp-view-steps), minmax(0, 1fr)); column-gap: var(--space-4); }
+.arp-view-note > cs-button, .arp-view-octave > cs-button { min-width: 0; height: var(--arp-view-button); padding: 0 var(--space-4); justify-content: center; font-size: var(--text-10); }
+.arp-view-octave > cs-button[dim], .arp-view-steps cs-button[data-past] { opacity: var(--cs-idle-opacity); }
+/* the larger view's Open on the Arp lane's tag: the eye's place and look, at the tag's top */
+cs-lane > .strip-open { position: absolute !important; left: 0; top: 4px; width: var(--cs-lane-strip); height: 14px; z-index: 2;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--cs-label-ink, var(--cs-ink)); opacity: .75; }
+cs-lane[closed] > .strip-open { left: var(--cs-label-inset, 4px); width: var(--cs-lane-label); top: calc(var(--cs-label-inset, 4px) + var(--space-4)); }
+cs-lane > .strip-open:hover { opacity: 1; }
 
 /* the Matrix (matrix.js): the route list in its box, scrolling there, never the page; a group's head 18 high, a row
    30 high and 34 apart: the bypass lamp, the source in its colour, the amount with its value, the target taking the
