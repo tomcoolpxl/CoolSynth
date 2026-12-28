@@ -389,7 +389,10 @@ Save, while the sound is edited, opens a box under it: the name proposed, its Ki
 "Name already in use" shows while typing (`sound.nameTaken`); Save on it asks `Replace "name"?`, Replace moves the old one to the Bin first, Cancel goes back to the name.
 `sound.saveStart` answers the box's start, `sound.save { name, kind, ownTempo, replace }` answers `{ is: saved | replace | notMoved | failed | nothing, name, words }`, a failure's words on the hint line too.
 
-Left out: the Samples tab, the panel browser's foot (its Undo, Clear layer and the locks), the head's lines naming the layers and the browser's own hint line.
+The foot's right, as the panel browser's: the locks a load keeps ("Locked: Cutoff, Glide", the topic's `locks`), Undo while there is one, Clear layer.
+Undo (`browser.undo`, the topic's `undo` words) takes back the edit the last load replaced ("Undo: back to Init (edited)", D225); an audition of an edited sound only ends the audition.
+
+Left out: the head's lines naming the layers and the browser's own hint line.
 
 ### The Matrix view
 
@@ -454,6 +457,9 @@ The browser's third tab, Samples, as the panel browser's: Source (Instruments, Y
 A row's click is `sound.load { id }` with the sample's id, which puts it in that slot, an edit of the sound; ▶ and the stars as the sounds'.
 While Source is Your files, Add files… under the list asks the app for its own open window (`files.add`; the page opens none); what it added comes back as a notice.
 The topic `browser` on that tab: `rows: [{ id, name, style, family, stars, marks, missing }]`, `for`, `forHint`, `addFiles`; `clearLayer` on every tab.
+A sample row's right-click opens its own menu (sampleTab::rowMenu): Load into layer A or B, the slot it fills on the right, dim where that layer has none; Show in folder for your own file or kit.
+A click on a Sample or Grain card's sample opens the browser on Samples for that card (`browser.open { id }`, the description's `opensSamples`; D442): the For words name the card, no Load into and no Clear, and Undo puts back the sample the slot played then.
+A sample's click from the sound's name makes the browser that card's too; a sound's click loads into the card's layer and makes it the sound's again, as does a card that is no longer Sample or Grain. The topic's `card` names it ("A G1").
 
 ### The arp's own notes
 

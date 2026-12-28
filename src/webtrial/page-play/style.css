@@ -450,7 +450,11 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .browser[data-samples] [data-layer="-1"] { display: none; }
 .browser[data-samples] cs-list cs-item.browser-row { grid-template-columns: 22px minmax(0, 1fr) 110px 130px 80px; }
 .browser-foot { flex: none; margin-top: var(--space-10); }
-.browser-foot > #browserClear { margin-left: auto; }
+/* at the foot's right, the old panel browser's order: the locks a load keeps, Undo, Clear layer (none from a card) */
+.browser-foot > #browserLocks, .browser-foot > #browserLocks[hidden] + #browserUndo,
+.browser-foot > #browserLocks[hidden] + #browserUndo[hidden] + #browserClear { margin-left: auto; }
+.browser-foot > [hidden], .browser-head > [hidden] { display: none; }
+.browser-locks { align-self: center; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/1 var(--cs-font-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* the arp's own notes (arp.js): Notes on the plate's title, the box beside the plate, a step a column of its number,
    its note and its octave */
 .side-plate > .side-title { display: flex; align-items: center; justify-content: space-between; }

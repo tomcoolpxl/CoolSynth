@@ -4,6 +4,7 @@
 #include <optional>
 #include <vector>
 
+#include "interface/MenuSpec.h"
 #include "plugin/SampleChoices.h"
 
 class SynthAudioProcessor;
@@ -57,4 +58,11 @@ namespace coolsynth::ui::sampleTab
     [[nodiscard]] int clearLayerOf(SynthAudioProcessor&, bool onSamples);
     /** Add files is offered: on Your files. */
     [[nodiscard]] inline bool addFilesOffered(const juce::String& source) { return source == samples::sources[1]; }
+
+    /** A sample row's right-click menu, after the sound row's (catalog::rowMenu): Load into layer A and B (into the slot
+        the For words would name for that layer, its code on the right; dim where the layer has none, or one of another
+        card than `listed`, the card whose samples the tab lists), then Show in folder for your own file or kit. */
+    [[nodiscard]] coolsynth::ui::menu::Spec rowMenu(SynthAudioProcessor&, const samples::Choice&, samples::Card listed);
+    /** The row picked, one undo step for a load; false when it changed nothing. */
+    bool doRowPick(SynthAudioProcessor&, const samples::Choice&, samples::Card listed, int menuId);
 }

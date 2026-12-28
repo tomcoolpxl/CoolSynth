@@ -103,7 +103,7 @@ The top card shows the signal chain of each layer and the master effects as tile
 - Click a module to see its output on the scope, synced to the note's pitch; the padlock holds the picture.
 - Beside it are faders with meters for Layer A, Layer B, the FX mix and the volume; under them, Brightness and Space.
 
-A card widens to show all its settings, or folds to its name. Cards are dragged by their head to reorder them.
+A card widens to show all its settings, or folds to its name. Cards are dragged by their head to reorder them. A click on a Sample or Grain card's sample opens the sound browser on its samples; the browser's Undo takes back the last load.
 
 The hint line at the foot says what the control under the pointer does.
 

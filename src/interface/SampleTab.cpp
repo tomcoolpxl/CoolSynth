@@ -3,6 +3,7 @@
 #include "interface/InterfaceModel.h"
 #include "interface/PartNames.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "synth/v3/UserLibrary.h"
 
 namespace coolsynth::ui::sampleTab
 {
@@ -76,5 +77,72 @@ namespace coolsynth::ui::sampleTab
         if (model.loadTarget() >= 0)
             return model.loadTarget();
         return onSamples ? 0 : model.clearTarget();
+    }
+
+    namespace
+    {
+        constexpr int loadA = 1, loadB = 2, showRow = 3;
+
+        /** Where Load into layer `layer` puts a sample listed for `listed`: the layer's own target, of that card. */
+        std::optional<s::Target> loadTargetOf(SynthAudioProcessor& synth, int layer, s::Card listed)
+        {
+            auto t = s::targetFor(synth, layer);
+            if (t.has_value() && t->card != listed)
+                return std::nullopt;
+            return t;
+        }
+
+        juce::File fileOf(const s::Choice& choice)
+        {
+            using coolsynth::synth::v3::UserLibrary;
+            const auto file = UserLibrary::instance().fileFor(choice.file);
+            return file.exists() ? file : UserLibrary::instance().folder().getChildFile(choice.file);
+        }
+    }
+
+    menu::Spec rowMenu(SynthAudioProcessor& synth, const s::Choice& choice, s::Card listed)
+    {
+        const auto item = [](const juce::String& text, int id, bool enabled, const juce::String& right = {})
+        {
+            menu::Item i;
+            i.text = text;
+            i.id = id;
+            i.enabled = enabled;
+            i.right = right;
+            return i;
+        };
+        menu::Item rule;
+        rule.kind = menu::Item::Kind::separator;
+        menu::Spec spec;
+        spec.head = choice.title();
+        menu::Column column;
+        for (const int layer : { 0, 1 })
+        {
+            const auto t = loadTargetOf(synth, layer, listed);
+            column.items.push_back(item(juce::String("Load into layer ") + (layer == 1 ? "B" : "A"), layer == 1 ? loadB : loadA, t.has_value(),
+                                        t.has_value() ? t->slot.code() : juce::String()));
+        }
+        column.items.push_back(rule);
+        column.items.push_back(item("Show in folder", showRow, choice.isUserFile() && fileOf(choice).exists()));
+        spec.columns.push_back(std::move(column));
+        return spec;
+    }
+
+    bool doRowPick(SynthAudioProcessor& synth, const s::Choice& choice, s::Card listed, int menuId)
+    {
+        if (menuId == loadA || menuId == loadB)
+        {
+            const auto t = loadTargetOf(synth, menuId == loadB ? 1 : 0, listed);
+            return t.has_value() && s::apply(synth, *t, choice);
+        }
+        if (menuId == showRow)
+        {
+            if (const auto file = fileOf(choice); file.exists())
+            {
+                file.revealToUser();
+                return true;
+            }
+        }
+        return false;
     }
 }

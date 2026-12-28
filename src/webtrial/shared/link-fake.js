@@ -717,7 +717,7 @@
       const control = (CHOOSERS[f.type] || []).includes(name) && kind === "source" ? "chooser" : "knob";
       const id = `${slot}.${k ? k.slot : x.suffix}`;
       out.settings.push(Object.assign({ id, name: (k && k.lettered) || (name === "Octave" ? "Oct" : name === "Resonance" ? "Res" : name),
-                                        wholeName: name, main, control }, wordsOf(id)));
+                                        wholeName: name, main, control }, wordsOf(id), control === "chooser" && name === "Sample" ? { opensSamples: true } : {}));
     };
     (f.cardKnobs || []).forEach((n) => add(n, true));
     (f.restKnobs || []).concat((f.knobs || []).map((k) => k.name)).forEach((n) => add(n, false));
@@ -1236,12 +1236,19 @@
     && (!samplesChosen.family || s.family === samplesChosen.family) && (!br.search || s.name.toLowerCase().includes(br.search.toLowerCase())));
   const intoLayer = () => (br.into === 1 ? "B" : "A");
   const browserTopic = TOPICS.browser;
+  // a card's browser (D442): br.card its slot ("pA.g1"), br.before what it played then; Undo puts that back. From the
+  // sound's name, Undo is the edit a load replaced (br.recall); the locks made up
+  const LOCKS = "Locked: Cutoff, Glide";
   TOPICS.browser = () => {
     const t = browserTopic();
     if (!t.open) return t;
-    t.clearLayer = br.tab === "samples" ? "A" : br.into === 1 || (br.into < 0 && !layerBEmpty()) ? "B" : "A";
+    if (br.card && !["Sample", "Grain"].includes(TYPES[br.card])) { br.card = null; br.before = null; }
+    t.card = br.card ? br.card[1] + " G" + br.card.slice(-1) : null;
+    t.clearLayer = br.card ? null : br.tab === "samples" ? "A" : br.into === 1 || (br.into < 0 && !layerBEmpty()) ? "B" : "A";
+    t.undo = br.card ? (br.before ? "Undo: back to " + br.before : null) : br.recall ? "Undo: back to " + br.recall + " (edited)" : null;
+    t.locks = LOCKS;
     if (br.tab !== "samples") return t;
-    const L = intoLayer(), at = sampleTarget(L);
+    const L = br.card ? br.card[1] : intoLayer(), at = br.card ? { slot: br.card, empty: false } : sampleTarget(L);
     return Object.assign(t, {
       into: L, filters: SAMPLE_FILTERS.map((f) => ({ key: f.key, name: f.name, all: f.all, values: f.values, chosen: samplesChosen[f.key] })),
       rows: samplesListed().map((s) => ({ id: s.id, name: s.name, style: s.style, family: s.family, stars: stars.get(s.name) || 0, marks: Object.values(sampleIn).includes(s.name) ? L : "", missing: "" })),
@@ -1253,7 +1260,8 @@
     });
   };
   const sampleOf = (id) => SAMPLES.find((s) => s.id === id) || null;
-  const was = { tab: ACTIONS["browser.tab"], filter: ACTIONS["browser.filter"], load: ACTIONS["sound.load"], audition: ACTIONS["sound.audition"], rate: ACTIONS["sound.rate"] };
+  const was = { tab: ACTIONS["browser.tab"], filter: ACTIONS["browser.filter"], load: ACTIONS["sound.load"], audition: ACTIONS["sound.audition"], rate: ACTIONS["sound.rate"],
+                open: ACTIONS["browser.open"] };
   Object.assign(ACTIONS, {
     "prefs.set": (a) => {
       const key = String(a.key || ""), allowed = PREF_VALUES[key];
@@ -1290,11 +1298,31 @@
       if (!f || (v && !f.values.includes(v)) || (!v && !f.all)) return { ok: false, error: "no filter " + a.key + " " + v };
       samplesChosen[a.key] = v;
     },
+    "browser.open": (a) => {
+      was.open(a);
+      const id = String((a && a.id) || "");
+      if (!id) { br.card = null; br.before = null; return; }
+      const slot = id.split(".").slice(0, 2).join(".");
+      if (!["Sample", "Grain"].includes(TYPES[slot])) return { ok: false, error: id + " is no card's sample" };
+      br.card = slot; br.before = sampleIn[slot] || null; br.tab = "samples";
+    },
+    "browser.undo": () => {
+      if (br.card) { if (!br.before) return { ok: false, error: "nothing to undo here" }; sampleIn[br.card] = br.before; edited = true; structure(); return; }
+      if (!br.recall) return { ok: false, error: "nothing to undo here" };
+      const back = FACTORY.findIndex((s) => s.name === br.recall);
+      br.recall = null;
+      if (back >= 0) load(back);
+    },
     "sound.load": (a) => {
       const s = sampleOf(Number(a.id));
-      if (!s) return was.load(a);
-      const at = sampleTarget(intoLayer());
+      if (!s) {
+        if (br.card) { br.into = Number(br.card[1] === "B"); br.card = null; br.before = null; }
+        if (edited && soundOf(Number(a.id)) && Number(a.id) !== sound) br.recall = (soundOf(sound) || {}).name || null;
+        return was.load(a);
+      }
+      const at = br.card ? { slot: br.card, empty: false } : sampleTarget(intoLayer());
       if (!at) return { ok: false, error: "no Sample slot free in " + intoLayer() };
+      if (!br.card) { br.card = at.slot; br.before = sampleIn[at.slot] || null; }
       if (at.empty) TYPES[at.slot] = "Sample";
       sampleIn[at.slot] = s.name; if (!recent.includes(s.id)) recent.unshift(s.id);
       edited = true; structure(); emit("link.notice", { words: s.name + " in " + placeOf(at.slot), ms: 4000 });

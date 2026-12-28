@@ -22,10 +22,12 @@ Link.ready.then(() => {
   let state = { open: false }, stop = null, typingSearch = false, shownLoaded = null;
   let renameTaken = false; // the row's Rename: the name typed is in use, Enter replaces
 
-  function open() {
-    if (stop) return;
+  // args { id }: a Sample or Grain card's sample setting, the browser that card's on Samples (D442); open already, it
+  // becomes that card's
+  function open(args) {
+    if (stop && !args) return;
     box.show(true);
-    act("browser.open").then(() => { if (!stop) stop = Link.subscribe("browser", draw); });
+    Link.act("browser.open", args || {}, "Sound browser").then(() => { if (!stop) stop = Link.subscribe("browser", draw); });
   }
   function closed() {
     if (stop) { stop(); stop = null; }
@@ -53,9 +55,20 @@ Link.ready.then(() => {
     $("browserFor").textContent = s.for || "";
     $("browserFor").setAttribute("hint", s.forHint || s.for || "");
     $("browserAddFiles").hidden = !s.addFiles;
+    // a card's browser (s.card, "A G1"): no Load into and no Clear, its own Undo (the old panel browser's)
+    $("browserInto").hidden = $("browserIntoWords").hidden = !!s.card;
     const clear = $("browserClear");
+    clear.hidden = !s.clearLayer;
     clear.textContent = "Clear layer " + (s.clearLayer || "A");
     clear.setAttribute("hint", "Clear layer " + (s.clearLayer || "A") + ": empties it, Ctrl+Z takes it back");
+    // the foot's right: the locks a load keeps, Undo while there is one (the edit a load replaced, a card's sample)
+    const locks = $("browserLocks"), undo = $("browserUndo");
+    locks.hidden = !s.locks;
+    locks.textContent = s.locks || "";
+    locks.setAttribute("hint", (s.locks || "") + " \u00B7 a load keeps their values");
+    undo.hidden = !s.undo;
+    undo.textContent = s.undo || "";
+    undo.setAttribute("hint", (s.undo || "") + " \u00B7 click");
     drawFilters(s.filters || []);
     $("browserEmpty").hidden = !s.empty;
     rowsEl.hidden = !!s.empty;
@@ -95,7 +108,7 @@ Link.ready.then(() => {
       row.toggleAttribute("auditioning", r.id === s.auditioning);
       row.toggleAttribute("missing", !!r.missing);
       row.setAttribute("hint", r.missing ? r.name + ": " + r.missing + " is not installed"
-                                : s.tab === "samples" ? r.name + " · click: " + (s.for ? s.for.replace(/^For /, "into ") : "into the layer") + " · double-click: and close"
+                                : s.tab === "samples" ? r.name + " · click: " + (s.for ? s.for.replace(/^For /, "into ") : "into the layer") + " · double-click: and close · right-click: menu"
                                 : r.name + " · click: load · double-click: load and close · right-click: menu");
       if (ask && ask.what === "delete" && ask.id === r.id) { row.append(...deleteAsk(ask)); return row; }
       const play = make("span", "row-play", s.playing === r.id ? STOP : PLAY);
@@ -172,6 +185,7 @@ Link.ready.then(() => {
   // Add files: the app's own open window (the page opens none), the result its notice on the hint line
   $("browserAddFiles").addEventListener("click", () => Link.act("files.add", {}, "Add files"));
   $("browserClear").addEventListener("click", () => Link.act("layer.clear", { layer: state.clearLayer || "A" }, "Clear layer"));
+  $("browserUndo").addEventListener("click", () => Link.act("browser.undo", {}, "Undo"));
   search.addEventListener("focus", () => { typingSearch = true; });
   search.addEventListener("blur", () => { typingSearch = false; });
   search.addEventListener("input", () => act("browser.search", { text: search.value }));
@@ -191,6 +205,7 @@ Link.ready.then(() => {
   document.addEventListener("keydown", key);
 
   $("soundName").addEventListener("click", () => (stop ? close() : open()));
+  window.SoundBrowser = { openForCard: (id) => open({ id }) };
   // browser=1 in the address: open from the start (to look at it in a plain browser)
   if (/[?&]browser=1(&|$)/.test(location.search)) open();
 

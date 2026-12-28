@@ -224,6 +224,14 @@ namespace coolsynth::webtrial
         std::vector<std::pair<int, coolsynth::samples::Choice>> sampleRows; // the rows listed, by id
         juce::String samplesStamp;          // what they were read from
         int samplesRead = 0;                // counts the changes to the files and Recent
+        // the browser opened from a Sample or Grain card's sample (D442), none from the sound's name; what its slot
+        // played then, which the foot's Undo puts back (none: it was empty)
+        std::optional<coolsynth::samples::SlotRef> forCard;
+        std::optional<coolsynth::samples::Choice> cardBefore;
+        void becomeCards(coolsynth::samples::SlotRef);
+        [[nodiscard]] juce::String undoWords() const;
+        [[nodiscard]] juce::String lockWords() const;
+        juce::var showSampleMenu(const juce::var&, const coolsynth::samples::Choice&);
         coolsynth::ui::ComputerKeys* typing = nullptr;
         // MIDI controller setup
         coolsynth::ui::controllerCard::GuidedSetup guided { synth };

@@ -310,7 +310,7 @@
   // a switch has positions: its words in a well, a click opens the setting's choices; kept out of link.js's binding,
   // so a drag does nothing
   function chooser(s) {
-    return make("cs-readout", { setting: s.id, name: s.name, "data-link": "off", "data-chooser": "", width: "auto" });
+    return make("cs-readout", { setting: s.id, name: s.name, "data-link": "off", "data-chooser": "", width: "auto", "data-samples": s.opensSamples ? "" : null });
   }
 
   /* After the card is in the page (the kit has built its dot, its × and its head): the on/off switch, the ×, the head's
@@ -334,6 +334,11 @@
         el.setAttribute("text", e.text);
         el.render();
       }));
+      // a Sample or Grain card's sample: the sound browser on Samples for this card (the synth says which: opensSamples)
+      if (el.hasAttribute("data-samples")) {
+        el.addEventListener("click", () => { if (window.SoundBrowser) window.SoundBrowser.openForCard(id); });
+        continue;
+      }
       el.setAttribute("shows", "#typeMenu");
       el.addEventListener("click", () => menu(el, el.getAttribute("name"), choices.map((c) => ({ name: c, chosen: c === (Link.get(id) || {}).text })), (c) => Link.setText(id, c)));
     }

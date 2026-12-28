@@ -204,6 +204,10 @@ namespace coolsynth::webtrial
             if (pv::blendsBetweenNames(*p))
                 item.getDynamicObject()->setProperty("blends", true);
         }
+        // a Sample or Grain card's sample: a click opens the sound browser on Samples for that card (browser.open { id },
+        // D442), as the old panel's card did; any other chooser keeps its list
+        if (control == "chooser" && coolsynth::samples::slotOfSampleSetting(synth, id).has_value())
+            item.getDynamicObject()->setProperty("opensSamples", true);
         return item;
     }
 
@@ -1918,10 +1922,70 @@ namespace coolsynth::webtrial
                               { "playing", browsing.phrasePlaying() } });
         if (browserAsk.isObject())
             state.getDynamicObject()->setProperty("ask", browserAsk);
-        state.getDynamicObject()->setProperty("clearLayer", coolsynth::ui::sampleTab::clearLayerOf(synth, samplesTab) == 1 ? "B" : "A");
+        // a card's browser whose slot is no longer a Sample or Grain card is the sound's again (the old panel's)
+        if (forCard.has_value() && ! coolsynth::samples::cardOf(synth, *forCard).has_value())
+        {
+            forCard.reset();
+            cardBefore.reset();
+        }
+        auto& into = *state.getDynamicObject();
+        // the foot: from a card no Clear and no Load into (its own Undo only), the sound's Clear layer, Undo and the locks
+        into.setProperty("card", forCard.has_value() ? juce::var(forCard->code()) : juce::var());
+        into.setProperty("clearLayer", forCard.has_value() ? juce::var() : juce::var(coolsynth::ui::sampleTab::clearLayerOf(synth, samplesTab) == 1 ? "B" : "A"));
+        const auto undo = undoWords(), locks = lockWords();
+        into.setProperty("undo", undo.isNotEmpty() ? juce::var(undo) : juce::var());
+        into.setProperty("locks", locks.isNotEmpty() ? juce::var(locks) : juce::var());
         if (samplesTab)
-            addSamplesTab(*state.getDynamicObject());
+            addSamplesTab(into);
         return state;
+    }
+
+    void LinkBridge::becomeCards(coolsynth::samples::SlotRef slot)
+    {
+        namespace s = coolsynth::samples;
+        forCard = slot;
+        cardBefore = s::isEmptySlot(synth, slot) ? std::nullopt : s::playing(synth, slot);
+    }
+
+    juce::String LinkBridge::undoWords() const
+    {
+        // from a card: back to the sample its slot played when the browser became the card's, none when it was empty
+        // (D442); else the edit a load replaced, kept for one step (D225)
+        if (forCard.has_value())
+            return cardBefore.has_value() ? "Undo: back to " + cardBefore->title() : juce::String();
+        return synth.hasEditRecall() ? "Undo: back to " + synth.editRecallName() + " (edited)" : juce::String();
+    }
+
+    juce::String LinkBridge::lockWords() const
+    {
+        // the locked settings, which a load keeps (WP14): "Locked: Cutoff, Glide"; "Cutoff (Ladder)" while the slot
+        // holds another type (WP15 E7)
+        juce::StringArray names;
+        for (const auto& id : synth.lockedSettings())
+            if (const auto name = synth.getInterfaceModel().lockedName(id); name.isNotEmpty())
+                names.add(name);
+        return names.isEmpty() ? juce::String() : "Locked: " + names.joinIntoString(", ");
+    }
+
+    juce::var LinkBridge::showSampleMenu(const juce::var& a, const coolsynth::samples::Choice& choice)
+    {
+        namespace st = coolsynth::ui::sampleTab;
+        auto* place = menuPlace.getComponent();
+        if (place == nullptr || ! place->isShowing())
+            return object({ { "ok", false }, { "error", "no web view to open a menu over" } });
+        const auto listed = st::listedCard(synth, forCard);
+        std::weak_ptr<bool> living = alive;
+        popupAt(a, *place, coolsynth::ui::menu::popupOf(st::rowMenu(synth, choice, listed)),
+                           [this, living, choice, listed](int chosen)
+                           {
+                               if (living.expired())
+                                   return;
+                               (void) browsing.endAudition();
+                               if (st::doRowPick(synth, choice, listed, chosen))
+                                   ++samplesRead; // Recent has it first
+                               lastSlow = 0.0;
+                           });
+        return object({ { "ok", true } });
     }
 
     /** A row's menu (catalog::rowMenu) as JUCE's PopupMenu where the page was right-clicked, as
@@ -1930,6 +1994,8 @@ namespace coolsynth::webtrial
     {
         namespace catalog = coolsynth::ui::catalog;
         const int id = a["id"];
+        if (const auto* sample = sampleById(id))
+            return showSampleMenu(a, *sample);
         const auto* s = browsing.soundById(id);
         auto* place = menuPlace.getComponent();
         if (s == nullptr)
@@ -1967,12 +2033,49 @@ namespace coolsynth::webtrial
         const auto no = [](const juce::String& why) { return object({ { "ok", false }, { "error", why } }); };
         topics["browser"] = { Rate::slow, [this] { return browserState(); } };
 
-        actions["browser.open"] = [this, ok](const juce::var&)
+        // { id } a Sample or Grain card's sample setting: the browser becomes that card's, on Samples (D442; the old
+        // panel's Browser::showForCard); none, from the sound's name
+        actions["browser.open"] = [this, ok, no](const juce::var& a)
         {
+            if (const auto id = a["id"].toString(); id.isNotEmpty())
+            {
+                const auto slot = coolsynth::samples::slotOfSampleSetting(synth, id);
+                if (! slot.has_value())
+                    return no(id + " is no card's sample");
+                (void) browsing.endAudition();
+                becomeCards(*slot);
+                samplesTab = true;
+            }
+            else
+            {
+                forCard.reset();
+                cardBefore.reset();
+            }
             browserOpen = true;
             browserAsk = juce::var();
             missingSeen.clear(); // an instrument installed meanwhile: read again
             rowsStamp.clear();
+            return ok();
+        };
+        // the foot's Undo (the old panel browser's): an audition of an edited sound ended is that Undo; from a card the
+        // slot's sample back as it was (D442); else the edit the last load replaced (D225)
+        actions["browser.undo"] = [this, ok, no](const juce::var&)
+        {
+            if (undoWords().isEmpty())
+                return no("nothing to undo here");
+            const bool auditionOfEdit = browsing.previewing >= 0 && synth.previewKeeps() && synth.dirtyInWork();
+            (void) browsing.endAudition();
+            if (auditionOfEdit && ! forCard.has_value())
+                return ok();
+            if (forCard.has_value())
+            {
+                const auto target = coolsynth::samples::targetOfCard(synth, *forCard);
+                if (target.has_value() && cardBefore.has_value())
+                    (void) coolsynth::samples::apply(synth, *target, *cardBefore, false);
+                ++samplesRead;
+            }
+            else
+                (void) synth.restoreEditRecall();
             return ok();
         };
         actions["browser.close"] = [this, ok](const juce::var&)
@@ -1981,6 +2084,8 @@ namespace coolsynth::webtrial
                 browsing.close(); // the audition ended, Load into back to Whole (WP14)
             browserOpen = false;
             browserAsk = juce::var();
+            forCard.reset();
+            cardBefore.reset();
             return ok();
         };
         // Escape: an audition ends first, else the box closes (as the old panel's browser did)
@@ -2089,17 +2194,28 @@ namespace coolsynth::webtrial
             if (const auto* choice = sampleById(id))
             {
                 // a sample's row: into the slot the For words name, one undo step (samples::apply)
-                const auto into = coolsynth::ui::sampleTab::target(synth, {});
+                const auto into = coolsynth::ui::sampleTab::target(synth, forCard);
                 if (! into.has_value())
-                    return no(coolsynth::ui::sampleTab::forTitle(synth, {}));
+                    return no(coolsynth::ui::sampleTab::forTitle(synth, forCard));
                 const auto picked = *choice; // the rows are read again on the change
                 (void) browsing.endAudition();
+                // from the sound's name the browser becomes the card the sample went into, with its own Undo (D442)
+                if (! forCard.has_value())
+                    becomeCards(into->slot);
                 const bool loaded = coolsynth::samples::apply(synth, *into, picked);
                 ++samplesRead; // Recent has it first
                 return ok(object({ { "loaded", loaded } }));
             }
             if (browsing.soundById(id) == nullptr)
                 return no("no sound " + a["id"].toString());
+            if (forCard.has_value())
+            {
+                // a card's browser: the sound into the card's layer, and the browser is the sound's again (D442)
+                (void) browsing.endAudition();
+                synth.getInterfaceModel().setLoadTarget(forCard->layer);
+                forCard.reset();
+                cardBefore.reset();
+            }
             return ok(object({ { "loaded", browsing.load(id) } }));
         };
         // Load into: { layer } -1 the whole sound, 0 A, 1 B
@@ -2117,9 +2233,9 @@ namespace coolsynth::webtrial
                 // second; a second ▶ the slot's own back; on the sample the slot plays, the note alone
                 if (id == browsing.previewing)
                     return ok(object({ { "ended", browsing.endAudition() } }));
-                const auto into = coolsynth::ui::sampleTab::target(synth, {});
+                const auto into = coolsynth::ui::sampleTab::target(synth, forCard);
                 if (! into.has_value())
-                    return no(coolsynth::ui::sampleTab::forTitle(synth, {}));
+                    return no(coolsynth::ui::sampleTab::forTitle(synth, forCard));
                 const auto picked = *sampleById(id);
                 const auto plays = coolsynth::samples::playing(synth, into->slot);
                 if (browsing.previewing >= 0 || ! (plays.has_value() && plays->sameAs(picked)))
@@ -2382,7 +2498,7 @@ namespace coolsynth::webtrial
     void LinkBridge::readSampleRows()
     {
         namespace st = coolsynth::ui::sampleTab;
-        const auto card = st::listedCard(synth, {});
+        const auto card = st::listedCard(synth, forCard);
         // read from the disk again only when what they are made from changed (as the old panel browser's relist)
         const auto now = sampleSource + "|" + sampleFamily + "|" + browserFilter.search + "|" + juce::String(static_cast<int>(card)) + "|"
                          + juce::String(samplesRead);
@@ -2414,8 +2530,8 @@ namespace coolsynth::webtrial
         namespace st = coolsynth::ui::sampleTab;
         namespace s = coolsynth::samples;
         readSampleRows();
-        const juce::String letter = st::layerOf(synth, {}) == 1 ? "B" : "A";
-        const auto target = st::target(synth, {});
+        const juce::String letter = st::layerOf(synth, forCard) == 1 ? "B" : "A";
+        const auto target = st::target(synth, forCard);
         const auto plays = target.has_value() ? s::playing(synth, target->slot) : std::nullopt;
         juce::Array<juce::var> rows;
         int loaded = -1;
@@ -2440,8 +2556,8 @@ namespace coolsynth::webtrial
         into.setProperty("rows", rows);
         into.setProperty("empty", rows.isEmpty());
         into.setProperty("loaded", loaded);
-        into.setProperty("for", st::forTitle(synth, {}));
-        into.setProperty("forHint", st::clickWords(synth, {}));
+        into.setProperty("for", st::forTitle(synth, forCard));
+        into.setProperty("forHint", st::clickWords(synth, forCard));
         into.setProperty("addFiles", st::addFilesOffered(sampleSource));
     }
 

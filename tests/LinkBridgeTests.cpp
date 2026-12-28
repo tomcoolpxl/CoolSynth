@@ -11,6 +11,7 @@
 
 #include "interface/CombineModes.h"
 #include "interface/ComputerKeys.h"
+#include "interface/SampleTab.h"
 #include "midi/ControllerSetup.h"
 #include "interface/InterfaceModel.h"
 #include "interface/SlotClipboard.h"
@@ -709,6 +710,61 @@ public:
         expectEquals(b["rows"][0]["marks"].toString(), juce::String("A"));
         expect(static_cast<bool>(bridge->act("sound.rate", args({ { "id", id }, { "stars", 3 } }))["ok"]));
         expectEquals(static_cast<int>(topic(*bridge, "browser")["rows"][0]["stars"]), 3);
+
+        beginTest("A sample's load from the sound's name: the browser becomes that card's (no Clear), its slot empty before: no Undo");
+        b = topic(*bridge, "browser");
+        const auto code = b["card"].toString(); // "A G2": the slot the sample went into
+        expect(code.startsWith("A G") && b["clearLayer"].isVoid() && b["undo"].isVoid(), code + " " + b["undo"].toString());
+        const coolsynth::samples::SlotRef card { 0, code.getTrailingIntValue() };
+
+        beginTest("browser.open from the card's sample: its browser on Samples; another sample, and Undo puts the first back");
+        juce::String sampleId;
+        for (auto* p : synth->getParameters())
+            if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(p); r != nullptr && sampleId.isEmpty())
+                if (const auto slot = coolsynth::samples::slotOfSampleSetting(*synth, r->getParameterID()); slot.has_value() && slot->layer == 0 && slot->slot == card.slot)
+                    sampleId = r->getParameterID();
+        expect(sampleId.isNotEmpty(), "the card's sample setting");
+        expect(! static_cast<bool>(bridge->act("browser.open", args({ { "id", "no.such.setting" } }))["ok"]));
+        expect(static_cast<bool>(bridge->act("browser.open", args({ { "id", sampleId } }))["ok"]));
+        const auto first = coolsynth::samples::playing(*synth, card);
+        expect(first.has_value());
+        b = topic(*bridge, "browser");
+        expect(b["tab"].toString() == "samples" && b["card"].toString() == code, juce::JSON::toString(b["tab"]));
+        expect(b["for"].toString().startsWith("For A"), b["for"].toString());
+        const int other = b["rows"][1]["id"];
+        expect(static_cast<bool>(bridge->act("sound.load", args({ { "id", other } }))["ok"]));
+        expect(! coolsynth::samples::playing(*synth, card)->sameAs(*first), "the second sample plays");
+        expectEquals(topic(*bridge, "browser")["undo"].toString(), "Undo: back to " + first->title());
+        expect(static_cast<bool>(bridge->act("browser.undo", args({}))["ok"]));
+        expect(coolsynth::samples::playing(*synth, card)->sameAs(*first), "Undo: the first sample again");
+
+        beginTest("The sound's browser: Undo back to the edit a Revert replaced; the locks a load keeps");
+        bridge->act("browser.open", args({}));
+        expect(topic(*bridge, "browser")["card"].isVoid());
+        synth->revertToLoaded(); // the samples were an edit: kept for the foot's Undo
+        expect(synth->hasEditRecall());
+        expect(topic(*bridge, "browser")["undo"].toString().startsWith("Undo: back to "));
+        expect(static_cast<bool>(bridge->act("browser.undo", args({}))["ok"]));
+        expect(! synth->hasEditRecall() && coolsynth::samples::playing(*synth, card).has_value(), "the edit back");
+        expect(! static_cast<bool>(bridge->act("browser.undo", args({}))["ok"]), "nothing more to undo");
+        expect(topic(*bridge, "browser")["locks"].isVoid());
+        synth->setLocked(sampleId, true);
+        expect(topic(*bridge, "browser")["locks"].toString().startsWith("Locked: "), topic(*bridge, "browser")["locks"].toString());
+        synth->clearLocks();
+
+        beginTest("A sample row's menu: Load into layer A puts it into A's slot; Show in folder for own files only");
+        {
+            namespace st = coolsynth::ui::sampleTab;
+            const auto rows = st::rowsOf(coolsynth::samples::Card::sample, coolsynth::samples::sources[0]);
+            expect(rows.size() > 2);
+            const auto& pick = rows[2];
+            const auto m = st::rowMenu(*synth, pick, coolsynth::samples::Card::sample);
+            const auto& items = m.columns[0].items;
+            expect(items[0].enabled && items[0].right == code, items[0].right);
+            expect(! items.back().enabled, "a built-in sample has no file to show");
+            expect(st::doRowPick(*synth, pick, coolsynth::samples::Card::sample, items[0].id));
+            expect(coolsynth::samples::playing(*synth, card)->sameAs(pick));
+        }
 
         beginTest("Back on Sounds: its own rows and filters again");
         bridge->act("browser.tab", args({ { "tab", "sounds" } }));
