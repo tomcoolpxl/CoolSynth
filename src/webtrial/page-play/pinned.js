@@ -1,7 +1,7 @@
 /* The eight pinned knobs (docs/design/web-ui-trial.md, "The Play view page" and "The Synth view page"): a row of
    eight knobs, each with its name line and its value line, a free knob an empty circle with "+". One part, two
-   places: the Play view's row of large knobs under its large scope; the Synth view's row at the kit's knob size under
-   the top card, shown or hidden by the hint line's switch beside the keys' (the state pinned, shown | hidden: the
+   places: the Play view's row of large knobs under its large scope; the Synth view's row of dials with their name and
+   value beside them (the old panel's places) under the top card, shown or hidden by the hint line's switch beside the keys' (the state pinned, shown | hidden: the
    panel's Controls view, ViewState macrosOpen, the view topic's controls; page.js sends it to the app).
    From the link's topic pinned, { knobs: [{ number, kind, id, name, tag, text }] }, the shape C++ could serve straight
    from InterfaceModel's eight knobs (knobKind: pin, default, macro or free; knobTarget, the setting a knob moves, a
@@ -23,25 +23,9 @@
     const v = typeof getComputedStyle === "function" ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) : NaN;
     return isNaN(v) ? null : v;
   };
-  // the Synth view's row: the page's knob (its words under the dial), or the dial with its words beside it, as the old
-  // panel's places (its 48 dial in a 60 place, the row 68), or a smaller such dial in a lower row (style.css, the size
-  // class knob-beside and the token --knob-pinned)
-  const synthRow = Options.declare("pinrow", {
-    about: "The Synth view's pinned knobs: words under the dial (the page, 70 high), or beside it as the old panel's places (60), or beside a smaller dial (40)",
-    values: { now: "Words under the dial (70)", panel: "Words beside, the panel's 60", small: "Words beside, smaller (40)" },
-    default: "now",
-    see: { view: "synth" },
-  });
-  // the Play view's large knobs: the token --knob-large, or one step smaller (style.css)
-  Options.declare("playknobs", {
-    about: "The Play view's eight pinned knobs: as large as now (88 across), or one step smaller (72)",
-    values: { now: "As now (88)", smaller: "One step smaller (72)" },
-    default: "now",
-    see: { view: "play" },
-  });
-
   // a knob of the row: prefix its parts' names ("pinned" for pinned.1), big the size class knob-large, beside the size
-  // class knob-beside (its diameter the row's)
+  // class knob-beside, the Synth view's: the dial with its name and value beside it, as the old panel's places (its 48
+  // dial in a 60 place, the row 68; style.css, the token --knob-pinned)
   function knob(k, prefix, big, diameter, beside) {
     const part = `${prefix}.${k.number}`, size = big ? "knob-large " : beside ? "knob-beside " : "";
     if (k.kind === "free" || !k.id) {
@@ -53,7 +37,7 @@
     return make("cs-knob", { class: size.trim() || null, "data-knob": k.number, "data-kind": k.kind, setting: k.id, name: k.name, part, diameter });
   }
 
-  /* The row, before `before` in `box`: { id, part, big, when }. */
+  /* The row, before `before` in `box`: { id, part, big, beside, when }. */
   function row(box, before, o) {
     const el = make("cs-plate", { class: "pinned-knobs", id: o.id, part: o.part, when: o.when || null });
     box.insertBefore(el, before || null);
@@ -92,7 +76,7 @@
     row(play, null, { id: "pinnedKnobs", part: "pinned", big: true });
     // the Synth view's: the views' area's first part, shown in the Synth view while the state pinned is shown (and
     // measured with that view by the fit, shared/editor.js)
-    row(views, views.firstChild, { id: "pinnedSynth", part: "pinned.synth", when: "view:synth pinned:shown", beside: synthRow !== "now" });
+    row(views, views.firstChild, { id: "pinnedSynth", part: "pinned.synth", when: "view:synth pinned:shown", beside: true });
     hintSwitch();
     if (window.CS && CS.set) CS.set("pinned", Play.state("pinned") || "shown"); // its when= marked now, as the kit marks at a change
   });

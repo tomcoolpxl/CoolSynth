@@ -357,14 +357,21 @@ namespace coolsynth::webtrial
                         draw(prefix, coolsynth::ui::slotCardOf(synth, prefix));
                 }
             }
-            // a modulator's shape in the modulator row's box, 96 by 40 (Modulators.h sources::shapeOf)
+            // a modulator's shape in the modulator row's box, 96 by 40 (Modulators.h sources::shapeOf); an envelope's
+            // filled as the old panel's modulator card filled it, under its whole outline where Loop or One Shot leave
+            // the sustain out of its line (`under`)
             constexpr float modulatorHeight = 40.0f;
             const auto tiles = tilesShown(synth, layer);
             for (const auto& s : src::all())
                 if (tiles.contains(s.key))
                     if (const auto shape = src::shapeOf(s, src::settingsOf(state, s, layer, synth.tempoBpm()), screens::boxWidth); ! shape.line.isEmpty())
-                        cards->setProperty(letter + ".mod." + s.key, object({ { "lines", linesOf(shape.line, screens::boxWidth, modulatorHeight) },
-                                                                              { "fill", false } }));
+                    {
+                        auto entry = object({ { "lines", linesOf(shape.line, screens::boxWidth, modulatorHeight) },
+                                              { "fill", s.family == src::Family::envelope } });
+                        if (! shape.under.isEmpty())
+                            entry.getDynamicObject()->setProperty("under", linesOf(shape.under, screens::boxWidth, modulatorHeight));
+                        cards->setProperty(letter + ".mod." + s.key, entry);
+                    }
         }
         return object({ { "cards", juce::var(cards) } });
     }
@@ -1369,7 +1376,27 @@ namespace coolsynth::webtrial
             const auto n = synth.arpStepNote(step);
             own.add(object({ { "step", step + 1 }, { "note", n.note }, { "octave", n.octave } }));
         }
-        return object({ { "layers", layers }, { "stepNotes", own } });
+        // the two Euclid loops of the layer the arp plays, as the engine built them (LiveArpLoops): each slot's hit and
+        // the slot just played, -1 none
+        const auto& loops = frame.arpLoops[static_cast<std::size_t>(arpLayer())];
+        const auto loop = [](int length, std::uint32_t bits, int now)
+        {
+            juce::Array<juce::var> hits;
+            for (int i = 0; i < length; ++i)
+                hits.add(((bits >> i) & 1u) != 0);
+            return object({ { "length", length }, { "hits", hits }, { "now", now } });
+        };
+        return object({ { "layers", layers }, { "stepNotes", own },
+                        { "loops", object({ { "on", loops.on != 0 },
+                                            { "trigger", loop(loops.triggerLength, loops.triggerHits, loops.on != 0 ? frame.arps[static_cast<std::size_t>(arpLayer())].euclidStep : -1) },
+                                            { "note", loop(loops.noteLength, loops.noteHits, loops.noteStep) } }) } });
+    }
+
+    int LinkBridge::arpLayer() const
+    {
+        // B alone when the arp plays B, else A (as the old panel's ArpBox had it)
+        auto* p = coolsynth::mcp::parameter(synth, coolsynth::parameters::ids::arpLayers);
+        return p != nullptr && juce::roundToInt(p->convertFrom0to1(p->getValue())) == coolsynth::parameters::ids::arpLayerChoice::b ? 1 : 0;
     }
 
     juce::var LinkBridge::chord() const
@@ -1407,10 +1434,7 @@ namespace coolsynth::webtrial
         namespace ap = coolsynth::ui::arppattern;
         namespace ids = coolsynth::parameters::ids;
         const auto settings = ap::fromParameters(synth.getValueTreeState());
-        int layer = 0; // the layer the arp plays: B alone when it plays B, else A (as the old panel's ArpBox had it)
-        if (auto* p = coolsynth::mcp::parameter(synth, ids::arpLayers))
-            layer = juce::roundToInt(p->convertFrom0to1(p->getValue())) == ids::arpLayerChoice::b ? 1 : 0;
-        const auto& live = frame.arps[static_cast<std::size_t>(layer)];
+        const auto& live = frame.arps[static_cast<std::size_t>(arpLayer())];
         std::vector<int> notes;
         for (int i = 0; i < juce::jlimit(0, sv3::liveArpNotes, static_cast<int>(live.noteCount)); ++i)
             notes.push_back(live.notes[static_cast<std::size_t>(i)]);

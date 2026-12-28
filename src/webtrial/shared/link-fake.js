@@ -459,8 +459,9 @@
     },
     knobs: () => ({ dragPixels: 180, fineDragPixels: 800, wheelStep: 1 / 50 }),
     arp: () => {
-      // loops (the arpwindow option's euclid variant, page-play/arp.js): the two Euclid loops as the engine builds them
-      // (EuclideanRhythm.h makeEuclideanCycle), each its slots' hits and the slot playing (the clock step less Offset)
+      // loops (the Arp window's dots, page-play/arp.js): the two Euclid loops as the engine builds them (EuclideanRhythm.h
+      // makeEuclideanCycle; LinkBridge.cpp reads them from the live record), each its slots' hits and the slot playing
+      // (the clock step less Offset), -1 none
       const plain = (id) => (settings.has(id) ? plainOf(settings.get(id), normOf(id)) : 0);
       const on = normOf("arpEnabled") >= 0.5, step = on && held.size ? Math.floor((performance.now() - t0) / 125) : -1, offset = plain("arpOffset");
       const loop = (lengthId, hitsId) => { const length = Math.max(1, plain(lengthId)); return { length, hits: euclidCycle(plain(hitsId), length), now: step < 0 ? -1 : (((step - offset) % length) + length) % length }; };
@@ -616,9 +617,7 @@
         return out;
       };
       const rest = (unison && c.unison ? c.unison : []).concat(c.rest || []);
-      // picture: its key in the pictures topic (layerPictures), drawn by the layerpictures option's panel value
-      return { code: c.code, name: c.name, picture: `p${L}.layer.${c.code.toLowerCase()}`,
-               settings: c.main.map(item(true)).concat(rest.map(item(false))).filter((s) => settings.has(s.id)) };
+      return { code: c.code, name: c.name, settings: c.main.map(item(true)).concat(rest.map(item(false))).filter((s) => settings.has(s.id)) };
     }) })) };
   }
 
@@ -654,41 +653,24 @@
       if (!f) return [[0, 0.15, 0.5, 0.15, 0.5, 0.85, 1, 0.85]];
       return [Array.from({ length: 33 }, (_, i) => [i / 32, 0.5 - 0.35 * f(i / 32)]).flat()];
     };
+    // the step sequencer's steps played, a level each, as Modulators.cpp shapeOf
+    const steps = (p) => {
+      const count = Math.max(1, Math.min(16, settings.has(p + ".length") ? plainOf(settings.get(p + ".length"), n(p + ".length")) : 16));
+      return [Array.from({ length: count }, (_, i) => { const y = 0.5 - 0.35 * (2 * n(`${p}.s${i + 1}`) - 1); return [i / count, y, (i + 1) / count, y]; }).flat()];
+    };
     for (const L of ["A", "B"]) {
       cards[`p${L}.amp`] = { lines: env(`p${L}.env1`), fill: true };
       cards[`p${L}.eg`] = { lines: env(`p${L}.env2`), fill: true };
-      // an envelope modulator's picture fills, as the panel's modulator card (Sources.cpp: envelopes only)
-      for (const m of ((MODS[Math.max(0, sound)] || {})[L] || []))
-        if (/env|lfo/.test(m)) cards[`p${L}.mod.${m}`] = { lines: /env/.test(m) ? env(`p${L}.${m}`) : shapeCycle(`p${L}.${m}.shape`), fill: /env/.test(m) };
-      Object.assign(cards, layerPictures(L));
+      // the tiles' modulators: an envelope's picture filled, as the panel's modulator card (Sources.cpp: envelopes only)
+      for (const m of modsShown(L))
+        if (/env|lfo/.test(m) || m === "step")
+          cards[`p${L}.mod.${m}`] = { lines: /env/.test(m) ? env(`p${L}.${m}`) : m === "step" ? steps(`p${L}.step`) : shapeCycle(`p${L}.${m}.shape`), fill: /env/.test(m) };
     }
     for (const prefix of Object.keys(TYPES)) {
       const c = genericOf(prefix + ".p1"), cut = c ? normOf(c.id) : 0.5;
       cards[prefix] = kindOf(prefix) === "filter" ? { lines: [[0, 0.4, cut, 0.4, Math.min(1, cut + 0.3), 0.95]], fill: true } : { lines: cycle(1 + (prefix.length % 2)), fill: false };
     }
     return { cards };
-  }
-  /* The Layer lane's cards' pictures (the layerpictures option, page-play/lanes.js), as the panel drew them (Rack.cpp
-     layer pictures): no lines, marks in the picture's box, 0 to 1 across and down: rects [x, y, w, h, opacity], dots
-     [x, y, r (a share of the width), opacity], strokes [x1, y1, x2, y2, width in px, opacity]. Output a level bar and the
-     pan; Range the key span over a keyboard and the velocity span; Voices four lines, the playing ones lit; Layers both
-     layers' key spans. Made-up from the settings here; C++ would serve them from Rack.cpp's drawing. */
-  function layerPictures(L) {
-    const n = (id) => (settings.has(id) ? normOf(id) : 0.5), p = `p${L}.`;
-    const span = (lo, hi, y, h, op) => [n(lo), y, Math.max(0.02, n(hi) - n(lo)), h, op];
-    const level = n(p + "mix.level"), pan = n(p + "mix.pan");
-    const unison = textNow(p + "play.mode") === "Unison";
-    const voices = settings.has(p + (unison ? "play.unison" : "play.voices")) ? plainOf(settings.get(p + (unison ? "play.unison" : "play.voices")), n(p + (unison ? "play.unison" : "play.voices"))) : 1;
-    const split = textNow("part.mode") === "Split";
-    return {
-      [p + "layer.output"]: { lines: [], marks: { rects: [[0.1, 0.07, 0.08, 0.86, 0.2], [0.1, 0.07 + 0.86 * (1 - level), 0.08, 0.86 * level, 1]],
-        strokes: [[0.3, 0.5, 0.93, 0.5, 1.5, 0.4], [0.615, 0.41, 0.615, 0.59, 1, 0.6]], dots: [[0.3 + 0.63 * pan, 0.5, 0.05, 1]] } },
-      [p + "layer.range"]: { lines: [], marks: { rects: [[0, 0.12, 1, 0.46, 0.16], span(p + "mix.keyLow", p + "mix.keyHigh", 0.12, 0.46, 0.9), [0, 0.8, 1, 0.04, 0.22],
-        span(p + "mix.velLow", p + "mix.velHigh", 0.79, 0.06, 1)] } },
-      [p + "layer.voices"]: { lines: [], marks: { strokes: [0, 1, 2, 3].map((i) => [0.3 + i * 0.12, 0.2 + i * 0.04, 0.3 + i * 0.12, 0.8 + i * 0.04, 2, i === 0 ? 1 : i < voices ? 0.5 : 0.18]) } },
-      [p + "layer.layers"]: { lines: [], marks: { rects: [[0, 0.13, 1, 0.5, 0.16], span("pA.mix.keyLow", "pA.mix.keyHigh", 0.13, 0.25, 0.75), span("pB.mix.keyLow", "pB.mix.keyHigh", 0.38, 0.25, 0.9)],
-        strokes: split ? [[n("pB.mix.keyLow"), 0.08, n("pB.mix.keyLow"), 0.68, 1.2, 1]] : [[0.05, 0.82, 0.95, 0.82, 1.2, 0.5]] } },
-    };
   }
 
   // a modulator as the modulation lane shows it: its name, its picture's shape and its settings card's settings, the
@@ -714,7 +696,7 @@
     // source: the engine's source number, the routes' source; idleWords: what its card says while no route has it
     // (Sources.cpp unusedWords: Velocity and the Mod wheel move their cards' knobs all the same)
     return { key, name: MOD_NAMES[key] || key, source: sourceOfKey(key), family: family === "env" ? "envelope" : family === "flat" ? "hands" : "lfo", shape: family, settings: items,
-             picture: family === "env" || family === "lfo" ? `p${L}.mod.${key}` : null,
+             picture: family === "env" || family === "lfo" || family === "step" ? `p${L}.mod.${key}` : null,
              idleWords: [key === "velocity" || key === "wheel" ? "No Matrix use." : "Not used.", "Drag onto a knob."] };
   }
   // a modulator's key's source number, by its name as the routes letter it (spaces and case aside: "Step seq")

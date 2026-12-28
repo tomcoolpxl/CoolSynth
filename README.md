@@ -94,7 +94,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
 
 The title bar holds Layer A and Layer B, the views Play, Synth and Matrix, the tempo, Undo and Redo, the Arp switch, Panic and Preferences. A click on the logo shows the version. The sound's name with Init, Save and Revert sits under the scope and the faders.
 - Layer B: + Layer B adds a second layer; a layer's right-click menu copies it to the other layer or deletes it.
-- Play, Synth or Matrix, one at a time. Play: a large scope, the eight Pinned knobs, the arpeggiator and the chord mode. Synth: the whole sound, one layer at a time, as rows of cards, with the modulators. Matrix: every modulation routing of the sound.
+- Play, Synth or Matrix, one at a time. Play: a large scope with the arp's pattern and its two Euclid loops beside it, the eight Pinned knobs, the arpeggiator and the chord mode. Synth: the whole sound, one layer at a time, as rows of cards, with the modulators, each tile showing its own curve. Matrix: every modulation routing of the sound.
 - A Layer lane in Play and Synth holds the picked layer's volume, pan, tuning, key and velocity ranges and voice settings, and with two layers how they play together.
 - The eight Pinned knobs are saved with the sound. Each is a macro, or any setting you pin to it.
 - The on-screen keyboard has the pitch and mod wheels; a switch on the hint line hides it. It shows the computer keys' letters while they play, and a line over the range of your MIDI keyboard.

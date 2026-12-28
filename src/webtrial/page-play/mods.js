@@ -14,15 +14,10 @@
   const dot = " \u00B7 ";
   // the target as the bar letters it, the layer's letter off ("VA 2 Detune", Sources.cpp Amount::targetWords)
   const targetWords = (r) => r.tag + " " + r.target;
-  /* The tiles' pictures: the kit's drawing of the kind (an envelope, a sine, a flat line) in the Mods hue, or the old
-     panel's: each modulator's own curve as the synth serves it for its card (the pictures topic, its picture key), its
-     hue by its family (an envelope's, an LFO's the Mods', the step sequencer's), a tile that moves nothing dim */
-  const tiles = Options.declare("modtiles", {
-    about: "The Mods tiles' pictures: the kind's drawing in one hue (the page), or each modulator's own curve in its family's hue (the old panel)",
-    values: { kind: "The kind's drawing (the page)", own: "Its own curve (the old panel)" },
-    default: "kind",
-    see: { view: "synth", sound: "2" },
-  });
+  /* The tiles' pictures, as the old panel's: each modulator's own curve as the synth serves it for its card (the
+     pictures topic, its picture key: an envelope, an LFO whose settings fix its shape, the step sequencer's steps); one
+     with none (a key, a wheel, velocity, the chaos, the follower, a random LFO: the panel drew a line at its value) a flat
+     line; its hue by its family (an envelope's, an LFO's the Mods', the step sequencer's); a tile that moves nothing dim */
   const HUES = { envelope: "envelope", lfo: "modulation", step: "seq", hands: "var(--cs-well-ink)" };
 
   // after synth.js made the strips (its Link.ready handler runs first): the modulators strip's tile row and card place
@@ -86,31 +81,41 @@
       card = { key, el: made.el, stop: made.wire(), matrix };
     }
 
+    // a tile's picture: its modulator's served curve, else the kit's flat line
+    function curveOn(c, m) {
+      const p = m && m.picture && pics[m.picture], path = p ? SynthPictures.pathOf(p.lines) : "";
+      if (c._path === path) return;
+      c._path = path;
+      if (path) {
+        c.setAttribute("view", `${SynthPictures.size.w} ${SynthPictures.size.h}`);
+        c.setAttribute("line-w", "2");
+        c.setAttribute("path", path);
+      } else {
+        c.setAttribute("shape", "flat");
+        c.removeAttribute("path");
+      }
+    }
+
     function show() {
       if (!data) return;
       const { list, addable } = layerOf();
       // a tile asked for (+ Add modulator) chosen once the topic shows it
       if (asked && list.some((m) => m.key === asked)) { chosen = asked; asked = ""; }
       if (!list.some((m) => m.key === chosen)) chosen = list.length ? list[0].key : "";
-      const curve = (m) => (tiles === "own" && m.picture && pics[m.picture]) || null;
-      const keys = list.map((m) => m.key + ":" + routesOf(m).length).join(" ") + "|" + chosen + (tiles === "own" ? JSON.stringify(list.map(curve)) : "");
+      const keys = list.map((m) => m.key + ":" + routesOf(m).length).join(" ") + "|" + chosen;
       if (keys !== shownKeys) {
         shownKeys = keys;
         chips.querySelectorAll('cs-chip[kind="mod"]').forEach((c) => c.remove());
         for (const m of list) {
           const c = document.createElement("cs-chip");
           c.setAttribute("kind", "mod");
-          c.setAttribute("shape", m.shape === "env" ? "env" : m.shape === "flat" ? "flat" : "lfo");
           c.setAttribute("part", "source." + m.key);
           c.setAttribute("hint", m.name + dot + "click: its settings below" + dot + "drag onto a knob: modulate it");
+          c.setAttribute("hue", HUES[m.key === "step" ? "step" : m.family] || "modulation");
           c.toggleAttribute("chosen", m.key === chosen);
+          c.toggleAttribute("data-unused", !routesOf(m).length);
           c.textContent = m.name;
-          if (tiles === "own") {
-            c.setAttribute("hue", HUES[m.key === "step" ? "step" : m.family] || "modulation");
-            const p = curve(m);
-            if (p) { c.setAttribute("path", SynthPictures.pathOf(p.lines)); c.setAttribute("view", `${SynthPictures.size.w} ${SynthPictures.size.h}`); c.setAttribute("line-w", "2"); }
-            c.toggleAttribute("data-unused", !routesOf(m).length);
-          }
+          c._mod = m.key;
           c.addEventListener("click", () => { if (c._dragged) { c._dragged = false; return; } chosen = m.key; show(); });
           dragFrom(c, m);
           chips.insertBefore(c, adder && adder.parentElement === chips ? adder : null);
@@ -118,6 +123,8 @@
         const none = chips.querySelector(".none") || chips.appendChild(Object.assign(document.createElement("span"), { className: "none" }));
         none.textContent = list.length ? "" : "No modulator in use in this layer";
       }
+      // each tile's own curve, set again only on the tile whose curve changed
+      for (const c of chips.querySelectorAll('cs-chip[kind="mod"]')) curveOn(c, list.find((m) => m.key === c._mod));
       addTile(addable || []);
       showCard(list.find((m) => m.key === chosen));
     }
@@ -217,7 +224,7 @@
 
     Link.subscribe("modulators", (d) => { data = d; show(); });
     Link.subscribe("routes", (d) => { routes = (d && d.routes) || []; show(); });
-    if (tiles === "own") Link.subscribe("pictures", (d) => { pics = (d && d.cards) || {}; show(); });
+    Link.subscribe("pictures", (d) => { pics = (d && d.cards) || {}; show(); });
     Play.onState("layer", show);
     Play.onState("view", () => { if (card) card.matrix._words(); });
   });

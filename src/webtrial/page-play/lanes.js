@@ -12,29 +12,11 @@
   const LAYER_FRAME = { "knob-x": 34, "knob-y": 40, pitch: 54, height: 92 };
   const PLAY_FRAME = { "knob-x": 30, "knob-y": 27, pitch: 54, height: 85 };
 
-  // the Layer lane's cards' pictures: none (the page), or the old panel's (a level bar and the pan, the key and velocity
-  // spans, the voices, both layers' spans), from the picture key the synth gives each card (pictures.js marks)
-  const layerPictures = Options.declare("layerpictures", {
-    about: "The Layer lane's cards: no pictures (the page), or the old panel's pictures of the level and pan, ranges, voices and layers",
-    values: { none: "No pictures (the page)", panel: "Pictures (the old panel)" },
-    default: "none",
-    see: { view: "synth" },
-  });
-  /* The Arp row's room past the Arp card while one layer leaves the Chord in the Layer row: left empty; the Chord in the
-     Arp row always (the Layer row then the Layer lane alone); or the Arp card's controls spread over it (strip.js spread) */
-  const arpRow = Options.declare("arprow", {
-    about: "The Play view's Arp row with one layer, where the Arp card leaves the row's right part empty",
-    values: { empty: "Left empty", chord: "The Chord beside the Arp", spread: "The Arp's controls spread" },
-    default: "empty",
-    see: { view: "play" },
-  });
-
   const LAYER = {
     id: "layerLane", kind: "voices", title: "Layer {layer}", part: "lane.layer", holds: "topic", topic: "layerLane", fold: false, fill: true,
     cards: "layer", frame: LAYER_FRAME,
     // the picked layer's cards
-    cardsOf: (d) => (d.layers.find((l) => l.letter === Play.state("layer")) || d.layers[0]).cards
-      .map((c) => (layerPictures === "panel" ? c : Object.assign({}, c, { picture: undefined }))),
+    cardsOf: (d) => (d.layers.find((l) => l.letter === Play.state("layer")) || d.layers[0]).cards,
     watch: (redo) => Play.onState("layer", redo),
   };
   const PLAY = [
@@ -73,9 +55,8 @@
     // the lane is; the lane's parts go in it (partsIn), so the Arp row holds its card alone
     const [ARP, CHORD] = PLAY;
     const inPlay = (d, more) => Object.assign({}, d, more, { fold: true, attrs: Object.assign({ when: "view:play" }, d.attrs) });
-    const chord = inPlay(CHORD, { open: "view:play", fill: true, movesTo: ARP.id, cardPart: Object.assign({}, CHORD.cardPart, { grow: true }) });
-    // arprow chord: the Chord a lane of the Arp row (built with it, below), the Layer row the Layer lane alone
-    SynthStrip.build(play.parentElement, [[Object.assign({}, LAYER, { open: "view:play", fill: false, hug: true })].concat(arpRow === "chord" ? [] : [chord])], play);
+    SynthStrip.build(play.parentElement, [[Object.assign({}, LAYER, { open: "view:play", fill: false, hug: true }),
+      inPlay(CHORD, { open: "view:play", fill: true, movesTo: ARP.id, cardPart: Object.assign({}, CHORD.cardPart, { grow: true }) })]], play);
     const plate = document.createElement("cs-plate");
     for (const [k, v] of Object.entries({ class: "side-plate", id: "arpWindow", part: "arpWindow", "data-beside": "lens" })) plate.setAttribute(k, v);
     const title = document.createElement("span");
@@ -84,7 +65,7 @@
     plate.append(title);
     play.append(plate);
     if (window.ArpNotes) ArpNotes.attach(title); // the arp's own notes per step, its Notes button on the title (arp.js)
-    const arp = inPlay(ARP, { growParts: true, partsIn: plate.id, spread: arpRow === "spread" });
-    SynthStrip.build(play.parentElement, [arpRow === "chord" ? [Object.assign(arp, { fill: false, hug: true }), Object.assign(chord, { movesTo: undefined })] : [arp]], play);
+    // the room the Arp row leaves past its card goes into the spacing of its controls (spread, strip.js)
+    SynthStrip.build(play.parentElement, [[inPlay(ARP, { growParts: true, partsIn: plate.id, spread: true })]], play);
   });
 })();

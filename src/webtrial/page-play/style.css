@@ -122,12 +122,10 @@ cs-card[size="folded"][data-across] > .cs-in > .cs-title { max-width: none; over
 /* the buttons under a card's picture (the kit's under column: "‹ Fold", the modulator's Matrix) go with the picture: a
    card narrowed to no picture (component.js shrink) shows none; folded, the whole card is its Open (strip.js) */
 cs-card[picture="none"] > .cs-in > .cs-under { display: none; }
-/* under a picture's line (pictures.js): the served marks and, with the picturefill option, the fill under the line, in
-   the line's colour; the fill at the panel's 18 %, less on a card switched off */
+/* under a picture's line (pictures.js): the fill where the synth serves one, in the line's colour at the panel's 18 %,
+   less on a card switched off */
 .cs-screen > svg.pic-under { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
-svg.pic-under > * { fill: var(--cs-hue-well); }
-svg.pic-under > .pic-fill { opacity: .18; }
-svg.pic-under > .pic-stroke { stroke: var(--cs-hue-well); stroke-linecap: round; vector-effect: non-scaling-stroke; }
+svg.pic-under > .pic-fill { fill: var(--cs-hue-well); opacity: .18; }
 cs-card[off] svg.pic-under { opacity: .4; }
 /* a card's head, its lamp and name, is a row of its own; the controls' row starts under it, so no control reaches into
    the head whatever its height (a four-word upright switch, a knob, a chooser). The kit lays the controls 22 over its
@@ -179,14 +177,10 @@ cs-knob.knob-large .cs-name { font-size: var(--text-12); }
 .knob-free > i { flex: none; width: var(--free-knob); height: var(--free-knob); display: flex; align-items: center; justify-content: center;
   border: var(--cs-pin-plus-edge, 2px dotted var(--cs-dim)); border-radius: 50%; font: var(--cs-weight-label) var(--text-22)/1 var(--cs-font-label); color: var(--cs-dim); }
 .knob-free > .cs-name { white-space: nowrap; font: var(--cs-weight-label) var(--free-name)/12px var(--cs-font-label); color: var(--cs-dim); }
-/* the pinrow option (pinned.js): the Synth view's knobs with their name and value beside the dial, as the old panel's
-   places: the dial --knob-pinned across, a knob --pinned-place high, its words --pinned-words wide after a gap; panel
-   the panel's 48 in a 60 place (the row the served 68), small a 32 dial in a 40 place, the row the place and 4 over and
-   under. The Play view's playknobs option: its large knob one step smaller */
-:root.opt-pinrow-panel { --knob-pinned: 48px; --pinned-place: 60px; --pinned-words: 96px; }
-:root.opt-pinrow-small { --knob-pinned: 32px; --pinned-place: 40px; --pinned-words: 96px; }
-:root.opt-pinrow-small #pinnedSynth { min-height: calc(var(--pinned-place) + 2 * var(--space-4)); }
-:root.opt-playknobs-smaller { --knob-large: 72px; }
+/* the size class knob-beside (pinned.js): the Synth view's knobs with their name and value beside the dial, as the old
+   panel's places: the dial --knob-pinned across, a knob --pinned-place high, its words --pinned-words wide after a gap
+   (the panel's 48 in a 60 place, the row the served 68) */
+:root { --knob-pinned: 48px; --pinned-place: 60px; --pinned-words: 96px; }
 cs-knob.knob-beside { width: calc(var(--knob-pinned) + var(--space-8) + var(--pinned-words)); height: var(--pinned-place);
   --cs-knob-name-y: calc(var(--pinned-place) / 2 - var(--space-12)); --cs-knob-value-y: calc(var(--pinned-place) / 2); }
 cs-knob.knob-beside .cs-dial { left: calc(var(--knob-pinned) / 2); top: calc((var(--pinned-place) - var(--knob-pinned)) / 2); }
@@ -300,7 +294,7 @@ cs-panel > cs-keys .cs-wheel-name { top: var(--space-4); }
 #synthView cs-modchips { display: flex; gap: var(--space-6); align-items: center; min-height: var(--cs-tile-height); }
 #synthView cs-modchips .none { font: var(--cs-weight-label) var(--text-11) var(--cs-font-label); color: var(--cs-dim); }
 #synthView .modcard:empty, cs-panel[modcard="hidden"] #synthView .modcard { display: none; }
-/* the modtiles option's own value (mods.js): a tile whose modulator moves nothing at the panel's 45 % */
+/* a Mods tile whose modulator moves nothing (mods.js) at the panel's 45 % */
 #synthView cs-chip[kind="mod"][data-unused] { opacity: .45; }
 /* the modulator's card (mods.js): its power dot read only, lit while it moves something; its amount bar's name a menu
    of its routes where it has several; with none, its words in the bar's column, centred on the knobs' middle line */

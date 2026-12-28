@@ -1,7 +1,7 @@
 // The web UI trial's link (docs/design/web-ui-trial.md, "The link"): what the Play view's picture needs from the bridge,
 // The topic pinned after a pin and a macro, view.set's keys and controls, scope.show's lock
 // served back with the stage lens's fields; for the Synth view the Mods lane's tiles and add menu, a route made and
-// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab. Group "Link". One UnitTest class each, the processors on the heap (MSVC
+// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab; the arp's Euclid loops and an envelope modulator's fill. Group "Link". One UnitTest class each, the processors on the heap (MSVC
 // Debug frames).
 
 #include <memory>
@@ -17,6 +17,7 @@
 #include "interface/SlotClipboard.h"
 #include "interface/Modulators.h"
 #include "interface/ViewState.h"
+#include "parameters/ParameterIDs.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "presets/Ratings.h"
@@ -857,6 +858,71 @@ public:
     }
 };
 
+class LinkArpLoopsTests final : public juce::UnitTest
+{
+public:
+    LinkArpLoopsTests() : juce::UnitTest("Link: the arp's Euclid loops and an envelope modulator's fill", "Link") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        auto link = bridgeOf(*synth);
+        link->pageReady();
+        const auto set = [&](const char* id, float plain)
+        {
+            auto* p = synth->getValueTreeState().getParameter(id);
+            p->setValueNotifyingHost(p->convertTo0to1(plain));
+        };
+
+        beginTest("The arp topic carries the two loops as the engine built them, the slot playing walking");
+        set(coolsynth::parameters::ids::arpEnabled, 1.0f);
+        set(coolsynth::parameters::ids::arpRhythm, 1.0f);
+        set(coolsynth::parameters::ids::arpEuclideanSteps, 8.0f);
+        set(coolsynth::parameters::ids::arpEuclideanPulses, 3.0f);
+        constexpr int block = 512;
+        synth->prepareToPlay(48000.0, block);
+        synth->getLiveState().windowShown();
+        juce::AudioBuffer<float> audio(2, block);
+        juce::MidiBuffer midi;
+        link->act("note.on", args({ { "note", 60 }, { "velocity", 100 } }));
+        juce::Array<int> slots;
+        juce::var loops;
+        for (int b = 0; b < 200; ++b)
+        {
+            synth->processBlock(audio, midi);
+            link->tick();
+            loops = topic(*link, "arp")["loops"];
+            const int now = loops["trigger"]["now"];
+            if (slots.isEmpty() || slots.getLast() != now)
+                slots.add(now);
+        }
+        expect(static_cast<bool>(loops["on"]), juce::JSON::toString(loops, true));
+        expectEquals(static_cast<int>(loops["trigger"]["length"]), 8);
+        const auto hits = loops["trigger"]["hits"];
+        expectEquals(hits.size(), 8);
+        int count = 0;
+        for (int i = 0; i < hits.size(); ++i)
+            count += static_cast<bool>(hits[i]) ? 1 : 0;
+        expectEquals(count, 3, "three triggers in eight");
+        expect(static_cast<bool>(hits[0]), "the first slot a hit");
+        expect(slots.size() >= 4, "the trigger loop's slot moves: " + juce::String(slots.size()) + " slots seen");
+        expectEquals(loops["note"]["hits"].size(), static_cast<int>(loops["note"]["length"]));
+        expect(static_cast<int>(loops["note"]["now"]) >= 0, "the note loop's slot just played");
+        synth->getLiveState().windowHidden();
+        synth->releaseResources();
+
+        beginTest("An envelope modulator's picture is served with its fill, an LFO's without");
+        link->act("modulator.show", args({ { "layer", "A" }, { "key", "env3" } })); // its tile, if the sound has none
+        link->act("modulator.show", args({ { "layer", "A" }, { "key", "lfo2" } }));
+        const auto cards = topic(*link, "pictures")["cards"];
+        expect(cards["pA.mod.env3"]["lines"].size() > 0 && static_cast<bool>(cards["pA.mod.env3"]["fill"]), juce::JSON::toString(cards["pA.mod.env3"], true));
+        expect(! static_cast<bool>(cards["pA.mod.lfo2"]["fill"]), "an LFO's line alone");
+    }
+};
+
+static LinkArpLoopsTests linkArpLoopsTests;
 static LinkPinnedTests linkPinnedTests;
 static LinkViewTests linkViewTests;
 static LinkNoPanelTests linkNoPanelTests;

@@ -478,6 +478,19 @@ namespace coolsynth::ui::sources
                 shape.steps.assign(settings.steps.begin(), settings.steps.end());
                 shape.stepWidth = std::max(1.4f, (x1 - x0) / 16.0f - 1.4f);
                 shape.stepsPlayed = juce::jlimit(1, 16, settings.stepLength); // those past Length pale (0.9.7, WP23)
+                // the steps played as one line, a level a step over the box, for a picture drawn from lines alone (the
+                // web screen's tiles and card, as the LFO's Steps shape above)
+                for (int i = 0; i < shape.stepsPlayed; ++i)
+                {
+                    const float y = middle - shape.steps[static_cast<std::size_t>(i)] * 14.0f;
+                    const float a = x0 + (x1 - x0) * static_cast<float>(i) / static_cast<float>(shape.stepsPlayed);
+                    const float b = x0 + (x1 - x0) * static_cast<float>(i + 1) / static_cast<float>(shape.stepsPlayed);
+                    if (i == 0)
+                        shape.line.startNewSubPath(a, y);
+                    else
+                        shape.line.lineTo(a, y);
+                    shape.line.lineTo(b, y);
+                }
                 break;
             }
             case Kind::chaos:

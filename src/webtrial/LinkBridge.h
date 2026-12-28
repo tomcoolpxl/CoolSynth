@@ -153,6 +153,8 @@ namespace coolsynth::webtrial
         juce::var pinned() const;
         juce::var keys() const;
         juce::var arp() const;
+        /** The layer the arp plays and draws: 1 when it plays B alone, else 0. */
+        int arpLayer() const;
         juce::var chord() const;
         juce::var arpPattern() const;
         juce::var modulators() const;

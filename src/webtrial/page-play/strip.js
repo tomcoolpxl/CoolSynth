@@ -30,7 +30,7 @@
      movesTo the id of a lane in another row: while its own row cannot hold it beside the others (their cards whole,
              the parts that grow at their least), it leaves that row for the end of that lane's row, and comes back
              when it fits again (settle()); there it is a guest: the row's own lanes take its spare room first
-     spread  true: the room its row leaves past its whole cards goes into their controls' pitch (the arprow option)
+     spread  true: the room its row leaves past its whole cards goes into their controls' pitch (the Arp, lanes.js)
      pad     a topic lane's distance from its cards to its top and foot, in px (else the stylesheet's 6)
      attrs   the lane's other attributes (idle-when=)
      add     a "+" tile at its end while a slot is free: { head, words }, its menu the types the synth offers there
@@ -171,7 +171,7 @@
       el._least = p.width; // a part that grows: its least width (component.js definePart)
       return { el, stop: p.stop };
     });
-    const card = (c) => SynthComponent.make({ name: c.name, settings: c.settings, groups: c.groups, picture: c.picture }, "card", {
+    const card = (c) => SynthComponent.make({ name: c.name, settings: c.settings, groups: c.groups }, "card", {
       kind: desc.kind, key: prefix + "." + c.code, part: desc.cardPart && desc.cardPart.name, partHint: desc.cardPart && desc.cardPart.hint,
       partGrow: !!(desc.cardPart && desc.cardPart.grow),
       attrs: Object.assign({ part: prefix + "." + c.code.toLowerCase(), "data-code": c.code }, desc.frame || {}),
@@ -436,7 +436,7 @@
     for (const l of row ? lanesIn(row) : [lane]) for (const c of cardsOf(l)) won.delete(keyOf(c));
     won.set(key, true);
   }
-  /* A lane with spread= (the arprow option's spread value, lanes.js): its cards at their frame's pitch while the row
+  /* A lane with spread= (the Arp, lanes.js): its cards at their frame's pitch while the row
      fits, then, where every card of it shows whole, the room its row leaves past them shared into the pitch of their
      controls, an equal whole px each. */
   const pitchOf = (l) => Number((l._desc.frame || {}).pitch) || 0;
