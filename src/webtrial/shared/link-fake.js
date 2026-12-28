@@ -133,7 +133,9 @@
   const idleOf = (id) => id.startsWith("pB.") && layerBEmpty() ? "layer B empty"
     : id.startsWith("arp") && id !== "arpEnabled" && normOf("arpEnabled") < 0.5 ? "arp off, turn on Arp"
     : /^arp(Offset|Euclidean|Note)/.test(id) && normOf("arpRhythm") < 0.5 ? "Euclid off, turn on Euclid"
-    : id.startsWith("chord.") && id !== "chord.on" && normOf("chord.on") < 0.5 ? "chord off, turn on Chord" : "";
+    : id.startsWith("chord.") && id !== "chord.on" && normOf("chord.on") < 0.5 ? "chord off, turn on Chord"
+    // the FX fader with no master effect on (the synth's IdleRules)
+    : id === "volumeFx" && !Object.keys(TYPES).some((k) => /^f\d$/.test(k) && (!settings.has(k + ".on") || normOf(k + ".on") >= 0.5)) ? "no master effects, add one" : "";
   // a slot's settings exist while the slot holds a type, as the synth says; its type and switch always
   function absent(id) {
     if (!settings.has(id)) return true;
@@ -406,6 +408,8 @@
   stepsOf(startSound);
   if (START.get("arp") === "on") values.set("arpEnabled", 1);
   if (START.get("euclid") === "on") values.set("arpRhythm", 1);
+  // boost=6 starts Volume's boost over 0 dB at 6 dB (masterBoost, 0 to 12 dB), so a fader showing it can be judged
+  if (Number(START.get("boost")) > 0) values.set("masterBoost", Math.min(1, Number(START.get("boost")) / 12));
   for (const n of String(START.get("chord") || "").split(",").map(Number)) if (Number.isInteger(n) && n > 0 && n < 128) { held.add(n); lastNote = n; noteOnAt = performance.now(); }
   const peakOf = (h) => Math.max(0, ...sampled(h, LENS.before, false, () => 0).map(Math.abs));
   const scaledAll = (s, g) => ({ out: s.out.map((h) => scaled(h, g)), mixed: scaled(s.mixed, g) });
@@ -1918,6 +1922,7 @@
 
   // ---- the calls and the tick -----------------------------------------------------------------------------------------
   function emit(event, payload) { for (const fn of listeners[event] || []) fn(payload); }
+  const gestures = { open: new Set(), before: null, steps: [] };
   const CALLS = {
     linkWatch: (ids) => { const out = {}; for (const id of [].concat(ids || [])) { watched.add(id); out[id] = describe(id); } return out; },
     linkUnwatch: (ids) => { for (const id of [].concat(ids || [])) watched.delete(id); },
@@ -1929,7 +1934,15 @@
       dirty.delete(id);
       return valueOf(id);
     },
-    linkBegin: () => {}, linkEnd: () => {},
+    // a setting's gesture: the gestures that overlap are one step, counted when the last ends having changed something
+    // (gestureSteps, for a check; the synth's undo holds them, the made-up undo only the pictures')
+    linkBegin: (id) => { if (!gestures.open.size) gestures.before = snapshot([...settings.keys()]); gestures.open.add(id); },
+    linkEnd: (id) => {
+      if (!gestures.open.delete(id) || gestures.open.size) return;
+      const after = snapshot([...settings.keys()]);
+      const ids = [...after.keys()].filter((k) => after.get(k) !== gestures.before.get(k));
+      if (ids.length) gestures.steps.push(ids);
+    },
     linkReset: (id) => { if (!absent(id)) { values.delete(id); dirty.add(id); } },
     linkSubscribe: (names) => { const out = {}; for (const n of [].concat(names || [])) { if (!TOPICS[n]) { out[n] = { absent: true }; continue; } const d = TOPICS[n](); subscribed.set(n, JSON.stringify(d)); out[n] = d; } return out; },
     linkUnsubscribe: (names) => { for (const n of [].concat(names || [])) subscribed.delete(n); },
@@ -1967,6 +1980,8 @@
     settingsKnown: () => settings.size,
     // the pictures' undo steps so far (their key and handle), for a check
     pictureSteps: () => doneSteps.map((h) => h.what),
+    // the settings' gesture steps so far, each the ids it changed (overlapping gestures one step), for a check
+    gestureSteps: () => gestures.steps.map((ids) => ids.slice()),
     // the synth's menu is C++'s (menu.show opens nothing here): its rows that answer the page, by hand from the
     // console or a check. menuRow(id, "learn"): MIDI learn waits for it; menuRow(id, "rename"): Rename… types its name
     // on the page; controllerMoved(): the learn hears a control

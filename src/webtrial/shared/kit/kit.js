@@ -1270,7 +1270,31 @@
   /* cs-fader: a fader: its track and thumb, its meter beside it (level= 0 to 1), its name and value under it;
      variant="slim" a thin track filled to its value with a round thumb. */
   class Fader extends Valued(Base) {
-    build() { this.wire(true); }
+    build() {
+      this.wire(true);
+      this.addEventListener('dblclick', () => { if (this.overShare()) { this._over = 0; this.render(); } }); // after the kit's own reset
+    }
+    /* over-share="0.25": the travel goes on past the setting's top by that share of it, for a second setting that
+       carries on where the first ends (Volume's boost over 0 dB: over-setting="masterBoost", its 0 to 12 dB from the
+       facts); over= that setting's place 0 to 1. Then norm is the place on the whole travel, the setting's top at
+       1 / (1 + share); a drag, the wheel and move(n) fill the setting first, then the one over it; a double-click
+       puts both back. */
+    overShare() { const s = num(this, 'over-share', 0); return s > 0 ? s : 0; }
+    overNorm() { return Math.max(0, Math.min(1, this._over !== undefined ? this._over : num(this, 'over', 0))); }
+    get norm() { const n = super.norm, s = this.overShare(); return s ? (n + s * this.overNorm()) / (1 + s) : n; }
+    get text() {
+      const o = this.overShare() && this.overNorm() > 0 && IX.setting.get(this.getAttribute('over-setting') || '');
+      if (!o) return super.text;
+      const v = Number(o.min) + (Number(o.max) - Number(o.min)) * this.overNorm();
+      return '+' + v.toFixed(1) + (o.unit ? ' ' + o.unit : '');
+    }
+    move(n) {
+      const s = this.overShare();
+      if (!s) return super.move(n);
+      const t = Math.max(0, Math.min(1, n)) * (1 + s);
+      this._over = Math.max(0, Math.min(1, (t - 1) / s));
+      super.move(Math.min(1, t));
+    }
     render() {
       if (this.getAttribute('variant') === 'lettered') return this.lettered();
       const f = this.norm, slim = this.getAttribute('variant') === 'slim';
@@ -1288,13 +1312,20 @@
     }
     /* variant="lettered" (0.25.0, the designer's): a groove 79 long filled to the value, four ticks, a dark cap with its
        letter (letter="A", "B", "Fx", "Vol"), the meter's glass window beside it (level= 0 to 1, two bars, a peak mark),
-       the value under them; boost marks the groove's top 16 amber (Volume's travel over 0 dB). */
+       the value under them; boost marks the groove's top 16 amber (Volume's travel over 0 dB). boost="over" fills the
+       groove as the others' and turns the fill amber only past the setting's top (the old panel's, TopCard.cpp
+       drawFaderMoving). With over-share the ticks are the setting's top (strong) and its quarters below it, so they
+       follow the share; at 0.25 they land on the fifths as before. */
     lettered() {
-      const f = this.norm, lv = num(this, 'level', 0);
+      const f = this.norm, lv = num(this, 'level', 0), s = this.overShare(), top = 1 / (1 + s);
       this.textContent = '';
       if (this.getAttribute('hue')) this.style.setProperty('--cs-hue', colourCss(this.getAttribute('hue'))); // its meter's bars (Volume's green)
-      const groove = h('span', { class: 'cs-groove' }, [h('i', { style: `height:${(f * 79).toFixed(1)}px` + (this.hasAttribute('boost') ? ';background:linear-gradient(to top, var(--cs-groove-fill) 0 63px, var(--cs-groove-boost) 63px 79px);background-size:4px 79px;background-position:left bottom' : '') }), h('b')]);
-      const ticks = [22, 38, 53, 69].map((y, i) => h('span', { class: 'cs-tick' + (i === 0 && this.hasAttribute('boost') ? ' cs-zero' : ''), style: `top:${y}px` }));
+      const pc = (x) => (x * 100).toFixed(2) + '%';
+      const groove = this.getAttribute('boost') === 'over'
+        ? h('span', { class: 'cs-groove' }, [h('i', { style: `height:${pc(f)}` }), f > top ? h('u', { class: 'cs-over', style: `bottom:${pc(top)};height:${pc(f - top)}` }) : null, h('b')])
+        : h('span', { class: 'cs-groove' }, [h('i', { style: `height:${(f * 79).toFixed(1)}px` + (this.hasAttribute('boost') ? ';background:linear-gradient(to top, var(--cs-groove-fill) 0 63px, var(--cs-groove-boost) 63px 79px);background-size:4px 79px;background-position:left bottom' : '') }), h('b')]);
+      const ticks = (s ? [4, 3, 2, 1].map((k) => 6 + Math.round((1 - top * k / 4) * 79)) : [22, 38, 53, 69])
+        .map((y, i) => h('span', { class: 'cs-tick' + (i === 0 && (s || this.hasAttribute('boost')) ? ' cs-zero' : ''), style: `top:${y}px` }));
       const cap = h('span', { class: 'cs-cap', text: this.getAttribute('letter') || this.label.slice(0, 3), style: `top:${(6 + (1 - f) * 79 - 6).toFixed(1)}px` });
       const bar = (pct, pk) => h('span', { class: 'cs-mbar' }, [h('i', { style: `height:${Math.max(0, pct)}%` }), pct > 0 ? h('b', { style: `bottom:${pk}%` }) : null]);
       const n = lv * 100;
@@ -2058,7 +2089,7 @@
     define('cs-scope', 'the scope', ['stage', 'who', 'play', 'note', 'picture', 'box-h', 'hue', 'path', 'view', 'line-w', 'variant', 'locked'], Scope);
     define('cs-always', 'the Always group', ['name'], Always);
     define('cs-faders', 'the faders', ['variant'], Faders);
-    define('cs-fader', 'a fader', VALUE.concat(['level', 'variant', 'track-top', 'track-h', 'letter', 'boost']), Fader, true);
+    define('cs-fader', 'a fader', VALUE.concat(['level', 'variant', 'track-top', 'track-h', 'letter', 'boost', 'over-share', 'over', 'over-setting', 'idle-meter']), Fader, true);
     define('cs-slider', 'a sideways slider with its name and value', VALUE.concat(['width']), Slider, true);
     define('cs-knob', 'a knob', VALUE.concat(['size', 'diameter', 'badge', 'moddot', 'pin', 'span', 'generated', 'variant', 'bare']), Knob, true);
     define('cs-readout', 'a value in a dark well', VALUE.concat(['width', 'bare', 'span']), Readout, true);

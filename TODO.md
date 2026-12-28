@@ -425,6 +425,15 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
 
 ## Interface and code
 
+- Found while building the fader options of 0.40.0 (topcard.js), not built:
+  - The synth does not serve Volume's boost share (InterfaceModel::masterBoostTravel, 0.25): `fadervolumetop=old`
+    writes it in topcard.js. Serve it with the faders (a topic or the setting's description) if `old` is picked.
+  - The kit's gainText and the stand-in's textOf read a dB setting with a range (pA.mix.level, -60 to +6 dB) as a
+    gain: Layer A and B at 0 dB say "off" on the stand-in.
+  - Volume's amber top (`boost`, the designer's) is a gradient 79 px high: in the Play view's tall faders it sits in
+    the middle of the fill, and in Ice it draws no fill at all (`--cs-groove-fill` is unset there, the gradient falls).
+  - The faders' meters have no words of their own on the hint line ("Out: -6.0 dB peak", the old panel's).
+
 - Found while building 0.22.0, not built:
   - Compare (the sound as saved against the edit) left out of 0.22.0 whole: it needs rules first for a save, an edit
     and Undo while comparing.

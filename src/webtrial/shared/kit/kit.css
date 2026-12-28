@@ -587,10 +587,14 @@ cs-faders[variant="lettered"] { margin: 0; padding: 0; height: auto; width: 100%
 cs-faders[variant="lettered"]::before { display: none; }
 cs-fader[variant="lettered"] { width: 48px; height: auto; display: grid; grid-template-columns: 22px 11px; column-gap: 5px; row-gap: 3px; justify-content: center; }
 cs-fader[variant="lettered"][idle] { opacity: var(--cs-idle-opacity, .38); }
+/* idle-meter="kept": an idle fader's travel and value pale, its meter's window as dark as ever (the old panel's) */
+cs-fader[variant="lettered"][idle][idle-meter="kept"] { opacity: 1; }
+cs-fader[variant="lettered"][idle][idle-meter="kept"] > :not(.cs-window) { opacity: var(--cs-idle-opacity, .38); }
 cs-fader .cs-travel { position: relative; width: 22px; height: 91px; }
 cs-fader .cs-groove, cs-slider .cs-groove { position: absolute; border-radius: 2px; overflow: hidden; background: var(--cs-groove, #a9b6be); box-shadow: var(--cs-groove-lip, 0 1px 0 rgba(255,255,255,.75)); }
 cs-fader .cs-groove { left: 9px; top: 6px; width: 4px; height: 79px; }
 cs-fader .cs-groove i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--cs-groove-fill, #ffffff); }
+cs-fader .cs-groove u.cs-over { position: absolute; left: 0; right: 0; background: var(--cs-groove-boost, #f0a030); }
 cs-fader .cs-groove b, cs-slider .cs-groove b { position: absolute; inset: 0; border-radius: 2px; box-shadow: var(--cs-groove-shade, inset 0 1px 2px rgba(31,42,49,.55), inset 0 0 0 .5px rgba(31,42,49,.25)); }
 cs-fader .cs-tick { position: absolute; left: 9px; width: 4px; height: 1px; background: var(--cs-groove-tick, #7e8c95); }
 cs-fader .cs-tick.cs-zero, cs-slider .cs-tick.cs-zero { background: var(--cs-groove-zero, #1f2a31); }

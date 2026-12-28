@@ -199,6 +199,46 @@
     fader.render();
   }
 
+  /* The faders as the old screen's (0.40.0): three options to compare, each a kit attribute set here, so the value
+     picked can go into the kit's source as its rule. */
+  const volumeTop = Options.declare("fadervolumetop", {
+    about: "Volume's 0 dB on its fader: at the very top, or lower with the boost's travel above it (the old screen's)",
+    values: { now: "0 dB at the top", old: "Room above 0 dB for the boost" }, default: "now", see: { boost: "6" },
+  });
+  const volumeFill = Options.declare("fadervolumefill", {
+    about: "Volume's track: as now, or filled under its cap as the layer faders (amber past 0 dB)",
+    values: { now: "As now", old: "Filled under the cap" }, default: "now", see: { boost: "6" },
+  });
+  const idleMeter = Options.declare("faderidlemeter", {
+    about: "An unused fader (layer B with no layer, FX Mix with no master effect): all of it greyed, or its meter kept dark",
+    values: { now: "All greyed", old: "Meter kept dark" }, default: "now", see: { sound: "2" },
+  });
+  // Volume's boost travel past 0 dB, a share of the fader's own: the synth's InterfaceModel::masterBoostTravel (not
+  // served yet); the boost's range (0 to 12 dB) is the setting masterBoost's, from the synth
+  const BOOST_SHARE = 0.25, BOOST = "masterBoost";
+
+  /* fadervolumetop=old: Volume's travel the master volume to 0 dB, then its boost (the old panel's PlayStrip volume
+     travel). The kit draws it (over-share); here the drag, the wheel and a double-click move both settings, one
+     gesture, and the boost's value comes back from the synth. */
+  function withBoost(fader) {
+    fader.setAttribute("over-share", String(BOOST_SHARE));
+    fader.setAttribute("over-setting", BOOST);
+    let down = false;
+    const linkMove = fader.move; // link.js's: the master's place sent
+    fader.move = (n) => {
+      const t = Math.max(0, Math.min(1, n)) * (1 + BOOST_SHARE), over = Math.max(0, Math.min(1, (t - 1) / BOOST_SHARE));
+      const e = Link.get(BOOST);
+      fader._over = over;
+      if (!e || Math.abs((e.norm || 0) - over) > 1e-6) Link.set(BOOST, over);
+      linkMove(Math.min(1, t));
+    };
+    const release = () => { if (!down) return; down = false; Link.end(BOOST); };
+    fader.addEventListener("pointerdown", (ev) => { if (ev.button === 0 && !down) { down = true; Link.begin(BOOST); } });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) fader.addEventListener(type, release);
+    fader.addEventListener("dblclick", () => { fader._over = 0; Link.reset(BOOST); fader.render(); });
+    Link.on(BOOST, (e) => { if (!down) { fader._over = e.norm || 0; fader.render(); } });
+  }
+
   function drawMeter(m) {
     if (!rules) return;
     m.el.querySelectorAll(".cs-mbar").forEach((bar, ch) => {
@@ -259,6 +299,11 @@
     document.querySelectorAll("cs-fader[data-meter]").forEach((el) => {
       meters[el.dataset.meter] = { el, level: [-Infinity, -Infinity], peak: [-Infinity, -Infinity], peakAt: [0, 0] };
       withAlarm(el);
+      if (idleMeter === "old") el.setAttribute("idle-meter", "kept");
+      if (el.hasAttribute("boost")) {
+        if (volumeFill === "old") el.setAttribute("boost", "over");
+        if (volumeTop === "old") withBoost(el);
+      }
       if (el.getAttribute("variant") === "lettered") atBoxHeight(el);
     });
     // the picked row's plate after every drawing of the chain (the kit's copy is not edited)
