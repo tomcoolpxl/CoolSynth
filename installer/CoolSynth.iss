@@ -96,3 +96,48 @@ Filename: "https://github.com/tomcoolpxl/CoolSynth#readme"; Description: "Open C
 
 ; The instrument families: components, downloads and what uninstalling removes (generated).
 #include "Instruments.iss"
+
+[Code]
+// The WebView2 Runtime: CoolSynth's screen is a web page in it (docs/install.md). Windows 11 has it; some Windows 10
+// computers do not. Detected as Microsoft documents it ("Detect if a WebView2 Runtime is already installed",
+// https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution): the Evergreen runtime's pv value, per
+// machine (HKLM's 32-bit view, WOW6432Node on 64-bit Windows) or per user (HKCU), a version above 0.0.0.0. Missing: a
+// page says so, with Microsoft's address as text to copy; the installer downloads and runs nothing. An elevated setup
+// reads the HKCU of the account that approved it, the player's own on a home PC; a per-user runtime of another account
+// is not seen, and the page then only says to install what is already there.
+const
+  WebView2ClientKey = 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  WebView2Address = 'https://developer.microsoft.com/microsoft-edge/webview2/consumer/';
+
+function WebView2VersionIn(const RootKey: Integer): String;
+begin
+  if not RegQueryStringValue(RootKey, WebView2ClientKey, 'pv', Result) then
+    Result := '';
+end;
+
+function WebView2Found(const Version: String): Boolean;
+begin
+  Result := (Version <> '') and (Version <> '0.0.0.0');
+end;
+
+procedure InitializeWizard();
+var
+  PerMachine, PerUser: String;
+begin
+  PerMachine := WebView2VersionIn(HKLM32);
+  PerUser := WebView2VersionIn(HKCU);
+  if WebView2Found(PerMachine) or WebView2Found(PerUser) then
+  begin
+    Log('WebView2 Runtime found: per machine "' + PerMachine + '", per user "' + PerUser + '"');
+    exit;
+  end;
+  Log('WebView2 Runtime NOT found: the page about it is shown');
+  CreateOutputMsgMemoPage(wpSelectComponents,
+    'Microsoft Edge WebView2 Runtime',
+    'CoolSynth''s screen needs it, and it is not on this computer.',
+    'CoolSynth''s screen runs in the Microsoft Edge WebView2 Runtime. Without it the app and the plugins still play, ' +
+    'but their window shows a notice instead of the screen.' + #13#10#13#10 +
+    'Setup goes on without it. Install it afterwards from Microsoft''s page (the Evergreen runtime):',
+    WebView2Address + #13#10#13#10 +
+    'Windows 11 has it built in; some Windows 10 computers do not.');
+end;

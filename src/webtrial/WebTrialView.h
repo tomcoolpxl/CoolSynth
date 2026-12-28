@@ -34,7 +34,53 @@ namespace coolsynth::webtrial
         /** Called on the message thread when the page measured its tallest state anew (editorFit): the height it fits,
             the floor included, and its own measurement, CSS px at zoom 1, 1280 wide. */
         std::function<void(int tallest, int measured)> onPageHeight;
+        /** Tests only: the view makes no web view and loads nothing, as a web view that never starts; its notice is
+            reached through stepPageStart, without a window. */
+        bool withoutWebView = false;
     };
+
+    // ---- a page that does not start ------------------------------------------------------------------------------
+    /** How long a view waits, from the moment it first shows, for its page's first "ready" before it says the screen
+        did not start. A warm start is ready in under a second (0.7 s in Live, D688); WebView2's first start on a
+        computer, which makes its user data folder and starts its browser process, takes a few seconds on a slow
+        machine; ten seconds leaves room for that, and a page that comes later still takes the notice away. */
+    inline constexpr int pageStartLimitMs = 10000;
+
+    /** The system's web view, for the notice's words. */
+    enum class WebViewKind { webView2, wkWebView, webKitGtk };
+    [[nodiscard]] WebViewKind thisSystemsWebView();
+
+    /** Why a view shows its notice instead of its page. */
+    enum class StartFailure
+    {
+        notFound, // the web view is not on this computer (JUCE's areOptionsSupported said no)
+        noReady   // the web view was made but the page never said ready within pageStartLimitMs
+    };
+
+    /** The notice's words: what happened in one line, what to do on this system, and the log file. */
+    [[nodiscard]] juce::String startNoticeWords(WebViewKind, StartFailure, const juce::File& logFile);
+
+    /** The log file of this program: CoolSynth-webeditor/<program>-<process id>.txt in the temp folder. Written on a
+        developer's word (logWanted), and always for a page that did not start. */
+    [[nodiscard]] juce::File programLogFile();
+
+    /** WebView2's user data folder for these options: CoolSynth-webtrial in the temp folder, shared by every view
+        in every program (one browser process), unless `optionsKey` is not empty: WebView2 refuses a second process
+        whose environment options differ from those of the browser process already running on a folder
+        (HRESULT_FROM_WIN32(ERROR_INVALID_STATE), CreateCoreWebView2EnvironmentWithOptions), so other options get
+        a folder of their own, named after them. */
+    [[nodiscard]] juce::File webViewDataFolder(const juce::String& optionsKey);
+    /** The environment variables WebView2 reads into its environment options (WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS,
+        WEBVIEW2_BROWSER_EXECUTABLE_FOLDER, WEBVIEW2_CHANNEL_SEARCH_KIND, WEBVIEW2_RELEASE_CHANNELS), those set, as one
+        string; empty when none is set. */
+    [[nodiscard]] juce::String webViewOptionsKey();
+
+    /** Tests: the view's wait for its page ends now, or its page says ready now, as the timer and the page would.
+        Returns whether the view shows its notice; false for a component that is no view. Message thread. */
+    enum class StartStep { waitEnds, pageReady, none };
+    bool stepPageStart(juce::Component& view, StartStep);
+    /** Tests: the words of the view's notice, empty when it shows none. */
+    [[nodiscard]] juce::String startNoticeShown(juce::Component& view);
 
     /** A developer's word, COOLSYNTH_WEB_LOG=1 in the environment: the views' and the web editor's log files, with their
         timing lines, are written. Else none is. */

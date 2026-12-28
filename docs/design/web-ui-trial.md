@@ -60,7 +60,15 @@ This file began as the notes of a trial that showed the panel's top strip as a p
 - The headers and the static loader come in Microsoft's NuGet package `Microsoft.Web.WebView2` 1.0.3485.44, the version JUCE 9.0.5 names.
 - No NuGet client and no installer: CMake fetches the package once from nuget.org into the build folder's `nuget/`, checks its SHA-256 and unpacks it, and points `JUCE_WEBVIEW2_PACKAGE_LOCATION` there.
 - The loader is linked statically (`NEEDS_WEBVIEW2`, `JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING`), so there is no loose `WebView2Loader.dll`.
-- The runtime is part of Windows 11; on Windows 10 it may need installing (Microsoft's Evergreen runtime), and the installer does not check for it yet (TODO.md).
+- The runtime is part of Windows 11; on Windows 10 it may need installing (Microsoft's Evergreen runtime). The installer looks for it as Microsoft documents (the `pv` value under `EdgeUpdate\Clients\{F3017226-...}`, per machine and per user) and, where it is missing, shows a page with Microsoft's download address; it downloads nothing.
+- A process whose environment sets WebView2 options (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`, `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER`, `WEBVIEW2_CHANNEL_SEARCH_KIND`, `WEBVIEW2_RELEASE_CHANNELS`) gets a user data folder of its own, `CoolSynth-webtrial-<hash>`: WebView2 refuses a process whose options differ from those of the browser process already on a folder (`ERROR_INVALID_STATE`). With none set, every view shares `CoolSynth-webtrial` as before. Options set by registry policy are not seen.
+
+### A page that does not start
+
+- JUCE reports one failure only: `areOptionsSupported` says no when WebView2 is missing. It drops WebView2's later errors (the environment's and the controller's callbacks) and paints the browser white; on Linux a missing WebKitGTK is silent too.
+- So the view waits for its page's first `ready`, from when it first shows: one timer of `pageStartLimitMs` (10 s), stopped at ready. When it ends first, the browser is hidden and a plain JUCE notice takes the window: what happened, what to do on this system (the WebView2 runtime's address; the WebKitGTK 4.1 packages; close other programs that use CoolSynth and reopen), and the log file. The synth plays on. A ready that comes later takes the notice away.
+- The missing runtime shows the same notice. Both write their line to `%TEMP%/CoolSynth-webeditor/<program>-<process id>.txt` (the temp folder elsewhere) even without `COOLSYNTH_WEB_LOG=1`.
+- `COOLSYNTH_WEB_NO_START=1` in a test copy's environment: the page is never loaded, so the notice shows after the wait. The group Link tests it without a window (`ViewSettings::withoutWebView`, `stepPageStart`).
 
 ## The Mac and Linux
 
@@ -679,6 +687,12 @@ The seven options of 28 December were picked the same day and are plain code: th
 The stand-in's start words for the Arp window: `arp=on`, `euclid=on`, `chord=60,64,67` (notes held from load).
 
 The knob's cap is drawn in its own SVG (`capedge`, picked `vector` on 28 December): kit.js Knob.render in the kit's source, carried into `shared/kit/` as the same change, so the rim where the cap meets the ring is smooth; designer.css's ring mask is gone, and Knob value arcs Off hides the `.cs-ring` group alone.
+
+The faders as the old screen's (0.40.0), three options to pick from (topcard.js), each a kit attribute in the kit's source and copy:
+- `fadervolumetop`: `old` puts Volume's 0 dB a fifth below the top with the boost's travel above it (`over-share`, the synth's InterfaceModel::masterBoostTravel, not served yet, written in topcard.js; the boost's 0 to 12 dB is the setting masterBoost's). A drag moves Volume, then the boost, both in one gesture.
+- `fadervolumefill`: `old` fills Volume's track as the layer faders', amber only past 0 dB (`boost="over"`).
+- `faderidlemeter`: `old` greys an unused fader's travel and value and keeps its meter dark (`idle-meter="kept"`).
+`page-play/faders.html` shows the three, now and old, at true size. The stand-in's `boost=6` starts the boost at 6 dB; it makes FX Mix idle with no master effect (sound 2) and counts overlapping setting gestures as one step (`LinkFake.gestureSteps()`).
 
 The Arp's large view: the owner picked it on 28 December from two page options (`arpview`, `arpviewsize`, now gone; the size `overscope`), and it is plain code (arp.js `arpView`).
 A click on the Arp window (Open at its title's right the sign) or on the arrows at the top of the Arp lane's tag shows it in the lens's place, and the same again closes it (see Large views). `arpview=open` in the address opens it at load.

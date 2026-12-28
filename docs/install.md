@@ -11,7 +11,9 @@ The setup program (`CoolSynth-Setup`, the `.exe`) installs for every user of the
 
 To update, run the newer setup program. To remove it, use Settings > Apps; that removes the recorded instruments too.
 
-CoolSynth's screen runs in Microsoft's WebView2 runtime. It is part of Windows 11 and already on most Windows 10 computers; where it is missing, CoolSynth says so in its window, and Microsoft's [WebView2 page](https://developer.microsoft.com/microsoft-edge/webview2/) has the Evergreen runtime's installer.
+CoolSynth's screen runs in Microsoft's WebView2 runtime. It is part of Windows 11 and already on most Windows 10 computers. Where it is missing, the setup program says so on a page of its own and goes on, and CoolSynth says so in its window; Microsoft's [WebView2 download page](https://developer.microsoft.com/microsoft-edge/webview2/consumer/) has the Evergreen runtime's installer.
+
+If CoolSynth's window shows a notice that its screen did not start, install or repair the WebView2 runtime, close other programs that use CoolSynth and open it again. The notice names a log file to send with a bug report.
 
 ### Getting Scoop
 

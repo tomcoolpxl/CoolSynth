@@ -27,6 +27,7 @@
 #include "synth/v3/SampleGenerator.h"
 #include "synth/v3/Samples.h"
 #include "webtrial/LinkBridge.h"
+#include "webtrial/WebTrialView.h"
 
 #include <CoolSynthPages.h>
 
@@ -1258,6 +1259,65 @@ public:
     }
 };
 
+// A web view that does not start (docs/design/web-ui-trial.md, "A page that does not start"): the view's notice, reached
+// without a window through the test hook (ViewSettings::withoutWebView, stepPageStart).
+class LinkPageStartTests final : public juce::UnitTest
+{
+public:
+    LinkPageStartTests() : juce::UnitTest("Link: a page that does not start shows the notice, and a late ready takes it away", "Link") {}
+
+    void runTest() override
+    {
+        namespace web = coolsynth::webtrial;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        const auto log = juce::File::createTempFile(".txt");
+        web::ViewSettings settings;
+        settings.page = "play";
+        settings.logFile = log;
+        settings.freshLog = false;
+        settings.withoutWebView = true;
+        auto view = web::makeView(*synth, std::move(settings));
+        view->setSize(1280, 900);
+
+        beginTest("No notice before the wait ends");
+        expect(! web::stepPageStart(*view, web::StartStep::none));
+        expect(web::startNoticeShown(*view).isEmpty());
+
+        beginTest("The wait ends with no ready: the notice, what to do, the log's path; the line in the log, asked for or not");
+        expect(web::stepPageStart(*view, web::StartStep::waitEnds));
+        const auto words = web::startNoticeShown(*view);
+        expect(words.startsWith("CoolSynth's screen did not start. The synth still plays."), words);
+        expect(words.contains("close them, then open CoolSynth again"), words);
+        expect(words.contains(log.getFullPathName()), words);
+        expect(log.loadFileAsString().contains("did not say ready"), log.loadFileAsString());
+
+        beginTest("A late ready takes the notice away");
+        expect(! web::stepPageStart(*view, web::StartStep::pageReady));
+        expect(web::startNoticeShown(*view).isEmpty());
+        expect(log.loadFileAsString().contains("ready after all"));
+
+        beginTest("Each system's words: the WebView2 runtime's address, the WebKitGTK packages, a missing web view");
+        const auto windows = web::startNoticeWords(web::WebViewKind::webView2, web::StartFailure::noReady, log);
+        expect(windows.contains("https://developer.microsoft.com/microsoft-edge/webview2/consumer/"), windows);
+        const auto gtk = web::startNoticeWords(web::WebViewKind::webKitGtk, web::StartFailure::notFound, log);
+        expect(gtk.contains("libwebkit2gtk-4.1-0") && gtk.contains("webkit2gtk4.1") && gtk.contains("webkit2gtk-4.1 on Arch"), gtk);
+        expect(gtk.startsWith("CoolSynth's screen cannot start: WebKitGTK 4.1"), gtk);
+        const auto mac = web::startNoticeWords(web::WebViewKind::wkWebView, web::StartFailure::noReady, log);
+        expect(! mac.contains("WebView2") && ! mac.contains("WebKitGTK") && mac.contains(log.getFullPathName()), mac);
+
+        beginTest("WebView2's user data folder: the shared one with no options set, another for other options");
+        expect(web::webViewDataFolder({}).getFileName() == "CoolSynth-webtrial");
+        const auto other = web::webViewDataFolder("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222");
+        expect(other.getFileName().startsWith("CoolSynth-webtrial-") && other != web::webViewDataFolder({}));
+        expect(other == web::webViewDataFolder("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222"), "the same options, the same folder");
+
+        view = nullptr;
+        synth = nullptr;
+        (void) log.deleteFile();
+    }
+};
+
+static LinkPageStartTests linkPageStartTests;
 static LinkLfoSampleEditTests linkLfoSampleEditTests;
 static LinkPictureEditTests linkPictureEditTests;
 static LinkArpStepsTests linkArpStepsTests;

@@ -6,6 +6,11 @@
 #include <optional>
 #include <set>
 #include <vector>
+#if defined(_WIN32)
+ #include <process.h> // _getpid
+#else
+ #include <unistd.h> // getpid
+#endif
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -149,8 +154,15 @@ namespace coolsynth::webtrial
             }
             void write(const juce::String& line)
             {
-                if (! on)
+                if (on)
+                    writeAlways(line);
+            }
+            /** A line written whether or not the developer asked for the log: a page that did not start. */
+            void writeAlways(const juce::String& line)
+            {
+                if (file == juce::File())
                     return;
+                (void) file.getParentDirectory().createDirectory();
                 const auto now = juce::Time::getCurrentTime();
                 file.appendText(now.formatted("%H:%M:%S.") + juce::String(now.getMilliseconds()).paddedLeft('0', 3)
                                     + (tag.isNotEmpty() ? " " + tag : juce::String()) + " " + line + "\n", false, false, "\n");
@@ -226,6 +238,48 @@ namespace coolsynth::webtrial
             }
         };
 
+        /** The notice a view shows instead of a page that did not start: plain words drawn by JUCE in the window, in a
+            read-only text box so the address and the log's path can be selected and copied. Nothing modal. */
+        class StartNotice final : public juce::Component
+        {
+        public:
+            StartNotice()
+            {
+                text.setMultiLine(true, true);
+                text.setReadOnly(true);
+                text.setCaretVisible(false);
+                text.setScrollbarsShown(true);
+                text.setPopupMenuEnabled(true); // Copy
+                text.setJustification(juce::Justification::centredLeft);
+                text.setFont(juce::Font(juce::FontOptions(bodyHeight)));
+                text.setColour(juce::TextEditor::backgroundColourId, juce::Colours::transparentBlack);
+                text.setColour(juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
+                text.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
+                text.setColour(juce::TextEditor::textColourId, juce::Colours::white);
+                addAndMakeVisible(text);
+            }
+
+            void say(const juce::String& words) { text.setText(words, false); resized(); }
+            [[nodiscard]] juce::String words() const { return text.getText(); }
+
+            void paint(juce::Graphics& g) override { g.fillAll(juce::Colour(0xff0d1114)); }
+            void resized() override
+            {
+                // the words in a column of a readable width, in the middle of the window
+                const auto area = getLocalBounds().reduced(margin);
+                const int width = std::min(area.getWidth(), columnWidth);
+                text.setBounds(area.withSizeKeepingCentre(width, area.getHeight())); // the width first: the lines wrap to it
+                const int height = std::min(area.getHeight(), text.getTextHeight() + 2 * margin);
+                text.setBounds(area.withSizeKeepingCentre(width, height));
+            }
+
+        private:
+            static constexpr float bodyHeight = 16.0f; // the page's body text size
+            static constexpr int columnWidth = 640;    // about 70 characters a line at that size
+            static constexpr int margin = 24;
+            juce::TextEditor text;
+        };
+
         class StripView final : public juce::Component,
                                 public PageAccess,
                                 private juce::Timer,
@@ -257,9 +311,21 @@ namespace coolsynth::webtrial
                 // One user data folder for every view in every program: JUCE makes each view's WebView2 environment
                 // with the same (default) options, and WebView2 lets environments of the same options share a folder
                 // and its browser process (learn.microsoft.com, "Process model for WebView2 apps"). Never the host's
-                // own folder, which WebView2 takes by default and may not be writable.
-                const auto userData = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth-webtrial");
+                // own folder, which WebView2 takes by default and may not be writable. A process whose environment
+                // sets other WebView2 options (a host's own WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS) gets its own
+                // folder, as WebView2 refuses it on a folder whose browser process runs with other options.
+                const auto optionsKey = webViewOptionsKey();
+                const auto userData = webViewDataFolder(optionsKey);
+                notice.setVisible(false);
+                addChildComponent(notice);
+                if (settings.withoutWebView)
+                {
+                    log.write("made without a web view (a test)");
+                    return;
+                }
                #if defined(_WIN32)
+                if (optionsKey.isNotEmpty())
+                    log.write("WebView2 options from the environment: " + optionsKey);
                 log.write("WebView2 user data folder " + userData.getFullPathName());
                 constexpr auto backend = juce::WebBrowserComponent::Options::Backend::webview2;
                #else
@@ -326,19 +392,8 @@ namespace coolsynth::webtrial
                 if (! juce::WebBrowserComponent::areOptionsSupported(options))
                 {
                     // the lead's note 3: no silent fall back to the old Internet Explorer control
-                   #if ! defined(_WIN32)
-                    missing.setText("This system's web view was not found, so CoolSynth's screen cannot show.",
-                                    juce::dontSendNotification);
-                    log.write("the system's web view NOT found: the trial shows a notice and nothing else");
-                   #else
-                    missing.setText("The WebView2 runtime was not found on this computer, so CoolSynth's screen cannot show.\n"
-                                    "Install Microsoft Edge WebView2 Runtime (it comes with Windows 11), then start again.",
-                                    juce::dontSendNotification);
-                    log.write("WebView2 runtime NOT found: the trial shows a notice and nothing else");
-                   #endif
-                    missing.setColour(juce::Label::textColourId, juce::Colours::white);
-                    missing.setJustificationType(juce::Justification::centred);
-                    addAndMakeVisible(missing);
+                    showNotice(StartFailure::notFound, "the system's web view was not found (areOptionsSupported): the view "
+                                                       "shows a notice and nothing else");
                     return;
                 }
 
@@ -360,6 +415,7 @@ namespace coolsynth::webtrial
             {
                 // nothing more to the page: the timer, the hop from the audio thread and the listeners stop first
                 stopTimer();
+                startWait.stopTimer();
                 cancelPendingUpdate();
                 for (auto* p : parameters)
                     if (p != nullptr)
@@ -380,8 +436,19 @@ namespace coolsynth::webtrial
             {
                 if (browser != nullptr)
                     browser->setBounds(getLocalBounds());
-                missing.setBounds(getLocalBounds());
+                notice.setBounds(getLocalBounds());
             }
+
+            // ---- a page that does not start (stepPageStart for tests) ---------------------------------------------
+            bool step(StartStep s)
+            {
+                if (s == StartStep::waitEnds)
+                    pageLate();
+                else if (s == StartStep::pageReady)
+                    pageReady();
+                return notice.isVisible();
+            }
+            [[nodiscard]] juce::String noticeWords() const { return notice.isVisible() ? notice.words() : juce::String(); }
 
             // ---- the MCP server's way in (PageAccess) ------------------------------------------------------------
             void evaluate(const juce::String& script, std::function<void(const juce::var&, const juce::String&)> done) override
@@ -435,6 +502,13 @@ namespace coolsynth::webtrial
             void load()
             {
                 pageGone();
+                startWait.stopTimer();
+                startWaitArmed = false; // a new load waits anew, from when the view shows (timerCallback)
+                if (startRefused())
+                {
+                    log.writeAlways("COOLSYNTH_WEB_NO_START=1: the page is not loaded, so it never says ready (a check of the notice)");
+                    return;
+                }
                 // a new query each time, so nothing the browser kept is used; fit=1 fits the page's tallest state to
                 // the view and tall= is what pages measured before, the floor of its own measuring (shared/editor.js)
                 const int tall = knownPageHeight();
@@ -565,8 +639,44 @@ namespace coolsynth::webtrial
                                                         : juce::String("not sent: no Windows key code"));
             }
 
+            /** The view showed for pageStartLimitMs and its page never said ready: the web view did not start (on
+                Windows JUCE drops WebView2's own failure, juce_WebBrowserComponent_windows.cpp's environment and
+                controller callbacks, and paints white; on Linux a missing WebKitGTK is silent). The notice instead of
+                the browser, whose window would cover it; the page may still come (pageReady takes the notice away). */
+            void pageLate()
+            {
+                startWait.stopTimer();
+                if (ready || notice.isVisible())
+                    return;
+                showNotice(StartFailure::noReady, "the page did not say ready within " + juce::String(pageStartLimitMs / 1000.0, 1)
+                                                      + " s of the view showing (load " + juce::String(loads) + ", page folder "
+                                                      + folder + ", WebView2 user data folder " + webViewDataFolder(webViewOptionsKey()).getFullPathName()
+                                                      + "): the notice shows; the page may still come");
+            }
+
+            void showNotice(StartFailure why, const juce::String& logLine)
+            {
+                const auto logFile = log.file != juce::File() ? log.file : programLogFile();
+                if (log.file == juce::File())
+                    log.file = logFile;
+                log.writeAlways(logLine);
+                notice.say(startNoticeWords(thisSystemsWebView(), why, logFile));
+                if (browser != nullptr)
+                    browser->setVisible(false);
+                notice.setVisible(true);
+                notice.toFront(false);
+            }
+
             void pageReady()
             {
+                startWait.stopTimer();
+                if (notice.isVisible())
+                {
+                    notice.setVisible(false);
+                    if (browser != nullptr)
+                        browser->setVisible(true);
+                    log.writeAlways("the page said ready after all (load " + juce::String(loads) + "): the notice is gone");
+                }
                 attachments.clear();
                 ready = true;
                 log.write("page ready (load " + juce::String(loads) + ")");
@@ -753,6 +863,13 @@ namespace coolsynth::webtrial
             void timerCallback() override
             {
                 const auto now = juce::Time::getMillisecondCounterHiRes();
+                // the wait for the page's first ready starts when the view first shows on screen (JUCE makes the web
+                // view only then), once a load: a one-shot timer, stopped at ready
+                if (! ready && ! startWaitArmed && isShowing())
+                {
+                    startWaitArmed = true;
+                    startWait.startTimer(pageStartLimitMs);
+                }
                 // the computer keys, as the old panel's frame did: the program in the back lets every key go (a key let go
                 // elsewhere never reaches the page); else a key let go with no event from the page still ends
                 if (! typing.placesDown().empty())
@@ -818,7 +935,17 @@ namespace coolsynth::webtrial
             std::vector<std::unique_ptr<juce::WebSliderRelay>> relays;         // first: they outlive the browser
             std::unique_ptr<Browser> browser;
             std::vector<std::unique_ptr<juce::WebSliderParameterAttachment>> attachments; // last: made at ready
-            juce::Label missing;
+            StartNotice notice;                       // instead of a page that did not start
+            juce::TimedCallback startWait { [this] { pageLate(); } }; // one shot: pageLate stops it
+            bool startWaitArmed = false;
+
+            /** COOLSYNTH_WEB_NO_START=1: the view never loads its page, so the notice shows after the wait (a check
+                of the notice in a test copy; docs/design/web-ui-trial.md). */
+            static bool startRefused()
+            {
+                static const bool refused = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_WEB_NO_START", {}).trim() == "1";
+                return refused;
+            }
             std::vector<std::atomic<juce::int64>> changedAt; // per control: when it changed and is not yet sent, else 0
             coolsynth::synth::v3::LiveFrame live {};
             bool ready = false, tapWanted = false;
@@ -882,5 +1009,86 @@ namespace coolsynth::webtrial
     std::unique_ptr<juce::Component> makeView(SynthAudioProcessor& synth, ViewSettings settings)
     {
         return std::make_unique<StripView>(synth, settings);
+    }
+
+    // ---- a page that does not start ------------------------------------------------------------------------------
+    WebViewKind thisSystemsWebView()
+    {
+       #if defined(_WIN32)
+        return WebViewKind::webView2;
+       #elif defined(__APPLE__)
+        return WebViewKind::wkWebView;
+       #else
+        return WebViewKind::webKitGtk;
+       #endif
+    }
+
+    juce::String startNoticeWords(WebViewKind kind, StartFailure why, const juce::File& logFile)
+    {
+        // the package names as README.md and docs/install.md give them; Microsoft's address for the Evergreen runtime
+        // (learn.microsoft.com, "Distribute your app and the WebView2 Runtime")
+        juce::String said;
+        if (why == StartFailure::notFound)
+            said = kind == WebViewKind::webView2 ? "CoolSynth's screen cannot start: the Microsoft Edge WebView2 Runtime is not on this computer."
+                 : kind == WebViewKind::webKitGtk ? "CoolSynth's screen cannot start: WebKitGTK 4.1 was not found on this computer."
+                                                  : "CoolSynth's screen cannot start: this system's web view was not found.";
+        else
+            said = "CoolSynth's screen did not start.";
+        said << " The synth still plays.\n\n";
+        if (kind == WebViewKind::webView2)
+            said << "Install or repair the Microsoft Edge WebView2 Runtime:\n"
+                    "https://developer.microsoft.com/microsoft-edge/webview2/consumer/\n"
+                    "(to repair it: Windows Settings, Apps, Microsoft Edge WebView2 Runtime, Modify)\n\n";
+        else if (kind == WebViewKind::webKitGtk)
+            said << "Install WebKitGTK 4.1: libwebkit2gtk-4.1-0 on Ubuntu and Debian, webkit2gtk4.1 on Fedora, "
+                    "webkit2gtk-4.1 on Arch.\n\n";
+        if (why == StartFailure::noReady)
+            said << "If other programs use CoolSynth (a DAW with the plugin, the app), close them, then open CoolSynth again.\n\n";
+        else
+            said << "Then open CoolSynth again.\n\n";
+        said << "Log: " << logFile.getFullPathName();
+        return said;
+    }
+
+    juce::File programLogFile()
+    {
+       #if defined(_WIN32)
+        const auto id = static_cast<juce::int64>(_getpid());
+       #else
+        const auto id = static_cast<juce::int64>(getpid());
+       #endif
+        const auto program = juce::File::getSpecialLocation(juce::File::hostApplicationPath).getFileNameWithoutExtension();
+        return juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth-webeditor")
+            .getChildFile((program.isNotEmpty() ? program : juce::String("program")) + "-" + juce::String(id) + ".txt");
+    }
+
+    juce::File webViewDataFolder(const juce::String& optionsKey)
+    {
+        const auto temp = juce::File::getSpecialLocation(juce::File::tempDirectory);
+        if (optionsKey.isEmpty())
+            return temp.getChildFile("CoolSynth-webtrial");
+        return temp.getChildFile("CoolSynth-webtrial-" + juce::String::toHexString(optionsKey.hashCode64()));
+    }
+
+    juce::String webViewOptionsKey()
+    {
+        juce::StringArray set;
+        for (const char* name : { "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "WEBVIEW2_BROWSER_EXECUTABLE_FOLDER",
+                                  "WEBVIEW2_CHANNEL_SEARCH_KIND", "WEBVIEW2_RELEASE_CHANNELS" })
+            if (const auto value = juce::SystemStats::getEnvironmentVariable(name, {}); value.isNotEmpty())
+                set.add(juce::String(name) + "=" + value);
+        return set.joinIntoString("; ");
+    }
+
+    bool stepPageStart(juce::Component& view, StartStep s)
+    {
+        auto* strip = dynamic_cast<StripView*>(&view);
+        return strip != nullptr && strip->step(s);
+    }
+
+    juce::String startNoticeShown(juce::Component& view)
+    {
+        auto* strip = dynamic_cast<StripView*>(&view);
+        return strip != nullptr ? strip->noticeWords() : juce::String();
     }
 }

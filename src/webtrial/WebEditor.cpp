@@ -1,11 +1,6 @@
 #include "webtrial/WebEditor.h"
 
 #include <map>
-#if defined(_WIN32)
- #include <process.h> // _getpid
-#else
- #include <unistd.h> // getpid
-#endif
 
 #include "plugin/SynthAudioProcessor.h"
 #include "webtrial/WebTrialView.h"
@@ -40,25 +35,14 @@ namespace coolsynth::webtrial
             return { juce::roundToInt(pageWidth * scale), juce::roundToInt(pageHeight * scale) };
         }
 
-        juce::int64 processId()
-        {
-           #if defined(_WIN32)
-            return static_cast<juce::int64>(_getpid());
-           #else
-            return static_cast<juce::int64>(getpid());
-           #endif
-        }
-
-        /** The log file of this program: every instance's editor writes to it, on a developer's word (logWanted). */
+        /** The log file of this program (programLogFile): every instance's editor writes to it, on a developer's word
+            (logWanted); its view writes a page that did not start to it always. */
         juce::File logFile()
         {
-            if (! logWanted())
-                return {};
-            const auto program = juce::File::getSpecialLocation(juce::File::hostApplicationPath).getFileNameWithoutExtension();
-            const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth-webeditor");
-            (void) folder.createDirectory();
-            return folder.getChildFile((program.isNotEmpty() ? program : juce::String("program")) + "-"
-                                       + juce::String(processId()) + ".txt");
+            const auto file = programLogFile();
+            if (logWanted())
+                (void) file.getParentDirectory().createDirectory();
+            return file;
         }
 
         /** A number for each processor, kept while the program runs: the log's "#1", "#2". Message thread. */
@@ -170,7 +154,7 @@ namespace coolsynth::webtrial
 
             void write(const juce::String& line)
             {
-                if (file == juce::File())
+                if (file == juce::File() || ! logWanted())
                     return;
                 const auto now = juce::Time::getCurrentTime();
                 file.appendText(now.formatted("%H:%M:%S.") + juce::String(now.getMilliseconds()).paddedLeft('0', 3) + " " + tag + " " + line + "\n",
