@@ -13824,3 +13824,24 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 - Seen in a test copy of the Windows app by the MCP tools: opening, a velocity bar set and undone, a key off, a note picked, the length bar's hint words, closing.
 - Not tried: the loops' rings against the sound with a host playing, the view on the Mac and Linux, the view inside a DAW.
 - Next, named by the owner: 0.39.0 is editing on the pictures, and nothing else. Found on the way and not picked: the faders differ from the old screen in three points (Volume's cap has no room above 0 dB, Volume's track has no white fill, an unused fader's meter greys).
+
+## D690: 0.39.0, editing on the pictures; the edit cue, large views as one system, the next releases (2026-12-28)
+
+- The edit cue, picked by the owner from four variants of the page: grips on what can be dragged, and a lighter well. Not picked: a frame in the part's colour, the editor growing out of the small Arp window, tabs Scope and Arp steps. Built as a general mark (`16cc934b`).
+- Editing on the pictures goes through one mechanism: the synth serves each picture's handles and maps the pointer to settings (`src/interface/PictureEdit`), the page maps nothing, a drag is one undo step.
+  - On the card: the filter's handle, the step sequencer's bars.
+  - In a large view: the envelopes, the EQ, the drawn LFO, the sample's flags.
+  - The lead's calls: Shift is the fine key, as on the knobs. Not taken: Ctrl, the old panel's. The LFO's grid is saved with the sound. A Steps mode stands in for the old Shift-drag.
+  - Left out: selecting a piece of the wave, loop flags on the player's own files, a Grain picture.
+- Where a card's large picture opens, picked by the owner: a box over the dimmed views. Not picked: the scope's place (only about 85 px of well in the Synth view), the card's own row.
+- A review of every way to open, edit and close found no single system: two places and two closing rules, a large view closing on any press outside, the Arp view left open unseen after a view switch, two editors for a step's notes, three meanings for a click on a small picture, leftovers of the old big screens.
+- Picked by the owner after the review:
+  - Both places stay, as one rule: what belongs to the whole sound (the Arp) opens in the scope's place, a card's picture in the box, which grows to the free room. Not picked: all in the scope's place, all in the box.
+  - The Arp's Notes box (D685) is removed; the Arp window opens the step editor. Not picked: keeping both, never open together.
+- Settled by the lead from the review's recommended options: a large view closes by ×, Escape, its opener or a view switch, never by a press elsewhere; a click on a small picture opens its large view where it has one; one head and the one noun "large view"; the leftovers deleted (`c1e83547`).
+- Not seen in the app: the sample's large view and the closing rules; the owner's own app was running, so no test copy was started. Checked without a window (52 cases) and by the "Link:" and "MCP server" groups.
+- The designer reported stepped knob edges in Bitwig (CLAP, Windows 11). On the owner's machine the same CLAP in Bitwig draws them smooth; the likely cause is his graphics path giving the web view no smoothing for shapes. Not confirmed. A fix would draw the knobs without depending on it.
+- The next releases, named by the owner:
+  - 0.40.0: the loose ends (a notice when the web view fails to start, the installer's WebView2 check, drags and notes inside Live, `src/webtrial` renamed), the faders as the old screen (Volume's room above 0 dB, its white fill, unused faders' meters dark; each a pick with both looks), file drop on a card with the Grain picture.
+  - 0.41.0: the kit work, the designer's pull-request flow and the sketch mode.
+  - For later, no release named: a tape echo with wow and flutter, and an overdrive (TODO.md).
