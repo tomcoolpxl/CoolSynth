@@ -295,6 +295,8 @@
     card.removeAttribute("data-across");
     card.removeAttribute("folded-w");
     if (card.render) card.render();
+    // a folded card's name is measured as drawn: drawn now while the fit holds its drawing back (later)
+    if (v === "folded" && card._drawNow) card._drawNow();
     const t = card._title;
     if (v !== "folded" || !t || !t.clientHeight) return; // no layout: a stand-in run
     if (t.scrollHeight <= t.clientHeight + 0.5) return;
@@ -504,6 +506,32 @@
      over goes back, in the opposite order, from the left: folded cards open, narrowed cards widen, hidden parts that
      grow show, each only where the row still fits, so no band is left empty while a card there is narrowed. */
   function giveWay(lanes, unfolded, room, W) {
+    const held = later(unfolded.flatMap(cardsOf));
+    try { return giveWayNow(lanes, unfolded, room, W); } finally { held(); }
+  }
+  /* The kit draws a card whole again at each attribute set, and a fit sets many on each card, step by step: while it
+     runs, a card's drawing only takes its width from the kit's own geometry (all the fit measures by), and each card
+     changed is drawn once when it ends. Returns the function that ends it. */
+  function later(cards) {
+    const owned = [], due = new Set();
+    for (const c of cards) {
+      if (typeof c.geometry !== "function" || typeof c.render !== "function" || c._drawNow) continue;
+      const own = Object.prototype.hasOwnProperty.call(c, "render") ? c.render : null, draw = c.render;
+      owned.push([c, own]);
+      c._drawNow = () => { due.delete(c); draw.call(c); };
+      c.render = function () {
+        if (!this._in) return;
+        due.add(this);
+        const g = this.geometry();
+        this.style.width = (this.size === "all" ? this._normalW || g.w : g.w) + "px";
+      };
+    }
+    return () => {
+      for (const [c, own] of owned) { if (own) c.render = own; else delete c.render; delete c._drawNow; }
+      for (const c of due) c.render();
+    };
+  }
+  function giveWayNow(lanes, unfolded, room, W) {
     unfolded.forEach(open);
     for (const c of unfolded.flatMap(cardsOf)) SynthComponent.opened(c, c === W);
     watchItems(lanes);

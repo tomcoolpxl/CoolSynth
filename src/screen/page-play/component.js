@@ -427,9 +427,13 @@
      a time from the right; the hidden ones reached by its arrow, which opens it whole in its row (arrow(), strip.js).
      shrink(card) takes one such step, false when none is left (one knob shown);
      unshrink(card) gives the card back as described. */
+  // a wide card gives up its rest settings first, a knob at a time, its picture only once it shows its main ones (the
+  // fit's order: a wide Sample card narrowed for room lost its picture first, its Sample readout then in the picture's
+  // place, where a click opened the sound browser instead of the large view)
   function shrink(card) {
     if (!card._counts || card._fixedOpen) return false;
-    if (card.getAttribute("picture") !== "none") {
+    const extra = card.hasAttribute("wide") && Number(card.getAttribute("knobs") || card._counts.main) > card._counts.main;
+    if (card.getAttribute("picture") !== "none" && !extra) {
       card._dropped = { "knob-x": card.getAttribute("knob-x") };
       for (const k in NO_PICTURE) card.setAttribute(k, NO_PICTURE[k]);
     } else {

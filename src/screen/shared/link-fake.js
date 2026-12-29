@@ -1536,10 +1536,24 @@
     : type === "Grain" ? ["Ring", "AM", "Live"] : ["Ring", "AM"];
 
   // ---- actions --------------------------------------------------------------------------------------------------------
+  // as the synth's (LinkBridge tick): the slots whose type changed, and the watched ids whose description differs from
+  // the one sent other than in its value and words, with their description now; a value alone goes with the ticks
+  const typesSent = Object.assign({}, TYPES), sentDescriptions = new Map();
+  const shapeOf = (d) => { const c = Object.assign({}, d); for (const k of ["norm", "value", "text", "short", "idle", "hint", "clickHint", "says"]) delete c[k]; return JSON.stringify(c); };
   function structure() {
-    const present = [], gone = [];
-    for (const id of watched) (absent(id) ? gone : present).push(id);
-    emit("link.structure", { present, absent: gone });
+    const present = [], gone = [], described = {};
+    const slots = [...new Set(Object.keys(typesSent).concat(Object.keys(TYPES)))].filter((k) => (typesSent[k] || "Off") !== (TYPES[k] || "Off"));
+    for (const k of Object.keys(typesSent)) delete typesSent[k];
+    Object.assign(typesSent, TYPES);
+    for (const id of watched) {
+      const d = describe(id);
+      (d.absent ? gone : present).push(id);
+      const was = sentDescriptions.get(id);
+      if (was && shapeOf(was) === shapeOf(d)) continue;
+      sentDescriptions.set(id, d);
+      described[id] = d;
+    }
+    emit("link.structure", { present, absent: gone, slots, described });
   }
   // a sound's load: its slots, every setting at its default (FX Mix and Volume too, unlike the synth), not edited
   function load(index) {
@@ -2082,7 +2096,7 @@
   function emit(event, payload) { for (const fn of listeners[event] || []) fn(payload); }
   const gestures = { open: new Set(), before: null, steps: [] };
   const CALLS = {
-    linkWatch: (ids) => { const out = {}; for (const id of [].concat(ids || [])) { watched.add(id); out[id] = describe(id); } return out; },
+    linkWatch: (ids) => { const out = {}; for (const id of [].concat(ids || [])) { watched.add(id); out[id] = describe(id); sentDescriptions.set(id, out[id]); } return out; },
     linkUnwatch: (ids) => { for (const id of [].concat(ids || [])) watched.delete(id); },
     linkSet: (vals) => { for (const id in vals || {}) setNorm(id, vals[id]); },
     linkSetText: (id, text) => {

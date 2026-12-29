@@ -29,8 +29,8 @@
      subscribe(topic, fn)      fn(data) now and at each change; returns a function that stops it
      action(name, args)        -> promise of { ok, ... }
      act(name, args, what)     the same; a refusal or a failure said on the hint line, "what: why"
-     onStructure(fn)           fn({ present, absent }) after the settings or the chain changed and every id was
-                               watched again
+     onStructure(fn)           fn({ present, absent, slots, described }) after a type changed or a sound loaded, the
+                               changed descriptions taken: slots the slots whose type changed
      list()                    -> promise of { topics, actions }
      bind(el), unbind(el)      by hand, for an element the observer cannot see (data-link="off" keeps it unbound)
      call(name, ...args)       -> promise of a native function's answer, for calls outside the link (editor.js's keys)
@@ -506,9 +506,11 @@
     }
   }
 
+  // the synth sends the descriptions that changed (a type's settings, a route's target) and only those are taken; the
+  // rest stand. An event without them (an older synth) has every id watched again.
   async function onStructure(s) {
-    const ids = [...entries.keys()];
-    if (ids.length) await watch(ids);
+    if (s.described) { for (const id in s.described) if (entries.has(id)) take(id, s.described[id], true); }
+    else { const ids = [...entries.keys()]; if (ids.length) await watch(ids); }
     for (const fn of structureFns) { try { fn(s); } catch (err) { console.error(err); } }
   }
 

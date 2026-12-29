@@ -808,7 +808,8 @@ namespace coolsynth::screen
     {
         pageGone();
         ready = true;
-        stamp = structureStamp();
+        typesSeen = slotTypes();
+        structureSeen = synth.structureEpoch();
     }
 
     void LinkBridge::tickTaken() noexcept { tickOut = false; }
@@ -1345,6 +1346,7 @@ namespace coolsynth::screen
             w.idle = w.present ? d["idle"].toString() : juce::String();
             w.hint = w.present ? d["hint"].toString() : juce::String();
             w.clickHint = w.present ? d["clickHint"].toString() : juce::String();
+            w.described = d;
             all->setProperty(id, d);
         }
         return juce::var(all);
@@ -1426,13 +1428,13 @@ namespace coolsynth::screen
     }
 
     // ---- the structure: which settings exist and the chain ----------------------------------------------------------
-    juce::String LinkBridge::structureStamp() const
+    std::map<juce::String, int> LinkBridge::slotTypes() const
     {
-        juce::String s;
+        std::map<juce::String, int> out;
         for (auto* p : synth.getParameters())
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(p); withId != nullptr && withId->paramID.endsWith(".type"))
-                s << juce::roundToInt(p->getValue() * 1000.0f) << ",";
-        return s + "|" + synth.nameInWork();
+                out[withId->paramID.upToLastOccurrenceOf(".", false, false)] = juce::roundToInt(p->getValue() * 1000.0f);
+        return out;
     }
 
     // ---- topics -------------------------------------------------------------------------------------------------------
@@ -3508,18 +3510,49 @@ namespace coolsynth::screen
         if (slow)
         {
             lastSlow = now;
-            if (const auto s = structureStamp(); s != stamp)
+            if (auto types = slotTypes(); types != typesSeen || synth.structureEpoch() != structureSeen)
             {
-                // which watched ids exist now and which went; the page watches its ids again (link.js does it by itself)
-                stamp = s;
-                juce::Array<juce::var> absent, present;
+                // a type changed, a sound loaded, a layer copied or emptied (not a rename: the sound topic has the name):
+                // the slots whose type changed, and the watched ids whose description is not what was sent, those alone
+                // with their description now (a type's settings, a route's target); the rest stand as they are
+                juce::Array<juce::var> slots, absent, present;
+                for (const auto& [slot, type] : types)
+                    if (const auto was = typesSeen.find(slot); was == typesSeen.end() || was->second != type)
+                        slots.add(slot);
+                typesSeen = std::move(types);
+                structureSeen = synth.structureEpoch();
+                // a description without its value and words: what differs only there goes as any value, with the next tick
+                const auto shapeOf = [](const juce::var& d)
+                {
+                    auto c = d.clone();
+                    if (auto* o = c.getDynamicObject())
+                        for (const auto* k : { "norm", "value", "text", "short", "idle", "hint", "clickHint", "says" })
+                            o->removeProperty(k);
+                    return c;
+                };
+                auto* described = new juce::DynamicObject();
                 for (auto& [id, w] : watched)
                 {
-                    const bool there = coolsynth::mcp::settingInUse(synth, id);
+                    auto d = describe(id);
+                    const bool there = ! d["absent"];
                     (there ? present : absent).add(id);
-                    w.norm = -1.0f; // all sent again with the next tick
+                    if (sameData(d, w.described))
+                        continue;
+                    if (there && w.present && sameData(shapeOf(d), shapeOf(w.described)))
+                    {
+                        w.norm = -1.0f; // its value and words again with the next tick
+                        w.described = d;
+                        continue;
+                    }
+                    w.present = there;
+                    w.norm = there ? static_cast<float>(d["norm"]) : -1.0f;
+                    w.idle = there ? d["idle"].toString() : juce::String();
+                    w.hint = there ? d["hint"].toString() : juce::String();
+                    w.clickHint = there ? d["clickHint"].toString() : juce::String();
+                    w.described = d;
+                    described->setProperty(id, d);
                 }
-                emit("link.structure", object({ { "present", present }, { "absent", absent } }));
+                emit("link.structure", object({ { "present", present }, { "absent", absent }, { "slots", slots }, { "described", juce::var(described) } }));
             }
         }
         // one tick on its way at a time: while the page has not handled the last (linkTaken) nothing is read or marked

@@ -109,7 +109,7 @@
   function measureTallest(every) {
     if (root.setAttribute) root.setAttribute(MEASURING, "");
     try {
-      if (every) return measureContent();
+      if (every) return measureContent(every === true ? null : every);
       const now = heightOf(document.body, scaleNow());
       return { now, most: now };
     } finally { if (root.removeAttribute) root.removeAttribute(MEASURING); }
@@ -133,7 +133,10 @@
     return v.split("|").includes(now ?? "");
   }));
   const viewNamed = (el) => { const m = /(?:^|\s)view:([\w|]+)/.exec(el.getAttribute("when") || ""); return m ? m[1].split("|") : null; };
-  function measureContent() {
+  // each view's height as last measured, by its data-view: a pass measures only the views it is given (a change in one
+  // view, measureAll) and takes the others' as they were; every view where none is given
+  const heights = new Map();
+  function measureContent(only) {
     const k = scaleNow(), body = document.body;
     const now = heightOf(body, k);
     const views = [...document.querySelectorAll(".view")];
@@ -163,10 +166,13 @@
       views.concat(own).forEach(keep);
       for (const v of views) {
         const name = v.getAttribute("data-view");
+        if (only && heights.has(name) && !only.has(name)) { most = Math.max(most, heights.get(name)); continue; }
         for (const w of views) w.hidden = w !== v;
         for (const el of own) el.hidden = !(viewNamed(el).includes(name) && (!panel || holdsBesides(el, panel)));
         if (viewWas !== null && name) asView(name, true); // after the view shows: its layout work runs in its room
-        most = Math.max(most, heightOf(body, k));
+        const h = heightOf(body, k);
+        heights.set(name, h);
+        most = Math.max(most, h);
       }
     } finally {
       for (let i = undo.length - 1; i >= 0; i--) undo[i]();
@@ -176,11 +182,12 @@
 
   // every: the measuring pass over every view, only inside CoolSynth (outside it the design height decides and the
   // overflow is the state shown's); else the state shown alone
+  // every: true, the pass over every view; a Set of views' names, the pass over those, the others as last measured
   function fit(every) {
     if (!fitOn) return;
     const design = live() ? 0 : designHeight();
     if (design) root.setAttribute(FIXED, ""); else if (root.removeAttribute) root.removeAttribute(FIXED);
-    const got = started ? measureTallest(every === true && !design) : null;
+    const got = started ? measureTallest(!design && (every === true || every instanceof Set) ? every : false) : null;
     if (got) measured = Math.max(measured, Math.ceil(got.most));
     // outside CoolSynth the design size, whatever was measured; the shown state's overflow past it said on the root
     if (design && got) root.setAttribute(OVER, String(Math.max(0, Math.ceil(got.now) - design)));
@@ -246,6 +253,10 @@
 
       // ---- inside CoolSynth: the pass over every view, when asked and idle ----
       let asked = false, waiting = false, pressed = false, notes = false;
+      // the views a change was in since the last pass (null: every view, a change outside them or the window's size)
+      let changedViews = new Set();
+      const viewOf = (el) => { const v = el && el.closest ? el.closest(".view") : null; return v ? v.getAttribute("data-view") : null; };
+      const changedIn = (el) => { const v = viewOf(el); if (!v) changedViews = null; else if (changedViews) changedViews.add(v); };
       const keysDown = new Set();
       const seen = new WeakSet(); // the parts in the page: one added again was moved (a lane to another row), not new
       const mark = (el) => { seen.add(el); if (el.querySelectorAll) el.querySelectorAll(STRUCTURE).forEach((x) => seen.add(x)); };
@@ -257,7 +268,9 @@
         if (!asked) return;
         if (busy()) return; // again when the hand lets go (below)
         asked = false;
-        fit(true);
+        const which = changedViews;
+        changedViews = new Set();
+        fit(which && which.size ? which : true);
         // what the pass itself moved and put back (a lane leaving its row and coming home) asks for nothing
         if (parts) parts.takeRecords();
       }
@@ -273,15 +286,15 @@
         parts = new MutationObserver((records) => {
           let changed = false;
           for (const r of records) {
-            if (r.type === "attributes") { if (r.target.isConnected) { changed = true; mark(r.target); } continue; }
-            for (const n of r.addedNodes) if (n.isConnected && isPart(n) && !seen.has(n)) { changed = true; mark(n); }
-            for (const n of r.removedNodes) if (!n.isConnected && isPart(n)) changed = true;
+            if (r.type === "attributes") { if (r.target.isConnected) { changed = true; mark(r.target); changedIn(r.target); } continue; }
+            for (const n of r.addedNodes) if (n.isConnected && isPart(n) && !seen.has(n)) { changed = true; mark(n); changedIn(n); }
+            for (const n of r.removedNodes) if (!n.isConnected && isPart(n)) { changed = true; changedIn(r.target); }
           }
           if (changed) ask();
         });
         parts.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["when"] });
       }
-      window.addEventListener("resize", ask);
+      window.addEventListener("resize", () => { changedViews = null; ask(); });
       window.addEventListener("pointerdown", () => { pressed = true; }, true);
       const letGo = () => { pressed = false; retry(); };
       window.addEventListener("pointerup", letGo, true);

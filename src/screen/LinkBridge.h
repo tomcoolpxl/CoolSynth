@@ -110,6 +110,7 @@ namespace coolsynth::screen
             float over = -1.0f; // the place of the setting its fader's travel goes on into (Volume's boost)
             juce::String idle, hint, clickHint;
             bool present = false;
+            juce::var described; // its description as last sent (watch, link.structure)
         };
         struct Topic
         {
@@ -170,7 +171,8 @@ namespace coolsynth::screen
         /** A notice on the page's hint line, as the old panel's: the event link.notice { words, ms }, ms 0
             standing until the next, empty words none; one that offers Undo stands undoNotice::milliseconds. */
         void notice(const juce::String& words, int milliseconds);
-        juce::String structureStamp() const;
+        /** Each typed slot's type ("pA.g1" -> its index), what link.structure compares. */
+        std::map<juce::String, int> slotTypes() const;
         void addTopics();
         void addActions();
 
@@ -257,7 +259,9 @@ namespace coolsynth::screen
         mutable LensStages lensStages;
         /** The Mods lane's tiles kept per layer until the next load (sources::tilesOf), as the old panel's strip kept its own:
             a routing gone, or added by modulator.show. */
-        juce::String stamp;
+        // the structure as last told: the slots' types and the synth's structure epoch (a load, a layer copied or emptied)
+        std::map<juce::String, int> typesSeen;
+        std::uint32_t structureSeen = 0;
         double lastSlow = 0.0;
         int ticksSent = 0;
         int learnToken = 0; // the page's MIDI learn listening (settingMenu::midiLearn), 0 none

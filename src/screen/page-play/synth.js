@@ -222,7 +222,7 @@
 
     /* The other layer's cards, kept out of the page while this one shows (slot -> card, unwired: its controls unbound,
        nothing watched), put back as they are when their layer shows again and their slot still holds that type; let go
-       when the settings' structure changes (a sound, a type, an undo: link.structure), as their descriptions may have. */
+       when their slot's type changes (link.structure's slots), as their descriptions may have. */
     const kept = new Map();
     let asked = []; // the descriptions asked in this layOut, laid out together once all came
 
@@ -331,9 +331,13 @@
     Link.subscribe("chain", (c) => { chain = c; layOut(); });
     Play.onState("layer", () => layOut());
     // the settings changed (a type, a sound): a card whose description is not what it was is made again; the rest stay
-    Link.onStructure(() => {
-      kept.clear();
+    // (a card's settings follow its type alone, CardSettings: only the slots whose type changed are asked; an event that
+    // names none, from an older synth, asks every card)
+    Link.onStructure((s) => {
+      const asks = (slot) => !s || !s.slots || s.slots.includes(slot);
+      for (const slot of [...kept.keys()]) if (asks(slot)) kept.delete(slot);
       for (const [slot, c] of cards) {
+        if (!asks(slot)) continue;
         describe(slot).then((d) => {
           const now = cards.get(slot);
           if (!d || now !== c || pending.has(slot)) return;

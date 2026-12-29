@@ -1716,6 +1716,49 @@ public:
     }
 };
 
+class LinkStructureTests final : public juce::UnitTest
+{
+public:
+    LinkStructureTests() : juce::UnitTest("Link: the structure event", "Link") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        juce::Array<juce::var> events;
+        auto link = std::make_unique<coolsynth::screen::LinkBridge>(*synth, [&events](const char* event, const juce::var& payload)
+        {
+            if (juce::String(event) == "link.structure")
+                events.add(payload);
+        });
+        link->pageReady();
+        (void) link->watch(juce::Array<juce::var> { "pA.g1.p1", "pA.g1.p2", "pA.env1.attack", "pA.p1.p1" });
+        const auto slowTick = [&link]
+        {
+            juce::Thread::sleep(260); // past the slow tick's quarter second
+            link->tickTaken();
+            link->tick();
+        };
+
+        beginTest("A type change: its slot named, the changed descriptions alone sent, the rest not");
+        auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g1.type"));
+        expect(type != nullptr);
+        (void) synth->getInterfaceModel().changeType("pA.g1.type", type->choices.indexOf("Sample"), "Type");
+        slowTick();
+        expectEquals(events.size(), 1);
+        const auto e = events.getLast();
+        expectEquals(juce::JSON::toString(e["slots"], true), juce::String("[\"pA.g1\"]"));
+        expect(e["described"].hasProperty("pA.g1.p1"), juce::JSON::toString(e["described"], true).substring(0, 300));
+        expect(! e["described"].hasProperty("pA.env1.attack") && ! e["described"].hasProperty("pA.p1.p1"), "the envelope's and the filter's stand");
+
+        beginTest("Nothing changed: no event");
+        slowTick();
+        expectEquals(events.size(), 1);
+    }
+};
+
+static LinkStructureTests linkStructureTests;
 static LinkSampleSelectionTests linkSampleSelectionTests;
 static LinkGrainAndDropTests linkGrainAndDropTests;
 static LinkVolumeTravelTests linkVolumeTravelTests;
