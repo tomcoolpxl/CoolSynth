@@ -1653,16 +1653,51 @@ namespace coolsynth::screen
         // master effects; a slot switched off left out
         namespace Strip = coolsynth::ui::chain;
         const auto picture = Strip::pictureOf(synth, model);
-        const auto chipsOf = [](const std::vector<Strip::Block>& line, int row)
+        // quiet, as the old panel's silent chip (v0.35.1 PlayStrip::followBars, LevelBar): its stage in the newest record
+        // under levels::silentDb for levels::silentSeconds while its notes play (a layer's: that layer has a voice; a
+        // master effect's: either layer); G1 to P3 on the voice scale, the rest on the bus's
+        const double now = juce::Time::getMillisecondCounterHiRes() * 0.001;
+        const auto quietOf = [this, now](int row, const Strip::Block& b, const juce::String& card)
+        {
+            namespace levels = coolsynth::ui::levels;
+            float peak = 0.0f;
+            bool playing = false;
+            if (b.wave >= 0)
+            {
+                const auto wave = static_cast<std::size_t>(b.wave);
+                if (row < 2)
+                {
+                    const auto r = static_cast<std::size_t>(row);
+                    peak = wave < frame.meters.layerStage[r].size() ? frame.meters.layerStage[r][wave] : 0.0f;
+                    playing = frame.layers[r].voices > 0;
+                }
+                else
+                {
+                    peak = wave < frame.meters.masterStage.size() ? frame.meters.masterStage[wave] : 0.0f;
+                    playing = frame.layers[0].voices > 0 || frame.layers[1].voices > 0;
+                }
+            }
+            const bool voice = row < 2 && b.wave >= 0 && b.wave < sv3::liveTraceAmp;
+            if (! playing || levels::dbOf(peak, voice ? levels::voiceFullScale : levels::busFullScale) >= levels::silentDb)
+            {
+                quietSince.erase(card);
+                return false;
+            }
+            const double since = quietSince.try_emplace(card, now).first->second;
+            return now - since >= levels::silentSeconds - 1.0e-9;
+        };
+        const auto chipsOf = [&quietOf](const std::vector<Strip::Block>& line, int row)
         {
             static const char* const groups[] { "source", "filter", "effect", "amp" };
             juce::Array<juce::var> out;
             for (std::size_t i = 0; i < line.size(); ++i)
             {
                 const auto& b = line[i];
-                out.add(object({ { "card", Strip::chipCardOf(row, b) }, { "code", b.code }, { "group", groups[juce::jlimit(0, 3, b.colour)] },
+                const auto card = Strip::chipCardOf(row, b);
+                out.add(object({ { "card", card }, { "code", b.code }, { "group", groups[juce::jlimit(0, 3, b.colour)] },
                                  { "name", b.colour == 0 && b.numbered.isNotEmpty() ? b.numbered : Strip::chipWordOf(b) },
                                  { "mode", Strip::chipModeOf(b) }, { "join", Strip::joinBefore(line, i) }, { "missing", b.missing },
+                                 { "quiet", quietOf(row, b, card) },
                                  { "scope", Strip::scopeCodeOf(row, b) }, { "stage", Strip::stageWordsOf(row, b) } }));
             }
             return out;
@@ -2972,6 +3007,53 @@ namespace coolsynth::screen
             return ok(object({ { "id", to >= 0 ? ids[static_cast<std::size_t>(to)] : -1 } }));
         };
         actions["browser.menu"] = [this](const juce::var& a) { return showBrowserMenu(a); };
+        // a sample row's right-click menu, drawn by the page (sampleTab::rowMenu; { id }: { head, rows }, a row { key,
+        // name, note, dim } or { rule }, its note the slot it fills or why it is dim), and a row of it picked ({ id, key })
+        actions["sample.menu"] = [this, ok, no](const juce::var& a)
+        {
+            namespace st = coolsynth::ui::sampleTab;
+            using Item = coolsynth::ui::menu::Item;
+            const auto* choice = sampleById(static_cast<int>(a["id"]));
+            if (choice == nullptr)
+                return no("no sample " + a["id"].toString());
+            const auto spec = st::rowMenu(synth, *choice, st::listedCard(synth, forCard));
+            juce::Array<juce::var> rows;
+            for (const auto& item : spec.columns.front().items)
+            {
+                if (item.kind == Item::Kind::separator)
+                    rows.add(object({ { "rule", true } }));
+                else if (item.kind == Item::Kind::row)
+                    rows.add(object({ { "key", st::rowKey(item.id) }, { "name", item.text }, { "note", item.right }, { "dim", ! item.enabled } }));
+            }
+            return ok(object({ { "head", spec.head }, { "rows", rows } }));
+        };
+        actions["sample.do"] = [this, ok, no](const juce::var& a)
+        {
+            namespace st = coolsynth::ui::sampleTab;
+            using Item = coolsynth::ui::menu::Item;
+            const auto* found = sampleById(static_cast<int>(a["id"]));
+            if (found == nullptr)
+                return no("no sample " + a["id"].toString());
+            const auto choice = *found; // a copy: a load reads the rows again
+            const auto listed = st::listedCard(synth, forCard);
+            const auto key = a["key"].toString();
+            const int menuId = st::rowId(key);
+            const auto spec = st::rowMenu(synth, choice, listed);
+            const Item* row = nullptr;
+            for (const auto& item : spec.columns.front().items)
+                if (item.kind == Item::Kind::row && menuId != 0 && item.id == menuId)
+                    row = &item;
+            if (row == nullptr)
+                return no("no row " + key);
+            if (! row->enabled)
+                return no(row->text + (row->right.isNotEmpty() ? ": " + row->right : juce::String()));
+            (void) browsing.endAudition();
+            const bool done = st::doRowPick(synth, choice, listed, menuId);
+            if (done && key != "show")
+                ++samplesRead; // Recent has it first
+            lastSlow = 0.0;
+            return ok(object({ { "done", done } }));
+        };
         actions["browser.askCancel"] = [this, ok](const juce::var&)
         {
             browserAsk = juce::var();
@@ -3677,17 +3759,23 @@ namespace coolsynth::screen
             return ok(object({ { "listening", rowLearnId == id } }));
         };
         // a row's range { id, low, high, preview }: the ends 0 to 1 as the setting writes them; with preview only their
-        // words (a drag going on), else written, one undo step (card::setRange)
+        // words (a drag going on), else written, one undo step (card::setRange). An end typed (lowText or highText, a
+        // Ctrl-click's typing) is read in the setting's words in place of its number; the reply has both ends' numbers.
         actions["controller.learned.range"] = [this, ok, no](const juce::var& a)
         {
             const auto id = a["id"].toString();
-            const auto low = juce::jlimit(0.0f, 1.0f, static_cast<float>(a["low"])), high = juce::jlimit(0.0f, 1.0f, static_cast<float>(a["high"]));
+            auto low = juce::jlimit(0.0f, 1.0f, static_cast<float>(a["low"])), high = juce::jlimit(0.0f, 1.0f, static_cast<float>(a["high"]));
             for (const auto& l : card::learnedLines(synth.getInterfaceModel()))
                 if (l.id == id)
                 {
+                    if (a.hasProperty("lowText"))
+                        low = card::rangeValue(synth, id, a["lowText"].toString(), low);
+                    if (a.hasProperty("highText"))
+                        high = card::rangeValue(synth, id, a["highText"].toString(), high);
                     if (! static_cast<bool>(a["preview"]))
                         (void) card::setRange(synth, id, l.moves, low, high);
-                    return ok(object({ { "low", card::rangeText(synth, id, low) }, { "high", card::rangeText(synth, id, high) } }));
+                    return ok(object({ { "low", card::rangeText(synth, id, low) }, { "high", card::rangeText(synth, id, high) },
+                                       { "lowNorm", low }, { "highNorm", high } }));
                 }
             return no("no learned control " + id);
         };

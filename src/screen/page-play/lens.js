@@ -124,6 +124,7 @@
       const card = chip.dataset.card, s = list.find((x) => x.card === card) || {}, from = TopCard.chip(card);
       chip.toggleAttribute("chosen", card === data.chosen);
       chip.toggleAttribute("missing", !!(from && from.missing));
+      chip.toggleAttribute("quiet", !!(from && from.quiet));
       const words = [whereOf(card), s.name].filter(Boolean).join(" \u00b7 ");
       put(chip, "hint", from && from.missing ? "Missing file: " + from.missing
         : words + (locked ? " \u00b7 the scope is locked: the padlock lets it go" : card === data.chosen ? " \u00b7 click: the output" : " \u00b7 click: on the scope"));

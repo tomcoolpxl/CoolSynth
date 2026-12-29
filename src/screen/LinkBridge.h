@@ -268,6 +268,8 @@ namespace coolsynth::screen
             std::array<juce::var, 2> envelope;   // per layer: the amp envelope's times and sustain
         };
         mutable LensStages lensStages;
+        // the chain topic's chips quiet since (seconds), by card: a stage under levels::silentDb while its notes play
+        mutable std::map<juce::String, double> quietSince;
         /** The Mods lane's tiles kept per layer until the next load (sources::tilesOf), as the old panel's strip kept its own:
             a routing gone, or added by modulator.show. */
         // the structure as last told: the slots' types and the synth's structure epoch (a load, a layer copied or emptied)

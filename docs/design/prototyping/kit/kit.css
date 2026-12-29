@@ -209,6 +209,9 @@ cs-chip .cs-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radiu
 cs-chip[hot] .cs-bar i { background: var(--cs-bar-hot, var(--cs-bar-amber)); }
 cs-chip .cs-bar b { position: absolute; top: var(--cs-chip-tick-y, -2px); width: var(--cs-chip-tick-w, 1.5px); height: var(--cs-chip-tick-h, 7px); margin-left: var(--cs-chip-tick-shift, 0); background: var(--cs-bar-tick); }
 cs-chip[chosen] { box-shadow: 0 0 0 2px var(--cs-ink); }
+/* quiet: a chain chip whose part is silent while notes play (the old panel's silent chip): its name in the well's dim, its bar empty */
+cs-chip[quiet]:not([kind="mod"]):not([kind="add"]) .cs-name { color: var(--cs-well-dim); }
+cs-chip[quiet] .cs-bar i, cs-chip[quiet] .cs-bar b { visibility: hidden; }
 cs-panel[chip-ring="hue"] cs-chip[chosen]:not([kind="mod"]):not([kind="add"]) { box-shadow: inset 0 0 0 2px var(--cs-hue); }
 /* modulator tiles, in the flow of the modulation lane */
 cs-chip[kind="mod"], cs-chip[kind="add"] { position: relative; display: inline-block; width: var(--cs-tile-width, 120px); height: var(--cs-tile-height, 48px); flex: none; }

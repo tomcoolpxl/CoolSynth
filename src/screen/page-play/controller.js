@@ -120,8 +120,10 @@ Link.ready.then(() => {
   /* A learned row's range (the old panel's): Lowest, the bar from the lower end to the higher, Highest. A field dragged
      up or right raises it, 200 px the whole range, ten times finer with Ctrl; while dragging the words and the bar
      follow (controller.learned.range with preview, the newest once a frame, nothing kept), written once at the
-     release as one undo step; a double-click gives back its end of the whole range. A range turned round (its high
-     under its low) shows as a fading bar. */
+     release as one undo step; a double-click gives back its end of the whole range. Ctrl-click (no move) types an end
+     in the setting's own words, as a knob's value is typed: Return writes it (the end's text, lowText or highText, read
+     by the setting as its typing box reads it), Escape or leaving keeps it. A range turned round (its high under its
+     low) shows as a fading bar. */
   function range(r, w) {
     const cell = make("span", "controller-range");
     const low = make("span", "controller-end", r.low), high = make("span", "controller-end", r.high);
@@ -152,9 +154,40 @@ Link.ready.then(() => {
       if (!preview) { send(); return; }
       requestAnimationFrame(send);
     };
+    // an end typed: its words in the link's typing box, Return sends them for the synth to read
+    const type = (field, end) => {
+      if (field.querySelector("input")) return;
+      const was = field.textContent, box = make("input", "link-typing");
+      box.value = was.trim();
+      field.textContent = "";
+      field.append(box);
+      box.focus();
+      box.select();
+      let done = false;
+      const close = (text) => {
+        if (done) return;
+        done = true;
+        box.remove();
+        field.textContent = was;
+        if (text === undefined || !text.trim()) return;
+        act("controller.learned.range", { id: r.id, low: now.low, high: now.high, [end + "Text"]: text.trim() }).then((x) => {
+          if (!x || x.ok === false) return;
+          low.textContent = x.low;
+          high.textContent = x.high;
+          if (typeof x.lowNorm === "number") { now.low = x.lowNorm; now.high = x.highNorm; drawBar(); }
+        });
+      };
+      box.addEventListener("keydown", (ev) => {
+        ev.stopPropagation(); // the page's own keys (the computer keys, the box's Escape) wait
+        if (ev.key === "Enter") close(box.value);
+        else if (ev.key === "Escape") close();
+      });
+      box.addEventListener("pointerdown", (ev) => ev.stopPropagation()); // no drag of the end under it
+      box.addEventListener("blur", () => close());
+    };
     for (const [field, end, words] of [[low, "low", w.lowest], [high, "high", w.highest]]) {
       field.setAttribute("part", "controller.learned." + end + "." + r.id);
-      field.setAttribute("hint", words + ": " + field.textContent + " \u00B7 drag: up or right raises it, Ctrl: finer \u00B7 double-click: " + (end === "low" ? "0" : "all the way"));
+      field.setAttribute("hint", words + ": " + field.textContent + " \u00B7 drag: up or right raises it, Ctrl: finer \u00B7 Ctrl-click: type \u00B7 double-click: " + (end === "low" ? "0" : "all the way"));
       let start = null;
       field.addEventListener("pointerdown", (ev) => {
         if (ev.button !== 0) return;
@@ -171,9 +204,15 @@ Link.ready.then(() => {
         drawBar();
         want(true);
       });
-      const up = () => { if (start && start.moved) want(false); start = null; };
+      const up = (ev) => {
+        if (start && start.moved) want(false);
+        else if (start && ev.type === "pointerup" && (ev.ctrlKey || ev.metaKey)) type(field, end);
+        start = null;
+      };
       field.addEventListener("pointerup", up);
       field.addEventListener("pointercancel", up);
+      // a Ctrl-click with no press before it (a script's): the same
+      field.addEventListener("click", (ev) => { if (ev.ctrlKey || ev.metaKey) type(field, end); });
       field.addEventListener("dblclick", () => { now[end] = end === "low" ? 0 : 1; drawBar(); want(false); });
     }
     cell.append(low, bar, high);

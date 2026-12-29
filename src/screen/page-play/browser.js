@@ -105,9 +105,10 @@ Link.ready.then(() => {
     // a Rename being typed keeps its field (the topic comes again while it is open)
     const typing = rowsEl.querySelector("input.row-rename");
     if (!ask || ask.what !== "rename") renameTaken = false;
-    rowsEl.replaceChildren(...(s.rows || []).map((r) => {
+    rowsEl.replaceChildren(...(s.rows || []).map((r, at) => {
       const row = make("cs-item", "browser-row");
       row.dataset.id = r.id;
+      row.setAttribute("part", "browser.row." + (at + 1)); // the MCP's name, the list's order as shown
       if (r.marks) row.setAttribute("mark", r.marks); // the layers that have it: the kit list's mark, "A", "B", "AB"
       row.toggleAttribute("chosen", r.id === s.loaded);
       row.toggleAttribute("auditioning", r.id === s.auditioning);
@@ -140,7 +141,8 @@ Link.ready.then(() => {
       row.addEventListener("dblclick", () => act("sound.load", { id: r.id }).then(close));
       row.addEventListener("contextmenu", (ev) => {
         if (ev.preventDefault) ev.preventDefault();
-        Link.openMenu("browser.menu", { id: r.id }, ev);
+        if (s.tab === "samples") sampleMenu(r.id, row);
+        else Link.openMenu("browser.menu", { id: r.id }, ev);
       });
       return row;
     }));
@@ -153,6 +155,18 @@ Link.ready.then(() => {
       if (top < rowsEl.scrollTop) rowsEl.scrollTop = top;
       else if (bottom > rowsEl.scrollTop + rowsEl.clientHeight) rowsEl.scrollTop = bottom - rowsEl.clientHeight;
     }
+  }
+
+  // a sample row's right-click menu (the old panel's, SampleTab.h rowMenu): its rows the synth's (sample.menu), Load
+  // into layer A and B with the slot each fills at the right, Show in folder for the player's own file; a dim row its
+  // reason at the right ("no slot free", "built in"); a pick the synth's to do (sample.do). Opened under the row, in
+  // the kit's menu; its rows the MCP's parts, sampleMenu.loadA and so on
+  function sampleMenu(id, row) {
+    Link.act("sample.menu", { id }, "Sample menu").then((m) => {
+      if (!m || !m.ok || !row.isConnected) return;
+      const items = (m.rows || []).map((r) => (r.rule ? { rule: true } : { name: r.name, key: r.note || "", dim: !!r.dim, part: "sampleMenu." + r.key, row: r }));
+      SynthComponent.menu(row.querySelector(".row-name") || row, m.head || "", items, (_, it) => Link.act("sample.do", { id, key: it.row.key }, "Sample menu"), { open: true });
+    });
   }
 
   function renameField(ask) {

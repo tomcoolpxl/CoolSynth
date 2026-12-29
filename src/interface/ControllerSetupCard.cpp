@@ -162,6 +162,16 @@ namespace coolsynth::ui::controllerCard
         return juce::String(juce::roundToInt(value * 100.0f)) + " %";
     }
 
+    float rangeValue(SynthAudioProcessor& synth, const juce::String& id, const juce::String& text, float fallback)
+    {
+        const auto typed = text.trim();
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(synth.getValueTreeState().getParameter(id)))
+            return juce::jlimit(0.0f, 1.0f, p->getValueForText(typed));
+        if (! typed.containsAnyOf("0123456789"))
+            return fallback;
+        return juce::jlimit(0.0f, 1.0f, typed.getFloatValue() / 100.0f);
+    }
+
     void editMap(SynthAudioProcessor& synth, const juce::String& label, cm::ControllerMap changed)
     {
         auto& setup = cm::ControllerSetup::instance();

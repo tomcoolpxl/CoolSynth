@@ -262,15 +262,21 @@
   }
   /* the chips as the synth's chain topic gives them (LinkBridge.cpp chipsOf, from the panel's PlayStrip): a slot
      switched off left out, a filter's mode on its chip, "+" or the combine word between two sources; made up here:
-     a stage's scope code from its place (row * 16, the master's 32), no file missing */
+     a stage's scope code from its place (row * 16, the master's 32), no file missing; quiet while a note is held, a
+     source at Level 0 and, when every source of a layer is, the rest of that layer (the synth's: a stage under -60 dB
+     for half a second while its notes play) */
   function chipsOf(row, list) {
     const out = [], L = ["A.", "B.", "M."][row], DOT = " · ";
+    let heard = false;
     list.forEach((s, place) => {
       if (s.empty || !s.on) return;
+      const silent = s.group === "source" ? settings.has(s.slot + ".level") && normOf(s.slot + ".level") <= 0 : row < 2 && !heard;
+      if (s.group === "source" && !silent) heard = true;
+      const quiet = held.size > 0 && silent;
       const knob = s.group === "filter" ? genericOf(s.slot + ".p5") : null, mode = knob && knob.name === "Mode" ? textOf(knob, normOf(knob.id)) : "";
       const before = out[out.length - 1], combine = s.group === "source" && settings.has(s.slot + ".combine") ? textNow(s.slot + ".combine") : "Off";
       const join = before && before.group === "source" && s.group === "source" ? (combine !== "Off" ? combine : "+") : "";
-      out.push({ card: L + s.code, code: s.code, group: s.group, name: s.name, mode, join, missing: "", scope: (row < 2 ? row * 16 : 32) + place,
+      out.push({ card: L + s.code, code: s.code, group: s.group, name: s.name, mode, join, missing: "", quiet, scope: (row < 2 ? row * 16 : 32) + place,
                  stage: ["A", "B", "Master"][row] + DOT + s.name });
     });
     return out;
@@ -513,7 +519,7 @@
       if (!held.size) return { dots };
       const w = Math.sin(((performance.now() - t0) / 1000) * 3.1);
       for (const r of routes) {
-        if (r.fixed || r.bypassed || !r.to) continue;
+        if (r.fixed || r.bypassed || !r.to || !settingOf(r.to) || !settingOf(r.key + ".amount")) continue; // a made-up route's setting the facts lack
         const v = Math.round(clamp(normOf(r.to) + (2 * normOf(r.key + ".amount") - 1) * w) * 1000) / 1000;
         if (Math.abs(v - normOf(r.to)) >= 0.001) dots[r.to] = v;
       }
@@ -1875,6 +1881,15 @@
     rangeColumn: "Range, lowest to highest", learn: "Learn", lowest: "Lowest", highest: "Highest" };
   // a learned row's range ends as the setting writes them (0 to 1) and their words; Learn listening on a row
   const rangeWords = (l, v) => l.id === "space" ? Math.round(v * 100) + " %" : v >= 0.5 ? (20 * Math.pow(1000, v) / 1000).toFixed(1) + " kHz" : Math.round(20 * Math.pow(1000, v)) + " Hz";
+  // words typed for a range end, back to 0 to 1 (rangeWords' way round: "40 %", "2.5 kHz", "800 Hz", "2k"); else `was`
+  const rangeValue = (l, text, was) => {
+    const m = /^\s*(-?\d+(?:\.\d+)?)\s*(k)?/i.exec(String(text));
+    if (!m) return was;
+    const n = Number(m[1]);
+    if (l.id === "space") return Math.max(0, Math.min(1, n / 100));
+    const hz = m[2] || /khz/i.test(text) ? n * 1000 : n;
+    return hz > 0 ? Math.max(0, Math.min(1, Math.log(hz / 20) / Math.log(1000))) : 0;
+  };
   let listeningRow = "";
   const PRESETS = [{ name: "Akai MPK mini mk3", note: "Program 1 on the keyboard. Its pads are not used." },
     { name: "Arturia KeyLab Essential 49", note: "Arturia mode, the DAW button off." }, { name: "Novation Launchkey 37 mk3", note: "Its knobs on Device." }];
@@ -1924,9 +1939,12 @@
     "controller.learned.range": (a) => {
       const l = ct.learned.find((x) => x.id === a.id);
       if (!l) return { ok: false, error: "no learned control " + a.id };
-      const low = Math.max(0, Math.min(1, Number(a.low))), high = Math.max(0, Math.min(1, Number(a.high)));
+      let low = Math.max(0, Math.min(1, Number(a.low))), high = Math.max(0, Math.min(1, Number(a.high)));
+      // an end typed (lowText, highText) in the setting's words, read as the synth's setting reads them
+      if (a.lowText !== undefined) low = rangeValue(l, a.lowText, low);
+      if (a.highText !== undefined) high = rangeValue(l, a.highText, high);
       if (!a.preview) { l.lowNorm = low; l.highNorm = high; }
-      return { ok: true, low: rangeWords(l, low), high: rangeWords(l, high) };
+      return { ok: true, low: rangeWords(l, low), high: rangeWords(l, high), lowNorm: low, highNorm: high };
     },
     "controller.learned.removeAll": () => { ct.askLearned = ct.learned.length > 0; },
     "controller.learned.removeAll.cancel": () => { ct.askLearned = false; },
@@ -2157,6 +2175,33 @@
     "sound.audition": (a) => { const s = sampleOf(Number(a.id)); if (!s) return was.audition(a); br.playing = br.playing === s.id ? -1 : s.id; },
     "sound.rate": (a) => { const s = sampleOf(Number(a.id)); if (!s) return was.rate(a);
       const k = Math.max(1, Math.min(5, Number(a.stars) || 1)), now = (stars.get(s.name) || 0) === k ? 0 : k; stars.set(s.name, now); return { ok: true, stars: now }; },
+    // a sample row's menu (SampleTab.h rowMenu): Load into layer A and B, the slot each fills at the right or why none;
+    // Show in folder for the player's own file, dim on a built-in one
+    "sample.menu": (a) => {
+      const s = sampleOf(Number(a.id));
+      if (!s) return { ok: false, error: "no sample " + a.id };
+      const load = (L) => { const at = sampleTarget(L); return { key: "load" + L, name: "Load into layer " + L, dim: !at, note: at ? L + " G" + at.slot.slice(-1) : "no slot free" }; };
+      const own = s.source === "Your files";
+      return { ok: true, head: s.name, rows: [load("A"), load("B"), { rule: true }, { key: "show", name: "Show in folder", dim: !own, note: own ? "" : "built in" }] };
+    },
+    "sample.do": (a) => {
+      const s = sampleOf(Number(a.id)), key = String(a.key || "");
+      if (!s) return { ok: false, error: "no sample " + a.id };
+      if (key === "show") {
+        if (s.source !== "Your files") return { ok: false, error: "Show in folder: built in" };
+        emit("link.notice", { words: s.name + " shown in its folder", ms: 4000 }); // the app's file window; none here
+        return { ok: true, done: true };
+      }
+      const L = key === "loadA" ? "A" : key === "loadB" ? "B" : "";
+      if (!L) return { ok: false, error: "no row " + key };
+      const at = sampleTarget(L);
+      if (!at) return { ok: false, error: "Load into layer " + L + ": no slot free" };
+      endAudition();
+      if (at.empty) TYPES[at.slot] = "Sample";
+      sampleIn[at.slot] = s.name; if (!recent.includes(s.id)) recent.unshift(s.id);
+      edited = true; structure(); emit("link.notice", { words: s.name + " in " + placeOf(at.slot), ms: 4000 });
+      return { ok: true, done: true };
+    },
   });
 
   // ---- the calls and the tick -----------------------------------------------------------------------------------------

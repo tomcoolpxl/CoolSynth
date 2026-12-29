@@ -980,8 +980,9 @@ namespace coolsynth::mcp
                           "'.setLoop' and '.zoomToSelection' use it (dim without one). The sound browser's foot: 'browser.undo' "
                           "puts back what the last load replaced and stays open, 'browser.cancel' puts back the sound as the "
                           "browser opened (or became a card's) as one undo step and closes, 'browser.done' closes and keeps "
-                          "it, as the × 'browser.close' does. Menus the synth opens (a right-click's, a slot's) are "
-                          "the system's own and not on the page. Answers with what was clicked, then the view, the hint line and the focus "
+                          "it, as the × 'browser.close' does; its rows are 'browser.row.1' on, and right true opens a sample row's "
+                          "menu on the page ('sampleMenu.loadA', 'sampleMenu.loadB', 'sampleMenu.show'). Menus the synth opens "
+                          "itself (a setting's right-click, a sound row's) are the system's own and not on the page. Answers with what was clicked, then the view, the hint line and the focus "
                           "a moment later.",
                           objectSchema({ { "name", typeSchema("string", "A part's name from read_screen, e.g. 'sound.next', 'view.editor', "
                                                                         "'pA.p1.p1', or 'x,y'") },
@@ -990,13 +991,17 @@ namespace coolsynth::mcp
                                                                           "for a part that opens a menu: the row to pick ('3rd note', '+1 oct'); "
                                                                           "for a picture's handle: 'x y' ('0.4 0.25'); for a count: "
                                                                           "its number; for an overview: 'from to'; for a Sample's "
-                                                                          "selection: 'x0 x1'") } },
+                                                                          "selection: 'x0 x1'") },
+                                         { "right", typeSchema("boolean", "A right-click: the page's menu there opens (a sample row's in the "
+                                                                          "browser, 'browser.row.3'; a card's), its rows parts of their own "
+                                                                          "('sampleMenu.loadA') to click next") } },
                                        { "name" }),
                           [screen](const juce::var& args)
                           {
+                              const bool right = args.hasProperty("right") && static_cast<bool>(args["right"]);
                               return screen.actAndRead("CS_SCREEN.click(" + juce::JSON::toString(args["name"].toString()) + ", "
                                                        + (args.hasProperty("value") ? juce::String(static_cast<double>(args["value"])) : juce::String("null")) + ", "
-                                                       + juce::JSON::toString(args["choice"].toString()) + ")");
+                                                       + juce::JSON::toString(args["choice"].toString()) + ", " + (right ? "true" : "false") + ")");
                           },
                           true });
 

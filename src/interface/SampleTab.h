@@ -61,8 +61,12 @@ namespace coolsynth::ui::sampleTab
 
     /** A sample row's right-click menu, after the sound row's (catalog::rowMenu): Load into layer A and B (into the slot
         the For words would name for that layer, its code on the right; dim where the layer has none, or one of another
-        card than `listed`, the card whose samples the tab lists), then Show in folder for your own file or kit. */
+        card than `listed`, the card whose samples the tab lists), then Show in folder for your own file or kit. A dim
+        row's right-hand words say why ("no slot free", "A G1 is a Grain", "built in", "file missing"). */
     [[nodiscard]] coolsynth::ui::menu::Spec rowMenu(SynthAudioProcessor&, const samples::Choice&, samples::Card listed);
     /** The row picked, one undo step for a load; false when it changed nothing. */
     bool doRowPick(SynthAudioProcessor&, const samples::Choice&, samples::Card listed, int menuId);
+    /** A row of rowMenu by its key on the page ("loadA", "loadB", "show") and back; empty and 0 for none. */
+    [[nodiscard]] juce::String rowKey(int menuId);
+    [[nodiscard]] int rowId(const juce::String& key);
 }

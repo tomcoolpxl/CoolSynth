@@ -9,7 +9,8 @@
 
   // ---- the chain: the kit's cs-chain from the topic's chips ---------------------------------------------------------
   /* Each chip as the synth gives it: its card ("A.G1", "A.AMP", "M.F1"), its name ("VA 1"), the mode its line adds
-     ("LP24"), the join before it ("+", "FM", "" for a chevron), a missing file, its scope code and words. A slot
+     ("LP24"), the join before it ("+", "FM", "" for a chevron), a missing file, quiet (its part silent while notes
+     play, the chip dimmed), its scope code and words. A slot
      switched off is not among them. The kit's chain letters them from its text: "VA 1 + VA 2 > Ladder:LP24 > Amp". */
   let chips = [], output = null, chainKey = "";
   // what the scope shows by choice, as the panel's (PlayStrip chosen, lockedCard): a chip's card, the output's, or ""
@@ -50,6 +51,7 @@
       if (!x) return;
       el.dataset.card = x.card;
       el.toggleAttribute("missing", !!x.missing);
+      el.toggleAttribute("quiet", !!x.quiet); // its part silent while notes play (the kit's quiet chip)
       if (x.missing) el.setAttribute("hint", "Missing file: " + x.missing); else el.removeAttribute("hint");
       el.toggleAttribute("chosen", x.card === target());
     });

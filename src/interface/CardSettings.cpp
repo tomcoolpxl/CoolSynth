@@ -357,7 +357,7 @@ namespace coolsynth::ui::mainKnobs
                                                                   { "Stack Plus One", "Stack + One" }, { "One Into Three", "One Into Thr" } };
         if (const auto found = lists.find(value); found != lists.end())
             return found->second;
-        static const std::map<juce::String, juce::String> words { { "Wood", "Wd" },  { "Metal", "Mtl" }, { "Glass", "Glss" },
+        static const std::map<juce::String, juce::String> words { { "Wood", "Wd" },  { "Metal", "Mtl" }, { "Glass", "Gls" },
                                                                   { "Tine", "Tn" },  { "Sine", "Sin" },  { "Triangle", "Tri" },
                                                                   { "Saw", "Saw" }, { "Pulse", "Pls" } };
         // "<word> > <word> <n> %"
@@ -369,7 +369,8 @@ namespace coolsynth::ui::mainKnobs
         const auto a = words.find(from), b = words.find(to);
         if (a == words.end() || b == words.end() || amount.isEmpty() || ! amount.containsOnly("0123456789"))
             return {};
-        return a->second + ">" + b->second + " " + amount + "%";
+        // "Saw>Pls40%": ten letters at most, what a knob's value line holds (0.43.0; D439's "Saw>Pls 40%" was cut)
+        return a->second + ">" + b->second + amount + "%";
     }
 
     juce::StringPairArray shortWords(ShortWords part, const juce::String& id)

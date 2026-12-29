@@ -302,6 +302,8 @@ cs-lane[closed] > .strip-eye { left: var(--cs-label-inset, 4px); width: var(--cs
 .lens-stages cs-chip[chosen] { background: color-mix(in srgb, var(--cs-hue) 16%, transparent); box-shadow: inset 0 0 0 1px var(--cs-hue) !important; }
 .lens-stages cs-chip[chosen] .cs-name { color: var(--cs-hue); }
 .lens-stages cs-chip .cs-bar { display: none; }
+/* quiet (its part silent while notes play): its dot dim too, as its name (the kit's quiet chip) */
+.lens-stages cs-chip[quiet]::before { background: var(--cs-well-dim); }
 .lens-env { flex: none; display: flex; align-items: center; gap: var(--space-6); color: var(--cs-well-dim); font: var(--cs-weight-label) var(--text-10)/1 var(--cs-font-label); }
 .lens-env > svg { width: var(--lens-env); height: var(--chip-slim); }
 .lens-lock { flex: none; display: flex; align-items: center; justify-content: center; width: var(--chip-slim); height: var(--chip-slim); border-radius: var(--radius-4);

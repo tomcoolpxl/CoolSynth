@@ -16,7 +16,8 @@
                                names the box and its ×); a value 0 to 1 moves a setting as one drag, a choice types it
                                (a setting's value line, or a text field's text), or picks that row in the page's menu
                                the part's click opens (an arp step's note or octave); on a picture's handle a choice
-                               "x y" (0 to 1 of its picture) moves it there as one drag
+                               "x y" (0 to 1 of its picture) moves it there as one drag; right true: a right-click,
+                               the page's menu there opened (a sample row's, a slot's), its rows clicked after
    CS_SCREEN.hover(target)     the pointer moved onto it ("nothing": off the page)
    CS_SCREEN.drag(from, onto, drop)
                                pressed on from, moved in steps onto onto, let go unless drop is false
@@ -192,9 +193,26 @@
     return cover.matches("[data-box]") ? cover : cover.querySelector("[data-box]") || beside || cover;
   }
 
-  function click(target, value, choice) {
+  // the page's menu open last: its row with those words picked, or why not
+  function pickIn(choice, target) {
+    const menu = [...document.querySelectorAll("cs-menu[open]")].pop();
+    const row = menu && [...menu.querySelectorAll("cs-item")].find((r) => !r.hasAttribute("heading") && r.textContent.trim() === String(choice));
+    if (!row) return menu ? "No row \"" + choice + "\" in the menu " + target + " opened." : "Not a field: " + target + " takes no text and opens no menu.";
+    if (row.hasAttribute("dim")) return "\"" + choice + "\" is dim in the menu " + target + " opened" + (row.getAttribute("key") ? ": " + row.getAttribute("key") : "") + ".";
+    row.click();
+    return "Picked \"" + choice + "\" in the menu " + target + " opened.";
+  }
+
+  function click(target, value, choice, right) {
     const p = pointOf(target);
     if (!p) return "Nothing named " + target + " is shown.";
+    // a right-click: the page's own menu there (a sample row's, a slot's), opened once the synth has answered; its
+    // rows a click by their names or words after
+    if (right) {
+      const el = moveTo(p.x, p.y, 0);
+      el.dispatchEvent(new MouseEvent("contextmenu", Object.assign(base(p.x, p.y, 0), { button: 2 })));
+      return "Right-clicked " + said(el, p.x, p.y) + ".";
+    }
     // a click by name on a part under an open box would land on the box: said, not done
     const none = (v) => v === undefined || v === null || v === "";
     const over = none(value) && (none(choice) || !(p.el && p.el.getAttribute("setting"))) ? coverOver(p) : null;
@@ -232,11 +250,7 @@
       // a part whose click opens one of the page's menus (an arp step's note): clicked, then the row with those words
       down(p.x, p.y);
       up(p.x, p.y);
-      const menu = [...document.querySelectorAll("cs-menu[open]")].pop();
-      const row = menu && [...menu.querySelectorAll("cs-item")].find((r) => !r.hasAttribute("heading") && r.textContent.trim() === String(choice));
-      if (!row) return menu ? "No row \"" + choice + "\" in the menu " + target + " opened." : "Not a field: " + target + " takes no text and opens no menu.";
-      row.click();
-      return "Picked \"" + choice + "\" in the menu " + target + " opened.";
+      return pickIn(choice, target);
     }
     down(p.x, p.y);
     const el = up(p.x, p.y);

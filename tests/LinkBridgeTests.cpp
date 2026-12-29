@@ -262,6 +262,21 @@ public:
         expect(std::abs(static_cast<float>(row["lowNorm"]) - 0.25f) < 1.0e-4f, "served back: " + juce::JSON::toString(row));
         expect(! static_cast<bool>(bridge->act("controller.learned.range", args({ { "id", "nothing" }, { "low", 0 }, { "high", 1 } }))["ok"]));
 
+        beginTest("controller.learned.range: an end typed (Ctrl-click) is read in the setting's words, the other kept");
+        {
+            auto* cutoff = synth->getValueTreeState().getParameter(id);
+            expect(cutoff != nullptr, "the setting");
+            const float wanted = cutoff != nullptr ? cutoff->getValueForText("2 kHz") : 0.0f;
+            const auto typed = bridge->act("controller.learned.range", args({ { "id", id }, { "low", 0.25 }, { "high", 0.75 }, { "highText", "2 kHz" } }));
+            expect(static_cast<bool>(typed["ok"]), juce::JSON::toString(typed));
+            expect(std::abs(setup.map().linkOf(id)->high - wanted) < 1.0e-4f, "the typed end written: " + juce::JSON::toString(typed));
+            expect(std::abs(setup.map().linkOf(id)->low - 0.25f) < 1.0e-4f, "the other end kept");
+            expect(std::abs(static_cast<float>(typed["highNorm"]) - wanted) < 1.0e-4f, "its number in the reply");
+            expectEquals(typed["high"].toString(), cutoff != nullptr ? cutoff->getText(wanted, 32).trim() : juce::String(), "its words in the reply");
+            expect(synth->getUndoLabel().startsWith("MIDI range"), synth->getUndoLabel());
+            bridge->act("controller.learned.range", args({ { "id", id }, { "low", 0.25 }, { "high", 0.75 } }));
+        }
+
         beginTest("controller.learned.learn: the next control moved takes the row, its range kept; again cancels");
         expect(static_cast<bool>(bridge->act("controller.learned.learn", args({ { "id", id } }))["listening"]));
         expectEquals(topic(*bridge, "controller")["listening"]["id"].toString(), id);
@@ -916,6 +931,60 @@ public:
             expect(! items.back().enabled, "a built-in sample has no file to show");
             expect(st::doRowPick(*synth, pick, coolsynth::samples::Card::sample, items[0].id));
             expect(coolsynth::samples::playing(*synth, card)->sameAs(pick));
+        }
+
+        beginTest("sample.menu and sample.do: the page's menu of a sample row, Show in folder for the player's own file only");
+        {
+            // the player's files in this test's own folder, never Documents/CoolSynth/My Samples
+            using coolsynth::synth::v3::UserLibrary;
+            const auto mine = folder.getChildFile("My Samples");
+            (void) mine.createDirectory();
+            UserLibrary::instance().setFolder(mine);
+            {
+                juce::WavAudioFormat format;
+                std::unique_ptr<juce::OutputStream> stream = std::make_unique<juce::FileOutputStream>(mine.getChildFile("Mine.wav"));
+                auto writer = format.createWriterFor(stream, juce::AudioFormatWriterOptions {}.withSampleRate(48000.0).withNumChannels(1).withBitsPerSample(24));
+                juce::AudioBuffer<float> buffer(1, 4800);
+                buffer.clear();
+                expect(writer != nullptr && writer->writeFromAudioSampleBuffer(buffer, 0, buffer.getNumSamples()));
+            }
+            const auto rowsOf = [&](const juce::var& menu)
+            {
+                juce::StringArray said;
+                if (const auto* rows = menu["rows"].getArray())
+                    for (const auto& r : *rows)
+                        said.add(static_cast<bool>(r["rule"]) ? juce::String("-")
+                                                          : r["key"].toString() + (static_cast<bool>(r["dim"]) ? " dim " : " ") + r["note"].toString());
+                return said.joinIntoString(", ");
+            };
+            bridge->act("browser.tab", args({ { "tab", "samples" } }));
+            bridge->act("browser.filter", args({ { "key", "source" }, { "value", "Instruments" } }));
+            const int built = topic(*bridge, "browser")["rows"][1]["id"];
+            const auto menu = bridge->act("sample.menu", args({ { "id", built } }));
+            expect(static_cast<bool>(menu["ok"]) && menu["head"].toString().isNotEmpty(), juce::JSON::toString(menu));
+            // B: the slot a load fills (an empty one, made a Sample), else why none
+            const auto inB = coolsynth::samples::targetFor(*synth, 1);
+            const juce::String rowB = inB.has_value() ? "loadB " + inB->slot.code() : juce::String("loadB dim no slot free");
+            expectEquals(rowsOf(menu), "loadA " + code + ", " + rowB + ", -, show dim built in");
+            const auto refused = bridge->act("sample.do", args({ { "id", built }, { "key", "show" } }));
+            expect(! static_cast<bool>(refused["ok"]) && refused["error"].toString() == "Show in folder: built in", juce::JSON::toString(refused));
+            expect(! static_cast<bool>(bridge->act("sample.do", args({ { "id", built }, { "key", "nothing" } }))["ok"]));
+            expect(! static_cast<bool>(bridge->act("sample.menu", args({ { "id", 12 } }))["ok"]), "a sound's id is no sample");
+            const auto revision = synth->undoRevision();
+            const auto loadedA = bridge->act("sample.do", args({ { "id", built }, { "key", "loadA" } }));
+            expect(static_cast<bool>(loadedA["ok"]) && static_cast<bool>(loadedA["done"]), juce::JSON::toString(loadedA));
+            expect(synth->undoRevision() != revision, "one undo step");
+            expectEquals(coolsynth::samples::playing(*synth, card)->title(), menu["head"].toString(), "into A's slot");
+
+            bridge->act("browser.filter", args({ { "key", "source" }, { "value", "Your files" } }));
+            const auto own = topic(*bridge, "browser")["rows"];
+            expect(own.size() == 1 && own[0]["name"].toString() == "Mine", juce::JSON::toString(own));
+            const auto ownMenu = bridge->act("sample.menu", args({ { "id", static_cast<int>(own[0]["id"]) } }));
+            expectEquals(rowsOf(ownMenu), "loadA " + code + ", " + rowB + ", -, show "); // not picked: it opens a file window
+            (void) mine.getChildFile("Mine.wav").deleteFile();
+            expect(rowsOf(bridge->act("sample.menu", args({ { "id", static_cast<int>(own[0]["id"]) } }))).endsWith("show dim file missing"), "its file gone");
+            bridge->act("browser.filter", args({ { "key", "source" }, { "value", "Instruments" } }));
+            UserLibrary::instance().setFolder(juce::File());
         }
 
         beginTest("Back on Sounds: its own rows and filters again");
@@ -1974,6 +2043,72 @@ public:
     }
 };
 
+class LinkChainQuietTests final : public juce::UnitTest
+{
+public:
+    LinkChainQuietTests() : juce::UnitTest("Link: a chain chip quiet while its part is silent", "Link") {}
+
+    void runTest() override
+    {
+        // v0.35.1's silent chip (PlayStrip::followBars, LevelBar): a stage under -60 dB for half a second while its
+        // notes play; nothing quiet with no note
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        constexpr int block = 800;
+        synth->prepareToPlay(48000.0, block);
+        synth->getLiveState().windowShown();
+        auto bridge = bridgeOf(*synth);
+        bridge->pageReady();
+        bridge->act("slot.setType", args({ { "slot", "pA.g1" }, { "type", "VA" } }));
+        bridge->act("slot.setType", args({ { "slot", "pA.g2" }, { "type", "VA" } }));
+        if (auto* level = synth->getValueTreeState().getParameter("pA.g2.level"))
+            level->setValueNotifyingHost(0.0f); // VA 2 silent: its stage reads nothing
+        juce::AudioBuffer<float> audio(2, block);
+        juce::MidiBuffer midi;
+        const auto ticks = [&](int n)
+        {
+            for (int i = 0; i < n; ++i)
+            {
+                audio.clear();
+                synth->processBlock(audio, midi);
+                midi.clear();
+                bridge->tick();
+                bridge->tickTaken();
+            }
+        };
+        const auto quiet = [&](const juce::String& card)
+        {
+            const auto chips = topic(*bridge, "chain")["layers"][0]["chips"];
+            for (int i = 0; i < chips.size(); ++i)
+                if (chips[i]["card"].toString() == card)
+                    return chips[i].hasProperty("quiet") && static_cast<bool>(chips[i]["quiet"]);
+            expect(false, card + ": no such chip in " + juce::JSON::toString(chips, true));
+            return false;
+        };
+
+        beginTest("no note: nothing quiet");
+        ticks(4);
+        expect(! quiet("A.G1") && ! quiet("A.G2"), "no note");
+
+        beginTest("a held note: the silent VA quiet after half a second, the sounding one not");
+        midi.addEvent(juce::MidiMessage::noteOn(1, 60, 0.8f), 0);
+        ticks(6);
+        expect(! quiet("A.G2"), "quiet only after half a second");
+        juce::Thread::sleep(600);
+        ticks(1);
+        expect(quiet("A.G2"), "VA 2 quiet while the note plays");
+        expect(! quiet("A.G1") && ! quiet("A.AMP"), "VA 1 and the Amp sound");
+
+        beginTest("the note rung out: nothing quiet");
+        midi.addEvent(juce::MidiMessage::noteOff(1, 60), 0);
+        ticks(900);
+        expect(! quiet("A.G2"), "no note");
+        synth->getLiveState().windowHidden();
+        synth->releaseResources();
+    }
+};
+
 /** 0.43.0: a sound naming a file of the player's that is not there (K15), and Clear layer one undo step on the page. */
 class LinkMissingFileTests final : public juce::UnitTest
 {
@@ -2036,6 +2171,7 @@ public:
 };
 
 static LinkMissingFileTests linkMissingFileTests;
+static LinkChainQuietTests linkChainQuietTests;
 static LinkStructureTests linkStructureTests;
 static LinkLiveTopicsTests linkLiveTopicsTests;
 static LinkSampleSelectionTests linkSampleSelectionTests;

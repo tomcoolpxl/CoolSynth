@@ -133,12 +133,18 @@ namespace coolsynth::ui::sampleTab
         menu::Column column;
         for (const int layer : { 0, 1 })
         {
+            // the slot it fills at the right, else why none: the layer has no slot for it, or its slot is the other card
             const auto t = loadTargetOf(synth, layer, listed);
+            const auto own = s::targetFor(synth, layer);
+            const juce::String why = ! own.has_value() ? juce::String("no slot free")
+                                   : own->slot.code() + (own->card == s::Card::grain ? " is a Grain" : " is a Sample");
             column.items.push_back(item(juce::String("Load into layer ") + (layer == 1 ? "B" : "A"), layer == 1 ? loadB : loadA, t.has_value(),
-                                        t.has_value() ? t->slot.code() : juce::String()));
+                                        t.has_value() ? t->slot.code() : why));
         }
         column.items.push_back(rule);
-        column.items.push_back(item("Show in folder", showRow, choice.isUserFile() && fileOf(choice).exists()));
+        const bool shown = choice.isUserFile() && fileOf(choice).exists();
+        column.items.push_back(item("Show in folder", showRow, shown,
+                                    shown ? juce::String() : choice.isUserFile() ? juce::String("file missing") : juce::String("built in")));
         spec.columns.push_back(std::move(column));
         return spec;
     }
@@ -159,5 +165,15 @@ namespace coolsynth::ui::sampleTab
             }
         }
         return false;
+    }
+
+    juce::String rowKey(int menuId)
+    {
+        return menuId == loadA ? "loadA" : menuId == loadB ? "loadB" : menuId == showRow ? "show" : juce::String();
+    }
+
+    int rowId(const juce::String& key)
+    {
+        return key == "loadA" ? loadA : key == "loadB" ? loadB : key == "show" ? showRow : 0;
     }
 }

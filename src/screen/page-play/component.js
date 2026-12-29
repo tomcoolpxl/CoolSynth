@@ -404,8 +404,8 @@
      made new at each click, before the kit's own click handler opens it. items: [{ name, head, chosen }]; a head
      starts a column ("Filters", "Shapers"); more than 8 without heads go in two columns, as the app's (a long list in
      columns of 15). */
-  // an item: name, head (its column's), chosen, dim (no pick; key its reason), key (its right-hand words), or rule (a
-  // line); a list with lines is laid out by its caller, one column. opts.open: opened now under the opener (a right
+  // an item: name, head (its column's), chosen, dim (no pick; key its reason), key (its right-hand words), part (its
+  // name for the MCP), or rule (a line); a list with lines is laid out by its caller, one column. opts.open: opened now under the opener (a right
   // click), not by the opener's next click
   function menu(opener, head, items, pick, opts = {}) {
     const old = document.getElementById("typeMenu");
@@ -420,7 +420,7 @@
       if (heads.length) { const hd = make("cs-item", { heading: true }); hd.textContent = heads[g]; col.append(hd); }
       for (const it of group) {
         if (it.rule) { col.append(make("hr")); continue; }
-        const row = make("cs-item", { chosen: !!it.chosen, dim: !!it.dim, key: it.key || null });
+        const row = make("cs-item", { chosen: !!it.chosen, dim: !!it.dim, key: it.key || null, part: it.part || null });
         row.textContent = it.name;
         if (!it.dim) row.addEventListener("click", () => pick(it.name, it)); // the item too, for rows of the same words
         col.append(row);

@@ -69,6 +69,9 @@ namespace coolsynth::ui::controllerCard
     [[nodiscard]] std::vector<Learned> learnedLines(const InterfaceModel&);
     /** A range end as the setting writes it ("12.0 kHz"), or a share. */
     [[nodiscard]] juce::String rangeText(SynthAudioProcessor&, const juce::String& id, float value);
+    /** A range end typed in the setting's words ("2.5 kHz"), read as the setting's typing box reads it, 0 to 1; a
+        share ("40 %") for a setting not found; `fallback` for words with no number there. */
+    [[nodiscard]] float rangeValue(SynthAudioProcessor&, const juce::String& id, const juce::String& text, float fallback);
     /** A change of the mapping as one undo step (0.9.3), named `label`. */
     void editMap(SynthAudioProcessor&, const juce::String& label, coolsynth::midi::ControllerMap changed);
     /** A learned row's ×, one undo step; `moves` names it. */

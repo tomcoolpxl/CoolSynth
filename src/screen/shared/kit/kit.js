@@ -1139,7 +1139,8 @@
   }
 
   /* cs-chip: a chain chip (cs-chain makes them) or a modulator tile: kind="mod" with shape= (lfo, env, flat, step,
-     random) and hue=, its name as text; chosen; off greys it. kind="add" is the dashed "+ Add modulator". */
+     random) and hue=, its name as text; chosen; off greys it. kind="add" is the dashed "+ Add modulator". A chain
+     chip's quiet: its part silent while notes play, its name dim and its bar empty (kit.css). */
   class Chip extends Base {
     build() {
       this._label = this.textContent.trim();
@@ -2336,7 +2337,7 @@
     define('cs-column', 'a flex column, 8 apart', [], Column);
     define('cs-top-strip', 'the top strip', [], TopStrip);
     define('cs-chain', 'the chain', ['a', 'b', 'master', 'pitch', 'chip-w', 'x', 'row-a', 'row-b', 'detail', 'one-layer', 'fill', 'variant', 'width'], Chain);
-    define('cs-chip', 'a chain chip or a modulator tile', ['kind', 'hue', 'shape', 'wave', 'chosen', 'off', 'level', 'hot', 'setting', 'generated', 'path', 'view', 'line-w'], Chip, true);
+    define('cs-chip', 'a chain chip or a modulator tile', ['kind', 'hue', 'shape', 'wave', 'chosen', 'off', 'quiet', 'level', 'hot', 'setting', 'generated', 'path', 'view', 'line-w'], Chip, true);
     define('cs-scope', 'the scope', ['stage', 'who', 'play', 'note', 'picture', 'box-h', 'hue', 'path', 'view', 'line-w', 'variant', 'locked'], Scope);
     define('cs-always', 'the Always group', ['name'], Always);
     define('cs-faders', 'the faders', ['variant'], Faders);

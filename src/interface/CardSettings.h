@@ -136,8 +136,9 @@ namespace coolsynth::ui::mainKnobs
 
     /** D439, the user's short forms: a long list value or a blend on a compact bar, used only where its full text does
         not fit on its own. A blend of materials or waves takes both words short, set close, with its percentage
-        ("Metal > Glass 85 %" as "Mtl>Glss 85%"); Formant's blends fit and keep their form. Anything else has none
-        (empty). The Rack's bars and the web page's link. */
+        ("Metal > Glass 85 %" as "Mtl>Gls85%": 0.43.0, at most 10 letters, a knob's value line on the page holding 10
+        of the mono 10's, so no word past three letters and the percentage set close too); Formant's blends fit and keep
+        their form. Anything else has none (empty). The web page's link. */
     [[nodiscard]] juce::String shortForm(const juce::String& value);
 
     /** The short words for long values of knobs (WP30 and after, the old panel's), per part: a knob letters the short word in
