@@ -32,9 +32,9 @@ from pathlib import Path
 # hashes below are the ones first seen on GitHub's runners, so a changed file fails the run.
 PLUGINVAL_VERSION = "v1.0.4"
 PLUGINVAL = {
-    "win32": ("pluginval_Windows.zip", ""),
-    "darwin": ("pluginval_macOS.zip", ""),
-    "linux": ("pluginval_Linux.zip", ""),
+    "win32": ("pluginval_Windows.zip", "c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab"),
+    "darwin": ("pluginval_macOS.zip", "3c4c533bda0c5059eea3ddaea752d757ee2025041f0f47e6bcb0e87f6082b29f"),
+    "linux": ("pluginval_Linux.zip", "c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352"),
 }
 
 # clap-validator (https://github.com/free-audio/clap-validator/releases): 0.4.1, the latest (2026-07-22); its files
@@ -54,6 +54,11 @@ CLAP_VALIDATOR = {
 VST3_SDK_TAG = "v3.8.0_build_66"
 VST3_SDK_COMMIT = "9fad9770f2ae8542ab1a548a68c1ad1ac690abe0"
 VST3_SDK_SUBMODULES = ["base", "cmake", "pluginterfaces", "public.sdk", "vstgui4"]
+
+# Failures the owner has accepted, by tool and test name, each with its reason: shown as accepted, not failing the run.
+# Empty until the owner decides; e.g. ("clap-validator", "param-default-values"): "a new plugin starts on the start
+# sound (D193)".
+ACCEPTED = {}
 
 PLUGINVAL_LEVELS = [10, 9, 8, 7, 6, 5]
 PLUGINVAL_FLOOR = 5
@@ -250,7 +255,12 @@ def pluginval_failures(lines, code):
         if match:
             current = match.group(1).strip()
             continue
-        if line.startswith("!!! Test") or "*** FAILED" in line:
+        if line.startswith("Completed tests in"):
+            current = None
+            continue
+        # "!!! Test n failed" inside a test; "*** FAILED: Timeout ..." when a test stops answering. The closing
+        # "*** FAILED" without a colon only sums up.
+        if line.startswith("!!! Test") or "*** FAILED:" in line:
             name = current or "(before the first test)"
             if name not in failing:
                 failing.append(name)
@@ -266,7 +276,9 @@ def run_pluginval(tool, vst3_validator, plugin, label, out, env):
     for level in PLUGINVAL_LEVELS:
         command = [tool["path"], "--validate-in-process", "--strictness-level", str(level),
                    "--timeout-ms", "120000", "--output-dir", str(out / f"pluginval-{label}-{level}")]
-        if label == "VST3" and vst3_validator:
+        # Not on Linux: pluginval 1.0.4 hands Steinberg's validator the .so inside the bundle there, which it refuses
+        # ("is not a module directory"); the validator's own run above covers the VST3 on Linux.
+        if label == "VST3" and vst3_validator and platform_key() != "linux":
             command += ["--vst3validator", vst3_validator["path"]]
         command.append(str(plugin))
         (out / f"pluginval-{label}-{level}").mkdir(parents=True, exist_ok=True)
@@ -285,7 +297,9 @@ def run_pluginval(tool, vst3_validator, plugin, label, out, env):
 
 def run_clap_validator(tool, plugin, out, env):
     entry = {"tool": "clap-validator", "version": tool["version"], "format": "CLAP"}
-    command = [tool["path"], "validate", "--json", "--hide-output", str(plugin)]
+    # One test at a time: run side by side on the Mac's three cores, three tests that take 7 to 10 s on Windows and
+    # Linux passed clap-validator's 45 s limit (the first run, 2026-12-29).
+    command = [tool["path"], "validate", "--json", "--hide-output", "--jobs", "1", str(plugin)]
     code, lines = run_logged(command, out / "clap-validator.json", env, 30 * 60)
     failing, warnings, counts = [], [], {}
     try:
@@ -299,13 +313,20 @@ def run_clap_validator(tool, plugin, out, env):
             counts[kind] = counts.get(kind, 0) + 1
             name = find_test_name(result.get("test"))
             detail = status.get("details") or ""
-            if kind in ("failed", "crashed"):
+            if kind in ("failed", "crashed") and ("clap-validator", name) in ACCEPTED:
+                warnings.append(f"{name}: accepted, {ACCEPTED[('clap-validator', name)]} ({detail})")
+            elif kind in ("failed", "crashed"):
                 failing.append(f"{name} ({kind}): {detail}".strip())
             elif kind == "warning":
                 warnings.append(f"{name}: {detail}".strip())
     except (ValueError, AttributeError) as error:
         failing.append(f"(could not read clap-validator's output: {error})")
-    entry.update({"passed": code == 0 and not failing, "failing": failing, "warnings": warnings,
+    # clap-validator's exit code counts accepted failures too: its results, read above, decide.
+    if code is None:
+        failing.append("(clap-validator timed out)")
+    elif code != 0 and not failing and not counts.get("failed") and not counts.get("crashed"):
+        failing.append(f"(clap-validator exited with {code})")
+    entry.update({"passed": not failing, "failing": failing, "warnings": warnings,
                   "counts": counts, "level": "all tests"})
     return entry
 
