@@ -471,7 +471,11 @@ namespace coolsynth::screen
             // ---- a file from the system's file manager (NativeDrop.h): the view takes the drop, the page names the
             // card under the pointer (page-play/drop.js), the link loads it (LinkBridge::dropOver, dropFiles) ----------
             bool isInterestedInFileDrag(const juce::StringArray&) override { return browser != nullptr; }
-            void fileDragEnter(const juce::StringArray& files, int x, int y) override { fileDragMove(files, x, y); }
+            void fileDragEnter(const juce::StringArray& files, int x, int y) override
+            {
+                log.write("file drag entered the view (JUCE's window): " + juce::String(files.size()) + " item(s)");
+                fileDragMove(files, x, y);
+            }
             void fileDragMove(const juce::StringArray& files, int x, int y) override { dragFiles(files, { static_cast<float>(x), static_cast<float>(y) }, false, {}); }
             void fileDragExit(const juce::StringArray&) override { dragFilesGone(); }
             void filesDropped(const juce::StringArray& files, int x, int y) override
@@ -544,6 +548,45 @@ namespace coolsynth::screen
             }
 
         private:
+            /** How long after the page's ready the web view's windows are taken over again (NativeDrop.h). */
+            static constexpr int takeDropsAgainMs = 2000;
+
+            /** The web view's drop handling taken over (NativeDrop.h), what was done in the log. Our drop target's drag
+                comes here in the screen's physical pixels and goes the way JUCE's own drag goes. */
+            void takeDrops(const juce::String& when)
+            {
+                auto* peer = getPeer();
+                if (peer == nullptr || browser == nullptr)
+                    return;
+                juce::Component::SafePointer<StripView> safe(this);
+                const auto said = nativedrop::takeFromWebView(peer->getNativeHandle(),
+                    [safe](nativedrop::Phase phase, const std::vector<std::string>& paths, int x, int y)
+                    {
+                        auto* self = safe.getComponent();
+                        if (self == nullptr)
+                            return;
+                        juce::StringArray files;
+                        for (const auto& p : paths)
+                            files.add(juce::String::fromUTF8(p.c_str()));
+                        const auto logical = juce::Desktop::getInstance().getDisplays().physicalToLogical(juce::Point<float> { static_cast<float>(x), static_cast<float>(y) });
+                        const auto at = self->getLocalPoint(nullptr, logical);
+                        switch (phase)
+                        {
+                            case nativedrop::Phase::enter:
+                                self->log.write("file drag entered the web view (our drop target): " + juce::String(files.size()) + " item(s)");
+                                self->dragFiles(files, at, false, {});
+                                break;
+                            case nativedrop::Phase::move: self->dragFiles(files, at, false, {}); break;
+                            case nativedrop::Phase::leave: self->dragFilesGone(); break;
+                            case nativedrop::Phase::drop:
+                                self->log.write("file drop: " + juce::String(files.size()) + " item(s) at " + juce::String(at.x) + ", " + juce::String(at.y));
+                                self->dragFiles(files, at, true, {});
+                                break;
+                        }
+                    });
+                log.write(juce::String(said).replaceFirstOccurrenceOf("file drops:", "file drops (" + when + "):"));
+            }
+
             // a file drag over the view: a question about the card under the pointer out, the newest place waiting
             // for its answer, and the drag's count (moved on when it leaves or is dropped)
             struct DragWaiting
@@ -769,9 +812,11 @@ namespace coolsynth::screen
                 attachments.clear();
                 ready = true;
                 log.write("page ready (load " + juce::String(loads) + ")");
-                // the web view has made its windows by now: a file dropped on it reaches this view (NativeDrop.h)
-                if (auto* peer = getPeer())
-                    log.write(nativedrop::takeFromWebView(peer->getNativeHandle()));
+                // the web view has made its windows by now: a file dropped on it reaches this view (NativeDrop.h); once
+                // more a little later, for a window WebView2 makes after the page's ready
+                takeDrops("at the page's ready");
+                juce::Component::SafePointer<StripView> later(this);
+                juce::Timer::callAfterDelay(takeDropsAgainMs, [later] { if (later != nullptr) later->takeDrops("again after the ready"); });
                 link->pageReady();
                 if (usesLink)
                     return; // a link page asks for what it shows itself

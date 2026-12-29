@@ -1461,6 +1461,26 @@ public:
                 (void) synth->getInterfaceModel().changeType(slot + ".type", choice->choices.indexOf(type), "Type");
         };
 
+        beginTest("Every source type set on a slot gives a card: its description, and its picture where it names one");
+        {
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.g2.type"));
+            expect(choice != nullptr);
+            for (int i = 1; choice != nullptr && i < choice->choices.size(); ++i)
+            {
+                const auto type = choice->choices[i];
+                makeType("pA.g2", type);
+                if (choice->getIndex() != i)
+                    continue; // a type the slot does not offer
+                const auto desc = link->act("slot.describe", args({ { "slot", "pA.g2" } }));
+                expect(static_cast<bool>(desc["ok"]) && desc["settings"].size() > 0, type + ": " + juce::JSON::toString(desc, true).substring(0, 200));
+                if (! desc["picture"].isVoid())
+                {
+                    const auto entry = topic(*link, "pictures")["cards"]["pA.g2"];
+                    expect(entry.isObject() && entry["lines"].isArray(), type + ": no picture served");
+                }
+            }
+        }
+
         beginTest("A Grain card's picture: the recording it plays with its marks, opening a large view that zooms");
         makeType("pA.g2", "Grain");
         const juce::String key = "pA.g2.large", position = "pA.g2.p2", size = "pA.g2.p4";

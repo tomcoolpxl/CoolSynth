@@ -119,7 +119,9 @@
         now = e.text || "Off";
         el.toggleAttribute("on", now !== "Off");
         if (now !== "Off") el.setAttribute("mode", now); else el.removeAttribute("mode");
-        if (el.render) el.render();
+        // a block made new (a type with other modes) hears its value before it is in the page: the kit builds and
+        // draws it when it is placed; drawn here, before its parts exist, it threw and the slot's card never came
+        if (el.isConnected && el.render) el.render();
       });
       combines.set(s.slot, { el, key, stop });
       return el;
