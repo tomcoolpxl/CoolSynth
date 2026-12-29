@@ -329,24 +329,31 @@
     });
   }
 
-  /* The box's size by its content: the picture at its working size per kind, the controls under it in as many columns
-     as the picture is wide (balanced over the rows), then measured in the room the dim leaves and the picture shrunk,
-     its shape kept, by what is over, a few passes. */
+  /* The box's size by its content: the controls in rows of the same length (as many places a row as the picture's
+     working width for its kind allows, balanced over the rows), the picture as wide as those rows and no narrower
+     than a curve's working width (--large-plot-h by --large-aspect-curve), the rows' places stretched to the picture's
+     edges; then measured in the room the dim leaves and the picture shrunk, its shape kept, by what is over, a few
+     passes, the rows balanced again in its width. */
   function layOut(v) {
     if (!v.entry || !v.box.isConnected) return;
     const cs = getComputedStyle(v.box), t = (n) => parseFloat(cs.getPropertyValue(n)) || 0;
     const plotH = t("--large-plot-h"), aspect = t(v.entry.zoom ? "--large-aspect-wave" : "--large-aspect-curve");
-    const cellW = t("--large-cell-w"), gap = t("--large-gap"), scale = t("--big-picture-scale"), pad = t("--big-picture-pad");
+    const cellW = t("--large-cell-w"), scale = t("--big-picture-scale"), pad = t("--big-picture-pad");
     const spans = [...v.controls.querySelectorAll(":scope > [data-wide]")].map((c) => parseInt(c.style.gridColumn.replace(/\D+/g, ""), 10) || 2);
     const units = Math.max(1, v.units), wide = Math.max(1, ...spans);
+    // the picture's column (the well with its rulers' room) for a shown width; the places a row in a column that wide
+    const outer = (w) => w + scale + pad;
+    const colsIn = (W) => {
+      const most = Math.max(wide, Math.min(units, Math.floor(W / cellW)));
+      return Math.max(wide, Math.ceil(units / Math.ceil(units / most)));
+    };
     const apply = (w, h) => {
-      let cols = Math.max(wide, Math.min(units, Math.floor((w + scale + pad + gap) / cellW)));
-      cols = Math.max(wide, Math.ceil(units / Math.ceil(units / cols)));
       v.box.style.setProperty("--large-shown-w", w + "px");
       v.box.style.setProperty("--large-shown-h", h + "px");
-      v.box.style.setProperty("--large-cols", cols);
+      v.box.style.setProperty("--large-cols", colsIn(outer(w)));
     };
-    let w = plotH * aspect, h = plotH;
+    const widest = outer(plotH * aspect), least = outer(plotH * t("--large-aspect-curve"));
+    let w = Math.max(least, Math.min(widest, colsIn(widest) * cellW)) - scale - pad, h = plotH;
     apply(w, h);
     // the room: the dim's inside; the box over it gives up picture, its shape kept
     const d = getComputedStyle(v.dim), roomW = v.dim.clientWidth - parseFloat(d.paddingLeft) - parseFloat(d.paddingRight);

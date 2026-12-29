@@ -699,7 +699,8 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
 .big-picture-line .ghost { fill: none; stroke: var(--cs-hue-well); stroke-width: 2; opacity: var(--large-view-ghost); }
 /* laid out by its content (bigpicture.js layOut): centred in the dim, as large as what it holds, the well at the
    picture's size shown (--large-shown-w and -h, its rulers' room round it); the picture's column (the well, the
-   overview, the readout line) and the controls in --large-cols columns under it, their places the kit's knob with room */
+   overview, the readout line) and the controls in --large-cols columns under it, as wide as it, their places at least
+   the kit's knob with room */
 .box-dim > .big-picture { position: relative; max-width: 100%; max-height: 100%; }
 .big-picture > .box-head { gap: var(--space-8); } /* a box as narrow as its picture: the title kept off the tools */
 .large-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--large-gap); min-height: 0; }
@@ -708,7 +709,9 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
   height: calc(var(--large-shown-h) + var(--big-picture-pad) + var(--big-picture-foot)); }
 .large-readout { height: var(--text-13); color: var(--cs-ink); font: var(--text-11)/var(--text-13) var(--cs-font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .large-readout[data-idle] { color: var(--cs-dim); font-family: var(--cs-font-label); }
-.large-controls { flex: none; display: grid; grid-template-columns: repeat(var(--large-cols, 1), var(--large-cell-w)); grid-auto-rows: var(--large-cell-h);
+/* the rows as wide as the picture's column, their places stretched evenly to its edges (each at least a cell) */
+.large-controls { flex: none; display: grid; width: calc(var(--large-shown-w) + var(--big-picture-scale) + var(--big-picture-pad));
+  grid-template-columns: repeat(var(--large-cols, 1), minmax(0, 1fr)); grid-auto-rows: var(--large-cell-h);
   justify-items: center; align-items: start; }
 .large-controls > [data-wide] { grid-column: span 2; }
 .large-controls cs-readout { width: 100%; justify-content: center; }
