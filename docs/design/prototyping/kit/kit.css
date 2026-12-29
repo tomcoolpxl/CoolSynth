@@ -167,7 +167,7 @@ cs-switch[variant="lamp"] .cs-name { position: absolute; left: -10px; right: -10
 cs-switch[variant="lamp"] .cs-line { position: absolute; left: 28px; top: 11px; height: 1px; background: var(--cs-off-ink); }
 cs-switch[variant="lamp"][on] .cs-lamp::after { background: var(--cs-arp, #7fd4ff); box-shadow: 0 0 5px var(--cs-arp, #7fd4ff); animation: cs-lamp-blink .8s steps(1, end) infinite; }
 cs-switch[variant="lamp"][on] .cs-line { background: var(--cs-arp, #7fd4ff); }
-cs-panel[light] cs-switch[variant="lamp"][on] .cs-line { background: #2f9fd6; }
+cs-panel[light] cs-switch[variant="lamp"][on] .cs-line { background: var(--cs-arp-on-plate, #2f9fd6); }
 cs-switch[variant="lamp"][idle] { opacity: 1; pointer-events: none; }
 cs-switch[variant="lamp"][idle] .cs-lamp { background: var(--cs-lane-idle); box-shadow: none; }
 cs-switch[variant="lamp"][idle] .cs-lamp::after { background: var(--cs-strip); box-shadow: none; animation: none; }
@@ -517,7 +517,9 @@ cs-menu cs-item:hover { background: var(--cs-selection); }
 cs-menu cs-item[dim] { opacity: .45; }
 cs-menu cs-item[heading] { color: var(--cs-dim); font-weight: var(--cs-weight-label); font-size: 10px; cursor: default; }
 cs-menu cs-item[heading]:hover { background: none; }
-cs-menu cs-item[chosen]::before { content: "\2713"; margin-left: -2px; }
+/* a menu with a ticked row: every row a tick column of its own, so all rows' words start on one line */
+cs-menu:has(cs-item[chosen]) cs-item::before { content: ""; flex: none; width: 1em; }
+cs-menu cs-item[chosen]::before { content: "\2713"; }
 cs-menu cs-item i { margin-left: auto; font-style: normal; color: var(--cs-dim); font-weight: var(--cs-weight-label); }
 cs-menu hr { border: none; border-top: 1px solid var(--cs-hair); margin: 4px 2px; }
 

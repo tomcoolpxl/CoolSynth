@@ -563,11 +563,12 @@ cs-menu is a floating menu, shut until an element with shows="#its-id" opens it 
 - head= its first, grey line
 - cs-item rows and `<hr>` lines
 - fixed keeps it where the page put it
+- it stays inside the window: over its opener where there is more room above, scrolling inside itself where neither side holds it
 
 cs-item is a row of a menu or of the sound list.
 
 - key= its right-hand words: a shortcut, a target, a range
-- chosen, dim, heading (a grey group head)
+- chosen, dim, heading (a grey group head); a menu with a chosen row gives every row a tick column, so the words start on one line
 - in a list: mark= ("A"), tags= ("VA A+B", one tag a word); a click lights it
 
 A menu of cards or of targets is a cs-menu whose rows are the card types or the settings.

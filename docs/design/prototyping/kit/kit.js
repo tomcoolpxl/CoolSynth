@@ -2131,9 +2131,19 @@
       if (this.hasAttribute('fixed')) return;
       const host = this.offsetParent || document.body;
       const o = opener.getBoundingClientRect(), p = host.getBoundingClientRect();
-      this.style.left = (o.left - p.left) + 'px'; this.style.top = (o.bottom - p.top + 4) + 'px';
+      // always inside the window: under the opener, else over it where there is more room above, else on the roomier
+      // side scrolling inside itself; its right end kept off the panel's and the window's right edges
+      const gap = 4, edge = 8;
+      Object.assign(this.style, { maxHeight: '', overflowY: '', boxSizing: '' });
+      this.style.left = (o.left - p.left) + 'px'; this.style.top = (o.bottom - p.top + gap) + 'px';
       const r = this.getBoundingClientRect(), panel = this.panel ? this.panel.getBoundingClientRect() : null;
-      if (panel && r.right > panel.right - 8) this.style.left = (o.right - p.left - r.width) + 'px';
+      const right = Math.min(panel ? panel.right : innerWidth, innerWidth) - edge;
+      if (r.right > right) this.style.left = (Math.max(edge, o.right - r.width) - p.left) + 'px';
+      const below = innerHeight - edge - (o.bottom + gap), above = o.top - gap - edge;
+      if (r.height <= below) return;
+      const up = above > below, room = up ? above : below;
+      if (r.height > room) Object.assign(this.style, { maxHeight: room + 'px', overflowY: 'auto', boxSizing: 'border-box' });
+      if (up) this.style.top = (o.top - gap - Math.min(r.height, room) - p.top) + 'px';
     }
   }
   /* cs-item: a row of a menu or the sound list: key= its right-hand words (a shortcut, a target), chosen, dim, heading
