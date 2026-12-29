@@ -102,7 +102,8 @@
       // a tile asked for (+ Add modulator) chosen once the topic shows it
       if (asked && list.some((m) => m.key === asked)) { chosen = asked; asked = ""; }
       if (!list.some((m) => m.key === chosen)) chosen = list.length ? list[0].key : "";
-      const keys = list.map((m) => m.key + ":" + routesOf(m).length).join(" ") + "|" + chosen;
+      // the tiles made again only when the list or a tile's dimming changes; a click on one only moves chosen (below)
+      const keys = list.map((m) => m.key + ":" + routesOf(m).length).join(" ");
       if (keys !== shownKeys) {
         shownKeys = keys;
         chips.querySelectorAll('cs-chip[kind="mod"]').forEach((c) => c.remove());
@@ -112,7 +113,6 @@
           c.setAttribute("part", "source." + m.key);
           c.setAttribute("hint", m.name + dot + "click: its settings below" + dot + "drag onto a knob: modulate it");
           c.setAttribute("hue", HUES[m.key === "step" ? "step" : m.family] || "modulation");
-          c.toggleAttribute("chosen", m.key === chosen);
           c.toggleAttribute("data-unused", !routesOf(m).length);
           c.textContent = m.name;
           c._mod = m.key;
@@ -123,8 +123,11 @@
         const none = chips.querySelector(".none") || chips.appendChild(Object.assign(document.createElement("span"), { className: "none" }));
         none.textContent = list.length ? "" : "No modulator in use in this layer";
       }
-      // each tile's own curve, set again only on the tile whose curve changed
-      for (const c of chips.querySelectorAll('cs-chip[kind="mod"]')) curveOn(c, list.find((m) => m.key === c._mod));
+      // each tile's own curve, set again only on the tile whose curve changed; the chosen one marked
+      for (const c of chips.querySelectorAll('cs-chip[kind="mod"]')) {
+        curveOn(c, list.find((m) => m.key === c._mod));
+        if (c.hasAttribute("chosen") !== (c._mod === chosen)) c.toggleAttribute("chosen", c._mod === chosen);
+      }
       addTile(addable || []);
       showCard(list.find((m) => m.key === chosen));
     }

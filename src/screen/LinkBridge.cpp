@@ -88,6 +88,44 @@ namespace coolsynth::screen
             return a;
         }
 
+        /** Whether two topics' data would be sent as the same JSON, without writing it: objects by their properties in
+            order, arrays by their items, numbers by value whatever their type, as their text reads. Writing a topic as
+            JSON to compare it cost more than all its reading (the pictures' thousands of numbers: about 55 ms a tick in
+            an optimised Debug build, four times a second and at every tick a knob moved). */
+        bool sameData(const juce::var& a, const juce::var& b)
+        {
+            if (const auto* x = a.getDynamicObject())
+            {
+                const auto* y = b.getDynamicObject();
+                if (y == nullptr)
+                    return false;
+                const auto& p = x->getProperties();
+                const auto& q = y->getProperties();
+                if (p.size() != q.size())
+                    return false;
+                for (int i = 0; i < p.size(); ++i)
+                    if (p.getName(i) != q.getName(i) || ! sameData(p.getValueAt(i), q.getValueAt(i)))
+                        return false;
+                return true;
+            }
+            if (const auto* x = a.getArray())
+            {
+                const auto* y = b.getArray();
+                if (y == nullptr || x->size() != y->size())
+                    return false;
+                for (int i = 0; i < x->size(); ++i)
+                    if (! sameData(x->getReference(i), y->getReference(i)))
+                        return false;
+                return true;
+            }
+            if (b.getDynamicObject() != nullptr || b.isArray())
+                return false;
+            const auto number = [](const juce::var& v) { return v.isInt() || v.isInt64() || v.isDouble(); };
+            if (number(a) && number(b))
+                return static_cast<double>(a) == static_cast<double>(b);
+            return a.equalsWithSameType(b);
+        }
+
         /** A picture's line as the page draws it (pictures.js): each run of points x, y, 0 to 1 across and down its box,
             w by h, to a thousandth. */
         juce::var linesOf(const juce::Path& path, float w, float h)
@@ -558,14 +596,14 @@ namespace coolsynth::screen
         return out;
     }
 
-    std::map<juce::String, juce::String> LinkBridge::entriesOf(const juce::var& data)
+    std::map<juce::String, juce::var> LinkBridge::entriesOf(const juce::var& data)
     {
-        std::map<juce::String, juce::String> entries;
+        std::map<juce::String, juce::var> entries;
         if (auto* fields = data.getDynamicObject())
             for (const auto& field : fields->getProperties())
                 if (auto* each = field.value.getDynamicObject())
                     for (const auto& entry : each->getProperties())
-                        entries[field.name.toString() + "/" + entry.name.toString()] = juce::JSON::toString(entry.value, true);
+                        entries[field.name.toString() + "/" + entry.name.toString()] = entry.value;
         return entries;
     }
 
@@ -1892,9 +1930,11 @@ namespace coolsynth::screen
                 continue;
             }
             const auto data = t->second.read();
-            subscribed[name] = juce::JSON::toString(data, true);
+            // a copy of its own: a topic may serve a var it keeps (the browser's rows), which a later read must not
+            // change under the comparison
+            subscribed[name] = data.clone();
             if (t->second.patched)
-                sentEntries[name] = entriesOf(data);
+                sentEntries[name] = entriesOf(subscribed[name]);
             all->setProperty(name, data);
         }
         return juce::var(all);
@@ -3533,31 +3573,31 @@ namespace coolsynth::screen
                 continue;
             if (topic.rate == Topic::Rate::tick && (name == "arp" || name == "arpPattern") && ! frameNew && ! slow)
                 continue;
+            // compared as data, not as written JSON (sameData); the last sent kept as a copy of its own (subscribe)
             const auto data = topic.read();
-            auto text = juce::JSON::toString(data, true);
-            if (text == last)
+            if (sameData(data, last))
                 continue;
-            last = std::move(text);
+            last = data.clone();
             if (! topic.patched)
             {
                 changed->setProperty(name, data);
                 continue;
             }
             // the entries changed and gone alone
-            auto entries = entriesOf(data);
+            auto entries = entriesOf(last);
             auto& sent = sentEntries[name];
             auto* patch = new juce::DynamicObject();
             patch->setProperty("patch", true);
             juce::DynamicObject::Ptr gone = new juce::DynamicObject();
-            for (const auto& [where, json] : entries)
-                if (const auto s = sent.find(where); s == sent.end() || s->second != json)
+            for (const auto& [where, entry] : entries)
+                if (const auto s = sent.find(where); s == sent.end() || ! sameData(s->second, entry))
                 {
                     const auto field = where.upToFirstOccurrenceOf("/", false, false), key = where.fromFirstOccurrenceOf("/", false, false);
                     if (! patch->hasProperty(field))
                         patch->setProperty(field, juce::var(new juce::DynamicObject()));
                     patch->getProperty(field).getDynamicObject()->setProperty(key, data[juce::Identifier(field)][juce::Identifier(key)]);
                 }
-            for (const auto& [where, json] : sent)
+            for (const auto& [where, entry] : sent)
                 if (entries.count(where) == 0)
                 {
                     const auto field = where.upToFirstOccurrenceOf("/", false, false);

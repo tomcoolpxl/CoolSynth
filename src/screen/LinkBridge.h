@@ -215,8 +215,8 @@ namespace coolsynth::screen
         /** A picture's handles as the topic pictures serves them (pictureEdit::Editing's, with each one's words for the
             hint line, made as a setting's are); `cardLine` the card's own line in its box. */
         juce::var handlesOf(const juce::String& key, const juce::Path& cardLine = {}) const;
-        /** A patched topic's data in entries by "<field>/<key>", each as JSON. */
-        static std::map<juce::String, juce::String> entriesOf(const juce::var& data);
+        /** A patched topic's data in entries by "<field>/<key>", each the entry's own var. */
+        static std::map<juce::String, juce::var> entriesOf(const juce::var& data);
         juce::Array<juce::var> cardItems(const coolsynth::ui::mainKnobs::Settings&) const;
         juce::var settingItem(const juce::String& id, const juce::String& name, const juce::String& lettered, bool main,
                               const juce::String& control) const;
@@ -236,8 +236,8 @@ namespace coolsynth::screen
         std::set<juce::String> gestures;          // ids with a drag begun and not ended
         std::set<int> pageNotes;                  // keys the page holds down
         std::map<juce::String, Topic> topics;
-        std::map<juce::String, juce::String> subscribed; // name -> the JSON last sent
-        std::map<juce::String, std::map<juce::String, juce::String>> sentEntries; // a patched topic's entries last sent
+        std::map<juce::String, juce::var> subscribed; // name -> a copy of the data last sent
+        std::map<juce::String, std::map<juce::String, juce::var>> sentEntries; // a patched topic's entries last sent
         // editing on the pictures (interface/PictureEdit.h): its drags, resets and wheel; a picture action makes what is
         // drawn from the settings read again with the next tick (the settings it moves may be watched by none)
         std::unique_ptr<coolsynth::ui::pictureEdit::Editing> editing;

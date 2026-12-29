@@ -103,10 +103,22 @@
     return q.promise.then((reply) => { const out = {}; for (const id of ids) out[id] = reply[id]; return out; });
   }
 
+  /* An id nothing uses any more, let go in the next task, every such id in one call: a part made anew (a card switched,
+     a view rebuilt) unbinds its old controls and binds the new ones in between, so an id bound again keeps its entry and
+     its value, with no watch to wait for, and the rest go together, not a call each. */
+  let unwatchQueue = null;
   function unwatchIfUnused(e) {
     if (e.els.size || e.fns.size) return;
-    entries.delete(e.id);
-    Link.ready.then(() => backend.call("linkUnwatch", [e.id]));
+    if (!unwatchQueue) {
+      const q = unwatchQueue = new Set();
+      setTimeout(() => {
+        unwatchQueue = null;
+        const gone = [...q].filter((id) => { const x = entries.get(id); return x && !x.els.size && !x.fns.size; });
+        for (const id of gone) entries.delete(id);
+        if (gone.length) Link.ready.then(() => backend.call("linkUnwatch", gone));
+      }, 0);
+    }
+    unwatchQueue.add(e.id);
   }
 
   // ---- sets: the newest value of each id, once per animation frame -------------------------------------------------

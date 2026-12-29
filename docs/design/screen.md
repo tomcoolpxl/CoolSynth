@@ -178,7 +178,7 @@ All on `window.Link`:
 - `Link.on(id, fn)`: fn gets the entry now (if known) and at each change; returns a function that stops it. Watching is automatic.
 - `Link.get(id)`: the entry, or undefined.
 - `Link.watch(ids)`: a promise of `{ id: description }`; ids asked in one turn go in one call.
-- `Link.unwatch(ids)`.
+- `Link.unwatch(ids)`. An id nothing uses is let go in the next task, all such ids in one call; one bound again before then (a card made anew) keeps its value, with no watch.
 - `Link.set(id, norm)`: the newest value of each id goes once per animation frame (and at most 50 ms later on a hidden page).
 - `Link.setText(id, text)`: a promise of the value the synth took ("-6 dB", "Mono").
 - `Link.begin(id)`, `Link.end(id)`: a drag; end sends the last value first. Bound elements do this themselves.
@@ -223,6 +223,7 @@ Events to the page:
 - `link.tick`, at most one a tick (60 a second), only when something changed: `{ values: { id: { norm, value, text, idle } }, topics: { name: data } }`.
   - One at a time: link.js answers each with the event `linkTaken` once handled, and C++ sends the next only then (four times a second regardless), so a busy page gets the newest state, not a queue.
   - The topic `pictures` is read only in a tick where a watched value moved, and four times a second.
+  - A topic read is compared with the copy last sent as data, never written as JSON to compare: writing the pictures' numbers held the message thread about 55 ms a tick, which a click and a native call's answer waited behind.
 - `link.structure`, when a slot's type or the sound's name changed: `{ present: [ids], absent: [ids] }` of the watched ids. link.js then watches every id again.
 - Idle words and the structure are looked at four times a second; values every tick.
 - Nothing is sent before `ready`. A reload ends the page's open drags, lets go the keys it held, and drops its watches and topics.
