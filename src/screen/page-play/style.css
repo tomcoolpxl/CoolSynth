@@ -67,8 +67,9 @@
   --large-cell-w: 64px; --large-cell-h: 78px; --large-gap: var(--space-12);
   /* a dialog box (box.js "dialog"): the room between its edge and its text, and between its parts side by side */
   --dialog-pad: var(--space-20);
-  /* Preferences' words beside a setting: a readable measure, the short end of the usual 45 to 75 characters a line */
-  --prefs-says-measure: 45ch;
+  /* Preferences' words under a setting: a readable measure, the short end of the usual 45 to 75 characters a line;
+     the room from a setting's controls to its words, and from one setting to the next */
+  --prefs-says-measure: 45ch; --prefs-under: var(--space-4); --prefs-pitch: var(--space-14);
   /* the device setup's MIDI inputs: the rows of buttons shown before the list scrolls */
   --prefs-inputs-rows: 3;
 }
@@ -512,20 +513,26 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .controller-dots > i[done] { background: var(--cs-ink); }
 .controller-dots > i[now] { background: var(--cs-source, var(--cs-ink)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cs-source, var(--cs-ink)) 30%, transparent); }
 
-/* Preferences (prefs.js): a dialog box; the sections in the kit's list at the left, as tall as the panes beside it,
-   the one shown beside it. Its size by rule: every section is a pane in the same grid cell, the ones not shown
-   invisible, on the panes' shared columns (subgrid): the names' column as wide as the longest name, the controls' as
-   the widest group, the words' a readable measure that wraps. A pane's rows are its own, each as high as its content:
-   one line on the controls' height, a row that wraps grows alone. So the box is as large as its largest section and
-   keeps its size while the sections change. A row's words sit beside its controls, centred on their line. */
-.prefs-body { flex: 0 1 auto; min-height: 0; display: flex; gap: var(--dialog-pad); overflow: auto; scrollbar-width: thin; }
+/* Preferences (prefs.js): a dialog box; the sections in the kit's list at the left, as high as its rows (a dark block
+   no larger than its sections), the one shown beside it. Its size by rule: every section is a pane in the same grid
+   cell, the ones not shown invisible, on the panes' shared columns (subgrid): the names' column as wide as the longest
+   name, the second as the widest controls or a setting's words at their readable measure. A setting is its name on its
+   controls' line and its words directly under the controls, from their left edge, in the page's secondary ink at the
+   names' size: one rhythm, a setting's lines --prefs-under apart, settings --prefs-pitch apart. So the box is as large
+   as its largest section and keeps its size while the sections change. */
+.prefs-body { flex: 0 1 auto; min-height: 0; display: flex; align-items: flex-start; gap: var(--dialog-pad); overflow: auto; scrollbar-width: thin; }
 .prefs-list { flex: none; width: max-content; }
 .prefs-list > .cs-scroll { display: none; }
 .prefs-list cs-item { padding-left: var(--space-10); white-space: nowrap; }
-.prefs-panes { flex: none; align-self: flex-start; display: grid; grid-template-columns: max-content max-content var(--prefs-says-measure);
+.prefs-panes { flex: none; align-self: flex-start; display: grid; grid-template-columns: max-content max-content;
   grid-template-rows: auto; column-gap: var(--space-20); }
-.prefs-pane { grid-row: 1; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-auto-rows: auto; row-gap: var(--space-8);
+.prefs-pane { grid-row: 1; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-auto-rows: auto; row-gap: 0;
   align-content: start; align-items: center; }
+/* a setting's first line (its name, its controls) --prefs-pitch under the setting before; its words --prefs-under
+   under its controls, in their column */
+.prefs-pane > .prefs-row + .prefs-row > .prefs-name, .prefs-pane > .prefs-row + .prefs-row > .box-row { margin-top: var(--prefs-pitch); }
+.prefs-row > .prefs-name { grid-column: 1; align-self: start; min-height: var(--cs-button-height, 26px); display: flex; align-items: center; }
+.prefs-row > .box-row { grid-column: 2; }
 .prefs-pane:not([data-shown]) { visibility: hidden; }
 /* the device setup counts only while it shows: the sections alone size the box, the setup grows it where it needs
    more; its MIDI inputs at most --prefs-inputs-rows rows of buttons, scrolling inside beyond them */
@@ -535,21 +542,25 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .prefs-row { display: contents; }
 .prefs-name { color: var(--cs-ink); font: var(--cs-weight-label) var(--text-12)/1 var(--cs-font-label); white-space: nowrap; }
 .prefs-row > .box-row { display: flex; gap: var(--cs-gap); align-items: center; }
-.prefs-row > .box-says { min-width: 0; overflow-wrap: anywhere; }
+.prefs-row > .box-says { grid-column: 2; max-width: var(--prefs-says-measure); margin-top: var(--prefs-under); min-width: 0; overflow-wrap: anywhere; }
+.prefs-row > .box-says:empty { display: none; }
+/* Preferences' words: the explanations, Reset's question, the foot's label and the version at the row names' size */
+.prefs .box-says { color: var(--cs-dim); font: var(--cs-weight-label) var(--text-12)/16px var(--cs-font-label); }
+.prefs-foot .box-label { font-size: var(--text-12); }
 .prefs-cpu { color: var(--cs-dim); font: var(--text-11)/15px var(--cs-font-mono); white-space: nowrap; }
-/* a row without words: its controls run on into the words' column. The device setup's controls take the room the
+/* a row without words: its controls alone in their column. The device setup's controls take the room the
    sections give and never widen it (contain: inline-size): the menus' buttons cut a long name (beside the output, the
    device playing says it whole), the choices and the MIDI inputs wrap */
 .prefs-row > .prefs-wide { grid-column: 2 / -1; }
 .prefs-devices .box-row { contain: inline-size; flex-wrap: wrap; }
-.prefs-devices .cs-seg { flex-wrap: wrap; }
+.prefs-devices .cs-seg { flex-wrap: wrap; flex: 0 1 auto; min-width: 0; }
 .prefs-devices .box-drop { flex: 0 1 auto; min-width: 0; }
 .prefs-devices .box-drop-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the foot: Sound with its actions (Reset's question before its buttons), the version at its right; it never widens
    the box (contain: inline-size), it wraps */
 .prefs-foot { flex: none; flex-wrap: wrap; contain: inline-size; }
 .prefs-actions { display: flex; flex-wrap: wrap; gap: var(--cs-gap); align-items: center; }
-.prefs-version { margin-left: auto; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/15px var(--cs-font-label); }
+.prefs-version { margin-left: auto; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-12)/16px var(--cs-font-label); }
 /* the device setup's menus, in the box but no part of its column (no gap of their own) */
 .prefs-menus { display: contents; }
 /* the box before what decides its size has come (prefs.js): there, not seen, so it never jumps */

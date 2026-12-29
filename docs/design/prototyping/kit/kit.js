@@ -291,15 +291,16 @@
     return out;
   }
   /* looks.json's app looks in the kit's look format: their sectionColours name the app's colours (source, filter, effect,
-     amp, envelope, lfo, and the lanes' grounds); the app draws an envelope card's arcs in the amp colour, the envelope
-     lanes' tags in laneEnvelopeHue, and the modulation lane's tag in laneModulationHue with LFO arcs. */
+     amp, envelope, lfo, and the lanes' grounds); the app draws an envelope card's arcs in the envelope colour (the
+     designer's boards, D567: the amp colour is Ice's card plate, so its arcs did not show), its pictures in the amp
+     colour, the envelope lanes' tags in laneEnvelopeHue, and the modulation lane's tag in laneModulationHue with LFO arcs. */
   function appLook(look) {
     const c = look.colours || {}, sc = look.sectionColours || {}, lanes = sc.lanes || {};
     const out = Object.assign({}, look, { sectionColours: {
       source: { tag: sc.source, arc: sc.source, ground: lanes.sources },
       filter: { tag: sc.filter, arc: sc.filter, ground: lanes.filters },
       effect: { tag: sc.effect, arc: sc.effect, ground: lanes.effects },
-      envelope: { tag: c.laneEnvelopeHue || sc.envelope, arc: sc.amp, well: sc.amp, ground: lanes.amp },
+      envelope: { tag: c.laneEnvelopeHue || sc.envelope, arc: sc.envelope || sc.amp, well: sc.amp, ground: lanes.amp },
       amp: { tag: sc.amp, arc: sc.amp, ground: lanes.amp },
       modulation: { tag: c.laneModulationHue || sc.lfo, arc: sc.lfo, well: sc.lfo, ground: lanes.modulation }
     } });
@@ -313,7 +314,9 @@
   const lum = hex => { const m = /^#?([0-9a-f]{6})/i.exec(hex || ''); if (!m) return 0.5; const n = parseInt(m[1], 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
 
   /* The sections and what each takes in the app's looks when a look's sectionColours names none: a tag colour (the lane's
-     name strip) and an arc colour (its knobs' value arcs). */
+     name strip) and an arc colour (its knobs' value arcs). The plain sections' arcs are a look's plainArc where it names
+     one: a colour of no section that stands out from both the knob's dark track and a pale plate (Ice: its value band
+     colour; its ink is as dark as the track and its amp colour is the card plate's own). */
   const SECTIONS = {
     source: { tag: 'var(--cs-source)', arc: 'var(--cs-source)', well: 'var(--cs-glass-source, var(--cs-source))', ground: 'lane-sources' },
     filter: { tag: 'var(--cs-filter)', arc: 'var(--cs-filter)', well: 'var(--cs-glass-filter, var(--cs-filter))', ground: 'lane-filters' },
@@ -326,10 +329,10 @@
     chord: { tag: 'var(--cs-arp, #7fd4ff)', arc: 'var(--cs-arp, #7fd4ff)', well: 'var(--cs-arp, #7fd4ff)', ground: 'strip' },
     // the step sequencer, Chaos and Drift: the lime seqHue on a dark well, seqOnPlate on a pale card (Ice's darker green)
     seq: { tag: 'var(--cs-seq-hue)', arc: 'var(--cs-seq-on-plate, var(--cs-seq-hue))', well: 'var(--cs-seq-hue)', ground: 'lane-modulation' },
-    voices: { tag: 'var(--cs-lane-plain-strip)', arc: 'var(--cs-amp)', well: 'var(--cs-amp)', ground: 'strip', plain: true },
-    always: { tag: 'var(--cs-lane-plain-strip)', arc: 'var(--cs-amp)', well: 'var(--cs-amp)', ground: 'strip', plain: true },
-    pinned: { tag: 'var(--cs-lane-plain-strip)', arc: 'var(--cs-ink)', well: 'var(--cs-well-ink)', ground: 'strip', plain: true },
-    sounds: { tag: 'var(--cs-lane-plain-strip)', arc: 'var(--cs-ink)', well: 'var(--cs-well-ink)', ground: 'strip', plain: true }
+    voices: { tag: 'var(--cs-lane-plain-strip)', arc: 'var(--cs-plain-arc, var(--cs-amp))', well: 'var(--cs-amp)', ground: 'strip', plain: true },
+    always: { tag: 'var(--cs-lane-plain-strip)', arc: 'var(--cs-plain-arc, var(--cs-amp))', well: 'var(--cs-amp)', ground: 'strip', plain: true },
+    pinned: { tag: 'var(--cs-lane-plain-strip)', arc: 'var(--cs-plain-arc, var(--cs-ink))', well: 'var(--cs-well-ink)', ground: 'strip', plain: true },
+    sounds: { tag: 'var(--cs-lane-plain-strip)', arc: 'var(--cs-plain-arc, var(--cs-ink))', well: 'var(--cs-well-ink)', ground: 'strip', plain: true }
   };
   const SECTION_ALIAS = { sources: 'source', filters: 'filter', effects: 'effect', master: 'effect', masterEffect: 'effect', envelopes: 'envelope',
     env: 'envelope', ampenv: 'envelope', filterenv: 'envelope', lfo: 'modulation', mod: 'modulation', layerLfo: 'modulation', layerEnvelope: 'modulation',
@@ -1205,7 +1208,8 @@
   /* ---------------------------------------------------------------------------------------------- controls */
 
   /* cs-knob: a knob, its name and value under it. setting= gives all three; size="small" is the 18 knob without words;
-     diameter= another size; hue= the arc's colour (a section's name or a colour; by default its card's or lane's);
+     diameter= another size; hue= the arc's colour (a section's name or a colour; by default its card's or lane's, and
+     outside any, the look's plainArc or its ink);
      idle="why" draws it at the look's idle opacity; pin="3" wears pin 3's number on its cap; moddot= a modulation dot. */
   class Knob extends Valued(Base) {
     build() { this.wire(true); }
@@ -1218,7 +1222,7 @@
       const size = this.getAttribute('size') === 'small' ? 18 : num(this, 'diameter', ks.diameter || 44);
       const ring = size < 30 ? 16.2 : size * ks.ring, outer = ring / 2, cap = outer * ks.cap, mid = (outer + cap) / 2, width = outer - cap;
       const c = size / 2, sweep = ks.sweep || 270, f = this.norm, from = this.bipolar ? 0.5 : 0;
-      const hue = colourCss(this.getAttribute('hue')) || 'var(--cs-hue, var(--cs-ink))';
+      const hue = colourCss(this.getAttribute('hue')) || 'var(--cs-hue, var(--cs-plain-arc, var(--cs-ink)))';
       this.textContent = '';
       const dial = h('span', { class: 'cs-dial', style: `width:${size}px;height:${size}px;margin-left:${-size / 2}px` });
       const g = svgBox(size, size);

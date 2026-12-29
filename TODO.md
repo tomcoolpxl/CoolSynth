@@ -426,8 +426,6 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
 ## Interface and code
 
 - Found while making the card picture's large view plain code (29 December), not built:
-  - The Amp Env's hue (`--cs-hue`) is the Ice plate's own colour (#f4f8fa), so in Ice its knobs' value arcs do not
-    show, on its card as in its large view (Sustain at 100 % a bare cap); Fresh shows them white.
   - A large view that covers its own opener (the Amp Env, Filter Env, a Sample or Grain in the Synth view) can only
     be closed by ×, Escape or a view switch there; the opener toggles only where it shows beside the box.
 

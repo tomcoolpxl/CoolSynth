@@ -58,6 +58,9 @@ looks["panel-ice"] = {
     offLabel: "#53626c",
     offName: "#1f2a31",
     dotOff: "var(--cs-plate)",
+    // the plain knobs' value arcs (the Pinned knobs, the Layer row, Always): the value band's colour, as the dark ink
+    // vanishes on the knob's dark track and the amp colour on the white card plate (kit.js SECTIONS)
+    plainArc: "var(--cs-value-band)",
 
     // buttons and the tab row
     tabPad: "12px",
@@ -173,6 +176,8 @@ const darkStyles = {
     pinnedGround: "#1e262c",
     patternOpacity: 0.75,
     offArc: "#5d6d78",
+    // the plain knobs' arcs in the light ink, as before: it stands out from the dark track and the dark plates
+    plainArc: "var(--cs-ink)",
     offLabel: "#74858f",
     offName: "#74858f",
     smallFill: "#36424b",

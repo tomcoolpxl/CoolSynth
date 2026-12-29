@@ -7,7 +7,7 @@
 
    Preferences is a dialog box (shared/box.js "dialog": centred over the dimmed views, as large as its content),
    opened by the gear: the sections in the kit's list at the left, one shown beside it, a setting a row (its name,
-   its controls, its words beside them); Save sound… and Reset sound… in the foot, the version at its right. Every
+   its controls, its words under them); Save sound… and Reset sound… in the foot, the version at its right. Every
    section is a pane in the same grid cell, the ones not shown invisible, so the box is as wide and as high as the
    largest and keeps its size while the sections change (style.css). The device setup is one more pane, shown in Audio
    and MIDI's place. A pane names the part that shows it (data-shown-by), so the tools reach a part of one not shown
@@ -128,8 +128,8 @@ Link.ready.then(() => {
     else controls.append(button(r.button, "prefs." + r.key, r.open));
     return { controls, says };
   }
-  // a setting's row: its name in the names' column, the controls, its words beside them; wide: no words, the controls
-  // run on into the words' column; cls: a class of the controls' own
+  // a setting's row: its name in the names' column, the controls, its words under them; wide: no words; cls: a class
+  // of the controls' own
   function row(name, controls, says, wide, cls) {
     const r = make("div", "prefs-row"), c = controls.nodeType ? controls : make("div", "box-row");
     if (!controls.nodeType) c.append(...controls);
