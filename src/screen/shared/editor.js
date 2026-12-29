@@ -193,14 +193,16 @@
     if (design && got) root.setAttribute(OVER, String(Math.max(0, Math.ceil(got.now) - design)));
     const tallest = design || Math.max(measured, floor) || 900; // 900 only until the page is drawn and measured
     const w = window.innerWidth || pageWidth, h = window.innerHeight || tallest;
-    const zoom = Math.round(Math.max(0.25, Math.min(4, w / pageWidth, (h - 1) / tallest)) * 10000) / 10000;
+    // rounded down, so the page at this zoom is never past the window; the whole height, no pixel kept back (that pixel
+    // was the page's background, a dark line under the keys and a hair at each side; the root and body clip anyway)
+    const zoom = Math.floor(Math.max(0.25, Math.min(4, w / pageWidth, h / tallest)) * 10000) / 10000;
     root.style.zoom = String(zoom);
-    // the room the page may fill. Inside CoolSynth the window's height less the pixel the zoom keeps, in CSS px at that
-    // zoom: the window has the page's shape already (1280 by the tallest state, from tall=), so this is that shape.
+    // the room the page may fill. Inside CoolSynth the window's height in CSS px at that zoom: the window has the
+    // page's shape already (1280 by the tallest state, from tall=), so this is that shape.
     // Outside it (a plain browser, a pane, a compare frame: no window of that shape) the frame of the window's shape,
     // pageWidth by its design height, scaled as a whole by the zoom above into the viewport and letterboxed,
     // never reflowed to the viewport's own shape
-    const frame = live() ? (h - 1) / zoom : tallest;
+    const frame = live() ? h / zoom : tallest;
     if (root.style.setProperty) root.style.setProperty("--fit-height", Math.floor(frame * 100) / 100 + "px");
     if (started && live()) {
       const says = tallest + " " + measured;

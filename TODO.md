@@ -9,7 +9,7 @@ From `docs/design/ux-review-2026-12-21.md` (the expert player's seat); nothing i
 - Critical: Layer Mode, the split note, Key and Vel ranges and Velocity Split have no control on the panel, only host lanes.
 - Moderate: the Euclid loops' steps and a learned chord's notes are shown nowhere (the screens left with D636).
 - Moderate: Sample Start, End and loop are knobs over a 52 by 44 picture; no wide waveform with markers.
-- Moderate: on small screens the fitted panel shrinks 10 px text; nothing scrolls.
+- Moderate: on small screens the fitted panel shrinks 10 px text; nothing scrolls. Measured 2026-12-29 at 75 % (zoom 0.75): every text under 13.3 CSS px is under 10 px on screen, 849 texts of 67 kinds, the smallest 6 px (the keys' Pitch and Mod); a floor of 10 on screen overlaps the cards' words, a floor of 8 cuts nothing (docs/design/polish-smalltext-75-*.png).
 - Moderate: learned MIDI controls have no list; only a count and Remove all.
 
 Found while 0.30.0 was made (D638), not built:
@@ -73,7 +73,7 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
 - Parked by the 0.34.0 builder (D673): Velocity to Cutoff now raises a high-pass Ladder's cutoff too, so Clav Keys (and Tine Clav, with a high-pass second filter) get thinner at high velocity; re-levelled, not re-voiced. Ask the owner whether a high-pass should open downwards or be left out.
 - The owner on the panel's big screens (2026-12-26): the big screen added for many components is wrong in many cases ("complete garbage"), right in a few. It is not a reference for the web page and is not carried over to the page; each big screen is to be designed for its job before any is built there. His reason: not every component warrants one; where it holds the same knobs as the wide view it adds almost nothing. Only a component with something the card cannot hold gets one (the arp, the samplers, a picture to edit).
 - Parked by the 0.34.0 builder: GEMINI.md's versions sentence has none for 0.31.0 to 0.33.0; the engine map says 220 factory presets where the README says 219.
-- The web page's window sizing (2026-12-26): the owner picked "one size, the page fills it" but has comments and wants it worked on separately; nothing built. The black band under the Play view's keyboard stays until then. See D679 when logged.
+- The web page's window sizing (2026-12-26): the owner picked "one size, the page fills it" but has comments and wants it worked on separately; nothing built. The band under the Play view's keyboard is gone (the height rule, and 0.43.0's last pixel). See D679.
 - The web page's Synth view against the C++ panel, read from both sides' code (2026-12-27); function the panel has and the page lacks, to build, the owner decides the order:
   - Built on the stand-in and served by LinkBridge.cpp (2026-12-27): Fold and Open (kept per computer as the panel's), the empty lanes' words, the Mods card (amount bar and its menu, its words without a route, Matrix, the power dot, one row), "+ Add modulator", a tile dragged onto a knob with the hint's "can't modulate", the rings' rest dot and reach, the mix block between two sources, the full slot menu, a card dragged by its head along its lane.
   - The big card and what opens it.
