@@ -388,7 +388,7 @@ public:
         expectEquals(name("pA.env2.decay"), juce::String("A Filter Env Decay"));
         expectEquals(name("pA.env3.attack"), juce::String("A Env 3 Attack"));
         expectEquals(name("pB.genv.attack"), juce::String("B Layer Env Attack"));
-        expectEquals(name("pA.voice.env2ToP1"), juce::String("A Env Amount"));
+        expectEquals(name("pA.voice.env2ToP1"), juce::String("A Filter Env Amount")); // 0.43.0: whose amount
         expectEquals(name("pA.voice.velToP1"), juce::String("A Velocity to Cutoff"));
         expectEquals(name("pA.voice.env2Target"), juce::String("A Filter Env Target"));
         expectEquals(name("part.detune"), juce::String("Layer Detune"));
@@ -419,7 +419,7 @@ public:
         expect(! sources.contains("Env 1") && ! sources.contains("Layer env"), "the older words gone from the list");
         const auto targets = pv3::modDestinationNames();
         expect(targets.contains("Amp Env Times") && targets.contains("Filter Env Times") && targets.contains("Env 3 Times"), "the envelopes' Times");
-        expect(targets.contains("Amp Level") && targets.contains("Amp Pitch"), "the voice's targets keep their words");
+        expect(targets.contains("Voice Level") && targets.contains("Voice Pitch"), "the voice's targets in the standard words (0.43.0)");
     }
 };
 

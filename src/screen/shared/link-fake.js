@@ -596,7 +596,7 @@
   const src = (name) => Math.max(0, SOURCE_NAMES.indexOf(name));
   const ROUTE_SETS = [
     [{ source: "Voice LFO 1", tag: "Ladder", target: "Cutoff", to: "pA.p1.p1", amount: 0.35 }],
-    [{ source: "Velocity", tag: "AMP", target: "Amp · Level", to: "pA.amp.level", amount: 0.5 }],
+    [{ source: "Velocity", tag: "Voice", target: "Level", to: "pA.amp.level", amount: 0.5 }],
     [{ source: "Filter Env", tag: "Ladder", target: "Cutoff", to: "pA.p1.p1", amount: 0.6 },
      { source: "Voice LFO 1", tag: "VA", target: "Pitch", to: "pA.g1.p1", amount: -0.1, via: "Mod Wheel" }],
     [{ source: "Layer LFO 1", tag: "VA 1", target: "Detune", to: "pA.g1.p2", amount: 0.2 },
@@ -622,7 +622,7 @@
      { source: "Macro 8", effect: true, master: true, at: "f3", knob: "Mix", amount: 0.25 }, { source: "Macro 8", effect: true, master: true, at: "f3", knob: "Size", amount: 0.15 }],
   ];
   // the connections the engine always makes, a layer's last rows (the fixed fold)
-  const FIXED = [{ source: "Amp Env", tag: "AMP", target: "Amp · Level", to: "pA.amp.level" }, { source: "Filter Env", tag: "ENV", target: "Filter Env · Amount", to: "pA.eg.amount" }];
+  const FIXED = [{ source: "Amp Env", tag: "Voice", target: "Level", to: "pA.amp.level" }, { source: "Filter Env", tag: "ENV", target: "Filter Env · Amount", to: "pA.eg.amount" }];
   // a route at a slot's knob (at, knob): its card's name, the knob's name and id as the slot's type has them
   const knobsAt = (slot) => ((factsOf(slot) || {}).knobs || []).map((k) => ({ at: slot, knob: k.name, slot: k.slot }));
   const placed = (r) => {

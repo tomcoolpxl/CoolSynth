@@ -493,6 +493,7 @@ A sample's click from the sound's name makes the browser that card's too; a soun
 ### Dropping a file
 
 Files dragged from Explorer or Finder onto a Sample or Grain card load there, as on the old panel: one file, a folder or several files on a Sample card, the first file on a Grain card; WAV, AIFF or FLAC.
+A sound that names a file of the player's that is not there (K15, 0.43.0) shows its name with "missing" on the card, dimmed, the hint giving the whole path; the picture stays empty, and the samples browser's For line and hint say the same.
 The view takes the drop, not the page, so the files' paths never pass through page code: a page's own drop gets the files' contents, not their paths.
 - On Windows WebView2 holds the drag itself. At each page ready, and once more two seconds later, the view puts a drop target of its own on each of WebView2's windows in this process (`screen/NativeDrop.cpp`, RevokeDragDrop then RegisterDragDrop, as wry does), which hands the paths and the pointer to the view. Revoking alone did nothing on Windows 11 with a current WebView2: no window had a target to revoke at the ready (29 December).
 - The log says it: "file drops (at the page's ready): our drop target on N of the web view's M windows", a line a window with its class and both results, and "file drag entered the web view (our drop target)" when a drag comes in.

@@ -98,8 +98,25 @@ namespace coolsynth::parameters::v3
         return isSlot(second) && second[0] != 'f' ? layer + " " + words(second) : layer;
     }
 
-    juce::String hostNameOf(const juce::String& parameterId, const juce::String& setting, int maximumStringLength)
+    juce::String hostSettingOf(const juce::String& parameterId, const juce::String& setting)
     {
+        // a setting whose panel name leans on its card says its owner in a host's list (0.43.0): "Step Seq 3", not
+        // "A Step 3"; "Filter Env Amount", not "A Env Amount"; the sound's chord "Chord Type", "Chord Custom 1 Note 2"
+        const auto field = parameterId.fromFirstOccurrenceOf(".", false, false);
+        if (field.startsWith("step.") && setting.startsWith("Step ") && ! setting.startsWith("Step Seq"))
+            return "Step Seq " + setting.substring(5);
+        if (field == "voice.env2ToP1" && setting.startsWith("Env "))
+            return "Filter " + setting;
+        if (parameterId == "chord.type" && setting == "Chord")
+            return "Chord Type";
+        if (parameterId.startsWith("chord.") && setting.startsWith("Custom "))
+            return "Chord " + setting;
+        return setting;
+    }
+
+    juce::String hostNameOf(const juce::String& parameterId, const juce::String& settingName, int maximumStringLength)
+    {
+        const auto setting = hostSettingOf(parameterId, settingName);
         const auto place = hostPlaceOf(parameterId);
         if (place.isEmpty() || setting.startsWith(place + " "))
             return setting.substring(0, maximumStringLength);
@@ -111,8 +128,9 @@ namespace coolsynth::parameters::v3
         return setting.substring(0, maximumStringLength).trimEnd(); // "Amp Env", not "Amp Env " (0.34.0)
     }
 
-    juce::String switchHostNameOf(const juce::String& parameterId, const juce::String& name, int maximumStringLength)
+    juce::String switchHostNameOf(const juce::String& parameterId, const juce::String& switchName, int maximumStringLength)
     {
+        const auto name = hostSettingOf(parameterId, switchName);
         const auto place = hostPlaceOf(parameterId);
         const bool carriesPlace = place.isNotEmpty() && name.startsWith(place + " ");
         const auto whole = place.isEmpty() || carriesPlace ? name : place + " " + name;
@@ -443,6 +461,12 @@ namespace coolsynth::parameters::v3
         juce::StringArray typeNames;
         for (int i = 0; i < typeTable.count; ++i)
             typeNames.add(typeTable.descriptor(i).name);
+        // a source type that left (D590, D593) by its old name, not a sixth "Off" on a host's Type lane (0.43.0)
+        if (path.kind == SlotKind::generator)
+            for (const auto& [type, name] : { std::pair { 11, "Kick (removed)" }, { 12, "TB-303 (removed)" }, { 13, "808 Drums (removed)" },
+                                              { 14, "808 Metal (removed)" }, { 15, "808 Snare & Clap (removed)" } })
+                if (type < typeNames.size())
+                    typeNames.set(type, name);
 
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>(slotPrefix(path), groupName, "|");
 

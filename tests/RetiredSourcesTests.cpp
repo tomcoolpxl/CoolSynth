@@ -265,11 +265,11 @@ private:
             expect(pv::isRetiredSourceType(t) == gone, "type " + juce::String(t));
             expect(pv::offersType(*type, t) == ! gone, "type " + juce::String(t) + " " + type->choices[t]);
             if (gone)
-                expectEquals(type->choices[t], juce::String("Off"), "type " + juce::String(t) + " named Off");
+                expect(type->choices[t].endsWith(" (removed)"), "type " + juce::String(t) + " named as removed (0.43.0; Off before): " + type->choices[t]);
         }
         // a host that sets a retired number: the slot plays nothing
         type->setValueNotifyingHost(type->convertTo0to1(12.0f));
-        expectEquals(retired::textOf(*synth, "pA.g2.type"), juce::String("Off"));
+        expectEquals(retired::textOf(*synth, "pA.g2.type"), juce::String("TB-303 (removed)"), "named on the Type lane (0.43.0), and silent");
     }
 
     RETIRED_TEST_APART void acidLoads()

@@ -504,7 +504,8 @@ namespace coolsynth::parameters::v3
         juce::String panelWordsOf(const juce::String& code)
         {
             static const std::map<juce::String, juce::String> whole {
-                { "Pitch", "Amp Pitch" }, { "VCA", "Amp Level" }, { "Pan", "Amp Pan" },
+                // the voice's own pitch, level and pan in the standard words (0.43.0; "Amp Pitch" from 0.31.0)
+                { "Pitch", "Voice Pitch" }, { "VCA", "Voice Level" }, { "Pan", "Voice Pan" },
                 { "LFO 1 Rate", "Voice LFO 1 Rate" }, { "LFO 2 Rate", "Voice LFO 2 Rate" },
                 { "Accent", "Voices Accent" }, { "Slide", "Voices Slide" },
                 { "Release Velocity", "Rel Velocity" }, { "Note Random", "Random" },
@@ -719,6 +720,11 @@ namespace coolsynth::parameters::v3
         for (const auto* list : { &choices, &codes })
             for (int i = 0; i < list->size(); ++i)
                 if (normaliseOptionName((*list)[i]) == key)
+                    return convertTo0to1(static_cast<float>(i));
+        // the voice's targets as 0.31.0 to 0.42.0 named them ("Amp Pitch"): "Voice Pitch" since 0.43.0
+        if (key.startsWith("amp") && key.length() > 3)
+            for (int i = 0; i < choices.size(); ++i)
+                if (choices[i].startsWith("Voice ") && normaliseOptionName(choices[i].substring(6)) == key.substring(3))
                     return convertTo0to1(static_cast<float>(i));
         return convertTo0to1(static_cast<float>(juce::jmax(0, choices.indexOf(text)))); // as JUCE's own, which is private
     }

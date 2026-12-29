@@ -493,6 +493,9 @@ namespace coolsynth::ui
             setting do nothing (IdleRules.cpp, each condition held by a render in "Idle knobs (0.9.8)"), an LFO, an
             envelope or a named macro nothing reads ("not routed"), and the faders of an empty or muted layer. */
         [[nodiscard]] Idle idleOf(const juce::String& parameterId) const;
+        /** A Sample slot's source (".p1") while it plays a file of the player's: the file's name ("kick-07"), a kit's
+            "Kit: CST2", and " · missing" after it when the file is not there (K15, 0.43.0). Empty for an instrument. */
+        [[nodiscard]] juce::String ownFileText(const juce::String& parameterId) const;
         /** Does what an idle setting's action says, one undo step (the knob menu's first line). The sound list for a
             layer (chooseSoundFor) is the panel's to open: false then, and nothing done. */
         bool wake(const Idle& idle);

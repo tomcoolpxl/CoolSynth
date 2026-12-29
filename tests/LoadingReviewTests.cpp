@@ -288,6 +288,40 @@ private:
         logMessage("Ctrl+Z after Clear layer B: " + synth->getPatchName());
         expectEquals(synth->getPatchName(), juce::String("Reese + Glass Bell"), "F4: the cleared layer back");
 
+        beginTest("0.43.0: a saved sound of layer B alone loads into a layer as one of A would, the other layer kept");
+        {
+            // the sound: layer A cleared, Glass Bell in B alone
+            synth->setCurrentProgram(reese);
+            model.loadSoundInto(pad, 1);
+            synth->clearLayer(0);
+            expect(model.layerEmpty(0) && ! model.layerEmpty(1), "A empty, B plays");
+            const auto bType = valueOf(*synth, "pB.g1.type");
+            const auto bCutoff = valueOf(*synth, "pB.p1.p1");
+            expect(synth->saveMySound("WP14 layer B alone", true) == SynthAudioProcessor::SaveResult::saved, "saved");
+            model.refreshMySounds();
+            int alone = -1;
+            for (int k = 0; k < 8; ++k)
+                if (model.soundNameOf(Model::mySoundBase + k) == "WP14 layer B alone")
+                    alone = Model::mySoundBase + k;
+            expect(alone >= 0, "listed");
+            for (const int into : { 0, 1 })
+            {
+                synth->setCurrentProgram(bass);
+                model.loadSoundInto(pad, 1);
+                const auto keptType = valueOf(*synth, into == 0 ? "pB.g1.type" : "pA.g1.type");
+                const auto nameBefore = synth->getPatchName();
+                model.loadSoundInto(alone, into);
+                const juce::String mine = into == 0 ? "pA." : "pB.", other = into == 0 ? "pB." : "pA.";
+                expect(! model.layerEmpty(0) && ! model.layerEmpty(1), "into " + mine + ": both layers play: " + synth->getPatchName());
+                expectEquals(valueOf(*synth, mine + "g1.type"), bType, "into " + mine + ": its layer B's source");
+                expectEquals(valueOf(*synth, mine + "p1.p1"), bCutoff, "into " + mine + ": its layer B's cutoff");
+                expectEquals(valueOf(*synth, other + "g1.type"), keptType, "into " + mine + ": the other layer kept");
+                expect(synth->getPatchName().contains("WP14 layer B alone"), synth->getPatchName());
+                expect(synth->undo(), "one undo step");
+                expectEquals(synth->getPatchName(), nameBefore, "undone whole");
+            }
+        }
+
         beginTest("F5: the Undo row (\"Undo: back to ... (edited)\") wipes Ctrl+Z's history and cannot itself be taken back");
         synth->setCurrentProgram(reese);
         gestured(*synth, "pA.g1.p1", otherThan(valueOf(*synth, "pA.g1.p1")));

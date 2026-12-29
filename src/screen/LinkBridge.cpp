@@ -728,6 +728,12 @@ namespace coolsynth::screen
             out.outline = screens::factoryOutline(juce::jlimit(0, sv3::SampleBank::sampleCount - 1, sample));
             return out;
         }
+        // a file of the player's that is not there (K15): nothing drawn and nothing read, as while it is read
+        if (file.isNotEmpty() && synth.missingUserFile(slot->layer, slot->slot).isNotEmpty())
+        {
+            out.waiting = true;
+            return out;
+        }
         if (recordingReads == nullptr)
             recordingReads = screens::keepReads();
         const auto read = file.isNotEmpty() ? screens::userFileRead(file) : screens::instrumentRead(sample - sv3::SampleBank::sampleCount, style);
@@ -1045,7 +1051,10 @@ namespace coolsynth::screen
     {
         const float norm = p.getValue();
         // Volume as it plays, "+6.0 dB" while boosted (InterfaceModel::volumeText, its fader's reading)
-        const auto text = id == coolsynth::parameters::ids::volumeMaster ? synth.getInterfaceModel().volumeText() : p.getCurrentValueAsText();
+        // a Sample's source playing a file of the player's: the file's name, " · missing" when it is not there (K15)
+        const auto ownFile = synth.getInterfaceModel().ownFileText(id);
+        const auto text = id == coolsynth::parameters::ids::volumeMaster ? synth.getInterfaceModel().volumeText()
+                        : ownFile.isNotEmpty() ? ownFile : p.getCurrentValueAsText();
         auto v = object({ { "id", id }, { "norm", norm }, { "value", p.convertFrom0to1(norm) }, { "text", text } });
         // the short value where it has one (mainKnobs::shortValueOf: the knobs' short words, Strum's, else D439's short form), for a
         // control too narrow for the whole text

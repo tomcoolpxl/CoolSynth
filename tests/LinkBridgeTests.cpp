@@ -1584,8 +1584,8 @@ public:
             {
                 const auto type = choice->choices[i];
                 makeType("pA.g2", type);
-                if (choice->getIndex() != i)
-                    continue; // a type the slot does not offer
+                if (choice->getIndex() != i || ! coolsynth::parameters::v3::offersType(*choice, i))
+                    continue; // a type the slot does not offer (the removed ones: named since 0.43.0, "Off" before)
                 const auto desc = link->act("slot.describe", args({ { "slot", "pA.g2" } }));
                 expect(static_cast<bool>(desc["ok"]) && desc["settings"].size() > 0, type + ": " + juce::JSON::toString(desc, true).substring(0, 200));
                 if (! desc["picture"].isVoid())
@@ -1974,6 +1974,68 @@ public:
     }
 };
 
+/** 0.43.0: a sound naming a file of the player's that is not there (K15), and Clear layer one undo step on the page. */
+class LinkMissingFileTests final : public juce::UnitTest
+{
+public:
+    LinkMissingFileTests() : juce::UnitTest("Link: a missing file says so; Clear layer undone (0.43.0)", "Link") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        namespace st = coolsynth::ui::sampleTab;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Reese"));
+        auto link = bridgeOf(*synth);
+        link->pageReady();
+        auto& model = synth->getInterfaceModel();
+        const auto act = [&link](const char* action, std::initializer_list<std::pair<const char*, juce::var>> a) { return static_cast<bool>(link->act(action, args(a))["ok"]); };
+
+        beginTest("A Sample naming a file that is not there: its name with \"missing\", dim with the path, no picture, the browser says so");
+        auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g1.type"));
+        expect(type != nullptr);
+        (void) model.changeType("pA.g1.type", type->choices.indexOf("Sample"), "Type");
+        // the test program's own My Samples (MidiLearnTests.cpp), never the player's: a file of a folder nobody made
+        const juce::String name = "missing-0430/kick-gone.wav";
+        const auto onDisk = coolsynth::synth::v3::UserLibrary::instance().fileFor(name);
+        (void) onDisk.getParentDirectory().deleteRecursively();
+        expect(! onDisk.getFullPathName().contains("Documents"), "not the player's folder: " + onDisk.getFullPathName());
+        synth->setUserFile(0, 1, name);
+        expectEquals(synth->missingUserFile(0, 1), onDisk.getFullPathName());
+        expectEquals(model.ownFileText("pA.g1.p1"), juce::String(juce::CharPointer_UTF8("kick-gone \xc2\xb7 missing")));
+        const auto idle = model.idleOf("pA.g1.p1");
+        expect(idle.idle() && idle.reason == "missing file: " + onDisk.getFullPathName(), idle.reason);
+        const auto entry = topic(*link, "pictures")["cards"]["pA.g1"];
+        expect(entry.isObject() && entry["lines"].size() == 0, "no picture: " + juce::JSON::toString(entry, true).substring(0, 200));
+        const coolsynth::samples::SlotRef slot { 0, 1 };
+        expect(st::forTitle(*synth, slot).endsWith("kick-gone missing"), st::forTitle(*synth, slot));
+        expect(st::clickWords(*synth, slot).startsWith("Missing file: " + onDisk.getFullPathName()), st::clickWords(*synth, slot));
+
+        beginTest("The file put back: its name alone, nothing idle, the browser's words as before");
+        expect(onDisk.create().wasOk());
+        expectEquals(model.ownFileText("pA.g1.p1"), juce::String("kick-gone"));
+        expect(model.idleOf("pA.g1.p1").reason.isEmpty(), model.idleOf("pA.g1.p1").reason);
+        expect(! st::forTitle(*synth, slot).contains("missing") && ! st::clickWords(*synth, slot).contains("Missing"));
+        synth->setUserFile(0, 1, {});
+        (void) onDisk.getParentDirectory().deleteRecursively();
+        expect(model.ownFileText("pA.g1.p1").isEmpty(), "an instrument: no file's words");
+
+        beginTest("Clear layer from the page's foot, B and then A: one step each, Undo brings the layer back");
+        synth->setCurrentProgram(presetNamed("Reese"));
+        model.loadSoundInto(presetNamed("Glass Bell"), 1);
+        const auto both = synth->getPatchName();
+        expect(! model.layerEmpty(1), both);
+        expect(act("layer.clear", { { "layer", "B" } }), "Clear layer B");
+        expect(model.layerEmpty(1), "B empty");
+        expect(act("undo", {}) && ! model.layerEmpty(1), "Undo: B back");
+        expectEquals(synth->getPatchName(), both);
+        expect(act("layer.clear", { { "layer", "A" } }) && model.layerEmpty(0), "Clear layer A");
+        expect(act("undo", {}) && ! model.layerEmpty(0) && ! model.layerEmpty(1), "Undo: A back beside B");
+        expectEquals(synth->getPatchName(), both);
+    }
+};
+
+static LinkMissingFileTests linkMissingFileTests;
 static LinkStructureTests linkStructureTests;
 static LinkLiveTopicsTests linkLiveTopicsTests;
 static LinkSampleSelectionTests linkSampleSelectionTests;

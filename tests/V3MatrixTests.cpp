@@ -199,8 +199,8 @@ public:
             expectEquals(pv3::modDestinationNames()[dst::generatorParameter(1, 2)], juce::String("Source 2 Param 3"));
             expectEquals(pv3::modDestinationNames()[dst::processorParameter(0, 0)], juce::String("Filter 1 Param 1"));
             expectEquals(pv3::modDestinationCodes()[dst::processorParameter(0, 0)], juce::String("P1 Param 1"));
-            expectEquals(pv3::modDestinationNames()[dst::pitch], juce::String("Amp Pitch"));
-            expectEquals(pv3::modDestinationNames()[dst::vca], juce::String("Amp Level"));
+            expectEquals(pv3::modDestinationNames()[dst::pitch], juce::String("Voice Pitch")); // 0.43.0, "Amp Pitch" before
+            expectEquals(pv3::modDestinationNames()[dst::vca], juce::String("Voice Level"));
             expectEquals(pv3::modDestinationNames()[dst::lfo1Rate], juce::String("Voice LFO 1 Rate"));
             // 0.34.0 (D664): the envelopes by their cards' names ("Env 1 Times", "Env 1", "Layer env" before)
             expectEquals(pv3::modDestinationNames()[dst::envelopeTimeBase], juce::String("Amp Env Times"));
@@ -381,7 +381,7 @@ public:
                 entries.add(e.parameterId + "=" + e.text);
             // 0.31.0: the choices' texts in the panel's words (the bank file's own keys, lfo1 and g1.pw, unchanged)
             for (const auto* wanted : { "pA.mod1.src=Voice LFO 1", "pA.mod1.dst=Source 1 Param 2", "pA.mod1.amount=0.3", "pA.mod1.via=Mod Wheel",
-                                        "pA.mod1.curve=unipolar", "pA.mod2.src=Env 3", "pA.mod2.dst=Amp Pitch", "pA.mod5.src=Layer LFO 1",
+                                        "pA.mod1.curve=unipolar", "pA.mod2.src=Env 3", "pA.mod2.dst=Voice Pitch", "pA.mod5.src=Layer LFO 1",
                                         "pA.mod5.dst=Filter 1 Param 1", "pA.mod6.dst=Source 2 Level" })
                 expect(entries.contains(wanted), juce::String("missing ") + wanted + " in " + entries.joinIntoString(", "));
         }

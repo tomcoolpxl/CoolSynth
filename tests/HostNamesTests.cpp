@@ -202,7 +202,9 @@ public:
         expectEquals(hostName(*synth, "pA.glfo1.rate"), juce::String("A Layer LFO 1 Rate"));
         expectEquals(hostName(*synth, "pA.genv.attack"), juce::String("A Layer Env Attack"));
         expectEquals(hostName(*synth, "pA.step.division"), juce::String("A Step Seq Division"));
-        expectEquals(hostName(*synth, "pA.step.s5"), juce::String("A Step 5"), "a step keeps its name");
+        expectEquals(hostName(*synth, "pA.step.s5"), juce::String("A Step Seq 5"), "0.43.0: a step says whose step");
+        expectEquals(hostName(*synth, "pA.step.s5", 8), juce::String("Step Seq"), "short: whole words");
+        expectEquals(hostName(*synth, "pA.step.slide3"), juce::String("A Step Seq 3 Slide"));
         expectEquals(hostName(*synth, "pA.mod1.src"), juce::String("A Mod 1 Source"));
         expectEquals(hostName(*synth, "pA.mod1.dst"), juce::String("A Mod 1 Target"));
         expectEquals(hostName(*synth, "pA.mod1.via"), juce::String("A Mod 1 Scaled by"));
@@ -211,7 +213,7 @@ public:
         expectEquals(hostName(*synth, "pA.env1.times"), juce::String("A Amp Env Times"));
         expectEquals(hostName(*synth, "pA.env2.times"), juce::String("A Filter Env Times"));
         expectEquals(hostName(*synth, "pA.genv.times"), juce::String("A Layer Env Times"));
-        expectEquals(hostName(*synth, "pA.voice.env2ToP1"), juce::String("A Env Amount"));
+        expectEquals(hostName(*synth, "pA.voice.env2ToP1"), juce::String("A Filter Env Amount"), "0.43.0: whose amount");
         expectEquals(hostName(*synth, "pA.voice.velToP1"), juce::String("A Velocity to Cutoff"));
         expectEquals(hostName(*synth, "pA.voice.wheelToLfo1"), juce::String("A Voice LFO 1 Wheel"));
         // 0.34.0 (D664): the layer's own settings as the layer's, not the Matrix's voice targets "Amp Level, Pan, Pitch"
@@ -251,8 +253,8 @@ public:
         expectEquals(hostName(*synth, "pA.voice.accentThreshold"), juce::String("A Accent Threshold"));
         expectEquals(hostName(*synth, "pB.voice.slide"), juce::String("B Slide"));
         // 0.23.0: each step's accent; the EG Target's fourth stop and the Matrix's two destinations at the ends of their lists
-        expectEquals(hostName(*synth, "pA.step.accent1"), juce::String("A Step 1 Accent"));
-        expectEquals(hostName(*synth, "pB.step.accent16"), juce::String("B Step 16 Accent"));
+        expectEquals(hostName(*synth, "pA.step.accent1"), juce::String("A Step Seq 1 Accent"));
+        expectEquals(hostName(*synth, "pB.step.accent16"), juce::String("B Step Seq 16 Accent"));
         expectEquals(hostName(*synth, "soundOwnTempo"), juce::String("Own Tempo"), "the sound's own: no place");
         {
             const auto& all = synth->getParameters();
@@ -270,13 +272,23 @@ public:
             expectEquals(destination->choices.joinIntoString("|").fromLastOccurrenceOf("Filter 3 Param 12|", false, false),
                          juce::String("Voices Accent|Voices Slide|Source 1 End|Source 2 End|Source 3 End")); // 0.28.0's three after 0.23.0's two
         expectEquals(hostName(*synth, "pA.mod1.bypass"), juce::String("A Mod 1 Bypass"), "as it was");
-        expectEquals(hostName(*synth, "chord.type"), juce::String("Chord"), "the sound's own chord: no place");
+        expectEquals(hostName(*synth, "chord.type"), juce::String("Chord Type"), "the sound's own chord: no place; 0.43.0 its Type");
+        expectEquals(hostName(*synth, "chord.c2.n3"), juce::String("Chord Custom 2 Note 3"), "0.43.0: whose custom chord");
+        expectEquals(pv3::settingNameOf(*state.getParameter("chord.type")), juce::String("Chord"), "the panel's word stays");
+        {
+            // 0.43.0: the source types that left (D590) by their old names on a Type lane, not five more "Off"
+            auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.g1.type"));
+            expect(type != nullptr && type->choices[11] == "Kick (removed)" && type->choices[12] == "TB-303 (removed)"
+                       && type->choices[15] == "808 Snare & Clap (removed)" && type->choices.indexOf("Off") == 0
+                       && type->choices.joinIntoString("|").indexOf("|Off") < 0,
+                   type != nullptr ? type->choices.joinIntoString("|") : juce::String("no type"));
+        }
         // 0.29.0: one arp for the sound in the panel's words, a switch per layer; no layer has a chord of its own
         expect(state.getParameter("pA.chord.type") == nullptr, "no layer's chord");
         // 0.31.0: the switch "Arp On" (H) and one choice of the layers it plays for the two layer switches (D640)
         expect(state.getParameter("pA.arpLayer") == nullptr && state.getParameter("pB.arpLayer") == nullptr, "no layer's arp switch");
-        const std::pair<const char*, const char*> arpNames[] { { "arpEnabled", "Arp On" }, { "arpLayers", "Arp Layers" }, { "arpRateDivision", "Arp Div" },
-                                                               { "arpLatch", "Arp Hold" }, { "arpOctaveRange", "Arp Oct" }, { "arpRhythm", "Arp Euclid" },
+        const std::pair<const char*, const char*> arpNames[] { { "arpEnabled", "Arp On" }, { "arpLayers", "Arp Layers" }, { "arpRateDivision", "Arp Division" },
+                                                               { "arpLatch", "Arp Hold" }, { "arpOctaveRange", "Arp Octaves" }, { "arpRhythm", "Arp Euclid On" }, // 0.43.0
                                                                { "arpOffset", "Arp Rotate" }, { "arpEuclideanSteps", "Arp Trigger Loop Length" }, // Rotate: 0.34.0
                                                                { "arpEuclideanPulses", "Arp Trigger Loop Triggers" }, { "arpNoteSteps", "Arp Note Loop Length" },
                                                                { "arpNotePulses", "Arp Note Loop Triggers" }, { "chord.on", "Chord On" } };
@@ -334,7 +346,11 @@ public:
                 const auto at = [](juce::RangedAudioParameter& p, int index) { return p.getText(p.convertTo0to1(static_cast<float>(index)), 128); };
                 expectEquals(at(*dst, md::processorParameter(1, 0)), "Filter 2 " + ladder, "the setting's name now");
                 expectEquals(at(*dst, md::generator(0, md::generatorField::level)), juce::String("Source 1 Level"));
-                expectEquals(at(*dst, md::pitch), juce::String("Amp Pitch"));
+                expectEquals(at(*dst, md::pitch), juce::String("Voice Pitch")); // 0.43.0: the voice's own; "Amp Pitch" before
+                expectEquals(at(*dst, md::vca), juce::String("Voice Level"));
+                expectEquals(at(*dst, md::pan), juce::String("Voice Pan"));
+                expectEquals(juce::roundToInt(dst->convertFrom0to1(dst->getValueForText("Amp Pitch"))), md::pitch, "0.31.0 to 0.42.0's words read back");
+                expectEquals(juce::roundToInt(dst->convertFrom0to1(dst->getValueForText("Amp Level"))), md::vca);
                 expectEquals(at(*src, static_cast<int>(coolsynth::synth::v3::ModSource::lfo1)), juce::String("Voice LFO 1"));
                 expectEquals(at(*src, static_cast<int>(coolsynth::synth::v3::ModSource::glfo1)), juce::String("Layer LFO 1"));
                 expectEquals(at(*dst, md::processorParameter(2, 6)), juce::String("Filter 3 (unused 7)"), "an unused one, as the host names it");

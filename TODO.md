@@ -24,7 +24,6 @@ For 0.36.0, from the owner (22 December):
 
 Found while 0.35.0 was made, not built:
 - The pop-up hint lacks the line on what a control does ("Where the filter starts to cut the highs."), which the drawing the owner called "very good" had as its second line: the build reuses the existing help texts, which have no such sentence. It needs one written line per setting; seen by the lead on `panel-0350-hints-knob.png`.
-- The Voice LFO card's target reads "Amp Pitch": the Matrix's voice targets still carry the "Amp" names the audit (D663) marked as clashing with the layer's settings; seen on the same picture.
 - A source card moved by a drag takes its Matrix routes along, but slot-numbered settings stay by number: the Ladder's "Src 3 > Cut" still means source 3 after a move.
 - MIDI learn of Pitch bend and Aftertouch, drawn as new on `hints-midi-2026-12-23/` and marked "Not decided" there.
 - The Sample's big screen: no right-click "Type a value" on a flag; the loop flags and Set loop work on library samples only (a recording plays its own loop).
@@ -662,10 +661,10 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
     - By hand in the app and in a DAW: a line built under Latch with a key twice; the Pitch and Mod strips dragged
       with the mouse; the search box typed in (Ctrl+F, Enter, Escape) with FL's typing keyboard on; the reverb's
       seconds on the MiniLab's screen.
-    - Found on the way, not asked for: a saved sound of layer B alone still loads whole and empties A; ~~the arp's
+    - Found on the way, not asked for: ~~a saved sound of layer B alone still loads whole and empties A~~ (0.43.0: it loads into the layer, the other kept); ~~the arp's
       Ratchet, Ratchet Chance, Accent, Rhythm, Euclidean and New Patterns are on no panel page though the README
-      names them~~ (0.29.0: Euclid is on Play; Ratchet, Accent and New Patterns are gone); on layer B the Layers page starts on "Copy B to A" and runs at one press; "Empty layer" cannot be
-      undone and the player has no undo; ~~the strips do not follow a hardware wheel~~ (0.9.5: "Wheels (0.9.5)").
+      names them~~ (0.29.0: Euclid is on Play; Ratchet, Accent and New Patterns are gone); on layer B the Layers page starts on "Copy B to A" and runs at one press; ~~"Empty layer" cannot be
+      undone and the player has no undo~~ (Clear layer is one undo step since WP14 F4 and the page has Undo; a Link test since 0.43.0); ~~the strips do not follow a hardware wheel~~ (0.9.5: "Wheels (0.9.5)").
 
 43. Faults found by the factory bank's review (`docs/research/factory-bank-faults.md`, D424), none fixed. Its
     library points (mono loss, abrupt one-shot ends) postponed by the owner on 2026-12-13 (D554), still open:
@@ -1705,7 +1704,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
     - ~~Found in 0.20.0 (D588): the Diode has one mode, low-pass~~: BP and HP built in 0.23.0.
     - ~~Found in 0.21.0 (D590): Succession 808 on its VA sine still flags at every note start in the sound test's line, 9 clicks, the loudest -59.4 dBFS above 3 kHz~~: fixed in 0.23.0, its attack 0.5 to 1.5 ms (the guard's line: none; its loudness -20.2 LUFS, unchanged).
     - Found in 0.21.0 (D590): Succession 808 carries two pairs of the same Matrix row from the sound test (Key to G1 Level twice, Key to Env 3 Times twice), copied as they were. One of each with the amount doubled would play the same and free two rows.
-    - Found in 0.21.0 (D590): the type numbers 11 to 15 are named Off on a source slot's Type lane, so a DAW lane shows Off six times; a host that automates to one of them gets a source card named Off with no knobs. Names such as "Kick (removed)" would tell them apart.
+    - ~~Found in 0.21.0 (D590): the type numbers 11 to 15 are named Off on a source slot's Type lane~~: 0.43.0 names them "Kick (removed)", "TB-303 (removed)" and the 808 kit's three.
     - Found in 0.21.0 (D590): Acid's first 20 ms sit 13 % off centre on the VA saw (3.9 % on the TB-303), raised in the click guard's table.
 
 ## Standing notes

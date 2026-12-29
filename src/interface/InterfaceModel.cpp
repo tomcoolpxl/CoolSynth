@@ -1376,6 +1376,21 @@ namespace coolsynth::ui
         return juce::roundToInt(source.getValue() * static_cast<float>(instruments - 1));
     }
 
+    juce::String InterfaceModel::ownFileText(const juce::String& parameterId) const
+    {
+        int part = 0, slot = 0;
+        if (! sampleSourceOf(parameterId, part, slot))
+            return {};
+        const auto file = synth.getUserFile(part, slot);
+        if (file.isEmpty())
+            return {};
+        const auto onDisk = coolsynth::synth::v3::UserLibrary::instance().fileFor(file);
+        juce::String where, name;
+        describeUserFile(file, onDisk.isDirectory(), where, name);
+        const auto text = onDisk.isDirectory() ? where : name;
+        return synth.missingUserFile(part, slot).isEmpty() ? text : text + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 missing"));
+    }
+
     void InterfaceModel::describeUserFile(const juce::String& file, bool kit, juce::String& where, juce::String& name) const
     {
         if (kit)

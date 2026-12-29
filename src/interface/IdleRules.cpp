@@ -197,6 +197,10 @@ namespace coolsynth::ui
             // a slot's own setting while its switch is off (WP15 E11); its type and its switch stay lit
             if (parameter(slotPrefix + ".on") != nullptr && ! isOn(slotPrefix + ".on"))
                 return make("slot off", "turn on the slot", "Turn on the slot", { { slotPrefix + ".on", 1.0f } });
+            // a file of the player's the sound names and that is not there (K15, 0.43.0): its source plays nothing
+            if (layer >= 0 && kind == 'g' && field == "p1")
+                if (const auto missing = synth.missingUserFile(layer, slotIndex); missing.isNotEmpty())
+                    return make("missing file: " + missing, "choose a sample");
             // a source slot's Normalize (D446) levels only the player's own file (WP15 bundle 7)
             if (layer >= 0 && kind == 'g' && field == "norm" && synth.getUserFile(layer, slotIndex).isEmpty())
                 return make("built-in instrument", "load your own file");

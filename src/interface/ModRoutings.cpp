@@ -115,7 +115,7 @@ namespace coolsynth::ui
         }
 
         /** A row on a whole layer's pitch, loudness or pan, or on LFO 1's depth: the Amp card's own knobs, in D393's
-            place grammar with the approved words ("A · Amp · Level", D401). */
+            place grammar ("A · Voice · Level" since 0.43.0; "A · Amp · Level", D401, before). */
         Target wholeLayerTarget(int layer, int destination)
         {
             const juce::String what = destination == md::pitch ? "Pitch" : destination == md::vca ? "Level" : "Pan";
@@ -123,7 +123,8 @@ namespace coolsynth::ui
             // name the knob; the pitch has none (Pitch is the layer's transpose, not what the row moves)
             const juce::String id = destination == md::vca ? pv::mixParameterId(partOf(layer), "level")
                                   : destination == md::pan ? pv::mixParameterId(partOf(layer), "pan") : juce::String();
-            return { id, layerLetter(layer) + dot() + "Amp" + dot() + what, false, "AMP", {}, what };
+            // 0.43.0: the voice's own, "A · Voice · Pitch", as the Matrix's "Voice Pitch" ("AMP Pitch" before)
+            return { id, layerLetter(layer) + dot() + "Voice" + dot() + what, false, "Voice", {}, what };
         }
 
         Target lfoDepthTarget(int layer) { return { {}, layerLetter(layer) + dot() + "Voice LFO 1" + dot() + "Depth", false, "LFO", "Voice LFO 1", "Depth" }; }

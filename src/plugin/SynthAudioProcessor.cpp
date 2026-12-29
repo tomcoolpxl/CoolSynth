@@ -361,6 +361,42 @@ namespace
         return filesText(out);
     }
 
+    /** A saved state with its two layers swapped, in place: every "pA." setting is "pB." and the other way, each layer's
+        files with it, the arp's layer choice A for B, the balance mirrored. A sound of layer B alone loaded into a layer
+        is read as a sound of layer A (0.43.0). */
+    void swapLayersInState(juce::XmlElement& state)
+    {
+        for (auto* child : state.getChildIterator())
+        {
+            if (! child->hasTagName(apvtsParameterChildType)) // USER_FILES, SAMPLES: keyed "pA_g1", "pB_g1_gainDb"
+            {
+                juce::StringPairArray swapped(false);
+                for (int i = 0; i < child->getNumAttributes(); ++i)
+                {
+                    const auto name = child->getAttributeName(i);
+                    swapped.set(name.startsWith("pA_") ? "pB_" + name.substring(3) : name.startsWith("pB_") ? "pA_" + name.substring(3) : name,
+                                child->getAttributeValue(i));
+                }
+                child->removeAllAttributes();
+                for (const auto& key : swapped.getAllKeys())
+                    child->setAttribute(key, swapped[key]);
+                continue;
+            }
+            const auto id = child->getStringAttribute(apvtsParameterIdProperty);
+            if (id.startsWith("pA.") || id.startsWith("pB."))
+                child->setAttribute(apvtsParameterIdProperty, (id.startsWith("pA.") ? "pB." : "pA.") + id.substring(3));
+            else if (id == coolsynth::parameters::ids::arpLayers)
+            {
+                namespace choice = coolsynth::parameters::ids::arpLayerChoice;
+                const int was = juce::roundToInt(child->getDoubleAttribute(apvtsParameterValueProperty));
+                if (was == choice::a || was == choice::b)
+                    child->setAttribute(apvtsParameterValueProperty, was == choice::a ? choice::b : choice::a);
+            }
+            else if (id == coolsynth::parameters::v3::layerBalanceParameterId)
+                child->setAttribute(apvtsParameterValueProperty, -child->getDoubleAttribute(apvtsParameterValueProperty));
+        }
+    }
+
     /** A value written so that it reads back the same float (Revert's record in a state). */
     juce::String exactText(float value)
     {
@@ -2976,13 +3012,18 @@ bool SynthAudioProcessor::loadMySoundIntoLayer(const juce::File& file, int layer
         }
         return false;
     };
-    // A saved sound of both layers is a combination, and one of layer B alone keeps its place: they load whole.
-    if (plays("pB.") || ! plays("pA."))
+    // A saved sound of both layers is a combination, and one with no layer playing an empty sound: they load whole. One of
+    // layer B alone loads into the layer as one of layer A would, the other layer kept (0.43.0: it loaded whole and
+    // emptied layer A, TODO 41).
+    const bool aPlays = plays("pA."), bPlays = plays("pB.");
+    if (aPlays == bPlays)
         return loadMySound(file);
     const auto root = juce::parseXML(file);
     const auto name = root != nullptr ? root->getStringAttribute("name", file.getFileNameWithoutExtension()) : file.getFileNameWithoutExtension();
     const auto macros = splitNames(root != nullptr ? root->getStringAttribute(mySoundMacrosProperty) : juce::String());
     auto state = std::move(result.parameterStateXml);
+    if (bPlays)
+        swapLayersInState(*state);
     const bool older = result.olderVersion; // an older version's sound: what it does not name at its default (K1)
     const bool loaded = loadIntoLayer(layer, [&] { return applyParameterStateXml(*state, older); }, { -1, file, name }, macros);
     if (loaded)

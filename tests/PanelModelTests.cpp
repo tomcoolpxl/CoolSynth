@@ -171,8 +171,8 @@ public:
             expectEquals(apart("A | Ladder | Cutoff"), juce::String("P2/Ladder/Cutoff"));
             expectEquals(apart("A | VA | Detune"), juce::String("G1/VA/Detune"));
             expectEquals(apart("A | Amp Env | Times"), juce::String("ENV/Amp Env/Times")); // 0.34.0 (D664): "Env 1" before
-            expectEquals(apart("A | Amp | Pitch"), juce::String("AMP//Pitch"));
-            expectEquals(apart("A | Amp | Level"), juce::String("AMP//Level"));
+            expectEquals(apart("A | Voice | Pitch"), juce::String("Voice//Pitch")); // 0.43.0: "A | Amp | Pitch", AMP before
+            expectEquals(apart("A | Voice | Level"), juce::String("Voice//Level"));
             expectEquals(apart("A | Voice LFO 1 | Rate"), juce::String("LFO/Voice LFO 1/Rate")); // 0.22.0: Voice LFO
             expectEquals(apart("A | Voice LFO 1 | Depth"), juce::String("LFO/Voice LFO 1/Depth"));
             expectEquals(apart("Master | Reverb | Damping"), juce::String("F2/Reverb/Damping"));
@@ -333,7 +333,7 @@ public:
             const auto onLevel = routings.movers("pA.mix.level");
             expectEquals(static_cast<int>(onLevel.size()), 1, "the fixed Env 1 and Velocity to loudness ring no knob (D425)");
             if (! onLevel.empty())
-                expectEquals(onLevel.front().targetName, juce::String(juce::CharPointer_UTF8("A \xc2\xb7 Amp \xc2\xb7 Level")));
+                expectEquals(onLevel.front().targetName, juce::String(juce::CharPointer_UTF8("A \xc2\xb7 Voice \xc2\xb7 Level"))); // 0.43.0
             // a full layer is full, for a setting it could otherwise take
             for (int n = 0; routings.freeRows(0, RoutingRow::Kind::matrix) > 0 && n < 120; ++n)
                 (void) routings.add(0, 1 + n % 29, "pA.g1.p" + juce::String(2 + n / 29), 0.1f);

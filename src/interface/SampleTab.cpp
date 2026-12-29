@@ -46,18 +46,30 @@ namespace coolsynth::ui::sampleTab
         return search.isEmpty() || c.title().containsIgnoreCase(search);
     }
 
+    /** The slot the list fills, a file of the player's in it that is not there (K15): its full path, else empty. */
+    juce::String missingFileOf(SynthAudioProcessor& synth, std::optional<s::SlotRef> forCard)
+    {
+        if (forCard.has_value())
+            return synth.missingUserFile(forCard->layer, forCard->slot);
+        const auto t = target(synth, forCard);
+        return t.has_value() && ! t->becomesSample ? synth.missingUserFile(layerOf(synth, forCard), t->slot.slot) : juce::String();
+    }
+
     juce::String forTitle(SynthAudioProcessor& synth, std::optional<s::SlotRef> forCard)
     {
         const auto& state = synth.getValueTreeState();
         const int layer = layerOf(synth, forCard);
+        // its file missing says so after the slot (K15, 0.43.0): "For A · Sample · kick-07 missing"
+        const auto missing = missingFileOf(synth, forCard);
+        const auto gone = missing.isEmpty() ? juce::String() : juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + juce::File(missing).getFileNameWithoutExtension() + " missing";
         if (forCard.has_value())
-            return "For " + names::placeOf(state, names::prefixOf(forCard->layer, "G" + juce::String(forCard->slot)));
+            return "For " + names::placeOf(state, names::prefixOf(forCard->layer, "G" + juce::String(forCard->slot))) + gone;
         const auto t = target(synth, forCard);
         if (! t.has_value())
             return "No Sample slot free in " + juce::String(layer == 1 ? "B" : "A");
         // the slot by its name, "For A · Sample", "For A · Source 3 (empty)" (0.11.0, WP34 bundle 3)
         return "For " + names::placeOf(state, names::prefixOf(layer, "G" + juce::String(t->slot.slot)))
-               + (t->becomesSample ? juce::String(" (empty)") : juce::String());
+               + (t->becomesSample ? juce::String(" (empty)") : juce::String()) + gone;
     }
 
     juce::String clickWords(SynthAudioProcessor& synth, std::optional<s::SlotRef> forCard)
@@ -66,8 +78,11 @@ namespace coolsynth::ui::sampleTab
         const int layer = layerOf(synth, forCard);
         if (! t.has_value())
             return "Layer " + juce::String(layer == 1 ? "B" : "A") + " has no Sample or Grain card and no empty slot: a click changes nothing";
+        // the file it names and cannot find first (K15): "Missing file: C:\...\kick-07.wav, silent · A click ..."
+        const auto missing = missingFileOf(synth, forCard);
+        const auto gone = missing.isEmpty() ? juce::String() : "Missing file: " + missing + ", silent" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "));
         // the slot by its name, "into A · Source 3, made a Sample" (0.11.0, WP34 bundle 3)
-        return "A click puts the sample into " + names::placeOf(synth.getValueTreeState(), names::prefixOf(layer, "G" + juce::String(t->slot.slot)))
+        return gone + "A click puts the sample into " + names::placeOf(synth.getValueTreeState(), names::prefixOf(layer, "G" + juce::String(t->slot.slot)))
                + (t->becomesSample ? ", made a Sample" : juce::String()) + ": an edit of the sound, Revert takes it out";
     }
 

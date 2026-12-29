@@ -89,7 +89,7 @@ namespace coolsynth::parameters::v3
     [[nodiscard]] juce::String matrixParameterId(Part part, int oneBasedSlot, const char* field);
     /** Choice names of the matrix: sources by ModSource, destinations by destination number, curves by ModCurve. Since
         0.31.0 in the panel's words, as the host's names (D638): "Voice LFO 1", "Layer LFO 1", "Layer Env", "Step Seq";
-        "Source 1 Level", "Filter 2 Param 3", "Amp Pitch", "Amp Env Times" (the envelopes by envelopeName since 0.34.0:
+        "Source 1 Level", "Filter 2 Param 3", "Voice Pitch" ("Amp Pitch" before 0.43.0), "Amp Env Times" (the envelopes by envelopeName since 0.34.0:
         "Amp Env", "Filter Env"; "Env 1", "Env 2" before). A saved sound stores the choice's place, not its text. */
     [[nodiscard]] const juce::StringArray& modSourceNames();
     [[nodiscard]] const juce::StringArray& modDestinationNames();
