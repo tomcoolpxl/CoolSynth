@@ -54,6 +54,7 @@
       el.toggleAttribute("chosen", x.card === target());
     });
     scopeDrawn = false;
+    Frame.ask(drawScope);
   }
 
   /* Two layers (the panel's paintChain): the picked layer's row on its plate, behind its chips from the first to the
@@ -126,32 +127,63 @@
 
   // ---- the meters and the scope ------------------------------------------------------------------------------------
   // the meters' rules come with the meters topic (the panel's LevelBar.h levels): the scale, the fall, the holds
-  let rules = null, lastAt = 0, clipUntil = 0;
+  let rules = null, lastAt = 0, eventAt = 0, gap = 0, clipUntil = 0, resting = true;
   const meters = {};
   const dbOf = (x) => (x > 0 ? 20 * Math.log10(x) : -Infinity);
   const pct = (db) => Math.max(0, Math.min(100, (100 * (db - rules.low)) / (rules.high - rules.low)));
   let scope = null, scopeDrawn = true;
 
+  /* Each event moves the meters by the time since the last move (stepMeters) and they are drawn in the next frame,
+     each bar only where it changed: an event equal to the last one at rest writes nothing and asks for no frame. While
+     they still fall, hold a peak or show the clip, and no event comes when the next was due (the time between the last
+     two), a frame moves them as that event would have (followMeters), so they come to rest without the synth sending
+     its silence. */
   function onMeters(f) {
     rules = f.levels;
-    const t = performance.now(), seconds = lastAt ? Math.min(0.1, (t - lastAt) / 1000) : 0, fall = rules.fallDbPerSecond * seconds;
-    lastAt = t;
-    // as the panel's LevelBar: it rises at once and falls; its peak held, then falls with it
+    const t = performance.now();
+    gap = eventAt ? t - eventAt : 0;
+    eventAt = t;
     for (const key in meters) {
       const m = meters[key];
       for (let ch = 0; ch < 2; ch++) {
-        const db = Math.max(rules.low, dbOf(f[key][ch]));
-        m.level[ch] = Math.max(db, m.level[ch] - fall);
-        if (db >= m.peak[ch]) { m.peak[ch] = db; m.peakAt[ch] = t; }
-        else if (t - m.peakAt[ch] >= rules.peakHoldSeconds * 1000) m.peak[ch] = Math.max(rules.low, m.peak[ch] - fall);
-        m.peak[ch] = Math.max(m.peak[ch], m.level[ch]);
+        if (resting && m.input[ch] >= m.peak[ch]) m.peakAt[ch] = t; // at rest the level held its peak until now
+        m.input[ch] = Math.max(rules.low, dbOf(f[key][ch]));
       }
     }
     // the clip: its words in its meter's fader's value line, held (Volume's "Clip")
     if (f.clip) clipUntil = t + rules.clipHoldSeconds * 1000;
+    stepMeters(t);
+  }
+
+  // as the panel's LevelBar: it rises at once and falls; its peak held, then falls with it
+  function stepMeters(t) {
+    const seconds = lastAt ? Math.min(0.1, (t - lastAt) / 1000) : 0, fall = rules.fallDbPerSecond * seconds;
+    lastAt = t;
+    let rests = t >= clipUntil, moved = false;
+    for (const key in meters) {
+      const m = meters[key];
+      for (let ch = 0; ch < 2; ch++) {
+        const db = m.input[ch], was = m.level[ch] + "/" + m.peak[ch];
+        m.level[ch] = Math.max(db, m.level[ch] - fall);
+        if (db >= m.peak[ch]) { m.peak[ch] = db; m.peakAt[ch] = t; }
+        else if (t - m.peakAt[ch] >= rules.peakHoldSeconds * 1000) m.peak[ch] = Math.max(rules.low, m.peak[ch] - fall);
+        m.peak[ch] = Math.max(m.peak[ch], m.level[ch]);
+        if (m.level[ch] > db || m.peak[ch] > m.level[ch]) rests = false;
+        if (was !== m.level[ch] + "/" + m.peak[ch]) moved = true;
+      }
+    }
     const m = meters[rules.clipMeter];
     if (m) alarm(m.el, t < clipUntil ? rules.clipWords : "");
+    if (moved) Frame.ask(drawMeters);
+    resting = rests;
+    if (!resting) Frame.ask(followMeters);
   }
+  function followMeters() {
+    if (resting) return;
+    const t = performance.now();
+    if (t - eventAt >= gap && t - lastAt >= gap) stepMeters(t); else Frame.ask(followMeters);
+  }
+  function drawMeters() { for (const key in meters) drawMeter(meters[key]); }
 
   function alarm(fader, words) {
     if ((fader.getAttribute("data-alarm") || "") === words) return;
@@ -199,15 +231,19 @@
     fader.render();
   }
 
+  // the bars' fill and peak mark, found once after each of the kit's renders of the fader (m.bars), each written only
+  // when it changed
   function drawMeter(m) {
     if (!rules) return;
-    m.el.querySelectorAll(".cs-mbar").forEach((bar, ch) => {
-      if (ch > 1) return;
-      const fill = bar.querySelector("i") || bar.appendChild(document.createElement("i"));
-      const mark = bar.querySelector("b") || bar.appendChild(document.createElement("b"));
-      fill.style.height = pct(m.level[ch]).toFixed(1) + "%";
-      mark.style.bottom = pct(m.peak[ch]).toFixed(1) + "%";
-      mark.style.display = m.peak[ch] > rules.low ? "" : "none";
+    if (!m.bars) m.bars = [...m.el.querySelectorAll(".cs-mbar")].slice(0, 2).map((bar) => ({
+      fill: bar.querySelector("i") || bar.appendChild(document.createElement("i")),
+      mark: bar.querySelector("b") || bar.appendChild(document.createElement("b")), shown: [] }));
+    m.bars.forEach((bar, ch) => {
+      const now = [pct(m.level[ch]).toFixed(1) + "%", pct(m.peak[ch]).toFixed(1) + "%", m.peak[ch] > rules.low ? "" : "none"];
+      if (now[0] !== bar.shown[0]) bar.fill.style.height = now[0];
+      if (now[1] !== bar.shown[1]) bar.mark.style.bottom = now[1];
+      if (now[2] !== bar.shown[2]) bar.mark.style.display = now[2];
+      bar.shown = now;
     });
   }
 
@@ -218,12 +254,33 @@
      any size the page gives the scope: the window's peak to 21/25 of the
      half height, as before; the kit's 240 by 50 where nothing is laid out yet. */
   const SCOPE_BOX = { w: 240, h: 50 }, PEAK = 21 / 25;
+  /* Its size as the ResizeObserver last measured the kit's svg (watched again when a render of the kit makes it anew),
+     so a drawing reads no layout; while the scope has no size (the Play view hides the chain row) it waits for one. */
+  let scopeSize = null, scopeSvg = null;
+  const scopeSeen = typeof ResizeObserver === "function" ? new ResizeObserver((list) => {
+    const s = list[list.length - 1].target, size = { w: s.clientWidth, h: s.clientHeight };
+    if (scopeSize && size.w === scopeSize.w && size.h === scopeSize.h) return;
+    scopeSize = size;
+    scopeDrawn = false;
+    Frame.ask(drawScope);
+  }) : null;
+  function watchScope(svg) {
+    if (!scopeSeen || svg === scopeSvg) return;
+    if (scopeSvg) scopeSeen.unobserve(scopeSvg);
+    scopeSvg = svg;
+    if (svg) scopeSeen.observe(svg);
+  }
   function drawScope() {
     if (scopeDrawn) return;
+    const svg = scopeEl().querySelector(".cs-box svg");
+    watchScope(svg);
+    const box = scopeSeen ? scopeSize : svg && { w: svg.clientWidth, h: svg.clientHeight };
     scopeDrawn = true;
-    const svg = scopeEl().querySelector(".cs-box svg"), w = (svg && svg.clientWidth) || SCOPE_BOX.w, h = (svg && svg.clientHeight) || SCOPE_BOX.h, mid = h / 2;
+    // not laid out (hidden): its words and colour kept up to date (a lock takes them), the trace drawn once it shows
+    const hidden = !!scopeSeen && !(box && box.w);
+    const w = (box && box.w) || SCOPE_BOX.w, h = (box && box.h) || SCOPE_BOX.h, mid = h / 2;
     let d = `M0 ${mid} L${w} ${mid}`;
-    if (scope && scope.who !== 0) {
+    if (!hidden && scope && scope.who !== 0) {
       const n = scope.low.length, y = (v) => (mid - (v / 127) * mid * PEAK).toFixed(1), parts = [];
       for (let i = 0; i < n; i++) {
         const x = ((i * w) / (n - 1)).toFixed(1);
@@ -233,33 +290,34 @@
       d = parts.join(" ");
     }
     const el = scopeEl();
-    el.setAttribute("path", d);
+    const put = (e, k, v) => { if (e.getAttribute(k) !== v) e.setAttribute(k, v); };
+    put(el, "path", d);
     // the trace in the colour of the chip it shows (the kit's chip hue on the well); the output and the default the
     // scope's own light trace. Unlocked, "Locked to ..." takes the words of what it shows when the padlock shuts
     const i = chips.findIndex((x) => x.card === target()), chipEl = i >= 0 ? chipEls()[i] : null;
     const hue = chipEl ? chipEl.style.getPropertyValue("--cs-hue") : "";
     const words = scope ? wordsOf(scope.stage) : "";
     const again = (el.getAttribute("hue") || "") !== hue || (!locked() && words && el.getAttribute("stage") !== words);
-    if (hue) el.setAttribute("hue", hue); else el.removeAttribute("hue");
-    if (!locked() && words) el.setAttribute("stage", words);
+    if (hue) put(el, "hue", hue); else el.removeAttribute("hue");
+    if (!locked() && words) put(el, "stage", words);
     if (again) el.render();
     const path = el.querySelector(".cs-box path"), drawnIn = el.querySelector(".cs-box svg");
-    if (drawnIn) drawnIn.setAttribute("viewBox", `0 0 ${w} ${h}`); // the kit's render sets its own 240 by 50
-    if (path) path.setAttribute("d", d);
-    $("scopeWords").textContent = scope ? scope.words || "" : ""; // the panel's own words (PlayStrip::scopeWords)
-  }
-
-  function animate() {
-    for (const key in meters) drawMeter(meters[key]);
-    drawScope();
-    requestAnimationFrame(animate);
+    watchScope(drawnIn);
+    if (drawnIn) put(drawnIn, "viewBox", `0 0 ${w} ${h}`); // the kit's render sets its own 240 by 50
+    if (path) put(path, "d", d);
+    const said = scope ? scope.words || "" : ""; // the panel's own words (PlayStrip::scopeWords)
+    if ($("scopeWords").textContent !== said) $("scopeWords").textContent = said;
   }
 
   Link.ready.then(() => {
     document.querySelectorAll("cs-fader[data-meter]").forEach((el) => {
-      meters[el.dataset.meter] = { el, level: [-Infinity, -Infinity], peak: [-Infinity, -Infinity], peakAt: [0, 0] };
+      const m = meters[el.dataset.meter] = { el, level: [-Infinity, -Infinity], peak: [-Infinity, -Infinity], peakAt: [0, 0],
+                                             input: [-Infinity, -Infinity], bars: null };
       withAlarm(el);
       if (el.getAttribute("variant") === "lettered") atBoxHeight(el);
+      // the kit draws the fader's meter anew at each render: its bars found again and drawn as they stand
+      const kitRender = el.render;
+      el.render = function () { kitRender.apply(this, arguments); m.bars = null; drawMeter(m); };
     });
     // the picked row's plate after every drawing of the chain (the kit's copy is not edited)
     const chainEl = $("chain");
@@ -271,7 +329,8 @@
     Play.onState("layer", markRows);
     Link.subscribe("chain", showChain);
     Link.subscribe("meters", onMeters);
-    Link.subscribe("scope", (s) => { scope = s; scopeDrawn = false; });
+    // an event equal to the last one (silence, a held still note) draws nothing
+    Link.subscribe("scope", (s) => { if (Frame.same(s, scope)) return; scope = s; scopeDrawn = false; Frame.ask(drawScope); });
     $("chain").addEventListener("click", (ev) => {
       const el = ev.target.closest && ev.target.closest("cs-chip");
       if (el) choose(el.dataset.card);
@@ -300,7 +359,6 @@
     $("next").addEventListener("click", () => Link.action("sound.next"));
     $("init").addEventListener("click", () => Link.action("sound.init"));
     $("revert").addEventListener("click", () => Link.action("sound.revert"));
-    requestAnimationFrame(animate);
   });
 
   /* For the stage lens (lens.js), which chooses as the chain and the scope do: choose(card) a stage

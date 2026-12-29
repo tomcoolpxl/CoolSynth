@@ -34,6 +34,8 @@
     if (!/[?&]kit=1(&|$)/.test(location.search))
       document.write('<link rel="stylesheet" href="../shared/designer.css?t=' + t + '"><link rel="stylesheet" href="../shared/panel-look.css?t=' + t + '">');
     document.write('<script src="../shared/link.js?t=' + t + '"><\/script>');
+    // a frame asked for only when something changed (the scope, the stage lens, the meters)
+    document.write('<script src="../shared/frame.js?t=' + t + '"><\/script>');
     // the web editor's keys and fit (docs/design/screen.md, "The web editor in the plugin")
     document.write('<script src="../shared/editor.js?t=' + t + '"><\/script>');
     // a box's head, ×, Escape and anchor (the sound browser, Save, the routes box, MIDI controller setup)

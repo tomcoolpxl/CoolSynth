@@ -535,7 +535,8 @@
     if (inJuce) backend.call("report", line);
     stats.ticks = 0; stats.draws = 0; stats.rtt = [];
   }
-  function countDraws() { stats.draws++; requestAnimationFrame(countDraws); }
+  // the frames the page draws, counted only with debug=1 (a frame asked for each frame keeps the page drawing)
+  function countDraws() { if (!debug) return; stats.draws++; requestAnimationFrame(countDraws); }
 
   // ---- the two backends ---------------------------------------------------------------------------------------------
   async function juceBackend() {

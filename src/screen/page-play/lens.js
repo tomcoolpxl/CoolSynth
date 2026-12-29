@@ -48,6 +48,13 @@
     const r = box.getBoundingClientRect ? box.getBoundingClientRect() : null, z = box.currentCSSZoom || 1;
     return r && r.width > 0 && r.height > 0 ? { w: r.width / z, h: r.height / z } : { w: 0, h: 0 };
   }
+  /* The boxes' sizes as the ResizeObserver last measured them (a layout already done), so a frame reads no layout; a
+     box of no size (the Play view hidden) draws nothing until it has one again. Without the observer, measured now. */
+  const sizes = new WeakMap(), watching = typeof ResizeObserver === "function", NONE = { w: 0, h: 0 };
+  const sized = (box) => (watching ? sizes.get(box) || NONE : sizeOf(box));
+  // an attribute or a style written only when it changes
+  const put = (e, k, v) => { if (e.getAttribute(k) !== String(v)) e.setAttribute(k, v); };
+  const prop = (e, k, v) => { if (e.style.getPropertyValue(k) !== v) e.style.setProperty(k, v); };
   const whereOf = (card) => (!card || card === "OUT" ? "" : card.startsWith("M.") ? "Master" : "Layer " + card.split(".")[0]);
   const fixed = (v) => v.toFixed(1);
 
@@ -72,6 +79,10 @@
     body.append(scale, trace, silent);
     const foot = make("div", { class: "lens-foot" });
     const name = make("span", { class: "lens-name" }), before = make("span", { class: "lens-before" }), reading = make("span", { class: "lens-reading" });
+    // the foot's swatches and words made once, their colours and words changed in place (showWords)
+    const nameDot = make("i"), nameText = document.createTextNode(""), beforeDot = make("i"), beforeText = document.createTextNode("");
+    name.append(nameDot, nameText);
+    before.append(beforeDot, beforeText);
     foot.append(name, before, reading);
     lens.append(head, body, foot);
     // the column beside the lens: the faders (moved in while the Play view shows), under them what the page puts beside
@@ -91,7 +102,7 @@
     trace.append(grid, centre, beforePath, glowPath, mainPath, peak, flat);
     const envShape = line(`stroke: var(--cs-well-amp); stroke-width: ${DRAW.envWidth}; stroke-linejoin: round`), envDot = shape("circle", { r: DRAW.envDot });
     envSvg.append(envShape, envDot);
-    Object.assign(el, { row, lens, stages, env, envSvg, envShape, envDot, lock, scale, trace, silent, name, before, reading, grid, centre, beforePath, glowPath, mainPath, peak, flat });
+    Object.assign(el, { row, lens, stages, env, envSvg, envShape, envDot, lock, scale, trace, silent, name, nameDot, nameText, before, beforeDot, beforeText, reading, grid, centre, beforePath, glowPath, mainPath, peak, flat });
   }
 
   // ---- the stages: the kit's chain chips in a row, "›" between, "+" between two sources -----------------------------
@@ -114,7 +125,7 @@
       chip.toggleAttribute("chosen", card === data.chosen);
       chip.toggleAttribute("missing", !!(from && from.missing));
       const words = [whereOf(card), s.name].filter(Boolean).join(" \u00b7 ");
-      chip.setAttribute("hint", from && from.missing ? "Missing file: " + from.missing
+      put(chip, "hint", from && from.missing ? "Missing file: " + from.missing
         : words + (locked ? " \u00b7 the scope is locked: the padlock lets it go" : card === data.chosen ? " \u00b7 click: the output" : " \u00b7 click: on the scope"));
     });
   }
@@ -157,7 +168,7 @@
 
   // ---- the level scale: its marks at their heights, ticks at its edge, words above the middle -----------------------
   function drawScale(h, marks) {
-    const { w } = sizeOf(el.scale), key = w + "x" + h + JSON.stringify(marks);
+    const { w } = sized(el.scale), key = w + "x" + h + JSON.stringify(marks);
     if (!w || !h || key === scaleKey) return;
     scaleKey = key;
     el.scale.setAttribute("viewBox", `0 0 ${w} ${h}`);
@@ -176,22 +187,21 @@
 
   // ---- the trace ---------------------------------------------------------------------------------------------------
   function drawTrace() {
-    const { w, h } = sizeOf(el.trace), shown = (data.stages || []).find((s) => s.card === data.chosen) || {};
-    el.lens.style.setProperty("--lens-hue", hueOf(shown.kind));
-    el.lens.style.setProperty("--lens-before-hue", hueOf(data.before && data.before.kind));
+    const { w, h } = sized(el.trace), shown = (data.stages || []).find((s) => s.card === data.chosen) || {};
+    prop(el.lens, "--lens-hue", hueOf(shown.kind));
+    prop(el.lens, "--lens-before-hue", hueOf(data.before && data.before.kind));
     const sounding = !!data.sounding;
-    el.silent.hidden = sounding;
-    for (const p of [el.mainPath, el.glowPath, el.beforePath, el.peak]) p.style.display = sounding ? "" : "none";
-    el.flat.style.display = sounding ? "none" : "";
-    followNote();
+    if (el.silent.hidden !== sounding) el.silent.hidden = sounding;
+    for (const p of [el.mainPath, el.glowPath, el.beforePath, el.peak]) prop(p, "display", sounding ? "" : "none");
+    prop(el.flat, "display", sounding ? "none" : "");
     if (!w || !h) return; // nothing laid out yet (a hidden view, a stand-in run)
-    el.trace.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    put(el.trace, "viewBox", `0 0 ${w} ${h}`);
     const scale = scaleOf();
     drawScale(h, scale.marks);
     const mid = h / 2, hh = mid * DRAW.headroom, y = (v) => fixed(mid - v * hh);
-    el.grid.setAttribute("d", `M0 ${y(1)} H${w} M0 ${y(-1)} H${w}`);
-    el.centre.setAttribute("d", `M0 ${Math.round(mid) + 0.5} H${w}`);
-    el.flat.setAttribute("d", `M0 ${Math.round(mid) + 0.5} H${w}`);
+    put(el.grid, "d", `M0 ${y(1)} H${w} M0 ${y(-1)} H${w}`);
+    put(el.centre, "d", `M0 ${Math.round(mid) + 0.5} H${w}`);
+    put(el.flat, "d", `M0 ${Math.round(mid) + 0.5} H${w}`);
     if (!sounding) return;
     // the columns' min and max as one band, the highs forward and the lows back: a line where they meet, never stepped
     const { low, high } = scale.band, n = high.length;
@@ -204,8 +214,8 @@
       el.mainPath.setAttribute("d", d);
     }
     const pts = (data.before && data.before.points) || [];
-    el.beforePath.setAttribute("d", pts.length > 1 ? pts.map((v, i) => (i ? "L" : "M") + fixed((i * w) / (pts.length - 1)) + " " + y(v * scale.gain)).join(" ") : "");
-    el.peak.setAttribute("d", data.peak > 0 ? `M0 ${Math.round(mid - data.peak * scale.gain * hh) + 0.5} H${w}` : "");
+    put(el.beforePath, "d", pts.length > 1 ? pts.map((v, i) => (i ? "L" : "M") + fixed((i * w) / (pts.length - 1)) + " " + y(v * scale.gain)).join(" ") : "");
+    put(el.peak, "d", data.peak > 0 ? `M0 ${Math.round(mid - data.peak * scale.gain * hh) + 0.5} H${w}` : "");
   }
 
   // ---- the amp envelope's shape and its dot ---------------------------------------------------------------------------
@@ -218,7 +228,7 @@
       if (opens) el.env.setAttribute("data-opens", opens); else el.env.removeAttribute("data-opens");
       el.env.setAttribute("hint", opens ? "Amp Env \u00b7 click: the large view" : "The amp envelope: where the newest note is in its life");
     }
-    const { w, h } = sizeOf(el.envSvg);
+    const { w, h } = sized(el.envSvg);
     if (!w || !h) return;
     // the shape: attack, decay and release as wide as the root of their times, the sustain half their sum
     const wa = Math.sqrt(e.attack), wd = Math.sqrt(e.decay), wr = Math.sqrt(e.release), ws = (wa + wd + wr) / 2, k = w / (wa + wd + ws + wr);
@@ -237,26 +247,28 @@
     const p = Math.max(0, Math.min(1, e.progress || 0));
     const x = { attack: xa * p, decay: xa + (xd - xa) * p, sustain: xd + (xs - xd) * 0.5, release: xs + (w - xs) * p }[e.stage];
     const idle = x === undefined;
-    el.envShape.style.strokeOpacity = idle ? DRAW.envIdle : DRAW.envLine;
-    el.envDot.setAttribute("cx", fixed(idle ? 0 : x));
-    el.envDot.setAttribute("cy", fixed(idle ? bottom : yOf(e.level)));
-    el.envDot.setAttribute("r", idle ? DRAW.envRest : DRAW.envDot);
-    el.envDot.setAttribute("style", idle ? "fill: var(--cs-well-dim)" : "fill: var(--cs-well-amp)");
+    prop(el.envShape, "stroke-opacity", String(idle ? DRAW.envIdle : DRAW.envLine));
+    put(el.envDot, "cx", fixed(idle ? 0 : x));
+    put(el.envDot, "cy", fixed(idle ? bottom : yOf(e.level)));
+    put(el.envDot, "r", idle ? DRAW.envRest : DRAW.envDot);
+    put(el.envDot, "style", idle ? "fill: var(--cs-well-dim)" : "fill: var(--cs-well-amp)");
   }
 
   // ---- the foot and the hint --------------------------------------------------------------------------------------
   function showWords() {
     const shown = (data.stages || []).find((s) => s.card === data.chosen) || {}, b = data.before;
-    el.name.textContent = "";
-    el.name.append(make("i", { style: `--swatch: ${hueOf(shown.kind)}` }), shown.name || "");
-    el.before.hidden = !b;
-    el.before.textContent = "";
-    if (b) el.before.append(make("i", { style: `--swatch: ${hueOf(b.kind)}` }), "Before it: " + b.name);
+    const text = (node, words) => { if (node.data !== words) node.data = words; };
+    put(el.nameDot, "style", `--swatch: ${hueOf(shown.kind)}`);
+    text(el.nameText, shown.name || "");
+    if (el.before.hidden !== !b) el.before.hidden = !b;
+    if (b) put(el.beforeDot, "style", `--swatch: ${hueOf(b.kind)}`);
+    text(el.beforeText, b ? "Before it: " + b.name : "");
     const note = data.sounding ? `${data.noteName} \u00b7 ${Number(data.pitch).toFixed(1)} Hz` : "";
-    el.reading.textContent = data.sounding ? `${note} \u00b7 Peak ${dbWords(data.peak)}` : "";
+    const reading = data.sounding ? `${note} \u00b7 Peak ${dbWords(data.peak)}` : "";
+    if (el.reading.textContent !== reading) el.reading.textContent = reading;
     const words = [whereOf(shown.card), shown.name].filter(Boolean).join(" \u00b7 ") + " \u00b7 " + (data.sounding ? `${note} \u00b7 peak ${dbWords(data.peak)}` : "No note")
       + (TopCard.locked() ? " \u00b7 locked" : " \u00b7 click: the output");
-    el.trace.setAttribute("hint", words);
+    put(el.trace, "hint", words);
     if (hovering && words !== said) {
       said = words;
       const line = document.querySelector("cs-hint");
@@ -264,34 +276,40 @@
     }
   }
 
+  /* Drawn in a frame asked for when something changed (a new scope event, a click, the view, a size; Frame.ask), and
+     only while the lens has a size: hidden, it keeps what changed for when it shows again. */
+  const shownNow = () => sized(el.lens).w > 0;
   function draw() {
-    if (dirty && data) {
-      dirty = false;
-      showStages();
-      showLock();
-      drawTrace();
-      drawEnv();
-      showWords();
-    }
-    requestAnimationFrame(draw);
+    if (!dirty || !data || !shownNow()) return;
+    dirty = false;
+    showStages();
+    showLock();
+    drawTrace();
+    drawEnv();
+    showWords();
   }
+  const redraw = () => { dirty = true; Frame.ask(draw); };
 
   Link.ready.then(() => {
     const play = document.querySelector('.view[data-view="play"]');
     build(play);
-    Link.subscribe("scope", (s) => { data = s; dirty = true; });
+    // an event equal to the last one (silence, a held still note) draws nothing; each new one is followed for the scale's
+    // top (the note it starts) even while the lens is hidden
+    Link.subscribe("scope", (s) => { if (Frame.same(s, data)) return; data = s; followNote(); redraw(); });
+    // a chip's missing file comes with the chain (TopCard.chip)
+    Link.subscribe("chain", redraw);
     el.stages.addEventListener("click", (ev) => {
       const chip = ev.target.closest && ev.target.closest("cs-chip");
-      if (chip) { TopCard.choose(chip.dataset.card); dirty = true; }
+      if (chip) { TopCard.choose(chip.dataset.card); redraw(); }
     });
-    el.lock.addEventListener("click", (ev) => { ev.stopPropagation(); TopCard.toggleLock(); dirty = true; });
+    el.lock.addEventListener("click", (ev) => { ev.stopPropagation(); TopCard.toggleLock(); redraw(); });
     // the envelope opens its large view, or closes it again (Box.toggle)
     el.env.addEventListener("click", (ev) => {
       const at = el.env.getAttribute("data-opens");
       if (at && window.BigPicture) Box.toggle(ev, BigPicture.shown() === at, () => BigPicture.open(at, el.env), BigPicture.close);
     });
-    el.trace.addEventListener("click", () => { TopCard.chooseOutput(); dirty = true; });
-    el.trace.addEventListener("pointerenter", () => { hovering = true; said = ""; dirty = true; });
+    el.trace.addEventListener("click", () => { TopCard.chooseOutput(); redraw(); });
+    el.trace.addEventListener("pointerenter", () => { hovering = true; said = ""; redraw(); });
     el.trace.addEventListener("pointerleave", () => { hovering = false; });
     // the faders' plate beside the lens in the Play view, as tall as it; back after the chain in the other views,
     // where the chain is drawn again in its own width (its row was hidden)
@@ -301,9 +319,13 @@
       if (v === "play") { if (faders.parentElement !== el.side) el.side.prepend(faders); }
       else if (faders.parentElement !== chainRow) chainRow.append(faders);
       if (v !== "play") requestAnimationFrame(() => TopCard.redrawChain());
-      dirty = true;
+      redraw();
     });
-    if (typeof ResizeObserver === "function") new ResizeObserver(() => { dirty = true; }).observe(el.lens);
-    requestAnimationFrame(draw);
+    // the boxes' sizes, measured where the observer reports them (the lens's tells whether it shows)
+    if (watching) {
+      const seen = new ResizeObserver((list) => { for (const e of list) sizes.set(e.target, sizeOf(e.target)); redraw(); });
+      for (const box of [el.lens, el.trace, el.scale, el.envSvg]) seen.observe(box);
+    }
+    redraw();
   });
 })();
