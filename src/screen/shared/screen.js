@@ -178,6 +178,8 @@
     if (!p.el) return null;
     const hit = document.elementFromPoint(p.x, p.y), cover = hit && hit.closest("[data-box], [data-box-cover]");
     if (!cover || cover.contains(p.el) || p.el.contains(cover)) return null;
+    // a large view's dim takes its opener's press there (box.js): the click goes on, and closes the view
+    if (cover.csOpenerAt && cover.csOpenerAt(p.x, p.y)) return null;
     // a dim holds its box, or has it in the place beside it (a dialog's, box.js)
     const beside = cover.nextElementSibling && cover.nextElementSibling.querySelector("[data-box]");
     return cover.matches("[data-box]") ? cover : cover.querySelector("[data-box]") || beside || cover;

@@ -535,8 +535,9 @@ Escape that shuts one of the kit's menus goes no further: the box under the menu
 
 One rule for both places, 28 December.
 - What belongs to the whole sound opens in the scope's place (`data-box="in"`): the Arp's large view.
-- A card's picture opens over the dimmed views (`data-box="over"`), as large as the views' area less `--large-view-margin`, whatever the views show (the pinned row and the keys hidden too).
-- ×, Escape or the same opener again closes it; so does a view switch (Play, Synth, Matrix, a layer tab), at page.js where the view really changes (the fit's measuring pass changes nothing for real).
+- A card's picture opens over the dimmed views (`data-box="over"`), a dialog box sized by its content and centred over the dim (the owner's pick of 29 December, `under`): the picture at its working size, the card's switches, choices and knobs in rows under it in the card's order, the picture's tools in the head, a readout line under the picture. It shrinks, its shape kept, only where the views' area less `--large-view-margin` is too small.
+- The Arp's step editor stays in the scope's place.
+- ×, Escape or the same opener again closes it (a press on the dim where the opener lies is the opener's, box.js); so does a view switch (Play, Synth, Matrix, a layer tab), at page.js where the view really changes (the fit's measuring pass changes nothing for real).
 - A press elsewhere never closes one: the dim, the keys, the faders and the top card stay in use while it is open. Menus and small boxes still close at a press outside.
 - Escape closes the newest thing open only: a menu or a small box before the large view.
 - One at a time: opening one closes the other. A double-click on a small picture opens it and leaves it open. Nothing stays open hidden.
@@ -742,12 +743,12 @@ The drawn LFO (an LFO card's picture opens it): points and a bend handle a line 
 A Sample (its card's picture opens it): the flags Start and End at the top, Loop Start and Loop End at the foot while a factory sample loops, the crossfade's handle, Snap to zero (on at first). Its `zoom` makes the span shown the page's: the wheel zooms, Shift-wheel scrolls, the overview strip under the well drags it and a double-click there shows the whole. The page tells `picture.view { key, from, to, columns }` (no columns when it closes) and the synth serves the handles and rulers over that span and the peaks apart from the cards, `waves` (the span's) and `overviews` (the whole's), so a flag's move sends neither again.
 A Grain (its card's picture opens it): the recording the grains read (a file's first minute), with the flags Position at the top and the grain's end at the foot, which sets Size; the same zoom and overview, no Snap. Its small picture, and the Sample's, is the recording's outline with those marks, as the old cards had. The stand-in serves it too (`slots=pA.g2:Grain&picture=pA.g2.large`).
 
-The large view's layout is an option of 29 December, `largeview`, waiting for the owner's pick: `now` (the picture alone in the views' room), `under` (the controls in rows under the picture), `side` (in a grid beside it, the tools over it) and `compact` (the smallest picture, the controls tight).
-The three new ones lay every card out by one rule from its description (`slot.describe`, or the modulator's settings): the switches and choosers first, then the knobs, in the card's order, the same kit controls bound to the same settings as the card, each a part `<key>.knob.<setting>` for read_screen.
-The box is sized by what it holds and centred over the dim: the picture at `--large-plot-h` high, twice as wide for a curve and four times for a recording (style.css `--large-*`), shrunk with its shape kept only where the box would not fit; compact takes whichever of under and beside is smaller.
+The large view's layout was the option `largeview` of 29 December; the owner picked `under` the same day and it is plain code (bigpicture.js `layOut`).
+Every card is laid out by one rule from its description (`slot.describe`, or the modulator's settings): the switches and choosers first, then the knobs, in the card's order, the same kit controls bound to the same settings as the card, each a part `<key>.knob.<setting>` for read_screen.
+The picture is `--large-plot-h` high, twice as wide for a curve and four times for a recording (style.css `--large-*`); the controls fill as many columns as the picture is wide.
 A readout line under the picture says the handle held or under the pointer, as the hint line words it (grips.js `readout`).
 The Sample chooser in the box closes the view before the sound browser opens.
-Compare at `compare.html?option=largeview`.
+Checked (29 December, plain code): headless on the stand-in at 1280 by 987, Ice and Fresh, the Grain, Amp Env, Filter Env, EQ, LFO and Sample: no overflow, no console errors, no timer of its own while open, a knob turn and a handle drag one step each and each moving the other, closing by ×, Escape, the opener (a real press and the MCP's click, where the box leaves it uncovered) and a view switch. Not seen in the app.
 
 The two of 27 December were picked and are plain code: the Play view is the picture view, direction A, "picture and knobs" (`play`), and the stage lens shows the true level in 12 dB steps (`lens`, the value `range`; below). An address with `opt.play=` or `opt.lens=` still loads, the word logged as declared by nothing.
 In the made-up synth Quill Tines' Amp peaks at 0.08 as a note starts and halves every 0.35 s (the app's Comb Clav), the topic's `low` and `high` are its trace over its own peak, and `note=` holds a note from load (struck again every 2 s on Quill Tines).

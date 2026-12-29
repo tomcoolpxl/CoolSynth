@@ -17,8 +17,8 @@
               it: the handles, the rulers and the spans over the span shown, the topic's waves[key] (its peaks in the
               columns, { from, to, low, high }, -1 to 1) and overviews[key] (the whole's)
    This file draws it. It opens in a large view's box over the dimmed views (box.js's anchor "over", the owner's pick
-   of 28 December), as large as the views' area less a margin, or by the option largeview sized by its content with the
-   card's controls (LAYOUT below); it closes as every large view does (box.js: ×, Escape,
+   of 28 December), sized by its content with the card's controls under the picture (the owner's pick of 29 December,
+   layOut below); it closes as every large view does (box.js: ×, Escape,
    its opener again, a view switch, another large view opened; a zooming one tells picture.view with no columns).
    While it says it has nothing to edit (words), the card's own small picture is drawn faint behind the words, so the
    shape it plays shows. Open, it follows the topic pictures only; closed, nothing (D687). picture=<key> in the address
@@ -33,28 +33,15 @@
 
   let now = null; // the picture open: { key, card, box, dim, well, svg, grips, stops, ro, view, ... }
 
-  /* The box's layout, an option for the owner's pick (docs/design/screen.md, "Large views"; the owner, 29 December:
-     "too big", the card's controls missing). One rule each, for every card, from a description of it: its picture (a
-     recording, which zooms, is a wave; any other a curve), its switches and choices and its knobs (the card's settings,
-     main and rest, in its order: the card's own description, component.js), its tools (the picture's buttons). The
-     picture at a working size per kind (style.css --large-plot-h, --large-aspect-wave and -curve), never stretched to
-     the room; the box as large as that, centred over the dim (box.js's dim); smaller only where the room is.
-       now      the picture alone in the room the views leave less a margin, the tools in the head
-       under    the picture on top, the controls in rows under it as wide as it, the tools in the head
-       side     the picture at the left, the tools above it, the controls in a grid at its right as tall as its column
-       compact  the smallest comfortable picture (--large-plot-h-compact), the controls tight (--large-cell-*), beside
-                it or under it, whichever box is smaller; the tools in the head
+  /* The box's layout (docs/design/screen.md, "Large views"; the owner's pick of 29 December, "under"), one rule for
+     every card from a description of it: its picture (a recording, which zooms, is a wave; any other a curve), its
+     switches and choices and its knobs (the card's settings, main and rest, in its order: the card's own description,
+     component.js), its tools (the picture's buttons, in the head). The picture at a working size per kind (style.css
+     --large-plot-h, --large-aspect-wave and -curve), never stretched to the room; the controls in rows under it as wide
+     as it; the box as large as that, centred over the dim (box.js's dim); smaller only where the room is.
      The controls are the card's own kind of control bound to the same settings (component.js control), so a knob moves
      its handle and a handle its knob, one undo step each; under the picture a readout line says the handle held or
      under the pointer, the hint line's words for it. */
-  const LAYOUT = window.Options ? Options.declare("largeview", {
-    about: "A card picture's large view: its size and where the card's controls sit",
-    values: { now: "As now: the picture alone, the views' room", under: "Controls in rows under the picture",
-              side: "Controls in a grid beside the picture", compact: "The smallest picture, the controls tight" },
-    default: "now",
-    see: { view: "synth", picture: "pA.amp.large" },
-  }) : "now";
-  const LAID = LAYOUT !== "now";
   // passes of the fit to the room: each measures the box laid out and shrinks the picture by what is over
   const FIT_PASSES = 3;
 
@@ -264,7 +251,7 @@
     return o;
   }
 
-  // ---- the card's controls in the box (LAYOUT under, side, compact) ----------------------------------------------------
+  // ---- the card's controls in the box ---------------------------------------------------------------------------------
   // the card's description: its own (component.js keeps it on the card), else the synth's for its slot
   function descOf(v) {
     const card = v.entry && v.entry.card ? document.querySelector(`cs-card[data-picture="${CSS.escape(v.entry.card)}"]`) : null;
@@ -309,41 +296,24 @@
     });
   }
 
-  /* The box's size by its content: the picture at its working size per kind, the controls in columns (under: as many as
-     the picture is wide; beside: as many as the picture's column is tall needs), then measured in the room the dim
-     leaves and the picture shrunk, its shape kept, by what is over, a few passes. */
+  /* The box's size by its content: the picture at its working size per kind, the controls under it in as many columns
+     as the picture is wide (balanced over the rows), then measured in the room the dim leaves and the picture shrunk,
+     its shape kept, by what is over, a few passes. */
   function layOut(v) {
-    if (!v.controls || !v.entry || !v.box.isConnected) return;
+    if (!v.entry || !v.box.isConnected) return;
     const cs = getComputedStyle(v.box), t = (n) => parseFloat(cs.getPropertyValue(n)) || 0;
-    const wave = !!v.entry.zoom;
-    const plotH = t(LAYOUT === "compact" ? "--large-plot-h-compact" : "--large-plot-h"), aspect = t(wave ? "--large-aspect-wave" : "--large-aspect-curve");
-    const cellW = t("--large-cell-w"), cellH = t("--large-cell-h"), gap = t("--large-gap");
-    const scale = t("--big-picture-scale"), foot = t("--big-picture-foot"), pad = t("--big-picture-pad");
+    const plotH = t("--large-plot-h"), aspect = t(v.entry.zoom ? "--large-aspect-wave" : "--large-aspect-curve");
+    const cellW = t("--large-cell-w"), gap = t("--large-gap"), scale = t("--big-picture-scale"), pad = t("--big-picture-pad");
     const units = Math.max(1, v.units), wide = v.controls.querySelector("[data-wide]") ? 2 : 1;
-    // the picture's column's height beyond the well (its tools, overview, readout): measured as laid out
-    const extra = () => Math.max(0, v.pic.offsetHeight - v.well.offsetHeight);
-    // columns for a picture: under it as many as fit its width (balanced over the rows), beside it as many as its
-    // column's height needs; and the box's content that makes
-    function arrange(w, h, beside) {
-      const wellW = w + scale + pad, wellH = h + pad + foot, colH = wellH + extra();
-      let cols, rows;
-      if (beside) { rows = Math.max(1, Math.floor((colH + gap) / cellH)); cols = Math.max(wide, Math.ceil(units / rows)); }
-      else { cols = Math.max(wide, Math.min(units, Math.floor((wellW + gap) / cellW))); rows = Math.ceil(units / cols); cols = Math.max(wide, Math.ceil(units / rows)); }
-      rows = Math.ceil(units / cols);
-      return { cols, beside, area: beside ? (wellW + gap + cols * cellW) * Math.max(colH, rows * cellH) : Math.max(wellW, cols * cellW) * (colH + gap + rows * cellH) };
-    }
-    const pick = (w, h) => (LAYOUT === "under" ? arrange(w, h, false) : LAYOUT === "side" ? arrange(w, h, true)
-      : [arrange(w, h, false), arrange(w, h, true)].sort((a, b) => a.area - b.area)[0]);
     const apply = (w, h) => {
-      const a = pick(w, h);
+      let cols = Math.max(wide, Math.min(units, Math.floor((w + scale + pad + gap) / cellW)));
+      cols = Math.max(wide, Math.ceil(units / Math.ceil(units / cols)));
       v.box.style.setProperty("--large-shown-w", w + "px");
       v.box.style.setProperty("--large-shown-h", h + "px");
-      v.box.style.setProperty("--large-cols", a.cols);
-      v.box.toggleAttribute("data-beside", a.beside);
+      v.box.style.setProperty("--large-cols", cols);
     };
     let w = plotH * aspect, h = plotH;
     apply(w, h);
-    apply(w, h); // again with the picture's column measured as laid out
     // the room: the dim's inside; the box over it gives up picture, its shape kept
     const d = getComputedStyle(v.dim), roomW = v.dim.clientWidth - parseFloat(d.paddingLeft) - parseFloat(d.paddingRight);
     const roomH = v.dim.clientHeight - parseFloat(d.paddingTop) - parseFloat(d.paddingBottom);
@@ -402,29 +372,26 @@
     const v = { key, box, well, svg, drawing, plotRect, words, entry: null, stops: [], plotBox: { x: 0, y: 0, w: 1, h: 1 },
                 view: { from: 0, to: 1 }, viewTold: "", buttonsShown: "", wave: null, overview: null, overviewPeaks: null, ghost: null, coloured: false,
                 pic: null, controls: null, readout: null, desc: null, units: 0, stopChoosers: null };
-    if (LAID) {
-      // the picture's column (the well, its overview, the readout line) and the controls beside or under it
-      const body = make("div", "large-body");
-      v.pic = make("div", "large-picture");
-      v.controls = make("div", "large-controls");
-      v.readout = make("div", "large-readout");
-      for (const [k, val] of Object.entries({ part: key + ".readout", "aria-label": "Readout", "aria-live": "polite" })) v.readout.setAttribute(k, val);
-      readout(v, null);
-      v.pic.append(well, v.readout);
-      body.append(v.pic, v.controls);
-      box.append(body);
-    } else box.append(well);
+    // the picture's column (the well, its overview, the readout line) and the controls under it
+    const body = make("div", "large-body");
+    v.pic = make("div", "large-picture");
+    v.controls = make("div", "large-controls");
+    v.readout = make("div", "large-readout");
+    for (const [k, val] of Object.entries({ part: key + ".readout", "aria-label": "Readout", "aria-live": "polite" })) v.readout.setAttribute(k, val);
+    readout(v, null);
+    v.pic.append(well, v.readout);
+    body.append(v.pic, v.controls);
+    box.append(body);
     v.grips = window.PictureGrips.attach(well, key, { svg, plot: () => plotRect, size: () => ({ w: v.plotBox.w, h: v.plotBox.h }), origin: () => ({ x: v.plotBox.x, y: v.plotBox.y }),
-                                                      readout: v.readout ? (h) => readout(v, h) : null });
+                                                      readout: (h) => readout(v, h) });
     // in the views first: box.js puts an "over" box in a dim of its own there (a cover: screen.js's click does not land
     // on it for a part under it)
     document.getElementById("views").append(box);
     v.wired = Box.wire(box, { close });
     v.dim = v.wired.dim;
-    // the buttons in the head, before its × (side: above the picture)
+    // the buttons in the head, before its ×
     v.tools = make("div", "big-picture-tools");
-    if (LAYOUT === "side") v.pic.prepend(v.tools);
-    else v.wired.head.insertBefore(v.tools, v.wired.head.lastElementChild);
+    v.wired.head.insertBefore(v.tools, v.wired.head.lastElementChild);
     // the MCP's choice "x y" on the well adds a point where the picture takes one (grips.js's double-click)
     well.csChoose = (text) => {
       const [x, y] = String(text).split(/[\s,]+/).map(Number);
@@ -437,10 +404,10 @@
     now = v;
     v.wired.show(true, opener || null);
     v.ro = typeof ResizeObserver === "function" ? new ResizeObserver((all) => {
-      if (LAID && all.some((r) => r.target === v.dim)) layOut(v); // the room changed
+      if (all.some((r) => r.target === v.dim)) layOut(v); // the room changed
       draw(v); drawOverview(v);
     }) : null;
-    if (v.ro) { v.ro.observe(well); if (LAID) v.ro.observe(v.dim); }
+    if (v.ro) { v.ro.observe(well); v.ro.observe(v.dim); }
     let shown = "";
     v.stops.push(Link.subscribe("pictures", (all) => {
       const e = all && all.cards && all.cards[key];
@@ -452,8 +419,8 @@
       if (e.name && e.name !== box.getAttribute("data-box-title")) { box.setAttribute("data-box-title", e.name); v.wired.title(e.name); }
       well.toggleAttribute("data-choose", !!e.adds);
       buttons(v);
-      if (e.zoom && !v.overview) { v.overview = overview(v); if (v.pic) v.pic.insertBefore(v.overview, v.readout); else box.append(v.overview); if (LAID) layOut(v); }
-      if (LAID) controlsOf(v);
+      if (e.zoom && !v.overview) { v.overview = overview(v); v.pic.insertBefore(v.overview, v.readout); layOut(v); }
+      controlsOf(v);
       const wave = (all.waves && all.waves[key]) || null, whole = (all.overviews && all.overviews[key]) || null;
       if (whole !== v.overviewPeaks) { v.overviewPeaks = whole; drawOverview(v); }
       const s = JSON.stringify([e.lines, e.rulers, e.fill, e.spans, e.words, e.zoom]);
