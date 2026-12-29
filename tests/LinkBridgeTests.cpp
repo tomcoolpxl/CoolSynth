@@ -538,7 +538,7 @@ public:
         }
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
 
-        beginTest("The panel's rows: Cut first, Swap with's slots, an empty slot's Copy dim, no Keep this size");
+        beginTest("The panel's rows: Cut first, Swap with's slots, an empty slot's Copy dim, no Keep this size on a source");
         const auto menu = bridge->act("slot.menu", args({ { "slot", "pA.g1" } }));
         expect(static_cast<bool>(menu["ok"]));
         expect(menu["head"].toString().isNotEmpty());
@@ -558,6 +558,26 @@ public:
         const auto pasted = bridge->act("slot.do", args({ { "slot", "pA.g3" }, { "key", "paste" } }));
         expect(static_cast<bool>(pasted["ok"]), pasted.toString());
         expect(topic(*bridge, "chain")["layers"][0]["sources"][2]["type"].toString().isNotEmpty(), "pasted into the empty slot");
+
+        beginTest("Keep this size on a filled effect's card: ticked while kept, the view topic's kept, picked again let go");
+        {
+            bridge->act("slot.setType", args({ { "slot", "pA.i2" }, { "type", "EQ" } }));
+            const auto keptNow = [&]
+            {
+                const auto kept = topic(*bridge, "view")["kept"];
+                for (int i = 0; i < kept.size(); ++i)
+                    if (kept[i].toString() == "pA.i2")
+                        return true;
+                return false;
+            };
+            const bool before = keptNow();
+            expect(! rowOf(bridge->act("slot.menu", args({ { "slot", "pA.i2" } })), "keep").isVoid(), "the row on an effect");
+            expect(static_cast<bool>(bridge->act("slot.do", args({ { "slot", "pA.i2" }, { "key", "keep" } }))["ok"]));
+            expect(keptNow() != before, "kept");
+            expect(static_cast<bool>(rowOf(bridge->act("slot.menu", args({ { "slot", "pA.i2" } })), "keep")["ticked"]) != before, "ticked");
+            expect(static_cast<bool>(bridge->act("slot.do", args({ { "slot", "pA.i2" }, { "key", "keep" } }))["ok"]));
+            expect(keptNow() == before, "let go");
+        }
 
         beginTest("slot.move: the card to another place among its kind's, the slots between one along");
         const auto first = topic(*bridge, "chain")["layers"][0]["sources"][0]["type"].toString();
@@ -1113,8 +1133,22 @@ public:
             auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.i1.type"));
             expect(type != nullptr);
             (void) synth->getInterfaceModel().changeType("pA.i1.type", type->choices.indexOf("EQ"), "Type");
+            // the card's picture (the drawing edit-eq-step's rule): its bands as handles, its large view and the least
+            // gap, for the page to edit it in place while they lie that far apart as it draws it
             cards = topic(*link, "pictures")["cards"];
             expectEquals(cards["pA.i1"]["opens"].toString(), juce::String("pA.i1.large"));
+            expectEquals(static_cast<double>(cards["pA.i1"]["gap"]), 8.0, "the least gap");
+            expectEquals(cards["pA.i1"]["handles"].size(), 4, "the bands on the card");
+            if (cards["pA.i1"]["handles"].size() == 4)
+            {
+                const auto h = handleOf(cards["pA.i1"], "band1");
+                const float before = value("pA.i1.p1");
+                expect(drag("pA.i1", "band1", "begin", h["x"], h["y"]));
+                expect(drag("pA.i1", "band1", "end", static_cast<double>(h["x"]) + 0.05, h["y"]));
+                expect(value("pA.i1.p1") > before, "dragged right on the card: a higher frequency");
+                expect(synth->undo(), "one undo step");
+                expectWithinAbsoluteError(value("pA.i1.p1"), before, 1.0e-4f);
+            }
             const auto eq = cards["pA.i1.large"];
             expectEquals(eq["handles"].size(), 4, juce::JSON::toString(eq, true).substring(0, 400));
             juce::String bell;
@@ -1135,6 +1169,22 @@ public:
             expectWithinAbsoluteError(value(gain), gainBefore, 1.0e-4f);
             expect(static_cast<bool>(link->act("picture.wheel", args({ { "key", "pA.i1.large" }, { "handle", bell }, { "steps", 2 } }))["ok"]));
             expect(value(width) > widthBefore, "up narrower");
+        }
+
+        beginTest("The Layer lane's pictures: each card's key in its description, its values served for the page to draw");
+        {
+            const auto lane = topic(*link, "layerLane")["layers"][0]["cards"];
+            expect(lane.size() > 0);
+            const auto all = topic(*link, "pictures")["cards"];
+            for (int i = 0; i < lane.size(); ++i)
+            {
+                const auto key = lane[i]["picture"].toString();
+                const auto l = all[juce::Identifier(key.isEmpty() ? juce::String("none") : key)]["layer"];
+                expect(l.isObject(), key + " served");
+                expect(l["values"].size() >= 4 && l["says"].toString().isNotEmpty(), key + ": " + juce::JSON::toString(l));
+            }
+            const double level = all["pA.layer.output"]["layer"]["values"][0];
+            expectWithinAbsoluteError(level, static_cast<double>(value("pA.mix.level")), 1.0e-3, "Output's bar the level's place");
         }
     }
 };
@@ -1846,6 +1896,64 @@ public:
         ticks(1);
         expectEquals(sent.size(), 1);
         expect(! sent[0].hasProperty("patch") && sent[0].hasProperty("stages") && sent[0].hasProperty("trace"), "whole");
+
+        beginTest("The live dots: a watched knob an LFO moves has its value in use while a note sounds, none in silence");
+        {
+            auto lfoSynth = std::make_unique<SynthAudioProcessor>();
+            lfoSynth->setCurrentProgram(presetNamed("Supersaw"));
+            lfoSynth->prepareToPlay(48000.0, block);
+            lfoSynth->getLiveState().windowShown();
+            int liveSent = 0; // the ticks that carried the topic live
+            auto link = std::make_unique<coolsynth::screen::LinkBridge>(*lfoSynth, [&](const char* n, const juce::var& v)
+            {
+                if (juce::String(n) == "link.tick" && v["topics"].hasProperty("live"))
+                    ++liveSent;
+            });
+            link->pageReady();
+            namespace src = coolsynth::ui::sources;
+            const juce::String id = "pA.mix.pan";
+            const auto made = link->act("route.add", args({ { "source", src::find("lfo1")->id }, { "id", id } }));
+            expect(static_cast<bool>(made["ok"]), juce::JSON::toString(made));
+            const auto routes = topic(*link, "routes")["routes"];
+            for (int i = 0; i < routes.size(); ++i)
+                if (routes[i]["targetId"].toString() == id && routes[i]["amount"].toString().isNotEmpty())
+                    if (auto* amount = lfoSynth->getValueTreeState().getParameter(routes[i]["amount"].toString()))
+                        amount->setValueNotifyingHost(1.0f); // the whole swing
+            (void) link->watch(juce::Array<juce::var> { juce::var(id) });
+            link->subscribe(juce::var(juce::Array<juce::var> { "live" }));
+            const auto run = [&](int n, bool& seen, double& furthest)
+            {
+                for (int i = 0; i < n; ++i)
+                {
+                    audio.clear();
+                    lfoSynth->processBlock(audio, midi);
+                    midi.clear();
+                    link->tick();
+                    link->tickTaken();
+                    const auto dots = topic(*link, "live")["dots"];
+                    if (dots.hasProperty(id))
+                    {
+                        seen = true;
+                        const double shown = dots[juce::Identifier(id)], set = lfoSynth->getValueTreeState().getParameter(id)->getValue();
+                        furthest = std::max(furthest, std::abs(shown - set));
+                    }
+                }
+            };
+            bool seen = false;
+            double furthest = 0.0;
+            midi.addEvent(juce::MidiMessage::noteOn(1, 60, 0.8f), 0);
+            run(60, seen, furthest);
+            expect(seen && furthest > 0.01, "the pan's dot moved off the pan set: " + juce::String(furthest, 3));
+            midi.addEvent(juce::MidiMessage::noteOff(1, 60), 0);
+            run(900, seen, furthest);
+            expect(! topic(*link, "live")["dots"].hasProperty(id), "no dot in silence");
+            liveSent = 0;
+            seen = false;
+            run(120, seen, furthest);
+            expectEquals(liveSent, 0, "nothing sent in silence");
+            lfoSynth->getLiveState().windowHidden();
+            lfoSynth->releaseResources();
+        }
     }
 };
 

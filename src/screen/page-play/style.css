@@ -154,11 +154,12 @@ cs-lane[data-holds="topic"] > .lane-part[data-grow] > svg { width: 100%; height:
 cs-lane[idle] > .lane-part, cs-lane[idle] .card-part, [data-parts-of][idle] > .lane-part { opacity: var(--cs-idle-opacity, .4); }
 /* a row of more cards than its strip holds never scrolls: its cards fold (strip.js) */
 cs-lane[closed][data-holds="topic"], #synthView cs-lane > .cs-cards { overflow: hidden; }
-/* folded, a card is whole or nothing: its lamp and its whole name, nothing else (no picture, no control, no ×, no
+/* folded, a card is whole or nothing: its lamp (with the driven dot in it while a route moves one of its settings,
+   rings.js) and its whole name, nothing else (no picture, no control, no ×, no
    arrow); the name upright under the lamp, the card as narrow as the lamp and its margins; where the name is longer
    than the card is high, across after the lamp, the card as wide as it (strip.js, data-across) */
 cs-card[size="folded"] { cursor: pointer; }
-cs-card[size="folded"] > .cs-in > :not(.cs-dot):not(.cs-title) { display: none !important; }
+cs-card[size="folded"] > .cs-in > :not(.cs-dot):not(.cs-title):not(.cs-hidden-mod) { display: none !important; }
 cs-card[size="folded"]:not([data-across]) { width: calc(var(--cs-card-dot-x, 9px) * 2 + var(--card-lamp)) !important; }
 cs-card[size="folded"]:not([data-across]) > .cs-in { width: 100% !important; }
 cs-card[size="folded"]:not([data-across]) > .cs-in > .cs-title { left: var(--cs-card-dot-x, 9px); right: auto; top: calc(var(--cs-card-dot-y, 7.5px) + var(--card-lamp) + var(--cs-card-dot-y, 7.5px));
@@ -351,6 +352,9 @@ cs-card[data-dot-reads] > .cs-in > .cs-dot { pointer-events: none; cursor: defau
 cs-card[data-dot-reads]:not([data-moves]) > .cs-in > .cs-dot { background: var(--cs-dot-off); }
 cs-amount[data-menu] .cs-name { cursor: pointer; }
 cs-amount[data-menu] .cs-name::after { content: " \25BE"; }
+/* which of the modulator's routes the bar shows, "1 of 2", centred under its words in the dim ink (Sources.cpp's count) */
+cs-amount[data-count]::after { content: attr(data-count); position: absolute; left: calc(-1 * var(--space-6)); right: calc(-1 * var(--space-6));
+  top: calc(var(--cs-knob-value-y, 57px) + var(--space-12)); text-align: center; white-space: nowrap; font: var(--cs-weight-label) var(--text-9)/var(--text-10) var(--cs-font-label); color: var(--cs-dim); pointer-events: none; }
 cs-amount[data-unused] { pointer-events: none; }
 cs-amount[data-unused] > * { display: none; }
 cs-amount[data-unused]::before { content: attr(data-words); position: absolute; left: calc(-1 * var(--space-6)); right: calc(-1 * var(--space-6)); top: 0; height: var(--knob-normal);
@@ -359,14 +363,20 @@ cs-amount[data-unused]::before { content: attr(data-words); position: absolute; 
    ringed dashed, the one under the pointer whole */
 .mod-drag-line { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; overflow: visible; }
 .mod-drag-line line { stroke: var(--cs-ink); stroke-width: 1.5; stroke-dasharray: 2 3; }
-.mod-drag-chip, .card-drag-chip { position: fixed; z-index: 61; pointer-events: none; transform: translate(var(--space-8), var(--space-8)); padding: var(--space-4) var(--space-8);
+.mod-drag-chip { position: fixed; z-index: 61; pointer-events: none; transform: translate(var(--space-8), var(--space-8)); padding: var(--space-4) var(--space-8);
   border-radius: var(--radius-4); background: var(--cs-plate); box-shadow: var(--cs-card-shadow); font: var(--cs-weight-label-bold) var(--text-11) var(--cs-font-label);
   color: var(--cs-ink); white-space: nowrap; }
 cs-knob[data-takes] .cs-dial { outline: 1.5px dashed var(--cs-ink); outline-offset: 1px; border-radius: 50%; }
 cs-knob[data-drop] .cs-dial { outline-style: solid; }
-/* a card dragged by its head along its lane (synth.js): its place held dim, the line in the gap where it goes in the
+/* a card dragged by its head along its lane (synth.js): the card lifted 8 over its lane, following the pointer across
+   with the float shadow, its place dashed, the line in the gap where it goes in the
    card's colour (the panel's insertion line, its ends round), the lane's "+" ringed where it goes to the empty slot */
-cs-card[data-lifted] { opacity: .45; }
+cs-card[data-lifted] { position: relative; z-index: 61; pointer-events: none; transform: translate(var(--lift-x, 0px), calc(-1 * var(--space-8)));
+  box-shadow: var(--cs-float-shadow); }
+#synthView cs-lane > .cs-cards:has(> cs-card[data-lifted]) { overflow: visible; }
+/* the lifted card's place: an empty slot with a dashed edge (the panel's, its ink at 45 %) */
+.card-drag-place { position: fixed; z-index: 59; pointer-events: none; box-sizing: border-box; border-radius: var(--cs-card-radius, 6px);
+  border: 1.5px dashed color-mix(in srgb, var(--cs-ink) 45%, transparent); }
 .card-drop-mark { position: fixed; z-index: 60; pointer-events: none; border-radius: var(--radius-2); background: var(--mark, var(--cs-ink)); }
 cs-add[data-drop] { outline: 1.5px solid var(--cs-ink); outline-offset: 1px; }
 /* a modulated knob's ring (rings.js), over the kit's dial: the rest dot always, rimmed in the ink on the light looks;
@@ -376,6 +386,20 @@ cs-add[data-drop] { outline: 1.5px solid var(--cs-ink); outline-offset: 1px; }
 cs-panel:not([light]) .mod-ring .rim { stroke: none; }
 .mod-ring .reach { opacity: 0; }
 cs-knob:hover .mod-ring .reach, cs-knob:focus .mod-ring .reach, cs-knob:focus-within .mod-ring .reach { opacity: 1; }
+/* a Layer lane card's picture (pictures.js layerPicture, the panel's paintLayer): layer A in the look's blue (its Arp
+   colour, the drawing's #7fd4ff), B in the sources' colour, the rest the screen's ink at the panel's shares */
+cs-panel { --layer-a-hue: var(--cs-arp); --layer-b-hue: var(--cs-source); --layer-ink: var(--cs-screen-ink); } /* the look sets them on cs-panel */
+.pic-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pic-layer line { stroke: var(--layer-ink); }
+.pic-layer .ink-16 { opacity: .16; } .pic-layer .ink-18 { opacity: .18; } .pic-layer .ink-20 { opacity: .2; } .pic-layer .ink-22 { opacity: .22; }
+.pic-layer .ink-40 { opacity: .4; } .pic-layer .ink-50 { opacity: .5; } .pic-layer .ink-60 { opacity: .6; }
+.pic-layer .letter { fill: var(--layer-ink); font: var(--cs-weight-label-bold, 600) 8px var(--cs-font-label); }
+/* the combine block's mode word pale where the mode does nothing (synth.js, the panel's readWords): its words at the
+   idle share, its well as it is */
+cs-combine[pale] .cs-mode { color: color-mix(in srgb, var(--cs-well-ink) calc(var(--cs-idle-opacity, .4) * 100%), transparent); }
+/* the live dot (rings.js): the value in use, the panel's white dot with a dark rim, in the look's thumb colours */
+.live-ring { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.live-ring .live { fill: var(--cs-thumb); stroke: var(--cs-thumb-edge); stroke-width: 1; }
 /* an upright switch's words never wrap (a wrapped "Cutoff + Pitch" printed four lines over three places); component.js
    gives them short words, and its value under it is cut at its column rather than running into the next control's */
 cs-switch[variant="pill"] .cs-opts { white-space: nowrap; }

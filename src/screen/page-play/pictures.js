@@ -49,7 +49,14 @@
   function editing(card, key, p) {
     const box = card._pic;
     if (!box || !box.querySelector) return;
-    const handles = !!(p && Array.isArray(p.handles) && p.handles.length), opens = (p && p.opens) || "";
+    let handles = !!(p && Array.isArray(p.handles) && p.handles.length), opens = (p && p.opens) || "";
+    // served with both and a gap (the EQ's card): edited in place while its handles lie `gap` px apart or more at the
+    // size it is drawn (v0.35.1's editable()), else a click opens the large view; a drag going on keeps its grips
+    if (handles && opens && p.gap) {
+      const w = Number(box.dataset.w) || box.clientWidth || W, h = Number(box.dataset.h) || box.clientHeight || H, hs = p.handles;
+      const apart = hs.every((a, i) => hs.slice(i + 1).every((b) => Math.hypot((a.x - b.x) * w, (a.y - b.y) * h) >= p.gap));
+      if (apart || (card._grips && card._grips.busy())) opens = ""; else handles = false;
+    }
     // each written only when it changed: the topic comes again with every move of a setting the picture shows
     const put = (k, v) => { if (box.getAttribute(k) !== v) box.setAttribute(k, v); };
     box.toggleAttribute("data-editable", handles);
@@ -82,6 +89,90 @@
     const { w, h } = { w: Number(box.dataset.w) || W, h: Number(box.dataset.h) || H };
     for (const [k, v] of Object.entries({ width: w, height: h, viewBox: `0 0 ${w} ${h}` })) if (card._grips.svg.getAttribute(k) !== String(v)) card._grips.svg.setAttribute(k, v);
     card._grips.show(p);
+  }
+
+  /* A Layer lane card's picture (v0.35.1 Rack.cpp paintLayer, 0.34.0 D665), drawn here from the values the synth serves
+     (`layer`: picture 0 Output, 1 Range, 2 Voices, 3 Layers; shows, the layer; values, each setting's place and units
+     in pairs): two colours, so no served line. Layer A's hue the look's --cs-arp (the drawing's blue), B's the
+     sources' colour, the rest the screen's ink at the panel's shares (style.css .pic-layer). */
+  const BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
+  const whiteIndex = (note) => { let w = 0; for (let n = 0; n < Math.max(0, Math.min(128, note)); n++) if (!BLACK[n % 12]) w++; return w; };
+  function layerPicture(card, l, key) {
+    const box = card._pic;
+    if (!box || !box.querySelector) return;
+    let svg = box.querySelector(":scope > svg.pic-layer");
+    if (!l) { if (svg) svg.remove(); return; }
+    if (!svg) {
+      svg = document.createElementNS(NS, "svg");
+      for (const [k, v] of Object.entries({ class: "pic-layer", viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true" })) svg.setAttribute(k, v);
+    }
+    if (box.lastElementChild !== svg) box.append(svg);
+    const v = l.values || [], place = (i) => Number(v[2 * i]) || 0, note = (i) => Math.round(Number(v[2 * i + 1]) || 0);
+    const hueOf = (layer) => (layer === 1 ? "var(--layer-b-hue)" : "var(--layer-a-hue)"), hue = hueOf(l.shows);
+    const m = 5, w = W, h = H, out = [];
+    const rect = (x, y, rw, rh, r, fill, cls) => out.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(0, rw).toFixed(2)}" height="${Math.max(0, rh).toFixed(2)}" rx="${r}" class="${cls || ""}" style="fill:${fill}"/>`);
+    const line = (x0, y0, x1, y1, sw, cls) => out.push(`<line x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}" stroke-width="${sw}" class="${cls}"/>`);
+    const keyboard = (x, y, kwAll, kh, lit) => {
+      const kw = kwAll / 75, xOf = (n) => x + whiteIndex(n) * kw;
+      rect(x, y, kwAll, kh, 1.5, "var(--layer-ink)", "ink-16");
+      for (const [from, to, fill, op] of lit) {
+        const x0 = xOf(Math.min(from, to)), x1 = xOf(Math.max(from, to)) + kw;
+        out.push(`<rect x="${x0.toFixed(2)}" y="${y.toFixed(2)}" width="${Math.max(1, x1 - x0).toFixed(2)}" height="${kh.toFixed(2)}" rx="1.5" style="fill:${fill};opacity:${op}"/>`);
+      }
+      for (let o = 1; o <= 10; o++) line(xOf(o * 12), y + kh * 0.55, xOf(o * 12), y + kh, 0.8, "ink-50");
+    };
+    const velocity = (x0, y, bw, from, to, fill) => {
+      rect(x0, y - 1.5, bw, 3, 1.5, "var(--layer-ink)", "ink-22");
+      const lo = Math.max(1, Math.min(127, Math.min(from, to))), hi = Math.max(1, Math.min(127, Math.max(from, to)));
+      const a = bw * (lo - 1) / 126, b = bw * (hi - 1) / 126;
+      rect(x0 + a, y - 2, Math.max(2, b - a), 4, 2, fill);
+    };
+    switch (l.picture) {
+      case 0: { // Output: the level on a bar at the left, the pan as a dot on a line with its centre tick
+        const barH = h - 2 * m, level = Math.max(0, Math.min(1, place(0)));
+        rect(m + 2, m, 5, barH, 1.5, "var(--layer-ink)", "ink-20");
+        rect(m + 2, m + barH * (1 - level), 5, barH * level, 1.5, hue);
+        const x0 = m + 14, x1 = w - m, y = h / 2, mid = (x0 + x1) / 2;
+        line(x0, y, x1, y, 1.5, "ink-40");
+        line(mid, y - 6, mid, y + 6, 1, "ink-60");
+        out.push(`<circle cx="${(x0 + (x1 - x0) * Math.max(0, Math.min(1, place(1)))).toFixed(2)}" cy="${y}" r="3.5" style="fill:${hue}"/>`);
+        break;
+      }
+      case 1: // Range: the layer's keys lit, its velocities on the bar at the foot
+        keyboard(m, m, w - 2 * m, h * 0.46, [[note(0), note(1), hue, 0.9]]);
+        velocity(m, h - m - 6, w - 2 * m, note(2), note(3), hue);
+        break;
+      case 2: { // Voices: four staggered lines, the first in the hue; as many lit as voices play (Unison: its count)
+        const playing = Math.max(1, Math.min(4, note(1) === 3 ? note(2) : note(0)));
+        for (let i = 0; i < 4; i++) {
+          const y = m + 4 + i * (h - 2 * m - 8) / 3;
+          out.push(`<line x1="${m + 2 + 3 * i}" y1="${y.toFixed(2)}" x2="${w - m - 8 + 3 * i}" y2="${y.toFixed(2)}" stroke-width="2" stroke-linecap="round" `
+                   + (i === 0 ? `style="stroke:${hue}"/>` : `class="${i < playing ? "ink-50" : "ink-18"}"/>`));
+        }
+        break;
+      }
+      default: { // Layers: both layers' keys, A blue, B in the hue, the split line through; by velocity the bar split
+        const mode = note(4), keysW = w - 2 * m, keysY = m + 4, keysH = h * 0.5;
+        keyboard(m, keysY, keysW, keysH, [[note(0), note(1), hueOf(0), 0.75], [note(2), note(3), hueOf(1), 0.9]]);
+        let splitX = -1;
+        if (mode === 1) splitX = m + whiteIndex(Math.max(note(0), note(2))) * keysW / 75;
+        else if (mode === 2) {
+          const barY = keysY + keysH + 6, at = (note(5) - 1) / 126;
+          velocity(m, barY, keysW, 1, note(5) - 1, hueOf(0));
+          velocity(m + keysW * at, barY, keysW * (1 - at), 1, 127, hueOf(1));
+          splitX = m + keysW * at;
+        }
+        if (splitX >= 0) line(splitX, 3, splitX, h - 3, 1.2, "ink-100");
+        out.push(`<text x="${m + 2}" y="${h - 7}" class="letter">A</text>`, `<text x="${w - m - 2}" y="${h - 7}" class="letter" text-anchor="end">B</text>`);
+        break;
+      }
+    }
+    const text = out.join("");
+    if (svg._drawn !== text) { svg._drawn = text; svg.innerHTML = text; }
+    // read_screen: what it draws, the synth's words
+    box.setAttribute("aria-label", (card.getAttribute("name") || "") + " picture");
+    box.setAttribute("aria-valuetext", l.says || "");
+    if (box.getAttribute("part") !== key) box.setAttribute("part", key); // read_screen's name, "pA.layer.output"
   }
 
   /* One subscriber for the topic: it comes as a patch whose unchanged entries keep their objects (link.js patched),
@@ -129,6 +220,7 @@
         under(card, p);
       }
       editing(card, desc.picture, p);
+      layerPicture(card, p && p.layer, desc.picture);
     });
     return () => {
       stop();

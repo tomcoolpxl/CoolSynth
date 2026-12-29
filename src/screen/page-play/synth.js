@@ -71,7 +71,8 @@
       Link.action("slot.menu", { slot }).then(refused("Slot menu")).then((m) => {
         if (!m || !m.ok) return;
         const anchor = card._title || card;
-        const items = (rows) => rows.map((r) => (r.rule ? { rule: true } : { name: r.name + (r.more ? " \u203A" : ""), key: r.dim ? r.note : "", dim: r.dim, row: r }));
+        // a row's words at its right: its key (Ctrl+X), or why it is dim; Keep this size ticked while kept
+        const items = (rows) => rows.map((r) => (r.rule ? { rule: true } : { name: r.name + (r.more ? " \u203A" : ""), key: r.note || "", dim: r.dim, chosen: !!r.ticked, row: r }));
         const open = (head, list, pick) => SynthComponent.menu(anchor, head, list, pick, { open: true });
         open(m.head, items(m.rows), (name, it) => {
           const r = it.row;
@@ -120,6 +121,9 @@
         now = e.text || "Off";
         el.toggleAttribute("on", now !== "Off");
         if (now !== "Off") el.setAttribute("mode", now); else el.removeAttribute("mode");
+        // the mode word pale at Off and wherever the mode does nothing (the synth's idle words for Combine, a mode the
+        // type does not use), as the panel's (Rack.cpp readWords); the Amount knob pales by its own idle words
+        el.toggleAttribute("pale", now === "Off" || !!e.idle || !c.modes.includes(now)); // read_screen's state too
         // a block made new (a type with other modes) hears its value before it is in the page: the kit builds and
         // draws it when it is placed; drawn here, before its parts exist, it threw and the slot's card never came
         if (el.isConnected && el.render) el.render();
@@ -147,7 +151,7 @@
         let drag = null;
         const move = (e) => {
           if (!drag && Math.hypot(e.clientX - x0, e.clientY - y0) < DRAG_FROM) return;
-          if (!drag) drag = lift(card);
+          if (!drag) drag = lift(card, x0);
           drag.at(e.clientX, e.clientY);
         };
         const end = (e, drop) => {
@@ -168,13 +172,16 @@
         document.addEventListener("keydown", key);
       });
     }
-    function lift(card) {
+    /* The card lifted (the panel's drag, Rack.cpp): the card itself raised over its lane and following the pointer
+       across, with the float shadow; its place an empty slot with a dashed edge (style.css). */
+    function lift(card, x0) {
       const box = card.parentElement, slot = card.getAttribute("slot"), panel = document.querySelector("cs-panel") || document.body;
       const lane = [...box.children].filter((el) => el.tagName === "CS-CARD" && !el.hidden && cards.has(el.getAttribute("slot") || ""));
       const held = lane.indexOf(card), plus = box.querySelector(":scope > cs-add");
-      const chip = document.createElement("div");
-      chip.className = "card-drag-chip";
-      chip.textContent = nameOf(card);
+      const home = card.getBoundingClientRect();
+      const chip = document.createElement("div"); // its place, dashed
+      chip.className = "card-drag-place";
+      Object.assign(chip.style, { left: home.left + "px", top: home.top + "px", width: home.width + "px", height: home.height + "px" });
       const mark = document.createElement("div");
       mark.className = "card-drop-mark";
       mark.hidden = true;
@@ -186,7 +193,7 @@
       function gapAt(x, y) {
         const p = plus && !plus.hidden && plus.dataset.slot ? plus.getBoundingClientRect() : null;
         if (p && x >= p.left && x <= p.right && y >= p.top && y <= p.bottom) return { to: placeIn(plus.dataset.slot), words: "to the empty slot", on: plus };
-        const areas = lane.map((c) => c.getBoundingClientRect()), mid = (r) => r.left + r.width / 2;
+        const areas = lane.map((c) => (c === card ? home : c.getBoundingClientRect())), mid = (r) => r.left + r.width / 2; // the lifted one at its place
         let gap = 0;
         while (gap < lane.length && (gap > held ? mid(areas[gap]) <= x : mid(areas[gap]) < x)) gap++;
         if (gap === held || gap === held + 1) return null;
@@ -201,7 +208,7 @@
       hint(nameOf(card) + DOT + "drag along its lane: the line marks where it goes" + DOT + "Escape: put it back");
       return {
         at(x, y) {
-          chip.style.left = x + "px"; chip.style.top = y + "px";
+          card.style.setProperty("--lift-x", x - x0 + "px");
           if (now && now.on) now.on.removeAttribute("data-drop");
           now = gapAt(x, y);
           mark.hidden = !now || !!now.on;
@@ -211,7 +218,7 @@
             : nameOf(card) + DOT + "drag along its lane: the line marks where it goes" + DOT + "Escape: put it back");
         },
         end(e) {
-          chip.remove(); mark.remove(); card.removeAttribute("data-lifted");
+          chip.remove(); mark.remove(); card.removeAttribute("data-lifted"); card.style.removeProperty("--lift-x");
           if (now && now.on) now.on.removeAttribute("data-drop");
           const go = e && gapAt(e.clientX, e.clientY);
           if (go) Link.action("slot.move", { slot, to: go.to }).then(refused("Move")).catch(failed("Move"));

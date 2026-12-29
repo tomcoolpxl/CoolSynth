@@ -282,7 +282,9 @@
     function selectAcross(x0, x1) {
       for (const [phase, x] of [["begin", x0], ["move", x1], ["end", x1]]) send({ phase, x, y: 0.5 }, "picture.select");
     }
-    return { show, redraw, stop, selectAcross };
+    // a handle held, or its release not yet answered (pictures.js keeps the grips while so)
+    const busy = () => !!(drag || held || waiting);
+    return { show, redraw, stop, selectAcross, busy };
   }
 
   window.PictureGrips = { attach, wordsOf };

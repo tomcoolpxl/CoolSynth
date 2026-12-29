@@ -34,6 +34,16 @@
 
 namespace coolsynth::ui::screens
 {
+    float eqCardX(double hz)
+    {
+        return (2.0f + 92.0f * static_cast<float>(std::log(juce::jlimit(20.0, 20000.0, hz) / 20.0) / std::log(1000.0))) / boxWidth;
+    }
+    float eqCardY(double db) { return juce::jlimit(2.0f, 68.0f, 35.0f - static_cast<float>(db) / eqCardDbPerUnit) / boxHeight; }
+    double eqCardHzAt(float x)
+    {
+        return 20.0 * std::pow(1000.0, juce::jlimit(0.0, 1.0, (static_cast<double>(x) * boxWidth - 2.0) / 92.0));
+    }
+
     namespace
     {
         /** The rate the voices play at, their sources and the filters' row (Part::oversampleFor: twice a 48 kHz host's);
@@ -831,12 +841,12 @@ namespace coolsynth::ui::screens
         {
             using Eq = coolsynth::synth::v3::EqInsert;
             constexpr int n = 184;
-            const auto yOf = [](double db) { return juce::jlimit(2.0f, 68.0f, 35.0f - 25.0f / 18.0f * static_cast<float>(db)); };
+            const auto yOf = [](double db) { return eqCardY(db) * boxHeight; };
             const auto hzAt = [](int i) { return 20.0 * std::pow(1000.0, static_cast<double>(i) / n); };
             auto p = across(n, [&](int i) { return yOf(Eq::totalDb(s, hzAt(i))); });
             for (const auto& b : s.bands)
             {
-                const float x = 2.0f + 92.0f * static_cast<float>(std::log(juce::jlimit(20.0, 20000.0, static_cast<double>(b.hz)) / 20.0) / std::log(1000.0));
+                const float x = eqCardX(b.hz) * boxWidth;
                 const double at = Eq::hasGain(b.type) ? Eq::totalDb(s, b.hz) : s.outputDb;
                 p.addEllipse(x - 2.5f, yOf(at) - 2.5f, 5.0f, 5.0f);
             }

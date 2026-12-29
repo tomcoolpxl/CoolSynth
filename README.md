@@ -108,7 +108,7 @@ A card widens to show all its settings, or folds to its name. Cards are dragged 
 
 The hint line at the foot says what the control under the pointer does; pop-up hints show the same beside the control, and the ? at the line's end turns them off.
 
-A dot under a knob shows that it is modulated; hover over the knob to see the range.
+A dot under a knob shows that it is modulated; hover over the knob to see the range. While a note plays, a white dot on the ring shows where the modulation has it now.
 
 ![CoolSynth in the Play view with one layer: the scope with the chain's stages, the faders, the arp's picture, the eight Pinned knobs large, the Layer lane, and the chord and arp lanes](screenshot-lid.png)
 

@@ -88,7 +88,10 @@
     if (el.csValue) return String(el.csValue()); // a value worked out when read (a meter's level)
     const id = el.getAttribute("setting");
     const entry = id && window.Link && Link.get ? Link.get(id) : null;
-    if (entry && entry.text !== undefined) return String(entry.text) + (entry.idle ? " (idle: " + (entry.idle.words || entry.idle) + ")" : "");
+    // a knob's live dot (rings.js): where the modulation holds it now, in shares of its travel
+    const live = (el.hasAttribute("data-live") && Number.isFinite(el.csLive) ? " (live dot at " + Math.round(el.csLive * 100) + " %)" : "")
+      + (el.dataset && el.dataset.count ? " (" + el.dataset.count + ")" : ""); // a modulator's bar: which of its routes
+    if (entry && entry.text !== undefined) return String(entry.text) + (entry.idle ? " (idle: " + (entry.idle.words || entry.idle) + ")" : "") + live;
     if (el.matches("input, textarea, select")) return String(el.value);
     return el.getAttribute("aria-valuetext") || el.getAttribute("value") || "";
   }

@@ -34,6 +34,12 @@ namespace coolsynth::ui::pictureEdit
     /** Shift's fine adjustment on the page: ten times slower. */
     inline constexpr float fineFactor = 0.1f;
 
+    /** The least distance in px between two handles of a card's small picture for it to be edited in place (v0.35.1
+        pictureEdit::handleGap, the drawing edit-eq-step's rule): a small picture served with handles and a large view
+        (the EQ's) is edited in place while they lie this far apart at the size the page draws it, else a click opens
+        the large view. */
+    inline constexpr float handleGap = 8.0f;
+
     /** The share of a line at its middle for a bend (the envelopes' law, sv3::drawnShare at 0.5), and back. */
     [[nodiscard]] float shareAtMiddle(float bend);
     [[nodiscard]] float bendThrough(float share);

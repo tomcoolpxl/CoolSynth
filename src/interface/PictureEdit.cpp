@@ -495,6 +495,7 @@ namespace coolsynth::ui::pictureEdit
     {
         enum class Kind { none, envelope, filter, eq, steps, lfo, sample, grain } kind = Kind::none;
         bool opens = false;            // a card's small picture that opens a large one (key + ".large")
+        bool small = false;            // the EQ's card picture edited in place: its handles on the card's geometry
         int layer = 0, slot = 0;       // a Sample's or a Grain's slot, 1 to 3
         /** A large picture of a recording, which zooms: a Sample's, a Grain's. */
         [[nodiscard]] bool recorded() const noexcept { return kind == Kind::sample || kind == Kind::grain; }
@@ -638,6 +639,18 @@ namespace coolsynth::ui::pictureEdit
     Editing::Editing(SynthAudioProcessor& s, Hand h) : synth(s), hand(std::move(h)) {}
     Editing::~Editing() = default;
 
+    namespace
+    {
+        Eq::Settings eqNow(SynthAudioProcessor& synth, const std::vector<juce::String>& ids);
+
+        /** A band's point on the EQ's card picture, 0 to 1 down (Pictures.cpp eqResponse's ring: on the response where
+            its type has a gain, else at Output). */
+        float eqCardYOf(const Eq::Settings& s, const Eq::Band& band)
+        {
+            return screens::eqCardY(Eq::hasGain(band.type) ? Eq::totalDb(s, band.hz) : s.outputDb);
+        }
+    }
+
     Editing::Target Editing::targetOf(const juce::String& key) const
     {
         constexpr const char* largeEnd = ".large";
@@ -693,14 +706,15 @@ namespace coolsynth::ui::pictureEdit
         }
         else if (view.typeName == "EQ")
         {
+            t.name = names::nameOf(synth.getValueTreeState(), t.card, false);
+            for (int i = 1; i <= sv3::eqParameter::output + 1; ++i)
+                t.ids.push_back(t.card + ".p" + juce::String(i));
+            // the card's small picture has its bands as handles and opens the large view: the page edits it in place
+            // while its handles lie handleGap apart or more at the size it draws it, else a click opens the large view
+            // (the drawing edit-eq-step-2026-12-23; v0.35.1's editable(), measured on the picture as drawn)
             t.opens = ! large;
-            if (large)
-            {
-                t.kind = Target::Kind::eq;
-                t.name = names::nameOf(synth.getValueTreeState(), t.card, false);
-                for (int i = 1; i <= sv3::eqParameter::output + 1; ++i)
-                    t.ids.push_back(t.card + ".p" + juce::String(i));
-            }
+            t.kind = Target::Kind::eq;
+            t.small = ! large;
         }
         else if (view.typeName == "Sample" && layered && rest.startsWith(".g"))
         {
@@ -963,7 +977,9 @@ namespace coolsynth::ui::pictureEdit
                 {
                     const auto& band = s.bands[static_cast<std::size_t>(b)];
                     const bool gained = Eq::hasGain(band.type);
-                    Handle h { "band" + juce::String(b + 1), hzX(band.hz), dbY(Eq::totalDb(s, band.hz)), gained ? "xy" : "x", "point" };
+                    // on the card's small picture at its ring (eqResponse), in the large view on its curve
+                    Handle h { "band" + juce::String(b + 1), t.small ? screens::eqCardX(band.hz) : hzX(band.hz),
+                               t.small ? eqCardYOf(s, band) : dbY(Eq::totalDb(s, band.hz)), gained ? "xy" : "x", "point" };
                     h.ids.add(id(static_cast<std::size_t>(sv3::eqParameter::freq(b))));
                     if (gained)
                         h.ids.add(id(static_cast<std::size_t>(sv3::eqParameter::gain(b))));
@@ -1369,10 +1385,12 @@ namespace coolsynth::ui::pictureEdit
                 const int b = numberAfter(handle, "band") - 1;
                 if (b < 0 || b >= Eq::bandCount)
                     break;
-                units(id(static_cast<std::size_t>(sv3::eqParameter::freq(b))), static_cast<float>(hzAt(at.x)));
+                units(id(static_cast<std::size_t>(sv3::eqParameter::freq(b))), static_cast<float>(t.small ? screens::eqCardHzAt(at.x) : hzAt(at.x)));
+                // the gain a unit of height moves: the card's picture's scale on it, the large view's on its own
+                const float dbPerUnit = t.small ? screens::boxHeight * screens::eqCardDbPerUnit : 2.0f * Eq::mostGainDb;
                 if (Eq::hasGain(eqNow(synth, t.ids).bands[static_cast<std::size_t>(b)].type))
                     units(id(static_cast<std::size_t>(sv3::eqParameter::gain(b))),
-                          juce::jlimit(-Eq::mostGainDb, Eq::mostGainDb, held->startValue + (held->startY - at.y) * 2.0f * Eq::mostGainDb));
+                          juce::jlimit(-Eq::mostGainDb, Eq::mostGainDb, held->startValue + (held->startY - at.y) * dbPerUnit));
                 break;
             }
             case Target::Kind::steps:

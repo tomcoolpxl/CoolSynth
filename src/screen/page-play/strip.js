@@ -171,10 +171,13 @@
       el._least = p.width; // a part that grows: its least width (component.js definePart)
       return { el, stop: p.stop };
     });
-    const card = (c) => SynthComponent.make({ name: c.name, settings: c.settings, groups: c.groups }, "card", {
+    // a card the topic gives a picture (the Layer lane's: picture, its key in the topic pictures) lays its knobs out
+    // after it, as the kit's: the frame's first knob's place is for a card without one
+    const frameOf = (c) => { const f = Object.assign({}, desc.frame || {}); if (c.picture) delete f["knob-x"]; return f; };
+    const card = (c) => SynthComponent.make({ name: c.name, settings: c.settings, groups: c.groups, picture: c.picture }, "card", {
       kind: desc.kind, key: prefix + "." + c.code, part: desc.cardPart && desc.cardPart.name, partHint: desc.cardPart && desc.cardPart.hint,
       partGrow: !!(desc.cardPart && desc.cardPart.grow),
-      attrs: Object.assign({ part: prefix + "." + c.code.toLowerCase(), "data-code": c.code }, desc.frame || {}),
+      attrs: Object.assign({ part: prefix + "." + c.code.toLowerCase(), "data-code": c.code }, frameOf(c)),
     });
     const cardsNow = () => [...lane.children].filter((el) => el.tagName === "CS-CARD");
     // the cards of the topic's other list (the other layer's, cardsOf), out of the page and unwired, by their
@@ -531,6 +534,22 @@
       for (const c of due) c.render();
     };
   }
+  /* The cards the player keeps at their size (the slot menu's Keep this size; the synth's view topic `kept`, slot
+     prefixes, kept per computer as the panel's pinnedCards): they give up room only when no other card can. A change
+     fits their rows again. */
+  let keptSlots = new Set();
+  const slotOfCard = (c) => c._foldSlot || c.getAttribute("slot") || "";
+  const keptSize = (c) => keptSlots.has(slotOfCard(c));
+  Link.ready.then(() => Link.subscribe("view", (v) => {
+    const now = new Set((v && v.kept) || []);
+    const changed = [...now, ...keptSlots].filter((k) => now.has(k) !== keptSlots.has(k));
+    keptSlots = now;
+    if (!changed.length || typeof CustomEvent !== "function") return;
+    for (const c of document.querySelectorAll("cs-card")) {
+      // its state for read_screen ("kept"), and its row fitted again
+      if (changed.includes(slotOfCard(c))) { c.toggleAttribute("kept", now.has(slotOfCard(c))); c.dispatchEvent(new CustomEvent("card-size", { bubbles: true })); }
+    }
+  }));
   function giveWayNow(lanes, unfolded, room, W) {
     unfolded.forEach(open);
     for (const c of unfolded.flatMap(cardsOf)) SynthComponent.opened(c, c === W);
@@ -545,7 +564,8 @@
     // cards; the split follows each step
     const lacks = (l) => short() || !drawn(l);
     const keep = (l) => (cardsOf(l).includes(l._keep) ? l._keep : null);
-    const order = (kept) => unfolded.slice().reverse().flatMap((l) => cardsOf(l).reverse().filter((c) => c !== W && (c === keep(l)) === kept).map((c) => [c, l]));
+    // a card the player keeps at its size (the slot menu's Keep this size) gives way with the kept ones, last
+    const order = (kept) => unfolded.slice().reverse().flatMap((l) => cardsOf(l).reverse().filter((c) => c !== W && (c === keep(l) || keptSize(c)) === kept).map((c) => [c, l]));
     // each card's whole width, measured once, open, before anything folds
     const whole = new Map(unfolded.flatMap((l) => cardsOf(l).map((c) => [c, itemWidth(c)])));
     // the parts that grow, at their least while the cards give up room (W's own stays)

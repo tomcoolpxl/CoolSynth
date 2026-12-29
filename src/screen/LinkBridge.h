@@ -281,6 +281,14 @@ namespace coolsynth::screen
         std::array<double, 11> stampSeen {};
         double lastFullSlow = 0.0;   // the last slow tick that read everything (each two seconds at least)
         int stateSerial = 0;         // rises with each slow tick whose state moved
+        /** The topic live (the knobs' live dots): the value in use of each watched setting something moves, where it
+            differs from the value set. The settings looked at (a route's or a built-in connection's target, or one the
+            record carries a value in use of its own for) worked out again when the state moved or the watched set grew
+            or shrank. */
+        juce::var liveDots();
+        std::vector<juce::String> liveCandidates;
+        int liveCandidatesAt = -1;
+        std::size_t liveCandidatesOf = 0;
         int actionsDone = 0;         // the page's actions, counted (an action may change what a slow topic reads)
         int ticksSent = 0;
         int learnToken = 0; // the page's MIDI learn listening (settingMenu::midiLearn), 0 none

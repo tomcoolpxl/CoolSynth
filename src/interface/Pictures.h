@@ -24,6 +24,15 @@ namespace coolsynth::ui::screens
 {
     inline constexpr float boxWidth = 96.0f, boxHeight = 70.0f;
 
+    /** The EQ's card picture (eqResponse): a frequency 20 Hz to 20 kHz across x 2 to 94 (logarithmic), a gain at y
+        0 dB 35, 18 dB 25 above or below, kept inside 2 to 68; in the box's units. Its band points' places, which the
+        card's handles take (PictureEdit). */
+    [[nodiscard]] float eqCardX(double hz);
+    [[nodiscard]] float eqCardY(double db);
+    /** The way back: the frequency at x, and the gain one unit of y moves. */
+    [[nodiscard]] double eqCardHzAt(float x);
+    inline constexpr float eqCardDbPerUnit = 18.0f / 25.0f;
+
     /** VA: four cycles from x 2 to 90 between y 18 and 50. `shape` 0 Sine, 1 Triangle, 2 Saw, 3 Pulse, the morphs
         between; `pulseWidth` 0.05 to 0.95 moves a pulse's edge. Saw (2) is the drawing's four teeth. */
     [[nodiscard]] juce::Path wave(float shape, float pulseWidth);

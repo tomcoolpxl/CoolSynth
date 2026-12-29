@@ -22,6 +22,9 @@ namespace coolsynth::ui::slotMenu
             return keys;
         }
 
+        /** A card's key in ViewState::pinnedCards (Keep this size): "A.I2", "M.F1". */
+        juce::String keptKey(const CardView& v) { return v.owner + "." + v.code; }
+
         int routesIn(const juce::String& text)
         {
             int n = 0;
@@ -108,6 +111,14 @@ namespace coolsynth::ui::slotMenu
         items.push_back(swapWith);
         items.push_back(menu::rule());
         items.push_back(menu::row(slotReset, "Reset", {}, filled));
+        // Keep this size (v0.35.1 Rack::showSlotMenu, WP29, the pin's heir): a filled effect's card gives way last in its
+        // row; ticked while kept (ViewState pinnedCards, kept per computer)
+        if (filled && v.kind == mainKnobs::Kind::effect)
+        {
+            auto keepRow = menu::row(slotKeep, "Keep this size");
+            keepRow.ticked = synth.getViewState().pinnedCards.count(keptKey(v)) > 0;
+            items.push_back(keepRow);
+        }
         return menu;
     }
 
@@ -153,6 +164,18 @@ namespace coolsynth::ui::slotMenu
                     break;
                 }
                 case slotReset: clip::reset(synth, at); said = "Reset " + where; break;
+                case slotKeep:
+                {
+                    // the old rack's toggleKeep: kept, it gives way only when no other card can; let go, the row's rule again
+                    auto& view = synth.getViewState();
+                    const auto key = keptKey(slot);
+                    const bool now = view.pinnedCards.erase(key) == 0;
+                    if (now)
+                        view.pinnedCards.insert(key);
+                    synth.rememberViewState();
+                    said = where + (now ? ": keeps its size" : ": sized by its row again");
+                    break;
+                }
                 case slotCut: cut(synth, at, where, said); break;
                 case slotDuplicate: (void) duplicate(synth, at, said); break;
                 case slotClear: remove(synth, at, where, said); break;

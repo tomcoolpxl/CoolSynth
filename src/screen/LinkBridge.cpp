@@ -216,6 +216,17 @@ namespace coolsynth::screen
                         out.add(spot->prefix());
             return out;
         }
+
+        /** The cards the player keeps at their size (Keep this size, the slot menu's: ViewState pinnedCards), by their
+            slots' prefixes: they give way last in their row. */
+        juce::Array<juce::var> keptCards(const coolsynth::ui::ViewState& view)
+        {
+            juce::Array<juce::var> out;
+            for (const auto& card : view.pinnedCards)
+                if (const auto spot = coolsynth::ui::clip::Spot::ofCard(card.fromFirstOccurrenceOf(".", false, false), card.startsWith("B.") ? 1 : 0))
+                    out.add(spot->prefix());
+            return out;
+        }
     }
 
     /** One setting of a card's description: its id, the name the card letters (the short one where it has one),
@@ -313,7 +324,9 @@ namespace coolsynth::screen
                         if (item["id"].toString() == mk::splitId(true))
                             item.getDynamicObject()->setProperty("moves", "layer.split");
                 const juce::String name = mk::layerCardName(card);
-                cards.add(object({ { "code", name.toUpperCase() }, { "name", name }, { "settings", items } }));
+                // its picture's key in the topic pictures (pictures(): the old panel's two-colour Layer pictures)
+                cards.add(object({ { "code", name.toUpperCase() }, { "name", name }, { "settings", items },
+                                   { "picture", juce::String(layer == 0 ? "pA" : "pB") + ".layer." + name.toLowerCase() } }));
             }
             layers.add(object({ { "letter", layer == 0 ? "A" : "B" }, { "cards", cards } }));
         }
@@ -423,6 +436,9 @@ namespace coolsynth::screen
             if (! large)
                 return;
             entry.setProperty("opens", opens);
+            // with handles too (the EQ's card): edited in place while they lie this far apart as the page draws it
+            if (entry.hasProperty("handles"))
+                entry.setProperty("gap", coolsynth::ui::pictureEdit::handleGap);
             const auto marks = [](const std::vector<coolsynth::ui::pictureEdit::Mark>& list)
             {
                 juce::Array<juce::var> out;
@@ -587,6 +603,47 @@ namespace coolsynth::screen
                     serve(key, c);
                 }
         }
+        // the Layer lane's cards (0.34.0, D665): the old panel drew them in two colours, shapes a served line cannot
+        // carry, so their plan's values go as they are, `layer` { picture: 0 Output, 1 Range, 2 Voices, 3 Layers, shows:
+        // the layer, values: each setting's place and units in pairs (cardScreen::valuesOf), says: read_screen's words },
+        // and the page draws v0.35.1's paintLayer from them (pictures.js)
+        for (int layer = 0; layer < 2; ++layer)
+            for (const auto* code : { "OUTPUT", "RANGE", "VOICES", "LAYERS" })
+            {
+                coolsynth::ui::CardView v;
+                v.code = code;
+                v.owner = layer == 0 ? "A" : "B";
+                v.layer = layer;
+                v.empty = false;
+                v.kind = coolsynth::ui::mainKnobs::Kind::layer;
+                const auto plan = cs::planOf(v);
+                if (plan.drawing != cs::Drawing::layer)
+                    continue;
+                const auto values = cs::valuesOf(state, plan);
+                juce::Array<juce::var> list;
+                for (const auto x : values)
+                    list.add(thousandths(x));
+                const auto text = [&](std::size_t i)
+                {
+                    auto* p = i < plan.ids.size() ? state.getParameter(plan.ids[i]) : nullptr;
+                    return p != nullptr ? p->getCurrentValueAsText() : juce::String();
+                };
+                const auto unit = [&](std::size_t i) { return 2 * i + 1 < values.size() ? juce::roundToInt(values[2 * i + 1]) : 0; };
+                juce::String says;
+                switch (plan.layerPicture)
+                {
+                    case 0: says = "the level on a bar (" + text(0) + ") and the pan as a dot on a line (" + text(1) + ")"; break;
+                    case 1: says = "a keyboard with the layer's keys lit, " + text(0) + " to " + text(1) + ", and its velocities on a bar, " + text(2) + " to " + text(3); break;
+                    case 2: says = "four staggered lines, the voices (" + text(1) + ", " + text(0) + " voices" + (unit(1) == 3 ? ", unison " + text(2) : juce::String()) + ")"; break;
+                    default:
+                        says = "a keyboard with layer A's keys (" + text(0) + " to " + text(1) + ") and B's (" + text(2) + " to " + text(3) + "), "
+                               + (unit(4) == 1 ? "the split line at " + text(2) : unit(4) == 2 ? "the velocity bar split at " + text(5) : juce::String("no split (Layer)")) + ", letters A and B";
+                        break;
+                }
+                const auto key = juce::String(layer == 0 ? "pA" : "pB") + ".layer." + juce::String(code).toLowerCase();
+                cards->setProperty(key, object({ { "lines", juce::Array<juce::var>() }, { "fill", false },
+                                                 { "layer", object({ { "picture", plan.layerPicture }, { "shows", layer }, { "values", list }, { "says", says } }) } }));
+            }
         // 0.39.0: a zooming large picture's recording (a Sample's), in the columns the page shows it in: `waves` the span
         // shown, `overviews` the whole; apart from the cards, so a flag's move resends neither (the patch is by entry).
         // Read again only when its card was drawn again or a picture was edited (its zoom, its span)
@@ -1110,7 +1167,7 @@ namespace coolsynth::screen
             return no("No slot " + slot);
         using Item = coolsynth::ui::menu::Item;
         // the rows as the page's menu shows them: a rule, or a row with its word, its dim state and the words at its right
-        // (a key, or why it is dim); Keep this size left out (the page keeps its own sizes)
+        // (a key, or why it is dim); Keep this size ticked while the card is kept (the topic view's kept)
         std::function<juce::Array<juce::var>(const std::vector<Item>&)> rowsOf = [&](const std::vector<Item>& items)
         {
             juce::Array<juce::var> out;
@@ -1118,7 +1175,7 @@ namespace coolsynth::screen
             {
                 if (item.kind == Item::Kind::separator)
                     out.add(object({ { "rule", true } }));
-                else if (const auto key = sm::rowKey(*menu, item.id); item.kind == Item::Kind::row && key.isNotEmpty() && key != "keep")
+                else if (const auto key = sm::rowKey(*menu, item.id); item.kind == Item::Kind::row && key.isNotEmpty())
                     out.add(object({ { "key", key }, { "name", item.text }, { "dim", ! item.enabled }, { "note", item.right }, { "ticked", item.ticked },
                                      { "more", ! item.children.empty() }, { "rows", rowsOf(item.children) } }));
             }
@@ -1141,7 +1198,7 @@ namespace coolsynth::screen
             return nullptr;
         };
         const auto* row = find(items);
-        if (row == nullptr || pick == "keep")
+        if (row == nullptr)
             return no("no row " + pick);
         if (! row->enabled || ! row->children.empty())
             return no(row->text + (row->right.isNotEmpty() && ! row->enabled ? ": " + row->right : juce::String(" does nothing here")));
@@ -1644,6 +1701,42 @@ namespace coolsynth::screen
                         { "clip", frame.outputClipped != 0 }, { "levels", rules } });
     }
 
+    juce::var LinkBridge::liveDots()
+    {
+        // the settings looked at: watched, and moved by a route or a built-in connection, or carrying a value in use of
+        // their own in the record (the Amp's Level and Pan, an LFO's Rate, a generator's Level, Pan, Amount and pitch)
+        if (liveCandidatesAt != stateSerial || liveCandidatesOf != watched.size())
+        {
+            liveCandidatesAt = stateSerial;
+            liveCandidatesOf = watched.size();
+            liveCandidates.clear();
+            auto& routings = synth.getModRoutings();
+            for (const auto& [id, w] : watched)
+            {
+                if (! w.present)
+                    continue;
+                const auto field = id.fromLastOccurrenceOf(".", false, false);
+                const bool own = id.endsWith(".mix.level") || id.endsWith(".mix.pan") || id.endsWith(".rate")
+                                 || field == "level" || field == "pan" || field == "amount" || field == "semi";
+                if (own || ! routings.movers(id).empty())
+                    liveCandidates.push_back(id);
+            }
+        }
+        // each to a thousandth of its travel, finer than any knob's pixel, and only where it differs from the value set:
+        // a dot that stands still sends nothing again, and in silence there are none
+        constexpr float steps = 1000.0f;
+        auto* dots = new juce::DynamicObject();
+        for (const auto& id : liveCandidates)
+            if (auto* p = coolsynth::mcp::parameter(synth, id))
+                if (const auto live = coolsynth::ui::valueInUse(*p, frame, synth.getValueTreeState()))
+                {
+                    const float shown = std::round(juce::jlimit(0.0f, 1.0f, *live) * steps) / steps;
+                    if (std::abs(shown - p->getValue()) * steps >= 1.0f)
+                        dots->setProperty(id, shown);
+                }
+        return object({ { "dots", juce::var(dots) } });
+    }
+
     juce::var LinkBridge::scope() const
     {
         // the columns once, as the lens's trace (addLens) with the window's peak: the small scope scales them itself
@@ -2000,6 +2093,8 @@ namespace coolsynth::screen
         // each new live record, only what changed (patched): in silence one silent record, then nothing
         topics["meters"] = { Rate::frame, [this] { return meters(); }, true };
         topics["scope"] = { Rate::frame, [this] { return scope(); }, true };
+        // the knobs' live dots, as the meters: each new record, only the dots that moved; none in silence
+        topics["live"] = { Rate::frame, [this] { return liveDots(); }, true };
         topics["keys"] = { Rate::tick, [this] { return keys(); } };
         topics["arp"] = { Rate::tick, [this] { return arp(); } };
         topics["chord"] = { Rate::slow, [this] { return chord(); } };
@@ -2032,7 +2127,7 @@ namespace coolsynth::screen
             const auto& v = synth.getViewState();
             return object({ { "controls", v.macrosOpen }, { "play", v.playOpen }, { "editor", v.lidOpen }, { "keys", ! v.keysFolded },
                             { "tab", v.tab == 2 ? "matrix" : v.tab == 1 ? "B" : "A" }, { "layer", v.lastLayerTab == 1 ? "B" : "A" },
-                            { "twoLayers", ! synth.getInterfaceModel().layerEmpty(1) }, { "folded", foldedCards(v) },
+                            { "twoLayers", ! synth.getInterfaceModel().layerEmpty(1) }, { "folded", foldedCards(v) }, { "kept", keptCards(v) },
                             { "popupHints", v.popupHints } });
         } };
     }

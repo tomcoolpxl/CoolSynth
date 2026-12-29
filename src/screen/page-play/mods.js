@@ -35,7 +35,9 @@
     function amount(m, rows) {
       if (!rows.length) return make("cs-amount", { class: "mod-amount", "data-unused": true, "data-words": (m.idleWords || []).join("\n"), width: AMOUNT_W, part: "modrow.amount" });
       const at = Math.min(barAt.get(m.key) || 0, rows.length - 1), r = rows[at];
-      const el = make("cs-amount", { class: "mod-amount", setting: r.amount, name: targetWords(r), width: AMOUNT_W, part: "modrow.amount", "data-menu": rows.length > 1 });
+      // several: which of them the bar shows under it, "1 of 2" (the panel's count line, Sources.cpp)
+      const el = make("cs-amount", { class: "mod-amount", setting: r.amount, name: targetWords(r), width: AMOUNT_W, part: "modrow.amount", "data-menu": rows.length > 1,
+                                     "data-count": rows.length > 1 ? `${at + 1} of ${rows.length}` : null });
       if (rows.length > 1) el.addEventListener("click", (ev) => {
         const name = ev.target.closest && ev.target.closest(".cs-name");
         if (!name) return;
@@ -60,7 +62,13 @@
         const c = b.closest("cs-card");
         if (c && c.render) c.render();
       };
-      b.addEventListener("click", (ev) => { ev.stopPropagation(); Play.set("view", Play.state("view") === "matrix" ? "synth" : "matrix"); });
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const to = Play.state("view") === "matrix" ? "synth" : "matrix";
+        Play.set("view", to);
+        // the Matrix with the route the bar shows selected and scrolled to (the panel's, Sources.cpp)
+        if (to === "matrix" && window.SynthMatrix) requestAnimationFrame(() => SynthMatrix.select(b._shows || ""));
+      });
       words();
       b._words = words;
       return b;
@@ -76,6 +84,7 @@
       // one shown, the drawn ones first; a picture box always, as the panel's (the Matrix button under it)
       const desc = { type: m.name, name: m.name, group: "modulation", settings: m.settings, types: [], picture: m.picture };
       const matrix = matrixButton();
+      matrix._shows = rows.length ? rows[Math.min(barAt.get(m.key) || 0, rows.length - 1)].key : ""; // the route the bar shows
       const made = SynthComponent.make(desc, "card", { kind: "modulation", dot: true, oneRow: true, lead: [amount(m, rows)], under: [matrix],
         attrs: m.picture ? { "data-dot-reads": true } : { picture: "flat", "knob-x": null, "data-dot-reads": true } });
       // its power dot read only: lit while a route of it moves something (the panel's sourceMoves)

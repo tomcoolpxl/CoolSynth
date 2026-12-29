@@ -5,7 +5,11 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "synth/v3/EffectRoutes.h"
+#include "synth/v3/LiveTap.h"
+#include "synth/v3/Modulation.h"
 #include "synth/v3/Voice.h"
+
+#include <cmath>
 
 namespace coolsynth::ui
 {
@@ -704,5 +708,80 @@ namespace coolsynth::ui
                     for (const char* field : { "src", "dst", "amount", "via", "curve", "bypass" })
                         setPlain(synth.getValueTreeState(), rowParameterId(row, field), 0.0f);
         });
+    }
+
+    std::optional<float> valueInUse(const juce::RangedAudioParameter& p, const sv3::LiveFrame& frame, const State& state)
+    {
+        // v0.35.1 Rack::liveValueOf, unchanged in what it reads
+        const auto id = p.getParameterID();
+        const auto field = id.fromLastOccurrenceOf(".", false, false);
+        const auto at = [&p](float plain)
+        {
+            const auto range = p.getNormalisableRange();
+            return range.convertTo0to1(juce::jlimit(range.start, range.end, plain));
+        };
+        const auto plainOf = [&state](const juce::String& other)
+        {
+            auto* q = state.getParameter(other);
+            return q != nullptr ? q->convertFrom0to1(q->getValue()) : 0.0f;
+        };
+        const bool layered = id.startsWith("pA.") || id.startsWith("pB.");
+        if (layered)
+        {
+            const auto& layer = frame.layers[id[1] == 'B' ? 1u : 0u];
+            const auto rest = id.substring(3);
+            if (rest == "mix.level" || rest == "mix.pan") // the Amp's (D423)
+                return layer.voices > 0 ? std::optional<float>(at(rest == "mix.level" ? layer.ampLevelDb : layer.ampPan)) : std::nullopt;
+            if (rest == "lfo1.rate" || rest == "lfo2.rate")
+            {
+                if (layer.voices <= 0 || plainOf(id.upToLastOccurrenceOf(".", true, false) + "sync") >= 0.5f)
+                    return std::nullopt;
+                const float octaves = juce::jlimit(-8.0f, 8.0f, layer.lfoRateOctaves[rest == "lfo1.rate" ? 0u : 1u]);
+                return at(p.convertFrom0to1(p.getValue()) * std::exp2(octaves));
+            }
+            if (rest.startsWith("g") && rest.length() > 3 && rest[2] == '.' && (field == "level" || field == "pan" || field == "amount" || field == "semi"))
+            {
+                const int n = rest[1] - '0';
+                if (n < 1 || n > 3 || layer.voices <= 0)
+                    return std::nullopt;
+                const auto& live = layer.slots[static_cast<std::size_t>(n - 1)];
+                if (field == "semi") // D444: the pitch in use on the Semitone knob
+                {
+                    const auto slot = id.upToLastOccurrenceOf(".", true, false);
+                    const float set = plainOf(slot + "oct") * 12.0f + plainOf(slot + "semi") + plainOf(slot + "fine") / 100.0f;
+                    return at(plainOf(slot + "semi") + live.pitch - set);
+                }
+                return at(field == "level" ? live.level : field == "pan" ? live.pan : live.amount);
+            }
+        }
+        if (! field.startsWith("p") || field.length() < 2 || ! field.substring(1).containsOnly("0123456789"))
+            return std::nullopt;
+        const int k = field.substring(1).getIntValue();
+        if (k < 1 || k > 12)
+            return std::nullopt;
+        if (id.startsWith("f")) // a master effect: "f3.p2"
+        {
+            const int s = id.substring(1).upToFirstOccurrenceOf(".", false, false).getIntValue();
+            if (s < 1 || s > 6)
+                return std::nullopt;
+            return frame.master[static_cast<std::size_t>(s - 1)][static_cast<std::size_t>(k - 1)];
+        }
+        if (! layered)
+            return std::nullopt;
+        const auto& layer = frame.layers[id[1] == 'B' ? 1u : 0u];
+        const auto slot = id.fromFirstOccurrenceOf(".", false, false).upToFirstOccurrenceOf(".", false, false); // "g1", "p2", "i3"
+        const int n = slot.substring(1).getIntValue();
+        if (slot.startsWith("i") && n >= 1 && n <= 6)
+            return layer.inserts[static_cast<std::size_t>(n - 1)][static_cast<std::size_t>(k - 1)];
+        if ((slot.startsWith("g") || slot.startsWith("p")) && n >= 1 && n <= 3 && layer.voices > 0)
+            if (auto* generic = dynamic_cast<const pv::GenericSlotParameter*>(&p))
+            {
+                const auto& d = generic->currentDescriptor();
+                if (k > d.usedParams)
+                    return std::nullopt;
+                const auto& live = layer.slots[static_cast<std::size_t>(slot.startsWith("g") ? n - 1 : 2 + n)];
+                return sv3::unitsToNormalised(d.params[static_cast<std::size_t>(k - 1)], live.value[static_cast<std::size_t>(k - 1)]);
+            }
+        return std::nullopt;
     }
 }

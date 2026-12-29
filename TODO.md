@@ -29,7 +29,6 @@ Found while 0.35.0 was made, not built:
 - MIDI learn of Pitch bend and Aftertouch, drawn as new on `hints-midi-2026-12-23/` and marked "Not decided" there.
 - The Sample's big screen: no right-click "Type a value" on a flag; the loop flags and Set loop work on library samples only (a recording plays its own loop).
 - The arp's pattern screen (full view) does not show edited notes; the enhanced view's Notes lane does.
-- The EQ card's small picture always opens the big screen; the drawing's rule of editing on the card while the points are 8 px apart is not built.
 - The pop-up hint's place tag reads as the hint line does ("A · Ladder"), not the drawing's "A · P1 Ladder"; the SVF's Notch and combined modes have no hint picture.
 - A learned control's range is dragged, not typed.
 
@@ -51,7 +50,6 @@ Found while 0.32.0 was made, not built:
 - Two master effects as loaded: at four knobs each they do not fit their half of the row (317 against about 296), so the second folds; worth a look with the designer whether the master half should start at three knobs.
 - A card that already shows all its settings has its › dimmed, so its full view (the picture large) cannot be reached from it.
 - Switches and choices that do not fit on a full view's head line are left out of it; none of today's cards reaches that, but a long type name could.
-- Keep this size is still in the code (the slot menu, `Rack::toggleKeep`, the last pass of `hold`) though 0.32.0's clicks replaced it; take it out or give it a place.
 - A lone effect's "folded by the lane" words can still show after a lane's "unfold all".
 - Space on a folded card's Open in the keys test left the card folded once (PanelKeysTests): check the Open button's key press.
 
@@ -85,20 +83,17 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
 - The web page's window sizing (2026-12-26): the owner picked "one size, the page fills it" but has comments and wants it worked on separately; nothing built. The black band under the Play view's keyboard stays until then. See D679 when logged.
 - The web page's Synth view against the C++ panel, read from both sides' code (2026-12-27); function the panel has and the page lacks, to build, the owner decides the order:
   - Built on the stand-in and served by LinkBridge.cpp (2026-12-27): Fold and Open (kept per computer as the panel's), the empty lanes' words, the Mods card (amount bar and its menu, its words without a route, Matrix, the power dot, one row), "+ Add modulator", a tile dragged onto a knob with the hint's "can't modulate", the rings' rest dot and reach, the mix block between two sources, the full slot menu, a card dragged by its head along its lane.
-  - Left of those: "1 of 2" under the amount bar (it needs 99.5 of the Mods card's 94; the panel's knob top 10 against the page's head foot 20.5), the Matrix view showing only the chosen source's routes, "Open ›" lettered on a folded card (the page's folded card is its lamp and name; a click on it opens it), the 6 px driven dot on a folded card, the live dot on rings, the slot menu's keys and the effects' "Keep this size", the lifted card's picture (its name follows the pointer), the Amount knob's pale state at Off, Sync and Live (the synth's idle words, where it serves them).
-  - C++ must still serve for the live dot: each modulated setting's value in use per tick, as the old panel's rings read it from the live frame, for the settings the routes topic names.
   - The big card and what opens it.
-  - Look differences are the owner's pick per part, both shown: the Mods tiles' own curve in the source's colour, the fill under a picture's line, the Layer cards' pictures (need link data).
+  - Look differences are the owner's pick per part, both shown: the Mods tiles' own curve in the source's colour, the fill under a picture's line, the Layer cards' pictures.
 - Combining rows in the web page (the owner's idea, 2026-12-26, he is still thinking): lanes share a row to free height for the rest, only in their drawn order, never unrelated lanes side by side. The page already has the means (`movesTo`, used for Chord on the Arp row; the Synth view's pairs). Wait for his word; the four comparison sounds in the stand-in are what he looks at first.
 - Collapsing rows into a shelf in the Synth view (the owner's idea, 2026-12-26, not decided): a small upward chevron at the top of each row's title collapses the whole row; the collapsed rows' titles lie side by side in one strip, in the drawn order, each with a down chevron that brings its row back. This frees height on demand. Open and for a later talk with him: how the freed room is filled (a row's sizes: tiny, normal, perhaps a taller special view that may be what the big card becomes), and how this sits with the eye on a lane's title and with combining rows. Not for the Play view, which stays fixed. Sketch first.
-- The web page's Layer lane pictures as the old panel drew them (2026-12-27, the look pass): it filled shapes in two colours, which the served lines (one-colour polylines, pictures.js) cannot carry. The pictures topic must serve per card: Output its level and pan (0 to 1); Range the layer's low and high key and low and high velocity; Voices the voices playing, the play mode and the Unison count; Layers both layers' key ranges, the layer mode and the velocity split. Then pictures.js draws the bars, dots, lit keys, the split line and the letters A and B.
 - Left out on the page (2026-12-27; Preferences' Window size, Knob value arcs and Save sound… are on it since): the Samples tab opened from a card (the panel's For a card) and a sample row's right-click menu are not on the page.
-- Not built in the same pass, for want of served data: the line over the player's keyboard range on the keys, the computer keys' letters on the keys and a chain chip's quiet state, as the old panel drew them.
+- Not built, for want of served data: a chain chip's quiet state, as the old panel drew it.
 - Parked with the panel's removal (D684, D685), for after 0.36.0:
   - `docs/design/prototyping/facts/parts.json` and `looks.json` are the deleted panel's and no longer written; `tools/prototype_check.py` still checks `part=` names against parts.json and `kit/make_facts_js.py` still reads both. Give the page's part names a source of their own, or drop the files and those reads.
   - The Scoop manifest (other repository) has no WebView2 check: it could print a note in its `notes` field, or check the same registry keys as the installer in a `pre_install` script and warn.
   - Checked by hand still: Add files' file window, the Preferences actions that change a real device or write the settings file, hosts other than Live, and the Mac and Linux web views on a real machine.
-  - Not on the page yet: the pop-up hints.
+  - The editable pictures, checked on the stand-in and in the tests only.
     The step bars, the filter handle, the large envelope, EQ, drawn LFO and Sample pictures are served by the synth since 28 December (screen.md, "Editable pictures"). The EQ and the Sample have no factory sound on the stand-in (`slots=pA.i1:EQ` or `slots=pA.g2:Sample`, a slot's type in the app).
     An LFO card whose Shape is S&H or Smooth Random draws no picture, so it has no large picture to open; a Shape of Drawn is set from its knob first there.
   - A file dropped onto a card works on Windows and, untried, on the Mac (screen.md, "Dropping a file"); on Linux WebKitGTK runs in its own process under XEmbed and the drag never reaches the view, so there is no drop there.

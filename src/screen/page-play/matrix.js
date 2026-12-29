@@ -20,6 +20,7 @@ Link.ready.then(() => {
 
   const list = $("routeList"), view = $("matrixView");
   let data = null, boxFor = null; // boxFor: { id, key } while the box is open
+  let selected = "";              // the route a modulator's Matrix button shows (select, below)
   const opened = new Set();      // the groups whose fixed rows are unfolded: the page's own, as the panel's view
 
   // ---- a route's row: the list's and the box's --------------------------------------------------------------------
@@ -106,6 +107,7 @@ Link.ready.then(() => {
       if (open) for (const r of fixed) out.push(rowOf(r, false));
     });
     list.replaceChildren(...out);
+    if (selected) select(selected); // made again: the shown route lit again
     drawBox();
   }
 
@@ -139,4 +141,16 @@ Link.ready.then(() => {
   Link.listen("route.made", openBox);
 
   Link.subscribe("routes", (d) => { data = d; draw(); });
+
+  /* The route a modulator's Matrix button shows (the panel's: the Matrix with the route the bar shows selected and
+     scrolled to): lit, in view, until another is shown; read_screen lists it as a lit row (its state). */
+  function select(key) {
+    selected = key || "";
+    for (const row of list.querySelectorAll(".route[data-key]")) {
+      const on = row.dataset.key === selected;
+      row.toggleAttribute("lit", on);
+      if (on) row.scrollIntoView({ block: "nearest" });
+    }
+  }
+  window.SynthMatrix = { select };
 });

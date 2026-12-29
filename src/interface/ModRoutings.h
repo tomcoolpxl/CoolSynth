@@ -1,11 +1,16 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
 class SynthAudioProcessor;
+namespace coolsynth::synth::v3
+{
+    struct LiveFrame;
+}
 
 /*
     The routings as a model (D375, docs/design/INTERFACE_ARCHITECTURE.md "The parts"): each layer's 24 matrix rows,
@@ -34,6 +39,14 @@ namespace coolsynth::ui
         bool bypassed = false;  // kept but moving nothing (WP16); built-in rows never are
         bool slotEmpty = false; // stale because the target's slot is Off: "idle: slot empty" on its hint (D404, 0.9.6)
     };
+
+    /** The value in use (the old panel's live dot, WP08, D382; v0.35.1 Rack::liveValueOf), 0 to 1 of the setting's
+        travel, from a live record: a generator's or processor's value as its module was given it (after the routings
+        and Brightness) while the layer sounds; an insert's and a master effect's after the effect routes and Space; a
+        generator's Level, Pan, Amount and pitch (on its Semitone knob), the Amp's Level and Pan, LFO 1 and 2 Rate (none
+        with Sync on). None for what the record does not carry (End among them). */
+    [[nodiscard]] std::optional<float> valueInUse(const juce::RangedAudioParameter&, const coolsynth::synth::v3::LiveFrame&,
+                                                  const juce::AudioProcessorValueTreeState&);
 
     class ModRoutings
     {

@@ -118,7 +118,18 @@ Link.ready.then(() => {
   // the words the line is given for the control under the pointer (the kit's and the link's, before a notice's)
   let said = "";
   const lineSay = line.say;
-  line.say = function (t) { said = t || ""; lineSay.call(line, t); if (shown && target && said !== shownText) ask(); };
+  // shown, the card follows its control's words as they change (a meter's level under the pointer changes them each
+  // frame while a note plays): asked again at most every FOLLOW ms, the last words always, so the synth is not asked
+  // for a card each frame
+  const FOLLOW = 250;
+  let followAt = 0, followWait = 0;
+  line.say = function (t) {
+    said = t || "";
+    lineSay.call(line, t);
+    if (!shown || !target || said === shownText || followWait) return;
+    const due = Math.max(0, followAt + FOLLOW - now());
+    followWait = setTimeout(() => { followWait = 0; followAt = now(); if (shown && target && said !== shownText) ask(); }, due);
+  };
 
   function hide() {
     pop.hidden = true;

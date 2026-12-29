@@ -136,7 +136,23 @@
     if (n === null) { const x = parseFloat(text); if (!isNaN(x)) { const max = Number(s.max), min = Number(s.min); const v = gain ? Math.pow(10, (x - (parseFloat(s.shown[1]) || 0)) / 20) : s.unit === "%" && max <= 1.0001 ? x / 100 : x; n = max > min ? (v - min) / (max - min) : 0; } }
     return n;
   }
+  // Combine's Amount (the synth's IdleRules, WP34's combine block): idle at Off, in Sync and Live, and with the slot
+  // before empty; made-up words in the synth's shape
+  function combineIdle(id) {
+    const m = /^(p[AB])\.g([23])\.(combine|amount)$/.exec(id);
+    if (!m || !TYPES[`${m[1]}.g${m[2]}`]) return "";
+    const before = `${m[1]}.g${Number(m[2]) - 1}`;
+    if (!TYPES[before]) return "Source " + (Number(m[2]) - 1) + " empty, add a source";
+    if (m[3] !== "amount") return "";
+    const mode = textNow(`${m[1]}.g${m[2]}.combine`) || "Off", modes = modesOf(TYPES[`${m[1]}.g${m[2]}`]);
+    if (mode === "Off") return "Combine Off, choose a Combine";
+    if (!modes.includes(mode)) return TYPES[`${m[1]}.g${m[2]}`] + " has no " + mode + ", click: " + modes[0];
+    const others = modes.filter((x) => x !== "Sync" && x !== "Live");
+    if (mode === "Sync" || mode === "Live") return mode + " takes no amount, choose " + (others.length > 1 ? others.slice(0, -1).join(", ") + " or " + others[others.length - 1] : others[0]);
+    return "";
+  }
   const idleOf = (id) => id.startsWith("pB.") && layerBEmpty() ? "layer B empty"
+    : combineIdle(id) ? combineIdle(id)
     : id.startsWith("arp") && id !== "arpEnabled" && normOf("arpEnabled") < 0.5 ? "arp off, turn on Arp"
     : /^arp(Offset|Euclidean|Note)/.test(id) && normOf("arpRhythm") < 0.5 ? "Euclid off, turn on Euclid"
     : id.startsWith("chord.") && id !== "chord.on" && normOf("chord.on") < 0.5 ? "chord off, turn on Chord"
@@ -487,6 +503,19 @@
     arpPattern,
     chain,
     // as the synth's: no voices (the load topic has them); the scope's columns once, the lens's trace with its peak
+    // the knobs' live dots (LinkBridge liveDots): while a note sounds each route's target swung by its amount and a slow
+    // wave, to a thousandth, only where it differs from the value set; none in silence
+    live: () => {
+      const dots = {};
+      if (!held.size) return { dots };
+      const w = Math.sin(((performance.now() - t0) / 1000) * 3.1);
+      for (const r of routes) {
+        if (r.fixed || r.bypassed || !r.to) continue;
+        const v = Math.round(clamp(normOf(r.to) + (2 * normOf(r.key + ".amount") - 1) * w) * 1000) / 1000;
+        if (Math.abs(v - normOf(r.to)) >= 0.001) dots[r.to] = v;
+      }
+      return { dots };
+    },
     meters: () => { const e = env(); return { a: [0.6 * e, 0.55 * e], b: [0, 0], fx: [0.2 * e, 0.25 * e], out: [0.7 * e, 0.65 * e], clip: clipNow(),
                                   levels: LEVELS }; },
     scope: () => {
@@ -524,7 +553,7 @@
                     wheelStep: 1, fineWheelStep: 0.1 }),
     // folded: the slots whose cards the player folded (the synth's ViewState cardSizes, "2 folded"), kept per computer there
     view: () => ({ controls: view.controls, play: view.play, editor: !view.play, keys: view.keys, tab: view.matrix ? "matrix" : view.layer, layer: view.layer, twoLayers: !layerBEmpty(),
-                   folded: [...view.folded], popupHints: view.popupHints }),
+                   folded: [...view.folded], kept: [...view.kept], popupHints: view.popupHints }),
     learn: () => ({ id: learnId, tag: "Learn" }),
     modulators: () => ({ layers: ["A", "B"].map((L) => { const keys = modsShown(L); return { letter: L, list: keys.map((key) => modulator(L, key)), addable: L === "B" && layerBEmpty() ? [] : addable(L, keys) }; }) }),
   };
@@ -533,7 +562,7 @@
   TOPICS.chordLane = () => playLane("CHORD");
   TOPICS.pictures = pictures;
   TOPICS.pinned = pinned;
-  const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A", keys: true, controls: true, folded: new Set(), popupHints: true }; // the pinned row shown at start, as the synth's Controls (ViewState macrosOpen)
+  const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A", keys: true, controls: true, folded: new Set(), kept: new Set(), popupHints: true }; // the pinned row shown at start, as the synth's Controls (ViewState macrosOpen)
 
   /* The eight knobs (the topic pinned), the shape LinkBridge.cpp pinned() serves from InterfaceModel's eight knobs
      (InterfaceModel.h, "The eight knobs: pins"): each knob's kind as its KnobKind (pin; default, a free 5 to 8 showing
@@ -663,7 +692,8 @@
         return out;
       };
       const rest = (unison && c.unison ? c.unison : []).concat(c.rest || []);
-      return { code: c.code, name: c.name, settings: c.main.map(item(true)).concat(rest.map(item(false))).filter((s) => settings.has(s.id)) };
+      return { code: c.code, name: c.name, settings: c.main.map(item(true)).concat(rest.map(item(false))).filter((s) => settings.has(s.id)),
+               picture: `p${L}.layer.${c.name.toLowerCase()}` };
     }) })) };
   }
 
@@ -720,11 +750,24 @@
     for (const prefix of Object.keys(TYPES)) {
       const c = genericOf(prefix + ".p1"), cut = c ? normOf(c.id) : 0.5;
       if (FILTER_GRIP.includes(TYPES[prefix])) cards[prefix] = filterPicture(prefix);
-      else if (TYPES[prefix] === "EQ") { cards[prefix] = Object.assign(eqPicture(prefix, false), { opens: prefix + ".large" }); cards[prefix + ".large"] = eqPicture(prefix, true); }
+      else if (TYPES[prefix] === "EQ") {
+        // its handles, its large view and the gap: the page edits it in place where its bands lie apart as it draws it,
+        // else a click opens the large view (LinkBridge's editable)
+        cards[prefix] = Object.assign(eqPicture(prefix, false), { opens: prefix + ".large", gap: 8 });
+        cards[prefix + ".large"] = eqPicture(prefix, true);
+      }
       else if (TYPES[prefix] === "Sample") { cards[prefix] = { lines: cycle(3), fill: false, opens: prefix + ".large" }; cards[prefix + ".large"] = samplePicture(prefix + ".large", prefix); }
       else if (TYPES[prefix] === "Grain") { cards[prefix] = { lines: cycle(3), fill: false, opens: prefix + ".large" }; cards[prefix + ".large"] = grainPicture(prefix + ".large", prefix); }
       else cards[prefix] = kindOf(prefix) === "filter" ? { lines: [[0, 0.4, cut, 0.4, Math.min(1, cut + 0.3), 0.95]], fill: true } : { lines: cycle(1 + (prefix.length % 2)), fill: false };
     }
+    // the Layer lane's cards (LinkBridge pictures: `layer`, the plan's values in pairs, its place and its units)
+    const LAYER_IDS = [(L) => [`p${L}.mix.level`, `p${L}.mix.pan`], (L) => [`p${L}.mix.keyLow`, `p${L}.mix.keyHigh`, `p${L}.mix.velLow`, `p${L}.mix.velHigh`],
+                       (L) => [`p${L}.play.voices`, `p${L}.play.mode`, `p${L}.play.unison`], () => ["pA.mix.keyLow", "pA.mix.keyHigh", "pB.mix.keyLow", "pB.mix.keyHigh", "part.mode", "part.velSplit"]];
+    const choiceAt = (id) => { const s = settingOf(id); return s && s.choices ? Math.round(normOf(id) * (s.choices.length - 1)) : plainNow(id); };
+    ["Output", "Range", "Voices", "Layers"].forEach((name, picture) => ["A", "B"].forEach((L, shows) => {
+      const values = LAYER_IDS[picture](L).flatMap((id) => [Math.round(normOf(id) * 1000) / 1000, /mode$/.test(id) ? choiceAt(id) : plainNow(id)]);
+      cards[`p${L}.layer.${name.toLowerCase()}`] = { lines: [], fill: false, layer: { picture, shows, values, says: name + " picture (stand-in)" } };
+    }));
     // a Sample's recording in the columns the page shows it in: the span's and the whole's, apart from the cards
     const waves = {}, overviews = {};
     for (const [key, v] of Object.entries(sampleViews)) if (cards[key]) {
@@ -894,12 +937,12 @@
   function eqPicture(P, large) {
     const bands = [0, 1, 2, 3].map((b) => bandOf(P, b)), total = (hz) => bands.reduce((s, b) => s + bandDb(b, hz), 0);
     const line = Array.from({ length: 97 }, (_, i) => [i / 96, dbY(total(xHz(i / 96)))]).flat();
-    if (!large) return { lines: [line], fill: false };
     const handles = bands.map((b, i) => {
       const gained = GAINED.includes(b.type), id = bandIds(P, i);
       return { name: "band" + (i + 1), label: String(i + 1), x: hzX(b.hz), y: gained ? dbY(b.db) : dbY(total(b.hz)), axes: gained ? "xy" : "x", kind: "point", wheel: "Width",
                says: `Band ${i + 1} \u00B7 ${b.type} ${textAt(id.freq)}` + (gained ? " " + signed(b.db, " dB") : "") + ` \u00B7 Width ${b.q.toFixed(2)}` };
     });
+    if (!large) return { lines: [line], fill: false, handles };
     const hzWords = { 100: "100", 1000: "1k", 10000: "10k" };
     const x = [50, 100, 200, 500, 1000, 2000, 5000, 10000].map((hz) => ({ at: hzX(hz), words: hzWords[hz] || "" }));
     const y = [12, 6, 0, -6, -12].map((db) => ({ at: dbY(db), words: db === 0 ? "0 dB" : (db > 0 ? "+" : "\u2212") + Math.abs(db), main: db === 0 }));
@@ -1223,6 +1266,8 @@
     if ((m = /^p([AB])\.(amp|eg)\.large$/.exec(key))) return envEditor(key, `p${m[1]}.${ENVS[m[2]].env}`);
     if ((m = /^p([AB])\.mod\.step$/.exec(key)) && modsShown(m[1]).includes("step")) return stepEditor(m[1]);
     if ((m = /^((?:p[AB]\.)?[if]\d)\.large$/.exec(key)) && TYPES[m[1]] === "EQ") return eqEditor(m[1]);
+    // the EQ's card picture while it is edited in place (eqPicture: its bands far enough apart)
+    if (/^(?:p[AB]\.)?[if]\d$/.test(key) && TYPES[key] === "EQ") return eqEditor(key);
     if (/^p[AB]\.p\d$/.test(key) && FILTER_GRIP.includes(TYPES[key])) return filterEditor(key);
     return null;
   }
@@ -1494,6 +1539,8 @@
     rows.push({ rule: true }, sub(row("type", "Change type", true), types.filter((t) => t.type !== "Off").concat(types.filter((t) => t.type === "Off")).map(typeRow)),
       sub(row("swap", "Swap with", partners.length > 0), partners.map((o) => row("swap:" + o, placeOf(o), offers(p, TYPES[o]) && offers(o, TYPES[p])))),
       { rule: true }, row("reset", "Reset", filled));
+    // Keep this size on a filled effect's card, ticked while kept (the view topic's kept)
+    if (filled && groupOf(kindOf(p)) === "effect") rows.push(row("keep", "Keep this size", true, "", view.kept.has(p)));
     return { ok: true, head: placeOf(p), rows };
   }
   function slotDo(p, key) {
@@ -1530,6 +1577,10 @@
     } else if (key === "reset") {
       for (const id of [...values.keys()]) if (id.startsWith(p + ".") && !linkOf(id)) { values.delete(id); dirty.add(id); }
       words = "Reset " + where;
+    } else if (key === "keep") {
+      const now = !view.kept.has(p);
+      if (now) view.kept.add(p); else view.kept.delete(p);
+      words = where + (now ? ": keeps its size" : ": sized by its row again");
     } else if (key.startsWith("swap:")) {
       const o = key.slice(5), there = placeOf(o);
       if (!partnersOf(p).includes(o) || !swapSlots(p, o)) return { ok: false, error: "the types do not fit" };
@@ -2140,7 +2191,7 @@
   /* A topic sent as a patch, as LinkBridge's tick sends it (entriesOf): each object field's entries changed since the
      last sent, any other field whole when it changed, `gone` those no longer there (a whole field by its name, no keys);
      the subscribe's answer is the whole. The live ones too, compared as any: in silence nothing after the first. */
-  const PATCHED = new Set(["pictures", "meters", "scope"]), sentEntries = new Map();
+  const PATCHED = new Set(["pictures", "meters", "scope", "live"]), sentEntries = new Map();
   function entriesOf(d) {
     const out = new Map();
     for (const field in d || {}) {

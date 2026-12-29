@@ -5,8 +5,8 @@
      the rest dot   in the gap under the ring at 6 o'clock, in its source's colour; several sources the ink
      the reach      the span on the track its routes swing the value over together, while the pointer is on the knob
                     or it has the focus (style.css), in its source's colour, several the ink
-   The live dot (the value in use, moving with the modulation) needs the modulated values per tick, which the link does
-   not serve: not drawn. The geometry is read from the kit's own drawn track, so the layer follows any knob size. */
+     the live dot   the value in use, moving with the modulation, from the topic live (below), on any knob it names
+   The geometry is read from the kit's own drawn track, so the layer follows any knob size. */
 (function () {
   "use strict";
   const SVG = "http://www.w3.org/2000/svg";
@@ -105,7 +105,23 @@
       stops.forEach((f) => f());
       stops = [...byTarget].flatMap(([id, rows]) => rows.filter((r) => r.amount).map((r) => Link.on(r.amount, () => document.querySelectorAll(`cs-knob[setting="${id}"]`).forEach(ensure))));
       all();
+      document.querySelectorAll("cs-card").forEach(driven);
     });
+    /* A card any of whose settings a route moves (a modulator's or a macro's) wears the kit's hidden-mod: folded, the
+       panel's driven dot in the middle of its lamp (Rack.cpp, 0.29.0); its settings its description's, shown or not. */
+    function driven(card) {
+      const ids = ((card._desc && card._desc.settings) || []).map((s) => s.id);
+      const on = ids.some((id) => byTarget.has(id));
+      if (card.hasAttribute("hidden-mod") === on) return;
+      card.toggleAttribute("hidden-mod", on);
+      if (card.getAttribute("size") === "folded" && card.render) card.render();
+    }
+    new MutationObserver((records) => {
+      for (const rec of records) {
+        if (rec.type === "attributes") { if (rec.target.localName === "cs-card" && rec.target.getAttribute("size") === "folded") driven(rec.target); continue; }
+        for (const n of rec.addedNodes) if (n.nodeType === 1) (n.localName === "cs-card" ? [n] : [...n.querySelectorAll("cs-card")]).forEach(driven);
+      }
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["size"] });
     // the knobs made later (a card made, a view filled), and a knob given another setting (the Layer lane's Split)
     new MutationObserver((records) => {
       for (const rec of records) {
@@ -113,5 +129,52 @@
         for (const n of rec.addedNodes) knobs(n).forEach(ensure);
       }
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["setting"] });
+
+    /* The live dot (Draw.cpp, the panel's knob): the value in use, moving with the modulation, on the ring's middle line,
+       in a layer of its own over the kit's dial, any knob the topic live names (a route's target, a layer's Level and
+       Pan, an LFO's Rate). The synth sends a knob's only while it differs from the value set and only when it moved, so
+       in silence there are none; here a dot is drawn only more than a pixel of travel from the pointer, as the panel's. */
+    const LIVE_DOT_SHARE = 0.1136, LIVE_DOT_LEAST = 1.5;
+    let liveNow = {};
+    function drawLive(knob) {
+      const dial = knob.querySelector(".cs-dial");
+      const g = dial && geometry(dial);
+      const v = liveNow[knob.getAttribute("setting")];
+      const travel = g ? g.mid * g.sweep * Math.PI / 180 : 0;
+      let layer = dial && dial.querySelector(":scope > .live-ring");
+      const shown = g && Number.isFinite(v) && Math.abs(v - (Number(knob.norm) || 0)) * travel > 1;
+      knob.toggleAttribute("data-live", !!shown);
+      if (!shown) { if (layer) layer.remove(); return; }
+      if (!layer || layer.getAttribute("width") !== String(g.size)) {
+        if (layer) layer.remove();
+        layer = sv("svg", { class: "live-ring", "aria-hidden": "true", width: g.size, height: g.size, viewBox: `0 0 ${g.size} ${g.size}` });
+        layer.append(sv("circle", { class: "live", r: Math.max(LIVE_DOT_LEAST, g.outer * LIVE_DOT_SHARE) }));
+      }
+      if (layer.parentNode !== dial || dial.lastElementChild !== layer) dial.append(layer); // over the rest dot and the kit's drawing
+      const [x, y] = at(g, g.mid, clamp(v));
+      const c = layer.firstElementChild;
+      c.setAttribute("cx", x.toFixed(2));
+      c.setAttribute("cy", y.toFixed(2));
+      knob.csLive = v; // read_screen's "in use" (screen.js)
+    }
+    let liveShown = new Set();
+    Link.subscribe("live", (d) => {
+      liveNow = (d && d.dots) || {};
+      const now = new Set(Object.keys(liveNow));
+      for (const id of new Set([...now, ...liveShown]))
+        document.querySelectorAll(`cs-knob[setting="${CSS.escape(id)}"]`).forEach(drawLive);
+      liveShown = now;
+    });
+    // a knob's render draws its dial anew: the dot put back over it
+    const liveRender = (knob) => {
+      if (knob._liveRing) return;
+      knob._liveRing = true;
+      const kitRender = knob.render;
+      if (typeof kitRender === "function") knob.render = function () { kitRender.apply(this, arguments); if (this.getAttribute("setting") in liveNow) drawLive(this); };
+    };
+    const liveAll = (root) => knobs(root).forEach((k) => { liveRender(k); if (k.getAttribute("setting") in liveNow) drawLive(k); });
+    liveAll(document.body);
+    new MutationObserver((records) => { for (const rec of records) for (const n of rec.addedNodes) liveAll(n); })
+      .observe(document.body, { childList: true, subtree: true });
   });
 })();
