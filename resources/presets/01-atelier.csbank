@@ -133,7 +133,7 @@ mod = src=wheel dst=p2.res amount=0.4
 i1 = Compressor amount=0.4
 i2 = Room size=0.3 damping=0.5 width=0.8 mix=0.06
 mix = level=-3
-master = 1.5
+master = 4.5
 macros = names=Slap,Mute,Flick,Sub,Tone,Grit,Squash,Room
 mod = src=macro1 dst=g1.pick amount=0.4
 mod = src=macro2 dst=g1.damp amount=0.35
@@ -575,7 +575,7 @@ mod = src=lfo1 dst=pitch amount=0.006 via=wheel
 i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.16
 i2 = Reverb size=0.75 damping=0.4 mix=0.22 predelay=20 lowcut=200
 mix = level=-4
-master = 0
+master = 1.5
 macros = names=Breath,Vowel,Wander,Ring,Tone,Vibrato,Echo,Space
 mod = src=macro1 dst=g2.level amount=0.4
 mod = src=macro2 dst=p1.vowel amount=-0.6
@@ -1067,7 +1067,7 @@ arp = off tempo=160
 f1 = Chorus rate=0.3 depth=0.4 mix=0.25
 f2 = Delay sync=on division=1/4. mode=pingpong feedback=0.3 mix=0.12
 f3 = Reverb size=0.65 damping=0.35 mix=0.25 predelay=20 lowcut=120
-master = -5.5
+master = -1
 macros = names=Reeds,Steps,Glass,Ring,Mallet,Width,Echo,Space
 b.mod = src=macro1 dst=g1.level amount=0.35
 b.mod = src=step dst=g1.level amount=0.3 via=macro2
@@ -1101,7 +1101,7 @@ mod = src=wheel dst=p1.vowel amount=0.4
 i1 = Chorus rate=0.3 depth=0.45 mix=0.3
 i2 = Reverb size=0.75 damping=0.35 mix=0.28 predelay=25 lowcut=150 shimmer=0.1
 mix = level=-6
-master = 5
+master = 6
 macros = names=Choir,Vowel,Mouth,Ring,Mallet,Width,Shimmer,Space
 mod = src=macro1 dst=g2.level amount=0.35
 mod = src=macro2 dst=p1.vowel amount=0.5
@@ -1133,7 +1133,7 @@ mod = src=wheel dst=p1.tune amount=0.25 curve=quantized
 i1 = Phaser rate=0.6 depth=0.3
 i2 = Room size=0.4 damping=0.45 width=1 mix=0.18
 mix = level=-2
-master = 4
+master = 5.5
 macros = names=Twang,Wah,Snap,Peak,Mute,Phase,Body,Room
 mod = src=macro1 dst=p1.mix amount=0.4
 mod = src=macro1 dst=p1.fb amount=0.2
@@ -1202,7 +1202,7 @@ mod = src=wheel dst=g1.ratio4 amount=0.05
 i1 = Room size=0.5 damping=0.3 width=1 mix=0.3
 i2 = Reverb size=0.7 damping=0.3 mix=0.18 predelay=25 lowcut=150
 mix = level=-8
-master = 4.5
+master = 6
 macros = names=Stops,Bark,Sparkle,Ring,Breath,Spread,Room,Hall
 mod = src=macro1 dst=g1.level3 amount=0.3
 mod = src=macro2 dst=g1.level2 amount=0.15
@@ -1237,7 +1237,7 @@ mod = src=wheel dst=lfo1.rate amount=0.5
 i1 = Chorus rate=0.4 depth=0.25 mix=0.15
 i2 = Room size=0.55 damping=0.4 width=1 mix=0.24
 mix = level=-6
-master = -2.5
+master = 1.5
 macros = names=Wire,Hammer,Felt,Detune,Ring,Grit,Width,Room
 mod = src=macro1 dst=g1.level4 amount=0.15
 mod = src=macro2 dst=g1.level2 amount=0.2
@@ -1273,7 +1273,7 @@ i1 = Chorus rate=0.4 depth=0.3 mix=0.18
 i2 = Delay sync=on division=1/4. mode=pingpong feedback=0.3 mix=0.14
 i3 = Reverb size=0.6 damping=0.4 mix=0.22 predelay=20 lowcut=120
 mix = level=-9
-master = 3.5
+master = 6
 macros = names=Bell,Hammer,Bark,Ring,Grit,Width,Echo,Space
 mod = src=macro1 dst=g1.ratio amount=0.18
 mod = src=macro1 dst=g3.level amount=0.35
@@ -1311,7 +1311,7 @@ mod = src=wheel dst=p1.drive amount=0.3
 i1 = Phaser rate=0.4 depth=0.25
 i2 = Room size=0.45 damping=0.45 width=1 mix=0.22
 mix = level=-5
-master = -4.5
+master = -1
 macros = names=Bark,Reed,Symmetry,Bright,Tremolo,Ring,Phase,Room
 mod = src=env3 dst=p1.drive amount=0.3 via=macro1
 mod = src=macro2 dst=g1.pw amount=-0.2
@@ -1344,7 +1344,7 @@ mod = src=at dst=p2.drive amount=0.4
 i1 = Chorus rate=0.5 depth=0.4 mix=0.2
 i2 = Room size=0.45 damping=0.4 width=1 mix=0.22
 mix = level=-6
-master = 0
+master = 3
 macros = names=Tine,Body,Bright,Grit,Ring,Pan,Chorus,Room
 mod = src=macro1 dst=g1.level4 amount=0.15
 mod = src=macro2 dst=g1.level2 amount=0.2
@@ -1375,7 +1375,7 @@ mod = src=wheel dst=p1.tune amount=0.15 curve=quantized
 i1 = Chorus rate=0.2 depth=0.3 mix=0.15
 i2 = Reverb size=0.85 damping=0.35 mix=0.25 predelay=25 lowcut=150 shimmer=0
 mix = level=-4
-master = 3.5
+master = 4.5
 macros = names=Ghost,Ring,Damp,Bloom,Dark,Shimmer,Release,Space
 mod = src=macro1 dst=p1.mix amount=0.45
 mod = src=macro2 dst=p1.fb amount=0.1
@@ -1438,7 +1438,7 @@ mod = src=glfo1 dst=vca amount=-0.5 curve=unipolar via=wheel
 i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.12
 i2 = Room size=0.55 damping=0.35 width=1 mix=0.3
 mix = level=-6
-master = 2.5
+master = 5
 macros = names=Alloy,Mallet,Strike,Ring,Damp,Tremolo,Echo,Room
 mod = src=macro1 dst=g1.material amount=0.35
 mod = src=macro2 dst=g1.hard amount=0.3
@@ -1476,7 +1476,7 @@ mod = src=vel dst=g1.hard amount=0.3
 i1 = Phaser rate=0.3 depth=0.3
 i2 = Room size=0.5 damping=0.4 width=1 mix=0.25
 mix = level=-6
-master = -0.5
+master = 4.5
 macros = names=Bark,Mallet,Glassy,Ring,Breakup,Tremolo,Phase,Room
 mod = src=macro1 dst=g2.level amount=0.4
 mod = src=macro1 dst=g2.index amount=0.15
@@ -1519,7 +1519,7 @@ arp = off tempo=160
 f1 = Chorus rate=0.3 depth=0.35 mix=0.2
 f2 = Delay sync=on division=1/4. mode=pingpong feedback=0.3 mix=0.12
 f3 = Reverb size=0.6 damping=0.4 mix=0.22 predelay=20 lowcut=120
-master = -7
+master = -3.5
 macros = names=Blend,Pick,Sideband,Decay,Drift,Width,Echo,Space
 mod = src=macro1 dst=g1.level amount=-0.4
 mod = src=macro2 dst=g1.pick amount=0.3
@@ -1552,7 +1552,7 @@ mod = src=wheel dst=g2.pitch amount=0.25 curve=quantized
 i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.3 mix=0.12
 i2 = Room size=0.45 damping=0.45 width=1 mix=0.18
 mix = level=-4
-master = 2
+master = 3
 macros = names=Chip,Duty,Wood,Bright,Length,Blip,Echo,Room
 mod = src=macro1 dst=g2.level amount=0.5
 mod = src=macro2 dst=g2.duty amount=-0.35
@@ -1583,7 +1583,7 @@ mod = src=random dst=g1.pos amount=0.1
 i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.3 mix=0.12
 i2 = Room size=0.45 damping=0.45 width=1 mix=0.18
 mix = level=-4
-master = -6
+master = -3.5
 macros = names=Crack,Bits,Rate,Hardness,Decay,Symmetry,Echo,Room
 mod = src=macro1 dst=p1.drive amount=0.4
 mod = src=macro2 dst=p2.bits amount=-1
@@ -1618,7 +1618,7 @@ mod = src=lfo1 dst=pitch amount=0.004 via=wheel
 i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.15
 i2 = Reverb size=0.7 damping=0.4 mix=0.25 predelay=20 lowcut=150
 mix = level=-4
-master = -4
+master = -2.5
 macros = names=Bloom,Interval,Hollow,Damp,Pick,Echo,Space,Length
 mod = src=macro1 dst=p1.mix amount=0.7
 mod = src=macro1 dst=p1.fb amount=0.2
@@ -1650,7 +1650,7 @@ mod = src=wheel dst=g1.material amount=0.3
 i1 = Pitch pitch=7 mix=0.2 delay=375 feedback=0.3 mode=heads
 i2 = Reverb size=0.8 damping=0.35 mix=0.3 predelay=20 lowcut=150
 mix = level=-5
-master = 1.5
+master = 6
 macros = names=Melt,Mallet,Position,Ring,Damp,Climb,Echo,Space
 mod = src=env3 dst=g1.material amount=0.3 via=macro1
 mod = src=macro2 dst=g1.hard amount=0.35
@@ -1677,7 +1677,7 @@ lfo1 = shape=sine rate=5 retrigger=on
 i1 = Pitch pitch=12 mix=0.3 delay=375 feedback=0.35 mode=heads spread=8
 i2 = Reverb size=0.8 damping=0.3 mix=0.32 predelay=20 lowcut=150 shimmer=0.3
 mix = level=-6
-master = 4.5
+master = 6
 macros = names=Climb,Shimmer,Mallet,Ring,Alloy,Spread,Wet,Size
 fx = src=macro1 dst=i1.feedback amount=0.4
 fx = src=macro2 dst=i2.shimmer amount=0.5
@@ -1707,7 +1707,7 @@ i1 = LoFi wow=0.25 flutter=0.15 hiss=0.05 bandwidth=0.7 mix=1
 i2 = Delay time=375 feedback=0.55 mix=0.25 mode=tape
 i3 = Reverb size=0.7 damping=0.5 mix=0.22 predelay=10 lowcut=120
 mix = level=-4
-master = 0
+master = 2.5
 macros = names=Wow,Echo,Pick,Ring,Hiss,Repeats,Space,Age
 fx = src=macro1 dst=i1.wow amount=0.4
 fx = src=macro2 dst=i2.mix amount=0.25
@@ -1917,7 +1917,7 @@ b.voice = env2ToP1=0 drift=2
 b.mix = level=-6
 arp = on layers=a rate=1/32T pattern=chord octaves=1 gate=0.3 chance=0.65 tempo=100
 f1 = Reverb size=0.75 damping=0.4 mix=0.28 predelay=20 lowcut=150
-master = -2.5
+master = -9
 macros = names=Pick,Cloud,Bars,Damp,Scatter,Body,Shimmer,Space
 mod = src=macro1 dst=g1.pick amount=0.3
 mod = src=macro1 dst=p1.cutoff amount=0.15
@@ -1984,7 +1984,7 @@ chaos = rate=0.5
 arp = on rate=1/16 pattern=up octaves=2 gate=0.5 euclid=on steps=8 pulses=5 noteSteps=7 notePulses=3 tempo=110
 f1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.16
 f2 = Reverb size=0.7 damping=0.4 mix=0.22 predelay=20 lowcut=200
-master = 6
+master = 3.5
 macros = names=Steps,Kalimba,Marimba,Dark,Length,Echo,Space,Width
 mod = src=step dst=p1.cutoff amount=0.35 via=macro1
 b.mod = src=macro2 dst=g1.level amount=0.45
@@ -2088,7 +2088,7 @@ i1 = Delay sync=on division=1/4. mode=pingpong feedback=0.4 mix=0.18
 i2 = Grain size=300 density=20 position=800 spray=0.5 spread=1 mix=0
 i3 = Reverb size=0.85 damping=0.4 mix=0.32 predelay=20 lowcut=150
 mix = level=-4
-master = 4
+master = 5
 macros = names=Alloy,Mallet,Leap,Ring,Cloud,Echo,Freeze,Space
 mod = src=macro1 dst=g1.material amount=0.3
 mod = src=macro2 dst=g1.hard amount=0.35

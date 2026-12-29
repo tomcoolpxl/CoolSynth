@@ -17,7 +17,7 @@ mod = src=env3 dst=g2.index amount=0.3
 voice = env2ToP1=0
 i1 = Reverb size=0.75 damping=0.4 mix=0.3
 mix = level=-12
-master = 0
+master = 4
 # Macros (drafted 2026-11-15 for the user's review, D177): Shine, Metal, Ring, Tremolo
 macros = names=Shine,Metal,Ring,Tremolo
 mod = src=macro1 dst=g1.index amount=0.15
@@ -72,7 +72,7 @@ env2 = attack=0.5 decay=180 sustain=0 release=150
 voice = env2ToP1=0.5 velToP1=0.12
 i1 = Reverb size=0.6 damping=0.45 mix=0.22
 mix = level=-1.5
-master = 0
+master = 3
 # Macros (drafted 2026-11-15 for the user's review, D177): Bright, Glassy, Ring, Vibrato
 macros = names=Bright,Glassy,Ring,Vibrato
 mod = src=macro1 dst=p1.cutoff amount=0.12
@@ -102,7 +102,7 @@ mod = src=key dst=g1.decay amount=-0.4
 voice = env2ToP1=0
 i1 = Reverb size=0.45 damping=0.5 mix=0.2 predelay=10
 mix = level=-6.5
-master = 0
+master = 4
 # Macros (drafted 2026-11-15 for the user's review, D177): Sparkle, Thumb, Ring, Flutter
 macros = names=Sparkle,Thumb,Ring,Flutter
 mod = src=macro1 dst=g1.hard amount=0.35
@@ -145,7 +145,7 @@ mod = src=velocity dst=g3.level amount=0.05
 voice = env2ToP1=0 drift=1
 i1 = Room size=0.55 damping=0.3 width=1 mix=0.42
 mix = level=-7.5
-master = 0
+master = 3.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Brilliance, Twang, Ring, Vibrato
 macros = names=Brilliance,Twang,Ring,Vibrato
 mod = src=macro1 dst=g1.pick amount=0.2
@@ -176,7 +176,7 @@ mod = src=env3 dst=g2.level amount=0.25
 voice = env2ToP1=0
 i1 = Reverb size=0.4 damping=0.55 mix=0.16 predelay=8
 mix = level=-7
-master = 0
+master = 4
 # Macros (drafted 2026-11-15 for the user's review, D177): Mallet, Knock, Ring, Roll
 macros = names=Mallet,Knock,Ring,Roll
 mod = src=macro1 dst=g1.hard amount=0.35

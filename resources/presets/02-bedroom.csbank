@@ -21,7 +21,7 @@ i1 = LoFi wow=0.2 crackle=0.35 hiss=0.09 bandwidth=0.75 flutter=0
 i2 = Chorus rate=0.25 depth=0.4 mix=0.3
 i3 = Reverb size=0.6 damping=0.55 mix=0.3
 mix = level=-10.5
-master = 0
+master = 2
 # Macros (drafted 2026-11-15 for the user's review, D177): Soprano, Vocal, Bloom, Wander
 macros = names=Soprano,Vocal,Bloom,Wander
 mod = src=macro1 dst=p1.size amount=-0.25
@@ -47,7 +47,7 @@ i1 = LoFi wow=0.45 flutter=0.35 hiss=0.18 bandwidth=0.7
 i2 = Chorus rate=0.3 depth=0.35 mix=0.3
 i3 = Reverb size=0.35 damping=0.5 mix=0.18
 mix = level=-1.5
-master = 0
+master = 2.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Bright, Grit, Decay, Tremolo
 macros = names=Bright,Grit,Decay,Tremolo
 mod = src=macro1 dst=p1.cutoff amount=0.15
@@ -124,7 +124,7 @@ voice = env2ToP1=0 drift=3
 i1 = LoFi wow=0.3 flutter=0.15 crackle=0.45 hiss=0.072 bandwidth=0.6
 i2 = Reverb size=0.35 damping=0.6 mix=0.2
 mix = level=-2.5
-master = 0
+master = 2.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Hardness, Woody, Ring, Tremolo
 macros = names=Hardness,Woody,Ring,Tremolo
 mod = src=macro1 dst=g1.hard amount=0.3

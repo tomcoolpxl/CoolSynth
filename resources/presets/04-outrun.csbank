@@ -17,7 +17,7 @@ i1 = Chorus rate=0.45 depth=0.5 mix=0.4
 i2 = Delay sync=on division=1/8. feedback=0.3 mix=0.16
 i3 = Reverb size=0.7 damping=0.45 mix=0.22
 mix = level=-3
-master = -0.5
+master = 0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Blare, Thickness, Swell, Shimmer
 macros = names=Blare,Thickness,Swell,Shimmer
 mod = src=macro1 dst=p1.cutoff amount=0.12
@@ -154,7 +154,7 @@ i1 = Chorus rate=0.5 depth=0.45 mix=0.4
 i2 = Delay sync=on division=1/8. feedback=0.25 mix=0.12
 i3 = Reverb size=0.6 damping=0.45 mix=0.2
 mix = level=-3.5
-master = 0
+master = 3.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Bell, Bark, Decay, Autopan
 macros = names=Bell,Bark,Decay,Autopan
 mod = src=macro1 dst=g1.level3 amount=0.2

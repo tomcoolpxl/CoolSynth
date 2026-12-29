@@ -34,7 +34,7 @@ mod = src=key dst=g1.ratio3 amount=0.000806
 mod = src=key dst=g1.ratio4 amount=-0.000806
 voice = env2ToP1=0
 mix = level=-11
-master = 0
+master = 4
 # Macros (drafted 2026-11-15 for the user's review, D177): Tine, Bark, Ring, Tremolo
 macros = names=Tine,Bark,Ring,Tremolo
 mod = src=env2 dst=g2.index amount=0.15 via=macro1 curve=logarithmic
@@ -75,7 +75,7 @@ mod = src=env3 dst=g1.index amount=-0.1252 curve=logarithmic
 mod = src=key dst=g2.amount amount=0.8
 voice = env2ToP1=0
 mix = level=-12.5
-master = 0
+master = 4
 # Macros (drafted 2026-11-15 for the user's review, D177): Bright, Bark, Length, Wah
 macros = names=Bright,Bark,Length,Wah
 mod = src=env1 dst=g2.level2 amount=0.12 via=macro1 curve=logarithmic
@@ -145,7 +145,7 @@ mod = src=lfo1 dst=pitch amount=0.008 via=wheel
 voice = env2ToP1=0.56 velToP1=0 drift=1
 play = mode=poly voices=5
 mix = level=-9
-master = 0
+master = 3.5
 # Macros (drafted 2026-11-15 for the user's review, D177): Blare, Bite, Swell, Vibrato
 macros = names=Blare,Bite,Swell,Vibrato
 mod = src=macro1 dst=p1.cutoff amount=0.1
@@ -240,7 +240,7 @@ mod = src=lfo1 dst=pitch amount=0.00115
 voice = env2ToP1=0 velToP1=0
 play = mode=poly voices=8
 mix = level=-11
-master = 0
+master = 4
 # Macros (drafted 2026-11-15 for the user's review, D177): Bright, Bark, Length, Wah
 macros = names=Bright,Bark,Length,Wah
 mod = src=env1 dst=g1.level2 amount=0.1 via=macro1 curve=logarithmic
@@ -539,7 +539,7 @@ mod = src=lfo1 dst=pitch amount=0.006 via=wheel
 voice = env2ToP1=0.2 velToP1=0.1
 play = mode=poly voices=8
 mix = level=3.5
-master = 0
+master = 2
 # Macros (drafted 2026-12-19 for the user's review, D177): Clang, Decay, Bright, Ring
 macros = names=Clang,Decay,Bright,Ring
 mod = src=macro1 dst=g2.pitch amount=0.1
@@ -592,7 +592,7 @@ mod = src=lfo1 dst=pitch amount=0.008 via=wheel
 voice = env2ToP1=0.15 velToP1=0.06 drift=1
 play = mode=poly voices=8 voiceSpread=0.6
 mix = level=-15
-master = 0
+master = 3.5
 # Macros (drafted 2026-12-19 for the user's review, D177): Bright, Detune, Decay, Vibrato
 macros = names=Bright,Detune,Decay,Vibrato
 mod = src=macro1 dst=p1.cutoff amount=0.1
@@ -695,7 +695,7 @@ mod = src=lfo1 dst=pitch amount=0.008 via=wheel
 voice = env2ToP1=0.18 velToP1=0.06 drift=1 glide=30
 play = mode=unison unison=6 unisonDetune=10 unisonSpread=0.6 priority=last
 mix = level=-22
-master = 0
+master = 3.5
 # Macros (drafted 2026-12-19 for the user's review, D177): Bright, Detune, Glide, Vibrato
 macros = names=Bright,Detune,Glide,Vibrato
 mod = src=macro1 dst=p1.cutoff amount=0.1

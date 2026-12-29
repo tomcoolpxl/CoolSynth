@@ -124,11 +124,17 @@ namespace
 
     juce::String presetName(int index) { return coolsynth::presets::getFactoryPreset(index).name; }
 
-    /** COOLSYNTH_CLICK_ONLY=part of a preset's name: only those presets (to study one finding). */
+    /** COOLSYNTH_CLICK_ONLY=part of a preset's name: only those presets (to study one finding); several parts apart
+        by "|" take each (the sounds a levelling moved, D697). */
     bool byName(int index)
     {
         const auto only = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_CLICK_ONLY", {});
-        return only.isEmpty() || presetName(index).containsIgnoreCase(only);
+        if (only.isEmpty())
+            return true;
+        for (const auto& part : juce::StringArray::fromTokens(only, "|", {}))
+            if (part.isNotEmpty() && presetName(index).containsIgnoreCase(part))
+                return true;
+        return false;
     }
 
     /** As byName, and in this run's shard of the bank (COOLSYNTH_SOUND_SHARD, GitHub's "Sound runs"; unset, every one). */
@@ -656,6 +662,7 @@ public:
             // drove the bells 12.3 dB past it. The plain take 18 dB under the sound's level stays under the knee.
             r->set(coolsynth::parameters::ids::masterBoost, turnedUp ? 12.0f : 0.0f);
             r->set("pA.mix.level", turnedUp ? -3.0f : -21.0f);
+            r->set(coolsynth::parameters::ids::masterGainDb, 0.0f); // as levelled when this was written (D697 moves it to +2)
             r->play(0.02);
             // 24 three-note chords walking up and down, 50 ms apart and held 40 ms: 72 notes on 16 voices; the stand-in
             // recordings last 0.25 s, so five chords ring at once and the voices steal from the third chord on
@@ -1078,7 +1085,9 @@ public:
             // 1.9 %). Anything more than written here fails: a click more, one louder by 3 dB, or the first note's first
             // 20 ms a point further off centre. The Folder's fresh-note start reworked (TODO 49) moved the four sounds
             // with a Folder at Symmetry off 0: Folded Wood 3.0 to 4.4 %, Folded Voice 4.0 to 4.1, Reed Bark 17.3 to
-            // 15.5, Rust Bass's one click -86.3 to -85.8 dBFS.
+            // 15.5, Rust Bass's one click -86.3 to -85.8 dBFS. The levelling by the whole note (D697) moved 31 entries by
+            // their sound's level change alone (each loudest flag by the master's change, the same flags; a raised
+            // sound's faintest flag over the floor, a lowered one's under it): Vibraphone, 3.5 dB down, has none left.
             struct Own
             {
                 const char* name;
@@ -1092,7 +1101,7 @@ public:
                 { "Basic Arp", 1, -26.7, 0.0 },
                 // the Workshop's inits (D454): the stand-in grand's starts as Steinway Grand's, a saw and a square
                 // starting together
-                { "Basic Sample", 2, -81.9, 0.0 },
+                { "Basic Sample", 2, -82.4, 0.0 },
                 { "Basic Layers", 0, -300.0, 2.2 },
                 // Grain's cloud starting full (0.9.4): its first 20 ms are no longer near silence, and read as a saw's
                 // start does (under 20 Hz -36.9 dB of the first 100 ms, Basic Saw's -37.1)
@@ -1100,7 +1109,7 @@ public:
                 { "Chip Bounce", 0, -300.0, 3.2 },
                 { "Pressure Reese", 0, -300.0, 3.3 },
                 { "SID Squelch", 0, -300.0, 4.4 },
-                { "Slap String", 7, -42.3, 0.0 },
+                { "Slap String", 7, -39.3, 0.0 },
                 { "Table Reese", 0, -300.0, 2.6 },
                 { "FM Scream", 5, -69.1, 0.0 },
                 { "Folded Voice", 0, -300.0, 4.1 },
@@ -1108,30 +1117,30 @@ public:
                 { "Vowel Whistle", 0, -300.0, 5.1 },
                 { "Bells Over Reeds", 0, -300.0, 3.3 },
                 { "Choir Bellows", 0, -300.0, 3.4 },
-                { "Glass Stops", 3, -74.2, 12.8 },
-                { "Hammered Grand", 1, -62.1, 0.0 },
-                { "Quill Tines", 7, -74.7, 2.9 },
+                { "Glass Stops", 3, -72.7, 12.8 },
+                { "Hammered Grand", 1, -58.1, 0.0 },
+                { "Quill Tines", 7, -72.2, 2.9 },
                 { "Reed Bark", 0, -300.0, 15.5 },
                 { "Suitcase Circuit", 0, -300.0, 5.1 },
-                { "Sympathetic Ghost", 1, -86.3, 2.2 },
+                { "Sympathetic Ghost", 1, -85.3, 2.2 },
                 { "Taped Grand", 0, -300.0, 12.5 },
                 { "Tin Lantern", 0, -300.0, 13.1 },
                 { "Tine Weather", 0, -300.0, 7.2 },
-                { "Wire Hymn", 1, -88.5, 3.4 },
+                { "Wire Hymn", 1, -85.0, 3.4 },
                 { "Cartridge Balafon", 0, -300.0, 5.7 },
                 { "Folded Wood", 0, -300.0, 4.4 },
                 { "Melting Carillon", 0, -300.0, 2.2 },
                 { "Looping Plectrum", 1, -45.1, 0.0 },
                 { "Mandola Haze", 14, -72.9, 0.0 },
-                { "Mallet Clocks", 5, -76.1, 0.0 },
+                { "Mallet Clocks", 4, -77.8, 0.0 },
                 { "Cassette Keys", 0, -300.0, 5.3 },
                 { "Bedroom Bass", 0, -300.0, 19.9 },
-                { "Dusty Mallet", 2, -45.1, 7.7 },
+                { "Dusty Mallet", 2, -42.6, 7.7 },
                 { "Coin Pulse", 0, -300.0, 2.3 },
                 { "Boss Bass", 0, -300.0, 3.5 },
                 { "Static Hit", 0, -300.0, 22.4 },
                 { "SCC Lead", 0, -300.0, 2.6 },
-                { "Satellite Ping", 2, -48.8, 0.0 },
+                { "Satellite Ping", 2, -46.8, 0.0 },
                 { "Kalimba", 0, -300.0, 3.0 },
                 { "Harp String", 0, -300.0, 3.3 },
                 // 0.21.0 (D590): on the VA saw, the Diode, Accent and Slide; 0.26.0 (D621): a high-pass in P2 brings its
@@ -1149,24 +1158,24 @@ public:
                 { "Donk", 1, -28.8, 5.5 },
                 // (Succession 808 left the bank in 0.26.0, D607)
                 { "Step Filter", 0, -300.0, 2.0 },
-                { "Steinway Grand", 2, -82.3, 0.0 },
+                { "Steinway Grand", 2, -82.8, 0.0 },
                 { "Yamaha Upright", 2, -81.8, 0.0 },
-                { "Old Upright", 2, -83.8, 0.0 },
-                { "Flemish Harpsichord", 1, -87.8, 0.0 },
-                { "Italian Harpsichord", 2, -85.8, 0.0 },
-                { "FM Keys", 2, -86.8, 0.0 },
+                { "Old Upright", 2, -84.8, 0.0 },
+                { "Flemish Harpsichord", 2, -83.3, 0.0 },
+                { "Italian Harpsichord", 2, -81.8, 0.0 },
+                { "FM Keys", 2, -83.8, 0.0 },
                 { "Violins", 7, -83.1, 0.0 },
                 { "Violas", 7, -83.6, 0.0 },
                 { "Cellos", 7, -81.6, 0.0 },
                 { "Double Bass", 3, -86.6, 0.0 },
                 { "Solo Violin", 7, -84.1, 0.0 },
-                { "Folk Harp", 2, -82.1, 0.0 },
-                { "Dan Tranh", 2, -79.1, 0.0 },
-                { "Kalimba", 2, -82.6, 0.0 },
-                { "Horn", 6, -84.9, 0.0 },
+                { "Folk Harp", 2, -82.6, 0.0 },
+                { "Dan Tranh", 2, -80.1, 0.0 },
+                { "Kalimba", 2, -83.6, 0.0 },
+                { "Horn", 5, -85.9, 0.0 },
                 { "Trumpet", 6, -84.4, 0.0 },
-                { "Tuba", 7, -81.9, 0.0 },
-                { "Trombone", 7, -82.9, 0.0 },
+                { "Tuba", 7, -82.4, 0.0 },
+                { "Trombone", 4, -86.4, 0.0 },
                 { "Old Trombone", 8, -78.4, 0.0 },
                 { "Flute", 6, -84.7, 0.0 },
                 { "Clarinet", 6, -85.7, 0.0 },
@@ -1175,25 +1184,24 @@ public:
                 { "Tenor Sax", 7, -82.7, 0.0 },
                 { "Ocarina", 4, -86.2, 0.0 },
                 { "Harmonica", 4, -86.8, 0.0 },
-                { "Didgeridoo", 8, -76.7, 0.0 },
+                { "Didgeridoo", 8, -74.7, 0.0 },
                 { "Marimba", 2, -81.4, 0.0 },
-                { "Vibraphone", 2, -86.4, 0.0 },
-                { "Xylophone", 2, -80.4, 0.0 },
-                { "Balafon", 2, -82.4, 0.0 },
-                { "Glockenspiel", 2, -82.9, 0.0 },
-                { "Tubular Bells", 2, -83.4, 0.0 },
-                { "Tubular Glock", 2, -82.4, 0.0 },
-                { "Hand Chimes", 2, -82.9, 0.0 },
+                { "Xylophone", 2, -80.9, 0.0 },
+                { "Balafon", 2, -82.9, 0.0 },
+                { "Glockenspiel", 2, -82.4, 0.0 },
+                { "Tubular Bells", 2, -81.4, 0.0 },
+                { "Tubular Glock", 2, -80.4, 0.0 },
+                { "Hand Chimes", 2, -85.9, 0.0 },
                 { "Wine Glasses", 7, -80.4, 0.0 },
-                { "Timpani", 2, -82.4, 0.0 },
+                { "Timpani", 2, -80.9, 0.0 },
                 { "DX7 BASS 1", 0, -300.0, 8.7 },
                 { "Prophet-5 Sync II", 0, -300.0, 13.3 },
                 { "Prophet-5 Brass", 0, -300.0, 3.2 },
                 { "Minimoog Fat Bass", 0, -300.0, 7.0 },
-                { "TX81Z LatelyBass", 1, -39.1, 4.0 },
+                { "TX81Z LatelyBass", 1, -35.1, 4.0 },
                 { "Contact Opening I", 0, -300.0, 2.7 },
                 { "Washed Poly", 0, -300.0, 2.1 },
-                { "Tine Clav", 0, -300.0, 2.6 },
+                { "Tine Clav", 0, -300.0, 2.7 },
                 { "Buzz Drop", 0, -300.0, 7.0 },
                 { "Square Grit", 0, -300.0, 2.1 },
                 { "Fizz Melody", 0, -300.0, 8.5 },

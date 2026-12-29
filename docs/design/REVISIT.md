@@ -114,6 +114,7 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The brief takes (`docs/research/sound-study/brief-picks.md`): the kept ones are not in the bank yet.
 - 0.9.4's 17 knob repairs and Pure Sub's Punch went in on measurement, unheard (D435, `docs/design/sound-work/`): each sound the same sample for sample at rest. Two knobs changed name: Buzz Drop's Glide is Scoop (glide time is no modulation destination), Pure Sub's "-" is Punch. Basic Wavetable's Grit drives its own ladder rather than adding a Drive insert, which is never sample-exact at rest. Look again if players remark on a knob.
 - The 303 and 808 synths: rebuild against the new engine after package 10's engine change.
+- Levelled by the whole note (D697), unheard: 71 master gains moved by measurement. Tremolo Garden sits 6.5 LU under the target, held down by its arp's four keys at C2; a change to the sound would give the level back. Thirteen sounds stay under the target, six at the master's +6 dB top (Vowel Scream needs 11; their layer levels could take the rest) and seven held by the peak rule. Look again at the owner's next listen to the bank.
 
 ## Picks made to try first
 

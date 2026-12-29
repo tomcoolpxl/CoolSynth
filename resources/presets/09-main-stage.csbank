@@ -105,7 +105,7 @@ voice = env2ToP1=0.45 velToP1=0.15
 i1 = Delay sync=on division=1/8 feedback=0.3 mix=0.18
 i2 = Reverb size=0.6 damping=0.4 mix=0.2
 mix = level=-1
-master = 0
+master = 3
 # Macros (drafted 2026-11-15 for the user's review, D177): Bright, Squelch, Length, Shimmer
 macros = names=Bright,Squelch,Length,Shimmer
 mod = src=macro1 dst=p1.cutoff amount=0.12

@@ -1,12 +1,16 @@
 // Offline loudness levelling for the factory presets (decision D153).
 //
-// Renders each factory preset through the real plugin signal path and gives every preset one loudness:
-// the loudest 400 ms of its test chord (BS.1770 momentary loudness, K-weighted), so a struck piano chord
-// and a held pad are judged by how loud they sound when played, not by an average over the decay. A kit (the Kit
-// play mode) plays its downbeat instead, the bass drum, snare and closed hat at once, and every drum key alone at
-// full velocity for the ceiling (D258).
-// Two limits keep chords clean: the test chord (velocity 100) peaks at least 6 dB under the output's
-// soft clipper, and a chord at full velocity anywhere in the preset's range stays under the clipper.
+// Renders each factory preset through the real plugin signal path and gives every preset one loudness, its test chord
+// struck at velocity 100 and held 4 s, judged by the whole note (D697, after EBU R 128 s1's integrated loudness for
+// short programmes): the lower of its loudest 400 ms (BS.1770 momentary, K-weighted) and its integrated loudness over
+// the 4 s (gated at -70 LUFS absolute and -10 LU relative) plus 2.5 LU. A held sound's whole chord lies within 2.5 LU
+// of its loudest 400 ms, so it is judged as before; a struck one whose ring falls away is judged by strike and ring
+// together, not its strike alone. Its loudest 3 s (maximum short-term loudness) stay no more than 5 LU over the
+// target. A kit (the Kit play mode) plays its downbeat instead, the bass drum, snare and closed hat at once, and every
+// drum key alone at full velocity for the ceiling (D258).
+// The peak rule on top: a chord at full velocity anywhere in the preset's range, and a chord followed by a 16-note
+// run at full velocity, stay 0.5 dB under the output limiter's threshold (the soft clip's knee, D696). A sound already
+// within 0.5 dB of the target keeps its master gain; one over the threshold always comes down.
 // Writes a CSV; with --apply it also writes each corrected master line back into the bank files in
 // resources/presets. --target <LUFS> tries another common loudness.
 
@@ -57,7 +61,7 @@ namespace
     constexpr double kSampleRate         = 48000.0;
     constexpr int    kBlockSize          = 256;
     constexpr double kRenderSeconds      = 4.0;
-    double           kTargetLufs         = -20.0; // the one loudness: the test chord's loudest 400 ms (--target); D153
+    double           kTargetLufs         = -20.0; // the one loudness: the test chord's integrated (--target); D153, D697
     int              kThreads            = 0;     // --threads: 0 is all cores but two, as the free memory allows
 
     // Each job holds a prepared processor: about 0.7 GB of committed memory at its peak (every insert and master slot
@@ -92,12 +96,21 @@ namespace
         return (kOnly.isEmpty() || coolsynth::presets::getFactoryPreset(index).name.containsIgnoreCase(kOnly)) && kShard.takes(index);
     }
 
-    // The output's soft clipper bends from 0.8 (-1.9 dBFS). The test chord, four notes at velocity 100, peaks
-    // 6 dB under that (room for more notes and harder playing); a four-note chord at full velocity anywhere
-    // in the preset's range stays under it.
+    // The output's limiter and soft clipper start at 0.8 (-1.9 dBFS, D696). A four-note chord at full velocity anywhere
+    // in the preset's range, and a chord and run at full velocity, stay 0.5 dB under it (D697: room for another rate,
+    // block size and an arp's chance, which moved the same phrase's peak up to 0.4 dB between this tool at 48 kHz and
+    // the renderer at 44.1; until then 0.06 dB, and the test chord at velocity 100 kept 6 dB under the knee too, which
+    // held the struck sounds under the target; its peak is now only reported).
     constexpr double kClipperKneeDb      = -1.94;
-    constexpr double kChordCeilingDb     = kClipperKneeDb - 6.0;
-    constexpr double kRangeCeilingDb     = kClipperKneeDb - 0.06;
+    constexpr double kRangeCeilingDb     = kClipperKneeDb - 0.5;
+    // D697, as EBU R 128 s1: the loudest 3 s at most 5 LU over the target; a sound within 0.5 dB of the target keeps
+    // its master gain (the measure's own spread over five takes and the 0.5 dB steps the bank writes)
+    constexpr double kShortTermOverLu    = 5.0;
+    constexpr double kKeepWithinDb       = 0.5;
+    // A held sound's whole chord lies at most this far under its loudest 400 ms (148 of the bank's 219 at 0 to 2.5 LU;
+    // the struck and decaying ones at 3 to 12): the loudness judged is the lower of the loudest 400 ms and the whole
+    // chord's integrated plus this, so a held sound keeps the level it had and a struck one is judged by its ring too.
+    constexpr double kHeldGapLu          = 2.5;
 
     // Every render plays at this master gain, far under the clipper, so peaks and loudness are measured
     // without its bend; the preset's own master gain is added back afterwards (master gain is the last
@@ -150,8 +163,16 @@ namespace
         double integratedLufs = -120.0;
         double peakDb         = -120.0;
         double momentaryMaxLufs = -120.0; // the loudest 400 ms block
+        double shortTermMaxLufs = -120.0; // the loudest 3 s (D697)
         bool sampled = false;             // the preset plays a sampled instrument
     };
+
+    /** The one loudness a sound is levelled by (D697): its loudest 400 ms, or its whole chord's integrated plus
+        kHeldGapLu where that is lower (a struck sound whose ring falls away). */
+    double wholeNoteLufs(const LoudnessResult& r)
+    {
+        return std::min(r.momentaryMaxLufs, r.integratedLufs + kHeldGapLu);
+    }
 
     /** Shifts every level of a measurement by `db` (the render's gain was linear). */
     LoudnessResult lifted(LoudnessResult r, double db)
@@ -159,13 +180,16 @@ namespace
         r.integratedLufs += db;
         r.peakDb += db;
         r.momentaryMaxLufs += db;
+        r.shortTermMaxLufs += db;
         return r;
     }
 
     // BS.1770 gated integrated loudness: 400 ms blocks with 75% overlap,
     // absolute gate at -70 LUFS, then relative gate at -10 LU below the
-    // absolute-gated mean.
-    LoudnessResult measureLoudness(const juce::AudioBuffer<float>& buffer)
+    // absolute-gated mean. `liftDb` is what the render lies under the preset's own level (kProbeMasterDb): the
+    // absolute gate is at -70 LUFS of the sound as played, not of the quiet probe (D697: at the probe's -40 dB a
+    // sound at -25 LUFS fell under it whole and read -74).
+    LoudnessResult measureLoudness(const juce::AudioBuffer<float>& buffer, double liftDb)
     {
         const int numChannels = buffer.getNumChannels();
         const int numSamples  = buffer.getNumSamples();
@@ -217,7 +241,21 @@ namespace
         const double loudestBlock = *std::max_element(blockMs.begin(), blockMs.end());
         const double momentaryMax = -0.691 + 10.0 * std::log10(std::max(loudestBlock, 1e-30));
 
-        const double absoluteGateMs = std::pow(10.0, (-70.0 + 0.691) / 10.0);
+        // the loudest 3 s (EBU Tech 3341's short-term), in steps of 100 ms; a render shorter than 3 s is one window
+        const int shortSize = std::min(numSamples, static_cast<int>(std::round(3.0 * kSampleRate)));
+        const int shortHop = static_cast<int>(std::round(0.1 * kSampleRate));
+        double loudestShort = 0.0;
+        for (int start = 0; start + shortSize <= numSamples; start += shortHop)
+        {
+            double sum = 0.0;
+            for (int ch = 0; ch < numChannels; ++ch)
+                for (int s = start; s < start + shortSize; ++s)
+                    sum += kSquared[ch][s];
+            loudestShort = std::max(loudestShort, sum / static_cast<double>(shortSize));
+        }
+        const double shortTermMax = -0.691 + 10.0 * std::log10(std::max(loudestShort, 1e-30));
+
+        const double absoluteGateMs = std::pow(10.0, (-70.0 - liftDb + 0.691) / 10.0);
         double sumAbs = 0.0;
         int    countAbs = 0;
         for (double ms : blockMs)
@@ -230,7 +268,7 @@ namespace
         }
 
         if (countAbs == 0)
-            return { -120.0, rawPeakDb, momentaryMax };
+            return { -120.0 - liftDb, rawPeakDb, momentaryMax, shortTermMax };
 
         const double absoluteMean = sumAbs / countAbs;
         const double relativeGateMs = absoluteMean * std::pow(10.0, -10.0 / 10.0);
@@ -248,7 +286,7 @@ namespace
 
         const double finalMs = countRel > 0 ? sumRel / countRel : absoluteMean;
         const double lufs = -0.691 + 10.0 * std::log10(std::max(finalMs, 1e-30));
-        return { lufs, rawPeakDb, momentaryMax };
+        return { lufs, rawPeakDb, momentaryMax, shortTermMax };
     }
 
     const coolsynth::presets::PresetEntry* findEntry(const coolsynth::presets::FactoryPreset& preset, juce::StringRef id)
@@ -317,7 +355,8 @@ namespace
     juce::String setMasterLine(const juce::String& text, const juce::String& presetName, double masterDb)
     {
         auto lines = juce::StringArray::fromLines(text);
-        const auto value = "master = " + juce::String(masterDb, 1).trimCharactersAtEnd("0").trimCharactersAtEnd(".");
+        // -0.0 (a sound raised from -0.5 by 0.5) is written 0, not "-0"
+        const auto value = "master = " + juce::String(masterDb == 0.0 ? 0.0 : masterDb, 1).trimCharactersAtEnd("0").trimCharactersAtEnd(".");
         const int header = lines.indexOf("[" + presetName + "]");
         if (header < 0)
             return text;
@@ -450,7 +489,7 @@ namespace
 
         processor.releaseResources();
 
-        auto measured = lifted(measureLoudness(collected), lift);
+        auto measured = lifted(measureLoudness(collected, lift), lift);
         measured.sampled = sampled;
         return measured;
     }
@@ -470,18 +509,32 @@ namespace
         const double lift = setProbeMaster(processor, preset);
         processor.loadSampledInstrumentsNow();
 
-        // Each place: the notes struck together there. A pitched sound: its stimulus at six roots over its range. A kit
-        // (D258): its downbeat, then every General MIDI drum key alone, at full velocity.
-        std::vector<std::vector<int>> places;
+        // Each place: its notes, each struck at full velocity at its own time and let go at its own. A pitched sound: its
+        // stimulus at six roots over its range, held 1.5 s (plus a swell's rise); then (D697) a major-seventh chord at C4
+        // and in the range's middle and, once it is let go, a run of 16 notes up the major scale from its root, 80 ms apart,
+        // each held 70 ms, over the ring of the chord. A kit (D258): its downbeat, then every General MIDI drum key alone.
+        struct Struck { int note, on, off; };
+        const int holdSamples = static_cast<int>((1.5 + globalEnvelopeRiseSeconds(processor.getValueTreeState())) * kSampleRate);
+        const auto at = [](double seconds) { return static_cast<int>(seconds * kSampleRate); };
+        std::vector<std::vector<Struck>> places;
+        const auto together = [&](const std::vector<int>& notes)
+        {
+            std::vector<Struck> place;
+            for (const int note : notes)
+                place.push_back({ note, 0, holdSamples });
+            return place;
+        };
         if (lookupKitMode(preset))
         {
-            places.push_back(kitDownbeat());
+            places.push_back(together(kitDownbeat()));
             for (int key = 35; key <= 81; ++key)
-                places.push_back({ key });
+                places.push_back(together({ key }));
         }
         else
         {
-            const bool chord = lookupPolyMode(preset) && ! lookupArpEnabled(preset) && ! lookupChordMemory(preset);
+            // D697: an arp's held keys are a chord too (Tremolo Garden's chord pattern played four notes past the knee
+            // where one note left 3.5 dB)
+            const bool chord = lookupPolyMode(preset) && ! lookupChordMemory(preset);
             const std::vector<int> intervals = chord ? std::vector<int> { 0, 3, 7, 12 } : std::vector<int> { 0 };
             int lowest = 36, highest = 96;
             if (! processor.sampledInstrumentRange(lowest, highest))
@@ -490,37 +543,70 @@ namespace
                 highest = 96;
             }
             const int from = lowest, to = std::max(lowest, highest - intervals.back());
-            for (int k = 0; k < 6; ++k)
+            const auto chordAt = [&](int root)
             {
-                const int root = from + (to - from) * k / 5;
-                if (! places.empty() && places.back().front() == root)
-                    continue;
                 std::vector<int> notes;
                 for (const int interval : intervals)
                     notes.push_back(root + interval);
-                places.push_back(notes);
+                return together(notes);
+            };
+            for (int k = 0; k < 6; ++k)
+            {
+                const int root = from + (to - from) * k / 5;
+                if (! places.empty() && places.back().front().note == root)
+                    continue;
+                places.push_back(chordAt(root));
             }
+            // the phrase: a major-seventh chord (a pitched sound's chord; one note for a mono sound or chord memory) and
+            // the run, at C4 on every sound (the keys a player meets first, recorded or not: Trombone's chord there,
+            // above its recorded notes, peaked 2.9 dB over its in-range chords) and in the range's middle
+            const std::vector<int> seventh = chord ? std::vector<int> { 0, 4, 7, 11 } : std::vector<int> { 0 };
+            std::vector<int> phraseRoots { 60 };
+            const int middle = (lowest + std::max(lowest, highest - seventh.back())) / 2;
+            if (middle != 60)
+                phraseRoots.push_back(middle);
+            // Played first, on the freshly loaded sound, and again last: a sampled instrument's round robin picks other
+            // recordings as it goes (Hand Chimes' phrase read 1.3 dB apart, fresh and after the six chords).
+            static constexpr int major[] = { 0, 2, 4, 5, 7, 9, 11 };
+            std::vector<std::vector<Struck>> phrases;
+            for (const int root : phraseRoots)
+            {
+                std::vector<Struck> phrase;
+                for (const int interval : seventh)
+                    phrase.push_back({ root + interval, 0, holdSamples });
+                for (int i = 0; i < 16; ++i)
+                {
+                    const int note = std::min(127, root + 12 * (i / 7) + major[i % 7]);
+                    const int on = holdSamples + at(0.2 + 0.08 * i);
+                    phrase.push_back({ note, on, on + at(0.07) });
+                }
+                phrases.push_back(phrase);
+            }
+            places.insert(places.begin(), phrases.begin(), phrases.end());
+            places.insert(places.end(), phrases.begin(), phrases.end());
         }
 
-        const int holdSamples = static_cast<int>((1.5 + globalEnvelopeRiseSeconds(processor.getValueTreeState())) * kSampleRate);
-        const int segmentSamples = holdSamples + static_cast<int>(1.0 * kSampleRate);
         juce::AudioBuffer<float> block(2, kBlockSize);
         double worst = 0.0;
-        worstRoot = places.front().front();
+        worstRoot = places.front().front().note;
         for (const auto& notes : places)
         {
-            const int root = notes.front();
+            const int root = notes.front().note;
+            int lastOff = 0;
+            for (const auto& s : notes)
+                lastOff = std::max(lastOff, s.off);
+            const int segmentSamples = lastOff + at(1.0);
             double peak = 0.0;
             for (int rendered = 0; rendered < segmentSamples; rendered += kBlockSize)
             {
                 const int n = std::min(kBlockSize, segmentSamples - rendered);
                 juce::MidiBuffer midi;
-                for (const int note : notes)
+                for (const auto& s : notes)
                 {
-                    if (rendered == 0)
-                        midi.addEvent(juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(127)), 0);
-                    if (rendered <= holdSamples && holdSamples < rendered + n)
-                        midi.addEvent(juce::MidiMessage::noteOff(1, note), holdSamples - rendered);
+                    if (rendered <= s.on && s.on < rendered + n)
+                        midi.addEvent(juce::MidiMessage::noteOn(1, s.note, static_cast<juce::uint8>(127)), s.on - rendered);
+                    if (rendered <= s.off && s.off < rendered + n)
+                        midi.addEvent(juce::MidiMessage::noteOff(1, s.note), s.off - rendered);
                 }
                 block.setSize(2, n, false, false, true);
                 block.clear();
@@ -528,6 +614,9 @@ namespace
                 for (int ch = 0; ch < 2; ++ch)
                     peak = std::max(peak, static_cast<double>(block.getMagnitude(ch, 0, n)));
             }
+            if (kOnly.isNotEmpty()) // --only: every place's peak, to compare with a render of the same notes
+                std::cout << "  " << preset.name << ": " << notes.size() << " notes from " << root << ", peak "
+                          << std::fixed << std::setprecision(2) << 20.0 * std::log10(std::max(peak, 1e-12)) + lift << " dBFS\n";
             if (peak > worst)
             {
                 worst = peak;
@@ -548,11 +637,13 @@ namespace
     */
     double correctionFor(const LoudnessResult& loudness, double worstPeakDb, std::string& limitedBy)
     {
-        const double loudnessDelta = kTargetLufs - loudness.momentaryMaxLufs;
-        const double chordDelta = kChordCeilingDb - loudness.peakDb;
+        // D697: "loudness" the whole-note loudness (wholeNoteLufs) at the target, "short-term" its loudest 3 s at
+        // most kShortTermOverLu over it, "range" a full-velocity chord or chord and run under the threshold
+        const double loudnessDelta = kTargetLufs - wholeNoteLufs(loudness);
+        const double shortDelta = kTargetLufs + kShortTermOverLu - loudness.shortTermMaxLufs;
         const double rangeDelta = kRangeCeilingDb - worstPeakDb;
-        const double correction = std::min({ loudnessDelta, chordDelta, rangeDelta });
-        limitedBy = correction == loudnessDelta ? "loudness" : (correction == chordDelta ? "chord" : "range");
+        const double correction = std::min({ loudnessDelta, shortDelta, rangeDelta });
+        limitedBy = correction == loudnessDelta ? "loudness" : (correction == shortDelta ? "short-term" : "range");
         return correction;
     }
 
@@ -631,12 +722,13 @@ int main(int argc, char* argv[])
 
     const int presetCount = coolsynth::presets::getFactoryPresetCount();
     std::cout << "Levelling " << coolsynth::presets::getFactorySoundCount() << " factory presets to " << kTargetLufs
-              << " LUFS (loudest 400 ms of the test chord); test chord peak at most " << kChordCeilingDb
-              << " dBFS, full-velocity chords over the range at most " << kRangeCeilingDb << " dBFS.\n\n";
+              << " LUFS (the lower of the loudest 400 ms and the whole chord integrated plus " << kHeldGapLu << " LU), its loudest 3 s at most " << kTargetLufs + kShortTermOverLu
+              << " LUFS; full-velocity chords over the range and a chord and run at most " << kRangeCeilingDb
+              << " dBFS; within " << kKeepWithinDb << " dB of the target kept.\n\n";
 
     std::ostringstream csv;
     csv << "preset,old_master_db,new_master_db,delta_db,integrated_lufs,momentary_max_lufs,chord_peak_db,"
-           "range_peak_db,range_peak_root,loudest_possible_lufs,limited_by,wanted_master_db\n";
+           "range_peak_db,range_peak_root,loudest_possible_lufs,limited_by,wanted_master_db,short_term_max_lufs\n";
 
     int adjusted = 0;
     std::vector<std::pair<double, juce::String>> loudestPossible; // how loud each preset can be under both limits
@@ -666,7 +758,7 @@ int main(int argc, char* argv[])
                 std::vector<LoudnessResult> takes;
                 for (int take = 0; take < 5; ++take)
                     takes.push_back(renderAndMeasure(preset));
-                std::sort(takes.begin(), takes.end(), [](const auto& x, const auto& y) { return x.momentaryMaxLufs < y.momentaryMaxLufs; });
+                std::sort(takes.begin(), takes.end(), [](const auto& x, const auto& y) { return wholeNoteLufs(x) < wholeNoteLufs(y); });
                 auto& m = measured[static_cast<std::size_t>(i)];
                 m.loudness = takes[2];
                 for (const auto& t : takes)
@@ -708,12 +800,15 @@ int main(int argc, char* argv[])
 
         std::string limitedBy;
         const double correction = correctionFor(loudness, worstPeakDb, limitedBy);
-        const double possible = loudness.momentaryMaxLufs + std::min(kChordCeilingDb - loudness.peakDb, kRangeCeilingDb - worstPeakDb);
+        const double rangeRoom = kRangeCeilingDb - worstPeakDb;
+        const double possible = wholeNoteLufs(loudness) + std::min(kTargetLufs + kShortTermOverLu - loudness.shortTermMaxLufs, rangeRoom);
         loudestPossible.emplace_back(possible, preset.name);
 
-        double newMasterDb = oldMasterDb + correction;
-        // Round to 0.5 dB so the written value reads cleanly in source.
-        newMasterDb = std::round(newMasterDb * 2.0) / 2.0;
+        // Within kKeepWithinDb of the target and under the threshold: kept as it is (D697). Else to 0.5 dB, so the
+        // written value reads cleanly in source, never above what the peak rule leaves.
+        double newMasterDb = oldMasterDb;
+        if (std::abs(correction) >= kKeepWithinDb || rangeRoom < 0.0)
+            newMasterDb = std::min(std::round((oldMasterDb + correction) * 2.0) / 2.0, std::floor((oldMasterDb + rangeRoom) * 2.0) / 2.0);
         // 0.25.0: the master's range is -36 to +6 dB; an ask past it is limited, and the line and the CSV say so with
         // what the sound would have needed (0.24.0's four Museum sounds read a plain "6.0" where they needed 10.6 to 13.5)
         const double wantedMasterDb = newMasterDb;
@@ -724,8 +819,10 @@ int main(int argc, char* argv[])
         std::cout << std::left << std::setw(28) << preset.name
                   << "  master " << std::setw(7) << std::right << std::fixed << std::setprecision(1)
                   << oldMasterDb << " -> " << std::setw(6) << newMasterDb << " dB"
-                  << "  (loudest " << std::setw(6) << std::setprecision(1) << loudness.momentaryMaxLufs
-                  << " LUFS, chord peak " << std::setw(5) << loudness.peakDb
+                  << "  (whole " << std::setw(6) << std::setprecision(1) << loudness.integratedLufs
+                  << " LUFS, loudest 3 s " << std::setw(6) << loudness.shortTermMaxLufs
+                  << ", loudest 400 ms " << std::setw(6) << loudness.momentaryMaxLufs
+                  << ", chord peak " << std::setw(5) << loudness.peakDb
                   << ", range peak " << std::setw(5) << worstPeakDb << " at " << worstRoot
                   << ", could be " << std::setw(6) << possible << ", limit=" << limitedBy << ")";
         if (masterLimited)
@@ -745,7 +842,8 @@ int main(int argc, char* argv[])
             << worstRoot << ","
             << possible << ","
             << limitedBy << ","
-            << wantedMasterDb << "\n"; // 0.25.0: the master the sound needed, past the -36 to +6 dB range when limited
+            << wantedMasterDb << "," // 0.25.0: the master the sound needed, past the -36 to +6 dB range when limited
+            << loudness.shortTermMaxLufs << "\n";
 
         if (std::abs(appliedDelta) > 0.25)
             ++adjusted;

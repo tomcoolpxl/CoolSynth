@@ -13,7 +13,7 @@ env1 = attack=2 decay=1 sustain=1 release=400 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.4 damping=0.5 mix=0.12
 mix = level=-2.5
-master = 0
+master = -0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Pedal, Sway
 macros = names=-,Detune,Pedal,Sway
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -53,7 +53,7 @@ env1 = attack=2 decay=1 sustain=1 release=1000 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.4 damping=0.5 mix=0.12
 mix = level=-4
-master = 0
+master = -1
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Honky, Pedal, Sway
 macros = names=-,Honky,Pedal,Sway
 mod = src=random dst=pitch amount=0.006 via=macro2
@@ -73,7 +73,7 @@ env1 = attack=2 decay=1 sustain=1 release=400 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.4 damping=0.5 mix=0.12
 mix = level=-8
-master = 0
+master = 4.5
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Ring, Sway
 macros = names=-,Detune,Ring,Sway
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -93,7 +93,7 @@ env1 = attack=2 decay=1 sustain=1 release=400 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.4 damping=0.5 mix=0.12
 mix = level=-6
-master = 0
+master = 4
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Ring, Sway
 macros = names=-,Detune,Ring,Sway
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -113,7 +113,7 @@ env1 = attack=2 decay=1 sustain=1 release=100 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.4 damping=0.5 mix=0.12
 mix = level=-7
-master = 0
+master = 3
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Ring, Autopan
 macros = names=-,Detune,Ring,Autopan
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -238,7 +238,7 @@ env1 = attack=2 decay=1 sustain=1 release=20000 releaseCurve=0.5 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.45 damping=0.5 mix=0.15
 mix = level=-2
-master = 0
+master = -0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Damp, Sway
 macros = names=-,Detune,Damp,Sway
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -256,7 +256,7 @@ env1 = attack=2 decay=1 sustain=1 release=300 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.45 damping=0.5 mix=0.15
 mix = level=1
-master = 0
+master = -1
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Ring, Vibrato
 macros = names=-,Detune,Ring,Vibrato
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -277,7 +277,7 @@ env1 = attack=2 decay=1 sustain=1 release=15000 releaseCurve=0.5 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.45 damping=0.5 mix=0.15
 mix = level=-2.5
-master = 0
+master = -1
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Damp, Flutter
 macros = names=-,Detune,Damp,Flutter
 mod = src=random dst=pitch amount=0.004 via=macro2
@@ -296,7 +296,7 @@ env1 = attack=2 decay=1 sustain=1 release=700 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.5 damping=0.5 mix=0.18
 mix = level=-6.5
-master = 0
+master = -1
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Loose, Linger, Vibrato
 macros = names=-,Loose,Linger,Vibrato
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -338,7 +338,7 @@ env1 = attack=2 decay=1 sustain=1 release=600 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.5 damping=0.5 mix=0.18
 mix = level=-3.5
-master = 0
+master = -0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Loose, Linger, Vibrato
 macros = names=-,Loose,Linger,Vibrato
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -359,7 +359,7 @@ env1 = attack=2 decay=1 sustain=1 release=600 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.5 damping=0.5 mix=0.18
 mix = level=-4.5
-master = 0
+master = -3.5
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Loose, Linger, Vibrato
 macros = names=-,Loose,Linger,Vibrato
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -569,7 +569,7 @@ env1 = attack=2 decay=1 sustain=1 release=600 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.45 damping=0.5 mix=0.16
 mix = level=1.5
-master = 0
+master = 2
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Linger, Pulse
 macros = names=-,Detune,Linger,Pulse
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -653,7 +653,7 @@ env1 = attack=2 decay=1 sustain=1 release=15000 releaseCurve=0.5 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.5 damping=0.5 mix=0.18
 mix = level=-6
-master = 0
+master = -3.5
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Damp, Motor
 macros = names=-,Detune,Damp,Motor
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -672,7 +672,7 @@ env1 = attack=2 decay=1 sustain=1 release=15000 releaseCurve=0.5 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.5 damping=0.5 mix=0.18
 mix = level=0
-master = 0
+master = -0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Damp, Roll
 macros = names=-,Detune,Damp,Roll
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -691,7 +691,7 @@ env1 = attack=2 decay=1 sustain=1 release=20000 releaseCurve=0.5 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.5 damping=0.5 mix=0.18
 mix = level=-2
-master = 0
+master = -0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Damp, Roll
 macros = names=-,Detune,Damp,Roll
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -710,7 +710,7 @@ env1 = attack=2 decay=1 sustain=1 release=15000 releaseCurve=0.5 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.5 damping=0.5 mix=0.18
 mix = level=-2.5
-master = 0
+master = 0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Damp, Shimmer
 macros = names=-,Detune,Damp,Shimmer
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -731,7 +731,7 @@ env1 = attack=2 decay=1 sustain=1 release=20000 releaseCurve=0.5 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.5 damping=0.5 mix=0.18
 mix = level=-3
-master = 0
+master = 2
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Damp, Shimmer
 macros = names=-,Detune,Damp,Shimmer
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -752,7 +752,7 @@ env1 = attack=2 decay=1 sustain=1 release=20000 releaseCurve=0.5 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.5 damping=0.5 mix=0.18
 mix = level=-2
-master = 0
+master = 2
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Damp, Shimmer
 macros = names=-,Detune,Damp,Shimmer
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -773,7 +773,7 @@ env1 = attack=2 decay=1 sustain=1 release=20000 releaseCurve=0.5 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.5 damping=0.5 mix=0.18
 mix = level=-2.5
-master = 0
+master = -3
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Damp, Shimmer
 macros = names=-,Detune,Damp,Shimmer
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -815,7 +815,7 @@ env1 = attack=2 decay=1 sustain=1 release=20000 releaseCurve=0.5 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.5 damping=0.5 mix=0.18
 mix = level=-2
-master = 0
+master = 1.5
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Damp, Roll
 macros = names=-,Detune,Damp,Roll
 mod = src=random dst=pitch amount=0.003 via=macro2

@@ -140,7 +140,7 @@ arp = on rate=1/8 pattern=random octaves=2 gate=0.5 chance=0.35
 i1 = Delay sync=on division=1/4. mode=pingpong feedback=0.7 mix=0.35
 i2 = Reverb size=0.8 damping=0.4 mix=0.35 predelay=60
 mix = level=5.5
-master = 0
+master = 2
 # Macros (drafted 2026-11-15 for the user's review, D177): Glint, Body, Ring, Warble
 macros = names=Glint,Body,Ring,Warble
 mod = src=macro1 dst=g1.shape amount=0.4
@@ -227,7 +227,7 @@ mod = src=env3 dst=g2.scan amount=0.125
 voice = env2ToP1=0
 mix = level=3
 i1 = Reverb size=0.8 damping=0.4 mix=0.3 predelay=20 lowcut=120
-master = 0
+master = 1
 # Macros (drafted 2026-11-15 for the user's review, D177): Brilliance, Blur, Tail, Drift
 macros = names=Brilliance,Blur,Tail,Drift
 mod = src=macro1 dst=g1.pick amount=0.3
