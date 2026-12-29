@@ -102,10 +102,13 @@
   // narrow for room, strip.js); a card the player narrows stays narrow
   const OPEN_ALL = typeof location !== "undefined" && new URLSearchParams(location.search || "").get("open") === "all";
   const wideAt = (key) => (wideOf.has(key) ? !!wideOf.get(key) : OPEN_ALL);
-  function arrowed(card) { card.setAttribute("arrows", "one"); card.setAttribute("arrow", "\u203a"); card.setAttribute("grows-always", ""); }
+  // an attribute set only where it changes: the kit draws a card whole again at every attribute set, the same value too,
+  // and a row's fitting sets the same ones over and over (a layer switch drew the Layer lane's cards a hundred times)
+  const put = (el, k, v) => { if (el.getAttribute(k) !== String(v)) el.setAttribute(k, v); };
+  function arrowed(card) { put(card, "arrows", "one"); put(card, "arrow", "\u203a"); put(card, "grows-always", ""); }
   function setWide(card, on) {
     card.toggleAttribute("wide", on);
-    if (card._counts) card.setAttribute("knobs", on ? card._counts.all : card._counts.main);
+    if (card._counts) put(card, "knobs", on ? card._counts.all : card._counts.main);
     if (card._onWide) card._onWide(on);
     if (card._part) partShown(card, on && !card._partHidden);
     if (card.render) card.render();
@@ -119,10 +122,11 @@
   function opened(card, on) {
     on = !!on;
     if (!on && !card._opened) return;
+    if (on && card._opened && !card._shrunk && !card._dropped) return; // opened already, nothing to draw again
     card._opened = on;
     card.toggleAttribute("data-opened", on);
     if (on) { unshrink(card); arrowed(card); }
-    else if (card._fixedOpen || (!card._arrowed && !card._shrunk)) card.setAttribute("arrows", "none");
+    else if (card._fixedOpen || (!card._arrowed && !card._shrunk)) put(card, "arrows", "none");
     if (card.render) card.render();
   }
   /* A card's part that grows hidden for room (strip.js), the card at its settings' width; shown again while it is wide.
@@ -171,7 +175,7 @@
     if (!!card._fixedOpen === on) return;
     card._fixedOpen = on;
     card.toggleAttribute("data-open-fixed", on);
-    if (on) card.setAttribute("arrows", "none");
+    if (on) put(card, "arrows", "none");
     else if (card._arrowed) arrowed(card);
     setWide(card, on || (card._wideKey ? wideAt(card._wideKey) : card.hasAttribute("wide")));
   }
@@ -444,8 +448,8 @@
     }
     if (card._shrunk) {
       card._shrunk = 0;
-      card.setAttribute("knobs", card.hasAttribute("wide") ? card._counts.all : card._counts.main);
-      if (!card._arrowed) card.setAttribute("arrows", "none");
+      put(card, "knobs", card.hasAttribute("wide") ? card._counts.all : card._counts.main);
+      if (!card._arrowed) put(card, "arrows", "none");
       if (card.getAttribute("size") === "all") card.setAttribute("size", "normal");
     }
     if (card.render) card.render();

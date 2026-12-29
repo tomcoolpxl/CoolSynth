@@ -206,7 +206,13 @@
     lane._fixedNow = opened; // whether its cards are fixed open now (a narrowed one widened again, giveWay)
     Link.subscribe(desc.topic, (d) => { data = d; show(); });
     if (desc.watch) desc.watch(show);
-    if (typeof desc.open === "string") Play.onState(desc.open.split(":")[0], () => { if (!data) return; fixOpen(); fit(lane); });
+    // its state changed: the lane fitted again where its cards' fixed open state changes; a hidden lane is left as it is
+    // and fitted when shown, if it differs then (fit, watchRoom), so a view switch leaving the Arp draws nothing of it
+    const differs = () => { const on = opened(); return cardsNow().some((c) => SynthComponent.isFixedOpen(c) !== on); };
+    if (typeof desc.open === "string") Play.onState(desc.open.split(":")[0], () => {
+      if (!data || !differs()) return;
+      if (laidOut(rowBox(lane) || lane)) { fixOpen(); fit(lane); } else (rowBox(lane) || lane)._missed = true;
+    });
   }
   /* A state of the panel as when= has it, "key:value|value": whether it holds now. */
   function holds(cond) {
@@ -410,15 +416,22 @@
 
   /* The row of `at` (a lane or a .strip-row) made to fit, from open; a row with a lane that may move, or a lane that
      moved into it, settled first (settle). */
+  // a row not laid out (its view hidden, a state hiding it) is not fitted: with no room to fit to, the fit opened every
+  // card and drew it again for nothing (a layer switch drew the hidden Arp row's cards again); marked, it is fitted when
+  // shown again (watchRoom)
+  const fittedAt = (box) => { box._fitWidth = box.clientWidth; }; // the width it is fitted to (watchRoom)
   function fit(at) {
     const row = at.classList && at.classList.contains("strip-row") ? at : rowBox(at);
     const first = row ? lanesIn(row)[0] : at;
     if (!first) return;
+    if (!laidOut(row || at)) { (row || at)._missed = true; return; } // fitted when shown again (watchRoom)
+    (row || at)._missed = false;
     if (row && !settling) {
       const homes = (row._movers && row._movers.length ? [row] : []).concat(lanesIn(row).filter(isGuest).map((l) => l._home));
-      if (homes.length) { [...new Set(homes)].forEach(settle); return; }
+      if (homes.length) { [...new Set(homes)].forEach(settle); fittedAt(row); return; }
     }
     fitRow(first);
+    fittedAt(row || at);
   }
   /* ---- a card the player opens (its arrow) wins its row's room ----------------------------------------------------
      A card narrowed for room (by knobs, its picture, its fixed open state let go, its kept wide state) opens whole by its
@@ -453,6 +466,7 @@
     }
   }
   function fitRow(first) {
+    if (!laidOut(rowBox(first) || first)) return; // a row it settles with that is not shown (fit)
     const { lanes } = rowOf(first);
     for (const l of spreads(lanes)) for (const c of cardsOf(l)) setPitch(c, pitchOf(l));
     fitWhole(first);
@@ -577,8 +591,14 @@
      The fit's own steps end at the sizes they settle on, which the observer then reports no more. */
   function watchRoom(box, at) {
     if (!box || typeof ResizeObserver !== "function") return;
+    // a row shown again (its view or layer back) at the width it was last fitted to, with no fit asked of it while it
+    // was hidden (fit), is as it was: not fitted again from open, which drew every card of the Play view again
     let queued = false;
-    const ro = new ResizeObserver(() => {
+    const own = () => (at.classList && at.classList.contains("strip-row") ? at : rowBox(at)) || at;
+    const ro = new ResizeObserver((entries) => {
+      const back = entries.some((e) => e.target === box && e.contentRect.width > 0) && box._hiddenNow;
+      for (const e of entries) if (e.target === box) box._hiddenNow = e.contentRect.width === 0;
+      if (box._hiddenNow || (back && !own()._missed && box.clientWidth === own()._fitWidth)) return;
       if (queued) return;
       queued = true;
       requestAnimationFrame(() => { queued = false; fit(at); });
