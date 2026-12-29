@@ -276,6 +276,7 @@
   // ---- the card's controls in the box ---------------------------------------------------------------------------------
   // the card's description: its own (component.js keeps it on the card), else the synth's for its slot
   function descOf(v) {
+    if (v.cardEl) return Promise.resolve(v.cardEl._desc || null); // a card's settings alone (openControls)
     const card = v.entry && v.entry.card ? document.querySelector(`cs-card[data-picture="${CSS.escape(v.entry.card)}"]`) : null;
     if (card && card._desc) return Promise.resolve(card._desc);
     if (!v.asked) v.asked = Link.action("slot.describe", { slot: v.entry.card }).then((d) => (d && d.ok ? d : null), () => null);
@@ -326,6 +327,19 @@
         cell.style.gridColumn = "span " + n;
         v.units += n - 2;
       }
+      // a knob whose name is wider than a place ("Combine Amount") takes as many, as on a card (the kit's nameRoom), so
+      // it never runs into its neighbour or past the box's edge
+      for (const cell of v.controls.querySelectorAll(":scope > :not([data-wide])")) {
+        const name = cellW && cell.querySelector(":scope > cs-knob > .cs-name");
+        const range = name && document.createRange();
+        if (range) range.selectNodeContents(name);
+        const n = range ? Math.ceil(range.getBoundingClientRect().width / cellW) : 1;
+        if (n < 2) continue;
+        cell.setAttribute("data-wide", "");
+        cell.dataset.span = n;
+        cell.style.gridColumn = "span " + n;
+        v.units += n - 1;
+      }
       layOut(v);
     });
   }
@@ -338,7 +352,8 @@
   function layOut(v) {
     if (!v.entry || !v.box.isConnected) return;
     const cs = getComputedStyle(v.box), t = (n) => parseFloat(cs.getPropertyValue(n)) || 0;
-    const plotH = t("--large-plot-h"), aspect = t(v.entry.zoom ? "--large-aspect-wave" : "--large-aspect-curve");
+    // a card's settings alone (openControls): rows as long as a wave's working width allows, no picture to keep wide
+    const plotH = t("--large-plot-h"), aspect = t(v.entry.zoom || v.cardEl ? "--large-aspect-wave" : "--large-aspect-curve");
     const cellW = t("--large-cell-w"), scale = t("--big-picture-scale"), pad = t("--big-picture-pad");
     const wides = [...v.controls.querySelectorAll(":scope > [data-wide]")], spans = wides.map((c) => Number(c.dataset.span) || 2);
     const units = Math.max(1, v.units), wide = Math.max(1, ...spans);
@@ -356,8 +371,14 @@
       // places the rows leave over (a count that does not divide) go to the first chooser, so every row ends flush
       const slack = Math.ceil(units / cols) * cols - units;
       wides.forEach((c, i) => { c.style.gridColumn = "span " + (spans[i] + (i === 0 ? slack : 0)); });
+      // none to take them (knobs alone, 9 in rows of 5 and 4): the last row's places spread over the same width, in a
+      // grid of cols by that row's count, so it too ends flush
+      const cells = wides.length ? [] : [...v.controls.children], last = units - (Math.ceil(units / cols) - 1) * cols;
+      const spread = cells.length && slack > 0;
+      if (spread) v.box.style.setProperty("--large-cols", cols * last);
+      cells.forEach((c, i) => { c.style.gridColumn = spread ? "span " + (i < units - last ? last : cols) : ""; });
     };
-    const widest = outer(plotH * aspect), least = outer(plotH * t("--large-aspect-curve"));
+    const widest = outer(plotH * aspect), least = v.cardEl ? 0 : outer(plotH * t("--large-aspect-curve"));
     let w = Math.max(least, Math.min(widest, colsIn(widest) * cellW)) - scale - pad, h = plotH;
     apply(w, h);
     // the room: the dim's inside; the box over it gives up picture, its shape kept
@@ -369,7 +390,8 @@
       const b = getComputedStyle(v.box);
       const overW = v.box.scrollWidth + parseFloat(b.paddingRight) - roomW, overH = v.box.scrollHeight + parseFloat(b.paddingBottom) - roomH;
       if (overW <= 0 && overH <= 0) break;
-      const k = Math.min(overW > 0 ? Math.max(0, w - overW) / w : 1, overH > 0 ? Math.max(0, h - overH) / h : 1);
+      const k = Math.min(overW > 0 ? Math.max(0, w - overW) / w : 1, overH > 0 && !v.cardEl ? Math.max(0, h - overH) / h : 1);
+      if (k >= 1) break; // nothing a picture's size can give (a card's settings alone)
       w = Math.floor(w * k); h = Math.floor(h * k);
       apply(w, h);
     }
@@ -508,5 +530,32 @@
     again();
   });
 
-  window.BigPicture = { open, close, shown: () => (now ? now.key : "") };
+  /* A card's every setting in the same box with no picture (a card whose row has no room to show it whole, and whose
+     picture opens no large view: component.js's arrow): its name in the head, its controls in rows under it as a large
+     view lays them out; it closes as every large view does. */
+  function openControls(card, opener) {
+    const key = (card.getAttribute("part") || card.getAttribute("slot") || "card") + ".all";
+    if (now && now.key === key) return;
+    close();
+    const box = make("cs-box", "big-picture");
+    const name = (card.getAttribute("name") || "").trim() || "Settings";
+    for (const [k, val] of Object.entries({ id: "bigPicture", part: key, "data-box": "over", "data-box-title": name, hidden: "" })) box.setAttribute(k, val);
+    const body = make("div", "large-body"), controls = make("div", "large-controls");
+    body.append(controls);
+    box.append(body);
+    document.getElementById("views").append(box);
+    const wired = Box.wire(box, { close });
+    const v = { key, box, controls, cardEl: card, entry: { card: null }, wired, dim: wired.dim, stops: [], units: 0, desc: null,
+                stopChoosers: null, grips: { stop() {} }, ro: null, overview: null };
+    wired.title(name);
+    const cs = getComputedStyle(card);
+    for (const n of ["--cs-hue", "--cs-tag-hue"]) { const c = cs.getPropertyValue(n); if (c) box.style.setProperty(n, c.trim()); }
+    now = v;
+    wired.show(true, opener || null);
+    v.ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => layOut(v)) : null;
+    if (v.ro) v.ro.observe(v.dim);
+    controlsOf(v);
+  }
+
+  window.BigPicture = { open, openControls, close, shown: () => (now ? now.key : "") };
 })();

@@ -356,6 +356,7 @@ A value in a dark well, dragged sideways (Balance, Detune, Spread), its name bef
 
 - setting=, the value attributes, width= the well's width
 - bare draws the well alone, as a value pill
+- nameless draws no name before the well, for a value that says what it is (a sample's name); the name stays in its hint; in a card its auto well at most one and a half knob places (--cs-card-pitch)
 - width="auto" fits the well to its words, up to --cs-readout-max (120); a longer text is cut there with an ellipsis, the whole in its hint
 - given less room than that (a large view's cell), the well gives way and the name stays whole
 - in a card's row it takes its whole width, name and well (room()), and new words of another width place the row again
@@ -380,7 +381,7 @@ A switch, in one of four forms.
 - variant="pill": an upright pill of two or three positions with its name and value under it, as a knob's: options="On|Off" or "Cutoff|Pitch|Pitch 2", or state="arp" to set and follow a panel state
 - variant="lamp": the Play view's round Learn button, a lamp with its name under it; on lights it blue and blinking, idle dims it; line="19" draws the line from the lamp to the knob it serves
 
-A bound switch takes its options from its setting's choices. labels="Light|Dark" letters a pair's or a pill's options differently from their values.
+A bound switch takes its options from its setting's choices. labels="Light|Dark" letters a pair's or a pill's options differently from their values. shorts="Ping|Spectr." gives a pill's options short forms, each shown only where its whole words do not fit its column or the value line.
 
     <cs-switch variant="lamp" setting="chord.learn" line="19">Learn</cs-switch>
     <cs-switch variant="pair" state="layer" options="A|B"></cs-switch>

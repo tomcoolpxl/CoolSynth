@@ -1412,7 +1412,7 @@
     }
   }
 
-  /* cs-readout: a value in a dark well, dragged sideways (Balance, Detune, Spread), its name before it; bare draws the
+  /* cs-readout: a value in a dark well, dragged sideways (Balance, Detune, Spread), its name before it (nameless: not drawn, for a value that says what it is, a sample's name; the name stays its hint's); bare draws the
      well alone (a value pill); width= the well's width, width="auto" as wide as its words up to the look's
      readoutMax (kit.css), a longer text cut there with an ellipsis (the whole in its hint). Given less room than that
      (a box narrower than it, a large view's cell) the well gives way, its name kept whole. room() is its whole width,
@@ -1423,7 +1423,7 @@
       const f = this.norm, mid = this.bipolar, auto = this.getAttribute('width') === 'auto', w = auto ? 58 : num(this, 'width', 58);
       const lo = mid ? Math.min(0.5, f) : 0, hi = mid ? Math.max(0.5, f) : f;
       this.textContent = '';
-      if (!this.hasAttribute('bare')) this.append(h('span', { class: 'cs-name', text: this.label }));
+      if (!this.hasAttribute('bare') && !this.hasAttribute('nameless')) this.append(h('span', { class: 'cs-name', text: this.label }));
       this.append(h('span', { class: 'cs-well', style: auto ? 'width:auto' : `width:${w}px` }, [h('span', { class: 'cs-words', text: this.text }), this.hasAttribute('bare') ? null : h('i', { style: `left:${4 + (w - 8) * lo}px;width:${Math.max(1.5, (w - 8) * (hi - lo))}px` })]));
       // new words of another width in a card: the card places its row again (not while the card itself draws)
       const card = this._roomUsed !== undefined && this.closest('cs-card');
@@ -1507,6 +1507,22 @@
     get label() { return this.getAttribute('name') || shownName(this.setting) || this._label; }
     /* an option's words: labels= in the options' order, else the option itself */
     shown(o) { const words = (this.getAttribute('labels') || '').split('|'), j = this.options.indexOf(o); return (j >= 0 && words[j]) || o; }
+    /* shorts= the options' short forms ("Ping|Spectr."), each shown in place of its whole words only where these are
+       wider than their room: the column beside the pill (its place, a card's pitch by its span, else the switch's own
+       width, less the pill and its gap), and the value line under it (the place). Measured on a canvas from the
+       styles, no layout read; without styles (not in a page) the whole words stay. */
+    fitWords(opts, labels, value, i) {
+      const shorts = (this.getAttribute('shorts') || '').split('|');
+      if (!shorts.some(Boolean)) return;
+      const cs = getComputedStyle(this), px = (v) => parseFloat(v) || 0;
+      if (!cs.fontSize) return;
+      const card = this.closest('cs-card');
+      const place = card ? num(card, 'pitch', measure('effectsRow::pitch', 54)) * num(this, 'span', 1) : px(cs.width);
+      const column = place - px(cs.getPropertyValue('--cs-pill-w')) - px(cs.getPropertyValue('--cs-pill-gap'));
+      const fit = (el, j, room) => { if (shorts[j] && textWidth(getComputedStyle(el), el.textContent) > room) el.textContent = shorts[j]; };
+      [...labels.children].forEach((el, j) => fit(el, j, column));
+      fit(value, i, place);
+    }
     hintText() { const v = this.getAttribute('variant'); return `${this.label}: ${v && v !== 'lamp' ? this.shown(this.current) : this.hasAttribute('on') ? 'On' : 'Off'}${this.hasAttribute('new') ? ' · new: ' + this.getAttribute('new') : ''}`; }
     render() {
       const v = this.getAttribute('variant');
@@ -1524,7 +1540,9 @@
         else this.style.removeProperty('--cs-hue');
         const pill = h('span', { class: 'cs-pill', style: `height:${hh}px` }, [h('i', { style: `top:${inset + i * (hh - 2 * inset - dot) / (n - 1)}px;left:${lookMeasure(this, 'pillDotX', 2)}px;width:${lookMeasure(this, 'pillDot', 10)}px;height:${lookMeasure(this, 'pillDot', 10)}px` })]);
         const labels = h('span', { class: 'cs-opts', style: `height:${hh}px` }, opts.map((o, j) => h('span', { 'data-o': o, class: j === i ? 'cs-on' : '', text: this.shown(o) })));
-        this.append(h('span', { class: 'cs-pill-box' }, [pill, labels]), h('span', { class: 'cs-name', text: this.label }), h('span', { class: 'cs-value', text: this.shown(this.current) }));
+        const value = h('span', { class: 'cs-value', text: this.shown(this.current) });
+        this.append(h('span', { class: 'cs-pill-box' }, [pill, labels]), h('span', { class: 'cs-name', text: this.label }), value);
+        this.fitWords(opts, labels, value, i);
         return;
       }
       if (v === 'lamp') {
@@ -1860,7 +1878,8 @@
       const tail = num(this, 'tail', lookMeasure(this, 'cardTail', pic && px === 9 && pw === 68 ? measure('effectsRow::base', 84) - 78 : 6));
       // a readout its whole width (name and well, room()) with 6 either side, never less than its well's 58 room of old
       const widthOf = el => el.tagName === 'CS-SEP' ? num(el, 'width', 16) : el.tagName === 'CS-AMOUNT' ? num(el, 'width', 96) + 8
-        : el.tagName === 'CS-READOUT' ? Math.max(num(el, 'width', 58), (el._roomUsed = el.room && el.room()) || 0) + 12 : pitch * num(el, 'span', 1);
+        : el.tagName === 'CS-READOUT' ? Math.max(num(el, 'width', 58), (el._roomUsed = el.room && el.room()) || 0) + 12
+        : el.tagName === 'CS-KNOB' ? Math.max(pitch * num(el, 'span', 1), this.nameRoom(el)) : pitch * num(el, 'span', 1);
       const sideMore = this.getAttribute('more') === 'side';
       const controls = this._items.filter(i => i.tagName !== 'CS-SEP');
       const size = this.size;
@@ -1905,6 +1924,18 @@
       const w = num(this, 'width', Math.round(widest + tail + side));
       return { w, places, rows: row + 1, rowStep, hidden: controls.length - places.filter(p => p.el.tagName !== 'CS-SEP').length, side, under: uw };
     }
+    /* A knob's place for its name: the name's width and the look's cardNameGap (6) between it and the next, so two long
+       names ("Op 3 Wave", "Op 4 Wave") never touch; measured on a canvas once per name and look, 0 before styles. */
+    nameRoom(el) {
+      const n = el.querySelector(':scope > .cs-name'), look = this.panel && this.panel._look;
+      if (!n || !n.textContent) return 0;
+      const key = n.textContent;
+      if (el._nameRoom && el._nameRoom.key === key && el._nameRoom.look === look) return el._nameRoom.w;
+      const cs = getComputedStyle(n);
+      if (!cs.fontSize) return 0;
+      el._nameRoom = { key, look, w: Math.ceil(textWidth(cs, n.textContent) + lookMeasure(this, 'cardNameGap', 6)) };
+      return el._nameRoom.w;
+    }
     /* The widest shown button under the picture: its words in its font and its padding, from its styles and the words'
        widths on a canvas, no layout read; 0 with none or before it has styles. A caller that changes a button's words
        renders the card again. */
@@ -1927,6 +1958,7 @@
     draw() {
       for (const el of this._items) if (el._built && el.render) el.render(); // first: a readout's room is its drawing's
       const g = this.geometry(), size = this.size, light = this.light;
+      this.hiddenCount = g.hidden > 0 ? g.hidden : 0; // its settings not shown now (a page offers them elsewhere)
       if (size !== 'all' || g.extra) this._normalW = g.w;
       this.style.width = (size === 'all' ? this._normalW || g.w : g.w) + 'px';
       this.toggleAttribute('data-folded-picture', size === 'folded');
@@ -1981,6 +2013,9 @@
       this._grow.style.top = (one ? (this.offsetHeight || 114) / 2 - 10 : num(this, 'grow-y', 50) - 10) + 'px';
       this._shrink.style.top = (num(this, 'shrink-y', 66) - 10) + 'px';
       if (one) { this._grow.style.width = g.side + 'px'; this._sideLine.style.right = g.side + 'px'; }
+      // the name's room ends at the side column (kit.css: cut with an ellipsis there, the whole name in its hint)
+      this.style.setProperty('--cs-card-side', (one && size !== 'folded' ? g.side : 0) + 'px');
+      this._title.setAttribute('hint', this._title.textContent);
       this._sideLine.hidden = !one || size === 'folded';
       this._grow.setAttribute('hint', size === 'folded' ? 'Unfold' : growDim ? 'Shows all its settings' : `All settings · ${g.hidden} more`);
       this._shrink.setAttribute('hint', size === 'all' ? 'Back to its size' : shrinkDim ? (nofold ? 'Never folds' : 'Folded') : 'Fold');
@@ -2266,9 +2301,9 @@
     define('cs-fader', 'a fader', VALUE.concat(['level', 'variant', 'track-top', 'track-h', 'letter', 'boost', 'over-share', 'over', 'over-setting']), Fader, true);
     define('cs-slider', 'a sideways slider with its name and value', VALUE.concat(['width']), Slider, true);
     define('cs-knob', 'a knob', VALUE.concat(['size', 'diameter', 'badge', 'moddot', 'pin', 'span', 'generated', 'variant', 'bare']), Knob, true);
-    define('cs-readout', 'a value in a dark well', VALUE.concat(['width', 'bare', 'span']), Readout, true);
+    define('cs-readout', 'a value in a dark well', VALUE.concat(['width', 'bare', 'nameless', 'span']), Readout, true);
     define('cs-amount', 'a modulation amount bar', VALUE.concat(['width']), Amount, true);
-    define('cs-switch', 'a switch, a pair, a pill or a lamp', ['setting', 'name', 'on', 'variant', 'options', 'value', 'state', 'hue', 'idle', 'span', 'labels', 'line'], Switch, true);
+    define('cs-switch', 'a switch, a pair, a pill or a lamp', ['setting', 'name', 'on', 'variant', 'options', 'value', 'state', 'hue', 'idle', 'span', 'labels', 'shorts', 'line'], Switch, true);
     define('cs-button', 'a button', ['variant', 'dim', 'small', 'chosen', 'setting'], Button, true);
     define('cs-tab', 'a tab', ['chosen', 'tag', 'setting'], Tab, true);
     define('cs-tabrow', 'the tab row', [], TabRow);

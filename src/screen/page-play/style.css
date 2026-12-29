@@ -67,6 +67,8 @@
      the controls */
   --large-plot-h: 240px; --large-aspect-curve: 2; --large-aspect-wave: 4;
   --large-cell-w: 64px; --large-cell-h: 78px; --large-gap: var(--space-12);
+  /* a name that says what it is (a sample's) in a large view: whole up to five places, only a very long one cut */
+  --large-name-max: calc(5 * var(--large-cell-w));
   /* a dialog box (box.js "dialog"): the room between its edge and its text, and between its parts side by side */
   --dialog-pad: var(--space-20);
   /* Preferences' words under a setting: a readable measure, the short end of the usual 45 to 75 characters a line;
@@ -191,12 +193,15 @@ cs-sep > .cap { position: absolute; z-index: 2; top: var(--cs-sep-top, 4px); lef
   writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font: 600 var(--text-9)/11px var(--cs-font-label); white-space: nowrap;
   color: var(--cs-ink); pointer-events: none; }
 cs-sep:has(+ [idle]) > .cap { color: var(--cs-option-off-ink); }
-/* a lamp in the hair line that opens its group (the Chord's Learn, component.js): over the line's middle */
-cs-sep > cs-switch[variant="lamp"] { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+/* a lamp in the hair line that opens its group (the Chord's Learn, component.js), the line as high as a knob's place:
+   its circle's middle (11, half the kit's 22) on the dials' middle (half the name line: a dial fills the place above
+   its name), its name on the knobs' name line */
+cs-sep > cs-switch[variant="lamp"] { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%);
+  top: calc(var(--cs-knob-name-y, 44px) / 2 - 11px); --cs-lamp-name-y: calc(var(--cs-knob-name-y, 44px) / 2 + 11px); }
 /* a card's wide arrow (component.js): the kit's single arrow at its right edge, turned while the card is wide */
-cs-card[wide] > .cs-in > .cs-grow, cs-card[data-opened] > .cs-in > .cs-grow { transform: scaleX(-1); }
-/* a card narrowed for room whose row cannot make room for it whole (strip.js): its arrow not offered, its column kept */
-cs-card[data-no-open] > .cs-in > .cs-grow { visibility: hidden; pointer-events: none; }
+/* turned ("‹") only while it shows every setting; with settings not shown (data-more) it stays "›", which opens them in
+   the row, or in a box where the row has no room for the card (data-no-open, strip.js; component.js arrow) */
+cs-card:is([wide], [data-opened]):not([data-more]) > .cs-in > .cs-grow { transform: scaleX(-1); }
 /* a card's part (component.js): beside its settings while the card is wide, at its side column's edge (the Chord's keys) */
 cs-card > .card-part { position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); }
 /* the Chord's keys: drawn at their box's size (keys.js, data-fills-box), the box --chord-keys-w wide; the root's dot
@@ -224,7 +229,7 @@ cs-card[data-head] > .card-part[data-grow] { top: var(--card-head); }
 cs-knob.knob-large .cs-name { font-size: var(--text-12); }
 .knob-free { display: inline-flex; flex-direction: column; align-items: center; gap: var(--space-4); vertical-align: top; --free-knob: var(--knob-normal); --free-name: var(--text-10); }
 .knob-free.knob-large { --free-knob: var(--knob-large); --free-name: var(--text-12); }
-.knob-free > i { flex: none; width: var(--free-knob); height: var(--free-knob); display: flex; align-items: center; justify-content: center;
+.knob-free > i { flex: none; box-sizing: border-box; width: var(--free-knob); height: var(--free-knob); display: flex; align-items: center; justify-content: center;
   border: var(--cs-pin-plus-edge, 2px dotted var(--cs-dim)); border-radius: 50%; font: var(--cs-weight-label) var(--text-22)/1 var(--cs-font-label); color: var(--cs-dim); }
 .knob-free > .cs-name { white-space: nowrap; font: var(--cs-weight-label) var(--free-name)/12px var(--cs-font-label); color: var(--cs-dim); }
 /* the size class knob-beside (pinned.js): the Synth view's knobs with their name and value beside the dial, as the old
@@ -747,6 +752,7 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
 .large-controls > [data-wide] { grid-column: span 2; }
 /* a readout's well on the knobs' and switches' middle line, as in a card (kit.css --cs-control-mid) */
 .large-controls cs-readout { width: 100%; justify-content: center; transform: translateY(-50%); margin-top: var(--cs-control-mid); }
+.large-controls cs-readout[nameless][width="auto"] .cs-well { max-width: var(--large-name-max); }
 [data-editable] { position: relative; isolation: isolate; }
 [data-editable]::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
   background: color-mix(in srgb, var(--cs-well-ink) var(--edit-well-lift), transparent); }

@@ -192,9 +192,8 @@
       const v = el.getAttribute("variant");
       if (v === "pair" || v === "pill") el.setAttribute("value", e.text);
       else el.toggleAttribute("on", e.norm >= 0.5);
-      // an upright switch letters its value under the pill as a knob does: a value between its positions (VA's
-      // "Saw > Pulse 40 %") takes the short form where the whole is cut, as a knob's
-      if (v === "pill") shortWhereCut(el, e, "value");
+      // an upright switch's value stays one of its options: its short forms are the description's (shorts=, the kit's
+      // Switch fitWords), a short value here would move its dot
     } else if (kind === "button") {
       el.toggleAttribute("chosen", e.norm >= 0.5);
     }

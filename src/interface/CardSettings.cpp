@@ -391,6 +391,12 @@ namespace coolsynth::ui::mainKnobs
             case ShortWords::chord: out.set("Dominant 7", "Dom 7"); break;
             case ShortWords::card:
                 out.set("High shelf", "Hi shelf"); // 0.35.0: an EQ band's Type, wider than its line
+                // 0.42.0: an upright switch's words wider than their column beside the pill (Delay's Mode, Pitch's Mode,
+                // Stutter's Reverse, a Sample's Files), in the usual synth and sampler short forms
+                out.set("Ping-Pong", "P-Pong");
+                out.set("Spectral", "Spec");
+                out.set("Alternate", "Alt");
+                out.set("Round Robin", "RR");
                 // 0.31.0: Target's third printed "C + P" on the switch and under it (the designer's words), as WP30's long
                 // value words are; the hint, read_screen and the host keep "Cutoff + Pitch"
                 if (id.endsWith(".voice.env2Target"))

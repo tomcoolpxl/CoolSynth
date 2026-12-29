@@ -233,7 +233,8 @@ namespace coolsynth::screen
         the whole name, whether it is one of the card's main ones, and how the page draws it: "knob", "switch" (an
         upright switch) or "chooser" (a file or sample chosen from a list, never turned). A choice (a choice, a switch, a
         slot value with option names, as InterfaceModel's optionCount) has its words in `choices`, the ones offered
-        (offersChoice: Play Mode's Kit is not), up to 128; a number has none, stepped or not (Voices), so a page
+        (offersChoice: Play Mode's Kit is not), up to 128, and in `shorts` their short forms where any has one
+        (mainKnobs::shortValueOf, "" for a choice without); a number has none, stepped or not (Voices), so a page
         tells a choice from a number by the description alone. A slot value whose named positions it blends between
         (VA's Shape, Modal's Material) has `blends` too: its names are stops on a continuous value. */
     juce::var LinkBridge::settingItem(const juce::String& id, const juce::String& name, const juce::String& lettered, bool main,
@@ -246,11 +247,21 @@ namespace coolsynth::screen
             const int steps = choiceSteps(id, *p);
             if (steps >= 2 && steps <= 128)
             {
-                juce::Array<juce::var> choices;
+                juce::Array<juce::var> choices, shorts;
+                bool anyShort = false;
                 for (int k = 0; k < steps; ++k)
                     if (pv::offersChoice(*p, k))
-                        choices.add(p->getText(static_cast<float>(k) / static_cast<float>(steps - 1), 64));
+                    {
+                        const auto text = p->getText(static_cast<float>(k) / static_cast<float>(steps - 1), 64);
+                        const auto shorter = coolsynth::ui::mainKnobs::shortValueOf(id, text);
+                        choices.add(text);
+                        shorts.add(shorter);
+                        anyShort = anyShort || shorter.isNotEmpty();
+                    }
                 item.getDynamicObject()->setProperty("choices", choices);
+                // each choice's short form ("" where it has none), shown only where its whole words do not fit
+                if (anyShort)
+                    item.getDynamicObject()->setProperty("shorts", shorts);
             }
             // a value that blends between its named positions (VA's Shape, "Saw > Pulse 40 %"), not a stepped choice:
             // the module descriptor's own fact (pv::blendsBetweenNames), so a page gives it a knob
@@ -259,8 +270,13 @@ namespace coolsynth::screen
         }
         // a Sample or Grain card's sample: a click opens the sound browser on Samples for that card (browser.open { id },
         // D442), as the old panel's card did; any other chooser keeps its list
+        // Its value, a sample's name, says what it is: `selfNamed`, shown without its name beside it (the name stays in
+        // the hint line, the pop-up hint and read_screen)
         if (control == "chooser" && coolsynth::samples::slotOfSampleSetting(synth, id).has_value())
+        {
             item.getDynamicObject()->setProperty("opensSamples", true);
+            item.getDynamicObject()->setProperty("selfNamed", true);
+        }
         return item;
     }
 

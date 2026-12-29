@@ -191,29 +191,51 @@
     // the page's words always, "Name · click: action", never the kit's own ("All settings · 4 more")
     const hint = () => {
       if (!card._grow) return;
-      const action = !shownOpen(card) ? opts.hint || "its other settings beside these"
+      const action = card.hiddenCount > 0 && card.hasAttribute("data-no-open") ? "all its settings in a box (no room in its row)"
+        : card.hiddenCount > 0 || !shownOpen(card) ? opts.hint || "its other settings beside these"
         : card.hasAttribute("wide") && card._counts.all > card._counts.main ? "back to its main settings" : "back to fewer settings, as its row has room";
       // its name, else (a lane's card with none: the Arp's, the Chord's) its lane's label
       const lane = card.closest && card.closest("cs-lane"), label = lane && lane.querySelector(":scope > .cs-label");
       const name = (card.getAttribute("name") || "").trim() || (label ? label.textContent.trim() : "");
       card._grow.setAttribute("hint", [name, "click: " + action].filter(Boolean).join(" \u00B7 "));
     };
-    const kitRender = card.render;
-    card.render = function () { kitRender.call(this); hint(); }; // the kit letters its own words on the arrow at each render
+    // data-more: settings it does not show now (the kit's hiddenCount): its arrow "›", never turned (style.css)
+    const kitRender = card.render, markMore = () => card.toggleAttribute("data-more", card.hiddenCount > 0);
+    card.render = function () { kitRender.call(this); markMore(); hint(); }; // the kit letters its own words on the arrow at each render
+    markMore(); // as the kit drew it before this wiring
     // before the kit's own click on its arrow (registered on the arrow at its build): the capture on the card comes first.
     // The kit's own step to all its settings (raised over the strips) is never used: a card narrowed for room (by knobs,
     // its picture, its fixed open state let go) opens whole in its row as one with rest settings widens, and the row
     // makes room for it (strip.js, the card's ask, card._asked); a second click puts it back
+    // No state is a dead end: "›" (settings not shown) always shows more, in the row where it can make room for the
+    // card, else in the card's large view, or a box of its settings alone where its picture opens none (bigpicture.js);
+    // "‹" (everything shown) makes it smaller
     const click = (ev) => {
       if (!ev.target.closest || ev.target.closest(".cs-grow") !== card._grow) return;
       ev.stopPropagation();
-      const on = !shownOpen(card);
+      const more = card.hiddenCount > 0;
+      const inBox = () => {
+        const opens = card._pic && !card._pic.hidden && card._pic.getAttribute("data-opens");
+        if (opens) BigPicture.open(opens, card._grow); else BigPicture.openControls(card, card._grow);
+      };
+      if (more && card.hasAttribute("data-no-open") && window.BigPicture) { inBox(); return; }
+      const on = more || !shownOpen(card);
+      const was = { wide: card.hasAttribute("wide"), kept: wideOf.has(key), at: wideOf.get(key) };
+      const resize = () => { if (typeof CustomEvent === "function") card.dispatchEvent(new CustomEvent("card-size", { bubbles: true })); };
       card._asked = on;
       if (card._arrowed) wideOf.set(key, on);
       if (on) { unshrink(card); if (card._arrowed) setWide(card, true); }
       else if (card._fixedOpen) fixOpen(card, false);
       else if (card._arrowed) setWide(card, false);
-      if (typeof CustomEvent === "function") card.dispatchEvent(new CustomEvent("card-size", { bubbles: true }));
+      resize();
+      // its row fitted it at once (strip.js): where it still lacks room for every setting, the ask taken back (the row
+      // as it was) and the box, on the same click
+      if (on && card.hiddenCount > 0 && window.BigPicture) {
+        card._asked = false;
+        if (card._arrowed) { if (was.kept) wideOf.set(key, was.at); else wideOf.delete(key); setWide(card, was.wide); }
+        resize();
+        inBox();
+      }
     };
     card.addEventListener("click", click, true);
     if ((wideOf.has(key) || OPEN_ALL) && wideAt(key) !== card.hasAttribute("wide")) setWide(card, wideAt(key));
@@ -269,9 +291,9 @@
     return () => card._fold.removeEventListener("click", click);
   }
 
-  /* A choice's words on an upright switch and under it, short enough for its 9 px column beside the pill: up to 7
-     letters as they are; "Cutoff + Pitch" its initials ("C + P", as the panel's Rack.cpp shortValues); one long word
-     its first three letters ("Velocity" to "Vel"). The hint and the synth keep the whole words. */
+  /* The last fallback for a choice's words on an upright switch and under it where the synth gives no short form and
+     the whole words do not fit (the kit's fitWords): up to 7 letters as they are; several words their initials; one
+     long word its first three letters. The hint and the synth keep the whole words. */
   function shortWord(w) {
     w = String(w);
     if (w.length <= WORD_MOST) return w;
@@ -301,7 +323,10 @@
     if (kind === "switch") {
       const choices = s.choices && s.choices.length ? s.choices : ["Off", "On"];
       // three positions and more take the designer's wider column (Consolidate: Target 60 wide, a knob 54)
-      return make("cs-switch", { variant: "pill", setting: s.id, name: s.name, options: choices.join("|"), labels: choices.map(shortWord).join("|"),
+      // its words whole where they fit, else the synth's short form of each (s.shorts), else cut (shortWord); the kit
+      // measures (Switch fitWords)
+      const shorts = choices.map((c, k) => (s.shorts && s.shorts[k]) || (shortWord(c) !== c ? shortWord(c) : ""));
+      return make("cs-switch", { variant: "pill", setting: s.id, name: s.name, options: choices.join("|"), shorts: shorts.some(Boolean) ? shorts.join("|") : null,
                                  span: choices.length > 2 ? (60 / 54).toFixed(4) : null });
     }
     if (kind === "chooser") return chooser(s);
@@ -316,7 +341,9 @@
   // a switch has positions: its words in a well, a click opens the setting's choices; kept out of link.js's binding,
   // so a drag does nothing
   function chooser(s) {
-    return make("cs-readout", { setting: s.id, name: s.name, "data-link": "off", "data-chooser": "", width: "auto", "data-samples": s.opensSamples ? "" : null });
+    // a value that says what it is (selfNamed: a sample's name) its well alone, its name in its hint
+    return make("cs-readout", { setting: s.id, name: s.name, "data-link": "off", "data-chooser": "", width: "auto", "data-samples": s.opensSamples ? "" : null,
+                                nameless: s.selfNamed ? "" : null });
   }
 
   /* After the card is in the page (the kit has built its dot, its × and its head): the on/off switch, the ×, the head's

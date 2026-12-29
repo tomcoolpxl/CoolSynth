@@ -70,12 +70,15 @@
   // choices a menu offers, where the facts give one; else every choice the facts list; `blends` where the facts say its
   // choices are stops on a value it blends between (modules.json, pv::blendsBetweenNames: VA's Shape)
   const offered = (id, i) => { const s = settingOf(id), o = s && s.offered; return !Array.isArray(o) || o.includes(i); };
+  // a choice's short form, as the synth's for a card (CardSettings.cpp shortWords): some of them, so a page shows them
+  const CHOICE_SHORTS = { "Ping-Pong": "P-Pong", Spectral: "Spec", Alternate: "Alt", "Round Robin": "RR", "High shelf": "Hi shelf" };
   function wordsOf(id) {
     const s = settingOf(id);
     if (!s) return {};
     if (s.kind === "bool") return { choices: ["Off", "On"] };
     if (s.kind !== "choice" || !s.choices) return {};
-    return Object.assign({ choices: s.choices.filter((c, i) => offered(id, i)) }, s.blends ? { blends: true } : {});
+    const choices = s.choices.filter((c, i) => offered(id, i)), shorts = choices.map((c) => CHOICE_SHORTS[c] || "");
+    return Object.assign({ choices }, shorts.some(Boolean) ? { shorts } : {}, s.blends ? { blends: true } : {});
   }
   // a slot's name on its card: its shown type, numbered where its group holds two of it ("VA 1", "VA 2")
   function nameOf(prefix) {
@@ -1453,7 +1456,7 @@
       const control = (CHOOSERS[f.type] || []).includes(name) && kind === "source" ? "chooser" : "knob";
       const id = `${slot}.${k ? k.slot : x.suffix}`;
       out.settings.push(Object.assign({ id, name: (k && k.lettered) || (name === "Octave" ? "Oct" : name === "Resonance" ? "Res" : name),
-                                        wholeName: name, main, control }, wordsOf(id), control === "chooser" && name === "Sample" ? { opensSamples: true } : {}));
+                                        wholeName: name, main, control }, wordsOf(id), control === "chooser" && name === "Sample" ? { opensSamples: true, selfNamed: true } : {}));
     };
     (f.cardKnobs || []).forEach((n) => add(n, true));
     (f.restKnobs || []).concat((f.knobs || []).map((k) => k.name)).forEach((n) => add(n, false));
