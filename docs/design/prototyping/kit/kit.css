@@ -591,7 +591,7 @@ cs-fader[variant="lettered"][idle] { opacity: 1; }
 cs-fader[variant="lettered"][idle] > :not(.cs-window) { opacity: var(--cs-idle-opacity, .38); }
 cs-fader .cs-travel { position: relative; width: 22px; height: 91px; }
 cs-fader .cs-groove, cs-slider .cs-groove { position: absolute; border-radius: 2px; overflow: hidden; background: var(--cs-groove, #a9b6be); box-shadow: var(--cs-groove-lip, 0 1px 0 rgba(255,255,255,.75)); }
-cs-fader .cs-groove { left: 9px; top: 6px; width: 4px; height: 79px; }
+cs-fader .cs-groove { left: 9px; top: 6px; bottom: 6px; width: 4px; } /* 79 long in the travel's 91, 6 inside at any height */
 cs-fader .cs-groove i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--cs-groove-fill, #ffffff); }
 cs-fader .cs-groove u.cs-over { position: absolute; left: 0; right: 0; background: var(--cs-groove-boost, #f0a030); }
 cs-fader .cs-groove b, cs-slider .cs-groove b { position: absolute; inset: 0; border-radius: 2px; box-shadow: var(--cs-groove-shade, inset 0 1px 2px rgba(31,42,49,.55), inset 0 0 0 .5px rgba(31,42,49,.25)); }

@@ -200,39 +200,8 @@
     };
   }
 
-  /* A lettered fader drawn at its box's height (the kit has no size for it: its travel and meter window are its
-     stylesheet's 91 high, its groove, ticks and cap placed in px of that). After each of the kit's renders the groove,
-     its fill, the ticks and the cap are placed again in shares of the travel, from the kit's own drawing: its groove's
-     inset and length and its cap's height read once from the kit's styles, each tick's and the cap's place turned into
-     its share of the groove. Then data-at-box lets the page's stylesheet give the travel and the window the box's height
-     (style.css, beside the lens); where it does not, they keep the kit's 91 and land where the kit put them. */
-  function atBoxHeight(fader) {
-    const kitRender = fader.render;
-    let kit = null; // the kit's lettered drawing: its travel's height, the groove's inset at top and foot, the cap's height
-    const px = (v) => parseFloat(v);
-    function learn() {
-      const travel = fader.querySelector(".cs-travel"), groove = travel && travel.querySelector(".cs-groove"), cap = travel && travel.querySelector(".cs-cap");
-      if (!groove || !cap || typeof getComputedStyle !== "function") return null;
-      const t = px(getComputedStyle(travel).height), g = getComputedStyle(groove), top = px(g.top), len = px(g.height), capH = px(getComputedStyle(cap).height);
-      return [t, top, len, capH].every((v) => v > 0) ? { top, bottom: t - top - len, len, capH } : null;
-    }
-    fader.render = function () {
-      kitRender.call(this);
-      if (!kit) { kit = learn(); if (kit) this.setAttribute("data-at-box", ""); }
-      if (!kit) return;
-      const groove = this.querySelector(".cs-groove"), fill = groove && groove.querySelector("i"), share = (y) => (y - kit.top) / kit.len;
-      const along = (s, less) => `calc(${kit.top - less}px + (100% - ${kit.top + kit.bottom}px) * ${s.toFixed(4)})`;
-      if (groove) Object.assign(groove.style, { top: kit.top + "px", bottom: kit.bottom + "px", height: "auto" });
-      if (fill) fill.style.height = (this.norm * 100).toFixed(2) + "%";
-      this.querySelectorAll(".cs-tick").forEach((t) => { t.style.top = along(share(px(t.style.top)), 0); });
-      const cap = this.querySelector(".cs-cap");
-      if (cap) cap.style.top = along(share(px(cap.style.top) + kit.capH / 2), kit.capH / 2);
-    };
-    fader.render();
-  }
-
-  // the bars' fill and peak mark, found once after each of the kit's renders of the fader (m.bars), each written only
-  // when it changed
+  // the bars' fill and peak mark, found again only when a render of the kit made the fader's drawing anew (m.bars),
+  // each written only when it changed
   function drawMeter(m) {
     if (!rules) return;
     if (!m.bars) m.bars = [...m.el.querySelectorAll(".cs-mbar")].slice(0, 2).map((bar) => ({
@@ -314,10 +283,17 @@
       const m = meters[el.dataset.meter] = { el, level: [-Infinity, -Infinity], peak: [-Infinity, -Infinity], peakAt: [0, 0],
                                              input: [-Infinity, -Infinity], bars: null };
       withAlarm(el);
-      if (el.getAttribute("variant") === "lettered") atBoxHeight(el);
-      // the kit draws the fader's meter anew at each render: its bars found again and drawn as they stand
+      // a lettered fader drawn at its box's height: the kit places its groove, ticks and cap in shares of the travel,
+      // and data-at-box lets the page's stylesheet give the travel and the window that height (style.css, by the lens)
+      if (el.getAttribute("variant") === "lettered") el.setAttribute("data-at-box", "");
+      // a render that made the fader's drawing anew has new bars: found again and drawn as they stand
       const kitRender = el.render;
-      el.render = function () { kitRender.apply(this, arguments); m.bars = null; drawMeter(m); };
+      el.render = function () {
+        kitRender.apply(this, arguments);
+        if (m.bars && !this.contains(m.bars[0].fill)) m.bars = null;
+        drawMeter(m);
+      };
+      el.render();
     });
     // the picked row's plate after every drawing of the chain (the kit's copy is not edited)
     const chainEl = $("chain");

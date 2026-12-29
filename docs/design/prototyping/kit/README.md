@@ -320,6 +320,7 @@ A fader: its track and thumb, a meter beside it, its name and value under it.
 
 variant="lettered" is the designer's 0.25.0 fader with the old panel's ways (0.40.0), in a cs-faders variant="lettered": a groove filled to the value with four ticks, a dark cap with its letter (letter="A", "B", "Fx", "Vol"), the meter's glass window beside it (level=), the value under both. idle= pales its travel and value and keeps its meter as dark as ever (FX Mix with no master effect).
 - over-share="0.25" with over-setting="masterBoost" and over= (0 to 1): the travel goes on past the setting's top for the boost, the top at 1 / (1 + share) with the strong tick, the other ticks its quarters; a drag fills the setting, then the boost. The fill turns amber only past the top, and the fader carries boost while it is (a state it sets itself).
+- Its groove sits 6 inside the travel and its ticks and cap are placed in shares of it, so a page that sets the travel and window to `height: auto` gets it drawn at that height. It is drawn once; a new value moves the fill, boost, cap, meter and words in place.
 
 ### cs-slider
 
@@ -476,7 +477,7 @@ Its picture, drawn from its values (an envelope from its Attack, Decay, Sustain 
 - picture= wave, noise, fm, wavetable, sample, lowpass, shaper, comb, crusher, env, lofi, reverb, delay, chorus, compressor, eq, pump, grain, pitch, stutter, lfo, flat, scope, arp, keys, none
 - picture-w=, picture-h=, picture-x=, picture-y= its size and place
 - hue= its colour, and the knobs' arcs
-- path="M4 34 L10 8 L40 8" with view="56 40" (the path's box) and line-w= draws the picture from a path of the page's own, stretched to the picture's box
+- path="M4 34 L10 8 L40 8" with view="56 40" (the path's box) and line-w= draws the picture from a path of the page's own, stretched to the picture's box; repaint() draws it anew only when the path, box or line changed, not at each control's move
 
 Its head and foot:
 

@@ -84,13 +84,43 @@
     card._grips.show(p);
   }
 
-  /* Draws the card's picture now and whenever its served lines change; returns a function that stops it. */
+  /* One subscriber for the topic: it comes as a patch whose unchanged entries keep their objects (link.js patched),
+     so only a card whose entry is a new object is told; the others do nothing. */
+  const told = new Map(); // a picture's key: the cards that show it
+  let cards = {}, stopTopic = null;
+  function tell(all) {
+    const now = (all && all.cards) || {}, was = cards;
+    cards = now;
+    for (const [key, fns] of told) if (now[key] !== was[key]) for (const fn of [...fns]) fn(now[key]);
+  }
+  function listen(key, fn) {
+    if (!told.has(key)) told.set(key, new Set());
+    told.get(key).add(fn);
+    if (!stopTopic) stopTopic = Link.subscribe("pictures", tell); // its data now where the link holds it
+    else if (key in cards) fn(cards[key]);
+    return () => {
+      const fns = told.get(key);
+      fns.delete(fn);
+      if (!fns.size) told.delete(key);
+      if (!told.size && stopTopic) { const stop = stopTopic; stopTopic = null; cards = {}; stop(); }
+    };
+  }
+
+  /* Draws the card's picture now and whenever its served lines change; returns a function that stops it. Every
+     repaint of the card by the kit (a control's move, its render) puts the kit's line last in the box: the card's
+     handles are put back over it there, so they sit over its line whatever drew it. */
   function attach(card, desc) {
     if (!desc.picture) return () => {};
     card.setAttribute("data-picture", desc.picture); // the card a large view belongs to (bigpicture.js)
     let last;
-    const stop = Link.subscribe("pictures", (all) => {
-      const p = all && all.cards && all.cards[desc.picture];
+    const kitRepaint = card.repaint;
+    const repaint = kitRepaint && function () {
+      kitRepaint.apply(this, arguments);
+      const box = card._pic;
+      if (card._grips && box && box.lastElementChild !== card._grips.svg) box.append(card._grips.svg);
+    };
+    if (repaint) card.repaint = repaint;
+    const stop = listen(desc.picture, (p) => {
       const path = pathOf(p ? p.lines : []), key = path + JSON.stringify(p ? [p.fill, p.under] : null);
       if (key !== last) {
         last = key;
@@ -98,9 +128,13 @@
         if (card.repaint) card.repaint();
         under(card, p);
       }
-      editing(card, desc.picture, p); // after the kit's repaint, which puts its line last: the handles over it
+      editing(card, desc.picture, p);
     });
-    return () => { stop(); if (card._grips) { card._grips.stop(); card._grips.svg.remove(); card._grips = null; } };
+    return () => {
+      stop();
+      if (repaint && card.repaint === repaint) card.repaint = kitRepaint;
+      if (card._grips) { card._grips.stop(); card._grips.svg.remove(); card._grips = null; }
+    };
   }
 
   window.SynthPictures = { has: (desc) => !!(desc && desc.picture), attach, pathOf, size: { w: W, h: H } };

@@ -148,17 +148,20 @@
     if (loaded.some(x => !x)) problem(null, 'a font the look names could not be loaded from kit/fonts: its words are drawn in system fonts', true);
   }
 
-  /* The fonts: looks.json's roles, each a family, a weight and a file in kit/fonts; a system font stack where a file fails. */
+  /* The fonts: looks.json's roles, each a family, a weight and a file in kit/fonts; a system font stack where a file fails.
+     A role whose family MORE_FONTS has (Inter, JetBrains Mono: every weight in one WOFF2 file) takes that face, so its
+     TTF is not fetched as well; the faces alone are known but load only when a look names one. */
   async function loadFonts() {
     const roles = (F.looks && F.looks.fonts) || {};
     const faces = new Map();
+    const more = new Set(MORE_FONTS.map(d => d.family)), named = new Set();
     for (const d of Object.values(roles)) {
       const file = String(d.file || '').split(/[\\/]/).pop();
       const key = d.family + '|' + d.weight;
-      if (file && !faces.has(key)) faces.set(key, new FontFace('CS ' + d.family, `url("${new URL('fonts/' + file, KIT).href}")`, { weight: String(d.weight || 400) }));
+      if (file && !more.has(d.family) && !faces.has(key)) faces.set(key, new FontFace('CS ' + d.family, `url("${new URL('fonts/' + file, KIT).href}")`, { weight: String(d.weight || 400) }));
       // each face also alone, under its family and style ("CS Archivo Medium"): a look may name one face, and the browser thickens it for a heavier weight
       const alone = d.family + ' ' + (d.style || d.weight);
-      if (file && !faces.has(alone)) faces.set(alone, new FontFace('CS ' + alone, `url("${new URL('fonts/' + file, KIT).href}")`, { weight: String(d.weight || 400) }));
+      if (file && !named.has(alone)) { named.add(alone); document.fonts.add(new FontFace('CS ' + alone, `url("${new URL('fonts/' + file, KIT).href}")`, { weight: String(d.weight || 400) })); }
     }
     const loaded = await Promise.all([...faces.values()].map(f => f.load().then(x => { document.fonts.add(x); return true; }).catch(() => false)));
     if (loaded.some(x => !x)) problem(null, 'some fonts in kit/fonts could not be loaded: the words are drawn in system fonts and will not measure as the app\'s', true);
@@ -1345,21 +1348,51 @@
        panel's, TopCard.cpp drawFaderMoving); while it is, the fader carries boost (a state it sets itself: Volume
        boosted over 0 dB). With over-share the ticks are the setting's top (strong) and its quarters below it, so they
        follow the share; at 0.25 they land on the fifths. An idle fader's travel and value pale, its meter's window as
-       dark as ever (kit.css). */
+       dark as ever (kit.css).
+       The groove sits 6 inside the travel's top and foot, and the ticks and the cap are placed in shares of it
+       (calc), so a page that gives the travel and the window another height (height: auto) has the fader drawn at
+       that height; at the stylesheet's 91 they land on the same pixels. Its drawing is made once and made anew only
+       when its letter, its share over the top or its hue change; a new value moves the fill, the boost, the cap, the
+       meter and the words in place (letteredAt), each only where it changed, the words checked against what the
+       fader shows (a page's own words there are put back). */
     lettered() {
-      const f = this.norm, lv = num(this, 'level', 0), s = this.overShare(), top = 1 / (1 + s);
+      const s = this.overShare(), top = 1 / (1 + s), letter = this.getAttribute('letter') || this.label.slice(0, 3);
+      const shape = JSON.stringify([s, letter, this.getAttribute('hue')]), was = this._drawn;
+      if (was && was.lettered && was.shape === shape && was.travel.parentNode === this) { this.letteredAt(was); return; }
       this.textContent = '';
       if (this.getAttribute('hue')) this.style.setProperty('--cs-hue', colourCss(this.getAttribute('hue'))); // its meter's bars (Volume's green)
-      this.toggleAttribute('boost', s > 0 && f > top);
-      const pc = (x) => (x * 100).toFixed(2) + '%';
-      const groove = h('span', { class: 'cs-groove' }, [h('i', { style: `height:${pc(f)}` }), s && f > top ? h('u', { class: 'cs-over', style: `bottom:${pc(top)};height:${pc(f - top)}` }) : null, h('b')]);
+      const along = (y, less) => `calc(${6 - less}px + (100% - 12px) * ${((y - 6) / 79).toFixed(4)})`;
+      const fill = h('i'), shade = h('b'), groove = h('span', { class: 'cs-groove' }, [fill, shade]);
       const ticks = (s ? [4, 3, 2, 1].map((k) => 6 + Math.round((1 - top * k / 4) * 79)) : [22, 38, 53, 69])
-        .map((y, i) => h('span', { class: 'cs-tick' + (i === 0 && s ? ' cs-zero' : ''), style: `top:${y}px` }));
-      const cap = h('span', { class: 'cs-cap', text: this.getAttribute('letter') || this.label.slice(0, 3), style: `top:${(6 + (1 - f) * 79 - 6).toFixed(1)}px` });
-      const bar = (pct, pk) => h('span', { class: 'cs-mbar' }, [h('i', { style: `height:${Math.max(0, pct)}%` }), pct > 0 ? h('b', { style: `bottom:${pk}%` }) : null]);
-      const n = lv * 100;
-      const meter = h('span', { class: 'cs-window' }, [bar(n, n + 9), bar(n - 7, n + 2)]);
-      this.append(h('span', { class: 'cs-travel' }, [groove, ...ticks, cap]), meter, h('span', { class: 'cs-value', text: this.text }));
+        .map((y, i) => h('span', { class: 'cs-tick' + (i === 0 && s ? ' cs-zero' : ''), style: `top:${along(y, 0)}` }));
+      const cap = h('span', { class: 'cs-cap', text: letter });
+      const bars = [0, 1].map(() => ({ el: h('span', { class: 'cs-mbar' }, [h('i')]), mark: null }));
+      const travel = h('span', { class: 'cs-travel' }, [groove, ...ticks, cap]), words = h('span', { class: 'cs-value' });
+      this.append(travel, h('span', { class: 'cs-window' }, bars.map((b) => b.el)), words);
+      this._drawn = { lettered: true, shape, travel, groove, fill, shade, over: null, cap, bars, words, s, top, along, lv: null };
+      this.letteredAt(this._drawn);
+    }
+    letteredAt(d) {
+      const set = (e, k, v) => { if (e.style[k] !== v) e.style[k] = v; };
+      const f = this.norm, pc = (x) => (x * 100).toFixed(2) + '%', boost = d.s > 0 && f > d.top;
+      if (this.hasAttribute('boost') !== boost) this.toggleAttribute('boost', boost);
+      set(d.fill, 'height', pc(f));
+      if (boost) {
+        if (!d.over) d.groove.insertBefore(d.over = h('u', { class: 'cs-over' }), d.shade);
+        set(d.over, 'bottom', pc(d.top)); set(d.over, 'height', pc(f - d.top));
+      } else if (d.over) { d.over.remove(); d.over = null; }
+      set(d.cap, 'top', d.along(6 + +((1 - f) * 79).toFixed(1), 6));
+      const lv = num(this, 'level', 0) * 100;
+      if (d.lv !== lv) {
+        d.lv = lv;
+        [[lv, lv + 9], [lv - 7, lv + 2]].forEach(([pct, pk], i) => {
+          const b = d.bars[i];
+          b.el.firstChild.style.height = Math.max(0, pct) + '%';
+          if (pct > 0) { if (!b.mark) b.el.append(b.mark = h('b')); b.mark.style.bottom = pk + '%'; } else if (b.mark) { b.mark.remove(); b.mark = null; }
+        });
+      }
+      const text = String(this.text ?? '');
+      if (d.words.textContent !== text) d.words.textContent = text;
     }
   }
 
@@ -1898,13 +1931,20 @@
       this._in.style.left = '0px';
       if (size === 'all' && !g.extra) requestAnimationFrame(() => this.place());
     }
-    /* The picture again, from the values its controls show now. */
+    /* The picture again, from the values its controls show now; drawn anew only when what it is drawn from changed
+       (a path= picture from its path, box and line alone, so a control's move leaves it until a new path comes). */
     repaint() {
       if (!this._pic || this._pic.hidden) return;
       const kind = this.getAttribute('picture') || PICTURE_OF[String(this.getAttribute('type') || '').toLowerCase()] || (this._kind === 'envelope' ? 'env' : this._kind === 'filter' ? 'lowpass' : 'wave');
       const vals = Object.assign({}, this._values, { path: this.getAttribute('path'), view: this.getAttribute('view'), lineW: this.getAttribute('line-w') });
       for (const el of this._items) if (el.label) vals[el.label] = el.text !== undefined ? el.text : el.current;
-      picture(this._pic, this.getAttribute('path') && !this.getAttribute('picture') ? 'path' : kind, 'var(--cs-hue-well)', vals);
+      const drawn = this.getAttribute('path') && !this.getAttribute('picture') ? 'path' : kind;
+      const from = JSON.stringify([drawn, this._pic.dataset.w, this._pic.dataset.h, drawn === 'path' ? [vals.path, vals.view, vals.lineW] : vals]);
+      const was = this._pic.querySelector(':scope > svg.cs-pic');
+      if (was && was._from === from) return;
+      picture(this._pic, drawn, 'var(--cs-hue-well)', vals);
+      const now = this._pic.querySelector(':scope > svg.cs-pic');
+      if (now) now._from = from;
     }
     /* An opened card grows right and moves left to stay in its lane; an envelope card (or grows-left) grows left. */
     place() {

@@ -198,6 +198,7 @@
       el.toggleAttribute("chosen", e.norm >= 0.5);
     }
     if (el.render) el.render();
+    fitShort(el, true);
   }
 
   /* A fader whose travel goes on past its setting's top into another setting (the synth's `over`: Volume's boost,
@@ -215,25 +216,78 @@
     b.overOff = on(o.setting, (oe) => { if (!entryOf(e.id).dragging && !oe.absent) { el._over = oe.norm || 0; if (el.render) el.render(); } });
   }
 
-  /* The short form where the whole text does not fit the value's place. Measured when the element has its size: one
-     made while hidden (a view not shown) is measured again once it is laid out, and whenever its size changes. */
-  // the value's short form kept with the element at each new value (attr: the attribute that letters it), measured now
+  /* The short form where the whole text does not fit the value's place, picked with no layout read: the place's width
+     as one shared ResizeObserver last saw the element's value line (watched after each drawing; a line drawn anew is
+     watched in its stead), the width of the words the element letters for the whole (its value line's text after a
+     drawing with the whole: an upright switch letters its own short words) measured once per text and font on a
+     canvas. One made while hidden (a view not shown, width 0) letters the whole until it is laid out; a new size, a new
+     look (its font read again) or a font that finished loading picks again. */
+  const shortEls = new Set(), widths = new Map();
+  let pen = null;
+  const shortSeen = typeof ResizeObserver === "function" ? new ResizeObserver((list) => {
+    for (const r of list) {
+      const el = r.target._shortOf, w = r.contentRect.width;
+      if (!el || !el._shortAt || el._shortAt.value !== r.target) continue;
+      if (!r.target.isConnected) { fitShort(el, false); continue; } // drawn anew by another's render: its new line watched
+      if (el._shortAt.room === w) continue;
+      el._shortAt.room = w;
+      el._shortAt.font = null; // read again with the size: a window size preference may set other type
+      fitShort(el, false);
+    }
+  }) : null;
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => {
+    widths.clear();
+    for (const el of shortEls) fitShort(el, false);
+  });
+  // the value's short form kept with the element at each new value (attr: the attribute that letters it); show()
+  // letters the whole first and picks after its drawing (fitShort)
   function shortWhereCut(el, e, attr) {
     el._short = e.short && el.render ? { attr, text: e.text, short: e.short } : null;
-    if (el._short) fitShort(el);
+    if (el._short) shortEls.add(el); else shortEls.delete(el);
   }
-  function fitShort(el) {
-    const s = el._short;
-    if (!s) return;
-    if (!el._shortWatch && typeof ResizeObserver === "function") {
-      el._shortWatch = new ResizeObserver(() => fitShort(el));
-      el._shortWatch.observe(el);
+  function textWidth(at, text) {
+    const key = at.font + "\n" + at.spacing + "\n" + text;
+    let w = widths.get(key);
+    if (w === undefined) {
+      pen = pen || document.createElement("canvas").getContext("2d");
+      pen.font = at.font;
+      if ("letterSpacing" in pen) pen.letterSpacing = at.spacing;
+      widths.set(key, w = pen.measureText(text).width);
     }
-    el.setAttribute(s.attr, s.text);
+    return w;
+  }
+  /* After a drawing (drawnWhole: show()'s, with the whole in its attribute) or a new size: its value line watched, the
+     whole's words kept, and the whole or the short form put in its attribute, drawn again where that changed it. */
+  function fitShort(el, drawnWhole) {
+    const s = el._short;
+    if (!s || !shortSeen) return;
+    const at = el._shortAt || (el._shortAt = { value: null, room: undefined, font: null, look: null, whole: "" });
+    const watch = () => {
+      const v = el.querySelector && el.querySelector(".cs-value");
+      if (v === at.value) return;
+      if (at.value) { shortSeen.unobserve(at.value); at.value._shortOf = null; }
+      at.value = v;
+      if (v) { v._shortOf = el; shortSeen.observe(v); }
+    };
+    watch();
+    if (!at.value) return;
+    if (drawnWhole) at.whole = at.value.textContent;
+    let pick = s.text;
+    if (at.room && at.whole) {
+      const look = (el.panel && el.panel._look) || null;
+      if (!at.font || at.look !== look) {
+        const cs = getComputedStyle(at.value);
+        at.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        at.spacing = cs.letterSpacing === "normal" ? "0px" : cs.letterSpacing;
+        at.look = look;
+      }
+      if (Math.round(textWidth(at, at.whole)) > Math.round(at.room)) pick = s.short;
+    }
+    if (el.getAttribute(s.attr) === pick) return;
+    el.setAttribute(s.attr, pick);
     el.render();
-    const v = el.querySelector && el.querySelector(".cs-value");
-    // not laid out yet (clientWidth 0): the observer measures it when it is
-    if (v && v.clientWidth && v.scrollWidth > v.clientWidth) { el.setAttribute(s.attr, s.short); el.render(); }
+    if (pick === s.text) at.whole = at.value.isConnected ? at.value.textContent : at.whole;
+    watch();
   }
 
   function bind(el) {
@@ -310,7 +364,8 @@
     for (const f of b.off) f();
     if (b.overOff) b.overOff();
     delete el._link;
-    if (el._shortWatch) { el._shortWatch.disconnect(); delete el._shortWatch; }
+    shortEls.delete(el);
+    if (el._shortAt) { if (el._shortAt.value) { shortSeen.unobserve(el._shortAt.value); el._shortAt.value._shortOf = null; } delete el._shortAt; }
     const e = entries.get(b.id);
     if (e) { e.els.delete(el); unwatchIfUnused(e); }
   }

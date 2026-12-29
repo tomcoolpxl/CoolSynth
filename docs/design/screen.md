@@ -197,7 +197,7 @@ An entry, as watch gives it:
     { id: "arpGate", name: "Arp Gate", where: "", norm: 0.5, value: 0.5, text: "50 %", idle: "arp off, turn on Arp",
       default: 0.5, defaultText: "50 %", unit: "", min: 0, max: 1, stepped: false }
 
-- `norm` is the parameter's own 0 to 1, the host's, curve included; `value` its plain value; `text` as the panel prints it; `short` the panel's short form of that text (D439, `mainKnobs::shortForm`), only where it has one.
+- `norm` is the parameter's own 0 to 1, the host's, curve included; `value` its plain value; `text` as the panel prints it; `short` the panel's short form of that text (D439, `mainKnobs::shortForm`), only where it has one. link.js letters it where the whole does not fit the value line, from the line's width as one ResizeObserver saw it and the words' width measured once on a canvas, so no value reads the layout.
 - A stepped setting adds `steps` and, up to 128 of them, `choices`: the text of each step in order. A bool is 2 steps, `["Off", "On"]`.
 - `where` is the panel's short place ("A Ladder"), empty for the sound's own settings.
 - `hint` is the panel's hint line for it, as its knob on a card says it: place, name and value, what moves it, idle, locked, the mouse's words ("A · VA 1 · Cutoff: 12.0 kHz · mod: LFO 1 25 % · drag · Shift: fine · double-click: reset · right-click: menu"). From `settingWords::describe` (Rack.h, the Rack's own describe moved out of it) and `Knob::hintLine`, which the panel's knob calls too; sent again with each value and four times a second.
@@ -630,6 +630,7 @@ It follows the kit's cards, lanes, spacing and Ice look; it does not copy the ap
 
 - No page work: the synth serves every picture the panel draws, worked out by the panel's own drawing code (the topic `pictures`). The card screen's choice of drawing and settings moved out of Rack.cpp's RackScreen into `cardScreen::planOf` and `lineOf`, which the panel's screen and the link both call.
 - pictures.js only scales the served lines into the kit's picture box (its `path=`); the kit draws no fill.
+- One subscriber takes the topic and tells only the cards whose entry the patch changed; a card's own repaint by the kit puts its handles back over the new line.
 - Not served: a combined source's cycle, the values in use while a note sounds, a file's or an instrument's outline, the Layer cards' pictures (they paint themselves), the step sequencer's bars.
 
 ### What moved in the Play view and what did not
@@ -838,7 +839,7 @@ The made-up synth computes believable waves from a few harmonics per source type
 
 In the Play view the top card is its low row alone: Brightness and Space, the sound's name with its arrows, Init, Save and Revert.
 Its chain row (the chain and the small scope) is hidden there, its stages being the lens's; the faders' plate moves beside the lens, as tall as it, and the faders and their meters are drawn at the plate's height, the value under them as before.
-The kit's lettered fader has no size of its own, so topcard.js `atBoxHeight` places its groove, fill, ticks and cap again in shares of its travel after each of the kit's renders, from the kit's own drawing; in the top card's chain row they keep the kit's 91 and land where it put them.
+The kit's lettered fader places its groove, ticks and cap in shares of its travel, so topcard.js only marks it `data-at-box` and the stylesheet gives the travel and the window the plate's height; in the top card's chain row they keep the kit's 91.
 In the Synth and Matrix views the top card is as before; lens.js moves the faders back and draws the chain again in its width.
 
 The four of 26 December were picked by the owner the same day and are plain code:

@@ -2117,12 +2117,36 @@
       if (ids.length) gestures.steps.push(ids);
     },
     linkReset: (id) => { if (!absent(id)) { values.delete(id); dirty.add(id); } },
-    linkSubscribe: (names) => { const out = {}; for (const n of [].concat(names || [])) { if (!TOPICS[n]) { out[n] = { absent: true }; continue; } const d = TOPICS[n](); subscribed.set(n, JSON.stringify(d)); out[n] = d; } return out; },
+    linkSubscribe: (names) => { const out = {}; for (const n of [].concat(names || [])) { if (!TOPICS[n]) { out[n] = { absent: true }; continue; } const d = TOPICS[n](); subscribed.set(n, JSON.stringify(d)); if (PATCHED.has(n)) sentEntries.set(n, entriesOf(d)); out[n] = d; } return out; },
     linkUnsubscribe: (names) => { for (const n of [].concat(names || [])) subscribed.delete(n); },
     linkAction: (name, args) => { const a = ACTIONS[name]; if (!a) return { ok: false, error: "no action " + name }; return a(args || {}) || { ok: true }; },
     linkList: () => ({ topics: Object.keys(TOPICS).sort(), actions: Object.keys(ACTIONS).sort() }),
     ready: () => {}, pong: () => {}, report: () => {},
   };
+
+  /* A topic of many entries sent as a patch, as LinkBridge's tick sends it (entriesOf): each object field's entries
+     changed since the last sent, `gone` those no longer there; the subscribe's answer is the whole. */
+  const PATCHED = new Set(["pictures"]), sentEntries = new Map();
+  function entriesOf(d) {
+    const out = new Map();
+    for (const field in d || {}) if (d[field] && typeof d[field] === "object" && !Array.isArray(d[field]))
+      for (const key in d[field]) out.set(field + "/" + key, JSON.stringify(d[field][key]));
+    return out;
+  }
+  function patchOf(name, d) {
+    const entries = entriesOf(d), sent = sentEntries.get(name) || new Map(), patch = { patch: true }, gone = {};
+    for (const [where, text] of entries) if (sent.get(where) !== text) {
+      const [field, key] = [where.slice(0, where.indexOf("/")), where.slice(where.indexOf("/") + 1)];
+      (patch[field] = patch[field] || {})[key] = d[field][key];
+    }
+    for (const where of sent.keys()) if (!entries.has(where)) {
+      const field = where.slice(0, where.indexOf("/"));
+      (gone[field] = gone[field] || []).push(where.slice(where.indexOf("/") + 1));
+    }
+    if (Object.keys(gone).length) patch.gone = gone;
+    sentEntries.set(name, entries);
+    return patch;
+  }
 
   const idleSent = new Map();
   let ticks = 0;
@@ -2138,7 +2162,7 @@
       const d = TOPICS[name]();
       if (LIVE.has(name)) { tops[name] = d; continue; }
       const text = JSON.stringify(d);
-      if (text !== last) { subscribed.set(name, text); tops[name] = d; }
+      if (text !== last) { subscribed.set(name, text); tops[name] = PATCHED.has(name) ? patchOf(name, d) : d; }
     }
     if (Object.keys(vals).length || Object.keys(tops).length) emit("link.tick", { values: vals, topics: tops });
   }
