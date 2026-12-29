@@ -192,7 +192,7 @@
     const hint = () => {
       if (!card._grow) return;
       const action = card.hiddenCount > 0 && card.hasAttribute("data-no-open") ? "all its settings in a box (no room in its row)"
-        : card.hiddenCount > 0 || !shownOpen(card) ? opts.hint || "its other settings beside these"
+        : card.hiddenCount > 0 || !shownOpen(card) ? opts.hint || "all its settings"
         : card.hasAttribute("wide") && card._counts.all > card._counts.main ? "back to its main settings" : "back to fewer settings, as its row has room";
       // its name, else (a lane's card with none: the Arp's, the Chord's) its lane's label
       const lane = card.closest && card.closest("cs-lane"), label = lane && lane.querySelector(":scope > .cs-label");
