@@ -646,10 +646,49 @@ namespace coolsynth::ui
         touched();
     }
 
+    bool InterfaceModel::holdIsArps() const
+    {
+        const auto* arp = parameter(coolsynth::parameters::ids::arpEnabled);
+        return arp != nullptr && arp->getValue() >= 0.5f;
+    }
+
+    bool InterfaceModel::holdOn() const
+    {
+        if (! holdIsArps())
+            return hold;
+        const auto* latch = parameter(coolsynth::parameters::ids::arpLatch);
+        return latch != nullptr && latch->getValue() >= 0.5f;
+    }
+
     void InterfaceModel::toggleHold()
     {
-        hold = ! hold;
-        synth.setScreenHold(hold);
+        followArp();
+        if (holdIsArps())
+        {
+            if (auto* latch = parameter(coolsynth::parameters::ids::arpLatch); latch != nullptr)
+                setNormalised(*latch, latch->getValue() >= 0.5f ? 0.0f : 1.0f); // one undo step, as the arp card's Hold
+        }
+        else
+        {
+            hold = ! hold;
+            synth.setScreenHold(hold);
+        }
+        touched();
+    }
+
+    void InterfaceModel::followArp()
+    {
+        const auto loads = synth.loadsMade();
+        const bool loaded = loads != holdLoadsSeen;
+        holdLoadsSeen = loads;
+        // The sustain is only kept while the arp is off: Hold on with the arp on means the arp came on since.
+        if (! hold || ! holdIsArps())
+            return;
+        hold = false;
+        synth.setScreenHold(false); // the sustained notes let go (the processor sends the pedal's release)
+        if (! loaded)
+            if (auto* latch = parameter(coolsynth::parameters::ids::arpLatch); latch != nullptr && latch->getValue() < 0.5f)
+                setNormalised(*latch, 1.0f);
         touched();
     }
 
@@ -708,9 +747,12 @@ namespace coolsynth::ui
         if (connected == hardware)
             return;
         hardware = connected;
-        // The MiniLab has its own Hold and octave: the screen's let go of theirs.
+        // The MiniLab has its own Hold and octave: the screen's let go of theirs (the sustain; the arp's Hold is the sound's).
         if (hardware && hold)
-            toggleHold();
+        {
+            hold = false;
+            synth.setScreenHold(false);
+        }
         octave = 0;
         touched();
     }

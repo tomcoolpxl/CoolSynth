@@ -609,7 +609,8 @@ public:
     /** As chooseMultiCore: applied now and remembered (rememberVelocityCurve in the app, else per computer). */
     void chooseVelocityCurve(int curve);
     std::function<void(int)> rememberVelocityCurve;
-    /** The screen's Hold (D184): a sustain pedal held down while the arp is off, the arp's latch while it runs. */
+    /** The screen's Hold as a sustain (D184): a sustain pedal held down while the arp is off. With the arp on the
+        screen's Hold is the arp's Hold parameter itself (InterfaceModel::toggleHold, 0.43.0), not this. */
     void setScreenHold(bool on) noexcept { screenHold.store(on, std::memory_order_relaxed); }
     /** A note-on's velocity (0..1) through a curve; never 0, which would end the note. */
     [[nodiscard]] static float shapeVelocity(float velocity, int curve) noexcept;

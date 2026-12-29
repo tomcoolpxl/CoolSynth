@@ -5941,7 +5941,7 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
             arp.stepNote[i] = static_cast<std::int8_t>(own <= 0 ? -1 : (own - 1) / 8);
             arp.stepOctave[i] = static_cast<std::int8_t>(own <= 0 ? 0 : (own - 1) % 8 - 2);
         }
-        arp.latch = decodeBool(a.latch->load()) || screenHold.load(std::memory_order_relaxed); // the screen's Hold latches a running arp (D184)
+        arp.latch = decodeBool(a.latch->load()); // the screen's Hold is this parameter while the arp is on (0.43.0)
     }
 
     coolsynth::parameters::v3::readMasterEffects(masterValues, settings.master);

@@ -830,6 +830,39 @@ public:
         expect(! static_cast<bool>(bridge->act("keys.hold", args({ { "on", true } }))["ok"]), "Hold needs the keys");
         bridge->act("keys.computer", args({ { "on", true } }));
 
+        beginTest("One Hold (0.43.0): with the arp on keys.hold switches the arp's Hold and both read the same");
+        {
+            namespace ids = coolsynth::parameters::ids;
+            auto* arp = synth->getValueTreeState().getParameter(ids::arpEnabled);
+            auto* latch = synth->getValueTreeState().getParameter(ids::arpLatch);
+            arp->setValueNotifyingHost(0.0f);
+            latch->setValueNotifyingHost(0.0f);
+            model.followArp();
+            expect(! static_cast<bool>(topic(*bridge, "keys")["computer"]["arp"]));
+            // sustaining, then the arp on: the topic shows the arp's Hold, on
+            bridge->act("keys.hold", args({ { "on", true } }));
+            expect(static_cast<bool>(topic(*bridge, "keys")["computer"]["hold"]) && latch->getValue() < 0.5f, "a sustain, the arp off");
+            arp->setValueNotifyingHost(1.0f);
+            model.followArp();
+            auto computerNow = topic(*bridge, "keys")["computer"];
+            expect(static_cast<bool>(computerNow["arp"]) && static_cast<bool>(computerNow["hold"]) && latch->getValue() >= 0.5f,
+                   juce::JSON::toString(computerNow));
+            // keys.hold off: the arp's Hold off, as its card reads it
+            expect(static_cast<bool>(bridge->act("keys.hold", args({ { "on", false } }))["ok"]));
+            expect(latch->getValue() < 0.5f && ! static_cast<bool>(topic(*bridge, "keys")["computer"]["hold"]));
+            const auto card = [&bridge] { return bridge->watch(juce::Array<juce::var> { juce::var(ids::arpLatch) })[ids::arpLatch]; };
+            expect(static_cast<float>(card()["norm"]) < 0.5f, "the arp card's Hold reads off");
+            // the arp card's Hold on: the keys' Hold lit
+            latch->setValueNotifyingHost(1.0f);
+            expect(static_cast<bool>(topic(*bridge, "keys")["computer"]["hold"]));
+            expect(card()["hint"].toString().contains("Hold under the keys is the same switch"), card()["hint"].toString());
+            // the arp off with its Hold on: the keys' Hold off
+            arp->setValueNotifyingHost(0.0f);
+            model.followArp();
+            expect(! static_cast<bool>(topic(*bridge, "keys")["computer"]["hold"]) && latch->getValue() >= 0.5f);
+            latch->setValueNotifyingHost(0.0f);
+        }
+
         beginTest("The computer keys' letters: from their lowest note, the letter each plays; none while they are off");
         coolsynth::ui::ComputerKeys typing(synth->getKeyboardState(), model);
         bridge->setComputerKeys(&typing);

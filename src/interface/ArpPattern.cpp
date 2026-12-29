@@ -199,7 +199,7 @@ namespace coolsynth::ui::arppattern
         // (prep-0290-settled.md); the note loop is not drawn
         const int length = juce::jlimit(1, coolsynth::synth::maxEuclideanSteps, s.steps);
         s.rotation = ((-index(ids::arpOffset, 0)) % length + length) % length;
-        // The processor also latches while the screen's Hold is on (D184); that is not a parameter and not read here.
+        // The screen's Hold is this parameter while the arp is on (0.43.0; before, the processor also latched on it).
         s.latch = value(ids::arpLatch, 0.0f) >= 0.5f;
         return clamped(s);
     }

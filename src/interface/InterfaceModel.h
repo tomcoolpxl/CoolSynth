@@ -444,11 +444,17 @@ namespace coolsynth::ui
         void setHardwareShift(bool held) noexcept { hardwareShift = held; touched(); }
         [[nodiscard]] bool hardwareShiftHeld() const noexcept { return hardwareShift; }
 
-        /** Hold and Oct -/+ on the screen (D184), for whoever has no MiniLab: Hold holds the notes like a sustain
-            pedal, or latches the arpeggio when the arp is on; the octave shifts the screen's keys. Greyed out while
-            a MiniLab is connected, which has its own. */
+        /** Hold and Oct -/+ on the screen (D184), for whoever has no MiniLab; the octave shifts the screen's keys.
+            Hold is one state with the arp's (0.43.0): with the arp on it is the arp's Hold (arpLatch) itself, lit
+            while that is on, a press switching it as one undo step; with the arp off it holds the notes like a
+            sustain pedal (the app's own, not saved), let go when a MiniLab connects, which has its own. */
         void toggleHold();
-        [[nodiscard]] bool holdOn() const noexcept { return hold; }
+        [[nodiscard]] bool holdOn() const;
+        /** Whether Hold is the arp's Hold now: the arp is on. */
+        [[nodiscard]] bool holdIsArps() const;
+        /** Each frame (LinkBridge::tick): the arp switched on while Hold sustains ends the sustain, and Hold carries on
+            as the arp's Hold, switched on; a sound loaded with the arp on brings its own Arp Hold instead. */
+        void followArp();
         void shiftOctave(int steps);
         [[nodiscard]] int octaveShift() const noexcept { return octave; }
         static constexpr int maxOctaveShift = 3;
@@ -724,7 +730,8 @@ namespace coolsynth::ui
                            const std::function<KnobView()>& view);
         Browser browser;
         TypeList typeList;
-        bool hold = false;     // the screen's Hold (D184)
+        bool hold = false;     // the screen's Hold as a sustain, while the arp is off (D184)
+        std::uint32_t holdLoadsSeen = 0; // followArp: the loads it has seen
         int octave = 0;        // the screen's keys, octaves from C3
         bool hardware = false; // a MiniLab connected
         int keyboardOctave = 0;     // the player's keyboard's octave shift, as its notes tell (D192)

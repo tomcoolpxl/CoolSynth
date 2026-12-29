@@ -204,6 +204,7 @@ Each layer runs its own `Arpeggiator` on its own keys, seeded per layer, so with
   - An empty custom slot plays the key alone.
 - The arpeggiator (`src/synth/Arpeggiator.h`): 19 patterns, 13 divisions (1 to 1/32, triplets, dotted), chance, swing and Hold.
   - Under Hold every key press is a step of a line of up to 64, the same key again too; As Played plays the line as pressed, the other patterns each of its notes once (D373).
+  - The arp follows a changed chord at once (0.43.0, `src/synth/v3/ArpKeys.h`): it keeps the keys it was given, and a new Chord Type, Chord on or off, or a custom chord's notes builds its line again from them, held or under Hold, as if played with the new chord; the walk goes on from the note it just played, the sounding step ends by its gate. Without the arp, held chords keep their notes.
   - On its own clock the first key after silence starts the clock at its own sample, and no step plays a key before it went down (D416); with a host playing the steps keep to its beat.
   - Euclid runs two loops on the clock's steps (`src/synth/EuclideanRhythm.h`): at step k the trigger loop says whether the current note plays, then the note loop whether the walk moves on to its next note. A note keeps its pitch through its gate; a step Chance drops still lets the note loop move. Offset (-8 to +8) shifts both loops, positive later. With Euclid off every step plays and moves.
   - The loops count from the first key on the arp's own clock, from the song's start while a host plays.

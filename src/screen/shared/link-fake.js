@@ -1998,8 +1998,13 @@
     const k = keysTopic(), low = 60 + 12 * (k.octave || 0);
     const range = prefs.keyboard > 0 ? { low: 48, high: 48 + prefs.keyboard - 1 } : null;
     if (range) range.says = "Your keyboard's " + prefs.keyboard + " keys: " + nameOfNote(range.low) + " to " + nameOfNote(range.high);
+    // Hold is the arp's Hold while the arp is on (0.43.0, InterfaceModel::followArp): a sustain on when the arp came on
+    // ends and becomes the arp's Hold, switched on
+    const arp = normOf("arpEnabled") >= 0.5;
+    if (arp && computer.hold) { computer.hold = false; setNorm("arpLatch", 1); }
+    const hold = arp ? normOf("arpLatch") >= 0.5 : computer.hold;
     return Object.assign(k, { keyboard: range,
-                              computer: IN_HOST ? null : Object.assign({}, computer, { letters: computer.on ? { low, each: LETTERS } : null }) });
+                              computer: IN_HOST ? null : Object.assign({}, computer, { hold, arp, letters: computer.on ? { low, each: LETTERS } : null }) });
   };
 
   // a layer's menu (the panel's Editor::showLayerMenu): the slot menu's row shape, a head on each row naming its column
@@ -2105,7 +2110,10 @@
     },
     "audio.midi": (a) => { const m = audio.midi.find((x) => x.id === a.id); if (!m) return { ok: false, error: "no MIDI input " + a.id }; m.on = !!a.on; },
     "keys.computer": (a) => { if (IN_HOST) return { ok: false, error: "the computer keys are the app's" }; computer.on = !!a.on; if (!computer.on) computer.hold = false; },
-    "keys.hold": (a) => { if (IN_HOST || !computer.on) return { ok: false, error: "the computer keys are off" }; computer.hold = !!a.on; },
+    "keys.hold": (a) => {
+      if (IN_HOST || !computer.on) return { ok: false, error: "the computer keys are off" };
+      if (normOf("arpEnabled") >= 0.5) setNorm("arpLatch", a.on ? 1 : 0); else computer.hold = !!a.on; // one Hold with the arp's (0.43.0)
+    },
     "layer.menu": (a) => (a.layer === "A" || a.layer === "B" ? layerMenu(a.layer) : { ok: false, error: "no layer " + a.layer }),
     "layer.do": (a) => (a.layer === "A" || a.layer === "B" ? layerDo(a.layer, String(a.key || "")) : { ok: false, error: "no layer " + a.layer }),
     "layer.clear": (a) => {

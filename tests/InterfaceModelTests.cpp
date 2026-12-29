@@ -987,6 +987,72 @@ public:
             expectEquals(model->octaveShift(), 0);
         }
 
+        beginTest("One Hold (0.43.0): with the arp on the screen's Hold is the arp's Hold, with it off a sustain");
+        {
+            namespace ids = coolsynth::parameters::ids;
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            auto model = std::make_unique<InterfaceModel>(*synth);
+            auto& tree = synth->getValueTreeState();
+            auto* arp = tree.getParameter(ids::arpEnabled);
+            auto* latch = tree.getParameter(ids::arpLatch);
+            const auto latched = [latch] { return latch->getValue() >= 0.5f; };
+            const auto setArp = [&](bool on) { arp->setValueNotifyingHost(on ? 1.0f : 0.0f); model->followArp(); };
+            setArp(false);
+            latch->setValueNotifyingHost(0.0f);
+            model->followArp();
+
+            // the arp off: a sustain, the arp's Hold untouched
+            expect(! model->holdIsArps() && ! model->holdOn());
+            model->toggleHold();
+            expect(model->holdOn() && ! latched(), "the arp off: Hold sustains, Arp Hold stays off");
+
+            // the arp switched on while Hold sustains: the sustain ends and Hold goes on as the arp's Hold
+            setArp(true);
+            expect(model->holdIsArps());
+            expect(latched() && model->holdOn(), "the sustain became the arp's Hold");
+
+            // a press switches the arp's Hold, one undo step each; both read the same
+            model->toggleHold();
+            expect(! latched() && ! model->holdOn(), "a press switches Arp Hold off");
+            expect(synth->undo() && latched() && model->holdOn(), "an undo puts it back");
+            model->toggleHold();
+            expect(! latched() && ! model->holdOn());
+            latch->setValueNotifyingHost(1.0f); // the arp card's Hold
+            expect(model->holdOn(), "the arp card's Hold lights the keys' Hold");
+            latch->setValueNotifyingHost(0.0f);
+            expect(! model->holdOn(), "and off: no latch the arp card does not show");
+
+            // the arp switched off while its Hold is on: the keys' Hold shows off, the sound keeps its Arp Hold
+            model->toggleHold();
+            setArp(false);
+            expect(! model->holdOn() && latched(), "the arp off: Hold off, Arp Hold kept in the sound");
+
+            // a sound loaded with the arp on while Hold sustains: its own Arp Hold, not ours
+            latch->setValueNotifyingHost(0.0f);
+            model->toggleHold();
+            expect(model->holdOn() && ! model->holdIsArps());
+            int arpSound = -1;
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && arpSound < 0; ++i)
+                if (coolsynth::presets::getFactoryPreset(i).name == "Basic Arp")
+                    arpSound = i;
+            expect(arpSound >= 0);
+            synth->setCurrentProgram(arpSound);
+            model->followArp();
+            expect(model->holdIsArps() && ! latched() && ! model->holdOn(), "the loaded sound's Arp Hold (off) is shown, not changed");
+            latch->setValueNotifyingHost(1.0f); // as a sound saved with Arp Hold on
+            expect(model->holdOn(), "a sound with Arp Hold on lights the keys' Hold");
+
+            // a MiniLab connecting lets go of the sustain only
+            model->setHardwareConnected(true);
+            expect(latched() && model->holdOn(), "the arp's Hold stays with a MiniLab");
+            model->setHardwareConnected(false);
+            setArp(false);
+            model->toggleHold();
+            expect(model->holdOn());
+            model->setHardwareConnected(true);
+            expect(! model->holdOn() && latched(), "the sustain lets go with a MiniLab, Arp Hold kept");
+        }
+
         beginTest("The MiniLab screen with the lid open: the card and its page small, the setting turning or the slot big (D448)");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();

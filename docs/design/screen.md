@@ -476,7 +476,15 @@ A part's action whose refusal the player must see goes through `Link.act(name, a
 A right click on Layer A or Layer B (B's while there is one) opens the panel's layer menu (Editor::showLayerMenu): Copy to Layer B, Delete layer, Swap A and B, Double, the other layer an octave down or up, Solo, Copy layer, Paste into layer A or B, and a second column copying one card into the other layer.
 `layer.menu { layer }` answers the slot menu's row shape with a `head` on each row naming its column; `layer.do { layer, key }` does a row and answers `{ ok, words }`, its words a notice.
 The sound browser's foot has Clear layer A or B, the layer the topic's `clearLayer` names (the panel browser's foot: Load into's layer, on Whole B while it has a sound): `layer.clear { layer }`.
-The hint line has the computer keys before the octave, as the panel's: Keys on or off, then Velocity and Hold while they are on; from the keys topic's `computer: { on, hold, velocity, letters: { low, each } }` (null in a host, where none shows), `keys.computer { on }` and `keys.hold { on }`.
+The hint line has the computer keys before the octave, as the panel's: Keys on or off, then Velocity and Hold while they are on; from the keys topic's `computer: { on, hold, arp, velocity, letters: { low, each } }` (null in a host, where none shows), `keys.computer { on }` and `keys.hold { on }`.
+Hold is one state with the arp's (0.43.0, `InterfaceModel::toggleHold` and `followArp`):
+- With the arp on (`arp` true), Hold is the arp card's Hold (`arpLatch`), saved with the sound: it lights while that is on, and a press switches it as one undo step. No latch of the app's own lies behind it.
+- With the arp off, Hold holds the notes like a sustain pedal, the app's own, not saved.
+- The arp switched on while Hold sustains: the sustain lets go (the processor sends the pedal's release, so nothing sticks) and Hold carries on as the arp's Hold, switched on.
+- The arp switched off while its Hold is on: the held notes stop as before, the keys' Hold shows off, and the sound keeps Arp Hold on for the next time the arp is on.
+- A sound loaded with the arp on shows its own Arp Hold on both; a sustain on before the load lets go.
+- A MiniLab connecting lets go of the sustain, as before; the arp's Hold stays.
+- The hints say which it is: "Hold: the arp's Hold, on" or "Hold: on, the notes keep sounding"; the arp card's Hold says the keys' Hold is the same switch.
 While they are on, each key they play shows its letter at its foot (parts `keys.letter.C4`...).
 The keys' top edge has the line over the player's keyboard (part `keys.range`, the old keys row's, D192, D218) while Keyboard size has one or the MiniLab is there: the keys topic's `keyboard: { low, high, says }`, null without.
 

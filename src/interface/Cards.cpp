@@ -580,6 +580,12 @@ namespace coolsynth::ui
             text << dot << "how far the mod wheel raises Layer LFO 1's depth";
         else if (place.setting.id.endsWith(".voice.velToP1")) // 0.34.0 (D664): Velocity to Cutoff follows every cutoff, as the envelope
             text << dot << "how far velocity moves every filter's cutoff";
+        else if (place.setting.id == coolsynth::parameters::ids::arpLatch) // 0.43.0: one Hold with the keys' while the arp is on
+        {
+            const auto* arp = parameter(coolsynth::parameters::ids::arpEnabled);
+            text << dot << (arp != nullptr && arp->getValue() >= 0.5f ? "the arp keeps playing after the keys are let go; Hold under the keys is the same switch"
+                                                                       : "with the arp on, the arp keeps playing after the keys are let go");
+        }
         juce::StringArray by;
         for (const auto& row : modRoutings.movers(place.setting.id))
             by.add(modRoutings.sourceName(row.layer, row.source) + (row.kind == RoutingRow::Kind::builtIn ? juce::String() : " " + percent(row.amount)));

@@ -414,9 +414,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
 
 ## Interface and code
 
-- From an experienced synth user trying 0.42.0, passed on by the owner (2026-12-29), not built and not in a release's list yet:
-  - The keys' Hold and the arp's Hold overlap; he expects the two to follow each other (one Hold, or one switching the other).
-  - A chord changed (Chord Type, with Chord on) while the arp plays on Hold: the arp should move to the new chord, not keep the old notes.
+- A real sustain pedal (CC64) under the arp in Poly holds each step's end as a key's: every pitch the arp has played rings on until the pedal goes up, one voice per pitch (a pitch played again takes its voice again, so they do not pile up past that). Found while building 0.43.0's one Hold, pinned by the engine test "V3 arp chord follow"; open whether the pedal should hold the arp's steps, or the keys given to the arp as some synths do.
 
 - Found while building the faders of 0.40.0 as the old screen's, not built:
   - The stand-in moves a layer's Layer Volume (pA.mix.level, -60 to +6 dB) along a straight line, the synth along its

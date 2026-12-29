@@ -147,7 +147,8 @@
 
     /* The computer keys (the panel's hint line: KEYS, then the octave, Velocity and HOLD; ComputerKeys): Keys turns them
        on or off, Velocity the one C and V step, Hold Space's; the app's only (the keys topic's computer, null in a
-       host, where all three stay hidden). Velocity and Hold show while the keys are on. */
+       host, where all three stay hidden). Velocity and Hold show while the keys are on. Hold is the arp's Hold while
+       the arp is on (computer.arp; the synth switches arpLatch), a sustain while it is off. */
     const lens = (word, part) => { const s = mk("keys-switch", "", "", part); s.append(mk("keys-lens", ""), mk("keys-word", word)); return s; };
     const typing = lens("Keys", "keys.computer"), hold = lens("Hold", "keys.hold"), vel = mk("keys-velocity", "", "", "keys.velocity");
     oct.prepend(typing);
@@ -167,7 +168,11 @@
       typing.toggleAttribute("on", !!computer.on);
       hold.toggleAttribute("on", !!computer.hold);
       typing.setAttribute("hint", computer.on ? "Keys: the computer keys play the notes \u00B7 click: off" : "Keys: off \u00B7 click: play the notes on the computer keys");
-      hold.setAttribute("hint", computer.hold ? "Hold: on, the notes keep sounding \u00B7 Space \u00B7 click: off" : "Hold: the notes keep sounding until Hold is off \u00B7 Space \u00B7 click");
+      // with the arp on it is the arp's own Hold (computer.arp, 0.43.0), the same switch as the arp card's
+      hold.setAttribute("hint", computer.arp
+        ? (computer.hold ? "Hold: the arp's Hold, on: the arp keeps playing after the keys are let go \u00B7 Space \u00B7 click: off"
+                         : "Hold: the arp's Hold, off \u00B7 Space \u00B7 click: the arp keeps playing after the keys are let go")
+        : (computer.hold ? "Hold: on, the notes keep sounding \u00B7 Space \u00B7 click: off" : "Hold: the notes keep sounding until Hold is off \u00B7 Space \u00B7 click"));
       vel.replaceChildren(mk("oct-word", "Velocity"), mk("oct-reading", String(computer.velocity)));
       vel.setAttribute("hint", "Velocity: " + computer.velocity + " for the computer keys \u00B7 C: softer \u00B7 V: louder");
     };

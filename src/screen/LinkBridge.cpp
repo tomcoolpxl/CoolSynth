@@ -2014,7 +2014,7 @@ namespace coolsynth::screen
                         { "maxOctave", coolsynth::ui::InterfaceModel::maxOctaveShift },
                         { "bend", bend }, { "mod", mod },
                         { "bendWords", KR::wheelWords(true, bend, KR::bendRangeInView(synth)) }, { "modWords", KR::wheelWords(false, mod, 2.0f) },
-                        { "computer", appKeys() ? object({ { "on", synth.computerKeysOn() }, { "hold", model.holdOn() },
+                        { "computer", appKeys() ? object({ { "on", synth.computerKeysOn() }, { "hold", model.holdOn() }, { "arp", model.holdIsArps() },
                                                            { "velocity", typing != nullptr ? juce::var(typing->velocity()) : juce::var() },
                                                            { "letters", letters } })
                                                 : juce::var() } });
@@ -3869,6 +3869,7 @@ namespace coolsynth::screen
         if (rowLearnToken != 0 && ! coolsynth::midi::ControllerSetup::instance().learningWith(rowLearnToken))
             stopRowLearn();
         guided.tick(); // the guided setup's next step after a heard control's pause, another window's learn waited for
+        synth.getInterfaceModel().followArp(); // the keys' Hold sustaining when the arp came on becomes the arp's Hold (0.43.0)
         const auto now = juce::Time::getMillisecondCounterHiRes();
         // a sound loaded from anywhere (the host's program, MCP's load_preset, a project) is drawn whole in the next
         // frame, as an action's is, not at the next quarter second: until then its pinned knobs were the sound's before

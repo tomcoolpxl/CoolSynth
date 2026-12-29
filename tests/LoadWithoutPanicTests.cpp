@@ -186,10 +186,11 @@ namespace
         list.push_back({ "notes held by the sustain pedal, the pedal up after the load", "Basic Pulse", none,
                          [](Rig& r) { r.pedal(true); r.keys({ 57, 60 }, true); r.play(0.2); r.keys({ 57, 60 }, false); r.play(0.1); },
                          [](Rig& r) { r.pedal(false); } });
+        // the screen's Hold with the arp on is the arp's Hold itself (0.43.0; before, a latch of the processor's own)
         list.push_back({ "an arp latched by the screen's Hold, the keys up", "Basic Pulse",
-                         [](Rig& r) { r.synth->setScreenHold(true); return r.set("arpEnabled", 1.0f); },
+                         [](Rig& r) { return r.set("arpEnabled", 1.0f) && r.set("arpLatch", 1.0f); },
                          [](Rig& r) { r.keys({ 48, 55 }, true); r.play(0.1); r.keys({ 48, 55 }, false); r.play(0.4); },
-                         [](Rig& r) { r.synth->setScreenHold(false); } });
+                         nothing });
         if (! all)
             return list;
         list.push_back({ "an arp running on held keys", "Basic Arp", none,

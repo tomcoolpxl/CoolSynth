@@ -67,8 +67,8 @@ The release also has the app and the plugins as zip files for Windows and the Ma
   - the note of each step can be edited
   - Euclidean rhythms on two loops, one for the triggers and one for the notes, with rotate
   - step lanes: up to 16 steps, each on or off with its own velocity and length
-  - Hold, for sequences of up to 64 steps
-  - chord memory: 12 chords and 3 custom chords you learn from the keys
+  - Hold, for sequences of up to 64 steps; the on-screen keyboard's Hold is the same switch while the arp is on
+  - chord memory: 12 chords and 3 custom chords you learn from the keys; the arp follows a chord change at once
   - the app follows a MIDI clock, and a sound can keep its own tempo
 - Voices
   - poly, mono, legato and unison, glide, and per layer accent and slide
