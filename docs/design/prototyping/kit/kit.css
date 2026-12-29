@@ -43,6 +43,9 @@ cs-panel {
   --cs-card-height: 114px;
   --cs-card-radius: 6px;
   --cs-card-folded: 58px;
+  /* a card's field that names itself (a sample's name), in knob places at most: the factory names fit whole but the
+     three longest (2.07 places holds 42 of 45, the next is 2.44); a longer one ends in an ellipsis */
+  --cs-card-field-places: 2.25;
   --cs-plus-width: 40px;
   --cs-combine-width: 44px;
   --cs-pinned-height: 64px;
@@ -306,7 +309,7 @@ cs-readout .cs-well { position: relative; display: flex; align-items: center; ju
   min-width: 0; border-radius: var(--cs-readout-radius, 4px); background: var(--cs-well);
   color: var(--cs-well-ink); font: var(--cs-weight-mono) var(--cs-readout-size, 12px)/1 var(--cs-font-mono); white-space: pre; }
 cs-readout[width="auto"] .cs-well { max-width: var(--cs-readout-max, 120px); }
-/* nameless (a sample's name, its well alone): in a card one and a half knob places at most, so the card stays compact */cs-card cs-readout[nameless][width="auto"] .cs-well { max-width: calc(1.5 * var(--cs-card-pitch, 54px)); }
+/* nameless (a sample's name, its well alone): in a card --cs-card-field-places knob places at most */cs-card cs-readout[nameless][width="auto"] .cs-well { max-width: calc(var(--cs-card-field-places, 2.25) * var(--cs-card-pitch, 54px)); }
 cs-readout .cs-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
 cs-readout .cs-well i { position: absolute; bottom: 3px; height: 1.5px; background: var(--cs-well-dim); display: var(--cs-readout-mark, block); }
 cs-card cs-readout, cs-readout[bare] { height: 20px; }

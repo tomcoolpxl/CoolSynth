@@ -101,6 +101,23 @@ public:
         expectEquals(bells[0]["kind"].toString(), juce::String("free"), bells[0]["name"].toString());
         expectEquals(bells[0]["name"].toString(), juce::String("Free"));
         expectEquals(bells[1]["name"].toString(), juce::String("Detune"), "its named macros keep their names");
+
+        beginTest("A load from outside the page (MCP's load_preset, the host) goes out in the next tick, not a quarter second on");
+        synth->renameMacro(0, "Swell"); // knob 1 a named macro, as a state saved before names=- read as no name
+        juce::var sent;
+        auto link = std::make_unique<coolsynth::screen::LinkBridge>(*synth, [&sent](const char* event, const juce::var& payload)
+        {
+            if (juce::String(event) == "link.tick" && payload["topics"].hasProperty("pinned"))
+                sent = payload["topics"]["pinned"];
+        });
+        link->pageReady();
+        expectEquals(topic(*link, "pinned")["knobs"][0]["name"].toString(), juce::String("Swell"));
+        link->tickTaken();
+        link->tick(); // a slow tick: the next is due a quarter second on
+        synth->setCurrentProgram(presetNamed("Tubular Bells"));
+        link->tickTaken();
+        link->tick();
+        expectEquals(sent["knobs"][0]["kind"].toString(), juce::String("free"), juce::JSON::toString(sent, true).substring(0, 300));
     }
 };
 

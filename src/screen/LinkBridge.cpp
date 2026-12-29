@@ -3770,7 +3770,14 @@ namespace coolsynth::screen
             stopRowLearn();
         guided.tick(); // the guided setup's next step after a heard control's pause, another window's learn waited for
         const auto now = juce::Time::getMillisecondCounterHiRes();
-        // a slow tick asked for at once (lastSlow 0: an action, a menu's pick) reads everything
+        // a sound loaded from anywhere (the host's program, MCP's load_preset, a project) is drawn whole in the next
+        // frame, as an action's is, not at the next quarter second: until then its pinned knobs were the sound's before
+        if (const auto loads = synth.loadsMade(); loads != loadsSeen)
+        {
+            loadsSeen = loads;
+            lastSlow = 0.0;
+        }
+        // a slow tick asked for at once (lastSlow 0: an action, a menu's pick, a load) reads everything
         const bool forced = lastSlow == 0.0, slow = now - lastSlow >= 250.0;
         // what the slow topics, the idle words and the hints are drawn from moved since the last slow tick that read them
         // (or two seconds went by: a file gone missing, a device, what no counter follows)

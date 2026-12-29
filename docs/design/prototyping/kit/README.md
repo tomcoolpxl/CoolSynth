@@ -356,7 +356,7 @@ A value in a dark well, dragged sideways (Balance, Detune, Spread), its name bef
 
 - setting=, the value attributes, width= the well's width
 - bare draws the well alone, as a value pill
-- nameless draws no name before the well, for a value that says what it is (a sample's name); the name stays in its hint; in a card its auto well at most one and a half knob places (--cs-card-pitch)
+- nameless draws no name before the well, for a value that says what it is (a sample's name); the name stays in its hint; in a card its auto well at most --cs-card-field-places knob places (2.25: every factory sample name but the three longest fits whole)
 - width="auto" fits the well to its words, up to --cs-readout-max (120); a longer text is cut there with an ellipsis, the whole in its hint
 - given less room than that (a large view's cell), the well gives way and the name stays whole
 - in a card's row it takes its whole width, name and well (room()), and new words of another width place the row again

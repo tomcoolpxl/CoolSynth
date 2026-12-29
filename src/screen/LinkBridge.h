@@ -274,6 +274,7 @@ namespace coolsynth::screen
         std::map<juce::String, int> typesSeen;
         std::uint32_t structureSeen = 0;
         double lastSlow = 0.0;
+        std::uint32_t loadsSeen = 0; // the synth's loads as last seen (loadsMade): one since reads everything at the next tick
         /** What the slow topics, the idle words and the hints are drawn from, in a few counters: the settings' epoch, the
             structure, the interface model, undo, loads, the controller setup, the tempos, the page's actions, the
             recordings read (a Sample card's instrument or file ready after its load: its picture at once). */
