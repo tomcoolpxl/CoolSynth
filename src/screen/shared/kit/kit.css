@@ -473,7 +473,7 @@ cs-combine[variant="strip"] .cs-mode { left: 0; right: 0; top: auto; bottom: var
   background: var(--cs-combine-strip, var(--cs-well)); font-size: var(--cs-combine-foot-size, 11px); line-height: var(--cs-combine-foot-h, 24px); text-align: center; color: var(--cs-combine-foot-ink, var(--cs-well-ink)); }
 cs-combine[variant="strip"] > cs-knob { top: var(--cs-combine-knob-y, 24px); }
 cs-combine[variant="strip"] > cs-knob .cs-name { display: none; }
-cs-combine[variant="strip"] > cs-knob .cs-value { top: var(--cs-combine-value-y, 46px); }
+cs-combine[variant="strip"] > cs-knob .cs-value { top: var(--cs-combine-value-y, 46px); left: calc(50% - var(--cs-combine-width) / 2); right: auto; width: var(--cs-combine-width); } /* the strip's width, not past it */
 /* mode="+": the plain sum, a narrow column with a + */
 cs-combine[mode="+"] { width: var(--cs-combine-sum-width, 22px) !important; background: transparent; box-shadow: none; }
 cs-combine[mode="+"] > .cs-dot, cs-combine[mode="+"] > cs-knob { display: none; }

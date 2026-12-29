@@ -70,8 +70,13 @@ Link.ready.then(() => {
     undo.textContent = s.undo || "";
     undo.setAttribute("hint", (s.undo || "") + " \u00B7 click");
     drawFilters(s.filters || []);
-    $("browserEmpty").hidden = !s.empty;
-    rowsEl.hidden = !!s.empty;
+    // nothing to list: My sounds with none saved (s.empty, its Show folder), else a search or filters that match none
+    const none = !s.empty && !(s.rows || []).length, what = samples ? "samples" : "sounds";
+    $("browserEmptyWords").textContent = s.empty ? "No saved sounds yet"
+      : s.search ? `No ${what} match \u201C${s.search}\u201D` : `No ${what} match these filters`;
+    $("browserShowFolder").hidden = !s.empty;
+    $("browserEmpty").hidden = !s.empty && !none;
+    rowsEl.hidden = !!s.empty || none;
     drawRows(s);
   }
 

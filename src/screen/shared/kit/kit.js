@@ -1675,6 +1675,7 @@
       const d = LANES[this.getAttribute('kind')];
       const layer = this.panel ? this.panel.getAttribute('layer') || 'A' : 'A';
       this._tag.textContent = (this.getAttribute('name') || (d ? d[0] : '')).replace('{layer}', layer);
+      this.setAttribute('aria-label', this._tag.textContent); // its name as shown ("Layer B"), for the tools
       this._tag.setAttribute('hint', this._closedLane ? this._tag.textContent : `${this._tag.textContent}: a click folds every card in it, or unfolds them`);
       const cards = [...this.querySelectorAll('cs-card')].filter(c => !c.hidden && c.getAttribute('kind') !== 'envelope' && !/^p[AB]\.env/.test(slotPrefix(c.getAttribute('slot') || '')));
       const idle = this.hasAttribute('idle') || (cards.length > 0 && cards.every(c => c.hasAttribute('off')) && !['ampenv', 'filterenv', 'modulation'].includes(this.getAttribute('kind')));

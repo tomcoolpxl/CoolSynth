@@ -402,7 +402,7 @@ What it lists and does is the panel browser's own code, moved into `src/interfac
 - A click loads at once, a double-click loads and closes; ▶ auditions with the kind's phrase, the sound loaded staying; a star rates, the same star again clears.
 - Up and Down load the row above or below, Enter keeps an audition's sound and closes, Escape ends an audition, else closes, Ctrl+F the search, a letter the next sound starting with it.
 - A right-click opens the synth's row menu (Load into layer A or B, Rename…, Kind, Delete…, Show in folder) as JUCE's PopupMenu, as the setting's menu; Rename… types in its row, a name in use asks again and Enter replaces; Delete… asks in its row.
-- My sounds empty: "No saved sounds yet" and Show folder.
+- My sounds empty: "No saved sounds yet" and Show folder. A search or filters that match nothing: "No sounds match “…”" (or samples), or "No sounds match these filters".
 - The topic: `{ open, tab, search, into, filters: [{ key, name, all, values, chosen }], rows: [{ id, name, room, kind, pills, stars, marks, missing }], empty, loaded, auditioning, playing, ask }`, `ask` a Rename… or Delete… picked in the menu; its rows made again only when the list, the marks or the stars may have changed.
 - The actions: `browser.open`, `browser.close` (an audition ended, Load into back to Whole), `browser.escape`, `browser.enter`, `browser.tab`, `browser.filter { key, value }`, `browser.search { text }`, `browser.step { step }`, `browser.type { key }`, `browser.menu`, `browser.askCancel`; `sound.loadInto { layer }`, `sound.audition { id }`, `sound.auditionEnd`, `sound.rate { id, stars }`, `sound.rename { id, name, replace }`, `sound.delete`, `sound.setKind`, `sound.showInFolder`, `mySounds.showFolder`.
 
