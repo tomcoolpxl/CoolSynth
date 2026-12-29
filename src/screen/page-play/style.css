@@ -53,8 +53,10 @@
   /* a large view's title: the share of the part's colour mixed with the ink */
   --large-view-title-hue: 60%;
   /* a large view's flag (grips.js): its tag's height and the room either side of its words, the room either side of
-     its line a press finds it in; a Sample's overview strip's height (bigpicture.js) */
+     its line a press finds it in; a Sample's overview strip's height (bigpicture.js); a band's grip length, and its
+     body's opacity at rest and under the pointer or held (a Sample's loop, dragged whole) */
   --grip-flag-tag: 14px; --grip-flag-pad: 4px; --grip-flag-hit: 5px; --big-picture-overview: 28px;
+  --grip-band-grip: 12px; --grip-band-rest: .3; --grip-band-held: .55;
   /* a Sample's selection over its wave (bigpicture.js): its shade in the part's colour, above a loop's tint, and its
      edges' width */
   --large-selection-shade: .28; --large-selection-edge: 1.5px;
@@ -694,6 +696,8 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
 .grip-flag-hit { fill: transparent; }
 .grip-flag-line { stroke: var(--cs-hue-well); stroke-width: 1.5; }
 .grip-flag-tag { fill: var(--cs-hue-well); rx: 2px; }
+.grip-band { fill: var(--cs-hue-well); opacity: var(--grip-band-rest); }
+[data-grip]:hover .grip-band, [data-grip][data-held] .grip-band { opacity: var(--grip-band-held); }
 .box-dim { position: absolute; inset: 0; z-index: var(--box-dim-z); display: flex; align-items: center; justify-content: center;
   background: var(--box-scrim); }
 .big-picture-line .ghost { fill: none; stroke: var(--cs-hue-well); stroke-width: 2; opacity: var(--large-view-ghost); }

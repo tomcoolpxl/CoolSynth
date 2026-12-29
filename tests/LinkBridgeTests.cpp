@@ -1261,6 +1261,27 @@ public:
         expectWithinAbsoluteError(static_cast<double>(units("pA.g1.p5") - units("pA.g1.p4")), coolsynth::synth::v3::SampleGenerator::shortestLoopFrames / coolsynth::synth::v3::SampleBank::length,
                                   1.0e-5, "the loop at least the engine's shortest");
 
+        beginTest("A Sample's loop band: dragged sideways it moves the loop whole, its length kept, one undo step");
+        expect(drag(key, "loopend", "begin", 0.0, 1.0));
+        expect(drag(key, "loopend", "end", 0.5, 1.0, true));
+        expect(drag(key, "loopstart", "begin", 0.0, 1.0));
+        expect(drag(key, "loopstart", "end", 0.2, 1.0, true));
+        {
+            const float a = units("pA.g1.p4"), b = units("pA.g1.p5");
+            const auto band = handleOf(topic(*link, "pictures")["cards"][juce::Identifier(key)], "loop");
+            expect(! band.isVoid() && std::abs(static_cast<float>(band["w"]) - (b - a)) < 1.0e-3f, juce::JSON::toString(band));
+            const float x = band.isVoid() ? 0.35f : static_cast<float>(band["x"]);
+            expect(drag(key, "loop", "begin", x, 1.0));
+            expect(drag(key, "loop", "end", x + 0.1f, 1.0, true));
+            expectWithinAbsoluteError(units("pA.g1.p4"), a + 0.1f, 1.0e-4f, "the start moved by the way dragged");
+            expectWithinAbsoluteError(units("pA.g1.p5") - units("pA.g1.p4"), b - a, 1.0e-4f, "its length kept");
+            expect(drag(key, "loop", "begin", x + 0.1f, 1.0));
+            expect(drag(key, "loop", "end", 1.0f, 1.0, true));
+            expectWithinAbsoluteError(units("pA.g1.p5"), 1.0f, 1.0e-4f, "held inside the recording");
+            expect(synth->undo() && synth->undo());
+            expectWithinAbsoluteError(units("pA.g1.p4"), a, 1.0e-4f, "each drag one undo step");
+        }
+
         beginTest("The peaks are not sent again for a flag's move; a new span sends the span's alone");
         link->tickTaken();
         link->tick();

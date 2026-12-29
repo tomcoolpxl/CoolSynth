@@ -700,6 +700,8 @@ namespace coolsynth::screen
                 o->setProperty("w", h.w);
                 o->setProperty("base", h.base);
             }
+            else if (h.kind == "band") // a span dragged whole: its width
+                o->setProperty("w", h.w);
             out.add(one);
         }
         return out;

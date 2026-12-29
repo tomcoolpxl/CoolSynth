@@ -206,6 +206,7 @@
   // the bars' fill and peak mark, found again only when a render of the kit made the fader's drawing anew (m.bars),
   // each written only when it changed
   function drawMeter(m) {
+    if (!m.bars) wireMeter(m);
     if (!rules) return;
     if (!m.bars) m.bars = [...m.el.querySelectorAll(".cs-mbar")].slice(0, 2).map((bar) => ({
       fill: bar.querySelector("i") || bar.appendChild(document.createElement("i")),
@@ -217,6 +218,39 @@
       if (now[2] !== bar.shown[2]) bar.mark.style.display = now[2];
       bar.shown = now;
     });
+    // under the pointer, its words follow the level (not while the fader is held: its drag says its own)
+    if (m.hover && m.win && !m.el.matches(":active")) {
+      const words = meterWords(m);
+      if (m.win.getAttribute("hint") !== words) {
+        m.win.setAttribute("hint", words);
+        const line = document.querySelector("cs-hint");
+        if (line && line.say) line.say(words);
+      }
+    }
+  }
+
+  /* The meter's own words, the old panel's (PlayStrip's meter, WP11): its name, the louder side's level as the bars
+     show it ("-6.0 dB peak", "-inf dB" at the floor), over 0 dB on a layer's or the effects' meter (Volume's says Clip
+     in its value line), then what a drag there moves: "Layer A meter: -6.0 dB peak · drag: Layer A fader". */
+  const METER_NAMES = { a: "Layer A meter", b: "Layer B meter", fx: "Effects meter", out: "Out" };
+  function peakWords(m) {
+    const db = Math.max(m.level[0], m.level[1]);
+    return !rules || !(db > rules.low) ? "-inf dB" : (db > 0 ? "+" : "") + db.toFixed(1) + " dB peak";
+  }
+  const overWords = (m) => (rules && m.key !== rules.clipMeter && Math.max(m.peak[0], m.peak[1]) > 0 ? ", over 0 dB" : "");
+  const meterWords = (m) => (METER_NAMES[m.key] || m.key) + ": " + peakWords(m) + overWords(m) + " \u00B7 drag: " + (m.el.getAttribute("name") || "the") + " fader";
+  // the bars' window as a part of its own (meter.layerA ... meter.volume), made again with a render of the kit
+  function wireMeter(m) {
+    const win = m.el.querySelector(".cs-window");
+    if (!win || win === m.win) return;
+    m.win = win;
+    m.hover = false;
+    const part = m.el.getAttribute("part");
+    if (part) win.setAttribute("part", part.replace(/^fader\./, "meter."));
+    win.setAttribute("aria-label", METER_NAMES[m.key] || m.key);
+    win.csValue = () => peakWords(m) + overWords(m);
+    win.addEventListener("pointerover", () => { m.hover = true; win.setAttribute("hint", meterWords(m)); });
+    win.addEventListener("pointerleave", () => { m.hover = false; });
   }
 
   // the scope's words for what the engine shows: the chip's whose scope code it is, or the output's
@@ -286,8 +320,8 @@
 
   Link.ready.then(() => {
     document.querySelectorAll("cs-fader[data-meter]").forEach((el) => {
-      const m = meters[el.dataset.meter] = { el, level: [-Infinity, -Infinity], peak: [-Infinity, -Infinity], peakAt: [0, 0],
-                                             input: [-Infinity, -Infinity], bars: null };
+      const m = meters[el.dataset.meter] = { el, key: el.dataset.meter, level: [-Infinity, -Infinity], peak: [-Infinity, -Infinity], peakAt: [0, 0],
+                                             input: [-Infinity, -Infinity], bars: null, win: null, hover: false };
       withAlarm(el);
       // a lettered fader drawn at its box's height: the kit places its groove, ticks and cap in shares of the travel,
       // and data-at-box lets the page's stylesheet give the travel and the window that height (style.css, by the lens)

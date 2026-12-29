@@ -423,13 +423,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
 ## Interface and code
 
 
-- Found while making the card picture's large view plain code (29 December), not built:
-  - A large view that covers its own opener (the Amp Env, Filter Env, a Sample or Grain in the Synth view) can only
-    be closed by ×, Escape or a view switch there; the opener toggles only where it shows beside the box.
-
 - Found while building the faders of 0.40.0 as the old screen's, not built:
-  - The faders' meters have no words of their own on the hint line, as the old panel's had ("Out: -6.0 dB peak",
-    "Out: -inf dB" in silence, "Layer A meter: +1.0 dB peak, over 0 dB"; PlayStrip.cpp before be748e7a).
   - The stand-in moves a layer's Layer Volume (pA.mix.level, -60 to +6 dB) along a straight line, the synth along its
     fader's cube (layerVolumeRange, 0 dB at about 0.794): on the stand-in Layer A's cap at 0 dB sits higher than in
     the app. The facts carry no law for it (settings.json has no skew for a plain setting).

@@ -513,6 +513,8 @@ namespace coolsynth::ui::pictureEdit
         const std::array<const char*, 4> sampleFlagWords { "Start", "End", "Loop Start", "Loop End" };
         constexpr const char* fadeHandle = "fade";
         constexpr float fadeHandleY = 0.75f;
+        // the loop's band between its flags at the foot, dragged sideways it moves the loop whole (v0.35.1's loop band)
+        constexpr const char* loopBand = "loop";
         // a Grain's large picture (the old panel's two marks on its picture, v0.35.1 Screens.cpp): its settings in
         // Target::ids in this order (GrainGenerator's p2, p4, p1), its flags Position at the top and the grain's end, a
         // Size after it, at the foot
@@ -627,6 +629,8 @@ namespace coolsynth::ui::pictureEdit
         bool fine = false, free = false;
         EnvelopeFrame frame;
         float startValue = 0.0f, startY = 0.0f;
+        float startX = 0.0f;                     // where a band's drag began (0 to 1 of the box)
+        double startFrom = 0.0, startTo = 0.0;   // a loop band's ends at the press (settings, 0 to 1 of the recording)
         int lastBar = -1;
         float lastLevel = 0.0f;
     };
@@ -1050,6 +1054,19 @@ namespace coolsynth::ui::pictureEdit
                 const bool loop = r->generated && unitsNow(t.ids[loopField]) >= 0.5f;
                 const auto across = [&, from = from, to = to](double setting) { return static_cast<float>(((mirrored ? 1.0 - setting : setting) - from) / std::max(1.0e-9, to - from)); };
                 const auto seconds = [&r](double setting) { return juce::String(setting * r->count / std::max(1.0, r->rate), 2) + " s"; };
+                if (loop)
+                {
+                    // the band first, so the flags' tags lie over its ends; the part of it in the span shown
+                    const double a = unitsNow(t.ids[loopStartField]), b = unitsNow(t.ids[loopEndField]);
+                    const float x0 = juce::jlimit(0.0f, 1.0f, std::min(across(a), across(b))), x1 = juce::jlimit(0.0f, 1.0f, std::max(across(a), across(b)));
+                    if (x1 > x0)
+                    {
+                        Handle h { loopBand, 0.5f * (x0 + x1), 1.0f, "x", "band", { t.ids[loopStartField], t.ids[loopEndField] }, 2 };
+                        h.w = x1 - x0;
+                        h.says = seconds(b - a) + " long";
+                        out.push_back(h);
+                    }
+                }
                 for (int f = startField; f <= loopEndField; ++f)
                 {
                     if (f >= loopStartField && ! loop)
@@ -1422,6 +1439,19 @@ namespace coolsynth::ui::pictureEdit
                     break;
                 }
                 const bool snap = snapOff.count(held->key) == 0 && ! held->free;
+                if (handle == loopBand)
+                {
+                    // the loop moved whole by the way dragged, its length kept, inside the recording; its start on the
+                    // zero crossing nearest with Snap (the old screen's loop band)
+                    const double length = held->startTo - held->startFrom;
+                    const double by = (to - from) * static_cast<double>(at.x - held->startX) * (mirrored ? -1.0 : 1.0);
+                    double start = juce::jlimit(0.0, 1.0 - length, held->startFrom + by);
+                    if (snap)
+                        start = juce::jlimit(0.0, 1.0 - length, setting(snapped(t, *r, setting(start))));
+                    setUnits(t.ids[loopStartField], static_cast<float>(start));
+                    setUnits(t.ids[loopEndField], static_cast<float>(start + length));
+                    break;
+                }
                 const double v = setting(snap ? snapped(t, *r, place) : place);
                 const double least = leastApart(r->count), shortest = sv3::SampleGenerator::shortestLoopFrames / r->count;
                 const auto u = [&](int field) { return static_cast<double>(unitsNow(t.ids[static_cast<std::size_t>(field)])); };
@@ -1480,6 +1510,12 @@ namespace coolsynth::ui::pictureEdit
             held->fine = fine;
             held->free = free;
             held->startY = y;
+            held->startX = x;
+            if (h->kind == "band" && h->ids.size() >= 2)
+            {
+                held->startFrom = unitsNow(h->ids[0]);
+                held->startTo = unitsNow(h->ids[1]);
+            }
             if (t.kind == Target::Kind::envelope)
                 held->frame = fitEnvelope(envelopeNow(t));
             else if (t.kind == Target::Kind::filter)

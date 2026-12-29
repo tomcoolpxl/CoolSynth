@@ -10,9 +10,10 @@
    centred in it. Its look is style.css's [data-box] rules.
 
    A large view ("in" or "over") is one at a time: opening one closes the other. It closes by its ×, Escape, its
-   opener pressed again (Box.toggle; an "over" one's opener lies under its dim, so a press on the dim where the opener
-   lies closes it too) or a view switch (Box.closeLarge, page.js), never by a press elsewhere, so the keys, the faders
-   and the top card keep working while it is open.
+   opener pressed again (Box.toggle, where the opener shows), a view switch (Box.closeLarge, page.js), and an "over"
+   one by a click on its dim, the dimmed views round it (part <box's part>.dim; pressed and let go there, so a drag out
+   of the box closes nothing); never by a press outside the views, so the keys and the top bar keep working while it
+   is open.
 
    Box.wire(el, opts) -> { show(on, opener), shown(), title(text), head, dim }
      el's head: its child with data-box-head (its own words, the × added at its end), else one made with a title
@@ -77,13 +78,27 @@
         place.append(el);
       } else {
         dim.append(el);
-        // the opener lies under the dim: a press on the dim where it lies is its press, which closes the view again
-        // (Box.toggle: the second press of a double-click leaves it open)
+        // a press on the dimmed ground closes the view, as a dialog's scrim does, its opener's place under it included:
+        // pressed and let go on the dim itself, so a drag begun in the box and let go outside it does not close it, and
+        // not the second press of a double-click (Box.toggle: a double-click on the opener leaves it open)
+        if (el.getAttribute("part")) dim.setAttribute("part", el.getAttribute("part") + ".dim");
+        dim.setAttribute("aria-label", "Dimmed views");
+        dim.setAttribute("hint", "Outside the large view \u00B7 click: close");
+        let pressedOn = false;
+        dim.addEventListener("pointerdown", (ev) => { pressedOn = ev.target === dim; });
+        dim.addEventListener("pointerup", (ev) => { if (ev.target !== dim) pressedOn = false; });
         dim.addEventListener("click", (ev) => {
-          if (ev.target !== dim || ev.detail > 1 || !atOpener(b, ev.clientX, ev.clientY)) return;
+          const was = pressedOn;
+          pressedOn = false;
+          if (ev.target !== dim || !was || ev.detail > 1) return;
           close();
         });
-        dim.csOpenerAt = (x, y) => atOpener(b, x, y);
+        dim.csPressCloses = true;
+        // the MCP's click on the dim by name: a place on it off the box (its padding's corner)
+        dim.csPoint = () => {
+          const r = dim.getBoundingClientRect(), s = getComputedStyle(dim);
+          return { x: r.left + Math.max(1, parseFloat(s.paddingLeft) / 2), y: r.top + Math.max(1, parseFloat(s.paddingTop) / 2) };
+        };
       }
     }
     const b = {
@@ -107,12 +122,6 @@
     all.push(b);
     b.show(!el.hidden);
     return b;
-  }
-  // the point x, y (the viewport's) on b's opener, where it has one shown
-  function atOpener(b, x, y) {
-    if (!b.opener || !b.opener.isConnected) return false;
-    const r = b.opener.getBoundingClientRect();
-    return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
   }
   // a box made for one opening (bigpicture.js) let go once it is gone
   function forget(b) { const i = all.indexOf(b); if (i >= 0) all.splice(i, 1); }

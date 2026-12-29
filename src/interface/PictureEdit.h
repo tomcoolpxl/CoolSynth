@@ -25,7 +25,7 @@ class SynthAudioProcessor;
     band on the curve: Freq sideways, Gain up and down, the wheel its Width), the step sequencer's bars on its card, the
     drawn LFO's large picture (its points and bends on a grid, the starting shapes, steps drawn across the grid's cells;
     v0.35.1's LfoEditor), a Sample's large picture (its recording with the flags Start, End, Loop Start, Loop End and
-    the crossfade's handle, a piece selected by a drag across it and its three buttons; v0.35.1's SampleScreen, D667) and a Grain's (the recording its grains read with the old
+    the crossfade's handle, the loop's band that moves it whole, a piece selected by a drag across it and its three buttons; v0.35.1's SampleScreen, D667) and a Grain's (the recording its grains read with the old
     card's two marks as flags: Position, and the grain's end, which is Size). Editing keeps a drag: each setting's gesture begun at its
     first touch and all ended at the release, one undo step.
 */
@@ -131,9 +131,10 @@ namespace coolsynth::ui::pictureEdit
     // ---- What the link serves -----------------------------------------------------------------------------------------
 
     /** A picture's handle as the topic pictures gives it (grips.js): its place 0 to 1 of the picture's box (down), what
-        a drag moves (axes x, y or xy), its kind (point, bend, bar or flag: a line across the picture with its tag at the
-        top for a y under a half, else at the foot); `ids` the settings it moves, then those it only names, in the order
-        its words say them; a band's number or a flag's tag, what the wheel does on it, a bar's width and base; `says`
+        a drag moves (axes x, y or xy), its kind (point, bend, bar, flag: a line across the picture with its tag at the
+        top for a y under a half, else at the foot, or band: a span between x - w/2 and x + w/2 in the flags' tag row,
+        dragged whole); `ids` the settings it moves, then those it only names, in the order
+        its words say them; a band's number or a flag's tag, what the wheel does on it, a bar's or band's width, a bar's base; `says`
         its words where it moves no setting of its own (a grid's cell); a flag's tag `side` of its line, left or right. */
     struct Handle
     {

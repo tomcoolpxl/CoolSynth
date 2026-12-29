@@ -1101,6 +1101,11 @@
       out.selection = { from: +across(sel.from).toFixed(3), to: +across(sel.to).toFixed(3), words: "Selection " + t(sel.from) + " to " + t(sel.to) + " \u00B7 " + t(sel.to - sel.from) };
     }
     if (sampleAsk[key]) out.zoom.ask = sampleAsk[key];
+    if (loop) {
+      // the loop's band first, the flags' tags over its ends (PictureEdit.cpp): the part of it in the span shown
+      const a = plainNow(P + ".p4"), b = plainNow(P + ".p5"), x0 = clamp(across(a)), x1 = clamp(across(b)), secs = (s) => (s * REC_FRAMES / REC_RATE).toFixed(2) + " s";
+      if (x1 > x0) handles.push({ name: "loop", x: (x0 + x1) / 2, w: x1 - x0, y: 1, axes: "x", kind: "band", says: "Loop Start " + textAt(P + ".p4") + " \u00B7 Loop End " + textAt(P + ".p5") + " \u00B7 " + secs(b - a) + " long" });
+    }
     SAMPLE_FLAGS.forEach(([name, words, f], i) => {
       if (i >= 2 && !loop) return;
       const s = plainNow(P + "." + f), x = across(s);
@@ -1123,8 +1128,18 @@
     };
     return {
       ids, handles: () => samplePicture(key, P).handles,
+      // a drag's start: the loop's ends at the press, for its band
+      begin(name, e) { if (name === "loop") e.band = { x: e.place.x, from: plainNow(P + ".p4"), to: plainNow(P + ".p5") }; },
       move(name, at, e) {
         const v = sampleViews[key] || { from: 0, to: 1, columns: 1 }, place = clamp(v.from + (v.to - v.from) * clamp(at.x));
+        if (name === "loop" && e && e.band) {
+          // the loop moved whole by the way dragged, its length kept, its start on the zero crossing nearest with Snap
+          const length = e.band.to - e.band.from, within = Math.max(REC_SNAP, Math.ceil((8 * (v.to - v.from) * REC_FRAMES) / Math.max(1, v.columns)));
+          let start = Math.min(1 - length, Math.max(0, e.band.from + (v.to - v.from) * (at.x - e.band.x)));
+          if (!snapOff.has(key) && !e.free) start = Math.min(1 - length, Math.max(0, zeroNear(start, within)));
+          setPlain(P + ".p4", start); setPlain(P + ".p5", start + length);
+          return;
+        }
         if (name === "fade") { const a = plainNow(P + ".p4"), b = plainNow(P + ".p5"); setPlain(P + ".p6", b > a ? clamp((b - place) / (0.5 * (b - a))) : 0); return; }
         const within = Math.max(REC_SNAP, Math.ceil((8 * (v.to - v.from) * REC_FRAMES) / Math.max(1, v.columns)));
         const s = !snapOff.has(key) && !(e && e.free) ? zeroNear(place, within) : place, least = 2 / REC_FRAMES, loop = REC_SNAP / REC_FRAMES;
@@ -1134,7 +1149,7 @@
         if (name === "loopstart") put("p4", 0, plainNow(P + ".p5") - loop);
         if (name === "loopend") put("p5", Math.min(1, plainNow(P + ".p4") + loop), 1);
       },
-      reset(name) { const f = (SAMPLE_FLAGS.find(([n]) => n === name) || [])[2] || (name === "fade" ? "p6" : ""); if (f) toDefault(P + "." + f); },
+      reset(name) { if (name === "loop") { toDefault(P + ".p4"); toDefault(P + ".p5"); return; } const f = (SAMPLE_FLAGS.find(([n]) => n === name) || [])[2] || (name === "fade" ? "p6" : ""); if (f) toDefault(P + "." + f); },
       press(button) {
         if (button === "snap") { if (!snapOff.delete(key)) snapOff.add(key); return "view"; }
         if (!["setStartEnd", "setLoop", "zoomToSelection"].includes(button)) return "";
@@ -1235,6 +1250,7 @@
         if (!h) return { ok: false, error: "no handle " + a.handle + " on " + key };
         if (ed.select) ed.select("clear"); // a flag taken lets a Sample's selection go
         edit = { key, ed, handle: h.name, kind: h.kind, place: { x: h.x, y: h.y }, last: { x, y }, before: snapshot(ed.ids), fine, free: !!a.free };
+        if (ed.begin) ed.begin(h.name, edit);
         // a bar takes the press where it is; a point moves only as the pointer does
         if (h.kind === "bar") { edit.place = { x, y }; ed.move(h.name, edit.place, edit); }
         return { ok: true };

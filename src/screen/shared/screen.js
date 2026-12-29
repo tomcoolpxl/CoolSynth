@@ -2,7 +2,9 @@
    screenshot's areas). C++ runs these through the web view (WebBrowserComponent::evaluateJavascript); each answers
    with plain text, at once. Nothing here knows a part: a part is any element shown with a name, its part= (the
    page's names for the tools), else its setting= (the synth's id), else its id. A part named in a pane not shown (a
-   Preferences section) is shown first, by the part its pane names (data-shown-by=).
+   Preferences section) is shown first, by the part its pane names (data-shown-by=). A part may name its own place for
+   the pointer (csPoint(): a large view's dim, whose middle its box covers) and its value worked out when read
+   (csValue(): a meter's level).
 
    CS_SCREEN.read(name)        every part shown: "name | tag | words | value | states | x,y,w,h", the box in the
                                view's pixels; first the view's size, the hint line and the focus. With a name, that
@@ -83,6 +85,7 @@
   }
 
   function valueOf(el) {
+    if (el.csValue) return String(el.csValue()); // a value worked out when read (a meter's level)
     const id = el.getAttribute("setting");
     const entry = id && window.Link && Link.get ? Link.get(id) : null;
     if (entry && entry.text !== undefined) return String(entry.text) + (entry.idle ? " (idle: " + (entry.idle.words || entry.idle) + ")" : "");
@@ -135,6 +138,8 @@
     if (m) return { x: Number(m[1]), y: Number(m[2]), el: null };
     const el = find(target);
     if (!el) return null;
+    // a part whose middle is covered by what it holds (a large view's dim) names a place of its own
+    if (el.csPoint) { const at = el.csPoint(); return { x: at.x, y: at.y, el }; }
     const r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, el };
   }
@@ -178,8 +183,8 @@
     if (!p.el) return null;
     const hit = document.elementFromPoint(p.x, p.y), cover = hit && hit.closest("[data-box], [data-box-cover]");
     if (!cover || cover.contains(p.el) || p.el.contains(cover)) return null;
-    // a large view's dim takes its opener's press there (box.js): the click goes on, and closes the view
-    if (cover.csOpenerAt && cover.csOpenerAt(p.x, p.y)) return null;
+    // a large view's dim takes a press there itself (box.js): the click goes on, and closes the view
+    if (hit === cover && cover.csPressCloses) return null;
     // a dim holds its box, or has it in the place beside it (a dialog's, box.js)
     const beside = cover.nextElementSibling && cover.nextElementSibling.querySelector("[data-box]");
     return cover.matches("[data-box]") ? cover : cover.querySelector("[data-box]") || beside || cover;

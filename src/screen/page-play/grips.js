@@ -1,9 +1,10 @@
 /* Editable pictures (docs/design/screen.md, "Editable pictures"): the one way a picture is edited with the
    mouse, on a card's small picture (pictures.js) and on a large view (bigpicture.js). The synth serves a picture's
    handles in the topic pictures, per key: { name, x, y (0 to 1 of the picture's box, down), axes (x, y or xy), kind
-   (point, bend, bar or flag), says }, with label (a band's number, a flag's tag), wheel (what the wheel does on it), a
-   bar's w and base (its width and the line it stands on), a flag's side (its tag left or right of its line, at the top
-   for a y under a half, else at the foot). This file draws each as a data-grip group (its resize or move cursor) with
+   (point, bend, bar, flag or band), says }, with label (an EQ band's number, a flag's tag), wheel (what the wheel does
+   on it), a bar's w and base (its width and the line it stands on), a flag's side (its tag left or right of its line,
+   at the top for a y under a half, else at the foot), a band's w (a span centred on x in the flags' tag row, dragged
+   whole: a Sample's loop). This file draws each as a data-grip group (its resize or move cursor) with
    its grip mark (.edit-grip, faint at rest, full under the pointer and while held) in the picture's data-editable well,
    and sends what the mouse does; the synth maps it to its settings and serves the picture again:
      a drag        picture.drag { key, handle, x, y, fine, free, phase }: begin at the press, move as the pointer moves
@@ -64,6 +65,12 @@
         parts.bar = el("rect", { class: "grip-bar" });
         parts.grip = el("rect", { class: "edit-grip" });
         g.append(parts.lane, parts.bar, parts.grip);
+      } else if (h.kind === "band") {
+        // a span in the flags' tag row (a Sample's loop), dragged whole: its body (where a press takes it) and its grip
+        // in its middle
+        parts.body = el("rect", { class: "grip-band" });
+        parts.grip = el("rect", { class: "edit-grip" });
+        g.append(parts.body, parts.grip);
       } else if (h.kind === "flag") {
         // a line across the picture, the room a press finds it in, its tag at the top or the foot with its words (the grip)
         parts.hit = el("rect", { class: "grip-flag-hit" });
@@ -93,6 +100,13 @@
         set(o.parts.lane, { x: left, y: at.y, width: wide, height: H });
         set(o.parts.bar, { x: left, y: Math.min(base, top), width: wide, height: Math.max(1, Math.abs(base - top)) });
         set(o.parts.grip, { x: left + wide / 4, width: wide / 2, height: notch, y: top <= base ? Math.min(base - notch, top + notch) : Math.max(base, top - 2 * notch) });
+      } else if (h.kind === "band") {
+        // held at the pointer by its middle, its width as served; in the tag row at the top or the foot as a flag's
+        const tall = token(host, "--grip-flag-tag"), grip = token(host, "--grip-band-grip"), notch = token(host, "--grip-notch");
+        const wide = Math.max(1, (h.w || 0) * w), left = at.x + x * w - wide / 2, top = y < 0.5 ? at.y : at.y + H - tall;
+        set(o.parts.body, { x: left, y: top, width: wide, height: tall });
+        const mark = Math.min(grip, wide / 2);
+        set(o.parts.grip, { x: left + (wide - mark) / 2, y: top + (tall - notch) / 2, width: mark, height: notch });
       } else if (h.kind === "flag") {
         const lx = at.x + x * w, tall = token(host, "--grip-flag-tag"), pad = token(host, "--grip-flag-pad"), hit = token(host, "--grip-flag-hit");
         o.parts.grip.textContent = h.label || "";
