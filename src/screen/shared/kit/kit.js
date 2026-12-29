@@ -1426,7 +1426,10 @@
   }
 
   /* cs-readout: a value in a dark well, dragged sideways (Balance, Detune, Spread), its name before it; bare draws the
-     well alone (a value pill); width= the well's width. */
+     well alone (a value pill); width= the well's width, width="auto" as wide as its words up to the look's
+     readoutMax (kit.css), a longer text cut there with an ellipsis (the whole in its hint). Given less room than that
+     (a box narrower than it, a large view's cell) the well gives way, its name kept whole. room() is its whole width,
+     name and well, for a row that places it (a card's). */
   class Readout extends Valued(Base) {
     build() { this.wire(false); }
     render() {
@@ -1434,9 +1437,44 @@
       const lo = mid ? Math.min(0.5, f) : 0, hi = mid ? Math.max(0.5, f) : f;
       this.textContent = '';
       if (!this.hasAttribute('bare')) this.append(h('span', { class: 'cs-name', text: this.label }));
-      this.append(h('span', { class: 'cs-well', style: auto ? 'width:auto' : `width:${w}px` }, [this.text, this.hasAttribute('bare') ? null : h('i', { style: `left:${4 + (w - 8) * lo}px;width:${Math.max(1.5, (w - 8) * (hi - lo))}px` })]));
+      this.append(h('span', { class: 'cs-well', style: auto ? 'width:auto' : `width:${w}px` }, [h('span', { class: 'cs-words', text: this.text }), this.hasAttribute('bare') ? null : h('i', { style: `left:${4 + (w - 8) * lo}px;width:${Math.max(1.5, (w - 8) * (hi - lo))}px` })]));
+      // new words of another width in a card: the card places its row again (not while the card itself draws)
+      const card = this._roomUsed !== undefined && this.closest('cs-card');
+      if (card && !card._drawing && card.render && this.room() !== this._roomUsed) card.render();
+    }
+    /* Its whole width: the name, the gap and the well (an auto well its words and padding, up to its max-width), from
+       its styles and its words' widths on a canvas, no layout read; null while it has no styles (not in a page). */
+    room() {
+      const name = this.querySelector(':scope > .cs-name'), well = this.querySelector(':scope > .cs-well');
+      if (!well) return null;
+      const ws = getComputedStyle(well);
+      if (!ws.fontSize) return null;
+      const px = (v) => parseFloat(v) || 0;
+      const pad = px(ws.paddingLeft) + px(ws.paddingRight), border = ws.boxSizing === 'border-box';
+      let w = px(well.style.width) + (border ? 0 : pad);
+      if (well.style.width === 'auto') {
+        w = textWidth(ws, this.text) + pad;
+        if (ws.maxWidth.endsWith('px')) w = Math.min(w, px(ws.maxWidth) + (border ? 0 : pad));
+      }
+      return Math.ceil(w + (name ? textWidth(getComputedStyle(name), this.label) + px(getComputedStyle(this).columnGap) : 0));
     }
   }
+  // a text's width in an element's font (its computed style), measured once per font and text on a canvas
+  const textWidths = new Map();
+  let textPen = null;
+  function textWidth(cs, text) {
+    const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, spacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+    const key = font + '\n' + spacing + '\n' + text;
+    let w = textWidths.get(key);
+    if (w === undefined) {
+      textPen = textPen || document.createElement('canvas').getContext('2d');
+      textPen.font = font;
+      if ('letterSpacing' in textPen) textPen.letterSpacing = spacing;
+      textWidths.set(key, w = textPen.measureText(String(text ?? '')).width);
+    }
+    return w;
+  }
+  if (typeof document !== 'undefined' && document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => textWidths.clear());
 
   /* cs-amount: a modulation amount as a short bar that fills left or right from its middle, the destination and the
      signed amount under it (a Matrix row's amount: setting="pA.mod1.amount"). */
@@ -1830,7 +1868,9 @@
       const left = kx ? kx - pitch / 2 : pic ? px + pw + 1 : 0;
       const y0 = num(this, 'knob-y', lookMeasure(this, 'cardKnobY', 58));
       const tail = num(this, 'tail', lookMeasure(this, 'cardTail', pic && px === 9 && pw === 68 ? measure('effectsRow::base', 84) - 78 : 6));
-      const widthOf = el => el.tagName === 'CS-SEP' ? num(el, 'width', 16) : el.tagName === 'CS-AMOUNT' ? num(el, 'width', 96) + 8 : el.tagName === 'CS-READOUT' ? num(el, 'width', 58) + 12 : pitch * num(el, 'span', 1);
+      // a readout its whole width (name and well, room()) with 6 either side, never less than its well's 58 room of old
+      const widthOf = el => el.tagName === 'CS-SEP' ? num(el, 'width', 16) : el.tagName === 'CS-AMOUNT' ? num(el, 'width', 96) + 8
+        : el.tagName === 'CS-READOUT' ? Math.max(num(el, 'width', 58), (el._roomUsed = el.room && el.room()) || 0) + 12 : pitch * num(el, 'span', 1);
       const sideMore = this.getAttribute('more') === 'side';
       const controls = this._items.filter(i => i.tagName !== 'CS-SEP');
       const size = this.size;
@@ -1877,8 +1917,12 @@
     }
     render() {
       if (!this._in) return;
+      this._drawing = true;
+      try { this.draw(); } finally { this._drawing = false; }
+    }
+    draw() {
+      for (const el of this._items) if (el._built && el.render) el.render(); // first: a readout's room is its drawing's
       const g = this.geometry(), size = this.size, light = this.light;
-      for (const el of this._items) if (el._built && el.render) el.render();
       if (size !== 'all' || g.extra) this._normalW = g.w;
       this.style.width = (size === 'all' ? this._normalW || g.w : g.w) + 'px';
       this.toggleAttribute('data-folded-picture', size === 'folded');

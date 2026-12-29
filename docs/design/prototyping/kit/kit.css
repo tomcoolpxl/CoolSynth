@@ -295,10 +295,14 @@ cs-sep::after { content: ""; position: absolute; left: var(--cs-sep-line, 50%); 
 
 /* ---------------------------------------------------------------------------------------------- the read-outs */
 cs-readout { display: inline-flex; align-items: center; gap: 8px; height: 26px; flex: none; cursor: ew-resize; }
-cs-readout .cs-name { font: var(--cs-weight-label) 10px/1 var(--cs-font-label); color: var(--cs-dim); white-space: nowrap; }
+cs-readout .cs-name { flex: none; font: var(--cs-weight-label) 10px/1 var(--cs-font-label); color: var(--cs-dim); white-space: nowrap; }
+/* an auto well (width="auto") as wide as its words up to --cs-readout-max, cut there with an ellipsis; given less room,
+   the well gives way and its name stays whole */
 cs-readout .cs-well { position: relative; display: flex; align-items: center; justify-content: center; height: var(--cs-readout-h, 26px); padding: 0 var(--cs-readout-pad, 0);
-  border-radius: var(--cs-readout-radius, 4px); background: var(--cs-well);
+  min-width: 0; border-radius: var(--cs-readout-radius, 4px); background: var(--cs-well);
   color: var(--cs-well-ink); font: var(--cs-weight-mono) var(--cs-readout-size, 12px)/1 var(--cs-font-mono); white-space: pre; }
+cs-readout[width="auto"] .cs-well { max-width: var(--cs-readout-max, 120px); }
+cs-readout .cs-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
 cs-readout .cs-well i { position: absolute; bottom: 3px; height: 1.5px; background: var(--cs-well-dim); display: var(--cs-readout-mark, block); }
 cs-card cs-readout, cs-readout[bare] { height: 20px; }
 cs-readout[bare] .cs-well { height: 20px; font-size: 11px; }

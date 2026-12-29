@@ -356,7 +356,9 @@ A value in a dark well, dragged sideways (Balance, Detune, Spread), its name bef
 
 - setting=, the value attributes, width= the well's width
 - bare draws the well alone, as a value pill
-- width="auto" fits the well to its words
+- width="auto" fits the well to its words, up to --cs-readout-max (120); a longer text is cut there with an ellipsis, the whole in its hint
+- given less room than that (a large view's cell), the well gives way and the name stays whole
+- in a card's row it takes its whole width, name and well (room()), and new words of another width place the row again
 
     <cs-readout setting="part.detune" name="Detune" value="12.8"></cs-readout>
 

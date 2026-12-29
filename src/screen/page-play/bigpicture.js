@@ -316,6 +316,15 @@
       }));
       // a Sample's or Grain's sample opens the sound browser, which shows under the dim: this view closes first
       v.stopChoosers = SynthComponent.choosers(v.controls, { beforeSamples: close });
+      // a chooser as many places as its name and words take (the readout's room), two at least; its words cut inside
+      // its well where the row has less (kit.css)
+      const cellW = parseFloat(getComputedStyle(v.box).getPropertyValue("--large-cell-w")) || 0;
+      for (const cell of v.controls.querySelectorAll(":scope > [data-wide]")) {
+        const room = cellW && cell.firstElementChild.room ? cell.firstElementChild.room() : null;
+        const n = room ? Math.max(2, Math.ceil(room / cellW)) : 2;
+        cell.style.gridColumn = "span " + n;
+        v.units += n - 2;
+      }
       layOut(v);
     });
   }
@@ -328,7 +337,8 @@
     const cs = getComputedStyle(v.box), t = (n) => parseFloat(cs.getPropertyValue(n)) || 0;
     const plotH = t("--large-plot-h"), aspect = t(v.entry.zoom ? "--large-aspect-wave" : "--large-aspect-curve");
     const cellW = t("--large-cell-w"), gap = t("--large-gap"), scale = t("--big-picture-scale"), pad = t("--big-picture-pad");
-    const units = Math.max(1, v.units), wide = v.controls.querySelector("[data-wide]") ? 2 : 1;
+    const spans = [...v.controls.querySelectorAll(":scope > [data-wide]")].map((c) => parseInt(c.style.gridColumn.replace(/\D+/g, ""), 10) || 2);
+    const units = Math.max(1, v.units), wide = Math.max(1, ...spans);
     const apply = (w, h) => {
       let cols = Math.max(wide, Math.min(units, Math.floor((w + scale + pad + gap) / cellW)));
       cols = Math.max(wide, Math.ceil(units / Math.ceil(units / cols)));
