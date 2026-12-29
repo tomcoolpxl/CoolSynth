@@ -621,7 +621,7 @@ A look is every colour, font and measure of a design. The kit's styles use nothi
 ice and fresh are the app's first two looks, read from the facts.
 
 palette-looks.js registers four more (0.42.0): panel-graphite, panel-studio, panel-ember and panel-prism.
-Each is a palette of named roles that one function, tokens(), turns into a whole look: every colour of the facts' list, the section colours with an arc colour on a pale plate where it differs, the panel looks' colour styles, the knob caps, and the tokens the page's own styles read (navButton, navLampOn, pickedInk, chosenInk, wheelNameInk, lampIdleName, arpOnPlate, boost, lookStripShadow, lookAddEdge).
+Each is a palette of named roles that one function, tokens(), turns into a whole look: every colour of the facts' list, the section colours with an arc colour on a pale plate where it differs, the panel looks' colour styles, the knob caps, and the tokens the page's own styles read (navButton, navLampOn, pickedInk, chosenInk, wheelNameInk, lampIdleName, arpOnPlate, boost, lookStripShadow, lookAddEdge, and since 0.43.0 hueWordsCap and hueWordsFloor, the oklch lightness a hue's words are kept within to read at 4.5:1, and wellOffInk, a missing row's words on a well).
 A look must give all of them: a colour left out falls back to Ice's or Fresh's.
 The sizes and drawing are Ice's for a light look and Fresh's for a dark one.
 Its knob arcs must stand apart from both the track and the plate, the plain ones too (plainArc), and its section hues apart under a red-green colour-blind view.

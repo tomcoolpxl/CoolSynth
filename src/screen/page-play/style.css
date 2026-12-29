@@ -488,7 +488,10 @@ cs-list > .cs-scroll { display: none; }
 /* the table: a row the kit list's 28 high, its mark the kit's (mark=); ▶, name, kind, room, the engines, the stars */
 .browser-rows { flex: 1; }
 cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 110px 110px 150px 80px; align-items: center; column-gap: var(--space-10); }
-.browser-row[missing] { opacity: var(--cs-idle-opacity); }
+/* a missing row (its expansion not installed) in the look's quiet ink for a well, not faded: 4.5:1 when chosen too; its
+   lit stars keep their amber */
+.browser-row[missing], .browser-row[missing] :is(.row-play, .row-kind, .row-room, .row-stars, .cs-pill-tag) { color: var(--cs-well-off-ink); }
+.browser-row[missing] .cs-pill-tag { box-shadow: inset 0 0 0 1px var(--cs-well-off-ink); }
 .browser-row .row-play { text-align: center; font-size: var(--text-9); cursor: pointer; color: var(--cs-well-dim); }
 .browser-row[auditioning] .row-play, .browser-row .row-play:hover { color: var(--cs-well-ink); }
 .browser-row .row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; gap: var(--space-8); align-items: center; }
@@ -790,9 +793,12 @@ cs-lane > .strip-open:hover { opacity: 1; }
 .route[bypassed] > :not(.route-lamp):not(.route-remove) { opacity: var(--cs-off-opacity); }
 .route[lit] { background: var(--cs-selection); }
 .route > cs-button { width: 100%; justify-content: flex-start; padding: 0 var(--space-8); overflow: hidden; text-overflow: ellipsis; }
-.route > cs-button.route-source { color: var(--route-hue); box-shadow: inset 0 0 0 1px var(--route-hue); }
+/* the source's name in its hue kept within the look's lightness for words in a hue (hueWordsCap, hueWordsFloor): 4.5:1
+   on its button in every look; the outline the hue itself */
+.route { --route-words: oklch(from var(--route-hue) clamp(var(--cs-hue-words-floor, 0), l, var(--cs-hue-words-cap, 1)) c h); }
+.route > cs-button.route-source { color: var(--route-words); box-shadow: inset 0 0 0 1px var(--route-hue); }
 .route > .route-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 var(--space-8); color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/1 var(--cs-font-label); }
-.route > .route-name.route-source { color: var(--route-hue); }
+.route > .route-name.route-source { color: var(--route-words); }
 .route > cs-button.route-remove { padding: 0; justify-content: center; }
 /* the lamp alone, lit while the route moves its target */
 .route > cs-switch.route-lamp { width: var(--route-lamp); padding: 0; background: none; box-shadow: none; color: var(--cs-ink); }

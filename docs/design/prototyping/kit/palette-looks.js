@@ -13,7 +13,8 @@ const alpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, "0"
 /* A palette's roles:
    desk, panel, plate, strip      the window's edge, the face, a card's plate, a lane's ground (lanes: per section)
    line, ink, dim, off            hair lines; the words; the second words; idle and off words
-   well, wellInk, wellDim         the dark screens and their words
+   well, wellInk, wellDim         the dark screens and their words; wellOff a missing row's words there (4.5:1 when chosen)
+   hueWordsL                      words in a hue: their oklch lightness at most this (light looks), at least it (dark)
    top, topInk, topDim            the title bar's controls and words
    button, buttonInk, tabOn, tabOnInk, picked   a button; a chosen one; the picked layer and the chosen chip's plate
    track, pointer, cap, capShadow the knob's track, its pointer and its cap
@@ -118,6 +119,7 @@ function tokens(p) {
     navButton: p.navButton, navLampOn: p.navLamp, navLampOff: p.off, navLampGlow: "0 0 5px " + alpha(p.navLamp, 0.7),
     pickedInk: p.pickedInk, chosenInk: p.desk, wheelNameInk: p.wellDim,
     lampIdleName: p.off, arpOnPlate: hue("arp"),
+    hueWordsCap: light ? p.hueWordsL : 1, hueWordsFloor: light ? 0 : p.hueWordsL, wellOffInk: p.wellOff,
     // the lanes' pictures (Ice's and Fresh's grain) are in those looks' own colours: a palette look's lanes are its flat ground
     patternOpacity: 0
   };
@@ -162,7 +164,7 @@ look("graphite", "Graphite", "A hardware panel: warm grey metal, cream words, mu
   light: false,
   desk: "#121211", panel: "#2c2c29", plate: "#3b3b37", strip: "#33332f", line: "#57574f",
   ink: "#efe9da", dim: "#bfb9a9", off: "#a6a193", hint: "#aaa496", tagInk: "#1a1a18", inkOnInk: "#1a1a18",
-  well: "#161614", wellInk: "#efe9da", wellDim: "#aaa496", keyOffWell: "#6a675f",
+  well: "#161614", wellInk: "#efe9da", wellDim: "#aaa496", keyOffWell: "#6a675f", wellOff: "#a19b8d", hueWordsL: 0.81,
   top: "#21211f", topInk: "#efe9da", topDim: "#aaa496", navButton: "#353531", navLamp: "#f2e2b8", pickedInk: "#efe9da",
   button: "#4a4a45", buttonInk: "#efe9da", tabOn: "#efe9da", tabOnInk: "#1a1a18", picked: "#5a5340",
   track: "#1c1c1a", pointer: "#efe9da", cap: "#6b6a62", knobEdge: "#6b6a62",
@@ -185,7 +187,7 @@ look("prism", "Prism", "Colourful: deep indigo, each lane tinted with its sectio
   desk: "#0a0918", panel: "#131129", plate: "#221f42", strip: "#1a1836", line: "#3e3a6e",
   lanes: { sources: "#2c1838", filters: "#2e2023", effects: "#14293a", amp: "#231d46", modulation: "#2b2626" },
   ink: "#f4f1ff", dim: "#c3bde6", off: "#8b84b3", hint: "#aaa3d2", tagInk: "#100e22", inkOnInk: "#100e22",
-  well: "#08071a", wellInk: "#f4f1ff", wellDim: "#aaa3d2", keyOffWell: "#625d85",
+  well: "#08071a", wellInk: "#f4f1ff", wellDim: "#aaa3d2", keyOffWell: "#625d85", wellOff: "#928bb9", hueWordsL: 0.7,
   top: "#1b1838", topInk: "#f4f1ff", topDim: "#aaa3d2", navButton: "#2a2652", navLamp: "#c4f0ff", pickedInk: "#f4f1ff",
   button: "#2d2957", buttonInk: "#f4f1ff", tabOn: "#f4f1ff", tabOnInk: "#100e22", picked: "#3d3484",
   track: "#0c0b22", pointer: "#f4f1ff", cap: "#4a4580", knobEdge: "#4a4580",
@@ -207,7 +209,7 @@ look("studio", "Studio", "After Live: flat neutral greys, black words, orange fo
   light: true,
   desk: "#161616", panel: "#a8a8a8", plate: "#c4c4c4", strip: "#9a9a9a", line: "#858585",
   ink: "#0f0f0f", dim: "#2c2c2c", off: "#4f4f4f", hint: "#b0b0b0", tagInk: "#0f0f0f", inkOnInk: "#ffffff",
-  well: "#1b1b1b", wellInk: "#eaeaea", wellDim: "#a6a6a6", keyOffWell: "#666666",
+  well: "#1b1b1b", wellInk: "#eaeaea", wellDim: "#a6a6a6", keyOffWell: "#666666", wellOff: "#a1a1a1", hueWordsL: 0.4,
   top: "#2e2e2e", topInk: "#eaeaea", topDim: "#a6a6a6", navButton: "#424242", navLamp: "#ffc266", pickedInk: "#0f0f0f",
   button: "#e0e0e0", buttonInk: "#0f0f0f", tabOn: "#ffa21f", tabOnInk: "#0f0f0f", picked: "#9fcbe8",
   track: "#121212", pointer: "#0f0f0f", cap: "#dcdcdc", knobEdge: "#808080",
@@ -231,7 +233,7 @@ look("ember", "Ember", "After Bitwig: neutral dark greys, orange for on, signal 
   light: false,
   desk: "#101010", panel: "#1c1c1c", plate: "#2a2a2a", strip: "#232323", line: "#3e3e3e",
   ink: "#e8e8e8", dim: "#ababab", off: "#909090", hint: "#a0a0a0", tagInk: "#101010", inkOnInk: "#101010",
-  well: "#141414", wellInk: "#e8e8e8", wellDim: "#a0a0a0", keyOffWell: "#5f5f5f",
+  well: "#141414", wellInk: "#e8e8e8", wellDim: "#a0a0a0", keyOffWell: "#5f5f5f", wellOff: "#9b9b9b", hueWordsL: 0.74,
   top: "#1f1f1f", topInk: "#e8e8e8", topDim: "#a0a0a0", navButton: "#303030", navLamp: "#ffb070", pickedInk: "#101010",
   button: "#353535", buttonInk: "#e8e8e8", tabOn: "#ff7d1f", tabOnInk: "#101010", picked: "#ff9a4f",
   track: "#121212", pointer: "#e8e8e8", cap: "#565656", knobEdge: "#565656",

@@ -117,7 +117,11 @@ looks["panel-ice"] = {
     hintInk: "#9fb0ba", hintSize: "11px", hintWeight: 400, hintPad: "0 22px 0 16px", hintRightWeight: 500,
     keysGap: "6px", keysBelow: "12px", keysRadius: "6px", keysOverflow: "hidden", keysTop: "0px", whiteKeyH: "56px", blackKeyH: "32.5px", keyRadius: "0",
     // the Play lanes' head switches, flat, as the app draws them (0.25.0; the designer did not draw them)
-    playPill: "#c3cfd6", playPillRing: "#3f4d57", playPillInk: "#1f2a31"
+    playPill: "#c3cfd6", playPillRing: "#3f4d57", playPillInk: "#1f2a31",
+    // words in a hue (a Matrix route's source name): the hue at no more than this oklch lightness on a pale plate,
+    // no less than hueWordsFloor on a dark one, so every hue reads at 4.5:1; a missing row's words on a well, 4.5:1 on
+    // a chosen row too (0.43.0)
+    hueWordsCap: 0.48, hueWordsFloor: 0, wellOffInk: "#91a1ab"
   },
 
   measures: {
@@ -199,7 +203,8 @@ const darkStyles = {
 : "0 1px 2px rgba(0,0,0,.5)",
     chainPlus: "#9aabb6", chainMark: "#9aabb6", buttonDimInk: "#74858f",
     // the Play lanes' head switches as the app's Fresh pictures show them
-    playPill: "#36424b", playPillRing: "#9aabb6", playPillInk: "#c7ced4"
+    playPill: "#36424b", playPillRing: "#9aabb6", playPillInk: "#c7ced4",
+    hueWordsCap: 1, hueWordsFloor: 0.73, wellOffInk: "#85959f"
 
 };
 const darkKnob = {
