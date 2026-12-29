@@ -21,6 +21,8 @@ jobs:
     runs-on: windows-2022
     env:
       COOLSYNTH_RUNNER_IMAGE: windows-2022
+      # CMakeLists.txt checks the tag against its version and puts an rc's "-rc.1" into the version label.
+      COOLSYNTH_RELEASE_TAG: ${{ github.ref_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -71,6 +73,8 @@ jobs:
   build-macos-assets:
     runs-on: xcode-27
     timeout-minutes: 120
+    env:
+      COOLSYNTH_RELEASE_TAG: ${{ github.ref_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -115,11 +119,14 @@ jobs:
 
   # Linux (D410): an Ubuntu 22.04 container on the 24.04 runner, so the builds need glibc 2.35 or newer. It makes the
   # ready archive, the .deb, the .rpm, install-linux.sh (the one-line installer), the AUR's PKGBUILD and the full
-  # source with its submodules. In the releases since 0.13.1 (D564); a Linux build that fails stops the whole release.
+  # source with its submodules but JUCE (installer/linux/source-archive.sh). In the releases since 0.13.1 (D564); a
+  # Linux build that fails stops the whole release.
   build-linux-assets:
     runs-on: ubuntu-24.04
     container: ubuntu:22.04
     timeout-minutes: 120
+    env:
+      COOLSYNTH_RELEASE_TAG: ${{ github.ref_name }}
     steps:
       - name: Install git
         shell: bash
@@ -207,7 +214,7 @@ jobs:
           body: |
             ## Install
 
-            Download **CoolSynth-Setup-${{ github.ref_name }}.exe** below and run it. It installs the VST3 and CLAP plugins for your music software, the standalone app, and the recorded instruments you tick, which it downloads from the [CoolSynth instrument library](https://huggingface.co/datasets/tomccargo/coolsynth-instruments) (1.4 GB for all of them).
+            Download **CoolSynth-Setup-${{ github.ref_name }}.exe** below and run it. It installs the VST3 and CLAP plugins for your music software, the standalone app, and the recorded instruments you tick, which it downloads from the [CoolSynth instrument library](https://huggingface.co/datasets/tomccargo/coolsynth-instruments).
 
             Windows may warn that the installer comes from an unknown publisher, because it is not code-signed: choose **More info**, then **Run anyway**.
 
@@ -217,8 +224,11 @@ jobs:
 
             Without the installer: the zips below hold the VST3, the CLAP, the Audio Unit (Mac only) and the app, and the instruments are on the [instrument library's page](https://huggingface.co/datasets/tomccargo/coolsynth-instruments).
 
-            Setting up your keyboard, an Arturia MiniLab 3, or FL Studio: see [the guide](https://github.com/tomcoolpxl/CoolSynth#readme).
+            Setting up a MIDI controller or a DAW: see [the guide](https://github.com/tomcoolpxl/CoolSynth#readme).
           prerelease: ${{ contains(github.ref_name, '-') }}
+          # A tag with a hyphen (v1.0.0-rc.1) is a pre-release and never the latest release: the one-line installers
+          # and Scoop's bucket follow releases/latest, so they keep offering the last full release.
+          make_latest: ${{ contains(github.ref_name, '-') && 'false' || 'true' }}
           overwrite_files: true
           fail_on_unmatched_files: true
           files: |

@@ -129,8 +129,9 @@ release's `build-linux-assets` job builds with Windows and the Mac on every vers
     download, read, then run.
   - `PKGBUILD` for the AUR's `coolsynth-bin`, with the version and checksum filled in. Publishing needs the user's
     AUR account: `makepkg --printsrcinfo > .SRCINFO`, then commit both to `aur@aur.archlinux.org/coolsynth-bin.git`.
-- `installer/linux/source-archive.sh` makes `CoolSynth-source-<tag>.tar.gz` with every submodule (JUCE, the CLAP
-  extensions, the engine), which GitHub's own "Source code" downloads leave out.
+- `installer/linux/source-archive.sh` makes `CoolSynth-source-<tag>.tar.gz` with the submodules (the CLAP
+  extensions, the engine), which GitHub's own "Source code" downloads leave out; JUCE stays out, and the archive's
+  `JUCE-VERSION.txt` names the JUCE to fetch (the owner, 2026-12-29).
 - The recorded instruments (D565): `coolsynth-instruments`, in every package, downloads them as the user runs it.
   - The packages install it and download nothing: the library is each user's own, and Debian's and Ubuntu's
     developers call downloads while a package installs a main cause of failed installs.

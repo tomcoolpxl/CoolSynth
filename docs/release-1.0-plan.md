@@ -27,13 +27,9 @@ What stands between today and 1.0 is not features but promises.
 - The standing rule "no compatibility care yet" (D635) ends there, and the code and tests must be ready for that.
 
 The must items: 14, about 8 to 10 working days of work, plus 1 to 2 days of the owner's hands on the Mac, Linux and in DAWs.
-- Legal, 4 items, about a day, three of them the owner's answers:
-  - the WebView2 loader's licence text is missing from the notices (2 hours);
-  - the JUCE licence route for an open-source MIT project that also ships JUCE's source (the owner's pick, 1 hour);
-  - the title picture's font licence (the owner asks the designer, 30 minutes);
-  - a trademark line for the classic synths named in the sounds (1 hour).
+- Legal, 4 items: done on 2026-12-29 (the notices with WebView2's loader and Apple's Audio Unit SDK, JUCE out of the source archive, no title font file anywhere, the trademark line in the README, About and the notices).
 - Compatibility, 2 items, about 2 to 3 days: golden 1.0 files every later version must load, and the written rule for adding settings and choices.
-- Pipeline, 2 items, about 2 to 3 days: validators on all three systems, and the version plumbing for rc tags.
+- Pipeline, 2 items, about 2 to 3 days: validators on all three systems; the version plumbing for rc tags is done (2026-12-29).
 - First user, 4 items, about 3 days: the Matrix route names unreadable in Ice (the default look), a current guide in place of the deleted screen's, the README's promise on loop points for your own files, a WebView2 note in the Scoop manifest.
 - Hands, 2 items, the owner's: the Mac and Linux screens and the DAWs by hand since the old screen went; a real file drag and the installers' two runs.
 
@@ -68,13 +64,13 @@ The Scoop bucket.
 - Since latest skips pre-releases, Excavator never sees an rc: it stays on 0.4x until v1.0.0 is out, then offers 1.0.0.
 - The one risk: if an rc were ever marked latest by hand, the regex would read "1.0.0-" (it stops at the r) and build URLs that do not exist. Rule: never mark an rc as latest.
 
-Left to do, about 3 to 4 hours, no decision needed.
-- Let the release builds carry the tag's suffix into the version label: CI passes the tag, the build appends "-rc.1" to `COOLSYNTH_VERSION_STRING`, so the About box says "1.0.0-rc.1"; the plugin's own version for hosts stays the digits (VST3, AU and the Mac package need digits).
-- Inno Setup: `AppVersion` and `AppVerName` take the whole "1.0.0-rc.1", `VersionInfoVersion` keeps the digits.
-- PKGBUILD: write the rc as `1.0.0rc1`, not `1.0.0_rc.1`: pacman's vercmp puts "1.0rc" below "1.0" but "1.0.a" above it (vercmp's manual page, https://man.archlinux.org/man/vercmp.8). Not urgent while the AUR package is unpublished.
-- Check the rc's .deb and .rpm versions sort below 1.0.0 (nfpm reshapes a semver version per packager, https://nfpm.goreleaser.com/docs/configuration/; the exact form is not documented there, so read it from the built package with `dpkg-deb -I`).
-- The release workflow's fallback body (used only when the notes file is missing) still names the MiniLab 3 and says 1.4 GB: align it with the README rules.
-- README: nothing per version, by the owner's rules; its Install section already points at the latest release.
+Done on 2026-12-29.
+- The release jobs hand the tag to CMake (`COOLSYNTH_RELEASE_TAG`): it must be v plus the project's digits, and its "-rc.1" goes into the version label (title bar, About, Preferences, the MCP server); hosts and installers keep the digits.
+- The release is marked `make_latest: false` for a tag with a hyphen, besides `prerelease`.
+- The Windows setup: `AppVersion`, `AppVerName` and the product text version take "1.0.0-rc.1", `VersionInfoVersion` the digits; the Mac's installer title the same, its packages the digits.
+- nfpm (2.49.0, its `deb/deb.go` and `rpm/rpm.go`) writes 1.0.0-rc.1 as `1.0.0~rc.1`, which dpkg and rpm sort below 1.0.0; the PKGBUILD now writes `1.0.0rc1`.
+- The fallback body no longer names the MiniLab 3 or a size.
+- An rc's notes must not lead with Scoop or the one-liners: those install the last full release.
 
 ### Scope and feature freeze
 
@@ -135,9 +131,8 @@ Left to do, about 2 days, no decision needed beyond the level.
 
 ### The sound test runs
 
-- A release that changes sound needs a green "Sound runs" on the commit to be tagged (GEMINI.md; `.github/workflows/sound-runs.yml`, started by hand with `gh workflow run sound-runs.yml --ref main -f ref=main`).
-- It builds once, then 17 jobs side by side: the engine suite (30 min limit), levelling in 3 shards (45 each), the click run in 4 (60 each), determinism in 2 (40 each), the app's test program in 4 (45 each), timing (20); about an hour in all.
-- For rc.1: run it once on the final tree, whether or not 0.42.0's changes touch sound, because 1.0 is a release the bank is judged by; and once more before v1.0.0 only if a fix after rc.1 touches sound.
+- None before the rc or 1.0.0 (the owner, 2026-12-29: no whole-bank sound checks; GEMINI.md). "Sound runs" (`.github/workflows/sound-runs.yml`) stays in the repository and runs only on the owner's word.
+- A fix after rc.1 that touches sound gets the cheap checks of what it touched.
 
 ### Licences
 
@@ -150,9 +145,8 @@ JUCE 9 (9.0.5, `external/JUCE`).
 - Recorded: the Starter licence of the JUCE 9 EULA (D209, the owner's pick; README and `THIRD_PARTY_NOTICES.txt`).
 - The EULA's tiers: Starter free up to $20,000 of revenue or funding over a rolling 12 months, Indie to $300,000, Pro unlimited, and the AGPLv3 as a separate option to which the EULA does not apply; the page names no splash screen (https://juce.com/legal/juce-9-licence/).
 - CoolSynth is free and earns nothing, so Starter's cap is met.
-- Doubtful, a blocker to resolve: the EULA says the licensee may not "Distribute the Framework, or any subset of the Framework, on its own" (s. 1.17) and must not let it become incorporated in other frameworks (s. 2.2). Every release ships `CoolSynth-source-vX.tar.gz` with the JUCE submodule inside (`installer/linux/source-archive.sh`). It is not JUCE "on its own", and JUCE's source is public anyway, but the repository records no check of it.
-- Also to state plainly in the README: CoolSynth's source is MIT, but anyone building and shipping it needs their own JUCE licence (Starter or AGPLv3). The README says only that CoolSynth is built under Starter.
-- The owner's options: keep Starter and drop JUCE from the source archive (it is fetched by the submodule anyway); keep Starter and keep it, after asking JUCE's team; or ship under JUCE's AGPLv3 option, which makes the binaries AGPLv3 (MIT code may be combined with it).
+- The EULA says the licensee may not "Distribute the Framework, or any subset of the Framework, on its own" (s. 1.17). Done (the owner's pick): `installer/linux/source-archive.sh` leaves external/JUCE and the engine's copy out and writes `JUCE-VERSION.txt` (version, commit, the clone line, the licence); CMake stops with that line while JUCE is missing. The README and CONTRIBUTING.md say a builder needs JUCE's terms of their own.
+- Still in the archive: JUCE's 581-line web page script, copied three times into `src/screen` (`shared/juce/index.js`, `page/`, `page-kit/`), the same file as JUCE's `webview-interop/dist/index.js`, under JUCE's EULA or the AGPLv3; it is part of CoolSynth's page, not JUCE on its own.
 
 The VST3 SDK.
 - JUCE 9.0.5 carries VST3 SDK 3.8.0 (`kVstVersionString`), under MIT since 3.8 (Steinberg's press release of 2025-10-29; https://steinbergmedia.github.io/vst3_dev_portal/pages/VST+3+Licensing/VST3+License). The notice is in `THIRD_PARTY_NOTICES.txt`. The VST name and logo are optional and then follow Steinberg's trademark rules; CoolSynth shows no VST logo.
@@ -163,24 +157,23 @@ CLAP.
 WebView2.
 - The runtime is not redistributed: the installer only checks for it and links to Microsoft's page (`installer/CoolSynth.iss`, D684), so the runtime EULA's distribution terms do not reach CoolSynth.
 - The loader is linked statically (`NEEDS_WEBVIEW2`, `CMakeLists.txt` line 62). The SDK's `LICENSE.txt` (NuGet package Microsoft.Web.WebView2 1.0.3485.44, in `build/nuget/packages/`) is BSD-style: binary redistributions must reproduce its copyright and conditions in their documentation.
-- A blocker, 2 hours: that notice is not in `THIRD_PARTY_NOTICES.txt`. Microsoft's own distribution guidance: https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution.
+- Done: the notice is in `THIRD_PARTY_NOTICES.txt` (2026-12-29).
 
 What JUCE compiles in.
-- The notices list zlib, libpng, libjpeg, libwebp, HarfBuzz, SheenBidi, LunaSVG, PlutoVG, FLAC, libogg, libvorbis, Opus, opusfile, libopusenc, each with its text. Check once against JUCE 9.0.5's own `modules/**/LICENSE*` files when the WebView2 line is added (an hour).
+- The notices list zlib, libpng, libjpeg, libwebp, HarfBuzz, SheenBidi, LunaSVG, PlutoVG, FLAC, libogg, libvorbis, Opus, opusfile, libopusenc, each with its text. Checked against JUCE 9.0.5's `modules/**/LICENSE*` (2026-12-29): Apple's Audio Unit SDK (Apache 2.0, in the Mac's AU) was missing and is added; the rest (ASIO, Oboe, AAX, LV2, choc) is not compiled into CoolSynth.
 
 Fonts.
 - Inter, JetBrains Mono and Archivo under the SIL Open Font License 1.1, their licence texts beside the files in `src/screen/shared/kit/fonts/` and the kit; listed in the notices. IBM Plex Mono is only in the designer's kit under `docs/`, with its OFL text.
-- Doubtful, a blocker: the title in the top bar is the designer's picture made with a TypeType font (D606). TypeType's pages say public use of a logo made with their letters is what their separate Logo licence permits; the owner was told the designer "has a paid license", which one is not recorded. The owner asks the designer which licence it is, and keeps the answer in DECISIONS_LOG.md.
+- The title in the top bar is the designer's picture made with a TypeType font (D606); the designer holds the licence (the owner, 2026-12-29). No file of that font is in the repository, its history or the source archive (checked 2026-12-29).
 
 Samples, wavetables and sounds.
 - The recorded instruments: VSCO 2 Community Edition and the Versilian Community Sample Library, both CC0 (D99 area, checked against each repository's licence file; README; the catalogue's header). 48 styles from VCSL and 28 from VSCO 2 CE in the catalogue; no other source.
 - The four factory wavetables are made in code, nothing to license (D471 area).
 - No sample, recording or font is shipped whose origin is unrecorded, as far as the grep for licence, CC0, credit and trademark shows.
-- Doubtful, a blocker: the Museum and other rooms name classic synths and their factory patches (DX7 E.PIANO 1, TX81Z LatelyBass, Prophet-5 Sync II, Alpha Juno Hoover, Juno Pad, the Odyssey, 2600 and Oberheim sounds). The repository checked trademarks only for the 808 app (D363, D366). The usual practice is a line saying the names are their owners' trademarks, used only to describe the sound; the owner decides the wording (an hour).
+- The sounds name other makers' products (Juno, Alpha Juno, 808, DX7, TX81Z, Yamaha, Steinway, Prophet-5, Minimoog, Moog, Odyssey, 2600, ARP, OB-X, OB-Xa, OB-8, SEM, SID, Game Boy, SCC, Clav). Done: one sentence in the README, About and the notices, covering them without naming each.
 
 The notices file.
-- `THIRD_PARTY_NOTICES.txt` exists and ships with every installer and package (Windows setup, the Mac's app, Linux's packages and PKGBUILD).
-- It lacks: WebView2's loader notice; a line on the trademarks above.
+- `THIRD_PARTY_NOTICES.txt` ships with every installer and package: the Windows setup, the Mac's four bundles (since 2026-12-29 in each), Linux's archive, packages and PKGBUILD, and since 2026-12-29 beside the plugin in each Windows zip.
 - It still reads correctly on Open303 (gone since 0.21.0; the notice no longer names it).
 - fishhook (BSD) is compiled only into the Mac's test programs, not shipped.
 
@@ -239,7 +232,7 @@ The manual pass per platform, the owner's, as a short checklist to write into a 
 ### The rc cycle
 
 - Freeze: the day the must items are done and 0.42.0 is out. From then only fixes.
-- rc.1: tag v1.0.0-rc.1 after the Sound runs and the validators pass on its commit; publish as a GitHub pre-release; tell the testers the rc page's address (the one-liners and Scoop keep the last release).
+- rc.1: tag v1.0.0-rc.1 after the validators pass on its commit; publish as a GitHub pre-release; tell the testers the rc page's address (the one-liners and Scoop keep the last release).
 - The period: two weeks of use after rc.1, the owner's manual pass inside it; an rc.2 only if a blocker was fixed, then one more week.
 - What counts as a blocker: a crash or hang; lost or changed saved work; a state, sound or project that does not load; a validator failure; a licence matter; an installer that fails; a README or release-note promise that is not true; a fault a first user meets in the first minutes.
 - Everything else goes to TODO for 1.0.1 or later.
@@ -249,9 +242,9 @@ The manual pass per platform, the owner's, as a short checklist to write into a 
 ### Order of work and a rough total
 
 - The owner's answers first, because they decide work: the JUCE route, the title font's licence, the trademark line's wording, the loop-flags pick (build or reword), the guide's extent, the oldest version 1.x must load. Half an hour of the owner's time.
-- Then, one build each: the notices and README licence lines; the Ice route colour; the version plumbing for rc tags; the compatibility rule, golden files and tests; the robustness tests; the validators' workflow; the guide; the Scoop note; the rc checklist.
+- Then, one build each: the Ice route colour; the compatibility rule, golden files and tests; the robustness tests; the validators' workflow; the guide; the Scoop note; the rc checklist.
 - 0.42.0 released.
-- The Sound runs and the validators on the final tree.
+- The validators on the final tree.
 - rc.1, the owner's manual pass, rc.2 if needed, 1.0.0.
 - Rough total: 8 to 10 working days of work, 1 to 2 days of the owner's hands, then two to three weeks of the rc period.
 
@@ -327,7 +320,7 @@ Counts, by the first verdict on each line below: must 17, could 22, after 89, st
 - The Samples tab opened from a card: stale, a click on a card's sample opens the browser on its samples (README); a sample row's right-click menu: could, 2 hours.
 - A chain chip's quiet state: could, 2 hours.
 - `parts.json` and `looks.json` no longer written: after, tooling.
-- The Scoop manifest's WebView2 check: must, a Windows 10 user installing by Scoop gets no word before the first start; a line in the manifest's `notes`, 30 minutes.
+- The Scoop manifest's WebView2 check: must, a Windows 10 user installing by Scoop gets no word before the first start; a line in the manifest's `notes`, 30 minutes. The line is written (2026-12-29); it waits to be applied in the bucket repository.
 - Checked by hand still: Add files' window, Preferences actions, hosts other than Live, the Mac and Linux web views: must, the owner's manual pass (Part one, Platforms).
 - The editable pictures checked on the stand-in and in tests only: must, inside the same manual pass.
 - A file dropped on a card on Windows and the Mac untried, none on Linux: must for the README's line, inside the manual pass; Linux stays as the notes say.
@@ -340,7 +333,7 @@ Counts, by the first verdict on each line below: must 17, could 22, after 89, st
 - Add files' window and a real drag untried: must, the manual pass (counted above with the drop).
 - At a block of 1 an effect value steps per 32-sample piece: stale, TODO 49 and 50 record a fixed 20 ms glide across blocks since.
 - Acid's second phrase bursts above 15 kHz: after, sound.
-- The app test program runs in Release only in the Sound runs: could, the rc runs the Sound runs anyway; an extra app run before a UI tag is the owner's idea.
+- The app test program runs in Release only in the Sound runs: after, those run only on the owner's word (2026-12-29).
 - The test program's leak dump at exit (two lines): after, JUCE's own record (TODO 68 traced it).
 - A hardware fader's precedence and "Off" under -60 dB: after, not decided.
 - The own-recordings group plays files with Tune Off only: after, a test.
@@ -445,7 +438,7 @@ Counts, by the first verdict on each line below: must 17, could 22, after 89, st
 - 60, a 0.9.0 sound must never leave the bank: stale as work, a rule now part of the 1.0 freeze (program order).
 - 61, the four reviews' open points: K15 (a missing sample file looks loaded): could, check it on the page, an hour; K16 (host parameter names repeat): must-adjacent, folded into the host-name audit before the freeze (counted under the 0.34.0 audit line); U10 (no manual link, no F1): replaced by the must guide; U12, U13, U15 (lamps, things that look like controls, notices over the hint line): stale, the panel's.
 - 62, the 0.9.x builders' leftovers (a stale object after an edit during a build; the room line's short form; the Matrix list's group number in Silver): stale, the panel and Silver are gone; the build note after.
-- 63, the click work set apart; the determinism group stopped once: stale as items, covered by the Sound runs before rc.1.
+- 63, the click work set apart; the determinism group stopped once: stale as items; no whole-bank runs before the rc (the owner, 2026-12-29).
 - 65, the screens' leftovers (the glass's aliasing on low notes, dragging in a drawing, parts with no drawing, the compressor's live reduction): after; dragging in a drawing stale, built on the page.
 - 66, everything left in it (the redesign's releases, Draft1's look and rules, the pins' unchecked points, the compressor's dot, distortion circuits last, the reference manuals, and about 60 builder notes of 0.10.0 to 0.21.0): stale for every note about the panel's drawing, sizes, rings, tabs, strips, Silver and the kit's panel.html; after for the rest; three to look at again on the page are listed here:
   - A host's "reset to default" on a pinned lane unchecked in real DAWs: could, inside the manual pass.

@@ -21,6 +21,10 @@ git clone --recurse-submodules https://github.com/tomcoolpxl/CoolSynth.git
 
 In a clone made without them, `git submodule update --init --recursive` fetches them.
 
+A release's source archive holds everything but JUCE: its `JUCE-VERSION.txt` names the JUCE version and commit and the line that fetches it into `external/JUCE`, and CMake stops with that line while it is missing.
+
+JUCE has its own licence, apart from CoolSynth's MIT: whoever builds CoolSynth uses JUCE under its terms, the free [Starter licence](https://juce.com/legal/juce-9-licence/) within its conditions, a paid licence or the AGPLv3.
+
 ## Building on Windows
 
 You need Git, CMake 3.22 or newer, and Visual Studio 2022 or its Build Tools.

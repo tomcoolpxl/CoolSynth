@@ -6,6 +6,30 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "The oldest macOS CoolSynth 
 
 project(CoolSynth VERSION 0.43.0 LANGUAGES C CXX) # C as well: JUCE 9 builds zlib, libpng, libjpeg and libflac as C
 
+# A release tag's pre-release part ("-rc.1" of v1.0.0-rc.1) goes into the version label only; VERSION above holds the
+# digits hosts and installers need. The release workflow names its tag in COOLSYNTH_RELEASE_TAG; it must be
+# v<VERSION> with or without such a part.
+set(COOLSYNTH_VERSION_SUFFIX "")
+if(DEFINED ENV{COOLSYNTH_RELEASE_TAG} AND NOT "$ENV{COOLSYNTH_RELEASE_TAG}" STREQUAL "")
+    string(REPLACE "." "\\." coolsynth_version_pattern "${PROJECT_VERSION}")
+    if(NOT "$ENV{COOLSYNTH_RELEASE_TAG}" MATCHES "^v${coolsynth_version_pattern}(-[0-9A-Za-z.]+)?$")
+        message(FATAL_ERROR "The tag $ENV{COOLSYNTH_RELEASE_TAG} does not match this version, ${PROJECT_VERSION}: set project(CoolSynth VERSION ...) to the tag's digits.")
+    endif()
+    set(COOLSYNTH_VERSION_SUFFIX "${CMAKE_MATCH_1}")
+endif()
+set(COOLSYNTH_VERSION_LABEL "${PROJECT_VERSION}${COOLSYNTH_VERSION_SUFFIX}")
+
+# JUCE is a submodule. The release's source archive leaves it out and names the JUCE to fetch in JUCE-VERSION.txt.
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/JUCE/CMakeLists.txt")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/JUCE-VERSION.txt")
+        file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/JUCE-VERSION.txt" coolsynth_juce_fetch REGEX "^Fetch: ")
+        string(REPLACE "Fetch: " "" coolsynth_juce_fetch "${coolsynth_juce_fetch}")
+        # The command on a line of its own, indented, so CMake prints it unwrapped.
+        message(FATAL_ERROR "JUCE is missing from external/JUCE; JUCE-VERSION.txt names the version, the commit and the licence. In this folder run:\n  ${coolsynth_juce_fetch}")
+    endif()
+    message(FATAL_ERROR "JUCE is missing from external/JUCE. In this folder run:\n  git submodule update --init --recursive")
+endif()
+
 # The build settings every CoolSynth program shares come with the engine (D265).
 include(external/coolsynth-engine/cmake/CoolSynthFlags.cmake)
 
@@ -76,7 +100,7 @@ clap_juce_extensions_plugin(TARGET CoolSynth
 add_custom_target(UpdateBuildInfo ALL
     COMMAND ${CMAKE_COMMAND}
         -DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}
-        -DPROJECT_VERSION=${PROJECT_VERSION}
+        -DPROJECT_VERSION=${COOLSYNTH_VERSION_LABEL}
         -DOUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/GeneratedBuildInfo.h
         -P ${CMAKE_CURRENT_SOURCE_DIR}/scripts/GenerateBuildInfo.cmake
     BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/GeneratedBuildInfo.h
@@ -321,7 +345,7 @@ if(BUILD_TESTING)
 
     target_compile_definitions(CoolSynthMidiLearnTests
         PRIVATE
-            COOLSYNTH_BUILD_VERSION="${PROJECT_VERSION}"
+            COOLSYNTH_BUILD_VERSION="${COOLSYNTH_VERSION_LABEL}"
             COOLSYNTH_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
             # The test program hosts the built VST3 as a DAW does (D228, tests/HostedPluginTests.cpp).
             JUCE_PLUGINHOST_VST3=1

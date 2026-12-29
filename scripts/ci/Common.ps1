@@ -340,6 +340,15 @@ function New-CoolSynthReleasePackages {
         Copy-Item -Destination $standaloneStage -Recurse -Force
 
     Copy-Item -LiteralPath $ArtifactPaths.Vst3Bundle -Destination $vst3Stage -Recurse -Force
+    # The licence and the notices travel with each zip (THIRD_PARTY_NOTICES.txt asks for that of every copy).
+    $notices = @(
+        (Join-Path $BuildContext.SourceRoot 'LICENSE'),
+        (Join-Path $BuildContext.SourceRoot 'THIRD_PARTY_NOTICES.txt')
+    )
+    Copy-Item -LiteralPath $notices[0] -Destination (Join-Path $standaloneStage 'LICENSE.txt') -Force
+    Copy-Item -LiteralPath $notices[1] -Destination $standaloneStage -Force
+    Copy-Item -LiteralPath $notices[0] -Destination (Join-Path $vst3Stage 'LICENSE.txt') -Force
+    Copy-Item -LiteralPath $notices[1] -Destination $vst3Stage -Force
 
     $standaloneZip = Join-Path $BuildContext.PackageDirectory "$($BuildContext.ProjectName)-windows-x64-standalone-$($BuildContext.TagName).zip"
     $vst3Zip = Join-Path $BuildContext.PackageDirectory "$($BuildContext.ProjectName)-windows-x64-vst3-$($BuildContext.TagName).zip"
@@ -350,11 +359,11 @@ function New-CoolSynthReleasePackages {
     }
 
     Compress-Archive -Path $standalonePayload -DestinationPath $standaloneZip -CompressionLevel Optimal -Force
-    Compress-Archive -Path (Join-Path $vst3Stage "$($BuildContext.ProjectName).vst3") -DestinationPath $vst3Zip -CompressionLevel Optimal -Force
+    Compress-Archive -Path @(Get-ChildItem -LiteralPath $vst3Stage -Force | Select-Object -ExpandProperty FullName) -DestinationPath $vst3Zip -CompressionLevel Optimal -Force
 
-    # The CLAP is one file (D216).
+    # The CLAP is one file (D216), with the licence and the notices beside it.
     $clapZip = Join-Path $BuildContext.PackageDirectory "$($BuildContext.ProjectName)-windows-x64-clap-$($BuildContext.TagName).zip"
-    Compress-Archive -Path $ArtifactPaths.ClapFile -DestinationPath $clapZip -CompressionLevel Optimal -Force
+    Compress-Archive -Path (@($ArtifactPaths.ClapFile) + @(Join-Path $vst3Stage 'LICENSE.txt') + @(Join-Path $vst3Stage 'THIRD_PARTY_NOTICES.txt')) -DestinationPath $clapZip -CompressionLevel Optimal -Force
 
     Assert-PathExists -Path $standaloneZip -Description 'Standalone zip'
     Assert-PathExists -Path $vst3Zip -Description 'VST3 zip'
@@ -405,6 +414,9 @@ function New-CoolSynthInstaller {
         throw 'No project version in CMakeLists.txt.'
     }
     $version = $Matches[1]
+    # A pre-release tag's part ("-rc.1" of v1.0.0-rc.1) is shown in the setup's title and in Windows' list of apps;
+    # the file version keeps the digits (CMakeLists.txt checks that the tag matches them).
+    $displayVersion = if ($BuildContext.TagName -match "^v$([regex]::Escape($version))(-[0-9A-Za-z.]+)$") { "$version$($Matches[1])" } else { $version }
     $buildDir = Join-Path $BuildContext.BuildDirectory "$($BuildContext.ProjectName)_artefacts/$($BuildContext.Configuration)"
     $baseName = "$($BuildContext.ProjectName)-Setup-$($BuildContext.TagName)"
     $script = Join-Path $BuildContext.SourceRoot 'installer/CoolSynth.iss'
@@ -412,7 +424,7 @@ function New-CoolSynthInstaller {
     $packageDir = $BuildContext.PackageDirectory
     # ISCC's lines go to the screen and the log, not into this function's result (which must be the one package).
     Invoke-LoggedCommand -LogPath (Join-Path $BuildContext.LogsDirectory 'installer.log') -ScriptBlock {
-        & $iscc "/DAppVersion=$version" "/DBuildDir=$buildDir" "/O$packageDir" "/F$baseName" $script
+        & $iscc "/DAppVersion=$version" "/DAppDisplayVersion=$displayVersion" "/DBuildDir=$buildDir" "/O$packageDir" "/F$baseName" $script
     } | Out-Host
 
     $installer = Join-Path $BuildContext.PackageDirectory "$baseName.exe"

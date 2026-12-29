@@ -295,11 +295,14 @@ Link.ready.then(() => {
   const aboutEl = make("cs-box", "about");
   for (const [k, v] of Object.entries({ id: "about", part: "about", "data-box": "dialog", "data-box-title": "CoolSynth", hidden: "" })) aboutEl.setAttribute(k, v);
   const about = { version: make("div", "about-version") };
+  // the trademark line, the same sentence as the README's and THIRD_PARTY_NOTICES.txt's (the owner, 2026-12-29)
+  const aboutTrademarks = make("div", "about-note", "Other makers' names for synthesizers, instruments and sound chips used in CoolSynth are trademarks of their owners, used only to describe a kind of sound; CoolSynth is not affiliated with or endorsed by them.");
+  aboutTrademarks.setAttribute("part", "about.trademarks");
   const aboutClose = make("cs-button", "", "Close");
   aboutClose.setAttribute("part", "about.close");
   const aboutFoot = make("div", "box-row about-foot");
   aboutFoot.append(aboutClose);
-  aboutEl.append(about.version, aboutFoot);
+  aboutEl.append(about.version, aboutTrademarks, aboutFoot);
   views.append(aboutEl);
   const aboutBox = Box.wire(aboutEl);
   aboutClose.addEventListener("click", () => aboutBox.show(false));

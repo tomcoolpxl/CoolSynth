@@ -1016,8 +1016,8 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
       - The 76 middle-C level figures exist only in the untracked `build\wp09\t_b3b_library.log`.
       - `installer/Instruments.iss` must not be committed before the new files are on the dataset: any release tagged
         in between ships an installer pointing at missing files.
-      - Stale size line: the dataset card (README, `release.yml`, WP20 and the Mac installer's welcome say 1.4 GB
-        since 0.25.1).
+      - Stale size line: the dataset card's README and WP20 say 1.4 GB since 0.25.1 (`release.yml` and the Mac
+        installer's welcome name no size since 2026-12-29).
 60. Left by the loading builder (WP14's bundles 1 to 4 and the K bundle, 2026-12-06), not done:
     - ~~Saved sounds whose library instrument is not installed are not greyed in My sounds; only factory sounds are
       checked.~~ Greyed and named in 0.9.3; "Keeping (0.9.3)" holds it. The check is made when the rows are listed,

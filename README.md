@@ -37,7 +37,7 @@ curl -fsSL https://github.com/tomcoolpxl/CoolSynth/releases/latest/download/inst
 ```
 It installs for your user and asks which recorded instruments to download. The screen needs WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Ubuntu and Debian, `webkit2gtk4.1` on Fedora, `webkit2gtk-4.1` on Arch): the `.deb`, `.rpm` and Arch packages bring it in, and with the one-line installer you install it yourself if it is missing. Or install the `.deb`, the `.rpm`, the Arch `PKGBUILD` or the `.tar.gz` from the latest release.
 
-The release also has the app and the plugins as zip files for Windows and the Mac, the full source and checksums.
+The release also has the app and the plugins as zip files for Windows and the Mac, the source with its submodules except JUCE, and checksums.
 
 ## Getting started
 
@@ -130,8 +130,10 @@ To report a bug, build from source or propose a change, see [CONTRIBUTING.md](CO
 
 CoolSynth's own code is MIT licensed (see [LICENSE](LICENSE)).
 
-It's built with [JUCE](https://juce.com) 9 under the free [Starter licence](https://juce.com/legal/juce-9-licence/).
+It's built with [JUCE](https://juce.com) 9 under the free [Starter licence](https://juce.com/legal/juce-9-licence/). JUCE is not part of CoolSynth's licence: to build CoolSynth you use JUCE under its own terms (Starter is free within its conditions, or the AGPLv3).
 
 The sampled instruments come from Versilian Studios' VSCO 2 Community Edition and the Versilian Community Sample Library, both CC0.
 
-The interface's fonts are Inter, JetBrains Mono and Archivo, under the SIL Open Font License 1.1.
+The interface's fonts are Inter, JetBrains Mono and Archivo, under the SIL Open Font License 1.1. Every third-party notice is in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+
+Other makers' names for synthesizers, instruments and sound chips used in CoolSynth are trademarks of their owners, used only to describe a kind of sound; CoolSynth is not affiliated with or endorsed by them.

@@ -92,6 +92,8 @@ def scripts_package(identifier, scripts, version, out):
 def main():
     artefacts, output, name = sys.argv[1], sys.argv[2], sys.argv[3]
     version = project_version()
+    # The title shows a pre-release tag's part ("1.0.0-rc.1"); the packages' versions keep the digits.
+    shown = name[1:] if re.fullmatch(r"v" + re.escape(version) + r"-[0-9A-Za-z.]+", name) else version
     families = instruments()
     stage = os.path.join(output, ".staging")
     shutil.rmtree(stage, ignore_errors=True)
@@ -106,9 +108,12 @@ def main():
     shutil.copytree(os.path.join(artefacts, "VST3", "CoolSynth.vst3"), vst3, symlinks=True)
     shutil.copytree(os.path.join(artefacts, "CLAP", "CoolSynth.clap"), clap, symlinks=True)
     shutil.copytree(os.path.join(artefacts, "AU", "CoolSynth.component"), au, symlinks=True)
-    resources = os.path.join(app, "Contents", "Resources")
-    shutil.copy(os.path.join(ROOT, "LICENSE"), os.path.join(resources, "LICENSE.txt"))
-    shutil.copy(os.path.join(ROOT, "THIRD_PARTY_NOTICES.txt"), resources)
+    # The licence and the notices in every bundle, so each zip and each installed plugin carries them; before signing.
+    for bundle in (app, vst3, clap, au):
+        resources = os.path.join(bundle, "Contents", "Resources")
+        os.makedirs(resources, exist_ok=True)
+        shutil.copy(os.path.join(ROOT, "LICENSE"), os.path.join(resources, "LICENSE.txt"))
+        shutil.copy(os.path.join(ROOT, "THIRD_PARTY_NOTICES.txt"), resources)
     for bundle in (app, vst3, clap, au):
         sign(bundle)
 
@@ -180,7 +185,7 @@ def main():
     distribution = (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<installer-gui-script minSpecVersion="2">\n'
-        f'  <title>CoolSynth {escape(version)}</title>\n'
+        f'  <title>CoolSynth {escape(shown)}</title>\n'
         f'  <product id="{ID}" version="{version}"/>\n'
         '  <welcome file="welcome.html" mime-type="text/html"/>\n'
         '  <options customize="always" require-scripts="false" hostArchitectures="arm64"/>\n'

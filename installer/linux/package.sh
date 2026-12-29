@@ -65,7 +65,14 @@ sums="CoolSynth-linux-x64-sha256-$name.txt"
 digest="$(cut -d ' ' -f 1 < <(grep " $archive\$" "$output/$sums"))"
 
 sed "s/@TAG@/$name/g" "$here/get.sh" > "$output/install-linux.sh"
-sed -e "s/@TAG@/$name/g" -e "s/@PKGVER@/${version//-/_}/" -e "s/@SHA256@/$digest/" "$here/PKGBUILD.in" \
+# pacman's version: no hyphen, and a pre-release written straight after the digits, 1.0.0-rc.1 as 1.0.0rc1, so it sorts
+# below 1.0.0 (vercmp: 1.0rc < 1.0 < 1.0.a). nfpm makes the .deb's and the .rpm's 1.0.0~rc.1 itself.
+pkgver="$version"
+if [[ "$version" == *-* ]]; then
+    pre="${version#*-}"
+    pkgver="${version%%-*}${pre//[.-]/}"
+fi
+sed -e "s/@TAG@/$name/g" -e "s/@PKGVER@/$pkgver/" -e "s/@SHA256@/$digest/" "$here/PKGBUILD.in" \
     > "$output/PKGBUILD"
 
 cat "$output/$sums"

@@ -8,6 +8,10 @@
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
+; The version as shown, with a pre-release part ("1.0.0-rc.1"); AppVersion stays the digits for the file version.
+#ifndef AppDisplayVersion
+  #define AppDisplayVersion AppVersion
+#endif
 #ifndef BuildDir
   #define BuildDir "..\build\CoolSynth_artefacts\Release"
 #endif
@@ -16,8 +20,8 @@
 ; Fixed for every version, so a new installer updates the one already there.
 AppId={{BAFEBEB6-B552-4AE6-A4D3-195312258ED1}
 AppName=CoolSynth
-AppVersion={#AppVersion}
-AppVerName=CoolSynth {#AppVersion}
+AppVersion={#AppDisplayVersion}
+AppVerName=CoolSynth {#AppDisplayVersion}
 AppPublisher=tomcoolpxl
 AppPublisherURL=https://github.com/tomcoolpxl/CoolSynth
 AppSupportURL=https://github.com/tomcoolpxl/CoolSynth/issues
@@ -44,6 +48,7 @@ SetupIconFile=CoolSynth.ico
 UninstallDisplayIcon={app}\CoolSynth.exe
 VersionInfoVersion={#AppVersion}
 VersionInfoProductName=CoolSynth
+VersionInfoProductTextVersion={#AppDisplayVersion}
 
 [Types]
 Name: "full"; Description: "Everything: the plugins, the app and all recorded instruments"
