@@ -50,6 +50,9 @@ cs-panel {
   --cs-keys-height: 69px;
   --cs-button-radius: 6px;
   --cs-idle-opacity: 0.4;
+  /* a control's middle line under its place's top: the knob's dial's middle, where a switch's body sits too (a card's
+     places are their middle less this, Card.draw); a readout beside them centres its well on it */
+  --cs-control-mid: 22px;
 
   display: flow-root; /* holds its last child's margin: the band under the keys (keysBelow) is the panel's */
   position: relative;
@@ -263,6 +266,7 @@ cs-fader[idle] { opacity: var(--cs-idle-opacity); }
 /* ---------------------------------------------------------------------------------------------- knobs */
 cs-knob { display: inline-block; position: relative; width: 52px; height: 70px; flex: none; vertical-align: top; cursor: ns-resize; }
 cs-card cs-knob, cs-card cs-switch[variant="pill"], cs-card cs-amount, cs-card cs-readout, cs-card cs-sep, cs-modpanel cs-knob, cs-modpanel cs-sep, cs-modpanel cs-switch[variant="pill"] { position: absolute; transform: translateX(-50%); }
+cs-card cs-readout { transform: translate(-50%, -50%); margin-top: var(--cs-control-mid); } /* on the knobs' middle line */
 cs-knob .cs-dial { position: absolute; left: 50%; top: 0; }
 cs-knob .cs-dial svg { position: absolute; left: 0; top: 0; }
 cs-knob .cs-cap { position: absolute; border-radius: 50%; background: var(--cs-cap-fill); box-shadow: var(--cs-cap-shadow); }

@@ -2601,9 +2601,14 @@ namespace coolsynth::screen
     juce::String LinkBridge::undoWords() const
     {
         // from a card: back to the sample its slot played when the browser became the card's, none when it was empty
-        // (D442); else the edit a load replaced, kept for one step (D225)
+        // (D442), once the slot plays another (before a pick it would name the sample loaded); else the edit a load
+        // replaced, kept for one step (D225)
         if (forCard.has_value())
-            return cardBefore.has_value() ? "Undo: back to " + cardBefore->title() : juce::String();
+        {
+            const auto now = coolsynth::samples::playing(synth, *forCard);
+            const bool moved = cardBefore.has_value() && ! (now.has_value() && now->sameAs(*cardBefore));
+            return moved ? "Undo: back to " + cardBefore->title() : juce::String();
+        }
         return synth.hasEditRecall() ? "Undo: back to " + synth.editRecallName() + " (edited)" : juce::String();
     }
 
@@ -3601,12 +3606,16 @@ namespace coolsynth::screen
         return a->second(args);
     }
 
-    std::array<double, 10> LinkBridge::stateStamp() const
+    std::array<double, 11> LinkBridge::stateStamp() const
     {
+        // the recordings the screens' worker finished (counted while a card holds it): a card that waited for its
+        // instrument or file is drawn at the next slow tick, not the next two-second pass
+        const int recordings = recordingReads != nullptr ? coolsynth::ui::screens::readsDone() : 0;
         return { static_cast<double>(synth.parameterEpoch()), static_cast<double>(synth.structureEpoch()),
                  static_cast<double>(synth.getInterfaceModel().revision()), static_cast<double>(synth.undoRevision()),
                  static_cast<double>(synth.soundLoads()), static_cast<double>(coolsynth::midi::ControllerSetup::instance().revision()),
-                 static_cast<double>(synth.tempoBpm()), synth.appTempo(), synth.followedClockTempo(), static_cast<double>(actionsDone) };
+                 static_cast<double>(synth.tempoBpm()), synth.appTempo(), synth.followedClockTempo(), static_cast<double>(actionsDone),
+                 static_cast<double>(recordings) };
     }
 
     void LinkBridge::resume()

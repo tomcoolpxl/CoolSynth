@@ -762,11 +762,12 @@ namespace coolsynth::presets
                             error("'names' takes one to eight macros' names, comma-separated, without spaces");
                             continue;
                         }
-                        // "-" marks a macro the sound does not use: the knob shows a dash, as an empty one does.
+                        // "-" marks a macro the sound does not use: no name, so a knob nothing reads is free ("+ Free",
+                        // SynthAudioProcessor::knobState) and one a route reads is "Macro N" (InterfaceModel::knobName).
                         for (int m = 0; m < names.size(); ++m)
                         {
                             const auto name = names[m].trim().replaceCharacter('_', ' ');
-                            preset.macroNames[static_cast<std::size_t>(m)] = name == "-" ? juce::String(juce::CharPointer_UTF8("\xe2\x80\x94")) : name;
+                            preset.macroNames[static_cast<std::size_t>(m)] = name == "-" ? juce::String() : name;
                         }
                     }
                     else if (key == "macros")

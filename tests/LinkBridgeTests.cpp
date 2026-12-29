@@ -94,6 +94,13 @@ public:
         beginTest("Unpinned, knob 1 is no pin any more");
         synth->unpinKnob(0);
         expect(topic(*bridge, "pinned")["knobs"][0]["kind"].toString() != "pin");
+
+        beginTest("A macro the sound marks unused (\"names=-,...\") and nothing reads is a free knob, not a dash");
+        synth->setCurrentProgram(presetNamed("Tubular Bells"));
+        const auto bells = topic(*bridge, "pinned")["knobs"];
+        expectEquals(bells[0]["kind"].toString(), juce::String("free"), bells[0]["name"].toString());
+        expectEquals(bells[0]["name"].toString(), juce::String("Free"));
+        expectEquals(bells[1]["name"].toString(), juce::String("Detune"), "its named macros keep their names");
     }
 };
 
@@ -820,6 +827,7 @@ public:
         b = topic(*bridge, "browser");
         expect(b["tab"].toString() == "samples" && b["card"].toString() == code, juce::JSON::toString(b["tab"]));
         expect(b["for"].toString().startsWith("For A"), b["for"].toString());
+        expect(b["undo"].isVoid(), "nothing picked yet: no Undo naming the sample that plays (" + b["undo"].toString() + ")");
         const int other = b["rows"][1]["id"];
         expect(static_cast<bool>(bridge->act("sound.load", args({ { "id", other } }))["ok"]));
         expect(! coolsynth::samples::playing(*synth, card)->sameAs(*first), "the second sample plays");

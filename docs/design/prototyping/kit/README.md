@@ -359,6 +359,7 @@ A value in a dark well, dragged sideways (Balance, Detune, Spread), its name bef
 - width="auto" fits the well to its words, up to --cs-readout-max (120); a longer text is cut there with an ellipsis, the whole in its hint
 - given less room than that (a large view's cell), the well gives way and the name stays whole
 - in a card's row it takes its whole width, name and well (room()), and new words of another width place the row again
+- in a card's row its well sits on the knobs' and switches' middle line (--cs-control-mid)
 
     <cs-readout setting="part.detune" name="Detune" value="12.8"></cs-readout>
 
@@ -483,7 +484,7 @@ Its picture, drawn from its values (an envelope from its Attack, Decay, Sustain 
 
 Its head and foot:
 
-- children with slot="head" go in its head, after the name; slot="under" under its picture
+- children with slot="head" go in its head, after the name; slot="under" under its picture, the column as wide as its widest button's words and the controls moved along by what it takes past the picture (render() again after changing a button's words)
 - fold-button adds "‹ Fold" under its picture, which folds the card and unfolds it again; folded, every card that folds shows it as "Open ›"; unfold-button= its words while folded
 - fold="picture" is how every card folds now; old pages may still write it
 - arrows="two" the app's bigger and smaller arrows at its right edge, "one" a single › after a hair line, "none"; arrow="›" the single arrow's sign

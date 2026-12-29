@@ -1852,7 +1852,10 @@
       // the first knob's room starts 1 after the picture (78), so a card is effectsRow::base (84) + a pitch a knob + the side;
       // a look's cardKnobX puts the first knob's middle there instead, cardKnobY its height, cardTail the room after the last
       const kx = this.hasAttribute('knob-x') ? num(this, 'knob-x', 0) : pic ? lookMeasure(this, 'cardKnobX', 0) : 0;
-      const left = kx ? kx - pitch / 2 : pic ? px + pw + 1 : 0;
+      // the column under the picture as wide as its widest button's words ("‹ Back to Layer A"), never narrower than
+      // the picture; what it takes past the picture moves the controls along
+      const uw = pic ? Math.max(pw, this.underRoom()) : 0;
+      const left = (kx ? kx - pitch / 2 : pic ? px + pw + 1 : 0) + uw - pw;
       const y0 = num(this, 'knob-y', lookMeasure(this, 'cardKnobY', 58));
       const tail = num(this, 'tail', lookMeasure(this, 'cardTail', pic && px === 9 && pw === 68 ? measure('effectsRow::base', 84) - 78 : 6));
       // a readout its whole width (name and well, room()) with 6 either side, never less than its well's 58 room of old
@@ -1863,7 +1866,7 @@
       const size = this.size;
       // folded (0.29.0): the card keeps its on/off button, its name, its picture and "Open ›" under it, as wide as the
       // picture with its margin either side (the app's 68); a card with no picture the facts' slim width
-      if (size === 'folded') return { w: num(this, 'folded-w', pic ? px * 2 + pw : measure('effectsRow::slimWidth', 68)), places: [] };
+      if (size === 'folded') return { w: num(this, 'folded-w', pic ? px * 2 + uw : measure('effectsRow::slimWidth', 68)), places: [], under: uw };
       let shownList;
       if (size === 'all' && !sideMore) shownList = this._items;
       else {
@@ -1886,7 +1889,7 @@
         }
         let x = left;
         const places = shownList.map(el => { const w = widthOf(el); const p = { el, x: x + w / 2, y: y0 }; x += w; return p; });
-        return { w: num(this, 'width', Math.round(x + tail + side)), places, extra, rows: 1, rowStep: 76, hidden: rest.length, side };
+        return { w: num(this, 'width', Math.round(x + tail + side)), places, extra, rows: 1, rowStep: 76, hidden: rest.length, side, under: uw };
       }
       const rowsWanted = size === 'all' ? Math.ceil(shownList.filter(i => i.tagName !== 'CS-SEP').length / num(this, 'across', 14)) : num(this, 'rows', 1);
       const across = Math.ceil(shownList.filter(i => i.tagName !== 'CS-SEP').length / rowsWanted);
@@ -1900,7 +1903,21 @@
       }
       widest = Math.max(widest, x);
       const w = num(this, 'width', Math.round(widest + tail + side));
-      return { w, places, rows: row + 1, rowStep, hidden: controls.length - places.filter(p => p.el.tagName !== 'CS-SEP').length, side };
+      return { w, places, rows: row + 1, rowStep, hidden: controls.length - places.filter(p => p.el.tagName !== 'CS-SEP').length, side, under: uw };
+    }
+    /* The widest shown button under the picture: its words in its font and its padding, from its styles and the words'
+       widths on a canvas, no layout read; 0 with none or before it has styles. A caller that changes a button's words
+       renders the card again. */
+    underRoom() {
+      let w = 0;
+      for (const b of this._under || []) {
+        if (b.hidden) continue;
+        const cs = getComputedStyle(b);
+        if (!cs.fontSize) continue;
+        const px = (v) => parseFloat(v) || 0;
+        w = Math.max(w, Math.ceil(textWidth(cs, b.textContent.trim()) + px(cs.paddingLeft) + px(cs.paddingRight)));
+      }
+      return w;
     }
     render() {
       if (!this._in) return;
@@ -1933,7 +1950,7 @@
       this._pic.hidden = kind === 'none';
       Object.assign(this._pic.style, { left: px + 'px', top: py + 'px', width: pw + 'px', height: ph + 'px' });
       this._pic.dataset.w = pw; this._pic.dataset.h = ph;
-      if (this._underBox) Object.assign(this._underBox.style, { left: px + 'px', top: (py + ph + lookMeasure(this, 'cardUnderGap', 4)) + 'px', width: pw + 'px' });
+      if (this._underBox) Object.assign(this._underBox.style, { left: px + 'px', top: (py + ph + lookMeasure(this, 'cardUnderGap', 4)) + 'px', width: (g.under || pw) + 'px' });
       this.repaint();
       // the controls
       for (const el of this._items) el.hidden = true;

@@ -322,6 +322,7 @@
       for (const cell of v.controls.querySelectorAll(":scope > [data-wide]")) {
         const room = cellW && cell.firstElementChild.room ? cell.firstElementChild.room() : null;
         const n = room ? Math.max(2, Math.ceil(room / cellW)) : 2;
+        cell.dataset.span = n;
         cell.style.gridColumn = "span " + n;
         v.units += n - 2;
       }
@@ -339,7 +340,7 @@
     const cs = getComputedStyle(v.box), t = (n) => parseFloat(cs.getPropertyValue(n)) || 0;
     const plotH = t("--large-plot-h"), aspect = t(v.entry.zoom ? "--large-aspect-wave" : "--large-aspect-curve");
     const cellW = t("--large-cell-w"), scale = t("--big-picture-scale"), pad = t("--big-picture-pad");
-    const spans = [...v.controls.querySelectorAll(":scope > [data-wide]")].map((c) => parseInt(c.style.gridColumn.replace(/\D+/g, ""), 10) || 2);
+    const wides = [...v.controls.querySelectorAll(":scope > [data-wide]")], spans = wides.map((c) => Number(c.dataset.span) || 2);
     const units = Math.max(1, v.units), wide = Math.max(1, ...spans);
     // the picture's column (the well with its rulers' room) for a shown width; the places a row in a column that wide
     const outer = (w) => w + scale + pad;
@@ -348,9 +349,13 @@
       return Math.max(wide, Math.ceil(units / Math.ceil(units / most)));
     };
     const apply = (w, h) => {
+      const cols = colsIn(outer(w));
       v.box.style.setProperty("--large-shown-w", w + "px");
       v.box.style.setProperty("--large-shown-h", h + "px");
-      v.box.style.setProperty("--large-cols", colsIn(outer(w)));
+      v.box.style.setProperty("--large-cols", cols);
+      // places the rows leave over (a count that does not divide) go to the first chooser, so every row ends flush
+      const slack = Math.ceil(units / cols) * cols - units;
+      wides.forEach((c, i) => { c.style.gridColumn = "span " + (spans[i] + (i === 0 ? slack : 0)); });
     };
     const widest = outer(plotH * aspect), least = outer(plotH * t("--large-aspect-curve"));
     let w = Math.max(least, Math.min(widest, colsIn(widest) * cellW)) - scale - pad, h = plotH;

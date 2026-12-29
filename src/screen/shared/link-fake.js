@@ -1978,7 +1978,8 @@
     if (br.card && !["Sample", "Grain"].includes(TYPES[br.card])) { br.card = null; br.before = null; }
     t.card = br.card ? br.card[1] + " G" + br.card.slice(-1) : null;
     t.clearLayer = br.card ? null : br.tab === "samples" ? "A" : br.into === 1 || (br.into < 0 && !layerBEmpty()) ? "B" : "A";
-    t.undo = br.card ? (br.before ? "Undo: back to " + br.before : null) : br.recall ? "Undo: back to " + br.recall + " (edited)" : null;
+    // from a card, once its slot plays another than it did (LinkBridge::undoWords)
+    t.undo = br.card ? (br.before && sampleIn[br.card] !== br.before ? "Undo: back to " + br.before : null) : br.recall ? "Undo: back to " + br.recall + " (edited)" : null;
     t.locks = LOCKS;
     if (br.tab !== "samples") return t;
     const L = br.card ? br.card[1] : intoLayer(), at = br.card ? { slot: br.card, empty: false } : sampleTarget(L);

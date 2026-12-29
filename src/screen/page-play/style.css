@@ -714,7 +714,8 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
   grid-template-columns: repeat(var(--large-cols, 1), minmax(0, 1fr)); grid-auto-rows: var(--large-cell-h);
   justify-items: center; align-items: start; }
 .large-controls > [data-wide] { grid-column: span 2; }
-.large-controls cs-readout { width: 100%; justify-content: center; }
+/* a readout's well on the knobs' and switches' middle line, as in a card (kit.css --cs-control-mid) */
+.large-controls cs-readout { width: 100%; justify-content: center; transform: translateY(-50%); margin-top: var(--cs-control-mid); }
 [data-editable] { position: relative; isolation: isolate; }
 [data-editable]::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
   background: color-mix(in srgb, var(--cs-well-ink) var(--edit-well-lift), transparent); }

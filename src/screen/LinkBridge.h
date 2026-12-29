@@ -275,9 +275,10 @@ namespace coolsynth::screen
         std::uint32_t structureSeen = 0;
         double lastSlow = 0.0;
         /** What the slow topics, the idle words and the hints are drawn from, in a few counters: the settings' epoch, the
-            structure, the interface model, undo, loads, the controller setup, the tempos, the page's actions. */
-        std::array<double, 10> stateStamp() const;
-        std::array<double, 10> stampSeen {};
+            structure, the interface model, undo, loads, the controller setup, the tempos, the page's actions, the
+            recordings read (a Sample card's instrument or file ready after its load: its picture at once). */
+        std::array<double, 11> stateStamp() const;
+        std::array<double, 11> stampSeen {};
         double lastFullSlow = 0.0;   // the last slow tick that read everything (each two seconds at least)
         int stateSerial = 0;         // rises with each slow tick whose state moved
         int actionsDone = 0;         // the page's actions, counted (an action may change what a slow topic reads)

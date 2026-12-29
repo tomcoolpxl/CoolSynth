@@ -56,6 +56,9 @@
         const on = Play.state("view") === "matrix";
         b.textContent = on ? "\u2039 Back to Layer " + letter() : "Matrix";
         b.setAttribute("hint", on ? "Back to Layer " + letter() : "Matrix: every route of the sound");
+        // the card's column under its picture is as wide as these words (the kit's underRoom)
+        const c = b.closest("cs-card");
+        if (c && c.render) c.render();
       };
       b.addEventListener("click", (ev) => { ev.stopPropagation(); Play.set("view", Play.state("view") === "matrix" ? "synth" : "matrix"); });
       words();
