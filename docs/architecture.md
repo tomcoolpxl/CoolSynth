@@ -322,7 +322,7 @@ In a DAW (D216, [design/CONTROLLERS.md](design/CONTROLLERS.md)) the host's own m
 - The envelopes and the layer's settings are named Amp Env, Filter Env, Filter Env Amount, Layer Volume, Layer Pan, Layer Transpose, FX Mix and Arp Rotate; the Matrix's targets on the voice itself are Voice Pitch, Voice Level and Voice Pan ("Amp Pitch" before 0.43.0), and the removed source types 11 to 15 read "Kick (removed)" and the like on a Type lane.
 - Settings that lost their use are deleted from the list, so an older project's automation on CoolSynth may point at another setting (D635, D664).
 
-The earlier screen's guide is [interface-v3.md](interface-v3.md); the MiniLab 3 protocol, as tested on the device, is in [minilab3-screen.md](minilab3-screen.md).
+The player's guide is [guide.md](guide.md); the MiniLab 3 protocol, as tested on the device, is in [minilab3-screen.md](minilab3-screen.md).
 
 ## State and presets
 

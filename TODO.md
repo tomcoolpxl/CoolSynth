@@ -1362,9 +1362,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
       - The README pictures read "0/0 voices": the test never runs the top bar's poll.
       - Loading into one layer fades the whole sound, the other layer's held notes too (one unit plays both).
         Postponed by the owner on 2026-12-13 (D554), still open.
-      - Docs, found while updating for 0.10.4: `docs/interface-v3.md`'s MCP section does not list the `keys` tool;
-        four pointers still say "the panel of 0.10.3" (DESIGN_V3 662, IMPLEMENTATION_PLAN_V3 5, INTERFACE_PLAN 3,
-        REVISIT 11); line 95 here uses an old click test name.
+      - Docs, found while updating for 0.10.4: line 95 here uses an old click test name.
     - Found while building 0.11.0 bundle 1 (WP34), not built:
       - ~~The modulator row's LFO Shape value "Smooth Random" is cut (78 wide in 56). Seen on Whisper Air now that a
         sound opens on its first chip (LFO 1) instead of Env 1; it was there before for anyone who chose LFO 1.~~

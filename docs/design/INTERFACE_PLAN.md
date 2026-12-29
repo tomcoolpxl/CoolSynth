@@ -2,7 +2,7 @@
 
 This describes the C++ panel, removed in 0.36.0, and is kept as history; the screen is now a web page (`docs/design/screen.md`).
 
-Done and replaced: WP01 to WP13 were released in 0.9.0, and the panel of 0.10.0 to 0.10.3 (lid, top strip, Fresh and Ice, Pinned) follows WP28 to WP32 in `docs/design/interface-packages/`; the panel as it is: `docs/interface-v3.md`.
+Done and replaced: WP01 to WP13 were released in 0.9.0, and the panel of 0.10.0 to 0.10.3 (lid, top strip, Fresh and Ice, Pinned) follows WP28 to WP32 in `docs/design/interface-packages/`; since 0.36.0 the screen is a web page, its player's guide `docs/guide.md`.
 
 Status: 2026-11-28. Decided in D375. WP01 (the kit), WP02 (the live tap), WP03 (the models) and WP04 (the shell) are built and checked. The new panel stands in the MiniLab drawing's place; WP05 (the lid and the Matrix tab) is built and checked in the app, in Live and in FL: the lid opens on the tabs, the Matrix lists every routing. WP06 (the rack) is built by an agent and waits for the lead's check: the layer tabs show their cards. WP07 (8 macros for the sound, the sound's own arp and chord, the saved format 18 and 17 with no migration) is built by an agent and waits for the lead's check. CoolSynth is not releasable until WP10.
 How the parts fit and what keeps it cheap: `docs/design/INTERFACE_ARCHITECTURE.md`.

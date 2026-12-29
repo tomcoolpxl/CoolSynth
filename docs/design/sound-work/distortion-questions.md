@@ -135,7 +135,7 @@ What they share.
 ## No engine work: what names, hints and factory sounds can solve
 
 - Hint lines on the type pickers and the cards: the Drive effect "round saturation on the layer's mix; Tone closes as Amount rises"; the Drive shaper "per note: Soft, Hard or Tube; put a filter after it"; the Folder and Crusher likewise.
-- A short section for the player in `docs/interface-v3.md` or the README: the recipes above, in two lines each.
+- A short section for the player in `docs/guide.md` or the README: the recipes above, in two lines each.
 - Factory sounds that teach it, built from the recipes: a crunch keys sound (Tube shaper, Drive effect at 30 %), a fuzz lead (the fuzz recipe), an amp lead (the amp recipe) and a crushed one. None of the 209 sounds today is a guitar-like distortion; the heaviest Drive effect is Amount 0.6.
 - Found on the way: a knob's value line is 48 px; "Ping-Pong" (the Delay's Mode, a main knob) measures 54 px at the value's 10 px PlexMono and is cut on the panel (Knob.cpp numberArea, shapedText without ellipses). Not checked on the running app.
 

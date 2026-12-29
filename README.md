@@ -104,7 +104,7 @@ The top card shows the signal chain of each layer and the master effects as tile
 - Click a module to see its output on the scope, synced to the note's pitch; the padlock holds the picture.
 - Beside it are faders with meters for Layer A, Layer B, the FX mix and the volume, the meter's peak level on the hint line; under them, Brightness and Space.
 
-A card widens to show all its settings, or folds to its name. Cards are dragged by their head to reorder them. Some pictures are edited by dragging: a filter's cutoff and resonance, the step sequencer's steps, and in the large view a click on a picture opens, the envelopes' times, levels and curves, the EQ's bands, an LFO's drawn shape, a sample's start, end and loop points (the loop also moved whole, or set from a piece selected across its wave) and a grain's position and size. The large view has the card's controls under the picture; a click outside it closes it. A click on a Sample or Grain card's sample opens the sound browser on its samples; the browser's Undo takes back the last load, and its Cancel puts everything back as it was when it opened. A sound file dragged from Explorer or Finder onto a Sample or Grain card loads there.
+A card widens to show all its settings, or folds to its name. Cards are dragged by their head to reorder them. Some pictures are edited by dragging: a filter's cutoff and resonance, the step sequencer's steps, and in the large view a click on a picture opens, the envelopes' times, levels and curves, the EQ's bands, an LFO's drawn shape, a sample's start and end, the loop points of the five built-in samples (the loop also moved whole, or set from a piece selected across its wave) and a grain's position and size. A recorded instrument or a file of your own plays the loop stored in it. The large view has the card's controls under the picture; a click outside it closes it. A click on a Sample or Grain card's sample opens the sound browser on its samples; the browser's Undo takes back the last load, and its Cancel puts everything back as it was when it opened. A sound file dragged from Explorer or Finder onto a Sample or Grain card loads there.
 
 The hint line at the foot says what the control under the pointer does; pop-up hints show the same beside the control, and the ? at the line's end turns them off.
 
@@ -118,7 +118,7 @@ Six themes are in Preferences: Ice (light, the default), Fresh (dark), Graphite 
 
 ## Documentation
 
-- [The earlier screen's guide](docs/interface-v3.md): today's screen is under Interface above; its computer keyboard, controllers, DAWs and MCP server parts still hold
+- [Guide](docs/guide.md): the screen, playing, sounds, modulation, the arp and chords, your own samples, DAWs and controllers
 - [All sounds by type](docs/sound-kinds.md)
 - [Architecture](docs/architecture.md)
 - [Release notes](docs/releases) and [all releases](https://github.com/tomcoolpxl/CoolSynth/releases)

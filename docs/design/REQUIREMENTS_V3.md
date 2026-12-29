@@ -2,7 +2,7 @@
 
 # CoolSynth V3 engine requirements, derived from the sound bank
 
-Decided and built: section 7's decision became `DESIGN_V3.md`, which shipped by 0.3.0; the UI is no longer parked (`docs/interface-v3.md`).
+Decided and built: section 7's decision became `DESIGN_V3.md`, which shipped by 0.3.0; the UI is no longer parked (`docs/guide.md`).
 
 Status: draft, 2026-11-12. This document exists because the V3 factory bank
 (`SOUND_BANK_V3.md`) asks for sounds the V2 engine cannot make. It lists what the bank needs,

@@ -130,4 +130,4 @@ http://localhost:47650/src/screen/page-play/compare.html?mock=2026-12-29-example
 
 - kit/panel.html and the folders under prototypes/ from before 29 December 2026 (_template, 2026-12-13-simplified-layout, 2026-12-20-designer-notes, 2026-12-21-designer-answers) draw the deleted C++ panel. They stay as history.
 - kit/ and facts/ remain as the source of the page's kit (`src/screen/shared/kit/` is its copy) and of the facts the check reads; [facts/FACTS.md](facts/FACTS.md) lists every setting id and module type.
-- docs/interface-v3.md describes how the C++ panel behaved.
+- docs/interface-v3.md, deleted for 1.0 and in git's history, describes how the C++ panel behaved.

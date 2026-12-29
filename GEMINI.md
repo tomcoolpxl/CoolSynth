@@ -44,7 +44,7 @@ the current state.
   and the views Play, Synth and Matrix; the top card the chain, the scope and four faders; its low row Brightness,
   Space, the sound's name and Init | Save | Revert; the keys at the foot. `COOLSYNTH_WEB_PAGES=<checkout>` reads the
   pages from disk and reloads them on a save; `COOLSYNTH_WEB_LOG=1` writes the editor's log. There is no C++
-  panel (no `PanelEditor`, `src/plugin/panel/` or `src/ui/`); `docs/interface-v3.md` describes the earlier one. `src/interface/InterfaceModel` drives the controllers' knobs and the Arturia MiniLab 3
+  panel (no `PanelEditor`, `src/plugin/panel/` or `src/ui/`); `docs/guide.md` is the player's guide to the screen. `src/interface/InterfaceModel` drives the controllers' knobs and the Arturia MiniLab 3
   (`src/interface/MiniLab3Driver`, in the app and in the VST3 through Windows MIDI Services).
 - Any MIDI controller plays the synth through the computer's controller setup (`src/midi/ControllerSetup.h/.cpp`,
   its map and ready profiles in `src/midi/ControllerMap`, read by `src/interface/ControllerInput`;
@@ -86,9 +86,9 @@ the current state.
 
 ## Where things are
 
-- `README.md`: the player's guide. `docs/architecture.md`: the architecture as built, with the engine map and the code map.
+- `README.md`: the player's overview; `docs/guide.md`: the player's guide, its pictures in `docs/guide/` (shot headless from the page on the stand-in synth). `docs/architecture.md`: the architecture as built, with the engine map and the code map.
 - `docs/design/`: the V3 engine's specification (`DESIGN_V3.md`, `REQUIREMENTS_V3.md`, `IMPLEMENTATION_PLAN_V3.md`,
-  `SOUND_BANK_V3.md`), kept here. `COOLSYNTH_808.md`: the planned standalone 808 app (D264). `COOLSYNTH_303.md`: the planned 303 app, the TB-303 as its circuit (D275). `docs/design/screen.md`: the web editor, its link and its pages. `INTERFACE_ARCHITECTURE.md`: what lies under the screen (the live tap, the models, the flows). `docs/interface-v3.md`, `INTERFACE_PLAN.md` and `interface-packages/`: the deleted C++ panel's guide, plan and packages (D375), kept as history. `docs/minilab3-screen.md`: the MiniLab
+  `SOUND_BANK_V3.md`), kept here. `COOLSYNTH_808.md`: the planned standalone 808 app (D264). `COOLSYNTH_303.md`: the planned 303 app, the TB-303 as its circuit (D275). `docs/design/screen.md`: the web editor, its link and its pages. `INTERFACE_ARCHITECTURE.md`: what lies under the screen (the live tap, the models, the flows). `INTERFACE_PLAN.md` and `interface-packages/`: the deleted C++ panel's plan and packages (D375), kept as history; its guide, `docs/interface-v3.md`, was deleted for 1.0 and is in git's history. `docs/minilab3-screen.md`: the MiniLab
   3 protocol as tested on the device. `docs/design/prototyping/`: the prototyping kit, the facts generated from the code, and the designer's prototypes (D557).
 - `TODO.md`: open work only. `DECISIONS_LOG.md`: every decision, with the options and the reason.
 - `docs/releases/<tag>.md`: the release notes of each version.
@@ -123,7 +123,7 @@ the current state.
   - What it is, in the standard words (the user, 2026-12-15): "a bi-timbral, multi-engine synthesizer", never "hybrid". The README's first line and the GitHub About text name the engines; release notes open with "a bi-timbral, multi-engine synthesizer".
   - Standard synth and DAW words, short lines. No homemade paraphrase.
   - Under Features every feature is a bullet with its details in sub-bullets.
-  - It describes the synth as a whole. A feature of the latest release gets no more words than an old one; how-tos go to `docs/interface-v3.md`.
+  - It describes the synth as a whole. A feature of the latest release gets no more words than an old one; how-tos go to `docs/guide.md`.
   - No per-version facts: no line on which versions' saves load, no "new in". Those belong in `docs/releases/`.
   - The download part matches what the latest release holds, for every system the release workflow builds.
   - The MiniLab 3 is one controller among many (the owner, 2026-12-21): the README, the install page and release notes do not single it out; in the README it appears only as one name in the list of controller presets, with no link to its doc pages (the owner refused a "The MiniLab 3 in a DAW" link). It keeps working as it does.

@@ -924,7 +924,7 @@ Read 25 December 2026, as text, from the designer's canvas export of that day, `
 - Fader caps: Consolidate and Draft1 draw them dark, his fader files (Fader layout, slot and readout, marks) light; they disagree, the page keeps the dark one.
 - Fader marks: Fader marks draws ticks either side of a 91 long groove, a long 0 dB tick and a fixed amber zone, against Consolidate's 79 long filled groove; they disagree, unchanged.
 - The knob of Encoder test (a white collar round a dark cap) disagrees with Consolidate's knob, which the page has; unchanged.
-- Section colours: he draws the Mods and LFOs light blue, the envelopes #b9a8ff and the step sequencer #ffd166; the app's colours for meaning (interface-v3.md: Mods yellow, envelopes purple, the sequencer lime) stay.
+- Section colours: he draws the Mods and LFOs light blue, the envelopes #b9a8ff and the step sequencer #ffd166; the app's colours for meaning (the old panel's guide: Mods yellow, envelopes purple, the sequencer lime) stay.
 - The title: his word mark is set in TT Racing; the page keeps the kit's picture and its own fonts (Inter, JetBrains Mono), and no font of his is copied or loaded. The six title proposals are left alone.
 - The sound's name 270 wide (his) does not fit the low row beside the one-layer knob grid; the page keeps 220.
 - His layout places Layer A, B, Matrix and the view switch in the low row and the faders' plate differently; the page keeps the app's layout.

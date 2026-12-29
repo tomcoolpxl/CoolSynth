@@ -208,7 +208,7 @@ What exists today.
 - `docs/install.md` (where it all goes, Scoop, updating and removing); the README's Install section per system; each release note's Install section.
 - The About box: a click on the logo shows the version (0.34.0), and Preferences repeats it.
 - The opening: a new install starts on Quill Tines with a line until the first note (0.9.5).
-- No manual. The README's Documentation section links `docs/interface-v3.md`, the deleted C++ panel's guide, "its computer keyboard, controllers, DAWs and MCP server parts still hold".
+- A short guide, `docs/guide.md`, with five pictures shot headless (`tools/guide_pictures.py`); the README's Documentation section links it. The deleted panel's guide `docs/interface-v3.md` is gone.
 - Unsigned installers: the README and every release note say how to open them on Windows and the Mac. That stays so; signing and notarising are not proposed.
 
 The README against the owner's rules in GEMINI.md (read on 2026-12-29).
@@ -216,11 +216,10 @@ The README against the owner's rules in GEMINI.md (read on 2026-12-29).
 - First line: "A bi-timbral, multi-engine synthesizer", names the engines: yes.
 - Features as bullets with sub-bullets: yes. No per-version facts: yes. The MiniLab 3 only as one name in the presets list: yes.
 - Pictures 2560 wide, Ice first: shot from the page on 2026-12-27; the four new themes of 0.42.0 are named in words only, fine.
-- Two points to fix before rc.1: the Interface text says a sample's "start, end and loop points" are set in the large view, but loop flags do not act on your own files (0.41.0's "Not yet"); and the line "A sound file dragged from Explorer or Finder onto a Sample or Grain card loads there" has had no real drag yet.
+- The Interface text's loop points now name the five built-in samples, and say that a recorded instrument or your own file plays its stored loop. One point to fix before rc.1: the line "A sound file dragged from Explorer or Finder onto a Sample or Grain card loads there" has had no real drag yet.
 - A License section line for the JUCE route and the trademarks, once decided.
 
-Left to do, 2 to 3 days.
-- A current guide for the web screen in place of `docs/interface-v3.md` in the README (1 to 2 days): the views, cards, large views, the Matrix, the browser, Preferences, and the still valid computer keyboard, controller, DAW and MCP parts moved over. The owner's pick: a full guide, or a short one with the how-tos only.
+Left to do.
 - F1 and a help link stay parked (TODO "Postponed, kept").
 
 ### Platforms
