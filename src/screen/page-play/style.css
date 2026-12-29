@@ -55,6 +55,9 @@
   /* a large view's flag (grips.js): its tag's height and the room either side of its words, the room either side of
      its line a press finds it in; a Sample's overview strip's height (bigpicture.js) */
   --grip-flag-tag: 14px; --grip-flag-pad: 4px; --grip-flag-hit: 5px; --big-picture-overview: 28px;
+  /* a Sample's selection over its wave (bigpicture.js): its shade in the part's colour, above a loop's tint, and its
+     edges' width */
+  --large-selection-shade: .28; --large-selection-edge: 1.5px;
   /* a card picture's large view, laid out by its content (bigpicture.js layOut): the picture's working height, the old
      panel's big screen's (its picture 250 high with its rulers inside); its width that times its kind's shape, a curve
      (an envelope, the EQ, an LFO) twice as wide as high, a wave (a recording, which zooms) four times; a control's
@@ -661,6 +664,9 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
   color: var(--cs-well-dim); font: var(--cs-weight-label) var(--text-11)/1 var(--cs-font-label); }
 .big-picture-words[hidden] { display: none; }
 .big-picture-spans rect { fill: var(--cs-hue-well); opacity: .12; }
+.big-picture-selection { pointer-events: none; }
+.big-picture-selection rect { fill: var(--cs-hue-well); opacity: var(--large-selection-shade); }
+.big-picture-selection line { stroke: var(--cs-hue-well); stroke-width: var(--large-selection-edge); }
 .big-picture-wave path { fill: var(--cs-well-ink); opacity: .55; }
 .big-picture-overview { flex: none; height: var(--big-picture-overview); position: relative; border-radius: var(--radius-4); overflow: hidden;
   background: var(--cs-screen-fill, var(--cs-well, #10161a)); cursor: grab; }

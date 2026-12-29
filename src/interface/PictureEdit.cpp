@@ -523,6 +523,15 @@ namespace coolsynth::ui::pictureEdit
         // notch moves; the frames a zero crossing is looked for within, at least, and in columns shown
         constexpr double leastFramesShown = 32.0, zoomNotch = 0.8, scrollNotch = 0.125;
         constexpr int snapLeastFrames = 64, snapColumns = 8;
+        // Start and End at least this far apart: a couple of frames, at least this share of the recording
+        constexpr double leastApartFrames = 2.0, leastApartShare = 1.0e-4;
+        [[nodiscard]] double leastApart(int frames) { return std::max(leastApartFrames / std::max(1, frames), leastApartShare); }
+        // a selection let go no wider than this many columns shown is none (the old screen's two pixels)
+        constexpr double leastSelectionColumns = 2.0;
+        // a Sample's selection buttons (picture.press), the old screen's words
+        constexpr const char* setStartEndButton = "setStartEnd";
+        constexpr const char* setLoopButton = "setLoop";
+        constexpr const char* zoomToSelectionButton = "zoomToSelection";
         // the columns a span's peaks are served in at most; the frames a block of the kept peaks holds
         constexpr int mostColumns = 4096, peakBlock = 64;
         // the LFO's handles: a bend handle on a line whose ends differ by at least this much
@@ -597,6 +606,16 @@ namespace coolsynth::ui::pictureEdit
         int columns = 0;
         std::shared_ptr<const Recording> recording;
         std::optional<Peaks> wave, overview;
+    };
+
+    /** A Sample's selection: where its drag began and its ends (0 to 1 of the recording as the picture shows it, not
+        mirrored), whether the drag is on, and the recording it was made on (another one drops it, as the old screen
+        dropped it at a new file or sample). */
+    struct Editing::Chosen
+    {
+        double anchor = 0.0, from = 0.0, to = 0.0;
+        bool dragging = false;
+        std::shared_ptr<const Recording> recording;
     };
 
     /** A drag on: its picture and handle, where the handle is (the pointer, Shift's slowing in), the pointer last, Shift,
@@ -891,6 +910,14 @@ namespace coolsynth::ui::pictureEdit
         return zeroCrossingNear(r.frames, r.count, static_cast<int>(std::lround(place * r.count)), within) / static_cast<double>(r.count);
     }
 
+    std::optional<std::pair<double, double>> Editing::selectionOf(const juce::String& key, const Target& t) const
+    {
+        const auto c = chosen.find(key);
+        if (c == chosen.end() || t.kind != Target::Kind::sample || shown.count(key) == 0 || recordingOf(t) != c->second->recording)
+            return std::nullopt;
+        return std::pair { c->second->from, c->second->to };
+    }
+
     std::vector<Handle> Editing::handlesOf(const juce::String& key, const juce::Path& cardLine) const
     {
         const auto t = targetOf(key);
@@ -1176,6 +1203,27 @@ namespace coolsynth::ui::pictureEdit
                 out.buttons.push_back({ "snap", "Snap to zero", "toggle", snap, 0, 0, 0,
                                         snap ? "Snap to zero: on, a flag lands on the zero crossing nearest" + dot + "Alt: off" + dot + "click: off"
                                              : "Snap to zero: off" + dot + "click: on, a flag lands on the zero crossing nearest" });
+            if (t.kind == Target::Kind::sample)
+            {
+                // the selection's buttons (v0.35.1's bar over it, its words): dim without one; Set loop dim where the
+                // recording plays its own loop (one of the player's, an instrument's), as the old screen had it
+                const auto sel = selectionOf(key, t);
+                const bool none = ! sel.has_value() || sel->second <= sel->first;
+                const bool ownLoop = r != nullptr && ! r->generated;
+                const juce::String first = "drag across the wave to select a piece first";
+                const juce::String ends = snap ? ", each on the zero crossing nearest" : "";
+                Button setBoth { setStartEndButton, "Set start and end", "press", false, 0, 0, 0,
+                                 "Set start and end" + dot + (none ? first : "click: Start and End to the selection's ends" + ends) };
+                Button setLoop { setLoopButton, "Set loop", "press", false, 0, 0, 0,
+                                 "Set loop" + dot + (ownLoop ? juce::String("dim: the recording plays its own loop")
+                                                             : none ? first : "click: Loop Start and Loop End to the selection's ends" + ends + "; Loop turns on") };
+                Button zoomTo { zoomToSelectionButton, "Zoom to selection", "press", false, 0, 0, 0,
+                                "Zoom to selection" + dot + (none ? first : juce::String("click: the view to the selection")) };
+                setBoth.dim = none;
+                setLoop.dim = none || ownLoop;
+                zoomTo.dim = none;
+                out.buttons.insert(out.buttons.end(), { setBoth, setLoop, zoomTo });
+            }
             // it zooms: the page shows a span of it (picture.view), its shortest and its seconds once it is read
             Zoom z;
             z.notch = zoomNotch;
@@ -1205,6 +1253,29 @@ namespace coolsynth::ui::pictureEdit
                 const auto across = [&, from = from, to = to](double v) { return static_cast<float>(juce::jlimit(0.0, 1.0, (v - from) / std::max(1.0e-9, to - from))); };
                 if (across(b) > across(a))
                     out.spans.push_back({ across(a), across(b) });
+            }
+            if (t.kind == Target::Kind::sample)
+            {
+                // a drag across the wave selects; the selection across the span shown, its times and length in words
+                out.selects = true;
+                if (const auto sel = selectionOf(key, t))
+                {
+                    const auto across = [from = from, to = to](double v) { return static_cast<float>((v - from) / std::max(1.0e-9, to - from)); };
+                    const auto time = [seconds](double share)
+                    {
+                        constexpr double longTime = 10.0; // the old screen's: two decimals under ten seconds, one from there
+                        const double s = share * seconds;
+                        return juce::String(s, s < longTime ? 2 : 1) + " s";
+                    };
+                    out.selection = Selection { across(sel->first), across(sel->second),
+                                                "Selection " + time(sel->first) + " to " + time(sel->second) + dot + time(sel->second - sel->first) };
+                }
+                if (const auto a = asked.find(key); a != asked.end())
+                {
+                    out.zoom->askFrom = a->second.first.first;
+                    out.zoom->askTo = a->second.first.second;
+                    out.zoom->asked = a->second.second;
+                }
             }
             return out;
         }
@@ -1352,7 +1423,7 @@ namespace coolsynth::ui::pictureEdit
                 }
                 const bool snap = snapOff.count(held->key) == 0 && ! held->free;
                 const double v = setting(snap ? snapped(t, *r, place) : place);
-                const double least = std::max(2.0 / r->count, 1.0e-4), shortest = sv3::SampleGenerator::shortestLoopFrames / r->count;
+                const double least = leastApart(r->count), shortest = sv3::SampleGenerator::shortestLoopFrames / r->count;
                 const auto u = [&](int field) { return static_cast<double>(unitsNow(t.ids[static_cast<std::size_t>(field)])); };
                 const auto put = [&](int field, double low, double high) { setUnits(t.ids[static_cast<std::size_t>(field)], static_cast<float>(juce::jlimit(low, std::max(low, high), v))); };
                 if (handle == sampleFlags[startField])
@@ -1398,6 +1469,8 @@ namespace coolsynth::ui::pictureEdit
             if (h == hs.end())
                 return "no handle " + handle + " on " + key;
             letGo(); // a drag left on (its end lost) ends here
+            if (t.kind == Target::Kind::sample)
+                chosen.erase(key); // a flag or the fade's handle taken lets the selection go, as on the old screen
             held = std::make_unique<Held>();
             held->key = key;
             held->handle = h->name;
@@ -1569,7 +1642,107 @@ namespace coolsynth::ui::pictureEdit
                 snapOff.insert(key);
             return {};
         }
+        else if (t.kind == Target::Kind::sample && (button == setStartEndButton || button == setLoopButton || button == zoomToSelectionButton))
+            return useSelection(key, t, button);
         return "no button " + button + " on " + key;
+    }
+
+    juce::String Editing::useSelection(const juce::String& key, const Target& t, const juce::String& button)
+    {
+        const auto sel = selectionOf(key, t);
+        const auto r = recordingOf(t);
+        if (! sel.has_value() || r == nullptr || sel->second <= sel->first)
+            return "no selection: drag across the wave first";
+        if (button == zoomToSelectionButton)
+        {
+            // the view only: the span the synth serves over at once, and asked of the page, which holds the span shown
+            const auto s = shown.find(key);
+            if (const auto why = view(key, sel->first, sel->second, s != shown.end() ? s->second->columns : 1); why.isNotEmpty())
+                return why;
+            asked[key] = { spanOf(key), ++askedCount };
+            return {};
+        }
+        if (button == setLoopButton && ! r->generated)
+            return "Set loop is dim: the recording plays its own loop";
+        letGo();
+        // each end on the zero crossing nearest with Snap to zero, mirrored under Reverse as the engine reads it; Start
+        // before End and the loop at least the engine's shortest, as a flag's drag keeps them
+        const bool snap = snapOff.count(key) == 0;
+        const bool mirrored = r->generated && unitsNow(t.ids[reverseField]) >= 0.5f;
+        const auto setting = [&](double place)
+        {
+            const double p = snap ? snapped(t, *r, place) : place;
+            return mirrored ? 1.0 - p : p;
+        };
+        const double a = setting(sel->first), b = setting(sel->second);
+        const auto put = [&](int field, double v) { setUnits(t.ids[static_cast<std::size_t>(field)], static_cast<float>(juce::jlimit(0.0, 1.0, v))); };
+        if (button == setStartEndButton)
+        {
+            const double least = leastApart(r->count), low = std::min(std::min(a, b), 1.0 - least);
+            put(startField, low);
+            put(endField, std::max(std::max(a, b), low + least));
+        }
+        else
+        {
+            const double shortest = sv3::SampleGenerator::shortestLoopFrames / r->count, low = std::min(std::min(a, b), 1.0 - shortest);
+            put(loopStartField, low);
+            put(loopEndField, std::max(std::max(a, b), low + shortest));
+            put(loopField, 1.0); // Loop turns on
+        }
+        endTouches(); // one undo step
+        return {};
+    }
+
+    juce::String Editing::select(const juce::String& key, float x, float y, const juce::String& phase)
+    {
+        const auto t = targetOf(key);
+        if (t.kind != Target::Kind::sample)
+            return "no selection on " + key;
+        if (phase == "clear")
+        {
+            chosen.erase(key);
+            return {};
+        }
+        if (! std::isfinite(x) || ! std::isfinite(y))
+            return "x and y: 0 to 1 of the picture";
+        const auto r = shown.count(key) > 0 ? recordingOf(t) : nullptr;
+        if (r == nullptr)
+            return "no recording shown on " + key;
+        const auto [from, to] = spanOf(key);
+        const double place = juce::jlimit(0.0, 1.0, from + (to - from) * static_cast<double>(juce::jlimit(0.0f, 1.0f, x)));
+        if (phase == "begin")
+        {
+            // a press on the wave begins one there (the one before goes); a press elsewhere lets it go
+            if (x < 0.0f || x > 1.0f || y < 0.0f || y > 1.0f)
+            {
+                chosen.erase(key);
+                return {};
+            }
+            letGo();
+            auto c = std::make_unique<Chosen>();
+            c->anchor = c->from = c->to = place;
+            c->dragging = true;
+            c->recording = r;
+            chosen[key] = std::move(c);
+            return {};
+        }
+        if (phase != "move" && phase != "end")
+            return "phase: begin, move, end or clear";
+        const auto c = chosen.find(key);
+        if (c == chosen.end() || ! c->second->dragging || c->second->recording != r)
+            return "no selection drag on " + key;
+        auto& one = *c->second;
+        one.from = std::min(one.anchor, place);
+        one.to = std::max(one.anchor, place);
+        if (phase == "end")
+        {
+            one.dragging = false;
+            const auto s = shown.find(key);
+            const double columns = s != shown.end() ? s->second->columns : 0.0;
+            if ((one.to - one.from) / std::max(1.0e-9, to - from) * columns <= leastSelectionColumns)
+                chosen.erase(c); // a click, or a drag of a pixel or two: no selection
+        }
+        return {};
     }
 
     juce::String Editing::view(const juce::String& key, double from, double to, int columns)
@@ -1577,6 +1750,8 @@ namespace coolsynth::ui::pictureEdit
         if (columns <= 0)
         {
             shown.erase(key);
+            chosen.erase(key); // the selection goes with the view, as with the old big screen
+            asked.erase(key);
             if (shown.empty())
             {
                 recordings.clear(); // the recordings read go with the last picture shown
@@ -1655,6 +1830,8 @@ namespace coolsynth::ui::pictureEdit
     void Editing::forgetViews()
     {
         shown.clear();
+        chosen.clear();
+        asked.clear();
         recordings.clear();
         reads.reset();
         stepsMode.clear();

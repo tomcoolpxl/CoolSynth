@@ -25,7 +25,7 @@ class SynthAudioProcessor;
     band on the curve: Freq sideways, Gain up and down, the wheel its Width), the step sequencer's bars on its card, the
     drawn LFO's large picture (its points and bends on a grid, the starting shapes, steps drawn across the grid's cells;
     v0.35.1's LfoEditor), a Sample's large picture (its recording with the flags Start, End, Loop Start, Loop End and
-    the crossfade's handle; v0.35.1's SampleScreen, D667) and a Grain's (the recording its grains read with the old
+    the crossfade's handle, a piece selected by a drag across it and its three buttons; v0.35.1's SampleScreen, D667) and a Grain's (the recording its grains read with the old
     card's two marks as flags: Position, and the grain's end, which is Size). Editing keeps a drag: each setting's gesture begun at its
     first touch and all ended at the release, one undo step.
 */
@@ -154,13 +154,24 @@ namespace coolsynth::ui::pictureEdit
         bool on = false;
         int value = 0, low = 0, high = 0;
         juce::String says;
+        bool dim = false; // a press that does nothing now (a Sample's selection buttons without a selection)
     };
     /** A large picture that zooms (the Sample's): the shortest span shown (a share of the whole), the span a notch of the
         wheel takes (its share kept, the rest as many times smaller), the share of the span a scroll's notch moves, and
-        the whole's seconds. The span shown is the page's (picture.view). */
+        the whole's seconds. The span shown is the page's (picture.view); a span the synth asks it to show (Zoom to
+        selection) comes with a number of its own, `asked`, new each time (0: none asked). */
     struct Zoom
     {
         double least = 1.0, notch = 1.0, scroll = 0.0, seconds = 0.0;
+        double askFrom = 0.0, askTo = 1.0;
+        int asked = 0;
+    };
+    /** A Sample's selection (v0.35.1's SampleScreen, a drag across the wave): its ends across the span shown (outside 0
+        to 1 where they lie outside it) and its words for the readout line. */
+    struct Selection
+    {
+        float from = 0.0f, to = 0.0f;
+        juce::String words;
     };
     /** Peaks at the width shown: each column's lowest and highest, -1 to 1 of the recording's loudest. */
     struct Peaks
@@ -187,8 +198,10 @@ namespace coolsynth::ui::pictureEdit
         std::vector<Button> buttons;
         juce::String words;
         bool adds = false; // a double-click off the handles adds a point there (picture.add)
+        bool selects = false; // a drag off the handles selects a piece (picture.select)
         std::vector<std::pair<float, float>> spans;
         std::optional<Zoom> zoom;
+        std::optional<Selection> selection;
     };
 
     class Editing
@@ -231,6 +244,10 @@ namespace coolsynth::ui::pictureEdit
         /** A large picture's head button pressed (Button): a starting shape written (one undo step), a toggle turned, a
             count set to `value` (none: one more). */
         juce::String press(const juce::String& key, const juce::String& button, std::optional<int> value);
+        /** The page's drag off the handles of a picture that selects (a Sample's): phase begin, move or end with the
+            pointer's x and y (0 to 1 of the box), or clear. A begin off the box drops the selection, as a press elsewhere
+            on the old screen did; an end narrower than a couple of columns drops it too. Changes no setting. */
+        juce::String select(const juce::String& key, float x, float y, const juce::String& phase);
         /** The span a zooming picture shows (0 to 1 of the whole) in `columns` across, its peaks served for it (peaksOf,
             overviewOf); 0 columns: shown no more (the box closed). */
         juce::String view(const juce::String& key, double from, double to, int columns);
@@ -249,7 +266,14 @@ namespace coolsynth::ui::pictureEdit
         struct Held;
         struct Recording;
         struct Shown;
+        struct Chosen;
         [[nodiscard]] Target targetOf(const juce::String& key) const;
+        /** A Sample's selection by its key, 0 to 1 of the recording as shown: none when there is none, or when the
+            recording it was made on is not the one the slot plays now (another file or sample). */
+        [[nodiscard]] std::optional<std::pair<double, double>> selectionOf(const juce::String& key, const Target&) const;
+        /** The selection's buttons: Start and End, or the loop (Loop on), set to its ends, each on the zero crossing
+            nearest with Snap to zero, one undo step; or the view asked to show it. */
+        juce::String useSelection(const juce::String& key, const Target&, const juce::String& button);
         [[nodiscard]] screens::Envelope envelopeNow(const Target&) const;
         [[nodiscard]] coolsynth::synth::v3::LfoDrawnShape drawnNow(const Target&) const;
         [[nodiscard]] bool isDrawn(const Target&) const;
@@ -271,6 +295,10 @@ namespace coolsynth::ui::pictureEdit
         // the view settings of the large pictures, by key: the LFO's Steps mode on, the Sample's Snap to zero off; the
         // spans shown; the recordings read, by what they are; the screens' reads kept while a span is shown
         std::set<juce::String> stepsMode, snapOff;
+        // a Sample's selection by key, and the span a picture was last asked to show (Zoom to selection), numbered
+        std::map<juce::String, std::unique_ptr<Chosen>> chosen;
+        std::map<juce::String, std::pair<std::pair<double, double>, int>> asked;
+        int askedCount = 0;
         mutable std::map<juce::String, std::unique_ptr<Shown>> shown;
         mutable std::map<juce::String, std::shared_ptr<const Recording>> recordings;
         mutable std::shared_ptr<void> reads;

@@ -963,7 +963,9 @@ namespace coolsynth::mcp
                           "'pA.mod.lfo1.large.steps', 'pA.g1.large.snap'); its count takes a choice, the number ('pA.mod.lfo1.large.grid' "
                           "'16'). The drawn LFO's picture itself ('pA.mod.lfo1.large') takes a choice 'x y' and adds a point there; a "
                           "Sample's overview ('pA.g1.large.overview') a choice 'from to', each 0 to 1 of the recording, and shows that "
-                          "span. Menus the synth opens (a right-click's, a slot's) are "
+                          "span; its selection ('pA.g1.large.select', its value the selection's times) a choice 'x0 x1', each 0 to 1 "
+                          "of the picture across, as one drag across the wave, and its buttons 'pA.g1.large.setStartEnd', "
+                          "'.setLoop' and '.zoomToSelection' use it (dim without one). Menus the synth opens (a right-click's, a slot's) are "
                           "the system's own and not on the page. Answers with what was clicked, then the view, the hint line and the focus "
                           "a moment later.",
                           objectSchema({ { "name", typeSchema("string", "A part's name from read_screen, e.g. 'sound.next', 'view.editor', "
@@ -972,7 +974,8 @@ namespace coolsynth::mcp
                                          { "choice", typeSchema("string", "For a setting: a value typed ('40%', '1.2 kHz'); for a text field: its text; "
                                                                           "for a part that opens a menu: the row to pick ('3rd note', '+1 oct'); "
                                                                           "for a picture's handle: 'x y' ('0.4 0.25'); for a count: "
-                                                                          "its number; for an overview: 'from to'") } },
+                                                                          "its number; for an overview: 'from to'; for a Sample's "
+                                                                          "selection: 'x0 x1'") } },
                                        { "name" }),
                           [screen](const juce::var& args)
                           {

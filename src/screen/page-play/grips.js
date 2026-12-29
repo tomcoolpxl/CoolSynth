@@ -15,6 +15,9 @@
      double-click  picture.reset { key, handle }: the handle's default; off the handles, where the entry says adds,
                    picture.add { key, x, y, free }
      the wheel     picture.wheel { key, handle, steps } on a handle that says what the wheel does (an EQ band's Width)
+     a drag off    where the entry says selects (a Sample's), picture.select { key, x, y, phase }: begin at the press,
+       the handles a move a frame, end at the release, x and y the pointer's, 0 to 1 of the box; the synth keeps the
+                   selection, drops it at a press off the box, and serves it with the picture
    The handle dragged is held at the pointer (on its axes, inside the box) until the synth's answer to the release is
    in, as the Arp's large view holds a bar; not after Shift moved it, which leaves it short of the pointer. The hint line
    says the handle's words and what the mouse does. Each handle is a part for the MCP server, "<key>.<name>", its value
@@ -137,16 +140,38 @@
 
     // ---- the mouse --------------------------------------------------------------------------------------------------
     let pending = null, queued = false;
-    const send = (args) => Link.action("picture.drag", Object.assign({ key }, args));
-    function flush() { queued = false; if (!pending) return; const a = pending; pending = null; send(a); }
+    const send = (args, action) => Link.action(action || "picture.drag", Object.assign({ key }, args));
+    function flush() { queued = false; if (!pending) return; const a = pending; pending = null; send(a.args, a.action); }
     // a move a frame, the newest (a hidden page draws no frames: a timer too, as link.js's sets)
-    function queue(args) { pending = args; if (queued) return; queued = true; requestAnimationFrame(flush); setTimeout(flush, 50); }
+    function queue(args, action) { pending = { args, action }; if (queued) return; queued = true; requestAnimationFrame(flush); setTimeout(flush, 50); }
+
+    // a drag off the handles where the picture selects: the pointer's place told, the synth's to map and keep
+    let selecting = false;
+    function selectMove(ev) { if (!selecting) return; const s = shareAt(ev); queue({ phase: "move", x: s.x, y: s.y }, "picture.select"); }
+    function selectUp(ev) {
+      if (!selecting) return;
+      selecting = false;
+      for (const [type, fn] of [["pointermove", selectMove], ["pointerup", selectUp], ["pointercancel", selectUp]]) host.removeEventListener(type, fn);
+      const s = shareAt(ev);
+      pending = null; // the release carries the last place
+      send({ phase: "end", x: s.x, y: s.y }, "picture.select");
+    }
+    function selectDown(ev, s) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      selecting = true;
+      send({ phase: "begin", x: s.x, y: s.y }, "picture.select");
+      if (host.setPointerCapture && ev.pointerId !== undefined) try { host.setPointerCapture(ev.pointerId); } catch (_) { /* a made-up pointer */ }
+      host.addEventListener("pointermove", selectMove);
+      host.addEventListener("pointerup", selectUp);
+      host.addEventListener("pointercancel", selectUp);
+    }
     const handleOf = (ev) => { const g = ev.target && ev.target.closest ? ev.target.closest("[data-handle]") : null; return g && layer.contains(g) ? find(g.getAttribute("data-handle")) : null; };
 
     function down(ev) {
-      if (ev.button !== 0 || !entry || drag) return;
+      if (ev.button !== 0 || !entry || drag || selecting) return;
       const s = shareAt(ev), h = handleOf(ev) || barAt(s.x);
-      if (!h) { pressed = ""; return; } // a double-click here is off the handles
+      if (!h) { pressed = ""; if (entry.selects) selectDown(ev, s); return; } // a double-click here is off the handles
       ev.preventDefault();
       ev.stopPropagation(); // the card's own press (its head's drag) is not this one
       const off = h.kind === "bar" ? { x: 0, y: 0 } : { x: h.x - s.x, y: h.y - s.y };
@@ -234,11 +259,16 @@
       host.removeEventListener("pointerdown", down);
       host.removeEventListener("dblclick", dbl);
       host.removeEventListener("wheel", wheel);
-      for (const [type, fn] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) host.removeEventListener(type, fn);
+      for (const [type, fn] of [["pointermove", move], ["pointerup", up], ["pointercancel", up],
+                                ["pointermove", selectMove], ["pointerup", selectUp], ["pointercancel", selectUp]]) host.removeEventListener(type, fn);
       clearTimeout(timer);
       layer.remove();
     }
-    return { show, redraw, stop };
+    // a selection made as one drag from x0 to x1 (0 to 1 of the box), without a mouse
+    function selectAcross(x0, x1) {
+      for (const [phase, x] of [["begin", x0], ["move", x1], ["end", x1]]) send({ phase, x, y: 0.5 }, "picture.select");
+    }
+    return { show, redraw, stop, selectAcross };
   }
 
   window.PictureGrips = { attach, wordsOf };

@@ -357,6 +357,8 @@ namespace coolsynth::screen
                     auto item = object({ { "name", one.name }, { "words", one.words }, { "kind", one.kind }, { "says", one.says } });
                     if (one.kind == "toggle")
                         item.getDynamicObject()->setProperty("on", one.on);
+                    if (one.dim)
+                        item.getDynamicObject()->setProperty("dim", true);
                     if (one.kind == "count")
                         for (const auto& [k, v] : { std::pair { "value", one.value }, std::pair { "low", one.low }, std::pair { "high", one.high } })
                             item.getDynamicObject()->setProperty(k, v);
@@ -376,8 +378,20 @@ namespace coolsynth::screen
                 b->setProperty("spans", list);
             }
             if (large->zoom)
-                b->setProperty("zoom", object({ { "least", large->zoom->least }, { "notch", large->zoom->notch }, { "scroll", large->zoom->scroll },
-                                                { "seconds", large->zoom->seconds } }));
+            {
+                auto zoom = object({ { "least", large->zoom->least }, { "notch", large->zoom->notch }, { "scroll", large->zoom->scroll },
+                                     { "seconds", large->zoom->seconds } });
+                // 0.40.0: a span asked of the page (Zoom to selection), numbered so the page takes each once
+                if (large->zoom->asked > 0)
+                    zoom.getDynamicObject()->setProperty("ask", juce::Array<juce::var> { large->zoom->askFrom, large->zoom->askTo, large->zoom->asked });
+                b->setProperty("zoom", zoom);
+            }
+            // 0.40.0: a drag off the handles selects (a Sample's); the selection across the span shown and its words
+            if (large->selects)
+                b->setProperty("selects", true);
+            if (large->selection)
+                b->setProperty("selection", object({ { "from", thousandths(large->selection->from) }, { "to", thousandths(large->selection->to) },
+                                                     { "words", large->selection->words } }));
             cards->setProperty(opens, big);
         };
         const auto draw = [&](const juce::String& key, const coolsynth::ui::CardView& v)
@@ -1928,6 +1942,11 @@ namespace coolsynth::screen
             const auto v = a["value"];
             return pictureDone(editing->press(a["key"].toString(), a["button"].toString(),
                                               v.isVoid() || v.toString().isEmpty() ? std::nullopt : std::optional<int>(static_cast<int>(v))));
+        };
+        // 0.40.0: a drag off the handles of a picture that selects (a Sample's): begin, move, end at the pointer, or clear
+        actions["picture.select"] = [this, pictureDone, number](const juce::var& a)
+        {
+            return pictureDone(editing->select(a["key"].toString(), number(a["x"]), number(a["y"]), a["phase"].toString()));
         };
         actions["picture.view"] = [this, pictureDone](const juce::var& a)
         {

@@ -1569,6 +1569,142 @@ public:
     }
 };
 
+// 0.40.0: a Sample's selection on its large picture, v0.35.1's SampleScreen: a drag across the wave selects a piece,
+// its three buttons set Start and End or the loop to its ends (Snap to zero), or zoom the view to it; one undo step each
+class LinkSampleSelectionTests final : public juce::UnitTest
+{
+public:
+    LinkSampleSelectionTests() : juce::UnitTest("Link: a Sample's selection and its three buttons", "Link") {}
+
+    void runTest() override
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        auto link = std::make_unique<coolsynth::screen::LinkBridge>(*synth, [](const char*, const juce::var&) {});
+        link->pageReady();
+        auto& state = synth->getValueTreeState();
+        const auto units = [&state](const juce::String& id) { return coolsynth::ui::cardScreen::unitsOf(*dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(id))); };
+        const auto act = [&link](const char* action, std::initializer_list<std::pair<const char*, juce::var>> a) { return static_cast<bool>(link->act(action, args(a))["ok"]); };
+        const juce::String key = "pA.g1.large";
+        const auto large = [&link, &key] { return topic(*link, "pictures")["cards"][juce::Identifier(key)]; };
+        const auto select = [&act, &key](const char* phase, double x, double y = 0.5) { return act("picture.select", { { "key", key }, { "phase", phase }, { "x", x }, { "y", y } }); };
+        const auto across = [&select](double x0, double x1) { return select("begin", x0) && select("move", x1) && select("end", x1); };
+        const auto press = [&act, &key](const char* button) { return act("picture.press", { { "key", key }, { "button", button } }); };
+        const auto button = [](const juce::var& entry, const juce::String& wanted)
+        {
+            if (entry["buttons"].isArray())
+                for (const auto& b : *entry["buttons"].getArray())
+                    if (b["name"].toString() == wanted)
+                        return b;
+            return juce::var();
+        };
+        const auto onCrossing = [](double place)
+        {
+            const int frame = juce::roundToInt(place * sv3::SampleBank::length);
+            const float* data = sv3::SampleBank::instance().data(0, 0);
+            return (data[frame - 1] < 0.0f) != (data[frame] < 0.0f) || (data[frame] < 0.0f) != (data[frame + 1] < 0.0f) || data[frame] == 0.0f;
+        };
+        constexpr int columns = 400;
+
+        beginTest("Without a selection the three buttons are dim, with the old words, and press nothing");
+        auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.g1.type"));
+        expect(type != nullptr);
+        (void) synth->getInterfaceModel().changeType("pA.g1.type", type->choices.indexOf("Sample"), "Type");
+        expect(act("picture.view", { { "key", key }, { "from", 0.0 }, { "to", 1.0 }, { "columns", columns } }));
+        auto entry = large();
+        expect(static_cast<bool>(entry["selects"]), "a drag off the handles selects");
+        expect(entry["selection"].isVoid(), "none yet");
+        for (const auto& [which, words] : { std::pair { "setStartEnd", "Set start and end" }, std::pair { "setLoop", "Set loop" }, std::pair { "zoomToSelection", "Zoom to selection" } })
+        {
+            const auto b = button(entry, which);
+            expectEquals(b["words"].toString(), juce::String(words));
+            expect(static_cast<bool>(b["dim"]), juce::String(which) + " dim");
+            expect(! press(which), juce::String(which) + " refused without a selection");
+        }
+
+        beginTest("A drag across the wave selects, served across the span with its words; the buttons light");
+        const float startBefore = units("pA.g1.p2"), endBefore = units("pA.g1.end");
+        expect(across(0.2, 0.5));
+        entry = large();
+        expectWithinAbsoluteError(static_cast<double>(entry["selection"]["from"]), 0.2, 2.0e-3);
+        expectWithinAbsoluteError(static_cast<double>(entry["selection"]["to"]), 0.5, 2.0e-3);
+        expect(entry["selection"]["words"].toString().startsWith("Selection "), entry["selection"]["words"].toString());
+        expect(! static_cast<bool>(button(entry, "setStartEnd")["dim"]) && ! static_cast<bool>(button(entry, "zoomToSelection")["dim"]), "lit");
+        expectWithinAbsoluteError(units("pA.g1.p2"), startBefore, 1.0e-6f, "a selection changes no setting");
+        expect(across(0.5, 0.2), "dragged leftwards");
+        expectWithinAbsoluteError(static_cast<double>(large()["selection"]["from"]), 0.2, 2.0e-3, "its ends in order");
+
+        beginTest("Set start and end: Start and End on zero crossings at the selection's ends, one undo step");
+        expect(press("setStartEnd"));
+        expect(std::abs(units("pA.g1.p2") - 0.2f) < 0.01f && onCrossing(units("pA.g1.p2")), "Start " + juce::String(units("pA.g1.p2"), 5));
+        expect(std::abs(units("pA.g1.end") - 0.5f) < 0.01f && onCrossing(units("pA.g1.end")), "End " + juce::String(units("pA.g1.end"), 5));
+        expect(synth->undo(), "one undo step");
+        expectWithinAbsoluteError(units("pA.g1.p2"), startBefore, 1.0e-4f, "Start and End undone at once");
+        expectWithinAbsoluteError(units("pA.g1.end"), endBefore, 1.0e-4f);
+
+        beginTest("Snap to zero off: the selection's ends as they are");
+        expect(press("snap"));
+        expect(press("setStartEnd"));
+        expectWithinAbsoluteError(units("pA.g1.p2"), 0.2f, 2.0e-3f);
+        expectWithinAbsoluteError(units("pA.g1.end"), 0.5f, 2.0e-3f);
+        expect(synth->undo());
+        expect(press("snap"));
+
+        beginTest("Set loop: Loop Start and Loop End to the selection's ends, Loop turns on, one undo step");
+        expect(act("picture.drag", { { "key", key }, { "handle", "start" }, { "x", 0.0 }, { "y", 0.0 }, { "phase", "begin" } }));
+        expect(act("picture.drag", { { "key", key }, { "handle", "start" }, { "x", 0.0 }, { "y", 0.0 }, { "phase", "end" } }));
+        expect(large()["selection"].isVoid(), "a flag taken lets the selection go");
+        auto* loop = state.getParameter("pA.g1.p3");
+        loop->setValueNotifyingHost(0.0f);
+        const float loopStartBefore = units("pA.g1.p4"), loopEndBefore = units("pA.g1.p5");
+        expect(across(0.3, 0.6));
+        expect(press("setLoop"));
+        expect(units("pA.g1.p3") >= 0.5f, "Loop on");
+        expect(std::abs(units("pA.g1.p4") - 0.3f) < 0.01f && onCrossing(units("pA.g1.p4")), "Loop Start " + juce::String(units("pA.g1.p4"), 5));
+        expect(std::abs(units("pA.g1.p5") - 0.6f) < 0.01f && onCrossing(units("pA.g1.p5")), "Loop End " + juce::String(units("pA.g1.p5"), 5));
+        expect(synth->undo(), "one undo step");
+        expect(units("pA.g1.p3") < 0.5f, "Loop off again");
+        expectWithinAbsoluteError(units("pA.g1.p4"), loopStartBefore, 1.0e-4f, "the loop undone at once");
+        expectWithinAbsoluteError(units("pA.g1.p5"), loopEndBefore, 1.0e-4f);
+
+        beginTest("Zoom to selection: the view only, asked of the page; the selection keeps its place in the recording");
+        const float startNow = units("pA.g1.p2");
+        expect(press("zoomToSelection"));
+        entry = large();
+        expect(entry["zoom"]["ask"].size() == 3, juce::JSON::toString(entry["zoom"], true));
+        expectWithinAbsoluteError(static_cast<double>(entry["zoom"]["ask"][0]), 0.3, 2.0e-3);
+        expectWithinAbsoluteError(static_cast<double>(entry["zoom"]["ask"][1]), 0.6, 2.0e-3);
+        expectWithinAbsoluteError(static_cast<double>(entry["selection"]["from"]), 0.0, 2.0e-3, "across the whole picture now");
+        expectWithinAbsoluteError(static_cast<double>(entry["selection"]["to"]), 1.0, 2.0e-3);
+        expectWithinAbsoluteError(units("pA.g1.p2"), startNow, 1.0e-6f, "no setting moved");
+        const int firstAsk = static_cast<int>(entry["zoom"]["ask"][2]);
+        expect(act("picture.view", { { "key", key }, { "from", 0.15 }, { "to", 0.75 }, { "columns", columns } }));
+        entry = large();
+        expectWithinAbsoluteError(static_cast<double>(entry["selection"]["from"]), 0.25, 2.0e-3, "the page's own zoom out: the same place");
+        expectWithinAbsoluteError(static_cast<double>(entry["selection"]["to"]), 0.75, 2.0e-3);
+        expect(press("zoomToSelection"));
+        expect(static_cast<int>(large()["zoom"]["ask"][2]) > firstAsk, "a new ask each time");
+
+        beginTest("What lets it go: a click, a press off the wave, the overview's clear, the view closed");
+        expect(across(0.4, 0.4 + 1.0 / columns), "a pixel's drag");
+        expect(large()["selection"].isVoid(), "too narrow: none");
+        expect(across(0.2, 0.6));
+        expect(select("begin", 0.5, 1.2) && large()["selection"].isVoid(), "a press under the box");
+        expect(across(0.2, 0.6));
+        expect(act("picture.select", { { "key", key }, { "phase", "clear" } }) && large()["selection"].isVoid(), "clear");
+        expect(across(0.2, 0.6));
+        expect(act("picture.view", { { "key", key }, { "columns", 0 } }));
+        expect(act("picture.view", { { "key", key }, { "from", 0.0 }, { "to", 1.0 }, { "columns", columns } }));
+        entry = large();
+        expect(entry["selection"].isVoid() && entry["zoom"]["ask"].isVoid(), "closed: gone");
+        expect(! act("picture.select", { { "key", "pA.amp.large" }, { "phase", "begin" }, { "x", 0.5 }, { "y", 0.5 } }), "no selection on an envelope");
+        expect(act("picture.view", { { "key", key }, { "columns", 0 } }));
+    }
+};
+
+static LinkSampleSelectionTests linkSampleSelectionTests;
 static LinkGrainAndDropTests linkGrainAndDropTests;
 static LinkVolumeTravelTests linkVolumeTravelTests;
 static LinkPageStartTests linkPageStartTests;

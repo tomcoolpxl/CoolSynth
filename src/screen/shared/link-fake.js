@@ -749,7 +749,8 @@
      is the action picture.drag { key, handle, x, y, fine, phase: begin, move or end }, x and y where the handle is to
      go; double-click picture.reset { key, handle }; the wheel picture.wheel { key, handle, steps }; off the handles
      picture.add { key, x, y }; a head button picture.press { key, button, value }; a Sample's span shown picture.view
-     { key, from, to, columns }, its peaks served in waves and overviews (bigpicture.js). Here, as the synth
+     { key, from, to, columns }, its peaks served in waves and overviews (bigpicture.js); its selection, a drag off the
+     handles, picture.select { key, x, y, phase }. Here, as the synth
      would: a drag from its begin to its end is one undo step (undo, redo), Shift (fine) moves a tenth as far, an
      envelope's time scale is held while a drag is on and fitted again after it. Made-up drawings, not the synth's. */
   const ENVS = { amp: { env: "env1", name: "Amp Env" }, eg: { env: "env2", name: "Filter Env" } };
@@ -1059,6 +1060,10 @@
   const recording = Float32Array.from({ length: REC_FRAMES }, (_, f) => Math.sin((2 * Math.PI * 220 * f) / REC_RATE) * Math.exp(-f / 50000) * (0.7 + 0.3 * Math.sin(f / 900)));
   const sampleViews = {}; // key -> { from, to, columns }
   const snapOff = new Set();
+  // a Sample's selection (0 to 1 of the recording) and the span asked of the page (Zoom to selection), numbered
+  const sampleChosen = {}, sampleAsk = {};
+  let askCount = 0;
+  const LEAST_SELECTION_COLUMNS = 2;
   const peaksKept = new Map(); // the last few worked out, by span and columns (the topic is read every tick here)
   function peaksOver(from, to, columns) {
     const k = from + " " + to + " " + columns;
@@ -1085,10 +1090,23 @@
     const v = sampleViews[key] || { from: 0, to: 1 }, span = Math.max(1e-9, v.to - v.from), across = (s) => (s - v.from) / span;
     const loop = textAt(P + ".p3") === "On" || plainNow(P + ".p3") >= 0.5, handles = [];
     const snap = !snapOff.has(key);
+    // the selection's buttons, dim without one (PictureEdit.cpp largeOf); the made-up recording loops as a factory one
+    const sel = sampleViews[key] ? sampleChosen[key] : null, none = !sel || !(sel.to > sel.from);
+    const first = "drag across the wave to select a piece first", ends = snap ? ", each on the zero crossing nearest" : "";
     const out = { name: nameOf(P), card: P, lines: [], fill: false, handles, zoom: { least: REC_LEAST / REC_FRAMES, notch: 0.8, scroll: 0.125, seconds: REC_FRAMES / REC_RATE },
-                  buttons: [{ name: "snap", words: "Snap to zero", kind: "toggle", on: snap, says: "Snap to zero: " + (snap ? "on \u00B7 Alt: off \u00B7 click: off" : "off \u00B7 click: on") }],
+                  buttons: [{ name: "snap", words: "Snap to zero", kind: "toggle", on: snap, says: "Snap to zero: " + (snap ? "on \u00B7 Alt: off \u00B7 click: off" : "off \u00B7 click: on") },
+                            { name: "setStartEnd", words: "Set start and end", kind: "press", dim: none, says: "Set start and end \u00B7 " + (none ? first : "click: Start and End to the selection's ends" + ends) },
+                            { name: "setLoop", words: "Set loop", kind: "press", dim: none, says: "Set loop \u00B7 " + (none ? first : "click: Loop Start and Loop End to the selection's ends" + ends + "; Loop turns on") },
+                            { name: "zoomToSelection", words: "Zoom to selection", kind: "press", dim: none, says: "Zoom to selection \u00B7 " + (none ? first : "click: the view to the selection") }],
                   rulers: { x: [], y: [{ at: 0.5, words: "", main: true }] } };
+    for (const b of out.buttons) if (!b.dim) delete b.dim;
     if (!sampleViews[key]) return out;
+    out.selects = true;
+    if (sel) {
+      const t = (s) => (s * REC_FRAMES / REC_RATE).toFixed(s * REC_FRAMES / REC_RATE < 10 ? 2 : 1) + " s";
+      out.selection = { from: +across(sel.from).toFixed(3), to: +across(sel.to).toFixed(3), words: "Selection " + t(sel.from) + " to " + t(sel.to) + " \u00B7 " + t(sel.to - sel.from) };
+    }
+    if (sampleAsk[key]) out.zoom.ask = sampleAsk[key];
     SAMPLE_FLAGS.forEach(([name, words, f], i) => {
       if (i >= 2 && !loop) return;
       const s = plainNow(P + "." + f), x = across(s);
@@ -1104,7 +1122,11 @@
     return out;
   }
   function sampleEditor(key, P) {
-    const ids = ["p2", "end", "p4", "p5", "p6"].map((f) => P + "." + f);
+    const ids = ["p2", "end", "p3", "p4", "p5", "p6"].map((f) => P + "." + f);
+    const snapNear = (place) => {
+      const v = sampleViews[key] || { from: 0, to: 1, columns: 1 };
+      return snapOff.has(key) ? place : zeroNear(place, Math.max(REC_SNAP, Math.ceil((8 * (v.to - v.from) * REC_FRAMES) / Math.max(1, v.columns))));
+    };
     return {
       ids, handles: () => samplePicture(key, P).handles,
       move(name, at, e) {
@@ -1119,7 +1141,38 @@
         if (name === "loopend") put("p5", Math.min(1, plainNow(P + ".p4") + loop), 1);
       },
       reset(name) { const f = (SAMPLE_FLAGS.find(([n]) => n === name) || [])[2] || (name === "fade" ? "p6" : ""); if (f) toDefault(P + "." + f); },
-      press(button) { if (button !== "snap") return ""; if (!snapOff.delete(key)) snapOff.add(key); return "view"; },
+      press(button) {
+        if (button === "snap") { if (!snapOff.delete(key)) snapOff.add(key); return "view"; }
+        if (!["setStartEnd", "setLoop", "zoomToSelection"].includes(button)) return "";
+        const sel = sampleChosen[key];
+        if (!sel || !(sel.to > sel.from)) return "dim";
+        if (button === "zoomToSelection") {
+          const v = sampleViews[key] || { columns: 1 };
+          sampleViews[key] = { from: sel.from, to: sel.to, columns: v.columns };
+          sampleAsk[key] = [sel.from, sel.to, ++askCount];
+          return "view";
+        }
+        // each end on the zero crossing nearest with Snap; Start before End, the loop at least the shortest
+        const a = snapNear(sel.from), b = snapNear(sel.to);
+        if (button === "setStartEnd") { const lo = Math.min(a, 1 - 2 / REC_FRAMES); setPlain(P + ".p2", lo); setPlain(P + ".end", Math.max(b, lo + 2 / REC_FRAMES)); }
+        else { const lo = Math.min(a, 1 - REC_SNAP / REC_FRAMES); setPlain(P + ".p4", lo); setPlain(P + ".p5", Math.max(b, lo + REC_SNAP / REC_FRAMES)); setPlain(P + ".p3", 1); }
+        return "edit";
+      },
+      // a drag off the handles: begin at x (0 to 1 of the box; off it the selection goes), move, end (a click: none)
+      select(phase, x, y) {
+        const v = sampleViews[key];
+        if (phase === "clear" || !v) { delete sampleChosen[key]; return; }
+        const place = clamp(v.from + (v.to - v.from) * clamp(x));
+        if (phase === "begin") {
+          if (x < 0 || x > 1 || y < 0 || y > 1) delete sampleChosen[key];
+          else sampleChosen[key] = { anchor: place, from: place, to: place, dragging: true };
+          return;
+        }
+        const sel = sampleChosen[key];
+        if (!sel || !sel.dragging) return "no selection drag on " + key;
+        sel.from = Math.min(sel.anchor, place); sel.to = Math.max(sel.anchor, place);
+        if (phase === "end") { sel.dragging = false; if (((sel.to - sel.from) / (v.to - v.from)) * v.columns <= LEAST_SELECTION_COLUMNS) delete sampleChosen[key]; }
+      },
     };
   }
 
@@ -1186,6 +1239,7 @@
       if (a.phase === "begin") {
         const h = ed.handles().find((k) => k.name === a.handle);
         if (!h) return { ok: false, error: "no handle " + a.handle + " on " + key };
+        if (ed.select) ed.select("clear"); // a flag taken lets a Sample's selection go
         edit = { key, ed, handle: h.name, kind: h.kind, place: { x: h.x, y: h.y }, last: { x, y }, before: snapshot(ed.ids), fine, free: !!a.free };
         // a bar takes the press where it is; a point moves only as the pointer does
         if (h.kind === "bar") { edit.place = { x, y }; ed.move(h.name, edit.place, edit); }
@@ -1235,13 +1289,21 @@
       if (!ed || !ed.press) return { ok: false, error: "no button " + a.button + " on " + key };
       const before = snapshot(ed.ids), did = ed.press(String(a.button || ""), a.value);
       if (!did) return { ok: false, error: "no button " + a.button + " on " + key };
+      if (did === "dim") return { ok: false, error: "no selection: drag across the wave first" };
       if (did === "edit") commit(before, key + "." + a.button);
       return { ok: true };
+    },
+    // a drag off the handles of a picture that selects (a Sample's): begin, move, end at the pointer, or clear
+    "picture.select": (a) => {
+      const key = String(a.key || ""), ed = editorOf(key);
+      if (!ed || !ed.select) return { ok: false, error: "no selection on " + key };
+      const why = ed.select(String(a.phase || ""), Number(a.x), Number(a.y));
+      return why ? { ok: false, error: why } : { ok: true };
     },
     // the span a Sample's large picture shows, in how many columns; none: shown no more
     "picture.view": (a) => {
       const key = String(a.key || ""), columns = Math.round(Number(a.columns) || 0);
-      if (columns <= 0) { delete sampleViews[key]; return { ok: true }; }
+      if (columns <= 0) { delete sampleViews[key]; delete sampleChosen[key]; delete sampleAsk[key]; return { ok: true }; }
       if (!/^p[AB]\.g\d\.large$/.test(key)) return { ok: false, error: "no span to show on " + key };
       let from = clamp(Math.min(Number(a.from) || 0, Number(a.to))), to = clamp(Math.max(Number(a.from) || 0, Number(a.to)));
       if (!isFinite(to)) to = 1;

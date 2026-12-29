@@ -15,7 +15,13 @@
               round the pointer, Shift-wheel scrolls, the overview strip under the well drags it, a double-click there
               shows the whole); it is told as picture.view { key, from, to, columns } and the synth serves the rest for
               it: the handles, the rulers and the spans over the span shown, the topic's waves[key] (its peaks in the
-              columns, { from, to, low, high }, -1 to 1) and overviews[key] (the whole's)
+              columns, { from, to, low, high }, -1 to 1) and overviews[key] (the whole's); zoom.ask [from, to, n] a span
+              the synth asks to be shown (Zoom to selection), taken once for each n
+     selects  a drag off the handles selects (grips.js, picture.select); the plot is the part <key>.select, a choice
+              "x0 x1" one drag across it
+     selection  { from, to, words }: shaded over the wave in the part's colour with its edges, its words on the readout
+              line while no handle's are; a press on the overview lets it go (picture.select clear)
+     a button's dim: drawn dim, its click does nothing
    This file draws it. It opens in a large view's box over the dimmed views (box.js's anchor "over", the owner's pick
    of 28 December), sized by its content with the card's controls under the picture (the owner's pick of 29 December,
    layOut below); it closes as every large view does (box.js: ×, Escape,
@@ -83,6 +89,19 @@
     // a recording's peaks over the span shown: -1 at the foot, 1 at the top
     const wave = sv("g", { class: "big-picture-wave" });
     if (v.wave) wave.append(sv("path", { d: bandOf(v.wave, X, (s) => Y(0.5 - s / 2)) }));
+    // a selection (a Sample's) over the wave: shaded in the part's colour, its two edges, kept inside the plot
+    const sel = sv("g", { class: "big-picture-selection" });
+    if (e.selection) {
+      const a = clamp(e.selection.from, 0, 1), b = clamp(e.selection.to, 0, 1);
+      sel.append(sv("rect", { x: X(a), y: Y(0), width: Math.max(0, (b - a) * plot.w).toFixed(1), height: plot.h }));
+      for (const [edge, at] of [[e.selection.from, a], [e.selection.to, b]])
+        if (edge >= 0 && edge <= 1) sel.append(sv("line", { x1: X(at), x2: X(at), y1: Y(0), y2: Y(1) }));
+    }
+    // the plot is the selection's part for the MCP where the picture selects: its value the selection's words
+    if (e.selects) {
+      for (const [k, val] of Object.entries({ part: v.key + ".select", "data-choose": "", "aria-label": "Selection",
+                                             "aria-valuetext": e.selection ? e.selection.words : "no selection" })) v.plotRect.setAttribute(k, val);
+    } else for (const k of ["part", "data-choose", "aria-label", "aria-valuetext"]) v.plotRect.removeAttribute(k);
     const lines = (e.lines || []).filter((l) => l.length >= 4);
     const pathOf = (l) => l.reduce((s, c, i) => (i % 2 ? s + Y(c) : s + (i ? " L" : "M") + X(c) + " "), "");
     const drawn = sv("g", { class: "big-picture-line" });
@@ -92,7 +111,7 @@
     if (e.words && !lines.length) for (const l of (v.ghost || []).filter((g) => g.length >= 4)) drawn.append(sv("path", { class: "ghost", d: pathOf(l) }));
     v.plotRect.setAttribute("x", plot.x); v.plotRect.setAttribute("y", plot.y);
     v.plotRect.setAttribute("width", plot.w); v.plotRect.setAttribute("height", plot.h);
-    v.drawing.replaceChildren(spans, rulers, wave, drawn);
+    v.drawing.replaceChildren(spans, rulers, wave, sel, drawn);
     roomForWords(rulers, W, H, pad);
     v.words.textContent = e.words || "";
     v.words.hidden = !e.words;
@@ -158,9 +177,10 @@
       const btn = make("cs-button");
       for (const [k, val] of Object.entries({ part, hint: b.says || b.words, small: "" })) btn.setAttribute(k, val);
       btn.textContent = b.words;
-      // a toggle on chosen, as the kit's chosen button
+      // a toggle on chosen, as the kit's chosen button; a press that does nothing now dim (the synth says why)
       if (b.kind === "toggle") { btn.toggleAttribute("chosen", !!b.on); btn.setAttribute("aria-valuetext", b.on ? "on" : "off"); }
-      btn.addEventListener("click", () => press(b.name, b.words));
+      btn.toggleAttribute("dim", !!b.dim);
+      btn.addEventListener("click", () => { if (!b.dim) press(b.name, b.words); });
       return btn;
     }));
   }
@@ -231,6 +251,8 @@
     o.addEventListener("pointerdown", (ev) => {
       if (ev.button !== 0) return;
       ev.preventDefault();
+      // a press here lets a selection go, as a press off the wave did on the old screen
+      if (v.entry && v.entry.selection) Link.action("picture.select", { key: v.key, phase: "clear" });
       const s = shareAt(ev), span = v.view.to - v.view.from;
       // the box taken where it was pressed; a press beside it brings its middle there
       grab = s >= v.view.from && s <= v.view.to ? s - v.view.from : span / 2;
@@ -259,10 +281,12 @@
     if (!v.asked) v.asked = Link.action("slot.describe", { slot: v.entry.card }).then((d) => (d && d.ok ? d : null), () => null);
     return v.asked;
   }
-  // the readout line: the handle held or under the pointer, its words as the hint line has them; else what it is for
+  // the readout line: the handle held or under the pointer, its words as the hint line has them; else a selection's
+  // (a Sample's: its ends and its length, the synth's words); else what it is for
   const READOUT_IDLE = "Point at a handle to read its setting and value";
   function readout(v, h) {
-    const words = h ? h.says || h.label || h.name : "";
+    v.pointed = h || null;
+    const words = h ? h.says || h.label || h.name : (v.entry && v.entry.selection && v.entry.selection.words) || "";
     v.readout.textContent = words || READOUT_IDLE;
     v.readout.toggleAttribute("data-idle", !words);
   }
@@ -371,7 +395,7 @@
     well.append(svg, words);
     const v = { key, box, well, svg, drawing, plotRect, words, entry: null, stops: [], plotBox: { x: 0, y: 0, w: 1, h: 1 },
                 view: { from: 0, to: 1 }, viewTold: "", buttonsShown: "", wave: null, overview: null, overviewPeaks: null, ghost: null, coloured: false,
-                pic: null, controls: null, readout: null, desc: null, units: 0, stopChoosers: null };
+                pic: null, controls: null, readout: null, desc: null, units: 0, stopChoosers: null, pointed: null, askTaken: undefined };
     // the picture's column (the well, its overview, the readout line) and the controls under it
     const body = make("div", "large-body");
     v.pic = make("div", "large-picture");
@@ -400,6 +424,14 @@
       Link.act("picture.add", { key, x, y }, "Add a point");
       return "Added a point at " + x + ", " + y + " of " + key + ".";
     };
+    // the MCP's choice "x0 x1" on the plot (its part <key>.select where the picture selects): a selection as one drag
+    plotRect.csChoose = (text) => {
+      const [a, b] = String(text).split(/[\s,]+/).map(Number);
+      if (!(v.entry && v.entry.selects)) return "Nothing to select on " + key + ".";
+      if (!isFinite(a) || !isFinite(b)) return "The selection takes a choice \"x0 x1\", each 0 to 1 of the picture across, as one drag.";
+      v.grips.selectAcross(a, b);
+      return "Dragged across " + key + " from " + a + " to " + b + " of the picture.";
+    };
     well.addEventListener("wheel", (ev) => wheel(v, ev), { passive: false });
     now = v;
     v.wired.show(true, opener || null);
@@ -423,9 +455,13 @@
       controlsOf(v);
       const wave = (all.waves && all.waves[key]) || null, whole = (all.overviews && all.overviews[key]) || null;
       if (whole !== v.overviewPeaks) { v.overviewPeaks = whole; drawOverview(v); }
-      const s = JSON.stringify([e.lines, e.rulers, e.fill, e.spans, e.words, e.zoom]);
+      // a span the synth asks for (Zoom to selection), each once
+      const ask = e.zoom && e.zoom.ask;
+      if (ask && ask[2] !== v.askTaken) { v.askTaken = ask[2]; setView(v, ask[0], ask[1]); }
+      const s = JSON.stringify([e.lines, e.rulers, e.fill, e.spans, e.words, e.zoom, e.selects, e.selection]);
       if (s !== shown || wave !== v.wave) { shown = s; v.wave = wave; draw(v); }
       v.grips.show(e);
+      readout(v, v.pointed); // a selection's words as they change, unless a handle's are shown
     }));
     if (now !== v) v.stops.forEach((s) => s && s()); // closed at once: no such picture served
   }
