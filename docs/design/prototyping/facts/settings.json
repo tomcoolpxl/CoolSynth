@@ -1,5 +1,5 @@
 {
-  "version": "0.36.0",
+  "version": "0.42.0",
   "count": 1971,
   "idScheme": [
     "pA. / pB.: layer A / layer B (layer \"A\" or \"B\"); an id without either belongs to the whole sound (layer null)",
@@ -100,7 +100,7 @@
     { "id": "arpLatch", "name": "Arp Hold", "group": "arp", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
     {
       "id": "arpRateDivision",
-      "name": "Arp Div",
+      "name": "Arp Division",
       "group": "arp",
       "layer": null,
       "kind": "choice",
@@ -125,14 +125,14 @@
         "Down then Up", "Thumb Up", "Thumb Down", "Pinky Up", "Pinky Down", "Diverge Up"
       ]
     },
-    { "id": "arpOctaveRange", "name": "Arp Oct", "group": "arp", "layer": null, "kind": "int", "min": 1, "max": 3, "default": 1, "unit": "" },
+    { "id": "arpOctaveRange", "name": "Arp Octaves", "group": "arp", "layer": null, "kind": "int", "min": 1, "max": 3, "default": 1, "unit": "" },
     { "id": "arpGate", "name": "Arp Gate", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 0.5, "unit": "%" },
     { "id": "arpSwing", "name": "Arp Swing", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 0.75, "default": 0, "unit": "%" },
     { "id": "arpChance", "name": "Arp Chance", "group": "arp", "layer": null, "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" },
     { "id": "arpOffset", "name": "Arp Rotate", "group": "arp", "layer": null, "kind": "int", "min": -8, "max": 8, "default": 0, "unit": "" },
     {
       "id": "arpRhythm",
-      "name": "Arp Euclid",
+      "name": "Arp Euclid On",
       "group": "arp",
       "layer": null,
       "kind": "choice",
@@ -218,7 +218,7 @@
     { "id": "chord.on", "name": "Chord On", "group": "chord", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
     {
       "id": "chord.type",
-      "name": "Chord",
+      "name": "Chord Type",
       "group": "chord",
       "layer": null,
       "kind": "choice",
@@ -232,21 +232,21 @@
       ]
     },
     { "id": "chord.strum", "name": "Chord Strum", "group": "chord", "layer": null, "kind": "float", "min": -200, "max": 200, "default": 0, "unit": "ms" },
-    { "id": "chord.n1", "name": "Custom 1 Note 1", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.n2", "name": "Custom 1 Note 2", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.n3", "name": "Custom 1 Note 3", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.n4", "name": "Custom 1 Note 4", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.n5", "name": "Custom 1 Note 5", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.c2.n1", "name": "Custom 2 Note 1", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.c2.n2", "name": "Custom 2 Note 2", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.c2.n3", "name": "Custom 2 Note 3", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.c2.n4", "name": "Custom 2 Note 4", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.c2.n5", "name": "Custom 2 Note 5", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.c3.n1", "name": "Custom 3 Note 1", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.c3.n2", "name": "Custom 3 Note 2", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.c3.n3", "name": "Custom 3 Note 3", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.c3.n4", "name": "Custom 3 Note 4", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
-    { "id": "chord.c3.n5", "name": "Custom 3 Note 5", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.n1", "name": "Chord Custom 1 Note 1", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.n2", "name": "Chord Custom 1 Note 2", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.n3", "name": "Chord Custom 1 Note 3", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.n4", "name": "Chord Custom 1 Note 4", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.n5", "name": "Chord Custom 1 Note 5", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.c2.n1", "name": "Chord Custom 2 Note 1", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.c2.n2", "name": "Chord Custom 2 Note 2", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.c2.n3", "name": "Chord Custom 2 Note 3", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.c2.n4", "name": "Chord Custom 2 Note 4", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.c2.n5", "name": "Chord Custom 2 Note 5", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.c3.n1", "name": "Chord Custom 3 Note 1", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.c3.n2", "name": "Chord Custom 3 Note 2", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.c3.n3", "name": "Chord Custom 3 Note 3", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.c3.n4", "name": "Chord Custom 3 Note 4", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
+    { "id": "chord.c3.n5", "name": "Chord Custom 3 Note 5", "group": "chord", "layer": null, "kind": "int", "min": 0, "max": 36, "default": 0, "unit": "" },
     { "id": "chord.learn", "name": "Chord Learn", "group": "chord", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
     {
       "id": "pA.g1.type",
@@ -258,7 +258,10 @@
       "max": 15,
       "default": 1,
       "unit": "",
-      "choices": [ "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Off", "Off", "Off", "Off", "Off" ]
+      "choices": [
+        "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick (removed)", "TB-303 (removed)",
+        "808 Drums (removed)", "808 Metal (removed)", "808 Snare & Clap (removed)"
+      ]
     },
     {
       "id": "pA.g1.p1",
@@ -443,7 +446,10 @@
       "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Off", "Off", "Off", "Off", "Off" ]
+      "choices": [
+        "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick (removed)", "TB-303 (removed)",
+        "808 Drums (removed)", "808 Metal (removed)", "808 Snare & Clap (removed)"
+      ]
     },
     {
       "id": "pA.g2.p1",
@@ -628,7 +634,10 @@
       "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Off", "Off", "Off", "Off", "Off" ]
+      "choices": [
+        "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick (removed)", "TB-303 (removed)",
+        "808 Drums (removed)", "808 Metal (removed)", "808 Snare & Clap (removed)"
+      ]
     },
     {
       "id": "pA.g3.p1",
@@ -4743,7 +4752,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -4815,7 +4824,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -4887,7 +4896,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -4959,7 +4968,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5031,7 +5040,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5103,7 +5112,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5175,7 +5184,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5247,7 +5256,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5319,7 +5328,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5391,7 +5400,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5463,7 +5472,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5535,7 +5544,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5607,7 +5616,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5679,7 +5688,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5751,7 +5760,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5823,7 +5832,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5895,7 +5904,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -5967,7 +5976,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -6039,7 +6048,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -6111,7 +6120,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -6183,7 +6192,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -6255,7 +6264,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -6327,7 +6336,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -6399,7 +6408,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -7221,38 +7230,198 @@
       "unit": "",
       "choices": [ "First Note", "Every Note" ]
     },
-    { "id": "pA.step.s1", "name": "A Step 1", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s2", "name": "A Step 2", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s3", "name": "A Step 3", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s4", "name": "A Step 4", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s5", "name": "A Step 5", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s6", "name": "A Step 6", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s7", "name": "A Step 7", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s8", "name": "A Step 8", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s9", "name": "A Step 9", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s10", "name": "A Step 10", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s11", "name": "A Step 11", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s12", "name": "A Step 12", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s13", "name": "A Step 13", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s14", "name": "A Step 14", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s15", "name": "A Step 15", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.s16", "name": "A Step 16", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide1", "name": "A Step 1 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide2", "name": "A Step 2 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide3", "name": "A Step 3 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide4", "name": "A Step 4 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide5", "name": "A Step 5 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide6", "name": "A Step 6 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide7", "name": "A Step 7 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide8", "name": "A Step 8 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide9", "name": "A Step 9 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide10", "name": "A Step 10 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide11", "name": "A Step 11 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide12", "name": "A Step 12 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide13", "name": "A Step 13 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide14", "name": "A Step 14 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide15", "name": "A Step 15 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.slide16", "name": "A Step 16 Slide", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s1", "name": "A Step Seq 1", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s2", "name": "A Step Seq 2", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s3", "name": "A Step Seq 3", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s4", "name": "A Step Seq 4", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s5", "name": "A Step Seq 5", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s6", "name": "A Step Seq 6", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s7", "name": "A Step Seq 7", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s8", "name": "A Step Seq 8", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s9", "name": "A Step Seq 9", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s10", "name": "A Step Seq 10", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s11", "name": "A Step Seq 11", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s12", "name": "A Step Seq 12", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s13", "name": "A Step Seq 13", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s14", "name": "A Step Seq 14", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s15", "name": "A Step Seq 15", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.s16", "name": "A Step Seq 16", "group": "stepSequencer", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    {
+      "id": "pA.step.slide1",
+      "name": "A Step Seq 1 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide2",
+      "name": "A Step Seq 2 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide3",
+      "name": "A Step Seq 3 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide4",
+      "name": "A Step Seq 4 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide5",
+      "name": "A Step Seq 5 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide6",
+      "name": "A Step Seq 6 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide7",
+      "name": "A Step Seq 7 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide8",
+      "name": "A Step Seq 8 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide9",
+      "name": "A Step Seq 9 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide10",
+      "name": "A Step Seq 10 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide11",
+      "name": "A Step Seq 11 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide12",
+      "name": "A Step Seq 12 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide13",
+      "name": "A Step Seq 13 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide14",
+      "name": "A Step Seq 14 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide15",
+      "name": "A Step Seq 15 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.slide16",
+      "name": "A Step Seq 16 Slide",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
     {
       "id": "pA.step.division",
       "name": "A Step Seq Division",
@@ -7299,7 +7468,17 @@
       "unit": ""
     },
     { "id": "pA.chaos.rate", "name": "A Chaos Rate", "group": "chaos", "layer": "A", "kind": "float", "min": 0.01, "max": 10, "default": 0.5, "unit": "Hz" },
-    { "id": "pA.voice.env2ToP1", "name": "A Env Amount", "group": "voice", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0.2, "unit": "%" },
+    {
+      "id": "pA.voice.env2ToP1",
+      "name": "A Filter Env Amount",
+      "group": "voice",
+      "layer": "A",
+      "kind": "float",
+      "min": -1,
+      "max": 1,
+      "default": 0.2,
+      "unit": "%"
+    },
     {
       "id": "pA.voice.velToP1",
       "name": "A Velocity to Cutoff",
@@ -10051,7 +10230,10 @@
       "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Off", "Off", "Off", "Off", "Off" ]
+      "choices": [
+        "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick (removed)", "TB-303 (removed)",
+        "808 Drums (removed)", "808 Metal (removed)", "808 Snare & Clap (removed)"
+      ]
     },
     {
       "id": "pB.g1.p1",
@@ -10236,7 +10418,10 @@
       "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Off", "Off", "Off", "Off", "Off" ]
+      "choices": [
+        "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick (removed)", "TB-303 (removed)",
+        "808 Drums (removed)", "808 Metal (removed)", "808 Snare & Clap (removed)"
+      ]
     },
     {
       "id": "pB.g2.p1",
@@ -10421,7 +10606,10 @@
       "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Off", "Off", "Off", "Off", "Off" ]
+      "choices": [
+        "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick (removed)", "TB-303 (removed)",
+        "808 Drums (removed)", "808 Metal (removed)", "808 Snare & Clap (removed)"
+      ]
     },
     {
       "id": "pB.g3.p1",
@@ -14536,7 +14724,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -14608,7 +14796,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -14680,7 +14868,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -14752,7 +14940,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -14824,7 +15012,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -14896,7 +15084,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -14968,7 +15156,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15040,7 +15228,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15112,7 +15300,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15184,7 +15372,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15256,7 +15444,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15328,7 +15516,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15400,7 +15588,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15472,7 +15660,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15544,7 +15732,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15616,7 +15804,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15688,7 +15876,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15760,7 +15948,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15832,7 +16020,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15904,7 +16092,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -15976,7 +16164,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -16048,7 +16236,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -16120,7 +16308,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -16192,7 +16380,7 @@
       "default": 0,
       "unit": "",
       "choices": [
-        "Off", "Amp Pitch", "Amp Level", "Amp Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
+        "Off", "Voice Pitch", "Voice Level", "Voice Pan", "Voice LFO 1 Rate", "Voice LFO 2 Rate", "Source 1 Pitch", "Source 1 Level", "Source 1 Pan",
         "Source 1 Amount", "Source 1 Param 1", "Source 1 Param 2", "Source 1 Param 3", "Source 1 Param 4", "Source 1 Param 5", "Source 1 Param 6",
         "Source 1 Param 7", "Source 1 Param 8", "Source 2 Pitch", "Source 2 Level", "Source 2 Pan", "Source 2 Amount", "Source 2 Param 1", "Source 2 Param 2",
         "Source 2 Param 3", "Source 2 Param 4", "Source 2 Param 5", "Source 2 Param 6", "Source 2 Param 7", "Source 2 Param 8", "Source 3 Pitch",
@@ -17014,38 +17202,198 @@
       "unit": "",
       "choices": [ "First Note", "Every Note" ]
     },
-    { "id": "pB.step.s1", "name": "B Step 1", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s2", "name": "B Step 2", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s3", "name": "B Step 3", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s4", "name": "B Step 4", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s5", "name": "B Step 5", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s6", "name": "B Step 6", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s7", "name": "B Step 7", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s8", "name": "B Step 8", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s9", "name": "B Step 9", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s10", "name": "B Step 10", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s11", "name": "B Step 11", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s12", "name": "B Step 12", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s13", "name": "B Step 13", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s14", "name": "B Step 14", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s15", "name": "B Step 15", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.s16", "name": "B Step 16", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide1", "name": "B Step 1 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide2", "name": "B Step 2 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide3", "name": "B Step 3 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide4", "name": "B Step 4 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide5", "name": "B Step 5 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide6", "name": "B Step 6 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide7", "name": "B Step 7 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide8", "name": "B Step 8 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide9", "name": "B Step 9 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide10", "name": "B Step 10 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide11", "name": "B Step 11 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide12", "name": "B Step 12 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide13", "name": "B Step 13 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide14", "name": "B Step 14 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide15", "name": "B Step 15 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.slide16", "name": "B Step 16 Slide", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s1", "name": "B Step Seq 1", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s2", "name": "B Step Seq 2", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s3", "name": "B Step Seq 3", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s4", "name": "B Step Seq 4", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s5", "name": "B Step Seq 5", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s6", "name": "B Step Seq 6", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s7", "name": "B Step Seq 7", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s8", "name": "B Step Seq 8", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s9", "name": "B Step Seq 9", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s10", "name": "B Step Seq 10", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s11", "name": "B Step Seq 11", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s12", "name": "B Step Seq 12", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s13", "name": "B Step Seq 13", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s14", "name": "B Step Seq 14", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s15", "name": "B Step Seq 15", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.s16", "name": "B Step Seq 16", "group": "stepSequencer", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "" },
+    {
+      "id": "pB.step.slide1",
+      "name": "B Step Seq 1 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide2",
+      "name": "B Step Seq 2 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide3",
+      "name": "B Step Seq 3 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide4",
+      "name": "B Step Seq 4 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide5",
+      "name": "B Step Seq 5 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide6",
+      "name": "B Step Seq 6 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide7",
+      "name": "B Step Seq 7 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide8",
+      "name": "B Step Seq 8 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide9",
+      "name": "B Step Seq 9 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide10",
+      "name": "B Step Seq 10 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide11",
+      "name": "B Step Seq 11 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide12",
+      "name": "B Step Seq 12 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide13",
+      "name": "B Step Seq 13 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide14",
+      "name": "B Step Seq 14 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide15",
+      "name": "B Step Seq 15 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.slide16",
+      "name": "B Step Seq 16 Slide",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
     {
       "id": "pB.step.division",
       "name": "B Step Seq Division",
@@ -17092,7 +17440,17 @@
       "unit": ""
     },
     { "id": "pB.chaos.rate", "name": "B Chaos Rate", "group": "chaos", "layer": "B", "kind": "float", "min": 0.01, "max": 10, "default": 0.5, "unit": "Hz" },
-    { "id": "pB.voice.env2ToP1", "name": "B Env Amount", "group": "voice", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0.2, "unit": "%" },
+    {
+      "id": "pB.voice.env2ToP1",
+      "name": "B Filter Env Amount",
+      "group": "voice",
+      "layer": "B",
+      "kind": "float",
+      "min": -1,
+      "max": 1,
+      "default": 0.2,
+      "unit": "%"
+    },
     {
       "id": "pB.voice.velToP1",
       "name": "B Velocity to Cutoff",
@@ -18746,18 +19104,108 @@
       "unit": ""
     },
     { "id": "pB.voice.slide", "name": "B Slide", "group": "voice", "layer": "B", "kind": "float", "min": 0, "max": 500, "default": 0, "unit": "ms" },
-    { "id": "pA.step.accent1", "name": "A Step 1 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.accent2", "name": "A Step 2 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.accent3", "name": "A Step 3 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.accent4", "name": "A Step 4 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.accent5", "name": "A Step 5 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.accent6", "name": "A Step 6 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.accent7", "name": "A Step 7 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.accent8", "name": "A Step 8 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pA.step.accent9", "name": "A Step 9 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    {
+      "id": "pA.step.accent1",
+      "name": "A Step Seq 1 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent2",
+      "name": "A Step Seq 2 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent3",
+      "name": "A Step Seq 3 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent4",
+      "name": "A Step Seq 4 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent5",
+      "name": "A Step Seq 5 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent6",
+      "name": "A Step Seq 6 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent7",
+      "name": "A Step Seq 7 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent8",
+      "name": "A Step Seq 8 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent9",
+      "name": "A Step Seq 9 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
     {
       "id": "pA.step.accent10",
-      "name": "A Step 10 Accent",
+      "name": "A Step Seq 10 Accent",
       "group": "stepSequencer",
       "layer": "A",
       "kind": "bool",
@@ -18768,7 +19216,7 @@
     },
     {
       "id": "pA.step.accent11",
-      "name": "A Step 11 Accent",
+      "name": "A Step Seq 11 Accent",
       "group": "stepSequencer",
       "layer": "A",
       "kind": "bool",
@@ -18779,7 +19227,7 @@
     },
     {
       "id": "pA.step.accent12",
-      "name": "A Step 12 Accent",
+      "name": "A Step Seq 12 Accent",
       "group": "stepSequencer",
       "layer": "A",
       "kind": "bool",
@@ -18790,7 +19238,7 @@
     },
     {
       "id": "pA.step.accent13",
-      "name": "A Step 13 Accent",
+      "name": "A Step Seq 13 Accent",
       "group": "stepSequencer",
       "layer": "A",
       "kind": "bool",
@@ -18801,7 +19249,7 @@
     },
     {
       "id": "pA.step.accent14",
-      "name": "A Step 14 Accent",
+      "name": "A Step Seq 14 Accent",
       "group": "stepSequencer",
       "layer": "A",
       "kind": "bool",
@@ -18812,7 +19260,7 @@
     },
     {
       "id": "pA.step.accent15",
-      "name": "A Step 15 Accent",
+      "name": "A Step Seq 15 Accent",
       "group": "stepSequencer",
       "layer": "A",
       "kind": "bool",
@@ -18823,7 +19271,7 @@
     },
     {
       "id": "pA.step.accent16",
-      "name": "A Step 16 Accent",
+      "name": "A Step Seq 16 Accent",
       "group": "stepSequencer",
       "layer": "A",
       "kind": "bool",
@@ -18832,18 +19280,108 @@
       "default": 0,
       "unit": ""
     },
-    { "id": "pB.step.accent1", "name": "B Step 1 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.accent2", "name": "B Step 2 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.accent3", "name": "B Step 3 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.accent4", "name": "B Step 4 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.accent5", "name": "B Step 5 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.accent6", "name": "B Step 6 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.accent7", "name": "B Step 7 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.accent8", "name": "B Step 8 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.step.accent9", "name": "B Step 9 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    {
+      "id": "pB.step.accent1",
+      "name": "B Step Seq 1 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent2",
+      "name": "B Step Seq 2 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent3",
+      "name": "B Step Seq 3 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent4",
+      "name": "B Step Seq 4 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent5",
+      "name": "B Step Seq 5 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent6",
+      "name": "B Step Seq 6 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent7",
+      "name": "B Step Seq 7 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent8",
+      "name": "B Step Seq 8 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent9",
+      "name": "B Step Seq 9 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
     {
       "id": "pB.step.accent10",
-      "name": "B Step 10 Accent",
+      "name": "B Step Seq 10 Accent",
       "group": "stepSequencer",
       "layer": "B",
       "kind": "bool",
@@ -18854,7 +19392,7 @@
     },
     {
       "id": "pB.step.accent11",
-      "name": "B Step 11 Accent",
+      "name": "B Step Seq 11 Accent",
       "group": "stepSequencer",
       "layer": "B",
       "kind": "bool",
@@ -18865,7 +19403,7 @@
     },
     {
       "id": "pB.step.accent12",
-      "name": "B Step 12 Accent",
+      "name": "B Step Seq 12 Accent",
       "group": "stepSequencer",
       "layer": "B",
       "kind": "bool",
@@ -18876,7 +19414,7 @@
     },
     {
       "id": "pB.step.accent13",
-      "name": "B Step 13 Accent",
+      "name": "B Step Seq 13 Accent",
       "group": "stepSequencer",
       "layer": "B",
       "kind": "bool",
@@ -18887,7 +19425,7 @@
     },
     {
       "id": "pB.step.accent14",
-      "name": "B Step 14 Accent",
+      "name": "B Step Seq 14 Accent",
       "group": "stepSequencer",
       "layer": "B",
       "kind": "bool",
@@ -18898,7 +19436,7 @@
     },
     {
       "id": "pB.step.accent15",
-      "name": "B Step 15 Accent",
+      "name": "B Step Seq 15 Accent",
       "group": "stepSequencer",
       "layer": "B",
       "kind": "bool",
@@ -18909,7 +19447,7 @@
     },
     {
       "id": "pB.step.accent16",
-      "name": "B Step 16 Accent",
+      "name": "B Step Seq 16 Accent",
       "group": "stepSequencer",
       "layer": "B",
       "kind": "bool",

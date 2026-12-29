@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.36.0.
+Version 0.42.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -231,7 +231,7 @@ have the same fields as the first.
 ### voice
 
 - pA.voice.glide: A Glide, 0 to 5000 ms, default 0
-- pA.voice.env2ToP1: A Env Amount, -1 to 1 %, default 0.2
+- pA.voice.env2ToP1: A Filter Env Amount, -1 to 1 %, default 0.2
 - pA.voice.velToP1: A Velocity to Cutoff, -1 to 1 %, default 0
 - pA.voice.glideMode: A Glide Mode, choice of 2: Time, Rate; default Time
 - pA.voice.glideDown: A Glide Down, 0.25 to 4, default 1
@@ -277,14 +277,14 @@ have the same fields as the first.
 - arpEnabled: Arp On, off or on, default off
 - arpLayers: Arp Layers, choice of 3: A, B, A+B; default A+B
 - arpLatch: Arp Hold, off or on, default off
-- arpRateDivision: Arp Div, choice of 13: 1, 1/2, 1/4, 1/8, 1/16, 1/32, 1/4T, 1/8T, 1/16T, 1/32T, 1/4D, 1/8D and 1 more; default 1/16
+- arpRateDivision: Arp Division, choice of 13: 1, 1/2, 1/4, 1/8, 1/16, 1/32, 1/4T, 1/8T, 1/16T, 1/32T, 1/4D, 1/8D and 1 more; default 1/16
 - arpPattern: Arp Pattern, choice of 19: Up, Down, Up/Down, As Played, Converge, Diverge, Inside, Outside, Random, Random Walk, Chord, Down/Up and 7 more; default Up
-- arpOctaveRange: Arp Oct, 1 to 3, default 1
+- arpOctaveRange: Arp Octaves, 1 to 3, default 1
 - arpGate: Arp Gate, 0 to 1 %, default 0.5
 - arpSwing: Arp Swing, 0 to 0.75 %, default 0
 - arpChance: Arp Chance, 0 to 1 %, default 1
 - arpOffset: Arp Rotate, -8 to 8, default 0
-- arpRhythm: Arp Euclid, choice of 2: Off, On; default Off
+- arpRhythm: Arp Euclid On, choice of 2: Off, On; default Off
 - arpEuclideanSteps: Arp Trigger Loop Length, 1 to 16, default 8
 - arpEuclideanPulses: Arp Trigger Loop Triggers, 1 to 16, default 4
 - arpNoteSteps: Arp Note Loop Length, 1 to 16, default 8
@@ -342,23 +342,23 @@ have the same fields as the first.
 ### chord
 
 - chord.on: Chord On, off or on, default off
-- chord.type: Chord, choice of 15: Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7, Major 9, Minor 9, Minor 11 and 3 more; default Octave
+- chord.type: Chord Type, choice of 15: Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7, Major 9, Minor 9, Minor 11 and 3 more; default Octave
 - chord.strum: Chord Strum, -200 to 200 ms, default 0
-- chord.n1: Custom 1 Note 1, 0 to 36, default 0
-- chord.n2: Custom 1 Note 2, 0 to 36, default 0
-- chord.n3: Custom 1 Note 3, 0 to 36, default 0
-- chord.n4: Custom 1 Note 4, 0 to 36, default 0
-- chord.n5: Custom 1 Note 5, 0 to 36, default 0
-- chord.c2.n1: Custom 2 Note 1, 0 to 36, default 0
-- chord.c2.n2: Custom 2 Note 2, 0 to 36, default 0
-- chord.c2.n3: Custom 2 Note 3, 0 to 36, default 0
-- chord.c2.n4: Custom 2 Note 4, 0 to 36, default 0
-- chord.c2.n5: Custom 2 Note 5, 0 to 36, default 0
-- chord.c3.n1: Custom 3 Note 1, 0 to 36, default 0
-- chord.c3.n2: Custom 3 Note 2, 0 to 36, default 0
-- chord.c3.n3: Custom 3 Note 3, 0 to 36, default 0
-- chord.c3.n4: Custom 3 Note 4, 0 to 36, default 0
-- chord.c3.n5: Custom 3 Note 5, 0 to 36, default 0
+- chord.n1: Chord Custom 1 Note 1, 0 to 36, default 0
+- chord.n2: Chord Custom 1 Note 2, 0 to 36, default 0
+- chord.n3: Chord Custom 1 Note 3, 0 to 36, default 0
+- chord.n4: Chord Custom 1 Note 4, 0 to 36, default 0
+- chord.n5: Chord Custom 1 Note 5, 0 to 36, default 0
+- chord.c2.n1: Chord Custom 2 Note 1, 0 to 36, default 0
+- chord.c2.n2: Chord Custom 2 Note 2, 0 to 36, default 0
+- chord.c2.n3: Chord Custom 2 Note 3, 0 to 36, default 0
+- chord.c2.n4: Chord Custom 2 Note 4, 0 to 36, default 0
+- chord.c2.n5: Chord Custom 2 Note 5, 0 to 36, default 0
+- chord.c3.n1: Chord Custom 3 Note 1, 0 to 36, default 0
+- chord.c3.n2: Chord Custom 3 Note 2, 0 to 36, default 0
+- chord.c3.n3: Chord Custom 3 Note 3, 0 to 36, default 0
+- chord.c3.n4: Chord Custom 3 Note 4, 0 to 36, default 0
+- chord.c3.n5: Chord Custom 3 Note 5, 0 to 36, default 0
 - chord.learn: Chord Learn, off or on, default off
 
 ### envelope
@@ -723,7 +723,7 @@ have the same fields as the first.
 ### matrix
 
 - pA.mod1.src: A Mod 1 Source, choice of 31: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Amp Env, Filter Env, Env 3 and 19 more; default Off
-- pA.mod1.dst: A Mod 1 Target, choice of 98: Off, Amp Pitch, Amp Level, Amp Pan, Voice LFO 1 Rate, Voice LFO 2 Rate, Source 1 Pitch, Source 1 Level, Source 1 Pan, Source 1 Amount, Source 1 Param 1, Source 1 Param 2 and 86 more; default Off
+- pA.mod1.dst: A Mod 1 Target, choice of 98: Off, Voice Pitch, Voice Level, Voice Pan, Voice LFO 1 Rate, Voice LFO 2 Rate, Source 1 Pitch, Source 1 Level, Source 1 Pan, Source 1 Amount, Source 1 Param 1, Source 1 Param 2 and 86 more; default Off
 - pA.mod1.amount: A Mod 1 Amount, -1 to 1 %, default 0
 - pA.mod1.via: A Mod 1 Scaled by, choice of 31: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Amp Env, Filter Env, Env 3 and 19 more; default Off
 - pA.mod1.curve: A Mod 1 Curve, choice of 6: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized; default Linear
@@ -753,28 +753,28 @@ have the same fields as the first.
 
 ### stepSequencer
 
-- pA.step.s1: A Step 1, -1 to 1, default 0
-- pA.step.slide1: A Step 1 Slide, off or on, default off
+- pA.step.s1: A Step Seq 1, -1 to 1, default 0
+- pA.step.slide1: A Step Seq 1 Slide, off or on, default off
 - pA.step.division: A Step Seq Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/16
 - pA.step.length: A Step Seq Length, 1 to 16, default 16
 - pA.step.glide: A Step Seq Glide, 0 to 1 %, default 0.5
 - pA.step.retrigger: A Step Seq Retrigger, off or on, default on
-- pA.step.accent1: A Step 1 Accent, off or on, default off
-- pA.step.accent2: A Step 2 Accent, off or on, default off
-- pA.step.accent3: A Step 3 Accent, off or on, default off
-- pA.step.accent4: A Step 4 Accent, off or on, default off
-- pA.step.accent5: A Step 5 Accent, off or on, default off
-- pA.step.accent6: A Step 6 Accent, off or on, default off
-- pA.step.accent7: A Step 7 Accent, off or on, default off
-- pA.step.accent8: A Step 8 Accent, off or on, default off
-- pA.step.accent9: A Step 9 Accent, off or on, default off
-- pA.step.accent10: A Step 10 Accent, off or on, default off
-- pA.step.accent11: A Step 11 Accent, off or on, default off
-- pA.step.accent12: A Step 12 Accent, off or on, default off
-- pA.step.accent13: A Step 13 Accent, off or on, default off
-- pA.step.accent14: A Step 14 Accent, off or on, default off
-- pA.step.accent15: A Step 15 Accent, off or on, default off
-- pA.step.accent16: A Step 16 Accent, off or on, default off
+- pA.step.accent1: A Step Seq 1 Accent, off or on, default off
+- pA.step.accent2: A Step Seq 2 Accent, off or on, default off
+- pA.step.accent3: A Step Seq 3 Accent, off or on, default off
+- pA.step.accent4: A Step Seq 4 Accent, off or on, default off
+- pA.step.accent5: A Step Seq 5 Accent, off or on, default off
+- pA.step.accent6: A Step Seq 6 Accent, off or on, default off
+- pA.step.accent7: A Step Seq 7 Accent, off or on, default off
+- pA.step.accent8: A Step Seq 8 Accent, off or on, default off
+- pA.step.accent9: A Step Seq 9 Accent, off or on, default off
+- pA.step.accent10: A Step Seq 10 Accent, off or on, default off
+- pA.step.accent11: A Step Seq 11 Accent, off or on, default off
+- pA.step.accent12: A Step Seq 12 Accent, off or on, default off
+- pA.step.accent13: A Step Seq 13 Accent, off or on, default off
+- pA.step.accent14: A Step Seq 14 Accent, off or on, default off
+- pA.step.accent15: A Step Seq 15 Accent, off or on, default off
+- pA.step.accent16: A Step Seq 16 Accent, off or on, default off
 
 ### chaos
 

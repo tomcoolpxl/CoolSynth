@@ -196,6 +196,10 @@ the current state.
     hour; its summary says the whole bank and every group ran.
   - A UI release needs none (D473). A release that changes the recorded instruments' download changes sound and
     needs the run (D625: 0.25.1 went out without one, and three instruments were off their level until 0.26.0).
+  - The kit's facts (`docs/design/prototyping/facts/`) are not rewritten for a version: the "Prototyping facts" group
+    leaves the version line out of its comparison (0.43.0). Rewrite them when settings, names or modules change:
+    the group with `COOLSYNTH_WRITE_FACTS=1`, then `make_facts_js.py`, then the same two lines carried into
+    `src/screen/shared/kit/facts.js`.
   - After a release tag is pushed, nothing is pushed to `main` until the Release workflow has published: commit
     locally and wait (v0.26.0's publish step got a 403 after pushes in between and the release was made by hand, D625).
 - Keep terminal commands profile-free (PowerShell `-NoProfile`) to avoid profile noise.

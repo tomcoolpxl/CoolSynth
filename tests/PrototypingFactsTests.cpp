@@ -974,13 +974,24 @@ public:
             }
             else
             {
-                const auto committed = file.loadFileAsString().replace("\r\n", "\n");
-                expect(committed == made, fileName + " differs from the code: run the group Prototyping facts with COOLSYNTH_WRITE_FACTS=1 and commit the result");
-                if (committed != made)
+                // the version line (JSON's "version", FACTS.md's "Version x.y.z.") is the build's, written but not
+                // compared: the facts follow the code, and a release does not make them stale (0.43.0)
+                const auto unversioned = [](const juce::String& text)
+                {
+                    auto lines = juce::StringArray::fromLines(text);
+                    for (auto& l : lines)
+                        if (l.trimStart().startsWith("\"version\": ") || (l.startsWith("Version ") && l.endsWith(".")))
+                            l = "(version)";
+                    return lines.joinIntoString("\n");
+                };
+                const auto committed = unversioned(file.loadFileAsString().replace("\r\n", "\n"));
+                const auto madeHere = unversioned(made);
+                expect(committed == madeHere, fileName + " differs from the code: run the group Prototyping facts with COOLSYNTH_WRITE_FACTS=1 and commit the result");
+                if (committed != madeHere)
                 {
                     // the first line that differs, both ways, so a run on another system (the Mac's) names what it reads
                     // differently without its files
-                    const auto a = juce::StringArray::fromLines(committed), b = juce::StringArray::fromLines(made);
+                    const auto a = juce::StringArray::fromLines(committed), b = juce::StringArray::fromLines(madeHere);
                     for (int i = 0; i < juce::jmax(a.size(), b.size()); ++i)
                         if (a[i] != b[i])
                         {
