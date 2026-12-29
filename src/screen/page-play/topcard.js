@@ -157,6 +157,7 @@
     }
     // the clip: its words in its meter's fader's value line, held (Volume's "Clip")
     if (f.clip) clipUntil = t + rules.clipHoldSeconds * 1000;
+    limitDb = f.limit || 0;
     stepMeters(t);
   }
 
@@ -178,7 +179,7 @@
       }
     }
     const m = meters[rules.clipMeter];
-    if (m) alarm(m.el, t < clipUntil ? rules.clipWords : "");
+    if (m) alarm(m.el, ...alarmWords(t));
     if (moved) Frame.ask(drawMeters);
     resting = rests;
     if (!resting) Frame.ask(followMeters);
@@ -190,12 +191,20 @@
   }
   function drawMeters() { for (const key in meters) drawMeter(meters[key]); }
 
-  function alarm(fader, words) {
+  // kind: "clip" or "limit", for the words' colour (style.css: the looks' alarm and meterOver)
+  function alarm(fader, words, kind) {
     if ((fader.getAttribute("data-alarm") || "") === words) return;
-    if (words) fader.setAttribute("data-alarm", words); else fader.removeAttribute("data-alarm");
+    if (words) {
+      fader.setAttribute("data-alarm", words);
+      fader.setAttribute("data-alarm-kind", kind);
+    } else {
+      fader.removeAttribute("data-alarm");
+      fader.removeAttribute("data-alarm-kind");
+    }
     if (fader.render) fader.render();
   }
-  // a fader's value line while it carries data-alarm: those words, after each of the kit's renders
+  // a fader's value line while it carries data-alarm: those words, after each of the kit's renders; its hint then says
+  // what holds the level and what to do (D696)
   function withAlarm(fader) {
     const kitRender = fader.render;
     fader.render = function () {
@@ -203,6 +212,18 @@
       const words = this.getAttribute("data-alarm"), value = this.querySelector(".cs-value");
       if (words && value) value.textContent = words;
     };
+    const kitHint = fader.hintText;
+    if (kitHint) fader.hintText = function () {
+      const words = this.getAttribute("data-alarm");
+      return kitHint.call(this) + (words && rules ? " \u00B7 " + words + ": " + rules.limitHint : "");
+    };
+  }
+  // the clip held, else the limiter's reduction while it works ("Limit -6 dB", whole dB, from half a dB)
+  let limitDb = 0;
+  function alarmWords(t) {
+    if (t < clipUntil) return [rules.clipWords, "clip"];
+    if (limitDb >= rules.limitFromDb) return [rules.limitWords + " \u2212" + Math.max(1, Math.round(limitDb)) + " dB", "limit"];
+    return ["", ""];
   }
 
   // the bars' fill and peak mark, found again only when a render of the kit made the fader's drawing anew (m.bars),
@@ -240,7 +261,8 @@
     return !rules || !(db > rules.low) ? "-inf dB" : (db > 0 ? "+" : "") + db.toFixed(1) + " dB peak";
   }
   const overWords = (m) => (rules && m.key !== rules.clipMeter && Math.max(m.peak[0], m.peak[1]) > 0 ? ", over 0 dB" : "");
-  const meterWords = (m) => (METER_NAMES[m.key] || m.key) + ": " + peakWords(m) + overWords(m) + " \u00B7 drag: " + (m.el.getAttribute("name") || "the") + " fader";
+  const alarmHint = (m) => (m.el.getAttribute("data-alarm") && rules ? " \u00B7 " + m.el.getAttribute("data-alarm") + ": " + rules.limitHint : "");
+  const meterWords = (m) => (METER_NAMES[m.key] || m.key) + ": " + peakWords(m) + overWords(m) + alarmHint(m) + " \u00B7 drag: " + (m.el.getAttribute("name") || "the") + " fader";
   // the bars' window as a part of its own (meter.layerA ... meter.volume), made again with a render of the kit
   function wireMeter(m) {
     const win = m.el.querySelector(".cs-window");

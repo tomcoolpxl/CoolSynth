@@ -40,6 +40,11 @@ namespace coolsynth::ui
         inline constexpr double lampHoldSeconds = 1.5;
         // Volume's value line while its clip is held (the web page's link serves it with the numbers above)
         inline constexpr const char* clipWords = "Clip";
+        // while the output limiter alone works (D696, 0.43.0): "Limit" and the dB it takes off ("Limit -6 dB"), from
+        // half a dB up, and the hint for both
+        inline constexpr const char* limitWords = "Limit";
+        inline constexpr float limitShownFromDb = 0.5f;
+        inline constexpr const char* limitHint = "The output limiter is holding the level: lower Boost or the volumes";
 
         /** Where `db` lies up a fader's meter, 0 at its foot, 1 at its top. */
         [[nodiscard]] inline float meterFraction(float db) noexcept

@@ -91,7 +91,9 @@
     const entry = id && window.Link && Link.get ? Link.get(id) : null;
     // a knob's live dot (rings.js): where the modulation holds it now, in shares of its travel
     const live = el.hasAttribute("data-live") && Number.isFinite(el.csLive) ? " (live dot at " + Math.round(el.csLive * 100) + " %)" : "";
-    if (entry && entry.text !== undefined) return String(entry.text) + (entry.idle ? " (idle: " + (entry.idle.words || entry.idle) + ")" : "") + live;
+    // a fader's value line showing other words than its value (Volume's "Clip", "Limit -6 dB", topcard.js)
+    const alarm = el.getAttribute("data-alarm") ? " (shows: " + el.getAttribute("data-alarm") + ")" : "";
+    if (entry && entry.text !== undefined) return String(entry.text) + (entry.idle ? " (idle: " + (entry.idle.words || entry.idle) + ")" : "") + live + alarm;
     if (el.matches("input, textarea, select")) return String(el.value);
     return el.getAttribute("aria-valuetext") || el.getAttribute("value") || "";
   }

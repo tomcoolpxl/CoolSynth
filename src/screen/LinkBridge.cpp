@@ -1752,13 +1752,16 @@ namespace coolsynth::screen
         namespace levels = coolsynth::ui::levels;
         const auto rules = object({ { "low", levels::meterLowDb }, { "high", levels::meterHighDb }, { "fallDbPerSecond", levels::fallDbPerSecond },
                                            { "peakHoldSeconds", levels::peakHoldSeconds }, { "clipHoldSeconds", levels::lampHoldSeconds },
-                                           { "clipWords", levels::clipWords }, { "clipMeter", "out" } });
+                                           { "clipWords", levels::clipWords }, { "limitWords", levels::limitWords },
+                                           { "limitHint", levels::limitHint }, { "limitFromDb", levels::limitShownFromDb }, { "clipMeter", "out" } });
         // a level under the scale's low end is drawn as none: sent as none, so a tail that rings on under it sends nothing
         const float least = juce::Decibels::decibelsToGain(levels::meterLowDb);
         const auto shown = [least](float l, float r) { return pair(l < least ? 0.0f : l, r < least ? 0.0f : r); };
         return object({ { "a", shown(m.layerFader[0][0], m.layerFader[0][1]) }, { "b", shown(m.layerFader[1][0], m.layerFader[1][1]) },
                         { "fx", shown(m.effects[0], m.effects[1]) }, { "out", shown(frame.outputPeakLeft, frame.outputPeakRight) },
-                        { "clip", frame.outputClipped != 0 }, { "levels", rules } });
+                        { "clip", frame.outputClipped != 0 },
+                        // the output limiter's reduction in dB (D696), to a tenth: 0 at rest, so silence sends nothing
+                        { "limit", std::round(frame.outputLimitDb * 10.0f) / 10.0f }, { "levels", rules } });
     }
 
     juce::var LinkBridge::liveDots()

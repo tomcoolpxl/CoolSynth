@@ -429,6 +429,72 @@ public:
             clav->getLiveState().windowHidden();
             clav->releaseResources();
         }
+
+        beginTest("The output limiter on the meters: its dB while it works, the words and hint for Volume's value line, 0 at rest (D696)");
+        {
+            auto clav = std::make_unique<SynthAudioProcessor>();
+            clav->setCurrentProgram(presetNamed("Comb Clav"));
+            auto link = bridgeOf(*clav);
+            link->pageReady();
+            constexpr int block = 512;
+            clav->prepareToPlay(48000.0, block);
+            clav->getLiveState().windowShown();
+            juce::AudioBuffer<float> audio(2, block);
+            juce::MidiBuffer midi;
+            const auto set = [this, &clav](const juce::String& id, float value)
+            {
+                auto* p = dynamic_cast<juce::RangedAudioParameter*>(clav->getValueTreeState().getParameter(id));
+                expect(p != nullptr, id);
+                if (p != nullptr)
+                    p->setValueNotifyingHost(p->convertTo0to1(value));
+            };
+            const auto run = [&](int blocks)
+            {
+                double most = 0.0;
+                bool clipped = false;
+                for (int b = 0; b < blocks; ++b)
+                {
+                    audio.clear();
+                    clav->processBlock(audio, midi);
+                    link->tick();
+                    const auto m = topic(*link, "meters");
+                    most = std::max(most, static_cast<double>(m["limit"]));
+                    clipped = clipped || static_cast<bool>(m["clip"]);
+                }
+                return std::pair { most, clipped };
+            };
+            const auto rules = topic(*link, "meters")["levels"];
+            expectEquals(rules["limitWords"].toString(), juce::String("Limit"));
+            expect(rules["limitHint"].toString().contains("lower Boost"), "the hint says what to do: " + rules["limitHint"].toString());
+            const auto chord = [&](bool on)
+            {
+                for (const int key : { 48, 52, 55, 59 })
+                    link->act(on ? "note.on" : "note.off", args({ { "note", key }, { "velocity", 127 } }));
+            };
+            // as shipped, a chord: the limiter rests
+            chord(true);
+            const auto [plain, plainClip] = run(20);
+            chord(false);
+            run(100);
+            // Boost +12 dB and the layer at +6, the chord again: the limiter holds it at the knee
+            set(coolsynth::parameters::ids::masterBoost, 12.0f);
+            set("pA.mix.level", 6.0f);
+            run(2);
+            chord(true);
+            const auto [loud, loudClip] = run(20);
+            chord(false);
+            // let go: within 12 s it comes back to 0, and the topic says so
+            run(static_cast<int>(12.0 * 48000.0 / block));
+            const double rest = topic(*link, "meters")["limit"];
+            logMessage("the limiter's most: as shipped " + juce::String(plain, 1) + " dB, turned up " + juce::String(loud, 1) + " dB (the clip "
+                       + juce::String(loudClip ? "worked" : "did not work") + "), at rest " + juce::String(rest, 1) + " dB");
+            expectEquals(plain, 0.0, "as shipped: nothing taken off");
+            expect(! plainClip, "as shipped: no clip");
+            expect(loud >= 6.0, "turned up 18 dB: several dB taken off");
+            expectEquals(rest, 0.0, "at rest: 0, so silence sends nothing");
+            clav->getLiveState().windowHidden();
+            clav->releaseResources();
+        }
     }
 };
 

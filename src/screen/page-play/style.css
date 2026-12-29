@@ -121,6 +121,11 @@ cs-topbar cs-button[dim] { pointer-events: none; }
 cs-chain cs-chip[missing]::after, .lens-stages cs-chip[missing]::after { content: ""; position: absolute; right: var(--cs-chip-name-x, 8px); top: var(--cs-chip-name-y, 7px);
   width: 6px; height: 6px; border-radius: 50%; background: var(--cs-alarm, #ff4a3d); }
 
+/* Volume's value line while the output's clip or limiter works (topcard.js alarm, D696): the looks' alarm colour for
+   "Clip", their meters' over colour for "Limit -6 dB" */
+cs-fader[data-alarm-kind="clip"] .cs-value { color: var(--cs-alarm, #ff4a3d); }
+cs-fader[data-alarm-kind="limit"] .cs-value { color: var(--cs-meter-over, #ffb35c); }
+
 /* the low row: Brightness and Space as sliders, then the sound */
 /* at the panel's low row height, what the card's foot leaves under its plates, their gap and its padding (page.js, the
    served topLayout measures: 216 - 176 - 6 - 6 = 28), its plates as high as their buttons: no padding over and under */
