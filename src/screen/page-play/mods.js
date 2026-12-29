@@ -127,8 +127,14 @@
       }
     }
 
+    // the chosen tile is each layer's own: layer B's choice (its first tile, where A's is not in its list) no longer
+    // carried back to A, so a layer shown again chooses as a fresh page does
+    const chosenOf = {};
+    let chosenIn = null;
     function show() {
       if (!data) return;
+      const L = letter();
+      if (L !== chosenIn) { if (chosenIn) chosenOf[chosenIn] = chosen; chosen = chosenOf[L] || ""; chosenIn = L; }
       const { list, addable } = layerOf();
       // a tile asked for (+ Add modulator) chosen once the topic shows it
       if (asked && list.some((m) => m.key === asked)) { chosen = asked; asked = ""; }

@@ -727,12 +727,25 @@
     if (!box || typeof ResizeObserver !== "function") return;
     // a row shown again (its view or layer back) at the width it was last fitted to, with no fit asked of it while it
     // was hidden (fit), is as it was: not fitted again from open, which drew every card of the Play view again
+    // A card or part of it reports its size as soon as it is watched (watchItems, during a fit): that first report is
+    // the size the fit gave it and fits nothing, nor does one of no size (its layer or view hidden, out of the page);
+    // a size that differs from its last report does (the kit drew it after the fit measured, a font came in). A layer
+    // switch fitted its row twice before, the second time to the same result.
     let queued = false;
+    const sizes = new WeakMap();
     const own = () => (at.classList && at.classList.contains("strip-row") ? at : rowBox(at)) || at;
     const ro = new ResizeObserver((entries) => {
       const back = entries.some((e) => e.target === box && e.contentRect.width > 0) && box._hiddenNow;
-      for (const e of entries) if (e.target === box) box._hiddenNow = e.contentRect.width === 0;
-      if (box._hiddenNow || (back && !own()._missed && box.clientWidth === own()._fitWidth)) return;
+      let moved = false;
+      for (const e of entries) {
+        if (e.target === box) { box._hiddenNow = e.contentRect.width === 0; moved = true; continue; }
+        const w = e.contentRect.width, h = e.contentRect.height;
+        if (!(w > 0)) continue;
+        const now = w + "x" + h, was = sizes.get(e.target);
+        sizes.set(e.target, now);
+        if (was !== undefined && was !== now) moved = true;
+      }
+      if (box._hiddenNow || !moved || (back && !own()._missed && box.clientWidth === own()._fitWidth)) return;
       if (queued) return;
       queued = true;
       requestAnimationFrame(() => { queued = false; fit(at); });
