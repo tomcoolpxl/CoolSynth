@@ -41,7 +41,7 @@ namespace coolsynth::ui::sources
     [[nodiscard]] const std::vector<Source>& all();
     [[nodiscard]] const Source* find(const juce::String& key);
     /** A source's settings as its settings card (the modulator row) stands them for layer 0 or 1: the drawn ones
-        first (their count into `drawn`), then the rest; none for a source with nothing to set. The web UI trial's
+        first (their count into `drawn`), then the rest; none for a source with nothing to set. The web page's
         link reads the same list. */
     [[nodiscard]] std::vector<mainKnobs::Setting> cardSettings(const Source&, int layer, int* drawn = nullptr);
     /** Its name as the chip and the menu letter it (WP29, sentence case): "Global env", "Step seq", "Mod wheel";

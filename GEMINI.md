@@ -61,10 +61,10 @@ the current state.
   sound (on the eight Pinned knobs, where since 0.10.3 a knob can instead be pinned to one setting, D494, D502); six master effect slots (F1-F6) at the end, any of 15 effect types. 219 sounds in 15 rooms (three program places kept as retired stand-ins: Basic Kit, 808 Kit, Succession 808)
   (`resources/presets/*.csbank`), including the recorded instruments of the Conservatory and the Museum's rebuilt
   classic synths.
-- The screen is a web page in a web view since 0.36.0 (D684, D685; `docs/design/web-ui-trial.md`): WebView2 on
+- The screen is a web page in a web view since 0.36.0 (D684, D685; `docs/design/screen.md`): WebView2 on
   Windows (its runtime is part of Windows 11), WKWebView on the Mac, WebKitGTK 4.1 on Linux. The page is
-  `src/webtrial/page-play/` with `src/webtrial/shared/` (the link, the kit's copies), zipped into the program; the
-  editor is `src/webtrial/WebEditor.cpp` and `WebTrialView.cpp`, and `src/webtrial/LinkBridge.cpp` serves it the
+  `src/screen/page-play/` with `src/screen/shared/` (the link, the kit's copies), zipped into the program; the
+  editor is `src/screen/WebEditor.cpp` and `ScreenView.cpp`, and `src/screen/LinkBridge.cpp` serves it the
   synth's topics and actions. Its logic and rules live in `src/interface/` (`InterfaceModel`, `CardSettings`,
   `Modulators`, `Chain`, `RouteLines`, `SettingMenu`, `ViewSteps` and the rest). The title bar holds Layer A and B
   and the views Play, Synth and Matrix; the top card the chain, the scope and four faders; its low row Brightness,
@@ -85,8 +85,8 @@ the current state.
 - The app has an MCP server (D225, `src/mcp`): switched on in Prefs, on `http://127.0.0.1:47613/mcp`, registered
   for this project with `claude mcp add --transport http coolsynth http://127.0.0.1:47613/mcp`. Use it to read and set
   the running app while guiding a test, instead of asking the user to turn knobs. `read_screen` gives the page as
-  text and `click`, `hover` and `drag` work it by name (D227, through `src/webtrial/shared/screen.js`); `screenshot`
-  pictures the window (Windows only, `src/webtrial/WindowPicture.cpp`). Check anything visible that way, and ask the user only for ears and hands.
+  text and `click`, `hover` and `drag` work it by name (D227, through `src/screen/shared/screen.js`); `screenshot`
+  pictures the window (Windows only, `src/screen/WindowPicture.cpp`). Check anything visible that way, and ask the user only for ears and hands.
   For a listening pass, `tools/listening-pass` serves a local page whose buttons set each sound up through that
   server and play it, a reference and its before-and-after tries; the user's answers go to `marks.json` there.
   `make_items.py` writes `items.json` from `special.json` and a card per bank preset (a follow-up round from its
@@ -115,7 +115,7 @@ the current state.
 
 - `README.md`: the player's guide. `docs/architecture.md`: the architecture as built, with the engine map.
 - `docs/design/`: the V3 engine's specification (`DESIGN_V3.md`, `REQUIREMENTS_V3.md`, `IMPLEMENTATION_PLAN_V3.md`,
-  `SOUND_BANK_V3.md`), kept here though the engine moved. `COOLSYNTH_808.md`: the planned standalone 808 app (D264). `COOLSYNTH_303.md`: the planned 303 app, the TB-303 as its circuit (D275). `docs/design/web-ui-trial.md`: the web editor, its link and its pages. `docs/interface-v3.md`, `INTERFACE_PLAN.md`, `INTERFACE_ARCHITECTURE.md` and `interface-packages/`: the deleted C++ panel's guide, plan, design and packages (D375), kept as history. `docs/minilab3-screen.md`: the MiniLab
+  `SOUND_BANK_V3.md`), kept here though the engine moved. `COOLSYNTH_808.md`: the planned standalone 808 app (D264). `COOLSYNTH_303.md`: the planned 303 app, the TB-303 as its circuit (D275). `docs/design/screen.md`: the web editor, its link and its pages. `docs/interface-v3.md`, `INTERFACE_PLAN.md`, `INTERFACE_ARCHITECTURE.md` and `interface-packages/`: the deleted C++ panel's guide, plan, design and packages (D375), kept as history. `docs/minilab3-screen.md`: the MiniLab
   3 protocol as tested on the device. `docs/design/prototyping/`: the prototyping kit, the facts generated from the code, and the designer's prototypes (D557).
 - `TODO.md`: open work only. `DECISIONS_LOG.md`: every decision, with the options and the reason.
 - `docs/releases/<tag>.md`: the release notes of each version.

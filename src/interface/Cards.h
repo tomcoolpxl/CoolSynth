@@ -79,7 +79,7 @@ namespace coolsynth::ui
     [[nodiscard]] CardView envelopeCardView(int layer, bool amp);
 
     /** A card's little screen as data: which settings its picture reads and the line it draws from their values (the
-        card's RackScreen draws by these, and the web trial's link serves the same picture from them). Message thread. */
+        card's RackScreen draws by these, and the web page's link serves the same picture from them). Message thread. */
     namespace cardScreen
     {
         enum class Drawing { none, wave, filter, delay, reverb, envelope, voices, type, layer, modulator };

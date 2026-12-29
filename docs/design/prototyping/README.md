@@ -76,7 +76,7 @@ The panel is 1280 pixels wide, and its height follows the views shown:
 - [kit/README.md](kit/README.md): the kit, every cs- element and its attributes, states and clicks, looks. Read all of it before drawing.
 - [facts/FACTS.md](facts/FACTS.md): every setting id, every module type and its knobs, the fonts. The same facts as JSON are in facts/; parts.json and looks.json there are the deleted C++ panel's, no longer written (TODO.md).
 - [kit/panel.html](kit/panel.html): the current panel drawn with the kit. Start from it.
-- The real app is a web page since 0.36.0, `src/webtrial/page-play/` (`docs/design/web-ui-trial.md`); open it in a browser from a local server to see it on the made-up synth.
+- The real app is a web page since 0.36.0, `src/screen/page-play/` (`docs/design/screen.md`); open it in a browser from a local server to see it on the made-up synth.
 - The old C++ panel, in three pictures at the top of the repository, until they are shot again from the page:
   - screenshot.png, Controls, Editor and Keys on layer A in Ice, as the app first opens
   - screenshot-lid.png, Controls, Play and Keys in Ice, the Editor off

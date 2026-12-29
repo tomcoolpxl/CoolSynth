@@ -22,8 +22,8 @@
 #include "presets/FactoryPresets.h"
 #include "synth/v3/FileNoteNames.h"
 #include "synth/v3/UserLibrary.h"
-#include "webtrial/WebTrialView.h"
-#include "webtrial/WindowPicture.h"
+#include "screen/ScreenView.h"
+#include "screen/WindowPicture.h"
 
 namespace coolsynth::mcp
 {
@@ -77,7 +77,7 @@ namespace coolsynth::mcp
                 bool asked = false;
                 onMessageThread([this, &asked, wait, script]
                 {
-                    auto* page = coolsynth::webtrial::findPage(window ? window() : nullptr);
+                    auto* page = coolsynth::screen::findPage(window ? window() : nullptr);
                     if (page == nullptr)
                         return;
                     asked = true;
@@ -150,7 +150,7 @@ namespace coolsynth::mcp
                 onMessageThread([&]
                 {
                     auto* top = window ? window() : nullptr;
-                    auto* page = coolsynth::webtrial::findPage(top);
+                    auto* page = coolsynth::screen::findPage(top);
                     if (top == nullptr || page == nullptr)
                     {
                         error = "No page to picture: the app's window is closed or shows something else.";
@@ -163,7 +163,7 @@ namespace coolsynth::mcp
                                                                                          .transformedBy(juce::AffineTransform::scale(static_cast<float>(pageArea.getWidth() / view.x),
                                                                                                                                      static_cast<float>(pageArea.getHeight() / view.y)))
                                                                                          .getSmallestIntegerContainer());
-                    image = coolsynth::webtrial::pictureOfWindow(*top, wanted, error);
+                    image = coolsynth::screen::pictureOfWindow(*top, wanted, error);
                     if (image.isValid() && zoom > 0.0)
                         image = image.rescaled(juce::roundToInt(wanted.getWidth() * zoom), juce::roundToInt(wanted.getHeight() * zoom),
                                                juce::Graphics::highResamplingQuality);
@@ -189,7 +189,7 @@ namespace coolsynth::mcp
         };
 
         // parameter(), valueOf(), setAsOneChange(), onlyForType() and setSlotType() are in SynthLookups.h, shared with
-        // the web UI trial's link
+        // the web page's link
 
         /** Whether the arp's layer choice (A, B, A+B) names `layer` (0 A, 1 B), whether the arp is on or not. */
         bool arpPlaysLayerNow(SynthAudioProcessor& synth, int layer)
@@ -408,7 +408,7 @@ namespace coolsynth::mcp
                                        { "slot", "type" }),
                           [&synth](const juce::var& args)
                           {
-                              // the change itself in SynthLookups.cpp, shared with the web UI trial's link
+                              // the change itself in SynthLookups.cpp, shared with the web page's link
                               const auto change = setSlotType(synth, args["slot"].toString(), args["type"].toString());
                               return textResult(change.words, ! change.ok);
                           } });
@@ -859,7 +859,7 @@ namespace coolsynth::mcp
                               if (const auto name = args["name"].toString(); name.isNotEmpty())
                               {
                                   // the screen's way: the part's middle in the page's pixels, then the view's points, as a drag
-                                  // from the file manager arrives (WebTrialView.cpp's FileDragAndDropTarget)
+                                  // from the file manager arrives (ScreenView.cpp's FileDragAndDropTarget)
                                   const auto found = screen.run("CS_SCREEN.box(" + juce::JSON::toString(name) + ") + '|' + innerWidth + ',' + innerHeight");
                                   if (! found.ok)
                                       return textResult(found.text, true);
@@ -877,7 +877,7 @@ namespace coolsynth::mcp
                                   bool asked = false;
                                   screen.onMessageThread([&, wait]
                                   {
-                                      auto* page = coolsynth::webtrial::findPage(screen.window ? screen.window() : nullptr);
+                                      auto* page = coolsynth::screen::findPage(screen.window ? screen.window() : nullptr);
                                       if (page == nullptr)
                                           return;
                                       asked = true;
@@ -1024,7 +1024,7 @@ namespace coolsynth::mcp
                           [window, &synth](const juce::var& args)
                           {
                               using coolsynth::ui::ComputerKeys;
-                              auto* page = coolsynth::webtrial::findPage(window ? window() : nullptr);
+                              auto* page = coolsynth::screen::findPage(window ? window() : nullptr);
                               if (page == nullptr)
                                   return textResult("No page to play on: the app's window is closed or shows something else.", true);
                               if (! synth.isApp() || synth.inDaw())

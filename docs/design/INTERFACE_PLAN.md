@@ -1,6 +1,6 @@
 # The new interface: the plan
 
-This describes the C++ panel, removed in 0.36.0, and is kept as history; the screen is now a web page (`docs/design/web-ui-trial.md`).
+This describes the C++ panel, removed in 0.36.0, and is kept as history; the screen is now a web page (`docs/design/screen.md`).
 
 Done and replaced: WP01 to WP13 were released in 0.9.0, and the panel of 0.10.0 to 0.10.3 (lid, top strip, Fresh and Ice, Pinned) follows WP28 to WP32 in `docs/design/interface-packages/`; the panel as it is: `docs/interface-v3.md`.
 

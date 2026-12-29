@@ -1,4 +1,4 @@
-// The web UI trial's link (docs/design/web-ui-trial.md, "The link"): what the Play view's picture needs from the bridge,
+// The web page's link (docs/design/screen.md, "The link"): what the Play view's picture needs from the bridge,
 // The topic pinned after a pin and a macro, view.set's keys and controls, scope.show's lock
 // served back with the stage lens's fields; for the Synth view the Mods lane's tiles and add menu, a route made and
 // reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab; the arp's Euclid loops and an envelope modulator's fill; the larger Arp view's steps; editing on the pictures; Volume's fader over its whole travel. Group "Link". One UnitTest class each, the processors on the heap (MSVC
@@ -27,8 +27,8 @@
 #include "synth/v3/SampleGenerator.h"
 #include "synth/v3/Samples.h"
 #include "synth/v3/UserLibrary.h"
-#include "webtrial/LinkBridge.h"
-#include "webtrial/WebTrialView.h"
+#include "screen/LinkBridge.h"
+#include "screen/ScreenView.h"
 
 #include <CoolSynthPages.h>
 
@@ -50,12 +50,12 @@ namespace
         return juce::var(o);
     }
 
-    std::unique_ptr<coolsynth::webtrial::LinkBridge> bridgeOf(SynthAudioProcessor& synth)
+    std::unique_ptr<coolsynth::screen::LinkBridge> bridgeOf(SynthAudioProcessor& synth)
     {
-        return std::make_unique<coolsynth::webtrial::LinkBridge>(synth, [](const char*, const juce::var&) {});
+        return std::make_unique<coolsynth::screen::LinkBridge>(synth, [](const char*, const juce::var&) {});
     }
 
-    juce::var topic(coolsynth::webtrial::LinkBridge& bridge, const char* name) { return bridge.subscribe(juce::var(name))[name]; }
+    juce::var topic(coolsynth::screen::LinkBridge& bridge, const char* name) { return bridge.subscribe(juce::var(name))[name]; }
 }
 
 class LinkPinnedTests final : public juce::UnitTest
@@ -568,23 +568,23 @@ public:
 
     void runTest() override
     {
-        // remove-panel stage 3: the web editor's pages are the zip WebTrial.cmake builds in, under their checkout paths
+        // remove-panel stage 3: the web editor's pages are the zip Screen.cmake builds in, under their checkout paths
         beginTest("The Play view page, what its index.html names, the shared folder and the looks' pictures");
         juce::MemoryInputStream stream(CoolSynthPages::CoolSynthPages_zip, CoolSynthPages::CoolSynthPages_zipSize, false);
         juce::ZipFile zip(stream);
         const auto has = [&](const juce::String& path) { return zip.getEntry(path) != nullptr; };
-        const juce::String page = "src/webtrial/page-play/";
+        const juce::String page = "src/screen/page-play/";
         expect(has(page + "index.html"), "index.html");
         for (const auto* name : { "style.css", "page.js", "mods.js", "prefs.js" })
             expect(has(page + name), name);
         for (const auto* name : { "link.js", "editor.js", "box.js", "designer.css", "kit/kit.js", "kit/facts.js", "kit/panel-looks.js", "juce/index.js" })
-            expect(has(juce::String("src/webtrial/shared/") + name), name);
+            expect(has(juce::String("src/screen/shared/") + name), name);
         for (const auto* name : { "panel-title.png", "panel-pattern-ice.png", "panel-pattern-fresh.png" })
             expect(has(juce::String("docs/design/prototyping/kit/") + name), name);
         for (int i = 0; i < zip.getNumEntries(); ++i)
         {
             const auto name = zip.getEntry(i)->filename;
-            expect(name.startsWith(page) || name.startsWith("src/webtrial/shared/") || name.startsWith("docs/design/prototyping/kit/"), name);
+            expect(name.startsWith(page) || name.startsWith("src/screen/shared/") || name.startsWith("docs/design/prototyping/kit/"), name);
             expect(! name.endsWith(".py") && ! name.endsWith(".md"), "no tools or notes: " + name);
         }
     }
@@ -987,7 +987,7 @@ public:
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetNamed("Supersaw"));
         juce::var lastTick;
-        auto link = std::make_unique<coolsynth::webtrial::LinkBridge>(*synth, [&lastTick](const char* event, const juce::var& payload)
+        auto link = std::make_unique<coolsynth::screen::LinkBridge>(*synth, [&lastTick](const char* event, const juce::var& payload)
         {
             if (juce::String(event) == "link.tick")
                 lastTick = payload;
@@ -1125,7 +1125,7 @@ public:
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetNamed("Supersaw"));
         juce::var lastTick;
-        auto link = std::make_unique<coolsynth::webtrial::LinkBridge>(*synth, [&lastTick](const char* event, const juce::var& payload)
+        auto link = std::make_unique<coolsynth::screen::LinkBridge>(*synth, [&lastTick](const char* event, const juce::var& payload)
         {
             if (juce::String(event) == "link.tick")
                 lastTick = payload;
@@ -1260,7 +1260,7 @@ public:
     }
 };
 
-// A web view that does not start (docs/design/web-ui-trial.md, "A page that does not start"): the view's notice, reached
+// A web view that does not start (docs/design/screen.md, "A page that does not start"): the view's notice, reached
 // without a window through the test hook (ViewSettings::withoutWebView, stepPageStart).
 class LinkPageStartTests final : public juce::UnitTest
 {
@@ -1269,7 +1269,7 @@ public:
 
     void runTest() override
     {
-        namespace web = coolsynth::webtrial;
+        namespace web = coolsynth::screen;
         auto synth = std::make_unique<SynthAudioProcessor>();
         const auto log = juce::File::createTempFile(".txt");
         web::ViewSettings settings;
@@ -1331,7 +1331,7 @@ public:
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetNamed("Supersaw"));
         juce::var lastTick;
-        auto link = std::make_unique<coolsynth::webtrial::LinkBridge>(*synth, [&lastTick](const char* event, const juce::var& payload)
+        auto link = std::make_unique<coolsynth::screen::LinkBridge>(*synth, [&lastTick](const char* event, const juce::var& payload)
         {
             if (juce::String(event) == "link.tick")
                 lastTick = payload;
@@ -1431,7 +1431,7 @@ public:
         synth->setCurrentProgram(presetNamed("Supersaw"));
         juce::Array<juce::var> drops;
         juce::String noticeSaid;
-        auto link = std::make_unique<coolsynth::webtrial::LinkBridge>(*synth, [&drops, &noticeSaid](const char* event, const juce::var& payload)
+        auto link = std::make_unique<coolsynth::screen::LinkBridge>(*synth, [&drops, &noticeSaid](const char* event, const juce::var& payload)
         {
             if (juce::String(event) == "link.drop")
                 drops.add(payload["card"]);

@@ -5,7 +5,7 @@
 class SynthAudioProcessor;
 
 /*
-    The MCP server's lookups of the sound's settings, shared with the web UI trial's link (src/webtrial/LinkBridge): a
+    The MCP server's lookups of the sound's settings, shared with the web page's link (src/screen/LinkBridge): a
     setting by id, its value as the screen shows it, a set as one undo step, whether a setting is in use by its slot's
     type now, and a slot's change of type as the panel's type list makes it. CoolSynthTools.cpp's tools call these, so
     the MCP and the link read and write the sound the same way.

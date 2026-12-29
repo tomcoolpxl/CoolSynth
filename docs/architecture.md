@@ -347,18 +347,18 @@ and the step that wakes it (`idleOf`, the rules in `src/interface/IdleRules.cpp`
 `tests/IdleKnobsTests.cpp`), and keeps the setting a MIDI learn waits for. It runs on the message thread.
 Three things drive the same model and read it back:
 
-- The screen is a web page in a web view since 0.36.0 (D684, D685; [design/web-ui-trial.md](design/web-ui-trial.md)).
+- The screen is a web page in a web view since 0.36.0 (D684, D685; [design/screen.md](design/screen.md)).
   The C++ panel that came before it (`PanelEditor`, `src/plugin/panel/`, `src/ui/`) is deleted.
-  - The editor of the app and of every plugin format is `src/webtrial/WebEditor.cpp`, holding the view in
-    `WebTrialView.cpp`: JUCE's WebBrowserComponent (WebView2 on Windows, WKWebView on the Mac, WebKitGTK 4.1 on
+  - The editor of the app and of every plugin format is `src/screen/WebEditor.cpp`, holding the view in
+    `ScreenView.cpp`: JUCE's WebBrowserComponent (WebView2 on Windows, WKWebView on the Mac, WebKitGTK 4.1 on
     Linux), the keys the page leaves (to the computer keys in the app, to the host's window in a plugin,
     `HostKeys.cpp`) and the fit of the page to the window.
-  - The pages are built into the program: `src/webtrial/WebTrial.cmake` zips `src/webtrial/page-play/` (the Play,
-    Synth and Matrix views, the sound browser, Preferences, About, the controller setup), `src/webtrial/shared/`
+  - The pages are built into the program: `src/screen/Screen.cmake` zips `src/screen/page-play/` (the Play,
+    Synth and Matrix views, the sound browser, Preferences, About, the controller setup), `src/screen/shared/`
     (`link.js`, `screen.js`, the made-up synth `link-fake.js`, the kit's copies) and the looks' three pictures, and
     the resource provider serves the zip. `COOLSYNTH_WEB_PAGES=<checkout>` serves them from disk instead and reloads
     on a save; `COOLSYNTH_WEB_LOG=1` writes the editor's log.
-  - The link, `src/webtrial/LinkBridge.cpp`, is the one channel between the synth and the page: topics the page
+  - The link, `src/screen/LinkBridge.cpp`, is the one channel between the synth and the page: topics the page
     watches (the chain, meters and scope, the cards, the routes, the keys, Preferences and more), actions it sends
     (a setting's drag as one gesture, a slot's menu, a route, a sound's load and save), and a setting's right-click
     menu as JUCE's PopupMenu over the web view. A kit element with `setting="<id>"` is bound by that attribute alone.
@@ -426,7 +426,7 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 | Folder | What is in it |
 | --- | --- |
 | `src/plugin` | `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), the live record, the undo history, the player's files |
-| `src/webtrial` | The editor: the web view (`WebEditor`, `WebTrialView`), the link to the page (`LinkBridge`), the keys to a host (`HostKeys`), the MCP server's window picture (`WindowPicture`), the pages (`page-play/`, `shared/`), the test host (`host/`) |
+| `src/screen` | The editor: the web view (`WebEditor`, `ScreenView`), the link to the page (`LinkBridge`), the keys to a host (`HostKeys`), the MCP server's window picture (`WindowPicture`), the pages (`page-play/`, `shared/`), the test host (`host/`) |
 | `src/synth/v3` | The V3 engine: `EngineV3`, `SoundUnit`, `Part` (a layer), `Voice`, every generator and processor, the modulators and matrix, the insert effects, the sample and user libraries, `AudioWorkers` |
 | `src/synth` | Code from before V3 that V3 still uses: the arpeggiator, Euclidean rhythms, the effects of the master rack, the 2× half-band filter |
 | `src/parameters` | The parameter layout and IDs; `v3/` holds the per-layer and per-slot parameters |
@@ -445,7 +445,7 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 Protocol on `http://127.0.0.1:47613/mcp` (Streamable HTTP, written with JUCE's sockets and JSON): Claude Code reads
 and sets the sound by the values the screen shows, loads presets and files, plays notes and measures the output,
 pictures the window or one part of it enlarged and reads the flight log, which now also logs every knob change
-and file choice. It reads the page as text and clicks, hovers and drags its parts by name (D227): `src/webtrial/shared/screen.js` lists
+and file choice. It reads the page as text and clicks, hovers and drags its parts by name (D227): `src/screen/shared/screen.js` lists
 every part shown by its `part=` (else `setting=`) with its words, value and box, and sends the mouse's own events
 there; C++ runs it through the web view and waits for the answer. `screenshot` pictures the window with the web view
 in it, on Windows only (`WindowPicture`). Its tools run on the message thread. The page's accessibility is the

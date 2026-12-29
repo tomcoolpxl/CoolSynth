@@ -17,7 +17,7 @@ namespace coolsynth::ui
 
 /*
     The sound browser's own logic, served to the web page's browser
-    (src/webtrial/LinkBridge.cpp, docs/design/web-ui-trial.md "The sound browser"): what it lists and in which order,
+    (src/screen/LinkBridge.cpp, docs/design/screen.md "The sound browser"): what it lists and in which order,
     the filters and the search, the layers' marks, the nothing-new rule of a click, the audition, the list's keys, the
     row menu, the stars and Save sound's save and replace. The page draws it. Message thread only.
 */

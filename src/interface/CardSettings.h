@@ -137,7 +137,7 @@ namespace coolsynth::ui::mainKnobs
     /** D439, the user's short forms: a long list value or a blend on a compact bar, used only where its full text does
         not fit on its own. A blend of materials or waves takes both words short, set close, with its percentage
         ("Metal > Glass 85 %" as "Mtl>Glss 85%"); Formant's blends fit and keep their form. Anything else has none
-        (empty). The Rack's bars and the web trial's link. */
+        (empty). The Rack's bars and the web page's link. */
     [[nodiscard]] juce::String shortForm(const juce::String& value);
 
     /** The short words for long values of knobs (WP30 and after, the old panel's), per part: a knob letters the short word in
@@ -149,7 +149,7 @@ namespace coolsynth::ui::mainKnobs
     /** Strum's value printed its own way (WP30): whole ms from 100 ("-200 ms"), so it keeps to 8 characters; empty for
         any other text. */
     [[nodiscard]] juce::String strumShort(const juce::String& wholeText);
-    /** A setting's short value, for a control too narrow for its whole text (the web trial's link): its part's short word
+    /** A setting's short value, for a control too narrow for its whole text (the web page's link): its part's short word
         (shortWords; the part found by the setting's id), Strum's (strumShort), else shortForm; empty when it has none. */
     [[nodiscard]] juce::String shortValueOf(const juce::String& id, const juce::String& text);
 

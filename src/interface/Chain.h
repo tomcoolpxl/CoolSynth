@@ -59,13 +59,13 @@ namespace coolsynth::ui::chain
     /** The scope's frequency as the line under its box says it: "329.6 Hz". */
     [[nodiscard]] juce::String hzWords(float hz);
     /** The words under the scope's box for a record's scope: "E4 · 329.6 Hz", "on E4 · 329.6 Hz" for all voices,
-        "E4 · no pitch"; "No note" at rest. The scope's own and the web trial's link (its scope topic). */
+        "E4 · no pitch"; "No note" at rest. The scope's own and the web page's link (its scope topic). */
     [[nodiscard]] juce::String scopeWords(const coolsynth::synth::v3::LiveScope&);
 
     /** A combine mode's word as the bridge letters it (the designer's: Sync "Syn", Ring "Rng", the rest whole). */
     [[nodiscard]] juce::String bridgeWordOf(const juce::String& mode);
     /** The chain's rows as they sound now (D412, D417: a slot switched off left out), each block with its words, mode,
-        missing file and combine join (pictureNow's; the web trial's link reads the same, LinkBridge::chain). */
+        missing file and combine join (pictureNow's; the web page's link reads the same, LinkBridge::chain). */
     [[nodiscard]] Picture pictureOf(SynthAudioProcessor&, coolsynth::ui::InterfaceModel&);
     /** A chip's word (0.11.0, WP34 bundle 3): its type as shown, "Amp" for the Amp, Lo-Fi lettered "LoFi". */
     [[nodiscard]] juce::String chipWordOf(const Block&);

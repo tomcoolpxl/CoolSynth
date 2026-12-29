@@ -17,7 +17,7 @@
 class SynthAudioProcessor;
 
 /*
-    Editing on the pictures (D661; docs/design/web-ui-trial.md, "Editable pictures"): where a picture's handles are and
+    Editing on the pictures (D661; docs/design/screen.md, "Editable pictures"): where a picture's handles are and
     what the pointer's place on a picture does to the settings, once, for the web page's grips (grips.js maps nothing).
     The geometry is the old panel's (v0.35.1's PictureEdit), pure functions on the picture's box, here 0 to 1 across and
     down: the envelopes' large picture (three points and three bends, its time scale fitted and held while a drag is

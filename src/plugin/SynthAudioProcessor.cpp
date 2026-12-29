@@ -40,7 +40,7 @@
 #include "synth/v3/FileNoteNames.h"
 #include "synth/v3/FolderPlay.h"
 #include "synth/v3/UserLibrary.h"
-#include "webtrial/WebEditor.h"
+#include "screen/WebEditor.h"
 
 namespace
 {
@@ -3619,8 +3619,8 @@ void SynthAudioProcessor::choosePanelValueMarks(bool on)
 
 juce::AudioProcessorEditor* SynthAudioProcessor::createEditor()
 {
-    // D684: the web editor, the only one (docs/design/web-ui-trial.md, "The web editor in the plugin")
-    return coolsynth::webtrial::makeEditor(*this);
+    // D684: the web editor, the only one (docs/design/screen.md, "The web editor in the plugin")
+    return coolsynth::screen::makeEditor(*this);
 }
 
 // ---- CLAP host modulation (0.30.0) ------------------------------------------------------------------------------

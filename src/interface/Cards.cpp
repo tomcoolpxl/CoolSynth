@@ -155,7 +155,7 @@ namespace coolsynth::ui
         return v;
     }
 
-    // ---- A card's little screen as data (RackScreen's, shared with the web trial's link) -----------------------------
+    // ---- A card's little screen as data (RackScreen's, shared with the web page's link) -----------------------------
     namespace cardScreen
     {
         float unitsAt(const juce::RangedAudioParameter& p, float place)
@@ -392,7 +392,7 @@ namespace coolsynth::ui
         }
     }
 
-    // ---- a setting's words for the hint line, of the synth alone (the panel's Rack and the web trial's link) ----------
+    // ---- a setting's words for the hint line, of the synth alone (the panel's Rack and the web page's link) ----------
     namespace settingWords
     {
     juce::String soundWideWords(const juce::String& id)

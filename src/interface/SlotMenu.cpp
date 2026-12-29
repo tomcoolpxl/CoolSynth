@@ -12,7 +12,7 @@ namespace coolsynth::ui::slotMenu
     {
         namespace pv = coolsynth::parameters::v3;
 
-        /** The slot menu's rows' words for the web trial's link (rowKey). */
+        /** The slot menu's rows' words for the web page's link (rowKey). */
         const std::vector<std::pair<int, juce::String>>& slotRowKeys()
         {
             static const std::vector<std::pair<int, juce::String>> keys {

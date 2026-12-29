@@ -27,7 +27,7 @@ namespace coolsynth::plugin
         void windowHidden() noexcept;
         /** The newest record, at most once per frame. False when there is none newer. Message thread. */
         [[nodiscard]] bool read(coolsynth::synth::v3::LiveFrame& into) noexcept;
-        /** The web UI trial (src/webtrial) reads the tap beside the panel, and the tap has one reader: every record
+        /** The web page (src/screen) reads the tap beside the panel, and the tap has one reader: every record
             read goes through one kept copy, and each reader (0 the panel, 1 the trial) gets each kept record once.
             Message thread. */
         [[nodiscard]] bool readFor(int reader, coolsynth::synth::v3::LiveFrame& into) noexcept;

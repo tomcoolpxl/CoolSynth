@@ -127,7 +127,7 @@ new="what it does" marks a control the engine does not have yet. Write in a sent
 
 A new control takes its name, unit, min, max, default, value and choices from its own attributes.
 
-part="name" marks something of the screen that is not a setting, such as a button or a tab. ../facts/parts.json holds the deleted C++ panel's names and is no longer written; the page's own names are its `part=` attributes in `src/webtrial/page-play/`.
+part="name" marks something of the screen that is not a setting, such as a button or a tab. ../facts/parts.json holds the deleted C++ panel's names and is no longer written; the page's own names are its `part=` attributes in `src/screen/page-play/`.
 
 A control with none of the three gets a red ring.
 

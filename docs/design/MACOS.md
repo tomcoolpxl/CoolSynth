@@ -39,7 +39,7 @@ The plugin and the panel:
   (the duplicate filter, `src/midi/DuplicateNoteFilter.h`, already handles it).
   - `ml::isDawPort` (`src/midi/MiniLab3Protocol.h`) matches the port names as Windows shows them; the macOS names must
     be checked with the MiniLab plugged in.
-- The screen is a web page in WKWebView since 0.36.0 (`src/webtrial/`, `docs/design/web-ui-trial.md`), not yet run on a
+- The screen is a web page in WKWebView since 0.36.0 (`src/screen/`, `docs/design/screen.md`), not yet run on a
   Mac: check how the knobs feel with a Mac mouse and trackpad, the keys a host gets, and the computer keys.
 - `src/diagnostics/FlightRecorder.cpp`: the flight log reads the program's memory with a Windows call (elsewhere it
   logs none: `task_info` gives it on macOS), and its folder is built as the parent of the application data folder plus

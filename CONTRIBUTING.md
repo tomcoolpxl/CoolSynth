@@ -101,7 +101,7 @@ Saved sounds and projects keep loading:
 - a new parameter raises `processorStateFormatVersion` and `patchFormatVersion`
 - states from 0.9.0 on load, a setting they do not name at its default
 
-The screen is a web page (`src/webtrial/page-play/`, `docs/design/web-ui-trial.md`). A new part of it gets a `part=` name, so the app's MCP server (`src/mcp`) reaches it with `read_screen`, `click` and `screenshot`. `COOLSYNTH_WEB_PAGES` set to your checkout's full path makes the app read the pages from disk and reload them when you save.
+The screen is a web page (`src/screen/page-play/`, `docs/design/screen.md`). A new part of it gets a `part=` name, so the app's MCP server (`src/mcp`) reaches it with `read_screen`, `click` and `screenshot`. `COOLSYNTH_WEB_PAGES` set to your checkout's full path makes the app read the pages from disk and reload them when you save.
 
 Nothing in a test may open a dialog on the desktop: a failure prints to the console and ends the program (`src/diagnostics/QuietFailures.h`).
 

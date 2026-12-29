@@ -33,9 +33,9 @@ if (WIN32)
         COOLSYNTH_VST3_USER_DIR)
 endif()
 
-# The web editor (D684, docs/design/web-ui-trial.md): the page in JUCE's browser, WebView2 on Windows, WKWebView on
+# The web editor (D684, docs/design/screen.md): the page in JUCE's browser, WebView2 on Windows, WKWebView on
 # the Mac, WebKitGTK on Linux; its pages built into the program. Always built.
-include(src/webtrial/WebTrial.cmake)
+include(src/screen/Screen.cmake)
 
 juce_add_plugin(CoolSynth
     COMPANY_NAME "tomcoolpxl"
@@ -139,7 +139,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/mcp/McpServer.cpp
     src/mcp/SynthLookups.cpp
     src/mcp/CoolSynthTools.cpp
-    src/webtrial/WindowPicture.cpp)
+    src/screen/WindowPicture.cpp)
 
 target_sources(CoolSynth PRIVATE ${COOLSYNTH_SHARED_SOURCES})
 
@@ -166,27 +166,27 @@ target_compile_definitions(CoolSynth
 add_dependencies(CoolSynth UpdateBuildInfo)
 
 # The plugin's and the app's editor, the web editor, with JUCE's browser
-target_sources(CoolSynth PRIVATE src/webtrial/WebTrialView.cpp src/webtrial/WebEditor.cpp
-                                 src/webtrial/HostKeys.cpp src/webtrial/NativeDrop.cpp src/webtrial/LinkBridge.cpp)
+target_sources(CoolSynth PRIVATE src/screen/ScreenView.cpp src/screen/WebEditor.cpp
+                                 src/screen/HostKeys.cpp src/screen/NativeDrop.cpp src/screen/LinkBridge.cpp)
 target_compile_definitions(CoolSynth PUBLIC JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1)
 target_link_libraries(CoolSynth PRIVATE CoolSynthPages juce::juce_gui_extra)
 
-# The trial's own test host (docs/design/web-ui-trial.md, "The test host"): the built VST3 twice, its web editors
+# The screen's own test host (docs/design/screen.md, "The test host"): the built VST3 twice, its web editors
 # opened, closed, resized and typed into by a fixed sequence, a log in the temp folder. Not part of ALL; it builds
 # nothing else and copies nothing anywhere. Windows only: it drives the editors through Win32.
 if (WIN32)
-    juce_add_gui_app(CoolSynthWebTrialHost PRODUCT_NAME "CoolSynthWebTrialHost")
-    set_target_properties(CoolSynthWebTrialHost PROPERTIES EXCLUDE_FROM_ALL TRUE)
-    target_sources(CoolSynthWebTrialHost PRIVATE src/webtrial/host/WebTrialHost.cpp)
-    target_include_directories(CoolSynthWebTrialHost PRIVATE src)
-    target_compile_features(CoolSynthWebTrialHost PUBLIC cxx_std_20)
-    target_compile_definitions(CoolSynthWebTrialHost
+    juce_add_gui_app(CoolSynthScreenHost PRODUCT_NAME "CoolSynthScreenHost")
+    set_target_properties(CoolSynthScreenHost PROPERTIES EXCLUDE_FROM_ALL TRUE)
+    target_sources(CoolSynthScreenHost PRIVATE src/screen/host/ScreenHost.cpp)
+    target_include_directories(CoolSynthScreenHost PRIVATE src)
+    target_compile_features(CoolSynthScreenHost PUBLIC cxx_std_20)
+    target_compile_definitions(CoolSynthScreenHost
         PRIVATE
             JUCE_PLUGINHOST_VST3=1
             JUCE_WEB_BROWSER=0
             JUCE_USE_CURL=0
-            COOLSYNTH_WEB_TRIAL_HOST_VST3="${CMAKE_BINARY_DIR}/CoolSynth_artefacts/$<CONFIG>/VST3/CoolSynth.vst3")
-    target_link_libraries(CoolSynthWebTrialHost
+            COOLSYNTH_SCREEN_HOST_VST3="${CMAKE_BINARY_DIR}/CoolSynth_artefacts/$<CONFIG>/VST3/CoolSynth.vst3")
+    target_link_libraries(CoolSynthScreenHost
         PRIVATE
             juce::juce_audio_processors
             juce::juce_gui_basics
@@ -355,8 +355,8 @@ if(BUILD_TESTING)
     )
 
     # The link (tests/LinkBridgeTests.cpp): the program holds the web editor's sources and defines as the plugin does
-    target_sources(CoolSynthMidiLearnTests PRIVATE src/webtrial/WebTrialView.cpp src/webtrial/WebEditor.cpp
-                                                   src/webtrial/HostKeys.cpp src/webtrial/NativeDrop.cpp src/webtrial/LinkBridge.cpp tests/LinkBridgeTests.cpp)
+    target_sources(CoolSynthMidiLearnTests PRIVATE src/screen/ScreenView.cpp src/screen/WebEditor.cpp
+                                                   src/screen/HostKeys.cpp src/screen/NativeDrop.cpp src/screen/LinkBridge.cpp tests/LinkBridgeTests.cpp)
     target_compile_definitions(CoolSynthMidiLearnTests
         PRIVATE
             JUCE_WEB_BROWSER=1

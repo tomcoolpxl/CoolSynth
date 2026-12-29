@@ -1270,7 +1270,7 @@
        facts; the synth serves both, the setting's `over`); over= that setting's place 0 to 1. Then norm is the place
        on the whole travel, the setting's top at 1 / (1 + share); a drag, the wheel and move(n) fill the setting first,
        then the one over it; a double-click puts both back. placeAt(n) puts a place on the whole travel into the two
-       without moving anything (a page that sends the move itself: the web trial's link). */
+       without moving anything (a page that sends the move itself: the web page's link). */
     overShare() { const s = num(this, 'over-share', 0); return s > 0 ? s : 0; }
     overNorm() { return Math.max(0, Math.min(1, this._over !== undefined ? this._over : num(this, 'over', 0))); }
     get norm() { const n = super.norm, s = this.overShare(); return s ? (n + s * this.overNorm()) / (1 + s) : n; }

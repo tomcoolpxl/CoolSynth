@@ -893,7 +893,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ------------------------------------------------------------------------------------------------------------------------
 Fonts: Inter (https://github.com/rsms/inter), JetBrains Mono (https://github.com/JetBrains/JetBrainsMono) and
 Archivo (https://github.com/Omnibus-Type/Archivo)
-The interface's typefaces, built into the app and the plugins. Each font's own notice is in src/webtrial/shared/kit/fonts.
+The interface's typefaces, built into the app and the plugins. Each font's own notice is in src/screen/shared/kit/fonts.
 
 Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)

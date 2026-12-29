@@ -17,8 +17,8 @@ namespace coolsynth::ui
 }
 
 /*
-    The MIDI controller setup card's own words and doings, served to the web page's box (src/webtrial/LinkBridge.cpp,
-    docs/design/web-ui-trial.md "MIDI controller setup"): the rows and their words, the ready setups and the one in use,
+    The MIDI controller setup card's own words and doings, served to the web page's box (src/screen/LinkBridge.cpp,
+    docs/design/screen.md "MIDI controller setup"): the rows and their words, the ready setups and the one in use,
     Load, Remove all mappings, the learned controls' lines and their removal, and the guided setup's steps (their
     words, what a heard control does, Back, Skip, Done, Cancel, the pause after a control and the wait while another
     window learns). The page draws it. Message thread.
