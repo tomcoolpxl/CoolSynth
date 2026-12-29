@@ -177,6 +177,9 @@
       attrs: Object.assign({ part: prefix + "." + c.code.toLowerCase(), "data-code": c.code }, desc.frame || {}),
     });
     const cardsNow = () => [...lane.children].filter((el) => el.tagName === "CS-CARD");
+    // the cards of the topic's other list (the other layer's, cardsOf), out of the page and unwired, by their
+    // description: put back as they are when that list shows again; let go when the topic's data changes
+    const kept = new Map(); // text -> entry
     function show() {
       if (!data) return;
       const cards = (desc.cardsOf ? desc.cardsOf(data) : data.cards) || [];
@@ -184,13 +187,14 @@
       const els = cards.map((c) => {
         const text = JSON.stringify(c), have = made.get(c.code);
         if (have && have.text === text) return have.el;
-        const m = card(c), entry = { el: m.el, text, stop: () => {} };
-        if (have) { have.stop(); lane.insertBefore(m.el, have.el); have.el.remove(); } // in its place: no gap
+        const entry = kept.get(text) || (() => { const m = card(c), e = { el: m.el, text, stop: () => {} }; e.wire = () => { e.stop = m.wire(); }; return e; })();
+        kept.delete(text);
+        if (have) { have.stop(); lane.insertBefore(entry.el, have.el); have.el.remove(); kept.set(have.text, have); } // in its place: no gap
         made.set(c.code, entry);
-        wire.push(() => { entry.stop = m.wire(); });
-        return m.el;
+        wire.push(entry.wire);
+        return entry.el;
       });
-      for (const [code, m] of made) if (!cards.some((c) => c.code === code)) { m.stop(); m.el.remove(); made.delete(code); }
+      for (const [code, m] of made) if (!cards.some((c) => c.code === code)) { m.stop(); m.el.remove(); made.delete(code); kept.set(m.text, m); }
       // the cards go before the lane's parts at its end; a part in another box (partsIn) is no anchor
       const end = (parts.find((p) => p.el.parentElement === lane) || {}).el || null;
       els.forEach((el, i) => { const at = cardsNow()[i]; if (at !== el) lane.insertBefore(el, at || end); });
@@ -204,7 +208,7 @@
     const fixOpen = () => { const on = opened(); for (const c of cardsNow()) SynthComponent.fixOpen(c, on); };
     lane._fixOpen = fixOpen; // again at each fit, for a card that gave its fixed open state up for room (release)
     lane._fixedNow = opened; // whether its cards are fixed open now (a narrowed one widened again, giveWay)
-    Link.subscribe(desc.topic, (d) => { data = d; show(); });
+    Link.subscribe(desc.topic, (d) => { data = d; kept.clear(); show(); });
     if (desc.watch) desc.watch(show);
     // its state changed: the lane fitted again where its cards' fixed open state changes; a hidden lane is left as it is
     // and fitted when shown, if it differs then (fit, watchRoom), so a view switch leaving the Arp draws nothing of it

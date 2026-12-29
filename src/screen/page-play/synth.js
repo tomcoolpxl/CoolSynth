@@ -51,7 +51,8 @@
                                                 (name) => Link.action("slot.setType", { slot, type: name })),
       });
       entry.el = made.el;
-      made.el._wire = () => { entry.stop = made.wire(); };
+      entry.wire = () => { entry.stop = made.wire(); };
+      made.el._wire = entry.wire;
       // its right-click menu where no control under the pointer has its own (a bound control's is the synth's)
       if (!env) made.el.addEventListener("contextmenu", (ev) => { ev.preventDefault(); slotMenu(slot, made.el, entry.desc); });
       if (!env) grip(made.el);
@@ -219,13 +220,24 @@
       };
     }
 
+    /* The other layer's cards, kept out of the page while this one shows (slot -> card, unwired: its controls unbound,
+       nothing watched), put back as they are when their layer shows again and their slot still holds that type; let go
+       when the settings' structure changes (a sound, a type, an undo: link.structure), as their descriptions may have. */
+    const kept = new Map();
+    let asked = []; // the descriptions asked in this layOut, laid out together once all came
+
     // a slot's card: the one there while its type holds, else a new one once its description came
     function want(slot, type, stripId) {
+      const back = kept.get(slot);
+      if (back) {
+        kept.delete(slot);
+        if (back.type === type && !cards.has(slot)) { back.el._wire = back.wire; cards.set(slot, back); }
+      }
       const have = cards.get(slot);
       if (have && have.type === type) return have.el;
       if (pending.get(slot) !== type) {
         pending.set(slot, type);
-        describe(slot).then((desc) => {
+        asked.push(describe(slot).then((desc) => {
           if (pending.get(slot) !== type) return;
           pending.delete(slot);
           if (!desc) return;
@@ -234,8 +246,7 @@
           const made = build(slot, desc, stripId);
           made.type = type;
           cards.set(slot, made);
-          layOut();
-        });
+        }));
       }
       return have ? have.el : null; // the old card stands until the new one is made: no gap, no flicker
     }
@@ -297,10 +308,19 @@
         if (strip.add) els.push(tile(strip, slots.find((s) => s.empty), L, els.length === 0, layerEmpty));
         place(boxOf(strip.id), els);
       }
-      for (const [slot, c] of cards) if (!keep.has(slot)) { c.stop(); c.el.remove(); cards.delete(slot); }
+      // a card no more shown: kept while the chain still holds its slot with its type (the other layer's), else let go
+      const held = new Map();
+      for (const l of chain.layers) for (const strip of filled) for (const s of slotsOf(strip, l, chain, l === chain.layers[1] ? "B" : "A")) if (!s.empty) held.set(s.slot, s.type);
+      for (const [slot, c] of cards) {
+        if (keep.has(slot)) continue;
+        c.stop(); c.el.remove(); cards.delete(slot);
+        if (held.get(slot) === c.type) kept.set(slot, c);
+      }
       for (const [slot, c] of combines) if (!keep.has(slot + ".combine")) { c.stop(); c.el.remove(); combines.delete(slot); }
       for (const strip of filled) lanes[strip.id].render();
       fit();
+      // the cards whose descriptions were asked, laid out once all of them came
+      if (asked.length) { const now = asked; asked = []; Promise.allSettled(now).then(() => layOut()); }
     }
 
     // each row of strips made to fit (strip.js fit): the lanes share its width by their content, cards fold to fit
@@ -312,6 +332,7 @@
     Play.onState("layer", () => layOut());
     // the settings changed (a type, a sound): a card whose description is not what it was is made again; the rest stay
     Link.onStructure(() => {
+      kept.clear();
       for (const [slot, c] of cards) {
         describe(slot).then((d) => {
           const now = cards.get(slot);

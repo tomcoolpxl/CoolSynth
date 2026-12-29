@@ -321,15 +321,18 @@
 
   /* After the card is in the page (the kit has built its dot, its × and its head): the on/off switch, the ×, the head's
      menu, the chooser, the picture. Returns a function that lets everything go. */
+  // everything it adds is let go by the function it returns, so a card taken out of the page and put back (a layer's
+  // cards kept while the other is shown, synth.js) is wired again with nothing twice
   function wire(card, desc, opts = {}) {
     const stops = [];
+    const listen = (el, fn) => { el.addEventListener("click", fn); stops.push(() => el.removeEventListener("click", fn)); };
     if (card._dot && opts.onId) {
       // after the kit's own click, which flipped off=
-      card._dot.addEventListener("click", () => Link.set(opts.onId, card.hasAttribute("off") ? 0 : 1));
+      listen(card._dot, () => Link.set(opts.onId, card.hasAttribute("off") ? 0 : 1));
       stops.push(Link.on(opts.onId, (e) => { if (!e.absent) card.toggleAttribute("off", e.norm < 0.5); }));
     }
-    if (card._x && opts.onClear) card._x.addEventListener("click", () => opts.onClear());
-    if (card._title && opts.onTitle) card._title.addEventListener("click", () => opts.onTitle(card._title));
+    if (card._x && opts.onClear) listen(card._x, () => opts.onClear());
+    if (card._title && opts.onTitle) listen(card._title, () => opts.onTitle(card._title));
     stops.push(choosers(card));
     stops.push(window.SynthPictures.attach(card, desc));
     if (opts.part) {
@@ -338,7 +341,7 @@
       const p = partOf(opts.part, el);
       card._part = { el, width: p.width };
       el.hidden = true;
-      stops.push(p.stop);
+      stops.push(p.stop, () => { el.remove(); if (card._part && card._part.el === el) card._part = null; });
     }
     if (card._counts && !opts.oneRow) stops.push(arrow(card, keyOf(desc, opts), { hint: opts.partHint }));
     if (card._fold) stops.push(foldButton(card, keyOf(desc, opts), opts.key ? null : opts.slot));
@@ -360,12 +363,12 @@
         el.setAttribute("text", e.text);
         el.render();
       }));
-      if (el.hasAttribute("data-samples")) {
-        el.addEventListener("click", () => { if (opts.beforeSamples) opts.beforeSamples(); if (window.SoundBrowser) window.SoundBrowser.openForCard(id); });
-        continue;
-      }
-      el.setAttribute("shows", "#typeMenu");
-      el.addEventListener("click", () => menu(el, el.getAttribute("name"), choices.map((c) => ({ name: c, chosen: c === (Link.get(id) || {}).text })), (c) => Link.setText(id, c)));
+      const click = el.hasAttribute("data-samples")
+        ? () => { if (opts.beforeSamples) opts.beforeSamples(); if (window.SoundBrowser) window.SoundBrowser.openForCard(id); }
+        : () => menu(el, el.getAttribute("name"), choices.map((c) => ({ name: c, chosen: c === (Link.get(id) || {}).text })), (c) => Link.setText(id, c));
+      if (!el.hasAttribute("data-samples")) el.setAttribute("shows", "#typeMenu");
+      el.addEventListener("click", click);
+      stops.push(() => el.removeEventListener("click", click));
     }
     return () => stops.forEach((f) => f());
   }

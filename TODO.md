@@ -422,7 +422,6 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
 
 ## Interface and code
 
-- A switch of layer (Layer A, Layer B) rebuilds the whole Synth view: 0.5 to 0.9 s and some 14,000 to 22,000 changes to the page on the made-up synth (measured 2026-12-29, D692). Rebuild only what differs between the layers.
 
 - Found while making the card picture's large view plain code (29 December), not built:
   - A large view that covers its own opener (the Amp Env, Filter Env, a Sample or Grain in the Synth view) can only
