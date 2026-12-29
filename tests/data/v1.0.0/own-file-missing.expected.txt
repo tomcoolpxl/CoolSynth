@@ -1,0 +1,56 @@
+# What own-file-missing.state holds once loaded, as differences from start.expected.txt (CompatibilityTests).
+-patch|Init|0
+-layer|0||-1|||0
+-loaded|0||-1
+-layer|1||-1|||0
+-loaded|1||-1
+-kind|
++param|arpLayers|0.0000000
++param|pA.g1.type|0.5333334
++param|pA.g1.p1|0.1136364
++param|pA.g1.p2|0.0000000
++param|pA.g1.p3|1.0000000
++param|pA.g1.p4|0.0000000
++param|pA.g1.p5|1.0000000
++param|pA.g1.p6|0.2000000
++param|pA.g1.p7|0.0000000
++param|pA.g1.p10|0.2258064
++param|pA.g1.p11|0.5000000
++param|pA.g1.p12|0.3779528
++param|pA.p1.p1|1.0000000
++param|pA.p1.p2|0.0000000
++param|pA.p1.p4|0.0000000
++param|pA.p1.p6|0.0000000
++param|pA.env1.decay|0.0000000
++param|pA.env1.release|0.6049854
++param|pA.env1.velocity|0.0000000
++param|pA.voice.env2ToP1|0.5000000
++param|pA.mix.level|0.7350609
++param|masterGainDb|0.9015151
++param|pB.g1.type|0.6000000
++param|pB.g1.p2|0.2000000
++param|pB.g1.p3|0.5625000
++param|pB.g1.p4|0.6351973
++param|pB.g1.p5|0.6836408
++param|pB.g1.p6|0.3000000
++param|pB.g1.p8|0.7000000
++param|pB.p1.type|0.1250000
++param|pB.p1.p1|1.0000000
++param|pB.env1.decay|0.5759369
++param|pB.env1.release|0.5759369
++param|pB.voice.env2ToP1|0.5000000
++param|pB.mix.level|0.7210909
++param|pB.mix.keyLow|0.0000000
++param|pB.mix.keyHigh|0.4645669
++param|pA.g1.tune|1.0000000
++param|pB.g1.tune|1.0000000
++patch|Basic Sample + Basic Grain|1
++layer|0|Basic Sample|9|||0
++loaded|0|Basic Sample|9
++file|0|1|Golden/missing own sample.wav|0.0000|-2.0000
++layer|1|Basic Grain|10|||0
++loaded|1|Basic Grain|10
++file|1|1|Golden/missing own grain.wav|0.0000|-2.0000
++kind|Keys
++instrument|pA.g1|8|Steinway Grand
++instrument|pB.g1|9|Glass

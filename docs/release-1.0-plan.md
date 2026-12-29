@@ -100,13 +100,11 @@ What is frozen at 1.0, to write into GEMINI.md and the README's contract.
 - `controller.json` and `plugin.options` (the settings file): read by every later 1.x.
 
 What is missing, about 2 to 3 days.
-- Golden 1.0 files, committed under `tests/data/v1.0.0/`: a project state and a saved sound per room (and one with your own file, one with pins, one per effect type), plus the host list of 1.0.0, and a test that every later version loads them and plays them bit for bit against a stored render, at least for the sounds whose features did not change on purpose (1.5 days).
 - The rule for adding settings, written in GEMINI.md (2 hours):
   - a new parameter goes at the end of the host's list, never between;
   - a choice list only grows at its end (TODO's "Filter Type automation by name": VST3 lanes store a normalised value, so a choice inserted in the middle moves every later one; Steinberg forum topic 201754 as recorded in TODO);
   - nothing is removed: a setting that loses its use stays as an inert lane;
   - a meaning change needs a format step and a conversion that plays the old sound the same.
-- A test that the host list of a build starts with 1.0's list unchanged (an hour, `HostNamesTests` already compares against a file).
 - The owner's choice: from which version a 1.0 must still load older saves (today 0.9.0); keeping 0.9.0 costs nothing now.
 
 ### Validators in the pipeline on all three systems

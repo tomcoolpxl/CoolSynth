@@ -67,6 +67,9 @@ juce_add_plugin(CoolSynth
     PLUGIN_NAME "CoolSynth"
     PLUGIN_MANUFACTURER_CODE Tcpx
     PLUGIN_CODE Csyn
+    # Fixed from 1.0 on with the codes above and CLAP_ID below (tests/CompatibilityTests.cpp): JUCE's own default for
+    # this company and target, written out so a renamed target keeps it.
+    BUNDLE_ID com.tomcoolpxl.CoolSynth
     # AU (AUv2, D234, D624) is built on the Mac only: JUCE leaves it out on Windows and Linux.
     FORMATS Standalone VST3 AU
     # An instrument ('aumu'), written out though IS_SYNTH gives it already, so a later MIDI setting cannot turn it into
@@ -297,6 +300,7 @@ if(BUILD_TESTING)
             tests/ControllerFixesTests.cpp
             tests/KeepingFixesTests.cpp
             tests/HostNamesTests.cpp
+            tests/CompatibilityTests.cpp
             tests/ScreensTruthTests.cpp
             tests/IdleKnobsTests.cpp
             tests/ControllerWordsTests.cpp

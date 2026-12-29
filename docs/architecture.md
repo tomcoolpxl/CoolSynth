@@ -327,10 +327,10 @@ The player's guide is [guide.md](guide.md); the MiniLab 3 protocol, as tested on
 ## State and presets
 
 - Parameters are a JUCE `AudioProcessorValueTreeState`, laid out in `src/parameters` (`ParameterLayout`, and in `src/parameters/v3` the per-layer and per-slot parameters).
-- The processor state, which a host saves in its project, is XML with the root `COOLSYNTH_PROCESSOR_STATE`, at format version 33.
+- The processor state, which a host saves in its project, is XML with the root `COOLSYNTH_PROCESSOR_STATE`, at format version 34.
   - It holds the parameters, the sound's name, kind and file, each layer's sound, the macros' 8 names, the pins (`pin1` to `pin8`) and the player's files a slot uses with their levelling gains.
   - The controller setup is not in it: it is the computer's (D211).
-- A patch file (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 32, with its 8 macro names, its pins, its kind and its layers' volumes.
+- A patch file (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 33, with its 8 macro names, its pins, its kind and its layers' volumes.
   - The player's own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
 - The factory presets are text bank files, `resources/presets/*.csbank`, one per room, read by `src/presets/BankFile` and compiled into the binary.
   - The first 209 sounds keep fixed places in the list, which are the host's program numbers (`src/presets/ProgramOrder090.inc`, K17); a sound added later goes after them.
@@ -338,6 +338,23 @@ The player's guide is [guide.md](guide.md); the MiniLab 3 protocol, as tested on
 - Older formats from state 21 and patch 20 on load, a setting they do not name at its default (K1); a state of this version names every setting.
   - Settings that lost their use are deleted, not kept (D635); an older state's plain arp and chord settings are carried over on load (Rate to Div, Rotation to Offset, Rhythm to Euclid with the note loop equal to the trigger loop, Latch to Hold, Learned to Custom 1), and what was removed on purpose is not read.
   - Older ones and newer ones are refused, with no migration (D375): a refused project's state is kept as it came and handed back to the host's next save until the player loads or edits, and the hint line says so.
+
+### What 1.0 keeps
+
+- From 1.0.0 on, every project and saved sound of 1.0.0 or later loads and plays the same, and a DAW's automation keeps pointing at the same settings.
+- A DAW finds a setting by a number made from its ID: VST3's ParamID and the Audio Unit's address are JUCE's hash of the ID with the top bit clear, CLAP's id the same hash whole.
+  - Logic and GarageBand order an Audio Unit's settings by version hint, then by that number, and some hosts (Renoise) keep a lane by its place in the list. So the place counts too.
+- What may change after 1.0:
+  - The names a host or the screen shows, of settings, choices, slot types and sounds; a renamed choice, type or program is written in `tests/data/v1.0.0/renames.txt`.
+  - New settings, at the end of the host's list, with a version hint above every hint 1.0.0 has (8).
+  - New factory sounds, after the last program number.
+- What may not:
+  - A setting's ID, its place in the list, its range, steps, skew and default, and so what a normalised value means.
+  - A choice list's entries, their order and their count: a DAW's lane keeps a normalised value, and even one choice added at the end moves every value but the first (Steinberg forum topic 201754). A new choice is a new setting.
+  - A slot type's place in its Type list, and each of its settings' key, range, default, unit and choices: a slot's settings are kept as normalised values.
+  - The plugin's codes and IDs: Tcpx and Csyn, the bundle ID com.tomcoolpxl.CoolSynth, the CLAP ID com.tomcoolpxl.coolsynth, the VST3 class ABCDEF019182FAEB546370784373796E, `JUCE_VST3_CAN_REPLACE_VST2=0`.
+  - Nothing is removed: a setting that loses its use stays as a lane that does nothing; a meaning that changes needs a format step and a conversion that plays the older sound the same.
+- `tests/CompatibilityTests.cpp` holds all of it against `tests/data/v1.0.0/`: 1.0.0's projects and saved sounds, what each holds once loaded and how a few sound, and 1.0.0's host list. `COOLSYNTH_WRITE_V1_FILES=1` writes the set from the build; it is written once more at the 1.0.0 commit, then frozen and only added to.
 
 ## Source map
 
