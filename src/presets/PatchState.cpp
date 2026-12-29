@@ -7,6 +7,7 @@ namespace coolsynth::presets
     {
         auto patchXml = std::make_unique<juce::XmlElement>(patchRootTag);
         patchXml->setAttribute("formatVersion", patchFormatVersion);
+        patchXml->setAttribute(patchReadableFromProperty, patchReadableFrom); // 1.0
         patchXml->setAttribute("product", "CoolSynth");
         patchXml->setAttribute("stateType", stateType);
         patchXml->addChildElement(new juce::XmlElement(parameterStateXml));
@@ -20,9 +21,11 @@ namespace coolsynth::presets
             return { PatchStateError::invalidRootTag, "Not a CoolSynth patch file.", nullptr };
 
         // This version and the older ones from 0.9.0's on load (K1); a sound saved before WP07 (16 or older), or by a
-        // newer version, is refused, with no migration (D375).
+        // newer version, is refused, with no migration (D375). Since 1.0 a newer one that says this version may read it
+        // ("readableFrom") loads what this version knows.
         const int version = patchXml.getIntAttribute("formatVersion", 0);
-        if (version < oldestLoadablePatchVersion || version > patchFormatVersion)
+        const bool newer = version > patchFormatVersion;
+        if (version < oldestLoadablePatchVersion || (newer && patchXml.getIntAttribute(patchReadableFromProperty, version) > patchFormatVersion))
             return { PatchStateError::unsupportedFormatVersion,
                      version < patchFormatVersion ? "Saved with an older CoolSynth version: can't be loaded."
                                                   : "Saved with a newer CoolSynth version: can't be loaded.", nullptr };
@@ -48,7 +51,8 @@ namespace coolsynth::presets
 
         PatchLoadResult result;
         result.parameterStateXml.reset(new juce::XmlElement(*matchingChild));
-        result.olderVersion = version < patchFormatVersion;
+        result.olderVersion = version < patchFormatVersion || newer; // what it does not name at its default
+        result.newerVersion = newer;
         return result;
     }
 

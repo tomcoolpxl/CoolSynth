@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<COOLSYNTH_PATCH formatVersion="33" product="CoolSynth" stateType="CoolSynthState"
+<COOLSYNTH_PATCH formatVersion="33" readableFrom="33" product="CoolSynth" stateType="CoolSynthState"
                  name="types-2" macros=",,,,,,," kind="" pills="WT,Physical,Sample">
   <CoolSynthState>
     <PARAM id="arpChance" value="1.0"/>
@@ -667,7 +667,7 @@
     <PARAM id="pA.i6.p9" value="0.8847691416740417"/>
     <PARAM id="pA.i6.type" value="10.0"/>
     <PARAM id="pA.lfo1.delay" value="0.0"/>
-    <PARAM id="pA.lfo1.division" value="7.0"/>
+    <PARAM id="pA.lfo1.division" value="6.999999523162842"/>
     <PARAM id="pA.lfo1.fade" value="0.0"/>
     <PARAM id="pA.lfo1.line10Bend" value="0.0"/>
     <PARAM id="pA.lfo1.line10Step" value="0.0"/>
@@ -744,7 +744,7 @@
     <PARAM id="pA.lfo1.smooth" value="0.0"/>
     <PARAM id="pA.lfo1.sync" value="0.0"/>
     <PARAM id="pA.lfo2.delay" value="0.0"/>
-    <PARAM id="pA.lfo2.division" value="7.0"/>
+    <PARAM id="pA.lfo2.division" value="6.999999523162842"/>
     <PARAM id="pA.lfo2.fade" value="0.0"/>
     <PARAM id="pA.lfo2.line10Bend" value="0.0"/>
     <PARAM id="pA.lfo2.line10Step" value="0.0"/>
@@ -1543,7 +1543,7 @@
     <PARAM id="pB.i6.p9" value="0.3481910824775696"/>
     <PARAM id="pB.i6.type" value="16.0"/>
     <PARAM id="pB.lfo1.delay" value="0.0"/>
-    <PARAM id="pB.lfo1.division" value="7.0"/>
+    <PARAM id="pB.lfo1.division" value="6.999999523162842"/>
     <PARAM id="pB.lfo1.fade" value="0.0"/>
     <PARAM id="pB.lfo1.line10Bend" value="0.0"/>
     <PARAM id="pB.lfo1.line10Step" value="0.0"/>
@@ -1620,7 +1620,7 @@
     <PARAM id="pB.lfo1.smooth" value="0.0"/>
     <PARAM id="pB.lfo1.sync" value="0.0"/>
     <PARAM id="pB.lfo2.delay" value="0.0"/>
-    <PARAM id="pB.lfo2.division" value="7.0"/>
+    <PARAM id="pB.lfo2.division" value="6.999999523162842"/>
     <PARAM id="pB.lfo2.fade" value="0.0"/>
     <PARAM id="pB.lfo2.line10Bend" value="0.0"/>
     <PARAM id="pB.lfo2.line10Step" value="0.0"/>

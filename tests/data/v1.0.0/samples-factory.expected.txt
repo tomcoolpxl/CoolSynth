@@ -6,7 +6,7 @@
 -loaded|1||-1
 -kind|
 +param|arpLayers|0.0000000
-+param|pA.g1.type|0.5333334
++param|pA.g1.type|8.0000000
 +param|pA.g1.p1|0.1136364
 +param|pA.g1.p2|0.0000000
 +param|pA.g1.p3|1.0000000
@@ -21,27 +21,31 @@
 +param|pA.p1.p2|0.0000000
 +param|pA.p1.p4|0.0000000
 +param|pA.p1.p6|0.0000000
-+param|pA.env1.decay|0.0000000
-+param|pA.env1.release|0.6049854
++param|pA.env1.decay|1.0000000
++param|pA.env1.release|400.0003967
 +param|pA.env1.velocity|0.0000000
-+param|pA.voice.env2ToP1|0.5000000
-+param|pA.mix.level|0.7350609
-+param|masterGainDb|0.9015151
-+param|pB.g1.type|0.6000000
++param|pA.env2.decay|400.0003967
++param|pA.env2.release|400.0003967
++param|pA.voice.env2ToP1|0.0000000
++param|pA.mix.level|-2.0000000
++param|masterGainDb|-0.5000000
++param|pB.g1.type|9.0000000
 +param|pB.g1.p2|0.2000000
 +param|pB.g1.p3|0.5625000
 +param|pB.g1.p4|0.6351973
 +param|pB.g1.p5|0.6836408
 +param|pB.g1.p6|0.3000000
 +param|pB.g1.p8|0.7000000
-+param|pB.p1.type|0.1250000
++param|pB.p1.type|1.0000000
 +param|pB.p1.p1|1.0000000
-+param|pB.env1.decay|0.5759369
-+param|pB.env1.release|0.5759369
-+param|pB.voice.env2ToP1|0.5000000
-+param|pB.mix.level|0.7210909
++param|pB.env1.decay|300.0003052
++param|pB.env1.release|300.0003052
++param|pB.env2.decay|400.0003967
++param|pB.env2.release|400.0003967
++param|pB.voice.env2ToP1|0.0000000
++param|pB.mix.level|-2.5000000
 +param|pB.mix.keyLow|0.0000000
-+param|pB.mix.keyHigh|0.4645669
++param|pB.mix.keyHigh|59.0000000
 +patch|Basic Sample + Basic Grain|0
 +layer|0|Basic Sample|9|||0
 +loaded|0|Basic Sample|9

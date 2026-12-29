@@ -1,13 +1,16 @@
 // The 1.0 promise, made checkable (docs/release-1.0-plan.md, "The compatibility promise from 1.0 on"; the rule in
 // docs/architecture.md, "What 1.0 keeps"). Everything saved by 1.0.0 or later loads and plays the same, and a DAW's
-// automation keeps pointing at the same settings. Four groups, "Compatibility 1.0: ...":
+// automation keeps pointing at the same settings. Five groups, "Compatibility 1.0: ...":
 //   - the reference files in tests/data/v1.0.0: projects (the bytes getStateInformation gives a DAW, *.state) and saved
 //     sounds (the files My Sounds writes, *.cspatch), each loaded and compared with the values written beside it
 //     (*.expected.txt): every parameter, the names, the layers' sounds, the macros, pins, locks, files and instruments;
 //     a few also played and compared with a short fingerprint of their sound (*.render.txt);
 //   - the host's list (host-parameters.txt): every parameter's ID, place, range, steps and default, its VST3, CLAP and
-//     AU numbers, each choice's words, each slot type's settings, the programs; it may only grow at its end;
-//   - a project or a sound from a newer version: refused without harm, kept as it came;
+//     AU numbers, each choice's words, each slot type's settings, the programs; new settings only at its end, every
+//     choice list its length for good (a spare taken in place, through renames.txt);
+//   - a project or a sound from a newer version: loaded as far as this version knows where it says this version may
+//     read it (readableFrom), else refused without harm; a project kept as it came until an edit either way;
+//   - the spares of the lists that will grow: offered nowhere, a DAW's lane on one playing the list's safe choice;
 //   - the plugin's identity: the codes and IDs a host finds the plugin by.
 // COOLSYNTH_WRITE_V1_FILES=1 writes the set again from this build (tests/data/v1.0.0, then nothing is compared). The set
 // is written once more at the 1.0.0 commit and frozen there: after it, only added to, never written again.
@@ -40,14 +43,23 @@ namespace
 {
     namespace pv3 = coolsynth::parameters::v3;
 
-    juce::File referenceFolder() { return juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/v1.0.0"); }
+    // COOLSYNTH_V1_FOLDER: another set's folder, a whole path (a set written by an earlier build, to show it still loads)
+    juce::File referenceFolder()
+    {
+        if (const auto other = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_V1_FOLDER", {}); other.isNotEmpty())
+            return juce::File(other);
+        return juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/v1.0.0");
+    }
 
     bool writingReferences() { return juce::SystemStats::getEnvironmentVariable("COOLSYNTH_WRITE_V1_FILES", {}) == "1"; }
 
-    // A choice list may not grow, not even at its end: a DAW's lane keeps the normalised value, and one more choice
-    // moves every value but the first (Steinberg forum topic 201754). The owner's call for 1.0; true lets a choice
-    // parameter's count, steps and range end grow while its existing words stay.
-    constexpr bool choiceListsMayGrowAtEnd = false;
+    // A choice list never grows, not even at its end: a DAW's lane keeps the normalised value, and one more choice moves
+    // every value but the first (Steinberg forum topic 201754). The lists that will grow carry spares from 1.0 on
+    // ("Reserved 1", SparedChoice.h); a later entry takes a spare's place, its words given in renames.txt for that list
+    // ("pA.g1.type: Reserved 1 => Wavefolder", the ID with * and ? for many). One named exception, the owner's for 1.0:
+    // the Sample's instrument list (a source's P1 on the Sample type) may grow at its end; a saved file keeps the
+    // instrument's name beside its value.
+    bool sampleInstrumentsMayGrow(const juce::StringArray& keptSlotLine) { return keptSlotLine[4] == "Sample" && keptSlotLine[3] == "p1"; }
 
     juce::StringArray linesOf(const juce::File& file)
     {
@@ -103,9 +115,9 @@ namespace
     {
         juce::StringArray out;
         if (auto* type = choiceOf(synth, prefix + ".type"))
-            for (const auto& t : type->choices)
-                if (t != "Off" && ! t.contains("(removed)"))
-                    out.add(t);
+            for (int i = 0; i < type->choices.size(); ++i)
+                if (pv3::offersType(*type, i) && type->choices[i] != "Off") // not the retired sources nor the spares
+                    out.add(type->choices[i]);
         return out;
     }
 
@@ -138,7 +150,9 @@ namespace
                 const auto& id = withId->paramID;
                 if (id.endsWith(".type") || id.endsWith(".on") || id.startsWith("macro") || id == "chord.learn" || ! take(id))
                     continue;
-                setNormalised(synth, id, scrambled(id, seed));
+                // a spared choice over its offered entries, never on a spare (1.0): every list's real places in use
+                if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*>(p))
+                    setNormalised(synth, id, coolsynth::parameters::fractionOfTravel(*ranged, scrambled(id, seed)));
             }
     }
 
@@ -262,9 +276,13 @@ namespace
     juce::StringArray holdings(SynthAudioProcessor& synth)
     {
         juce::StringArray lines;
+        // each setting's value in its own units, a choice's by its index: what it means, whatever its list's length
         for (auto* p : synth.getParameters())
             if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(p))
-                lines.add("param|" + withId->paramID + "|" + juce::String(p->getValue(), 7));
+            {
+                auto* ranged = dynamic_cast<juce::RangedAudioParameter*>(p);
+                lines.add("param|" + withId->paramID + "|" + juce::String(ranged != nullptr ? ranged->convertFrom0to1(p->getValue()) : p->getValue(), 7));
+            }
         lines.add("patch|" + synth.getPatchName() + "|" + juce::String(synth.isPatchDirty() ? 1 : 0));
         for (int layer = 0; layer < 2; ++layer)
         {
@@ -322,7 +340,8 @@ namespace
             {
                 const auto id = l.fromFirstOccurrenceOf("|", false, false).upToLastOccurrenceOf("|", false, false);
                 const auto at = nowParams.find(id);
-                same = at != nowParams.end() && std::abs(at->second - l.fromLastOccurrenceOf("|", false, false).getFloatValue()) <= 1.0e-6f;
+                const float want = l.fromLastOccurrenceOf("|", false, false).getFloatValue();
+                same = at != nowParams.end() && std::abs(at->second - want) <= 1.0e-6f * juce::jmax(1.0f, std::abs(want));
             }
             if (! same && out.size() < most)
             {
@@ -663,7 +682,7 @@ public:
                         expect(false, "gone: " + keptParams[i]);
                     continue;
                 }
-                if (keptParams[i] != nowParams[i] && ! grownChoice(keptParams[i], nowParams[i]) && ++wrong <= 10)
+                if (keptParams[i] != nowParams[i] && ++wrong <= 10)
                     expectEquals(nowParams[i], keptParams[i], "place " + juce::String(i) + ": a setting's ID, place, range or default changed");
             }
             expectEquals(wrong, 0, "parameters of 1.0.0 changed, moved or gone");
@@ -680,10 +699,10 @@ public:
             }
         }
 
-        beginTest("Every choice of 1.0.0 in its place with its words (a rename only through renames.txt)");
+        beginTest("Every choice of 1.0.0 in its place with its words, the lists their length (a spare or a word renamed only through renames.txt)");
         compareKeyed(resolved(only(kept, "choices|")), resolved(only(now, "choices|")), 2, renames, "choices");
 
-        beginTest("Every slot type of 1.0.0 with its settings' keys, ranges, defaults, units and choices");
+        beginTest("Every slot type of 1.0.0 with its settings' keys, ranges, defaults, units and choices (the Sample's instruments may grow at the end)");
         compareKeyed(only(kept, "slot|"), only(now, "slot|"), 4, renames, "slot");
 
         beginTest("Every factory program of 1.0.0 at its number with its name; new ones only after them");
@@ -691,10 +710,15 @@ public:
 
         beginTest("The checks catch what they are for");
         {
-            expect(! renamedSame("Saw", "Sine", renames), "a changed word is caught");
-            expect(! grownChoice("param|5|x|8|choice 3|3|10|0.000000|01|0 2 1 1 0 0 1 1 2|ids", "param|5|x|8|choice 4|4|10|0.000000|01|0 3 1 1 0 1 2 2 3|ids")
-                       || choiceListsMayGrowAtEnd,
-                   "a grown choice list is caught while the rule holds");
+            const std::vector<Rename> example { { "", "Ladder", "Ladder LP" }, { "p?.g?.type", "Reserved 1", "Wavefolder" } };
+            expect(! renamedSame("x", "Saw", "Sine", renames), "a changed word is caught");
+            expect(renamedSame("pA.p1.type", "Ladder", "Ladder LP", example), "a rename in renames.txt passes");
+            expect(renamedSame("pB.g3.type", "Reserved 1", "Wavefolder", example), "a spare taken in its list passes");
+            expect(! renamedSame("pA.p1.type", "Reserved 1", "Wavefolder", example), "a spare taken in another list is caught");
+            expect(! renamedSame("pA.g1.type", "Reserved 1", "Reserved 2", example), "a spare moved is caught");
+            expect(! wordsSame("x", "Up;Down;Reserved 1", "Up;Down;Reserved 1;Reserved 2", example, false), "a list grown at its end is caught");
+            expect(wordsSame("x", "Glass;Choir", "Glass;Choir;Bells", example, true), "the Sample's instruments may grow at the end");
+            expect(! wordsSame("x", "Glass;Choir", "Choir;Glass;Bells", example, true), "but keep their places");
         }
     }
 
@@ -733,7 +757,7 @@ public:
             if (type == nullptr)
                 continue;
             const int before = type->getIndex();
-            for (int t = 0; t < type->choices.size(); ++t)
+            for (int t = 0; t < coolsynth::parameters::offeredChoices(*type); ++t) // a spare has no settings
             {
                 setPlain(synth, prefix + ".type", static_cast<float>(t));
                 for (int k = 1; k <= pv3::effectParameterCount; ++k)
@@ -783,44 +807,56 @@ private:
         return out;
     }
 
-    /** "old words => new words" per line: a rename of a choice, a type, a setting's choices or a program that keeps
-        its meaning. */
-    static std::map<juce::String, juce::String> renamesOf()
+    /** A line of renames.txt: "old words => new words" for a rename that keeps its meaning, anywhere; "ID: old => new"
+        for that list alone (the ID with * and ?), the only way a spare ("Reserved 1") becomes a real entry. */
+    struct Rename
     {
-        std::map<juce::String, juce::String> out;
+        juce::String scope, was, now;
+    };
+
+    static std::vector<Rename> renamesOf()
+    {
+        std::vector<Rename> out;
         for (const auto& l : linesOf(referenceFolder().getChildFile("renames.txt")))
-            if (l.contains(" => "))
-                out[l.upToFirstOccurrenceOf(" => ", false, false).trim()] = l.fromFirstOccurrenceOf(" => ", false, false).trim();
+            if (! l.startsWith("#") && l.contains(" => "))
+            {
+                const auto left = l.upToFirstOccurrenceOf(" => ", false, false);
+                const bool scoped = left.contains(": ");
+                out.push_back({ scoped ? left.upToFirstOccurrenceOf(": ", false, false).trim() : juce::String(),
+                                (scoped ? left.fromFirstOccurrenceOf(": ", false, false) : left).trim(),
+                                l.fromFirstOccurrenceOf(" => ", false, false).trim() });
+            }
         return out;
     }
 
-    static bool renamedSame(const juce::String& was, const juce::String& now, const std::map<juce::String, juce::String>& renames)
+    /** `was` in the list `id` as 1.0.0 had it, `now` as it is: the same, or renamed in renames.txt; a spare only for its
+        own list. */
+    static bool renamedSame(const juce::String& id, const juce::String& was, const juce::String& now, const std::vector<Rename>& renames)
     {
         if (was == now)
             return true;
-        const auto at = renames.find(was);
-        return at != renames.end() && at->second == now;
+        for (const auto& r : renames)
+            if (r.was == was && r.now == now)
+                if (r.scope.isNotEmpty() ? id.matchesWildcard(r.scope, false) : ! was.startsWith("Reserved "))
+                    return true;
+        return false;
     }
 
-    /** With choiceListsMayGrowAtEnd: the same parameter with only more choices (its count, steps and the range's end). */
-    static bool grownChoice(const juce::String& was, const juce::String& now)
+    /** Two lists of words (";" between them) the same, place by place; `mayGrowAtEnd`: more words after them. */
+    static bool wordsSame(const juce::String& id, const juce::String& kept, const juce::String& now, const std::vector<Rename>& renames, bool mayGrowAtEnd)
     {
-        if (! choiceListsMayGrowAtEnd)
+        const auto was = juce::StringArray::fromTokens(kept, ";", ""), is = juce::StringArray::fromTokens(now, ";", "");
+        if (! (was.size() == is.size() || (mayGrowAtEnd && is.size() > was.size())))
             return false;
-        const auto a = fields(was), b = fields(now);
-        if (a.size() != b.size() || ! a[4].startsWith("choice ") || ! b[4].startsWith("choice "))
-            return false;
-        if (b[4].fromFirstOccurrenceOf(" ", false, false).getIntValue() < a[4].fromFirstOccurrenceOf(" ", false, false).getIntValue())
-            return false;
-        for (int f = 0; f < a.size(); ++f)
-            if (f != 4 && f != 5 && f != 7 && f != 9 && a[f] != b[f])
+        for (int w = 0; w < was.size(); ++w)
+            if (! renamedSame(id, was[w], is[w], renames))
                 return false;
         return true;
     }
 
     /** Lines "kind|key...|words|rest": the first `keyFields` fields name the item; the next field is its words (renames
         allowed), the rest must be the same. An item of 1.0.0 must still be there; new ones may be added. */
-    void compareKeyed(const juce::StringArray& kept, const juce::StringArray& now, int keyFields, const std::map<juce::String, juce::String>& renames,
+    void compareKeyed(const juce::StringArray& kept, const juce::StringArray& now, int keyFields, const std::vector<Rename>& renames,
                       const juce::String& what)
     {
         std::map<juce::String, juce::StringArray> byKey;
@@ -842,18 +878,22 @@ private:
                 key.add(f[i]);
             const auto at = byKey.find(key.joinIntoString("|"));
             bool same = at != byKey.end() && at->second.size() == f.size();
+            // the list a word belongs to, for a rename for that list: a choice's ID, a slot setting's ("pA.g1.p1"), "program"
+            const auto id = what == "choices" ? f[1] : what == "slot" ? f[1] + "." + f[3] : what;
+            const bool sample = what == "slot" && sampleInstrumentsMayGrow(f);
             if (same)
                 for (int i = keyFields; i < f.size(); ++i)
                 {
-                    // the words: the item's name or its choices, and a slot setting's choices ("Sine;Saw": each a word);
-                    // with choiceListsMayGrowAtEnd a list may have more words after those it had
+                    // the words: the item's name or its choices, and a slot setting's choices ("Sine;Saw": each a word)
                     const bool words = i == keyFields || (what == "slot" && i == f.size() - 1);
                     if (words)
+                        same = same && wordsSame(id, f[i], at->second[i], renames, sample && i == f.size() - 1);
+                    else if (sample && i == 6)
                     {
-                        const auto was = juce::StringArray::fromTokens(f[i], ";", ""), is = juce::StringArray::fromTokens(at->second[i], ";", "");
-                        same = same && (was.size() == is.size() || (choiceListsMayGrowAtEnd && is.size() > was.size()));
-                        for (int w = 0; same && w < was.size(); ++w)
-                            same = renamedSame(was[w], is[w], renames);
+                        // the Sample's instruments: the same start and default, the list's end where it is or further
+                        const auto was = juce::StringArray::fromTokens(f[i], " ", ""), is = juce::StringArray::fromTokens(at->second[i], " ", "");
+                        same = same && was.size() == 3 && is.size() == 3 && was[0] == is[0] && was[2] == is[2]
+                            && is[1].getDoubleValue() >= was[1].getDoubleValue();
                     }
                     else
                         same = same && f[i] == at->second[i];
@@ -871,7 +911,7 @@ static CompatibilityHostListTests compatibilityHostListTests;
 class CompatibilityNewerTests final : public juce::UnitTest
 {
 public:
-    CompatibilityNewerTests() : juce::UnitTest("Compatibility 1.0: a newer version's project or sound is refused without harm", "Plugin") {}
+    CompatibilityNewerTests() : juce::UnitTest("Compatibility 1.0: a newer version's project or sound loads what it knows, or is refused without harm", "Plugin") {}
 
     void runTest() override
     {
@@ -909,9 +949,19 @@ public:
             return copy;
         };
 
-        beginTest("A newer project: not loaded, the sound before plays on, it says so once, and the host's next saves hand it back as it came");
+        const int now = SynthAudioProcessor::stateFormatVersion();
+        beginTest("This version's projects and saved sounds say which version can read them (readableFrom)");
         {
-            const auto newer = blockOf(*withFuture(SynthAudioProcessor::stateFormatVersion() + 1));
+            expectEquals(xml->getIntAttribute("readableFrom"), now, "everything.state");
+            const auto sound = juce::parseXML(referenceFolder().getChildFile("everything.cspatch"));
+            expect(sound != nullptr && sound->getIntAttribute("readableFrom") == coolsynth::presets::patchFormatVersion, "everything.cspatch");
+        }
+
+        beginTest("A newer project this version may not read: not loaded, the sound before plays on, it says so once, and the host's next saves hand it back as it came");
+        {
+            auto refused = withFuture(now + 1);
+            refused->setAttribute("readableFrom", now + 1);
+            const auto newer = blockOf(*refused);
             auto synth = freshSynth();
             synth->setCurrentProgram(presetNamed("Reese"));
             const auto before = holdings(*synth);
@@ -928,26 +978,78 @@ public:
             expect(buffer.getMagnitude(0, renderBlock) > 0.0f, "and plays");
         }
 
+        const auto wanted = fromStart(linesOf(referenceFolder().getChildFile("start.expected.txt")),
+                                      linesOf(referenceFolder().getChildFile("everything.expected.txt")));
+        beginTest("A newer project this version may read: loads what it knows, says so once, and is handed back as it came until an edit");
+        {
+            const auto newer = blockOf(*withFuture(now + 1)); // readableFrom as this version wrote it
+            auto synth = freshSynth();
+            synth->setCurrentProgram(presetNamed("Reese"));
+            restore(*synth, newer);
+            const auto said = synth->takeStateNotice();
+            expectEquals(said, juce::String("Project made with a newer CoolSynth version: loaded what this version knows, kept untouched until you edit."));
+            expect(synth->takeStateNotice().isEmpty(), "said once");
+            const auto found = differences(wanted, holdings(*synth));
+            for (const auto& d : found)
+                expect(false, d);
+            expectEquals(found.size(), 0, "loaded as the reference");
+            expect(synth->keepsRefusedState() && stateOf(*synth) == newer, "the host's save hands back the project as it came");
+            auto* p = synth->getValueTreeState().getParameter("pA.mix.level");
+            p->beginChangeGesture();
+            p->setValueNotifyingHost(0.3f);
+            p->endChangeGesture();
+            const auto edited = stateOf(*synth);
+            const auto mine = juce::AudioProcessor::getXmlFromBinary(edited.getData(), static_cast<int>(edited.getSize()));
+            expect(! synth->keepsRefusedState() && mine != nullptr && mine->getIntAttribute("formatVersion") == now,
+                   "after an edit the host saves this version's project");
+        }
+
         beginTest("This version's project with a later version's additions (no format step): loads what it knows");
         {
             auto synth = freshSynth();
             restore(*synth, blockOf(*withFuture(SynthAudioProcessor::stateFormatVersion())));
             expectEquals(synth->takeStateNotice(), juce::String(), "nothing to say");
-            const auto found = differences(fromStart(linesOf(referenceFolder().getChildFile("start.expected.txt")),
-                                                     linesOf(referenceFolder().getChildFile("everything.expected.txt"))),
-                                           holdings(*synth));
+            const auto found = differences(wanted, holdings(*synth));
             for (const auto& d : found)
                 expect(false, d);
             expectEquals(found.size(), 0, "as the reference");
         }
 
-        beginTest("A newer saved sound: not loaded, nothing changed");
+        beginTest("A newer saved sound this version may read: loads what it knows and says so once");
+        {
+            const auto sound = juce::parseXML(referenceFolder().getChildFile("everything.cspatch"));
+            expect(sound != nullptr, "everything.cspatch");
+            if (sound != nullptr)
+            {
+                sound->setAttribute("formatVersion", coolsynth::presets::patchFormatVersion + 1); // readableFrom as written
+                sound->setAttribute("futureAttribute", "kept?");
+                if (auto* state = sound->getChildByName("CoolSynthState"))
+                    state->createNewChildElement("PARAM")->setAttribute("id", "zz.future.setting");
+                const auto file = soundsFolder.getChildFile("everything.cspatch");
+                expect(sound->writeTo(file));
+                auto synth = freshSynth();
+                expect(synth->loadMySound(file), "loads");
+                const auto said = synth->takeStateNotice();
+                expectEquals(said, juce::String("Saved with a newer CoolSynth version: loaded what this version knows."));
+                expect(synth->takeStateNotice().isEmpty(), "said once");
+                const auto found = differences(fromStart(linesOf(referenceFolder().getChildFile("start.expected.txt")),
+                                                         linesOf(referenceFolder().getChildFile("everything.sound-expected.txt"))),
+                                               holdings(*synth));
+                for (const auto& d : found)
+                    expect(false, d);
+                expectEquals(found.size(), 0, "as the reference");
+                (void) file.deleteFile();
+            }
+        }
+
+        beginTest("A newer saved sound this version may not read: not loaded, nothing changed");
         {
             const auto sound = juce::parseXML(referenceFolder().getChildFile("everything.cspatch"));
             expect(sound != nullptr, "everything.cspatch");
             if (sound != nullptr)
             {
                 sound->setAttribute("formatVersion", coolsynth::presets::patchFormatVersion + 1);
+                sound->setAttribute("readableFrom", coolsynth::presets::patchFormatVersion + 1);
                 const auto file = soundsFolder.getChildFile("From a newer version.cspatch");
                 expect(sound->writeTo(file));
                 auto synth = freshSynth();
@@ -964,6 +1066,117 @@ public:
 };
 
 static CompatibilityNewerTests compatibilityNewerTests;
+
+/** The lists that will grow carry spares from 1.0 on (SparedChoice.h): offered nowhere, and a DAW's lane set to one
+    plays and shows the list's safe choice. */
+class CompatibilitySparesTests final : public juce::UnitTest
+{
+public:
+    CompatibilitySparesTests() : juce::UnitTest("Compatibility 1.0: a choice list's spares are offered nowhere and play their safe choice", "Plugin") {}
+
+    void runTest() override
+    {
+        namespace cp = coolsynth::parameters;
+        namespace totals = pv3::listTotals;
+        auto synth = freshSynth();
+
+        beginTest("The lists that will grow have their 1.0 lengths, spares after the real entries");
+        {
+            const std::map<juce::String, int> wanted {
+                { "pA.g1.type", totals::sourceType }, { "pB.g3.type", totals::sourceType }, { "pA.p1.type", totals::processorType },
+                { "pA.i1.type", totals::effectType }, { "f6.type", totals::effectType }, { "pA.mod1.src", totals::modSource },
+                { "pA.mod1.via", totals::modSource }, { "pA.mod1.dst", totals::modDestination }, { "pA.fx1.src", totals::modSource },
+                { "pA.fx1.dst", totals::effectDestination }, { "pA.mod1.curve", totals::modCurve }, { "pA.fx1.curve", totals::modCurve },
+                { "pA.lfo1.shape", totals::lfoShape }, { "pA.glfo1.shape", totals::lfoShape }, { "pA.lfo1.division", totals::lfoDivision },
+                { "arpRateDivision", totals::arpDivision }, { "arpPattern", totals::arpPattern }, { "chord.type", totals::chordType } };
+            for (const auto& [id, total] : wanted)
+            {
+                auto* spared = dynamic_cast<cp::SparedChoice*>(synth->getValueTreeState().getParameter(id));
+                expect(spared != nullptr, id + " has spares");
+                if (spared == nullptr)
+                    continue;
+                expectEquals(spared->choices.size(), total, id + ": the host's list's length");
+                expect(spared->offered() < total, id + ": at least one spare");
+                for (int i = 0; i < total; ++i)
+                    expect(spared->choices[i].startsWith("Reserved ") == (i >= spared->offered()), id + ": " + spared->choices[i] + " at " + juce::String(i));
+            }
+            int spared = 0;
+            for (auto* p : synth->getParameters())
+                spared += dynamic_cast<cp::SparedChoice*>(p) != nullptr ? 1 : 0;
+            logMessage(juce::String(spared) + " settings with spares");
+        }
+
+        beginTest("A spare set from a DAW's lane plays, shows and saves as the list's safe choice; the DAW reads the spare's name");
+        {
+            for (auto* p : synth->getParameters())
+                if (auto* spared = dynamic_cast<cp::SparedChoice*>(p))
+                {
+                    const auto id = spared->paramID;
+                    const int total = spared->choices.size(), last = total - 1;
+                    const float spareFraction = static_cast<float>(spared->offered()) / static_cast<float>(last);
+                    spared->setValueNotifyingHost(1.0f); // the lane's top: the last spare
+                    expectEquals(spared->getIndex(), spared->safe(), id + ": the last spare plays as the safe choice");
+                    expectEquals(juce::roundToInt(synth->getValueTreeState().getRawParameterValue(id)->load()), spared->safe(), id + ": the engine reads it");
+                    expectEquals(spared->getCurrentValueAsText(), spared->getText(spared->convertTo0to1(static_cast<float>(spared->safe())), 64),
+                                 id + ": the screen shows it");
+                    expect(spared->getText(1.0f, 64).startsWith("Reserved "), id + ": a DAW reads the spare's own name: " + spared->getText(1.0f, 64));
+                    spared->setValueNotifyingHost(spareFraction); // the first spare
+                    expectEquals(spared->getIndex(), spared->safe(), id + ": the first spare too");
+                    for (int i = spared->offered(); i < total; ++i)
+                        expect(! pv3::offersChoice(*spared, i) && ! pv3::offersType(*spared, i), id + ": no menu offers a spare");
+                    expectEquals(cp::offeredChoices(*spared), spared->offered());
+                    // a control's travel (the page's knob) over the real entries alone, its top the last real one
+                    const int n = spared->offered();
+                    expectWithinAbsoluteError(cp::fractionOfTravel(*spared, 1.0f), static_cast<float>(n - 1) / static_cast<float>(last), 1.0e-6f,
+                                              id + ": a knob's top is the last real entry");
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const float travel = static_cast<float>(i) / static_cast<float>(n - 1);
+                        expectWithinAbsoluteError(cp::travelOf(*spared, cp::fractionOfTravel(*spared, travel)), travel, 1.0e-6f, id + ": travel and back");
+                    }
+                    spared->setValueNotifyingHost(static_cast<juce::AudioProcessorParameter*>(spared)->getDefaultValue());
+                }
+        }
+
+        beginTest("A project or saved sound naming a spare loads its safe choice");
+        {
+            const auto saved = stateOf(*synth);
+            auto xml = juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize()));
+            auto* parameters = xml != nullptr ? xml->getChildByName(synth->getParameterStateTypeName()) : nullptr;
+            expect(parameters != nullptr);
+            if (parameters != nullptr)
+            {
+                for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
+                    if (child->getStringAttribute("id") == "pA.lfo1.shape")
+                        child->setAttribute("value", pv3::listTotals::lfoShape - 1);
+                    else if (child->getStringAttribute("id") == "pA.g2.type")
+                        child->setAttribute("value", pv3::listTotals::sourceType - 1);
+                juce::MemoryBlock block;
+                juce::AudioProcessor::copyXmlToBinary(*xml, block);
+                auto loaded = freshSynth();
+                restore(*loaded, block);
+                expectEquals(choiceOf(*loaded, "pA.lfo1.shape")->getIndex(), 0, "LFO Shape: Sine");
+                expectEquals(choiceOf(*loaded, "pA.g2.type")->getIndex(), 0, "Source 2: Off");
+            }
+        }
+
+        beginTest("A source's Type on a spare plays as Off: the same sound as Off");
+        {
+            const auto played = [&](bool spare)
+            {
+                auto s = freshSynth();
+                s->setCurrentProgram(presetNamed("Reese"));
+                auto* type = choiceOf(*s, "pA.g2.type");
+                type->setValueNotifyingHost(spare ? 1.0f : 0.0f);
+                return fingerprint(play(*s));
+            };
+            const auto off = played(false), spare = played(true);
+            expect(off == spare, "the same fingerprint");
+        }
+    }
+};
+
+static CompatibilitySparesTests compatibilitySparesTests;
 
 /** What a host finds the plugin by. Any change makes every DAW project lose the plugin: never after 1.0. */
 class CompatibilityIdentityTests final : public juce::UnitTest

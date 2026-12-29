@@ -34,6 +34,12 @@ namespace coolsynth::presets
     // converted on load to the four bands that play it the same (EqConversion.h).
     inline constexpr int patchFormatVersion = 33;
     inline constexpr int oldestLoadablePatchVersion = 20; // 0.9.0's
+    // 1.0: the oldest format whose CoolSynth can read this sound ("readableFrom"). A newer sound this version may read
+    // loads what this version knows, a setting it does not name at its default; a later version raises it only when a
+    // stored value's meaning changes, never for an addition (docs/architecture.md, "What 1.0 keeps"). A sound without
+    // one is readable from its own format alone.
+    inline constexpr int patchReadableFrom = 33;
+    inline constexpr char patchReadableFromProperty[] = "readableFrom";
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 
     enum class PatchStateError : uint8_t
@@ -65,6 +71,7 @@ namespace coolsynth::presets
     {
         std::unique_ptr<juce::XmlElement> parameterStateXml;
         bool olderVersion = false; // saved by an older version: settings it does not name take their defaults (K1)
+        bool newerVersion = false; // saved by a newer version that this one may read (1.0): loaded as olderVersion, said once
     };
 
     std::unique_ptr<juce::XmlElement> createWrappedPatchXml(const juce::XmlElement& parameterStateXml,

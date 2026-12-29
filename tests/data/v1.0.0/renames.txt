@@ -1,2 +1,4 @@
 # Words shown that changed after 1.0.0 with the same meaning, one per line: old words => new words
 # (a choice, a slot type, a setting's choice or a factory program). CompatibilityTests accepts the new words in their place.
+# A spare taken by a new entry, for its list alone (the ID, * and ? for many): ID: Reserved 1 => New words
+# e.g. p?.g?.type: Reserved 1 => Wavefolder

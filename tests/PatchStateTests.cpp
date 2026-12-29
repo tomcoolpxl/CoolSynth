@@ -3,6 +3,7 @@
 
 #include "FullPath.h"
 #include "parameters/ParameterIDs.h"
+#include "parameters/SparedChoice.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "presets/PatchState.h"
@@ -327,7 +328,10 @@ public:
 
             auto& sourceState = source.getValueTreeState();
             sourceState.getParameter("f1.p3")->setValueNotifyingHost(0.65f);
-            sourceState.getParameter("f1.type")->setValueNotifyingHost(1.0f);
+            // the last real type (1.0: the list's spares after it)
+            auto* lastType = sourceState.getParameter("f1.type");
+            const float last = lastType->convertTo0to1(static_cast<float>(coolsynth::parameters::offeredChoices(*lastType) - 1));
+            lastType->setValueNotifyingHost(last);
 
             auto stateXml = source.createParameterStateXml();
             expect(stateXml != nullptr);
@@ -343,7 +347,7 @@ public:
                                       0.65f,
                                       0.0001f);
             expectWithinAbsoluteError(targetState.getParameter("f1.type")->getValue(),
-                                      1.0f,
+                                      last,
                                       0.0001f);
 
             auto sanitizedXml = target.createParameterStateXml();
@@ -610,7 +614,10 @@ public:
             p.getStateInformation(block);
             auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
             if (version > 0)
+            {
                 root->setAttribute("formatVersion", version);
+                root->setAttribute("readableFrom", version); // a newer one not readable by this version (1.0)
+            }
             juce::MemoryBlock out;
             juce::AudioProcessor::copyXmlToBinary(*root, out);
             return out;

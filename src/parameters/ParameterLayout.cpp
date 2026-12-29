@@ -148,12 +148,16 @@ namespace
                                                                      juce::StringArray { "A", "B", "A+B" }, arpLayerChoice::both));
         group->addChild(makeBoolParameter(arpLatch, parameterVersionHint, "Arp Hold", false));
         // Div: thirteen divisions in the designer's order (0.29.0, his note item 6)
-        group->addChild(std::make_unique<juce::AudioParameterChoice>(
+        // 1.0: Division and Pattern carry spares to their lists' lengths (listTotals); a spare plays as the default
+        // (SparedChoice.h)
+        namespace totals = coolsynth::parameters::v3::listTotals;
+        group->addChild(std::make_unique<SparedChoice>(
             makeV2ParameterId(arpRateDivision),
             "Arp Division", // "Arp Div" before 0.43.0: words in full in a host's list
             juce::StringArray { "1", "1/2", "1/4", "1/8", "1/16", "1/32", "1/4T", "1/8T", "1/16T", "1/32T", "1/4D", "1/8D", "1/16D" },
-            static_cast<int>(ArpRateChoice::sixteenth)));
-        group->addChild(std::make_unique<juce::AudioParameterChoice>(
+            totals::arpDivision,
+            static_cast<int>(ArpRateChoice::sixteenth), static_cast<int>(ArpRateChoice::sixteenth)));
+        group->addChild(std::make_unique<SparedChoice>(
             makeV2ParameterId(arpPattern),
             "Arp Pattern",
             juce::StringArray {
@@ -178,7 +182,8 @@ namespace
                 "Pinky Down",
                 "Diverge Up",
             },
-            static_cast<int>(ArpPatternChoice::up)));
+            totals::arpPattern,
+            static_cast<int>(ArpPatternChoice::up), static_cast<int>(ArpPatternChoice::up)));
         group->addChild(std::make_unique<juce::AudioParameterInt>(
             makeV2ParameterId(arpOctaveRange),
             "Arp Octaves", // "Arp Oct" before 0.43.0

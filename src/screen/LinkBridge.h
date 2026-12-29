@@ -86,6 +86,8 @@ namespace coolsynth::screen
             a value set (in a drag: moved; else a step of its own), a drag's one gesture and undo step begun and ended. */
         juce::var watch(const juce::var& ids);
         void set(const juce::String& id, float normalised);
+        /** As set, from the setting's own fraction, not a control's travel (they differ on a spared choice, 1.0). */
+        void setFraction(const juce::String& id, float normalised);
         void begin(const juce::String& id);
         void end(const juce::String& id);
         /** The page's linkSetText: words typed on a setting as its own reading; on Volume over its whole travel, the

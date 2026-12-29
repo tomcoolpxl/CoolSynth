@@ -258,8 +258,10 @@ private:
         expect(type != nullptr);
         if (type == nullptr)
             return;
-        expectEquals(type->choices.size(), 16, "16 places, the host's list unchanged");
-        for (int t = 0; t < type->choices.size(); ++t)
+        // 1.0: the sixteen places kept, then spares to the list's length (SparedChoice.h), offered by no menu either
+        expectEquals(coolsynth::parameters::offeredChoices(*type), 16, "16 places, the host's list unchanged");
+        expectEquals(type->choices.size(), pv::listTotals::sourceType, "then the spares");
+        for (int t = 0; t < 16; ++t)
         {
             const bool gone = t >= 11 && t <= 15;
             expect(pv::isRetiredSourceType(t) == gone, "type " + juce::String(t));

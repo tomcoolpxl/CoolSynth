@@ -98,7 +98,10 @@ the current state.
 
 ## Saved sounds and the host's list
 
-- Nobody uses the software yet (D635, the owner, 2026-12-21). Until the owner says otherwise:
+- From 1.0.0 on, "What 1.0 keeps" in docs/architecture.md rules instead, held by `tests/CompatibilityTests.cpp`:
+  the host's list only grows at its end, a choice list keeps its length (a new entry takes a spare's place), and a
+  file says from which version it is readable. The rules below hold until 1.0.0.
+- Nobody uses the software yet (D635, the owner, 2026-12-21). Until 1.0.0:
   - The host's list of settings may change freely: a setting that loses its use is deleted, not kept inert; a new
     setting or choice goes where it reads best, not only at the end. An older DAW project's automation may then
     point at another setting; it is reconnected by hand, and the release note says so in one line.

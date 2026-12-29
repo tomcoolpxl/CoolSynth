@@ -111,11 +111,12 @@ namespace coolsynth::parameters::v3
     /** A route's Source, Target or Scaled by (0.31.0): its choices in the panel's words; a Target's "Param n" read as
         the slot's setting now ("Filter 2 Cutoff", "Effect 1 (unused 7)", the host's names of D638 without the layer)
         once the processor gives `find`; the texts before 0.31.0 (`codes`) taken as choices too. */
-    class RouteChoiceParameter final : public juce::AudioParameterChoice, public PlacedName
+    class RouteChoiceParameter final : public SparedChoice, public PlacedName
     {
     public:
+        /** Off (the first) by default; spares to `total` entries, a spare playing as Off (1.0, SparedChoice.h). */
         RouteChoiceParameter(const juce::ParameterID& id, const juce::String& name, const juce::StringArray& choices,
-                             const juce::StringArray& codes, int defaultIndex);
+                             const juce::StringArray& codes, int total);
         juce::String getName(int maximumStringLength) const override;
         juce::String settingName() const override { return juce::AudioParameterChoice::getName(1024); }
         juce::String getText(float normalisedValue, int maximumStringLength) const override;

@@ -337,12 +337,13 @@ namespace coolsynth::parameters::v3
     {
         // a layer's source slot: "pA.g1.type"
         const auto id = typeParameter.getParameterID();
-        return ! (id.matchesWildcard("p?.g?.type", true) && isRetiredSourceType(type));
+        return ! (id.matchesWildcard("p?.g?.type", true) && isRetiredSourceType(type)) && ! isSpareChoice(typeParameter, type);
     }
 
     bool offersChoice(const juce::RangedAudioParameter& parameter, int choice)
     {
-        return ! (parameter.getParameterID().matchesWildcard("p?.play.mode", true) && choice == 4); // Kit
+        return ! (parameter.getParameterID().matchesWildcard("p?.play.mode", true) && choice == 4) // Kit
+            && ! isSpareChoice(parameter, choice);
     }
 
     const coolsynth::synth::v3::ModuleDescriptor& GenericSlotParameter::currentDescriptor() const noexcept
@@ -471,7 +472,10 @@ namespace coolsynth::parameters::v3
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>(slotPrefix(path), groupName, "|");
 
         const int initialType = juce::jlimit(0, typeTable.count - 1, defaultType);
-        auto typeParameter = std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(typeParameterId(path)), "Type", typeNames, initialType);
+        // the host's list to its 1.0 length, spares after the types; a spare plays as Off (SparedChoice.h)
+        const int total = path.kind == SlotKind::generator ? listTotals::sourceType
+                        : path.kind == SlotKind::processor ? listTotals::processorType : listTotals::effectType;
+        auto typeParameter = std::make_unique<Placed<SparedChoice>>(makeId(typeParameterId(path)), "Type", typeNames, total, initialType, 0);
         const auto& typeRef = *typeParameter;
         group->addChild(std::move(typeParameter));
 

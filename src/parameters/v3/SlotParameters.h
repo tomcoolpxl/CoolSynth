@@ -9,6 +9,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "parameters/HostModulatable.h"
+#include "parameters/SparedChoice.h"
 #include "synth/v3/Modulation.h"
 #include "synth/v3/Module.h"
 
@@ -61,10 +62,29 @@ namespace coolsynth::parameters::v3
         never given to another type; new types still come only at the end. They are in no menu, a layer reads them as
         Off, and a saved sound or project on one loads as its stand-in (SynthAudioProcessor, retired sources). */
     [[nodiscard]] constexpr bool isRetiredSourceType(int type) noexcept { return type >= 11 && type <= 15; }
-    /** A slot's type the menus offer: every one but a source slot's retired ones (D590). Its ID tells the kind. */
+
+    /** The host lists' lengths from 1.0 on (SparedChoice.h): the real entries, then spares to these totals. A list
+        never grows past its total; a later entry takes a spare's place (docs/architecture.md, "What 1.0 keeps"). */
+    namespace listTotals
+    {
+        inline constexpr int sourceType = 32;      // Off, 10 sources, the 5 retired ones' places: 16 spares
+        inline constexpr int processorType = 24;   // Off and 8 filters and shapers: 15 spares
+        inline constexpr int effectType = 32;      // Off and 16 effects, a layer's and the master's: 15 spares
+        inline constexpr int modSource = 48;       // a route's Source and Scaled by, matrix and effect routes: 17 spares
+        inline constexpr int modDestination = 128; // the matrix's Target: 30 spares
+        inline constexpr int effectDestination = 192; // an effect route's Target: 47 spares
+        inline constexpr int modCurve = 12;        // a route's Curve: 6 spares
+        inline constexpr int lfoShape = 16;        // 9 shapes: 7 spares
+        inline constexpr int lfoDivision = 24;     // an LFO's and the step sequencer's Division, 16: 8 spares
+        inline constexpr int arpDivision = 16;     // 13: 3 spares
+        inline constexpr int arpPattern = 32;      // 19: 13 spares
+        inline constexpr int chordType = 24;       // 15: 9 spares
+    }
+    /** A slot's type the menus offer: every one but a source slot's retired ones (D590) and the spares (1.0). Its ID
+        tells the kind. */
     [[nodiscard]] bool offersType(const juce::AudioParameterChoice& typeParameter, int type);
-    /** A choice a setting's list offers: every one but the play mode's Kit, which only the 808 kit sources used (D590);
-        a sound saved in Kit still loads in it. */
+    /** A choice a setting's list offers: every one but the play mode's Kit, which only the 808 kit sources used (D590),
+        a sound saved in Kit still loading in it, and a list's spares (1.0). */
     [[nodiscard]] bool offersChoice(const juce::RangedAudioParameter& parameter, int choice);
 
     /** A pan as a card shows it, two decimals (WP06): "0.00", "-0.25", never "-0.00". */

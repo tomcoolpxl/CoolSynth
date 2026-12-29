@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<COOLSYNTH_PATCH formatVersion="33" product="CoolSynth" stateType="CoolSynthState"
+<COOLSYNTH_PATCH formatVersion="33" readableFrom="33" product="CoolSynth" stateType="CoolSynthState"
                  name="everything" macros="Swirl,,Air and Grit,,,,," kind="Pad"
                  pin5="pA.p1.p1=Ladder" pin6="pB.env1.attack=" pills="WT">
   <CoolSynthState>

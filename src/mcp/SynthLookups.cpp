@@ -52,7 +52,7 @@ namespace coolsynth::mcp
         auto* choice = dynamic_cast<juce::AudioParameterChoice*>(type);
         // the shown word or the stored one: "Saturator", "Distortion" and "Drive" (0.11.0, WP34 bundle 3)
         const int index = choice != nullptr ? choice->choices.indexOf(coolsynth::ui::names::storedType(typeName), true) : -1;
-        if (index < 0)
+        if (index < 0 || coolsynth::parameters::isSpareChoice(*type, index)) // a spare is no type (1.0)
             return { false, false, "No type " + typeName + " in " + prefix };
         auto& model = synth.getInterfaceModel();
         // the step by the slot's name as it was, "Type VA"; the type as the panel shows it, "Saturator"

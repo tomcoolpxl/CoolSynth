@@ -177,6 +177,14 @@ namespace
     inline constexpr int processorStateFormatVersion = 34;
     inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
     int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
+    // 1.0: the oldest format whose CoolSynth can read this project ("readableFrom"). A newer project this version may
+    // read loads what this version knows, a setting it does not name at its default, and is handed back to the host as
+    // it came until the player edits; a later version raises it only when a stored value's meaning changes, never for an
+    // addition (docs/architecture.md, "What 1.0 keeps"). A project without one is readable from its own format alone.
+    inline constexpr int processorStateReadableFrom = 34;
+    inline constexpr char processorStateReadableFromProperty[] = "readableFrom";
+    const juce::String newerProjectNotice = "Project made with a newer CoolSynth version: loaded what this version knows, kept untouched until you edit.";
+    const juce::String newerSoundNotice = "Saved with a newer CoolSynth version: loaded what this version knows.";
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
     inline constexpr char processorStateLocksProperty[] = "locks";   // the locked settings (WP11): "id=type;id=;..."
     inline constexpr char mySoundKindProperty[] = "kind";            // the same in a saved sound's file
@@ -3028,6 +3036,8 @@ bool SynthAudioProcessor::loadMySoundIntoLayer(const juce::File& file, int layer
     const bool loaded = loadIntoLayer(layer, [&] { return applyParameterStateXml(*state, older); }, { -1, file, name }, macros);
     if (loaded)
         sayRetiredSources(name);
+    if (loaded && result.newerVersion)
+        sayNewer(newerSoundNotice);
     return loaded;
 }
 
@@ -3503,6 +3513,12 @@ void SynthAudioProcessor::sayRetiredSources(const juce::String& soundName)
     if (const auto said = coolsynth::plugin::retiredSourcesNotice(retiredFound, soundName); said.isNotEmpty())
         stateNotice = said;
     retiredFound = {};
+}
+
+void SynthAudioProcessor::sayNewer(const juce::String& words)
+{
+    // 1.0: a newer version's project or sound read as far as this version knows, said once, before anything else said
+    stateNotice = stateNotice.isEmpty() ? words : words + " " + stateNotice;
 }
 
 juce::String SynthAudioProcessor::takeStateNotice()
@@ -4429,9 +4445,12 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
             }
             stateNotice = why;
         };
-        // This version's state, or an older one from 0.9.0's on (K1); older than 0.9.0 (before WP07) or newer refused.
+        // This version's state, or an older one from 0.9.0's on (K1); older than 0.9.0 (before WP07) refused. A newer one
+        // loads what this version knows when it says this version may read it (1.0, "readableFrom"), else is refused.
         const int version = xml->getIntAttribute(processorStateVersionProperty, 0);
-        if (version < oldestLoadableStateVersion || version > stateFormatVersion())
+        const bool newer = version > stateFormatVersion();
+        if (version < oldestLoadableStateVersion
+            || (newer && xml->getIntAttribute(processorStateReadableFromProperty, version) > stateFormatVersion()))
         {
             refuse(juce::String("Project made with ") + (version > stateFormatVersion() ? "a newer" : "an older")
                    + " CoolSynth version: not loaded, kept untouched.");
@@ -4460,7 +4479,7 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
         const NewSoundScope newSound(*this);
         const juce::ScopedValueSetter<bool> loading(loadingSound, true);
         suppressGestureSnapshots = true;
-        const bool applied = applyParameterStateXml(parameterStateXml, version < stateFormatVersion());
+        const bool applied = applyParameterStateXml(parameterStateXml, version < stateFormatVersion() || newer);
         suppressGestureSnapshots = false;
         if (! applied)
             refuse(unreadable);
@@ -4567,6 +4586,18 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
             if ((madeByHostOrApp() || oldDefaultSwapForTesting) && isOldDefaultState(*xml))
                 if (const int start = startSoundIndex(); start >= 0)
                     applyProgram(start);
+            // A newer version's project read as far as this version knows (1.0): said once, and handed back to the host
+            // as it came until the player loads or edits, as a refused one (K1), so its newer settings are not lost
+            if (newer)
+            {
+                if (! restoringOwnState)
+                {
+                    juce::MemoryBlock kept(data, static_cast<std::size_t>(sizeInBytes));
+                    const juce::ScopedLock hold(refusedStateLock);
+                    refusedState.swapWith(kept);
+                }
+                sayNewer(newerProjectNotice);
+            }
         }
     }
 }
@@ -4740,6 +4771,8 @@ bool SynthAudioProcessor::loadMySoundWhole(const juce::File& file)
     layerSounds[1] = layerHasSound(1) ? LayerSound { -1, file, name, both } : LayerSound {};
     coolsynth::diag::record(coolsynth::diag::Event::presetLoaded, -1, 0, 0.0f, 0.0f, ("my sound: " + name).toRawUTF8());
     sayRetiredSources(name); // D590
+    if (result.newerVersion)
+        sayNewer(newerSoundNotice);
     setPatchIdentity(name, false);
     // a layer's own held macros (D390), when the file has them; an older file has none
     readHeldMacros(0, root != nullptr ? root->getStringAttribute("heldMacrosA") : juce::String());
@@ -4860,6 +4893,7 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
 {
     auto root = std::make_unique<juce::XmlElement>(processorStateRootTag);
     root->setAttribute(processorStateVersionProperty, stateFormatVersion());
+    root->setAttribute(processorStateReadableFromProperty, processorStateReadableFrom); // 1.0
     root->setAttribute(processorStateProductProperty, "CoolSynth");
     root->setAttribute(processorStateStateTypeProperty, parameters.state.getType().toString());
     root->setAttribute(processorStatePatchNameProperty, getPatchName());

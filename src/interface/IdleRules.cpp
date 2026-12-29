@@ -365,7 +365,12 @@ namespace coolsynth::ui
         if (chordSetting && layer < 0)
         {
             const auto type = choiceOf("chord.type");
-            const int lastChoice = pv::chordTypeNames().size() - 1;
+            // a choice's fraction by the parameter's own list, its spares counted (1.0)
+            const auto fractionOfChoice = [this](const juce::String& pid, int index)
+            {
+                auto* p = parameter(pid);
+                return p != nullptr ? p->convertTo0to1(static_cast<float>(index)) : 0.0f;
+            };
             const auto field = local.fromFirstOccurrenceOf("chord.", false, false);
             // 0.31.0: the Chord switch alone turns the chord on and off (the knob has no Off): off, its settings do nothing
             if (field != "on" && ! isOn("chord.on"))
@@ -375,7 +380,7 @@ namespace coolsynth::ui
             const int customType = sv3::chordType::custom1 + custom - 1;
             if (custom > 0 && type != customType)
                 return make("Chord " + choiceName("chord.type"), "set Chord to Custom " + juce::String(custom),
-                            "Set Chord to Custom " + juce::String(custom), { { "chord.type", static_cast<float>(customType) / static_cast<float>(lastChoice) } });
+                            "Set Chord to Custom " + juce::String(custom), { { "chord.type", fractionOfChoice("chord.type", customType) } });
             if (field == "learn" && ! sv3::chordType::isCustom(type))
                 return make("Chord " + choiceName("chord.type"), "choose Custom 1, 2 or 3");
         }

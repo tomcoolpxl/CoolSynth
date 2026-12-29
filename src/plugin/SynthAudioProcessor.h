@@ -1217,6 +1217,8 @@ private:
     coolsynth::plugin::RetiredSourcesFound retiredFound;
     /** The notice for the state just applied, by its sound name, into stateNotice; what it found is then forgotten. */
     void sayRetiredSources(const juce::String& soundName);
+    /** 1.0: a newer version's project or sound read as far as this version knows, into stateNotice before the rest. */
+    void sayNewer(const juce::String& words);
     std::array<coolsynth::midi::ControllerEvent, 256> controllerEventSlots {};
     juce::AbstractFifo controllerEvents { static_cast<int> (controllerEventSlots.size()) };
     std::atomic<uint64_t> droppedControllerEventCount { 0 };

@@ -178,8 +178,6 @@ Found in 0.23.0 (D596, D597), not built:
   the Diode's LP changes every Diode sound and its bit-identity with 0.22.0's saves: a sound run and the owner's ear first.
 - The MiniLab 3's Tap button (CC 109, after Ableton Live 12's MiniLab_3 script) has not been pressed on a device:
   a hands check.
-- Filter Type automation by name: void. VST3 cannot remap a lane when a choice list grows (Steinberg forum topic
-  201754), and CLAP already plays plain indices; the release note names the lanes that shift.
 - A layer's load keeps the other layer's notes only when nothing else changes: a load that moves the kept layer's
   macros or the master effects ends the whole sound as before (the old unit kept for the other layer would double
   its CPU and its arp).

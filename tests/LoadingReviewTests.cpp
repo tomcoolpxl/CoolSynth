@@ -896,6 +896,7 @@ private:
         {
             auto xml = xmlOf(stateOf(*source));
             xml->setAttribute("formatVersion", version);
+            xml->setAttribute("readableFrom", version); // the newer one not readable by this version (1.0)
             const auto old = blockOf(*xml);
             auto synth = std::make_unique<SynthAudioProcessor>();
             synth->setCurrentProgram(presetIndex("Reese"));
@@ -972,6 +973,7 @@ private:
             }
         // newer than the later version: refused
         xml->setAttribute("formatVersion", 36);
+        xml->setAttribute("readableFrom", 36); // and not readable by it (1.0)
         auto newer = std::make_unique<SynthAudioProcessor>();
         restore(*newer, blockOf(*xml));
         expect(newer->takeStateNotice().contains("newer"), "newer still refused");

@@ -337,7 +337,7 @@ The player's guide is [guide.md](guide.md); the MiniLab 3 protocol, as tested on
   - A sound that left keeps its place as a stand-in that loads nothing and is in no list (`retired`: Basic Kit, 808 Kit and Succession 808, D590).
 - Older formats from state 21 and patch 20 on load, a setting they do not name at its default (K1); a state of this version names every setting.
   - Settings that lost their use are deleted, not kept (D635); an older state's plain arp and chord settings are carried over on load (Rate to Div, Rotation to Offset, Rhythm to Euclid with the note loop equal to the trigger loop, Latch to Hold, Learned to Custom 1), and what was removed on purpose is not read.
-  - Older ones and newer ones are refused, with no migration (D375): a refused project's state is kept as it came and handed back to the host's next save until the player loads or edits, and the hint line says so.
+  - Older ones, and newer ones that do not allow this version (readableFrom, "What 1.0 keeps"), are refused, with no migration (D375): a refused project's state is kept as it came and handed back to the host's next save until the player loads or edits, and the hint line says so.
 
 ### What 1.0 keeps
 
@@ -348,13 +348,24 @@ The player's guide is [guide.md](guide.md); the MiniLab 3 protocol, as tested on
   - The names a host or the screen shows, of settings, choices, slot types and sounds; a renamed choice, type or program is written in `tests/data/v1.0.0/renames.txt`.
   - New settings, at the end of the host's list, with a version hint above every hint 1.0.0 has (8).
   - New factory sounds, after the last program number.
+  - A new entry in a list that has spares: it takes the first spare's place, written in `renames.txt` for that list ("p?.g?.type: Reserved 1 => Wavefolder"), and the list keeps its length.
+  - The Sample's instrument list may grow at its end, the one exception the test names: a saved file keeps the instrument's name beside its value, and a lane on a Sample's P1 moves.
 - What may not:
   - A setting's ID, its place in the list, its range, steps, skew and default, and so what a normalised value means.
-  - A choice list's entries, their order and their count: a DAW's lane keeps a normalised value, and even one choice added at the end moves every value but the first (Steinberg forum topic 201754). A new choice is a new setting.
+  - A choice list's entries, their order and their count: a DAW's lane keeps a normalised value, and even one choice added at the end moves every value but the first (Steinberg forum topic 201754).
   - A slot type's place in its Type list, and each of its settings' key, range, default, unit and choices: a slot's settings are kept as normalised values.
   - The plugin's codes and IDs: Tcpx and Csyn, the bundle ID com.tomcoolpxl.CoolSynth, the CLAP ID com.tomcoolpxl.coolsynth, the VST3 class ABCDEF019182FAEB546370784373796E, `JUCE_VST3_CAN_REPLACE_VST2=0`.
   - Nothing is removed: a setting that loses its use stays as a lane that does nothing; a meaning that changes needs a format step and a conversion that plays the older sound the same.
-- `tests/CompatibilityTests.cpp` holds all of it against `tests/data/v1.0.0/`: 1.0.0's projects and saved sounds, what each holds once loaded and how a few sound, and 1.0.0's host list. `COOLSYNTH_WRITE_V1_FILES=1` writes the set from the build; it is written once more at the 1.0.0 commit, then frozen and only added to.
+- The lists that will grow carry spares from 1.0 on, "Reserved 1" and on, in a host's list only (`src/parameters/SparedChoice.h`, the lengths in `listTotals`).
+  - The lists: a slot's Type (sources 32, filters and shapers 24, effects 32), a route's Source and Scaled by (48), the Matrix's Target (128), an effect route's Target (192), a route's Curve (12), LFO Shape (16), the LFO and step divisions (24), Arp Division (16), Arp Pattern (32), Chord (24).
+  - The retired sources keep their places in the source Type list and count toward it.
+  - No menu, page, picture or MCP list offers a spare, and a page's knob turns over the real entries alone.
+  - A lane set to a spare plays, shows and saves the list's safe choice: Off for a Type and a route's Source, Target and Scaled by, else the list's default.
+- "readableFrom" in a project and a saved sound names the oldest format that can read it.
+  - A newer file whose readableFrom this version reaches loads what this version knows, a setting it does not name at its default, and says so once; a project is handed back to the host as it came until the player edits.
+  - A newer file it does not reach is refused, as before 1.0.
+  - A later version raises readableFrom only when a stored value's meaning changes, never for an addition.
+- `tests/CompatibilityTests.cpp` holds all of it against `tests/data/v1.0.0/`: 1.0.0's projects and saved sounds, what each holds once loaded and how a few sound, and 1.0.0's host list. `COOLSYNTH_WRITE_V1_FILES=1` writes the set from the build; it is written once more at the 1.0.0 commit, then frozen and only added to. `COOLSYNTH_V1_FOLDER` checks another set, one an earlier build wrote.
 
 ## Source map
 

@@ -46,7 +46,7 @@ namespace coolsynth::ui
         int optionCount(const juce::RangedAudioParameter& parameter)
         {
             if (auto* choice = dynamic_cast<const juce::AudioParameterChoice*>(&parameter))
-                return choice->choices.size();
+                return coolsynth::parameters::offeredChoices(*choice); // never a spare (1.0): placesOf has the host's count
             if (dynamic_cast<const juce::AudioParameterBool*>(&parameter) != nullptr)
                 return 2;
             if (auto* integer = dynamic_cast<const juce::AudioParameterInt*>(&parameter))
@@ -61,6 +61,15 @@ namespace coolsynth::ui
                         return juce::StringArray::fromTokens(options, "|", {}).size();
             }
             return 0;
+        }
+
+        /** The places a list's fraction counts: a choice's whole host list, its spares too (1.0); any other list's
+            `options`. */
+        int placesOf(const juce::RangedAudioParameter& parameter, int options)
+        {
+            if (auto* choice = dynamic_cast<const juce::AudioParameterChoice*>(&parameter))
+                return choice->choices.size();
+            return options;
         }
 
         /** The slot value's descriptor when a parameter is a generic slot value in semitones, else null. */
@@ -1195,7 +1204,13 @@ namespace coolsynth::ui
         const auto& rule = stepRuleOf(p);
         const int options = optionCount(rule); // lists step one position per detent
         float value = p.getValue();
-        if (options >= 2)
+        if (const int places = placesOf(rule, options); options >= 2 && places > options)
+        {
+            // a spared choice (1.0): its offered entries only, never on into the spares
+            const int at = juce::jlimit(0, options - 1, juce::roundToInt(value * static_cast<float>(places - 1)) + steps);
+            value = static_cast<float>(at) / static_cast<float>(places - 1);
+        }
+        else if (options >= 2)
             value += static_cast<float>(steps) / static_cast<float>(options - 1);
         else if (const auto* semitone = semitoneDescriptor(rule))
         {
@@ -1711,7 +1726,7 @@ namespace coolsynth::ui
         const auto& rule = stepRuleOf(*p); // a pinned knob moves as its setting does (WP31)
         if (const int options = optionCount(rule); options >= 2)
         {
-            scaleList(place, id, juce::roundToInt(p->getValue() * static_cast<float>(options - 1)), options, h0, h1, turn);
+            scaleList(place, id, juce::roundToInt(p->getValue() * static_cast<float>(placesOf(rule, options) - 1)), options, h0, h1, turn);
             return;
         }
         if (const auto* semitone = semitoneDescriptor(rule))
@@ -1742,7 +1757,8 @@ namespace coolsynth::ui
         auto& place = scaledSettings[parameterId];
         auto turn = [this, p](int steps) { stepParameter(*p, steps, false); };
         if (const int options = optionCount(*p); options >= 2)
-            scaleList(place, parameterId, juce::roundToInt(p->getValue() * static_cast<float>(options - 1)), options, h0, h1, turn, low, high);
+            scaleList(place, parameterId, juce::roundToInt(p->getValue() * static_cast<float>(placesOf(*p, options) - 1)), options, h0, h1, turn,
+                      low, high);
         else if (const auto* semitone = semitoneDescriptor(*p))
         {
             const float units = semitone->min + p->getValue() * (semitone->max - semitone->min);
@@ -1798,7 +1814,10 @@ namespace coolsynth::ui
     {
         juce::StringArray names;
         if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameter(currentSlot().typeId)))
+        {
             names = type->choices;
+            names.removeRange(coolsynth::parameters::offeredChoices(*type), names.size()); // the spares stay out (1.0)
+        }
         return names;
     }
 

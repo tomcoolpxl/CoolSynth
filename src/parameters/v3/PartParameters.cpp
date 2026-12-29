@@ -179,12 +179,14 @@ namespace coolsynth::parameters::v3
                 divisions.add(d.name);
 
             auto group = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + "." + lfo, title, "|");
-            group->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(id("shape")), n + "Shape",
-                juce::StringArray { "Sine", "Triangle", "Saw Up", "Saw Down", "Square", "S&H", "Smooth Random", "Steps", "Drawn" }, 0));
+            // 1.0: spares to the lists' lengths (listTotals); a spare plays as the list's default (SparedChoice.h)
+            group->addChild(std::make_unique<Placed<SparedChoice>>(makeId(id("shape")), n + "Shape",
+                juce::StringArray { "Sine", "Triangle", "Saw Up", "Saw Down", "Square", "S&H", "Smooth Random", "Steps", "Drawn" },
+                listTotals::lfoShape, 0, 0));
             group->addChild(floatParameter(id("rate"), n + "Rate", logRange(0.01f, 50.0f), 2.0f, hzAttributes()));
             group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(id("sync")), n + "Sync", global));
-            group->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(id("division")), n + "Division", divisions,
-                                                                         sv3::lfoDefaultDivision));
+            group->addChild(std::make_unique<Placed<SparedChoice>>(makeId(id("division")), n + "Division", divisions, listTotals::lfoDivision,
+                                                                   sv3::lfoDefaultDivision, sv3::lfoDefaultDivision));
             group->addChild(floatParameter(id("phase"), n + "Phase", { 0.0f, 360.0f }, 0.0f, degreeAttributes()));
             group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(id("retrigger")), n + "Retrigger", ! global));
             group->addChild(floatParameter(id("delay"), n + "Delay", squaredRange(0.0f, 10000.0f), 0.0f, msAttributes()));
@@ -248,11 +250,13 @@ namespace coolsynth::parameters::v3
                 auto slot = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + ".mod" + juce::String(i),
                                                                                  "Mod " + juce::String(i), "|");
                 // 0.31.0: the choices in the panel's words ("Voice LFO 1", "Filter 2 Cutoff"); saved by place, as before
-                slot->addChild(std::make_unique<RouteChoiceParameter>(id("src"), n + "Source", modSourceNames(), modSourceCodes(), 0));
-                slot->addChild(std::make_unique<RouteChoiceParameter>(id("dst"), n + "Target", modDestinationNames(), modDestinationCodes(), 0));
+                // 1.0: spares to the lists' lengths (listTotals), a spare playing as Off or Linear (SparedChoice.h)
+                slot->addChild(std::make_unique<RouteChoiceParameter>(id("src"), n + "Source", modSourceNames(), modSourceCodes(), listTotals::modSource));
+                slot->addChild(std::make_unique<RouteChoiceParameter>(id("dst"), n + "Target", modDestinationNames(), modDestinationCodes(),
+                                                                      listTotals::modDestination));
                 slot->addChild(std::make_unique<Placed<RoutingAmountParameter>>(matrixParameterId(part, i, "amount"), n + "Amount"));
-                slot->addChild(std::make_unique<RouteChoiceParameter>(id("via"), n + "Scaled by", modSourceNames(), modSourceCodes(), 0));
-                slot->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("curve"), n + "Curve", modCurveNames(), 0));
+                slot->addChild(std::make_unique<RouteChoiceParameter>(id("via"), n + "Scaled by", modSourceNames(), modSourceCodes(), listTotals::modSource));
+                slot->addChild(std::make_unique<Placed<SparedChoice>>(id("curve"), n + "Curve", modCurveNames(), listTotals::modCurve, 0, 0));
                 group->addChild(std::move(slot));
             }
             return group;
@@ -268,11 +272,12 @@ namespace coolsynth::parameters::v3
                 const juce::String n = "FX Route " + juce::String(i) + " ";
                 auto route = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + ".fx" + juce::String(i),
                                                                                   "FX Route " + juce::String(i), "|");
-                route->addChild(std::make_unique<RouteChoiceParameter>(id("src"), n + "Source", modSourceNames(), modSourceCodes(), 0));
-                route->addChild(std::make_unique<RouteChoiceParameter>(id("dst"), n + "Target", effectDestinationNames(), effectDestinationCodes(), 0));
+                route->addChild(std::make_unique<RouteChoiceParameter>(id("src"), n + "Source", modSourceNames(), modSourceCodes(), listTotals::modSource));
+                route->addChild(std::make_unique<RouteChoiceParameter>(id("dst"), n + "Target", effectDestinationNames(), effectDestinationCodes(),
+                                                                       listTotals::effectDestination));
                 route->addChild(std::make_unique<Placed<RoutingAmountParameter>>(effectRouteParameterId(part, i, "amount"), n + "Amount"));
-                route->addChild(std::make_unique<RouteChoiceParameter>(id("via"), n + "Scaled by", modSourceNames(), modSourceCodes(), 0));
-                route->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("curve"), n + "Curve", modCurveNames(), 0));
+                route->addChild(std::make_unique<RouteChoiceParameter>(id("via"), n + "Scaled by", modSourceNames(), modSourceCodes(), listTotals::modSource));
+                route->addChild(std::make_unique<Placed<SparedChoice>>(id("curve"), n + "Curve", modCurveNames(), listTotals::modCurve, 0, 0));
                 group->addChild(std::move(route));
             }
             return group;
@@ -310,8 +315,9 @@ namespace coolsynth::parameters::v3
             juce::StringArray divisions;
             for (const auto& d : sv3::lfoDivisions)
                 divisions.add(d.name);
-            step->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(stepParameterId(part, "division")), "Step Seq Division",
-                                                                        divisions, sv3::stepDefaultDivision));
+            step->addChild(std::make_unique<Placed<SparedChoice>>(makeId(stepParameterId(part, "division")), "Step Seq Division",
+                                                                  divisions, listTotals::lfoDivision, sv3::stepDefaultDivision,
+                                                                  sv3::stepDefaultDivision));
             step->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(stepParameterId(part, "length")), "Step Seq Length", 1,
                                                                      sv3::stepCount, sv3::stepCount));
             step->addChild(floatParameter(stepParameterId(part, "glide"), "Step Seq Glide", { 0.0f, 1.0f }, 0.5f, percentAttributes()));
@@ -332,7 +338,7 @@ namespace coolsynth::parameters::v3
             // 0.31.0 (the designer's point 7): the Chord switch alone turns the chord on and off; the knob runs Octave
             // to Custom 3, "Off" no longer one of its choices.
             chord->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(id("on"), "Chord On", false));
-            chord->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(id("type"), "Chord", chordTypeNames(), 0));
+            chord->addChild(std::make_unique<Placed<SparedChoice>>(id("type"), "Chord", chordTypeNames(), listTotals::chordType, 0, 0));
             chord->addChild(std::make_unique<Placed<coolsynth::parameters::FloatParameter>>(id("strum"), "Chord Strum", juce::NormalisableRange<float> { -200.0f, 200.0f }, 0.0f,
                                                                                   juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
                                                                                   {
@@ -670,8 +676,8 @@ namespace coolsynth::parameters::v3
     juce::String chaosParameterId(Part part) { return partPrefix(part) + ".chaos.rate"; }
 
     RouteChoiceParameter::RouteChoiceParameter(const juce::ParameterID& id, const juce::String& name, const juce::StringArray& choiceNames,
-                                               const juce::StringArray& oldCodes, int defaultIndex)
-        : juce::AudioParameterChoice(id, name, choiceNames, defaultIndex), codes(oldCodes)
+                                               const juce::StringArray& oldCodes, int total)
+        : SparedChoice(id, name, choiceNames, total, 0, 0), codes(oldCodes)
     {
         jassert(codes.size() == choiceNames.size());
     }
@@ -705,8 +711,7 @@ namespace coolsynth::parameters::v3
 
     juce::String RouteChoiceParameter::getText(float normalisedValue, int maximumStringLength) const
     {
-        const int index = juce::jlimit(0, choices.size() - 1, juce::roundToInt(convertFrom0to1(normalisedValue)));
-        return textOf(index).substring(0, maximumStringLength);
+        return textOf(placeOf(normalisedValue)).substring(0, maximumStringLength); // a spare by its own name, as SparedChoice
     }
 
     float RouteChoiceParameter::getValueForText(const juce::String& text) const

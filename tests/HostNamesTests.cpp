@@ -229,7 +229,8 @@ public:
         if (auto* target = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.voice.env2Target")))
             expectEquals(target->choices.joinIntoString("|"), juce::String("Cutoff|Pitch|Cutoff + Pitch")); // 0.31.0, the designer's point 8
         if (auto* destination = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.mod1.dst")))
-            expectEquals(destination->choices.joinIntoString("|").fromLastOccurrenceOf("Filter 3 Param 12|", false, false),
+            expectEquals(destination->choices.joinIntoString("|", 0, coolsynth::parameters::offeredChoices(*destination)) // the spares after them (1.0)
+                             .fromLastOccurrenceOf("Filter 3 Param 12|", false, false),
                          juce::String("Voices Accent|Voices Slide|Source 1 End|Source 2 End|Source 3 End")); // 0.28.0's three after 0.23.0's two
         expectEquals(hostName(*synth, "pA.mod1.bypass"), juce::String("A Mod 1 Bypass"), "as it was");
         expectEquals(hostName(*synth, "chord.type"), juce::String("Chord Type"), "the sound's own chord: no place; 0.43.0 its Type");

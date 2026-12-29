@@ -906,12 +906,12 @@ namespace coolsynth::screen
         coolsynth::ui::pictureEdit::Editing::Hand hand;
         hand.begin = [this](const juce::String& id) { begin(id); };
         hand.end = [this](const juce::String& id) { end(id); };
-        hand.move = [this](const juce::String& id, float normalised) { set(id, normalised); };
-        hand.step = [this](const juce::String& id, float normalised) { set(id, normalised); };
+        hand.move = [this](const juce::String& id, float normalised) { setFraction(id, normalised); };
+        hand.step = [this](const juce::String& id, float normalised) { setFraction(id, normalised); };
         hand.toDefault = [this](const juce::String& id)
         {
             if (auto* p = coolsynth::mcp::parameter(synth, id))
-                set(id, coolsynth::ui::InterfaceModel::stepRuleOf(*p).getDefaultValue());
+                setFraction(id, coolsynth::ui::InterfaceModel::stepRuleOf(*p).getDefaultValue());
         };
         editing = std::make_unique<coolsynth::ui::pictureEdit::Editing>(synth, std::move(hand));
         pictureCache = std::make_unique<PictureCache>();
@@ -1049,13 +1049,14 @@ namespace coolsynth::screen
     // ---- settings -----------------------------------------------------------------------------------------------------
     juce::var LinkBridge::valueOf(const juce::String& id, juce::RangedAudioParameter& p, bool withIdle)
     {
-        const float norm = p.getValue();
+        // a spared choice's place over its offered entries alone, so a knob's travel ends at its last real one (1.0)
+        const float norm = coolsynth::parameters::travelOf(p, p.getValue());
         // Volume as it plays, "+6.0 dB" while boosted (InterfaceModel::volumeText, its fader's reading)
         // a Sample's source playing a file of the player's: the file's name, " · missing" when it is not there (K15)
         const auto ownFile = synth.getInterfaceModel().ownFileText(id);
         const auto text = id == coolsynth::parameters::ids::volumeMaster ? synth.getInterfaceModel().volumeText()
                         : ownFile.isNotEmpty() ? ownFile : p.getCurrentValueAsText();
-        auto v = object({ { "id", id }, { "norm", norm }, { "value", p.convertFrom0to1(norm) }, { "text", text } });
+        auto v = object({ { "id", id }, { "norm", norm }, { "value", p.convertFrom0to1(p.getValue()) }, { "text", text } });
         // the short value where it has one (mainKnobs::shortValueOf: the knobs' short words, Strum's, else D439's short form), for a
         // control too narrow for the whole text
         if (const auto shorter = coolsynth::ui::mainKnobs::shortValueOf(id, text); shorter.isNotEmpty())
@@ -1565,6 +1566,13 @@ namespace coolsynth::screen
 
     void LinkBridge::set(const juce::String& id, float normalised)
     {
+        // the page's travel, as valueOf gave it (1.0: a spared choice's offered entries over the whole travel)
+        if (auto* p = coolsynth::mcp::parameter(synth, id))
+            setFraction(id, coolsynth::parameters::fractionOfTravel(*p, juce::jlimit(0.0f, 1.0f, normalised)));
+    }
+
+    void LinkBridge::setFraction(const juce::String& id, float normalised)
+    {
         auto* p = coolsynth::mcp::parameter(synth, id);
         if (p == nullptr)
             return;
@@ -1594,7 +1602,7 @@ namespace coolsynth::screen
                 return valueOf(id, *p, false);
             }
         }
-        set(id, p->getValueForText(text));
+        setFraction(id, p->getValueForText(text));
         return valueOf(id, *p, false);
     }
 
@@ -2515,7 +2523,10 @@ namespace coolsynth::screen
             auto* p = id.isNotEmpty() ? coolsynth::mcp::parameter(synth, id) : nullptr;
             juce::StringArray stops; // a choice's names, the knob's stops of a slot's setting (2 to 12), as the card shows them
             if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(p))
+            {
                 stops = choice->choices;
+                stops.removeRange(coolsynth::parameters::offeredChoices(*choice), stops.size()); // never a spare (1.0)
+            }
             else if (p != nullptr && dynamic_cast<juce::AudioParameterInt*>(p) == nullptr)
                 if (const int n = choiceSteps(id, *p); n >= 2 && n <= 12)
                     for (int k = 0; k < n; ++k)
@@ -3950,7 +3961,7 @@ namespace coolsynth::screen
             auto* p = coolsynth::mcp::parameter(synth, id);
             if (p == nullptr || ! w.present)
                 continue; // an absent one comes back by the structure event and a watch again
-            const float norm = p->getValue();
+            const float norm = coolsynth::parameters::travelOf(*p, p->getValue()); // as valueOf sends it
             // Volume's boost moved: its text and hint with it, in the same tick as the boost's own value
             const auto overId = coolsynth::ui::InterfaceModel::travelOverOf(id).setting;
             auto* overP = overId.isEmpty() ? nullptr : coolsynth::mcp::parameter(synth, overId);
