@@ -4,6 +4,18 @@ Written 2026-12-29 on main at 62689f90 (0.41.0 released, 0.42.0 in progress).
 A proposal for the owner: nothing here is decided, and TODO.md is not changed.
 Not legal advice: the licence part says what the texts say and what the repository records, and where a lawyer or the rights holder has to answer.
 
+## Decided by the owner on 2026-12-29 (D695)
+
+- JUCE: the Starter licence stays, and JUCE's source leaves the release's source archive, which names the JUCE version to fetch.
+- The title picture's font: the designer holds the licence for this use. Nothing to do.
+- Loop points on the player's own files: the README and the notes are reworded for 1.0; the feature is for a sound release after it.
+- The guide: a short one for the new screen, about a day; the old screen's guide is deleted.
+- Compatibility: the promise starts at 1.0.0. Files from 0.9.0 to 0.4x keep loading as today, without a promise.
+- The classic synths' names in the sounds stay, with a trademark line in the README, the About box and the notices.
+- The feature freeze comes after one polish release, 0.43.0, which takes the small polish items of the TODO check and what the owner still names.
+
+Where the text below says a point is undecided, the lines above hold.
+
 ## The answer first
 
 Yes: as a synth, there is enough for 1.0.
