@@ -38,6 +38,8 @@
     var js = function (src, defer) { out.push("<script " + (defer ? "defer " : "") + 'src="' + src + "?t=" + t + '"><\/script>'); };
     // the kit first, run as soon as each is in: kit.js puts kit.css in the head before the page's own stylesheets
     js("../shared/kit/facts.js"); js("../shared/kit/kit.js"); js("../shared/kit/panel-looks.js");
+    // the looks made from a palette (0.42.0: Graphite, Studio, Ember, Prism), Theme choices as Ice and Fresh are
+    js("../shared/kit/palette-looks.js");
     // the looks' pictures (the title, the lane's pattern) are the kit's own, in docs/design/prototyping/kit/: the page
     // names them there, which the app serves (ScreenView.cpp) and a plain server over the checkout has
     out.push('<script>for (var k in window.CS_LOOKS) if (CS_LOOKS[k].images && !CS_LOOKS[k].base) CS_LOOKS[k].base = "../../../docs/design/prototyping/kit/";<\/script>');

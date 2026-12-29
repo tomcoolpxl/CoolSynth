@@ -5,19 +5,20 @@
    The kit's look sets its --cs- properties inline on cs-panel, so the ones changed here carry !important.
    Most of the designer's values were the kit's already (it was drawn from the earlier files); only the differences are here.
    His values only: the old C++ panel's look is in panel-look.css, loaded right after this file. A look of his comes in
-   here by the lead's hand after the owner's pick (docs/design/prototyping/README.md, "His look"). */
+   here by the lead's hand after the owner's pick (docs/design/prototyping/README.md, "His look"). His colours are Ice's:
+   a look with its own names them as the --cs- tokens read here (the palette looks, kit/palette-looks.js). */
 
 /* The lanes' upright name tabs: two soft shadows falling to the left (the tab is turned half round, as the kit's).
    simplified-layout-5, Consolidate.dc.html and Draft1.dc.html, class .tab; read 25 December 2026. */
 cs-panel {
-  --cs-strip-shadow: 1.5px 0 2px -0.5px rgba(31,42,49,.25), 4px 0 6px -3px rgba(31,42,49,.45) !important;
+  --cs-strip-shadow: var(--cs-look-strip-shadow, 1.5px 0 2px -0.5px rgba(31,42,49,.25), 4px 0 6px -3px rgba(31,42,49,.45)) !important;
 }
 
 /* The add tiles ("+", "+ Add a master effect", "+ Add modulator"): a whole pixel's dashed line in #5d6d78 on the strip's
    grey, 11 px words at 500, the master tile as wide as its words with 31 either side.
    simplified-layout-5, Consolidate.dc.html, Draft1.dc.html and ModHideTall.dc.html (border: 1px dashed #5d6d78; addPad,
    addSize); read 25 December 2026. */
-cs-panel { --cs-add-edge: #5d6d78 !important; } /* the fill #c0ccd3, the ink #3a4852 and the weight were the kit's */
+cs-panel { --cs-add-edge: var(--cs-look-add-edge, #5d6d78) !important; } /* the fill #c0ccd3, the ink #3a4852 and the weight were the kit's */
 cs-panel[add-edge="hair"] cs-add, cs-panel[add-edge="hair"] cs-chip[kind="add"] { border-color: var(--cs-add-edge); }
 cs-panel[add-edge="hair"] cs-add::before, cs-panel[add-edge="hair"] cs-chip[kind="add"]::before { display: none; }
 cs-add[words] { width: auto !important; padding: 0 31px; white-space: nowrap; }
@@ -40,7 +41,7 @@ cs-switch[variant="pill"] .cs-opts:not(:has(> :nth-child(3))) { height: 34px !im
    #1f2a31, dot #7f909b, name #1f2a31, line #53626c. Listening: the dot #7fd4ff with a 5 px glow, blinking every 0.8 s,
    the line #2f9fd6. simplified-layout-5, ChordLearn.dc.html (and Consolidate.dc.html, the same colours); read 25 December
    2026. All of it was the kit's Ice already except the dimmed name (the kit's #7d8c96). */
-cs-switch[variant="lamp"][idle] .cs-name { color: #9aa8b1; }
+cs-switch[variant="lamp"][idle] .cs-name { color: var(--cs-lamp-idle-name, #9aa8b1); }
 
 /* The Mods strip's Hide and Show, way 4 "Eye with arrow" (chosen): a light raised button 44 by 44 before the first tile,
    #dce5ea, corners of 6, shadow 0 1px 2px rgba(31,42,49,.3) with a 1 px #f3f7f9 top light, ink #1f2a31; the eye 18 by 12

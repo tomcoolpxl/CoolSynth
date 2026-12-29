@@ -612,7 +612,7 @@ public:
         beginTest("The topic prefs in a host: no audio, clock or MCP; the panel's words, CPU lines and version");
         auto p = topic(*bridge, "prefs");
         expect(! static_cast<bool>(p["app"]) && p["audio"].isVoid() && p["clock"].isVoid() && p["mcp"].isVoid(), juce::JSON::toString(p));
-        expectEquals(p["theme"].toString(), juce::String(synth->panelTheme() == 1 ? "ice" : "fresh"));
+        expectEquals(p["theme"].toString(), juce::String(SynthAudioProcessor::panelThemeNames[static_cast<size_t>(synth->panelTheme())]));
         expectEquals(p["quality"].toString(), juce::String(synth->highQuality() ? "high" : "standard"));
         expectEquals(p["cpu"].size(), 2);
         expect(p["version"].toString().startsWith("Version "), p["version"].toString());
@@ -624,8 +624,14 @@ public:
         expect(static_cast<bool>(bridge->act("prefs.set", args({ { "key", "quality" }, { "value", high ? "standard" : "high" } }))["ok"]));
         expect(synth->highQuality() == ! high);
         expect(static_cast<bool>(bridge->act("prefs.set", args({ { "key", "theme" }, { "value", theme == 1 ? "fresh" : "ice" } }))["ok"]));
-        expectEquals(synth->panelTheme(), 1 - theme);
+        expectEquals(synth->panelTheme(), theme == 1 ? 0 : 1);
         expectEquals(topic(*bridge, "prefs")["theme"].toString(), juce::String(theme == 1 ? "fresh" : "ice"));
+        for (const auto* name : SynthAudioProcessor::panelThemeNames) // every look by its name, back and forth
+        {
+            expect(static_cast<bool>(bridge->act("prefs.set", args({ { "key", "theme" }, { "value", name } }))["ok"]), name);
+            expectEquals(topic(*bridge, "prefs")["theme"].toString(), juce::String(name));
+        }
+        expect(! static_cast<bool>(bridge->act("prefs.set", args({ { "key", "theme" }, { "value", "night" } }))["ok"]));
         synth->setHighQuality(high);
         synth->choosePanelTheme(theme);
         expect(! static_cast<bool>(bridge->act("prefs.set", args({ { "key", "velocity" }, { "value", 3 } }))["ok"]));

@@ -33,6 +33,10 @@ Found while 0.35.0 was made, not built:
 - The pop-up hint's place tag reads as the hint line does ("A · Ladder"), not the drawing's "A · P1 Ladder"; the SVF's Notch and combined modes have no hint picture.
 - A learned control's range is dragged, not typed.
 
+Found while the four new looks were made (0.42.0), not built:
+- The Matrix route's source name is drawn in the section's colour for a dark screen even on a light look's pale row: a modulator's yellow reads 1.17:1 in Ice and 1.15:1 in Studio (`.route > .route-source`, `--route-hue` from matrix.js); a light look wants the colour of its arcs on a pale plate there.
+- The browser's dim words (kind, room, stars, the play mark) read about 2.1:1 in every look, Ice and Fresh too; they are meant as quiet, but under the 4.5:1 for words.
+
 Found while 0.31.0 was made, not built:
 - A retired Kick in source slot 2 beside another source loads with no pitch drop: Pitch 2, which reached slot 2 alone, is gone (`src/plugin/RetiredSources.cpp`).
 - The live tap's record grew by 32 bytes for the envelope peaks; the engine's "record costs little" timing check read 67 us a block here once against its 60, and passed on the next run (a local timing check; watch it on GitHub).

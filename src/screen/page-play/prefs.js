@@ -45,7 +45,8 @@ Link.ready.then(() => {
     { key: "multicore", label: "Multicore", section: "engine", choices: [[true, "Auto"], [false, "Off"]],
       says: (p) => (p.multicore ? "Auto: voices run on several CPU cores." : "Off: everything on the audio thread.") },
     { key: "cpu", label: "CPU", section: "engine", lines: (p) => p.cpu || [] },
-    { key: "theme", label: "Theme", section: "display", choices: [["ice", "Ice"], ["fresh", "Fresh"]] },
+    { key: "theme", label: "Theme", section: "display",
+      choices: [["ice", "Ice"], ["fresh", "Fresh"], ["graphite", "Graphite"], ["studio", "Studio"], ["ember", "Ember"], ["prism", "Prism"]] },
     { key: "valueArcs", label: "Knob value arcs", section: "display", choices: [[true, "On"], [false, "Off"]] },
     // the sizes the synth offers; none lit after a corner drag to another size
     { key: "windowSize", label: "Window size", section: "display", choices: (p) => (p.windowSizes || []).map((n) => [n, String(n)]),
@@ -65,7 +66,8 @@ Link.ready.then(() => {
   const DEVICES = { id: "devices", name: "Audio and MIDI settings" };
   // the section shown: the last one shown while the page lives, the first at start; the device setup in its place
   let section = SECTIONS[0].id, sheetOn = false;
-  const LOOKS = { ice: "panel-ice", fresh: "panel-fresh" };
+  // a theme's look: "panel-" and its name, a look panel-looks.js or palette-looks.js registers
+  const lookOf = (theme) => (theme && window.CS_LOOKS && window.CS_LOOKS["panel-" + theme] ? "panel-" + theme : null);
 
   // the box: its head (shared/box.js), the list and the panes, the foot with the actions and the version
   const el = make("cs-box", "prefs");
@@ -198,7 +200,7 @@ Link.ready.then(() => {
   // the theme is the page's look at start and at once on each change, Preferences open or not (prefs.set from the box,
   // the MCP server or another window): its own lasting subscription, the box's ends when it closes
   function applyLook(theme) {
-    const look = LOOKS[theme], panel = document.querySelector("cs-panel");
+    const look = lookOf(theme), panel = document.querySelector("cs-panel");
     if (look && panel && panel.getAttribute("look") !== look) CS.set("look", look);
   }
   // Knob value arcs Off: the round knobs without their track and value arc (style.css), the same way

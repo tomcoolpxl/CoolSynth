@@ -1888,10 +1888,13 @@
   // docs/design/screen.md, "Preferences and About", "A layer's menu", "The Samples tab") ------------------------
   // host=1 in the address: a host, not the standalone app (no Audio and MIDI, no MIDI clock in, no computer keys)
   const IN_HOST = /[?&]host=1(&|$)/.test(location.search);
-  // theme=fresh in the address: the made-up synth starts in Fresh (a comparison or a sketch in the other look)
-  const prefs = { keyboard: 0, multicore: true, quality: "standard", velocity: 1, clock: 0, theme: START.get("theme") === "fresh" ? "fresh" : "ice", mcp: false, windowSize: 100, valueArcs: true };
+  // theme=<name> in the address: the made-up synth starts in that look (one of the Theme row's: a comparison or a
+  // sketch in another look); Ice without one or with a name the synth does not know
+  const THEMES = ["ice", "fresh", "graphite", "studio", "ember", "prism"];
+  const startTheme = THEMES.includes(START.get("theme")) ? START.get("theme") : "ice";
+  const prefs = { keyboard: 0, multicore: true, quality: "standard", velocity: 1, clock: 0, theme: startTheme, mcp: false, windowSize: 100, valueArcs: true };
   const PREF_VALUES = { keyboard: [0, 25, 37, 49, 61, 88], multicore: [true, false], quality: ["standard", "high"], velocity: [0, 1, 2], clock: [0, 1, 2],
-                        theme: ["ice", "fresh"], mcp: [false, true], windowSize: [75, 100, 125, 150, 200], valueArcs: [true, false] };
+                        theme: THEMES, mcp: [false, true], windowSize: [75, 100, 125, 150, 200], valueArcs: [true, false] };
   // the app's audio and MIDI devices (the standalone's AudioDeviceManager), made up
   const audio = { type: "Windows Audio", output: "Speakers (Realtek(R) Audio)", rate: 48000, buffer: 128,
                   midi: [{ id: "midi1", name: "Arturia MiniLab 3", on: true }, { id: "midi2", name: "loopMIDI Port", on: false }] };

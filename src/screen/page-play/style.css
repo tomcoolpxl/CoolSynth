@@ -77,7 +77,7 @@
 }
 
 body { margin: 0; background: #050708; }
-cs-panel { background: #0d1114; border-radius: 0 0 var(--radius-12) var(--radius-12); }
+cs-panel { background: var(--cs-desk, #0d1114); border-radius: 0 0 var(--radius-12) var(--radius-12); }
 /* its sections the panel's distances (page.js, the served measures): 8 under the bar and apart, the hint line 6 under the last */
 cs-panel > cs-face { margin: 0 var(--space-10); padding: var(--section-gap, var(--space-10)) var(--space-10) var(--hint-gap, var(--space-10)); display: flex; flex-direction: column;
   gap: var(--section-gap, var(--space-10)); }
@@ -373,7 +373,7 @@ cs-add[data-drop] { outline: 1.5px solid var(--cs-ink); outline-offset: 1px; }
    the reach while the pointer is on the knob or it has the focus */
 .mod-ring { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .mod-ring .rim { stroke: var(--cs-ink); stroke-width: 1; }
-cs-panel[look="panel-fresh"] .mod-ring .rim { stroke: none; }
+cs-panel:not([light]) .mod-ring .rim { stroke: none; }
 .mod-ring .reach { opacity: 0; }
 cs-knob:hover .mod-ring .reach, cs-knob:focus .mod-ring .reach, cs-knob:focus-within .mod-ring .reach { opacity: 1; }
 /* an upright switch's words never wrap (a wrapped "Cutoff + Pitch" printed four lines over three places); component.js

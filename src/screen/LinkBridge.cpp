@@ -3151,7 +3151,7 @@ namespace coolsynth::screen
                         { "multicore", synth.multiCore() }, { "quality", synth.highQuality() ? "high" : "standard" },
                         { "velocity", synth.velocityCurve() },
                         { "clock", app ? juce::var(synth.midiClockIn()) : juce::var() }, { "clockBpm", synth.followedClockTempo() },
-                        { "theme", synth.panelTheme() == 1 ? "ice" : "fresh" },
+                        { "theme", SynthAudioProcessor::panelThemeNames[static_cast<size_t>(synth.panelTheme())] },
                         { "mcp", synth.chooseMcpServer ? object({ { "on", synth.mcpServerOn && synth.mcpServerOn() }, { "says", P::mcpWords(synth) } })
                                                        : juce::var() },
                         { "says", object({ { "multicore", P::multicoreWords(synth) }, { "quality", P::qualityWords(synth) },
@@ -3330,8 +3330,8 @@ namespace coolsynth::screen
                 synth.chooseVelocityCurve(n);
             else if (key == "clock" && between(SynthAudioProcessor::clockOff, SynthAudioProcessor::clockTempoAndTransport))
                 synth.chooseMidiClockIn(n);
-            else if (key == "theme" && (v.toString() == "ice" || v.toString() == "fresh"))
-                synth.choosePanelTheme(v.toString() == "ice" ? 1 : 0); // the saved numbers: 0 Fresh, 1 Ice
+            else if (key == "theme" && SynthAudioProcessor::panelThemeNumber(v.toString()) >= 0)
+                synth.choosePanelTheme(SynthAudioProcessor::panelThemeNumber(v.toString())); // the saved number: its place in the list
             else if (key == "mcp" && v.isBool() && synth.chooseMcpServer)
                 synth.chooseMcpServer(v);
             else if (key == "windowSize" && whole

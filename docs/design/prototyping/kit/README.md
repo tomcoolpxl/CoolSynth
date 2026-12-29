@@ -616,7 +616,13 @@ A sketch's labelled block: a plain plate at true size standing in for a part not
 
 A look is every colour, font and measure of a design. The kit's styles use nothing else: each is a --cs- property the look sets.
 
-ice and fresh are the app's two looks, read from the facts.
+ice and fresh are the app's first two looks, read from the facts.
+
+palette-looks.js registers four more (0.42.0): panel-graphite, panel-studio, panel-ember and panel-prism.
+Each is a palette of named roles that one function, tokens(), turns into a whole look: every colour of the facts' list, the section colours with an arc colour on a pale plate where it differs, the panel looks' colour styles, the knob caps, and the tokens the page's own styles read (navButton, navLampOn, pickedInk, chosenInk, wheelNameInk, lampIdleName, arpOnPlate, boost, lookStripShadow, lookAddEdge).
+A look must give all of them: a colour left out falls back to Ice's or Fresh's.
+The sizes and drawing are Ice's for a light look and Fresh's for a dark one.
+Its knob arcs must stand apart from both the track and the plate, the plain ones too (plainArc), and its section hues apart under a red-green colour-blind view.
 
 A look of your own is a .js file beside your page that registers it by name:
 

@@ -4,14 +4,15 @@
 
 /* The C++ panel's look where it is better than the kit's copy (the owner, 27 December 2026; docs/design/screen.md,
    "The panel's look"): its values, read from its code, as tokens; style.css draws with them. Over the kit's own tokens
-   with !important where the look sets those inline. */
+   with !important where the look sets those inline. A colour here is Ice's and Fresh's; a look that gives its own names
+   it as the --cs- token read here (the palette looks, kit/palette-looks.js). */
 cs-panel {
   /* the keys: 2 round at their feet, the bed 4 round and not clipping them (KeysRow.cpp drawWhiteNote, paintStill) */
   --cs-key-radius: 0 0 2px 2px !important; --cs-keys-radius: 4px !important; --cs-keys-overflow: visible !important;
   /* the cards 6 round, as drawPlate's (Draw.cpp; the strips' plates 8) */
   --cs-card-radius: 6px !important;
   /* Volume past 0 dB (TopCard.cpp volumeOver) */
-  --cs-groove-boost: #f0a030 !important;
+  --cs-groove-boost: var(--cs-boost, #f0a030) !important;
   /* the held key's foot line under the pointer, 3 high (KeysRow.cpp footLine); a held white key's top, the sources'
      pink 25 % to white */
   --key-foot-line: 3px; --key-held-top: 75%;
@@ -19,17 +20,18 @@ cs-panel {
      1 in, they 3 more), the rest line white at 28 %, the fill the sources' pink at 85 %, the handle 2 round; their names
      Inter 600 8 in Fresh's dim in both looks */
   --wheel-in: 4px; --wheel-rest-h: 1px; --wheel-rest-line: rgba(255,255,255,.28); --wheel-fill: 85%; --wheel-handle-radius: 2px;
-  --wheel-name-ink: #9aabb6; --wheel-name-size: 8px;
+  --wheel-name-ink: var(--cs-wheel-name-ink, #9aabb6); --wheel-name-size: 8px;
   /* the top bar's navigation (BarDraw.h navRecess, navShadow, navButton, pickedInk, chosenInk; TopLayout.h barPad):
      each group in a recess of the bar's well tone, 8 round, 5 round its buttons; the buttons a step lighter with a
      shadow, their outer corners 6; the picked layer the pale picked plate, the chosen view the bar's light ink, both
      with dark words */
   --nav-recess-pad: 5px; --nav-recess-radius: 8px; --nav-recess-shadow: inset 0 1px 2px rgba(0,0,0,.5);
-  --nav-button: #2b3740; --nav-button-shadow: 0 1px 2px rgba(0,0,0,.45); --nav-button-radius: 6px;
-  --picked-ink: #0d1114; --chosen-ink: #0d1114;
+  --nav-button: var(--cs-nav-button, #2b3740); --nav-button-shadow: 0 1px 2px rgba(0,0,0,.45); --nav-button-radius: 6px;
+  --picked-ink: var(--cs-picked-ink, #0d1114); --chosen-ink: var(--cs-chosen-ink, #0d1114);
   /* the bar's lamps (BarDraw.h navLamp, D653): the Arp's 7 across, Save's 6 (PlayStrip.cpp saveLampSize); lit a soft
      cyan-white with a 5 px glow at 70 %; the Arp's off a dim dot, Save's off its face 30 % to the ink */
-  --nav-lamp-on: #b8ecff; --nav-lamp-off: #3a4852; --nav-lamp-glow: 0 0 5px rgba(184,236,255,.7);
+  --nav-lamp-on: var(--cs-nav-lamp-on, #b8ecff); --nav-lamp-off: var(--cs-nav-lamp-off, #3a4852);
+  --nav-lamp-glow: var(--cs-nav-lamp-glow, 0 0 5px rgba(184,236,255,.7));
   --arp-lamp: 7px; --save-lamp: 6px; --save-lamp-off: 30%;
   /* the low row's dark segments under the pointer, 14 % of the ink into the face (PlayStrip.cpp paintBar); Undo and
      Redo with nothing to take, the icon alone at 40 % (paintTopBar); the tempo's well 4 round; the unit's ‹ › 15 */

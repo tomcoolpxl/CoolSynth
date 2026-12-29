@@ -112,7 +112,7 @@ A dot under a knob shows that it is modulated; hover over the knob to see the ra
 
 ![CoolSynth in the Play view with one layer: the scope with the chain's stages, the faders, the arp's picture, the eight Pinned knobs large, the Layer lane, and the chord and arp lanes](screenshot-lid.png)
 
-Two themes are in Preferences: Ice (light, the default) and Fresh (dark). Preferences also sets the window size and turns the knobs' value arcs off.
+Six themes are in Preferences: Ice (light, the default), Fresh (dark), Graphite (warm grey), Studio (flat light grey), Ember (dark grey and orange) and Prism (deep indigo). Preferences also sets the window size and turns the knobs' value arcs off.
 
 ![The Fresh theme: the title bar, the top card, the Pinned knobs and layer A's cards](screenshot-fresh.png)
 

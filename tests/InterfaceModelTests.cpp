@@ -1284,6 +1284,13 @@ public:
             juce::PropertySet savedIce;
             savedIce.setValue("panel.theme", 1);
             expectEquals(SynthAudioProcessor::panelThemeIn(savedIce), 1, "a saved Ice is kept");
+            juce::PropertySet savedLast, savedPast;
+            savedLast.setValue("panel.theme", SynthAudioProcessor::lastPanelTheme());
+            expectEquals(SynthAudioProcessor::panelThemeIn(savedLast), SynthAudioProcessor::lastPanelTheme(), "the last theme is kept");
+            savedPast.setValue("panel.theme", SynthAudioProcessor::lastPanelTheme() + 1);
+            expectEquals(SynthAudioProcessor::panelThemeIn(savedPast), 1, "a number past the list opens in Ice");
+            expectEquals(SynthAudioProcessor::panelThemeNumber("prism"), 5);
+            expectEquals(SynthAudioProcessor::panelThemeNumber("night"), -1);
         }
 
         beginTest("Multi-core chosen in Options is applied and handed to where the app keeps it");

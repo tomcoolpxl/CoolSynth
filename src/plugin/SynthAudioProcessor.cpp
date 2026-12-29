@@ -3521,7 +3521,7 @@ void SynthAudioProcessor::chooseWindowSize(int percent)
 
 void SynthAudioProcessor::choosePanelTheme(int theme)
 {
-    panelThemeChosen = juce::jlimit(0, 1, theme);
+    panelThemeChosen = juce::jlimit(0, lastPanelTheme(), theme);
     if (! madeByHostOrApp())
         return;
     pluginOptions().setValue("panel.theme", panelThemeChosen);

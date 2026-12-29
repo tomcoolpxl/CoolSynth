@@ -394,7 +394,7 @@ The MiniLab 3, its driver On:
 
 ## The new panel (0.10.0)
 
-- Prefs > Theme: Ice and Fresh, Ice first. A first start, or a computer that never chose, opens in Ice; a computer that chose Fresh stays Fresh. A project saved in Graphite opens in Fresh, one in Silver in Ice. Do the lettering and the dark wells read well in both?
+- Prefs > Theme: Ice, Fresh, Graphite, Studio, Ember and Prism, Ice first; each changes the whole window at once and comes back after a restart. A first start, or a computer that never chose, opens in Ice; a computer that chose Fresh stays Fresh. A computer that chose the 0.10 panel's old Graphite opens in Fresh, its old Silver in Ice. Do the lettering and the dark wells read well in each?
 - Open the lid: the window is 869 high, 941 with the Macros strip open. On a 1080 screen at 125 % Windows scaling it is made smaller to fit; close the lid and it is back at your size.
 - The lanes show only the loaded modules, packed to the left, each lane ending in a dashed "+".
   - Click a "+": the list of types opens at the "+"; a pick fills the first empty slot. Ctrl+Z takes it away in one step.

@@ -4,11 +4,13 @@
    layout, sketch, mock) goes to each frame as it is; the option's see= words are added where the address does not give them.
    sketch=<path>, once per sketch, shows sketch files (sketch.js) instead, one frame each, labelled by their titles.
    mock=<folder> shows the page as built beside the page with the designer's folder (mockup.js); with sketch= or
-   option=, every frame gets it. */
+   option=, every frame gets it. theme=<name>, once per look, shows the page in each look (the made-up synth's start
+   word; theme=all: every look the page registers). */
 (function () {
   "use strict";
   const PAGE = "index.html";
-  const OWN = ["option", "layout", "sketch", "mock"];
+  const OWN = ["option", "layout", "sketch", "mock", "theme"];
+  let LOOKS = []; // the page's looks (theme= words), read with the declarations: { name, label, idea }
   const here = new URLSearchParams(location.search);
   const MOCK = here.get("mock") ? { mock: here.get("mock") } : {}; // the designer's folder, for the frames that show it
   const $ = (id) => document.getElementById(id);
@@ -36,6 +38,9 @@
         let list = null;
         try {
           list = f.contentWindow.Options.list();
+          // the looks a theme= names: "panel-<name>", the page's own first (Ice, Fresh), then the palette looks
+          LOOKS = Object.entries(f.contentWindow.CS_LOOKS || {}).filter(([k]) => k.startsWith("panel-"))
+            .map(([k, v]) => ({ name: k.slice(6), label: v.label || k.slice(6).replace(/^./, (c) => c.toUpperCase()), idea: v.idea || "" }));
           // each value's frame at the window's shape (editor.js EditorShape: 1280 by the panel's design height)
           const shape = f.contentWindow.EditorShape, h = shape && shape.height();
           if (h) document.documentElement.style.setProperty("--frame-ratio", shape.width + " / " + h);
@@ -90,6 +95,19 @@
                 { label: "With " + name, code: "mock=" + name, address: addressOf(PAGE, MOCK) }]);
   }
 
+  // looks (theme=, the made-up synth's start word): each in the page's frame, labelled by the look's own label;
+  // theme=all every look the page registers
+  function showThemes(names) {
+    if (names.includes("all")) names = LOOKS.map((l) => l.name);
+    document.title = "Compare looks: CoolSynth";
+    $("title").textContent = "Looks";
+    $("about").textContent = "The page in each look on the made-up synth.";
+    showFrames(names.map((n) => {
+      const l = LOOKS.find((x) => x.name === n) || { label: n + " (no such look)", idea: "" };
+      return { label: l.label, code: "theme=" + n + (l.idea ? " \u00B7 " + l.idea : ""), address: addressOf(PAGE, { theme: n }, MOCK) };
+    }));
+  }
+
   // the frames, side by side or as tabs; each { label, code, address }
   function showFrames(list) {
     const main = $("main"), tabs = make("div", { class: "tabrow" }), frames = make("div", { class: "frames" });
@@ -115,6 +133,7 @@
       history.replaceState(null, "", "compare.html?" + q.toString()); // a reload keeps the layout
     }
     main.append(tabs, frames);
+    main.classList.toggle("many", list.length > 4);
     for (const b of $("layout").querySelectorAll("button")) b.addEventListener("click", () => layout(b.dataset.layout));
     $("layout").hidden = false;
     pick(0);
@@ -126,6 +145,7 @@
     declarations().then((options) => {
       if (!options) { showList([], "The page could not be read from here: open this page through a local server, not as a file."); return; }
       if (here.has("sketch")) { showSketches(here.getAll("sketch")); return; }
+      if (here.has("theme")) { showThemes(here.getAll("theme")); return; }
       if (MOCK.mock) { showMock(MOCK.mock); return; }
       const name = here.get("option");
       const o = name && options.find((x) => x.name === name);

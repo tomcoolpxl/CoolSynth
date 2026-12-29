@@ -13,7 +13,9 @@
                                             sketches (sketch.js) side by side, each path from the checkout's root
        compare.html?mock=2026-12-29-example&view=synth
                                             the page as built beside the page with the designer's folder (mockup.js);
-                                            with sketch= as well, each sketch with his folder -->
+                                            with sketch= as well, each sketch with his folder
+       compare.html?theme=ice&theme=prism   the page once per look (the start word theme=); theme=all every look,
+                                            Ice and Fresh first, then the palette looks (kit/palette-looks.js) -->
 <style>
   /* hidden= wins over this page's display rules (.seg is a flex box, which beats the browser's own [hidden] rule) */
   [hidden] { display: none !important; }
@@ -45,6 +47,9 @@
   main.tabs .frames { position: relative; flex: 1; }
   main:not(.tabs) .tabrow { display: none; }
   main:not(.tabs) .frames { display: contents; }
+  /* more than four side by side: four to a row */
+  main.many:not(.tabs) { flex-wrap: wrap; align-content: flex-start; overflow: auto; }
+  main.many:not(.tabs) .choice { flex: 0 0 calc((100% - 36px) / 4); }
   .tabrow button { font: inherit; color: #9fb0ba; background: #0d1114; border: 1px solid #53626c; border-radius: 6px; padding: 4px 12px; cursor: pointer; }
   .tabrow button[aria-pressed="true"] { background: #dce5ea; color: #1f2a31; }
   .list { padding: 12px 16px; max-width: 900px; }

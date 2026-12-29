@@ -652,14 +652,29 @@ public:
     bool followProgramChange();
     /** As a program change heard at the app's input, for tests without a keyboard: `program` 0 to 127. */
     void hearProgramChange(int program) noexcept { heardProgram.store(program, std::memory_order_release); }
-    /** The new panel's theme (0 graphite, 1 silver) and its value marks on knobs, Prefs' two rows (D375, WP04): this
+    /** The panel's theme (its place in panelThemeNames) and its value marks on knobs, Prefs' two rows (D375, WP04): this
         computer's, kept in the same options file when a host or the app made the CoolSynth. Message thread. */
     [[nodiscard]] int panelTheme() const noexcept { return panelThemeChosen; }
     [[nodiscard]] bool panelValueMarks() const noexcept { return panelValueMarksChosen; }
     void choosePanelTheme(int theme);
-    /** The look this computer's options file chose (0.11.0): its saved number, 0 Fresh or 1 Ice, kept as it is; Ice
-        when nothing is saved (a fresh install, or one that never chose). */
-    [[nodiscard]] static int panelThemeIn(const juce::PropertySet& options) { return juce::jlimit(0, 1, options.getIntValue("panel.theme", 1)); }
+    /** The themes by their saved number, the names the page and Preferences use (0.42.0: four looks beside Fresh and
+        Ice, page-play's palette-looks.js). New ones go at the end: a saved number keeps its look. */
+    static constexpr std::array<const char*, 6> panelThemeNames { "fresh", "ice", "graphite", "studio", "ember", "prism" };
+    [[nodiscard]] static int panelThemeNumber(const juce::String& name)
+    {
+        for (size_t i = 0; i < panelThemeNames.size(); ++i)
+            if (name == panelThemeNames[i])
+                return static_cast<int>(i);
+        return -1;
+    }
+    [[nodiscard]] static int lastPanelTheme() noexcept { return static_cast<int>(panelThemeNames.size()) - 1; }
+    /** The look this computer's options file chose (0.11.0): its saved number, kept as it is (one past the list is
+        Ice); Ice when nothing is saved (a fresh install, or one that never chose). */
+    [[nodiscard]] static int panelThemeIn(const juce::PropertySet& options)
+    {
+        const int n = options.getIntValue("panel.theme", 1);
+        return n >= 0 && n <= lastPanelTheme() ? n : 1;
+    }
     void choosePanelValueMarks(bool on);
     /** The standalone app, not a host or a test (0.9.5: the computer keys, TAP and the opening are the app's); a test
         acts as the app with actAsAppForTesting. */
