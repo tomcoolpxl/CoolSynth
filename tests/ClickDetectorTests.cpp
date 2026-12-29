@@ -619,6 +619,108 @@ public:
 
 static RepeatedKeyClickTests repeatedKeyClickTests;
 
+/** D696: "3-chord tubular bells has a lot of crackling". The owner had the Boost at +12 dB and the layer's volume at
+    +6 dB, 21 dB over the sound, and every chord went through the output's soft clip. Chords piled up on Tubular Bells'
+    20 s release, faster than the voices free (they steal), driven as far past the knee as his bells were, against the
+    same chords quiet enough to stay under it: the safety limiter before the clip only turns the level down, so the turned-up take
+    is no rougher. Roughness: per 10 ms, the second difference's share of the energy (a clip's harmonics raise it, a gain
+    does not). With the soft clip alone the stand-in recordings' sines came out several dB rougher. */
+class OutputLimiterTests final : public juce::UnitTest
+{
+public:
+    OutputLimiterTests() : juce::UnitTest("Output limiter: chords piled up and turned up past their room (D696)", "Audio") {}
+
+    void runTest() override
+    {
+        if (! coolsynth::diag::Shard::ofSounds().first())
+        {
+            beginTest("not in this shard: the first sound shard plays it");
+            logMessage("not in this shard: Tubular Bells plays in the first");
+            return;
+        }
+        int index = -1;
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && index < 0; ++i)
+            if (presetName(i) == "Tubular Bells")
+                index = i;
+        beginTest("Tubular Bells, chords every 50 ms on its long release driven 12.8 dB past the output's knee: "
+                  "no 10 ms more than 1 dB rougher than under the knee");
+        expect(index >= 0, "no preset Tubular Bells");
+        if (index < 0)
+            return;
+        const auto render = [index](bool turnedUp)
+        {
+            auto r = std::make_unique<Recorder>();
+            r->loadPreset(index);
+            // The stand-in recordings' sines are 8 dB louder against the knee than the bells: at the sound's own -3 dB
+            // the chords reach 0.88, so the Boost's +12 dB alone drives them 12.8 dB past the knee, as the owner's +21 dB
+            // drove the bells 12.3 dB past it. The plain take 18 dB under the sound's level stays under the knee.
+            r->set(coolsynth::parameters::ids::masterBoost, turnedUp ? 12.0f : 0.0f);
+            r->set("pA.mix.level", turnedUp ? -3.0f : -21.0f);
+            r->play(0.02);
+            // 24 three-note chords walking up and down, 50 ms apart and held 40 ms: 72 notes on 16 voices; the stand-in
+            // recordings last 0.25 s, so five chords ring at once and the voices steal from the third chord on
+            static constexpr int roots[] { 0, 2, 4, 5, 7, 9, 11, 12, 10, 8, 6, 3 };
+            for (int c = 0; c < 24; ++c)
+            {
+                const int root = 60 + roots[c % 12];
+                for (const int interval : { 0, 4, 7 })
+                    r->midi.addEvent(juce::MidiMessage::noteOn(1, root + interval, static_cast<juce::uint8>(60)), 0);
+                r->play(0.04);
+                for (const int interval : { 0, 4, 7 })
+                    r->midi.addEvent(juce::MidiMessage::noteOff(1, root + interval), 0);
+                r->play(0.01);
+            }
+            r->play(0.5);
+            return r;
+        };
+        const auto plain = render(false);
+        const auto loud = render(true);
+
+        float plainPeak = 0.0f, loudPeak = 0.0f;
+        for (std::size_t i = 0; i < plain->left.size(); ++i)
+        {
+            plainPeak = std::max({ plainPeak, std::abs(plain->left[i]), std::abs(plain->right[i]) });
+            loudPeak = std::max({ loudPeak, std::abs(loud->left[i]), std::abs(loud->right[i]) });
+        }
+        expect(plainPeak < 0.8f, "the sound's own level stays under the knee: peak " + juce::String(plainPeak, 3));
+        expect(loudPeak > 0.75f, "turned up, it reaches the limiter: peak " + juce::String(loudPeak, 3));
+
+        const auto share = [](const Recorder& r, std::size_t from, std::size_t to, double& energy)
+        {
+            double rough = 0.0;
+            energy = 0.0;
+            for (const auto* channel : { &r.left, &r.right })
+                for (std::size_t i = std::max<std::size_t>(from, 2); i < to; ++i)
+                {
+                    const double d2 = (*channel)[i] - 2.0 * (*channel)[i - 1] + (*channel)[i - 2];
+                    rough += d2 * d2;
+                    energy += static_cast<double>((*channel)[i]) * (*channel)[i];
+                }
+            return rough / std::max(energy, 1.0e-30);
+        };
+        const auto frame = samplesFor(0.01);
+        double worst = -100.0, worstAt = 0.0;
+        for (std::size_t from = 0; from + frame <= std::min(plain->left.size(), loud->left.size()); from += frame)
+        {
+            double plainEnergy = 0.0, loudEnergy = 0.0;
+            const double p = share(*plain, from, from + frame, plainEnergy);
+            const double l = share(*loud, from, from + frame, loudEnergy);
+            if (plainEnergy / static_cast<double>(2 * frame) < 1.0e-6) // under -60 dBFS: nothing to hear
+                continue;
+            if (const double excess = 10.0 * std::log10(l / p); excess > worst)
+            {
+                worst = excess;
+                worstAt = static_cast<double>(from) / sampleRate;
+            }
+        }
+        logMessage("worst 10 ms: " + juce::String(worst, 2) + " dB rougher at " + juce::String(worstAt, 2) + " s");
+        expect(worst < 1.0, "a 10 ms " + juce::String(worst, 2) + " dB rougher than at the sound's own level, at "
+                                + juce::String(worstAt, 2) + " s (a clip's harmonics)");
+    }
+};
+
+static OutputLimiterTests outputLimiterTests;
+
 // ---- The bank-wide guard (ENGINE-CLICK-FIXES.md, "The bank-wide guard") ---------------------------------------------
 namespace
 {

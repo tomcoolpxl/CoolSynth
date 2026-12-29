@@ -2,7 +2,7 @@
 //
 //   CoolSynthRender --preset "Marimba" --notes "60:0:1.5,64:0.5:1.5:80" --seconds 6 --out marimba.wav
 //                   [--bank some.csbank] [--style N] [--no-fx [--keep-inserts]] [--tune CENTS]
-//                   [--cc time:number:value,...] [--list]
+//                   [--cc time:number:value,...] [--set id=value,...] [--list]
 //
 // --preset  a preset's name, or "Room: Name" where two rooms have a preset of that name
 // --notes   comma-separated note:start:length[:velocity], times in seconds, velocity 1..127 (100)
@@ -13,6 +13,7 @@
 // --tune    play this many cents sharp (a reference recording's instrument is rarely at 440 Hz); a held pitch bend
 // --cc      controller moves, time in seconds, value 0..127: 0.7:1:127 pushes the modulation wheel up at 0.7 s, as a
 //           player brings in a vibrato
+// --set     settings over the sound in their own units, e.g. masterBoost=12,pA.mix.level=6
 // --list    print the built-in preset names and exit
 // --raw     write the float samples raw, interleaved, with no header, for a bit-for-bit comparison
 // --live    render with the live record wanted, the scope asked for each stage in turn (WP32): the sound must not move
@@ -40,6 +41,11 @@
 #include "presets/FactoryPresets.h"
 #include "synth/v3/InstrumentCatalogue.h"
 #include "synth/v3/SampleLibrary.h"
+#include "screen/WebEditor.h"
+
+// The renderer opens no window: the processor's editor is never asked for here, and the web editor's sources are the
+// plugin's, not this program's.
+juce::AudioProcessorEditor* coolsynth::screen::makeEditor(SynthAudioProcessor&) { return nullptr; }
 
 namespace
 {
@@ -276,6 +282,17 @@ int main(int argc, char* argv[])
                 for (int slot = 1; slot <= 3; ++slot)
                     if (auto* parameter = processor.getValueTreeState().getParameter(juce::String(part) + ".i" + juce::String(slot) + ".type"))
                         parameter->setValueNotifyingHost(0.0f);
+    }
+
+    // --set id=value,...: settings as a player leaves them over the sound, in their own units (masterBoost=12,
+    // pA.mix.level=6): the faders and the Boost a sound never moves, or a knob turned after loading.
+    for (const auto& item : juce::StringArray::fromTokens(value("--set"), ",", ""))
+    {
+        const auto id = item.upToFirstOccurrenceOf("=", false, false).trim();
+        if (auto* parameter = processor.getValueTreeState().getParameter(id))
+            parameter->setValueNotifyingHost(parameter->convertTo0to1(item.fromFirstOccurrenceOf("=", false, false).getFloatValue()));
+        else
+            std::cerr << "--set: no setting '" << id << "'\n";
     }
 
     // --tune CENTS: a pitch bend held for the whole clip, within the preset's bend range.

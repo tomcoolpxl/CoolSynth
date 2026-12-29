@@ -4,7 +4,7 @@ CoolSynth is a polyphonic software synthesizer for Windows, the Mac and Linux: a
 It is written in C++20 with JUCE 9.0.5.
 This page describes how it is built: the code and its libraries, the engine, its threads, the interface, how sounds are stored, and where each part lives in the source.
 
-![CoolSynth V3 engine map: keys and MIDI feed two layers, each with a note layer, voices of three generator and three processor slots, modulation and six insert effects; both layers are mixed into six master effect slots, the master gain, a soft clipper and the stereo output.](architecture/engine-map.svg)
+![CoolSynth V3 engine map: keys and MIDI feed two layers, each with a note layer, voices of three generator and three processor slots, modulation and six insert effects; both layers are mixed into six master effect slots, the master gain, a safety limiter with a soft clipper and the stereo output.](architecture/engine-map.svg)
 
 The engine map is drawn by [`tools/site/build_engine_map.py`](../tools/site/build_engine_map.py); a light version, 3200 pixels wide, is [engine-map.png](architecture/engine-map.png).
 When the engine changes, edit the facts in that script, run `python tools/site/build_engine_map.py --png`, and commit `docs/architecture/`.
@@ -94,7 +94,8 @@ A load that changes one layer alone, while the other layer sounds, fades only th
 - A load that also moves the other layer, the mix or the master effects ends the whole sound.
 
 With a dropout near, the playing sound's quietest released voice fades out.
-The units are summed, take the Master fader and the Master Boost above it (0 to +12 dB, D225), and pass through a 5 Hz DC blocker (D426) and one soft clipper to the output.
+The units are summed, take the Master fader and the Master Boost above it (0 to +12 dB, D225), and pass through a 5 Hz DC blocker (D426), a safety limiter and one soft clipper to the output.
+The limiter (D696) does nothing under the clipper's knee (-1.9 dBFS); a sound turned up past it has its level held there (0.3 ms attack, 100 ms hold, 1 s release, no latency) instead of every peak shaped by the clipper, which crackled on chords of bells.
 
 Every random number, from the voices' drift to the effects' crackle, comes from a seed of its sound, layer, voice and slot.
 - A reset or the host's transport starting takes them all back to it, with the sampled takes' turn and the Chip noise's level (D436): a song plays and bounces the same each time, bit for bit (D222).
@@ -182,7 +183,7 @@ Host modulation (D638): a CLAP host may add an offset to a setting without movin
 
 The live tap (`src/synth/v3/LiveTap.h`, D375) is the one way modulation reaches the screen.
 - Once per block the playing sound's unit fills a record: per layer the newest sounding voice's sources, what each slot was given, its envelopes and LFOs, the inserts after the effect routes and the peak, and for the whole sound the master effects and its peak.
-- The engine publishes it after its sum and soft clip, with the main output's peak (a sound fading out after a change included) and whether the clip worked; the effects' values are those they are processed with, after Space (D382).
+- The engine publishes it after its sum and soft clip, with the main output's peak (a sound fading out after a change included) and whether a sample came in past the clip's knee (the limiter or the clip worked, D696); the effects' values are those they are processed with, after Space (D382).
 - It carries each block's waveform for the glass (`src/synth/v3/LiveTrace.h`): two cycles of the lowest note from a rising zero crossing, every voice of the slot summed, 128 points, taken 60 times a second; how far each envelope is through its stage, the global envelope's stage, and the Amp's level and pan in use.
 - Then the meters (every stage's peak, voice stages as the loudest single voice, held by the engine until a window takes the record), the scope and each layer's arp (step, cycle, Euclidean step, notes held), each layer's envelope follower, and each layer's arp step lanes (the step playing, the note each step last played).
   - The scope is two cycles of the newest voice or a bus, period-locked, starting at the latest rising crossing when it loses the lock, as under a fast vibrato; 192 min-max columns, its stage asked with `LiveTap::askScope`.

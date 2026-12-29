@@ -436,7 +436,7 @@ c.rect(1460, 438, 102, 30, "surface", "ink", sw=1.3)
 c.text(CMID, 458, "MASTER GAIN", size=10.5, weight=700, fill="ink", anchor="middle", ls=0.5)
 c.arrow([(CMID, 468), (CMID, 484)], head=7)
 c.rect(1460, 484, 102, 30, "surface", "ink", sw=1.3)
-c.text(CMID, 504, "SOFT CLIPPER", size=10.5, weight=700, fill="ink", anchor="middle", ls=0.5)
+c.text(CMID, 504, "LIMITER, CLIP", size=10.5, weight=700, fill="ink", anchor="middle", ls=0.5)
 c.arrow([(CMID, 514), (CMID, 540)], head=7)
 c.rect(1460, 540, 102, 30, "ink", None, rx=15, sw=0)
 c.text(CMID, 560, "STEREO OUT", size=10.5, weight=700, fill="bg", anchor="middle", ls=0.6)
@@ -543,7 +543,7 @@ panels = [
          italic=False),
     dict(x=1112, w=464, kind="fx", head="EFFECT SLOT", sub="one of 16 effects · 6 slots per layer · 6 master slots",
          rows=FX_ROWS, namew=100,
-         note=[R("Master section: six slots, F1 to F6, any effect in any order, then gain and a soft clipper. "
+         note=[R("Master section: six slots, F1 to F6, any effect in any order, then gain, a safety limiter and a soft clipper. "
                  "Each layer sets what share of it passes through them.")],
          italic=False),
 ]
@@ -736,7 +736,7 @@ ARIA = ("CoolSynth V3 engine architecture. Keys and MIDI feed two layers, each a
         "chord memory, the sound's arpeggiator if on for the layer, and play mode; per voice three generator slots that can sync, ring, FM "
         "or AM one another, three processor slots in series and an amplifier; then six insert effects. Modulation "
         "sources and a 24-routing matrix feed the voice from below. Both layers are mixed into six master effect "
-        "slots, gain, soft clipper and stereo out. Three lists give the 10 generator types, 8 processor types "
+        "slots, gain, a safety limiter, soft clipper and stereo out. Three lists give the 10 generator types, 8 processor types "
         "and 16 effects a slot can hold; three notes describe the Museum, the Conservatory and 2x voices.")
 
 svg_open_standalone = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" '
