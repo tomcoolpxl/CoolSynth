@@ -364,6 +364,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
 
 ## Engine
 
+- Loop flags on your own files (the owner, 2026-12-29: for a sound release, not a screen one). The old screen did not have this either: a file of your own plays only the loop stored inside it. Making Loop, Loop Start, Loop End and Set loop apply to your files is engine and sound work of one to two days. To settle first: whether the settings override a stored loop, and what Loop On does for a file without one.
 - The levelling tool (Debug, `--only Tuba` with `COOLSYNTH_LIBRARY` on the v0.24.0 packs) printed its line and then hung on two threads without writing its CSV; stopped after 10 minutes, the next runs ended normally (D623). Look at its exit if it happens again.
 - For the 303 and 808 sessions (CoolSynth 0.21.0, D590, D593), no hurry from our side:
   - The engine repository is CoolSynth's engine only now. The 303, 808 and 909 code left its `main`; the last
