@@ -351,6 +351,36 @@ namespace coolsynth::screen
         sources::shapeOf). A Sample's and a Grain's the outline of what the slot plays with their marks, as the old
         card (recordingRead). Not served: a combined source's cycle, the values in use while a note sounds, a user
         wavetable's frames. */
+    /** What pictures() drew, per card: what it was drawn from and what it made, so a card whose own settings, texts,
+        recording and the pictures' edits stand is served as it was instead of drawn again (its handles' words with it),
+        and a zooming picture's columns read again only when its card or the edits changed. */
+    struct LinkBridge::PictureCache
+    {
+        struct Card
+        {
+            std::vector<float> values;
+            juce::StringArray texts;
+            std::vector<float> outline;
+            double grain = -1.0;
+            bool waiting = false;
+            std::optional<coolsynth::ui::sources::Settings> tile; // a modulator's tile: what its shape is drawn from
+            std::uint32_t edits = 0, structure = 0;
+            bool drawn = false;
+            juce::var entry, large; // the card's entry (void: none) and its large picture's
+            juce::String opens;
+            int version = 0;        // counts its drawings, so its columns follow it
+        };
+        std::map<juce::String, Card> cards;
+        struct Columns
+        {
+            std::uint32_t edits = 0;
+            int version = -1;
+            juce::var wave, whole;
+        };
+        std::map<juce::String, Columns> columns;
+        std::uint32_t edits = 0; // rises with each action on a picture (pictureDone) and when the page goes
+    };
+
     juce::var LinkBridge::pictures() const
     {
         namespace cs = coolsynth::ui::cardScreen;
@@ -358,11 +388,34 @@ namespace coolsynth::screen
         namespace screens = coolsynth::ui::screens;
         auto& state = synth.getValueTreeState();
         auto& model = synth.getInterfaceModel();
+        auto& cache = *pictureCache;
+        const auto structure = synth.structureEpoch();
         auto* cards = new juce::DynamicObject();
+        std::set<juce::String> seenNow; // the cards drawn or served in this pass
+        // a card drawn before from the same inputs: served as it was, its large picture beside it
+        const auto serve = [&](const juce::String& key, const PictureCache::Card& c)
+        {
+            if (c.entry.isVoid())
+                return;
+            cards->setProperty(key, c.entry);
+            if (c.opens.isNotEmpty() && ! c.large.isVoid())
+                cards->setProperty(c.opens, c.large);
+        };
+        const auto standing = [&](const PictureCache::Card& c) { return c.drawn && c.edits == cache.edits && c.structure == structure; };
+        const auto drawnNow = [&](PictureCache::Card& c, juce::var entry)
+        {
+            c.entry = std::move(entry);
+            c.edits = cache.edits;
+            c.structure = structure;
+            c.drawn = true;
+            ++c.version;
+        };
         // a picture the player edits (pictureEdit::Editing): its handles; a small one the key of the large one it opens,
         // and that large picture (its line in a box 0 to 1, its rulers) beside it
-        const auto editable = [&](const juce::String& key, juce::DynamicObject& entry, const juce::Path& cardLine)
+        const auto editable = [&](const juce::String& key, juce::DynamicObject& entry, const juce::Path& cardLine, PictureCache::Card& c)
         {
+            c.opens = {};
+            c.large = juce::var();
             if (const auto h = handlesOf(key, cardLine); h.size() > 0)
                 entry.setProperty("handles", h);
             const auto opens = editing->opensOf(key);
@@ -430,7 +483,8 @@ namespace coolsynth::screen
             if (large->selection)
                 b->setProperty("selection", object({ { "from", thousandths(large->selection->from) }, { "to", thousandths(large->selection->to) },
                                                      { "words", large->selection->words } }));
-            cards->setProperty(opens, big);
+            c.opens = opens;
+            c.large = big;
         };
         const auto draw = [&](const juce::String& key, const coolsynth::ui::CardView& v)
         {
@@ -448,22 +502,34 @@ namespace coolsynth::screen
             if (plan.drawing == cs::Drawing::delay) // a synced delay's taps follow the tempo, as the card's
                 values.insert(values.end(), 2, synth.tempoBpm());
             const auto reading = cs::readingOf(plan.names, values, texts);
-            const auto recording = recordingRead(key, plan.kind, plan.type, juce::roundToInt(reading.units ? reading.units("Sample") : 0.0f),
-                                                 juce::roundToInt(reading.units ? reading.units("Style") : 0.0f));
+            auto recording = recordingRead(key, plan.kind, plan.type, juce::roundToInt(reading.units ? reading.units("Sample") : 0.0f),
+                                           juce::roundToInt(reading.units ? reading.units("Style") : 0.0f));
+            auto& c = cache.cards[key];
+            seenNow.insert(key);
+            if (standing(c) && ! c.tile && c.values == values && c.texts == texts && c.waiting == recording.waiting
+                && c.grain == recording.grainSeconds && c.outline == recording.outline)
+                return serve(key, c);
+            c.tile.reset();
+            c.values = values;
+            c.texts = texts;
+            c.waiting = recording.waiting;
+            c.grain = recording.grainSeconds;
+            c.outline = recording.outline;
             if (recording.waiting)
             {
                 // a player's file or an instrument still being read: nothing drawn until it is, as the old card
                 auto entry = object({ { "lines", juce::Array<juce::var>() }, { "fill", false } });
-                editable(key, *entry.getDynamicObject(), {});
-                cards->setProperty(key, entry);
-                return;
+                editable(key, *entry.getDynamicObject(), {}, c);
+                drawnNow(c, entry);
+                return serve(key, c);
             }
             const auto picture = plan.drawing == cs::Drawing::type
                                      ? screens::pictureOf(plan.kind, plan.type, reading, recording.outline, nullptr, recording.grainSeconds)
                                      : cs::lineOf(plan.drawing, plan.type, values, texts, std::nullopt);
             auto entry = object({ { "lines", linesOf(picture.line, screens::boxWidth, screens::boxHeight) }, { "fill", picture.fill } });
-            editable(key, *entry.getDynamicObject(), picture.line);
-            cards->setProperty(key, entry);
+            editable(key, *entry.getDynamicObject(), picture.line, c);
+            drawnNow(c, entry);
+            serve(key, c);
         };
         for (int layer = 0; layer < 2; ++layer)
         {
@@ -486,22 +552,44 @@ namespace coolsynth::screen
             }
             // a modulator's shape in the modulator row's box, 96 by 40 (Modulators.h sources::shapeOf); an envelope's
             // filled as the old panel's modulator card filled it, under its whole outline where Loop or One Shot leave
-            // the sustain out of its line (`under`)
+            // the sustain out of its line (`under`). Drawn again only when what it is drawn from changed
             const auto tiles = tilesShown(synth, layer);
             for (const auto& s : src::all())
                 if (tiles.contains(s.key))
-                    if (const auto shape = src::shapeOf(s, src::settingsOf(state, s, layer, synth.tempoBpm()), screens::boxWidth); ! shape.line.isEmpty())
+                {
+                    const auto key = letter + ".mod." + s.key;
+                    auto settings = src::settingsOf(state, s, layer, synth.tempoBpm());
+                    auto& c = cache.cards[key];
+                    seenNow.insert(key);
+                    if (standing(c) && c.tile && *c.tile == settings)
                     {
-                        auto entry = object({ { "lines", linesOf(shape.line, screens::boxWidth, src::pictureHeight) },
-                                              { "fill", s.family == src::Family::envelope } });
-                        if (! shape.under.isEmpty())
-                            entry.getDynamicObject()->setProperty("under", linesOf(shape.under, screens::boxWidth, src::pictureHeight));
-                        editable(letter + ".mod." + s.key, *entry.getDynamicObject(), shape.line); // the step sequencer's bars
-                        cards->setProperty(letter + ".mod." + s.key, entry);
+                        serve(key, c);
+                        continue;
                     }
+                    c.values.clear();
+                    c.texts.clear();
+                    c.outline.clear();
+                    c.opens = {};
+                    c.large = juce::var();
+                    const auto shape = src::shapeOf(s, settings, screens::boxWidth);
+                    c.tile = std::move(settings);
+                    if (shape.line.isEmpty())
+                    {
+                        drawnNow(c, {});
+                        continue;
+                    }
+                    auto entry = object({ { "lines", linesOf(shape.line, screens::boxWidth, src::pictureHeight) },
+                                          { "fill", s.family == src::Family::envelope } });
+                    if (! shape.under.isEmpty())
+                        entry.getDynamicObject()->setProperty("under", linesOf(shape.under, screens::boxWidth, src::pictureHeight));
+                    editable(key, *entry.getDynamicObject(), shape.line, c); // the step sequencer's bars
+                    drawnNow(c, entry);
+                    serve(key, c);
+                }
         }
         // 0.39.0: a zooming large picture's recording (a Sample's), in the columns the page shows it in: `waves` the span
-        // shown, `overviews` the whole; apart from the cards, so a flag's move resends neither (the patch is by entry)
+        // shown, `overviews` the whole; apart from the cards, so a flag's move resends neither (the patch is by entry).
+        // Read again only when its card was drawn again or a picture was edited (its zoom, its span)
         auto* waves = new juce::DynamicObject();
         auto* overviews = new juce::DynamicObject();
         const auto peaks = [](const coolsynth::ui::pictureEdit::Peaks& p, bool span)
@@ -518,14 +606,35 @@ namespace coolsynth::screen
                     out.getDynamicObject()->setProperty(k, v);
             return out;
         };
+        std::map<juce::String, PictureCache::Columns> columnsNow;
         for (const auto& key : editing->viewKeys())
             if (cards->hasProperty(key))
             {
-                if (const auto wave = editing->peaksOf(key))
-                    waves->setProperty(key, peaks(*wave, true));
-                if (const auto whole = editing->overviewOf(key))
-                    overviews->setProperty(key, peaks(*whole, false));
+                // the card the large picture belongs to: the one whose `opens` names it, else its own key
+                int version = 0;
+                for (const auto& [k, c] : cache.cards)
+                    if (c.opens == key || k == key)
+                        version += c.version;
+                auto col = cache.columns[key];
+                if (col.version != version || col.edits != cache.edits)
+                {
+                    col.version = version;
+                    col.edits = cache.edits;
+                    const auto wave = editing->peaksOf(key);
+                    const auto whole = editing->overviewOf(key);
+                    col.wave = wave ? peaks(*wave, true) : juce::var();
+                    col.whole = whole ? peaks(*whole, false) : juce::var();
+                }
+                if (! col.wave.isVoid())
+                    waves->setProperty(key, col.wave);
+                if (! col.whole.isVoid())
+                    overviews->setProperty(key, col.whole);
+                columnsNow[key] = std::move(col);
             }
+        cache.columns = std::move(columnsNow);
+        // the cards no longer drawn (a slot emptied, a tile hidden) let go
+        for (auto it = cache.cards.begin(); it != cache.cards.end();)
+            it = seenNow.count(it->first) > 0 ? std::next(it) : cache.cards.erase(it);
         return object({ { "cards", juce::var(cards) }, { "waves", juce::var(waves) }, { "overviews", juce::var(overviews) } });
     }
 
@@ -601,9 +710,13 @@ namespace coolsynth::screen
         std::map<juce::String, juce::var> entries;
         if (auto* fields = data.getDynamicObject())
             for (const auto& field : fields->getProperties())
+            {
                 if (auto* each = field.value.getDynamicObject())
                     for (const auto& entry : each->getProperties())
                         entries[field.name.toString() + "/" + entry.name.toString()] = entry.value;
+                else
+                    entries[field.name.toString()] = field.value; // a list, a number, words, none: whole
+            }
         return entries;
     }
 
@@ -720,11 +833,14 @@ namespace coolsynth::screen
                 set(id, coolsynth::ui::InterfaceModel::stepRuleOf(*p).getDefaultValue());
         };
         editing = std::make_unique<coolsynth::ui::pictureEdit::Editing>(synth, std::move(hand));
+        pictureCache = std::make_unique<PictureCache>();
         addTopics();
         addActions();
         addBrowser();
         addController();
         addPrefs();
+        for (const auto* name : { "sound", "chain", "modulators", "routes", "layerLane", "arpLane", "chordLane", "pinned", "chord", "tempo", "knobs", "view" })
+            topics.at(name).stamped = true;
     }
 
     LinkBridge::~LinkBridge() { pageGone(); }
@@ -739,48 +855,42 @@ namespace coolsynth::screen
             // the page handled the last link.tick (link.js onTick): the next may go
             .withEventListener("linkTaken", [this](const juce::var&) { tickTaken(); })
             .withNativeFunction("linkWatch", [this](const juce::Array<juce::var>& a, auto done) { done(watch(a.isEmpty() ? juce::var() : a[0])); })
-            .withNativeFunction("linkUnwatch", [this](const juce::Array<juce::var>& a, auto done)
+            // what the page sends with no answer to wait for: events, in the order sent with the calls (one channel), so a
+            // drag's begin, its moves and its end keep their order. A call's answer would be a second message each
+            .withEventListener("linkUnwatch", [this](const juce::var& e)
             {
-                for (const auto& id : stringsOf(a.isEmpty() ? juce::var() : a[0]))
+                for (const auto& id : stringsOf(e["ids"]))
                     watched.erase(id);
-                done({});
             })
-            .withNativeFunction("linkSet", [this](const juce::Array<juce::var>& a, auto done)
+            .withEventListener("linkSet", [this](const juce::var& e)
             {
-                // {id: normalised, ...}: the page's moves of one animation frame together
-                if (! a.isEmpty())
-                    if (auto* values = a[0].getDynamicObject())
-                        for (const auto& property : values->getProperties())
-                            set(property.name.toString(), static_cast<float>(property.value));
-                done({});
+                // {values: {id: normalised, ...}}: the page's moves of one animation frame together
+                if (auto* values = e["values"].getDynamicObject())
+                    for (const auto& property : values->getProperties())
+                        set(property.name.toString(), static_cast<float>(property.value));
             })
-            .withNativeFunction("linkSetText", [this, str](const juce::Array<juce::var>& a, auto done) { done(setText(str(a, 0), str(a, 1))); })
-            .withNativeFunction("linkBegin", [this, str](const juce::Array<juce::var>& a, auto done)
+            .withEventListener("linkMove", [this](const juce::var& e)
             {
-                begin(str(a, 0));
-                done({});
+                // a move through an action (data-link-moves: Volume's whole travel), its newest place once a frame
+                act(e["name"].toString(), object({ { "norm", e["norm"] } }));
             })
-            .withNativeFunction("linkEnd", [this, str](const juce::Array<juce::var>& a, auto done)
+            .withEventListener("linkBegin", [this](const juce::var& e) { begin(e["id"].toString()); })
+            .withEventListener("linkEnd", [this](const juce::var& e) { end(e["id"].toString()); })
+            .withEventListener("linkReset", [this](const juce::var& e)
             {
-                end(str(a, 0));
-                done({});
-            })
-            .withNativeFunction("linkReset", [this, str](const juce::Array<juce::var>& a, auto done)
-            {
-                if (auto* p = coolsynth::mcp::parameter(synth, str(a, 0)))
+                if (auto* p = coolsynth::mcp::parameter(synth, e["id"].toString()))
                     synth.getInterfaceModel().resetToDefault(*p);
-                done({});
             })
-            .withNativeFunction("linkSubscribe", [this](const juce::Array<juce::var>& a, auto done) { done(subscribe(a.isEmpty() ? juce::var() : a[0])); })
-            .withNativeFunction("linkUnsubscribe", [this](const juce::Array<juce::var>& a, auto done)
+            .withEventListener("linkUnsubscribe", [this](const juce::var& e)
             {
-                for (const auto& name : stringsOf(a.isEmpty() ? juce::var() : a[0]))
+                for (const auto& name : stringsOf(e["names"]))
                 {
                     subscribed.erase(name);
                     sentEntries.erase(name);
                 }
-                done({});
             })
+            .withNativeFunction("linkSetText", [this, str](const juce::Array<juce::var>& a, auto done) { done(setText(str(a, 0), str(a, 1))); })
+            .withNativeFunction("linkSubscribe", [this](const juce::Array<juce::var>& a, auto done) { done(subscribe(a.isEmpty() ? juce::var() : a[0])); })
             .withNativeFunction("linkAction", [this, str](const juce::Array<juce::var>& a, auto done)
             {
                 const auto name = str(a, 0);
@@ -821,6 +931,7 @@ namespace coolsynth::screen
         {
             editing->letGo(); // a picture's drag on ends with the page
             editing->forgetViews(); // and the spans its large pictures showed
+            ++pictureCache->edits;
         }
         dropLit.clear(); // a file's drag over the page: nothing lit on the next
         dropSaid.clear();
@@ -890,6 +1001,12 @@ namespace coolsynth::screen
 
     LinkBridge::Hints LinkBridge::hintsOf(const juce::String& id, juce::RangedAudioParameter& p) const
     {
+        const auto idle = synth.getInterfaceModel().idleOf(id);
+        return hintsOf(id, p, idle.idle() ? idle.words() : juce::String());
+    }
+
+    LinkBridge::Hints LinkBridge::hintsOf(const juce::String& id, juce::RangedAudioParameter& p, const juce::String& idleWords) const
+    {
         // as a card's knob on the old panel said it (settingWords::describe through controlRules::hintLine): its place, name and value, what
         // moves it, idle, locked, the mouse's words; the place as the cards word it ("A · VA 2"), none for the sound's own
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
@@ -903,7 +1020,6 @@ namespace coolsynth::screen
         auto says = coolsynth::ui::settingWords::describe(synth, place);
         if (place.where.isEmpty())
             says = says.fromFirstOccurrenceOf(dot, false, false);
-        const auto idle = model.idleOf(id);
         const bool locked = model.isLocked(p);
         // a switch's click goes to the next position offered, from the last back to the first, as the old panel's knob did
         juce::String clickTo;
@@ -914,7 +1030,6 @@ namespace coolsynth::screen
                 if (const int at = (now + k) % steps; pv::offersChoice(p, at))
                     clickTo = p.getText(static_cast<float>(at) / static_cast<float>(steps - 1), 64);
         }
-        const auto idleWords = idle.idle() ? idle.words() : juce::String();
         const auto waiting = locked ? juce::String() : model.lockElsewhere(p);
         namespace rules = coolsynth::ui::controlRules;
         return { rules::hintLine(says, idleWords, locked, waiting, true),
@@ -1519,23 +1634,19 @@ namespace coolsynth::screen
         const auto rules = object({ { "low", levels::meterLowDb }, { "high", levels::meterHighDb }, { "fallDbPerSecond", levels::fallDbPerSecond },
                                            { "peakHoldSeconds", levels::peakHoldSeconds }, { "clipHoldSeconds", levels::lampHoldSeconds },
                                            { "clipWords", levels::clipWords }, { "clipMeter", "out" } });
-        return object({ { "a", pair(m.layerFader[0][0], m.layerFader[0][1]) }, { "b", pair(m.layerFader[1][0], m.layerFader[1][1]) },
-                        { "fx", pair(m.effects[0], m.effects[1]) }, { "out", pair(frame.outputPeakLeft, frame.outputPeakRight) },
-                        { "clip", frame.outputClipped != 0 }, { "voices", synth.voicesPlaying() }, { "voiceLimit", synth.voiceLimit() },
-                        { "levels", rules } });
+        // a level under the scale's low end is drawn as none: sent as none, so a tail that rings on under it sends nothing
+        const float least = juce::Decibels::decibelsToGain(levels::meterLowDb);
+        const auto shown = [least](float l, float r) { return pair(l < least ? 0.0f : l, r < least ? 0.0f : r); };
+        return object({ { "a", shown(m.layerFader[0][0], m.layerFader[0][1]) }, { "b", shown(m.layerFader[1][0], m.layerFader[1][1]) },
+                        { "fx", shown(m.effects[0], m.effects[1]) }, { "out", shown(frame.outputPeakLeft, frame.outputPeakRight) },
+                        { "clip", frame.outputClipped != 0 }, { "levels", rules } });
     }
 
     juce::var LinkBridge::scope() const
     {
+        // the columns once, as the lens's trace (addLens) with the window's peak: the small scope scales them itself
         const auto& s = frame.scope;
-        juce::Array<juce::var> low, high;
-        for (int c = 0; c < sv3::liveScopeColumns; ++c)
-        {
-            low.add(static_cast<int>(s.minMax[static_cast<std::size_t>(2 * c)]));
-            high.add(static_cast<int>(s.minMax[static_cast<std::size_t>(2 * c + 1)]));
-        }
-        auto out = object({ { "low", low }, { "high", high }, { "who", s.who }, { "stage", s.stage }, { "hz", s.hz }, { "note", s.note },
-                            { "words", coolsynth::ui::chain::scopeWords(s) } });
+        auto out = object({ { "who", s.who }, { "stage", s.stage }, { "hz", s.hz }, { "note", s.note }, { "words", coolsynth::ui::chain::scopeWords(s) } });
         addLens(*out.getDynamicObject());
         return out;
     }
@@ -1552,9 +1663,9 @@ namespace coolsynth::screen
         // layer in view
         const int layer = s.stage >= 0 && s.stage < sv3::liveScopeMaster ? s.stage / 16
                           : scopeLayer >= 0 ? scopeLayer : (view.lastLayerTab == 1 ? 1 : 0);
-        if (lensStages.madeAt != lastSlow || lensStages.stages[0].isVoid())
+        if (lensStages.madeAt != stateSerial || lensStages.stages[0].isVoid())
         {
-            lensStages.madeAt = lastSlow;
+            lensStages.madeAt = stateSerial;
             const auto c = chain();
             for (int l = 0; l < 2; ++l)
             {
@@ -1588,7 +1699,10 @@ namespace coolsynth::screen
         // voices' headroom, as the engine records it); minMax are -127..127 of max(peak, 0.001). In hundred-thousandths,
         // not thousandths, so a quiet stage (a -60 dB tail) is not served as silence; the topic's low and high are the
         // same columns over the window's own peak, as the old panel's scope drew them
-        const float full = std::max(s.peak, 0.001f) / 127.0f;
+        // A window whose peak is under -80 dBFS (a reverb's last tail) is served as silence, its trace, the stage before and
+        // its peak none, so the topic stops changing once the sound is gone (each record is compared with the last sent)
+        const bool quiet = s.peak < 1.0e-4f;
+        const float full = quiet ? 0.0f : std::max(s.peak, 0.001f) / 127.0f;
         juce::Array<juce::var> low, high;
         for (int c = 0; c < sv3::liveScopeColumns; ++c)
         {
@@ -1641,7 +1755,7 @@ namespace coolsynth::screen
             }
             juce::Array<juce::var> points;
             for (const float v : sum)
-                points.add(levelOf(v));
+                points.add(levelOf(quiet ? 0.0f : v));
             before = object({ { "card", mix ? juce::var("") : prev["card"] }, { "kind", prev["kind"] }, { "name", names.joinIntoString(" + ") },
                               { "points", points } });
         }
@@ -1657,7 +1771,7 @@ namespace coolsynth::screen
         into.setProperty("note", sounding ? note : -1);
         into.setProperty("pitch", thousandths(s.hz > 0.0f ? s.hz : note >= 0 ? static_cast<float>(juce::MidiMessage::getMidiNoteInHertz(note)) : 0.0f));
         into.setProperty("noteName", note >= 0 ? juce::MidiMessage::getMidiNoteName(note, true, true, 4) : juce::String());
-        into.setProperty("peak", levelOf(s.peak));
+        into.setProperty("peak", levelOf(quiet ? 0.0f : s.peak));
 
         // the layer's Amp Env (envelope 1) now: the engine's stage (Envelope::Stage: idle, delay, attack, hold, decay,
         // sustain, release) in the lens's four, a delay at the attack's start and a hold at the decay's; its level over
@@ -1881,8 +1995,9 @@ namespace coolsynth::screen
         topics["pictures"] = { Rate::settings, [this] { return pictures(); }, true };
         // the eight knobs (pinned()): a pin, a macro, a name or a value's words changed shows within a quarter second
         topics["pinned"] = { Rate::slow, [this] { return pinned(); } };
-        topics["meters"] = { Rate::frame, [this] { return meters(); } };
-        topics["scope"] = { Rate::frame, [this] { return scope(); } };
+        // each new live record, only what changed (patched): in silence one silent record, then nothing
+        topics["meters"] = { Rate::frame, [this] { return meters(); }, true };
+        topics["scope"] = { Rate::frame, [this] { return scope(); }, true };
         topics["keys"] = { Rate::tick, [this] { return keys(); } };
         topics["arp"] = { Rate::tick, [this] { return arp(); } };
         topics["chord"] = { Rate::slow, [this] { return chord(); } };
@@ -1960,6 +2075,7 @@ namespace coolsynth::screen
         const auto pictureDone = [this, ok, no](const juce::String& why)
         {
             drawnDue = true;
+            ++pictureCache->edits; // every picture drawn again: its handles, its large picture, its columns
             return why.isEmpty() ? ok() : no(why);
         };
         const auto number = [](const juce::var& v) { return v.isVoid() ? std::numeric_limits<float>::quiet_NaN() : static_cast<float>(v); };
@@ -3481,7 +3597,30 @@ namespace coolsynth::screen
         const bool preview = name == "controller.learned.range" && static_cast<bool>(args["preview"]);
         if ((name.startsWith("browser.") || name.startsWith("sound.") || name.startsWith("controller.")) && ! preview)
             lastSlow = 0.0;
+        ++actionsDone; // what the slow topics read may have changed (stateStamp)
         return a->second(args);
+    }
+
+    std::array<double, 10> LinkBridge::stateStamp() const
+    {
+        return { static_cast<double>(synth.parameterEpoch()), static_cast<double>(synth.structureEpoch()),
+                 static_cast<double>(synth.getInterfaceModel().revision()), static_cast<double>(synth.undoRevision()),
+                 static_cast<double>(synth.soundLoads()), static_cast<double>(coolsynth::midi::ControllerSetup::instance().revision()),
+                 static_cast<double>(synth.tempoBpm()), synth.appTempo(), synth.followedClockTempo(), static_cast<double>(actionsDone) };
+    }
+
+    void LinkBridge::resume()
+    {
+        // as if nothing had been sent: every watched value, idle word and hint, every topic whole (a patched one all its
+        // entries), and the slow topics read at the next tick
+        for (auto& [id, w] : watched)
+            w.norm = w.over = -1.0f; // its value, idle words and hints with the next tick
+        for (auto& [name, last] : subscribed)
+            last = juce::var();
+        sentEntries.clear();
+        lastSlow = lastFullSlow = 0.0;
+        tickOut = false;
+        frameNew = frameAny;
     }
 
     // ---- the tick -------------------------------------------------------------------------------------------------------
@@ -3506,11 +3645,22 @@ namespace coolsynth::screen
             stopRowLearn();
         guided.tick(); // the guided setup's next step after a heard control's pause, another window's learn waited for
         const auto now = juce::Time::getMillisecondCounterHiRes();
-        const bool slow = now - lastSlow >= 250.0;
+        // a slow tick asked for at once (lastSlow 0: an action, a menu's pick) reads everything
+        const bool forced = lastSlow == 0.0, slow = now - lastSlow >= 250.0;
+        // what the slow topics, the idle words and the hints are drawn from moved since the last slow tick that read them
+        // (or two seconds went by: a file gone missing, a device, what no counter follows)
+        bool stateMoved = false;
         if (slow)
         {
             lastSlow = now;
-            if (auto types = slotTypes(); types != typesSeen || synth.structureEpoch() != structureSeen)
+            if (const auto stamp = stateStamp(); forced || stamp != stampSeen || now - lastFullSlow >= 2000.0)
+            {
+                stampSeen = stamp;
+                lastFullSlow = now;
+                stateMoved = true;
+                ++stateSerial;
+            }
+            if (auto types = stateMoved ? slotTypes() : typesSeen; types != typesSeen || synth.structureEpoch() != structureSeen)
             {
                 // a type changed, a sound loaded, a layer copied or emptied (not a rename: the sound topic has the name):
                 // the slots whose type changed, and the watched ids whose description is not what was sent, those alone
@@ -3573,13 +3723,16 @@ namespace coolsynth::screen
             auto* overP = overId.isEmpty() ? nullptr : coolsynth::mcp::parameter(synth, overId);
             const float over = overP != nullptr ? overP->getValue() : 0.0f;
             juce::String idle = w.idle, hint = w.hint, clickHint = w.clickHint, says;
-            // the idle words and the hint (what moves it, a lock) again four times a second, the hint with each value too;
-            // a value is sent only in a tick that read its hints, so its words alone (says) go with it fresh
-            if (slow)
-                idle = synth.getInterfaceModel().idleOf(id).words();
-            if (slow || norm != w.norm || over != w.over)
+            // the idle words and the hint (what moves it, a lock) again in a slow tick whose state moved, the hint with each
+            // value too; a value is sent only in a tick that read its hints, so its words alone (says) go with it fresh. The
+            // idle read once for both
+            const bool again = (slow && stateMoved) || w.norm < 0.0f;
+            if (again || norm != w.norm || over != w.over)
             {
-                const auto hints = hintsOf(id, *p);
+                const auto idleNow = synth.getInterfaceModel().idleOf(id);
+                if (again)
+                    idle = idleNow.words();
+                const auto hints = hintsOf(id, *p, idleNow.idle() ? idleNow.words() : juce::String());
                 hint = hints.drag;
                 clickHint = hints.click;
                 says = hints.says;
@@ -3607,15 +3760,12 @@ namespace coolsynth::screen
         for (auto& [name, last] : subscribed)
         {
             const auto& topic = topics.at(name);
-            if (topic.rate == Topic::Rate::frame)
-            {
-                if (frameNew)
-                    changed->setProperty(name, topic.read());
+            // a live topic with each new record, compared and patched as any (in silence one silent record, then nothing)
+            if (topic.rate == Topic::Rate::frame && ! frameNew && ! last.isVoid())
                 continue;
-            }
-            if (topic.rate == Topic::Rate::slow && ! slow)
+            if (topic.rate == Topic::Rate::slow && (! slow || (topic.stamped && ! stateMoved)) && ! last.isVoid())
                 continue;
-            if (topic.rate == Topic::Rate::settings && ! settingsMoved && ! slow)
+            if (topic.rate == Topic::Rate::settings && ! settingsMoved && ! (slow && stateMoved) && ! last.isVoid())
                 continue;
             if (topic.rate == Topic::Rate::tick && (name == "arp" || name == "arpPattern") && ! frameNew && ! slow)
                 continue;
@@ -3624,8 +3774,11 @@ namespace coolsynth::screen
             if (sameData(data, last))
                 continue;
             last = data.clone();
-            if (! topic.patched)
+            // whole: a topic that is no patch, or a patched one with nothing on record (resume)
+            if (! topic.patched || sentEntries.count(name) == 0)
             {
+                if (topic.patched)
+                    sentEntries[name] = entriesOf(last);
                 changed->setProperty(name, data);
                 continue;
             }
@@ -3635,11 +3788,18 @@ namespace coolsynth::screen
             auto* patch = new juce::DynamicObject();
             patch->setProperty("patch", true);
             juce::DynamicObject::Ptr gone = new juce::DynamicObject();
+            // (an entry by "<field>/<key>"; a field that is no object of entries by its name alone, set whole; gone, its name
+            // with no keys: the page takes the gone before the set)
             for (const auto& [where, entry] : entries)
                 if (const auto s = sent.find(where); s == sent.end() || ! sameData(s->second, entry))
                 {
+                    if (! where.containsChar('/'))
+                    {
+                        patch->setProperty(where, data[juce::Identifier(where)]);
+                        continue;
+                    }
                     const auto field = where.upToFirstOccurrenceOf("/", false, false), key = where.fromFirstOccurrenceOf("/", false, false);
-                    if (! patch->hasProperty(field))
+                    if (! patch->hasProperty(field) || ! patch->getProperty(field).isObject())
                         patch->setProperty(field, juce::var(new juce::DynamicObject()));
                     patch->getProperty(field).getDynamicObject()->setProperty(key, data[juce::Identifier(field)][juce::Identifier(key)]);
                 }
@@ -3649,7 +3809,8 @@ namespace coolsynth::screen
                     const auto field = where.upToFirstOccurrenceOf("/", false, false);
                     if (! gone->hasProperty(field))
                         gone->setProperty(field, juce::Array<juce::var>());
-                    gone->getProperty(field).getArray()->add(where.fromFirstOccurrenceOf("/", false, false));
+                    if (where.containsChar('/'))
+                        gone->getProperty(field).getArray()->add(where.fromFirstOccurrenceOf("/", false, false));
                 }
             if (! gone->getProperties().isEmpty())
                 patch->setProperty("gone", juce::var(gone.get()));

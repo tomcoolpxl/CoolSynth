@@ -31,6 +31,8 @@ This file began as the notes of a trial that showed the panel's top strip as a p
 
 - The normal build has the web editor: there is no option for it, and the app and every plugin show the Play view page.
 - The pages are a zip built into the program (`Screen.cmake`), so a change to a page needs a build to reach a shipped program.
+  - Each file is unzipped once per process and kept for every view and load. JUCE sends only its Content-Type, so each file's address carries a key, the version and the zip's build in the app (`v=` from ScreenView), the time from disk or the preview server: an old build's files are never taken, and an edit always shows.
+  - The Play view page writes its files in one go: the kit's three scripts run first, the page's own are deferred and run in order; the kit loads only the font files the looks use (the WOFF2).
 - Two switches in the environment, for a developer:
   - `COOLSYNTH_WEB_PAGES=<full path of a checkout>` reads the pages from that checkout's disk instead, and a saved file reloads the page.
   - `COOLSYNTH_WEB_LOG=1` writes the log files and their timing lines (see The log); without it none is written.
@@ -208,13 +210,13 @@ An entry, as watch gives it:
 
 Native functions, all on the message thread, for a page that does not use link.js:
 
-- `linkWatch(ids)` answers `{ id: description }`; `linkUnwatch(ids)`.
-- `linkSet({ id: norm, ... })`: several at once.
+- `linkWatch(ids)` answers `{ id: description }`; the event `linkUnwatch { ids }`.
+- The event `linkSet { values: { id: norm, ... } }`: several at once. What has no answer to wait for goes as an event, in order with the calls on the one channel: `linkSet`, `linkBegin`, `linkEnd`, `linkReset`, `linkUnwatch`, `linkUnsubscribe`, and `linkMove { name, norm }` (an action's move once a frame, Volume's whole travel). A call's answer was a second message back each.
 - `linkSetText(id, text)` answers the value; on Volume over its whole travel, the boost too.
-- `linkBegin(id)`, `linkEnd(id)`: the panel's beginDrag and endDrag, so the host sees one gesture and Undo takes one step.
+- `linkBegin { id }`, `linkEnd { id }`: the panel's beginDrag and endDrag, so the host sees one gesture and Undo takes one step.
 - A set outside a drag (the wheel, a click) is joined with the one before on the same setting within 300 ms into one undo step, as the panel's wheel (setAsJoinedStep).
-- `linkReset(id)`: the panel's resetToDefault, a slot's type's own default.
-- `linkSubscribe(names)` answers `{ name: data }`, unknown ones `{ absent: true }`; `linkUnsubscribe(names)`.
+- `linkReset { id }`: the panel's resetToDefault, a slot's type's own default.
+- `linkSubscribe(names)` answers `{ name: data }`, unknown ones `{ absent: true }`; the event `linkUnsubscribe { names }`.
 - `linkAction(name, args)`, `linkList()`.
 - The first pages' `ready`, `pong` and `report` stay: link.js calls `ready` when it is up, answers `ping`, and reports every two seconds with `page: "link"`, so the log keeps its numbers.
 
@@ -222,10 +224,12 @@ Events to the page:
 
 - `link.tick`, at most one a tick (60 a second), only when something changed: `{ values: { id: { norm, value, text, idle } }, topics: { name: data } }`.
   - One at a time: link.js answers each with the event `linkTaken` once handled, and C++ sends the next only then (four times a second regardless), so a busy page gets the newest state, not a queue.
-  - The topic `pictures` is read only in a tick where a watched value moved, and four times a second.
+  - The topic `pictures` is read only in a tick where a watched value moved, and in a slow tick whose state moved. Each card is kept with what it was drawn from (its settings' values and words, its recording, a tile's settings, the pictures' edits) and drawn again only when that changed; a zooming picture's columns only when its card or an edit changed.
+  - A patched topic (`pictures`, `meters`, `scope`) sends after the first only what changed: an object field's entries by key, any other field whole, `gone` the keys no longer there (a field with no keys gone whole). link.js takes the gone first, then the rest.
   - A topic read is compared with the copy last sent as data, never written as JSON to compare: writing the pictures' numbers held the message thread about 55 ms a tick, which a click and a native call's answer waited behind.
 - `link.structure`, when a slot's type changed or the synth's structure epoch rose (a sound loaded, a layer copied or emptied), never for a rename (the `sound` topic has the name): `{ present: [ids], absent: [ids], slots: [the slots whose type changed], described: { id: description } }`. C++ describes every watched id and sends only those whose description differs from the one sent other than in its value and words; one that differs only there goes with the next tick. link.js takes those descriptions and watches nothing again; synth.js asks `slot.describe` only for the cards of the slots named (a card's settings follow its type alone).
-- Idle words and the structure are looked at four times a second; values every tick.
+- Idle words, hints, the structure and the slow topics drawn from the synth's state are looked at four times a second, and read only when that state moved: a stamp of counters (the settings' epoch, the structure, the interface model, undo, loads, the controller setup, the tempos, the page's actions), and every two seconds regardless (a file gone missing). A slow tick asked for at once (an action, a menu's pick) reads everything. Values every tick.
+- A view not showing (hidden, minimised, a plugin's window hidden) gets nothing: its timer slows to four a second, the engine stops filling its live records, and JUCE tells the web view it is hidden. Shown again, the next tick sends every value and topic whole (`LinkBridge::resume`). A window covered by another is not seen.
 - Nothing is sent before `ready`. A reload ends the page's open drags, lets go the keys it held, and drops its watches and topics.
 
 ### Topics
@@ -241,8 +245,8 @@ Sent when they change, the live ones with each new live record:
   - The Amp is not listed among the slots; the panel draws it after the filters.
   - Each layer's `chips`, and `masterChips`: the chain as the panel's draws it (`PlayStrip::pictureOf`, `chipWordOf`, `chipModeOf`, `joinBefore`, shared with the panel), a slot switched off left out: `{ card: "A.G1", code, group: source | filter | effect | amp, name: "VA 1", mode: "LP24", join: "+" | a combine word | "", missing: a file's path or "", scope: its scope code, stage: "A · VA 1" }`.
   - `output`: `{ card: "OUT", scope: 48, stage: "Output" }`.
-- `meters`, live: `{ a: [l, r], b, fx, out, clip, voices, voiceLimit, levels }`, linear peaks; `levels` the panel's meter rules (LevelBar.h `levels`): `{ low: -60, high: 0, fallDbPerSecond, peakHoldSeconds, clipHoldSeconds, clipWords: "Clip", clipMeter: "out" }`.
-- `scope`, live: `{ low: [192], high: [192], who, stage, hz, note, words }`, -127 to 127 of the window's peak; who 0 none, 1 a voice, 2 a bus; stage 48 the output; `words` as the panel's scope says them ("E4 · 329.6 Hz", "No note"; `PlayStrip::scopeWords`). With them the stage lens's fields (`addLens`, see The stage lens).
+- `meters`, live: `{ a: [l, r], b, fx, out, clip, levels }`, linear peaks, a level under the scale's low end sent as 0 (the voices are the `load` topic's); compared and patched, so in silence one record and then nothing, and the page lets the meters fall on their own; `levels` the panel's meter rules (LevelBar.h `levels`): `{ low: -60, high: 0, fallDbPerSecond, peakHoldSeconds, clipHoldSeconds, clipWords: "Clip", clipMeter: "out" }`.
+- `scope`, live: `{ who, stage, hz, note, words }` with the lens's fields, its 192 columns served once as the lens's `trace` with the window's `peak` (the small scope scales them back to -127..127); a window under -80 dBFS served as silence; compared and patched (the stages, the envelope's times, `chosen` and `locked` only when they change); who 0 none, 1 a voice, 2 a bus; stage 48 the output; `words` as the panel's scope says them ("E4 · 329.6 Hz", "No note"; `PlayStrip::scopeWords`). With them the stage lens's fields (`addLens`, see The stage lens).
 - The page draws the live topics only when they change: a frame is asked for when an event differs from the last one (shared/frame.js), the meters keep asking while they fall or hold a peak and stop at rest, and nothing draws in silence. Sizes come from a ResizeObserver, so a frame reads no layout; the lens draws nothing while the Play view is hidden.
 - `pinned`, four times a second: `{ knobs: [{ number, kind, id, name, tag, text }] }`, knob 1 to 8 (InterfaceModel's `knobKind`, `knobTarget`, `knobName`, `knobTag`): `kind` pin, default, macro or free; `id` a pin's setting, a macro's own `macroN`, "" a free knob or a pin whose slot holds another type now.
 - `keys`, each tick: `{ held: [notes], newest, arp: [notes], first, span, octave, maxOctave, bend, mod, bendWords, modWords }`: `held` the keys down (the page's, the panel's, a keyboard's); `arp` the note each arp's step just played; `first` the first key shown and `span` the keys after it, the panel's (`KeysRow::firstShown`, C0 moved by the octave shift); `bend` -1 to 1 and `mod` 0 to 1 as the sound heard them, their words the panel's strips' (`KeysRow::wheelWords`, the bend by the range of the layer in view, `bendRangeInView`).
@@ -824,7 +828,7 @@ A stage's click scopes it, a second the output; the padlock holds it; a click on
 Each picture is an SVG drawn in its own box's size, its viewBox that size, so it is sharp at any size and zoom; the band of the columns' min and max is one filled path, never stepped.
 The stages are the kit's chain chips (`cs-chip`: its name, ring, kind and missing dot), set in a flex row as wide as their names; the kit's `cs-chain` itself lays its chips out by absolute places over two rows, so it does not fit a row. A chip's click is what it does today; a chain chip has no right-click today either.
 
-The topic `scope` keeps its fields of today (192 columns, `who`, `stage`, `words`) and adds the lens's, served from the engine's live frame as it is (LinkBridge.cpp `addLens`; no engine change, nothing more on the audio thread: the record the bridge already copies each tick):
+The topic `scope` keeps its fields of today (`who`, `stage`, `words`; its 192 columns, since 0.41.0 the trace's alone) and adds the lens's, served from the engine's live frame as it is (LinkBridge.cpp `addLens`; no engine change, nothing more on the audio thread: the record the bridge already copies each tick):
 
 - `trace` `{ low, high }`: the scope's 192 columns of two cycles of the stage shown, min and max, at their true level: 1 the full scale, 0 dBFS (a voice's stage after the voices' headroom, as the engine records it), to 0.00001 so a -60 dB tail is not served as silence; the topic's `low` and `high` are the same columns over the window's own peak, as the panel's scope draws them stretched to its box. A bus stage and the output are the mean of left and right, so a wide sound reads some 10 dB under the Out meter, which takes the louder side (Comb Clav's C3: Out -31.7 dB against the meter's -21.9 dB). The made-up synth makes 1024; the page draws either at its size. More would need the engine's LiveScope wider (its `minMax` 2 x 192 bytes, the record's size and offsets asserted in LiveTap.h).
 - `before` `{ card, name, kind, points }`: the stage before it, the engine's 128 points of that stage's trace; after the sources their mix, the sources' traces added point by point (the engine has no trace of the mix), named "VA + Noise", card ""; null for a source.
@@ -859,7 +863,7 @@ Checked when the four were retired: the stand-in run with no option declared and
 
 The three before them were settled by the owner on 26 December too: `rows` as Mods above Fx; `idle` as the whole knob fading (the Ice look's idleWhole); `layerlane` replaced by the Layer lane as the first row of both views, with one layer too.
 
-In the app the page's address is made in ScreenView.cpp (`index.html?load=…&fit=…&tall=…`) and takes nothing else, so the words cannot reach it yet.
+In the app the page's address is made in ScreenView.cpp (`index.html?v=…&fit=…&tall=…`) and takes nothing else, so the words cannot reach it yet.
 It would need C++ to append a query, for example from an environment variable such as `COOLSYNTH_WEB_TRIAL_QUERY`.
 
 The fit's tallest state is measured per view where the parts are; the Layer lane sits outside the views and keeps its height with two cards or four, so every measurement holds it.

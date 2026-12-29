@@ -115,7 +115,7 @@
         unwatchQueue = null;
         const gone = [...q].filter((id) => { const x = entries.get(id); return x && !x.els.size && !x.fns.size; });
         for (const id of gone) entries.delete(id);
-        if (gone.length) Link.ready.then(() => backend.call("linkUnwatch", gone));
+        if (gone.length) Link.ready.then(() => backend.send("linkUnwatch", { ids: gone }));
       }, 0);
     }
     unwatchQueue.add(e.id);
@@ -143,20 +143,21 @@
     if (!flushQueued) return;
     flushQueued = false;
     if (!backend) return;
-    for (const [name, norm] of pendingMoves) backend.call("linkAction", name, { norm });
+    // events, not calls: nothing waits for an answer (a call's answer is a second message back from the synth each)
+    for (const [name, norm] of pendingMoves) backend.send("linkMove", { name, norm });
     pendingMoves.clear();
     if (!pendingSets.size) return;
     const values = Object.fromEntries(pendingSets);
     pendingSets.clear();
-    backend.call("linkSet", values);
+    backend.send("linkSet", { values });
   }
 
-  function begin(id) { flush(); const e = entryOf(id); e.dragging++; backend && backend.call("linkBegin", id); }
+  function begin(id) { flush(); const e = entryOf(id); e.dragging++; backend && backend.send("linkBegin", { id }); }
   function end(id, redraw = true) {
     flush(); // the drag's last value inside its gesture
     const e = entryOf(id);
     if (e.dragging > 0) e.dragging--;
-    backend && backend.call("linkEnd", id);
+    backend && backend.send("linkEnd", { id });
     if (!e.dragging && redraw) for (const el of e.els) show(el, e); // the place the synth holds, now the drag let go
   }
 
@@ -397,7 +398,7 @@
     sentAt.set(id, now());
     return Link.ready.then(() => backend.call("linkSetText", id, String(text))).then((v) => { if (v) take(id, v, false); return v; });
   }
-  function reset(id) { sentAt.set(id, now()); Link.ready.then(() => backend.call("linkReset", id)); }
+  function reset(id) { sentAt.set(id, now()); Link.ready.then(() => backend.send("linkReset", { id })); }
 
   /* The right-click menu of a bound element: the synth's own, the panel's (LinkBridge showMenu), opened by C++ over
      the page at the pointer: menu.show with the setting, the point in the viewport and the viewport's size, which C++
@@ -516,16 +517,25 @@
     }
     return () => {
       t.fns.delete(fn);
-      if (!t.fns.size) { topics.delete(name); Link.ready.then(() => backend.call("linkUnsubscribe", [name])); }
+      if (!t.fns.size) { topics.delete(name); Link.ready.then(() => backend.send("linkUnsubscribe", { names: [name] })); }
     };
   }
 
-  // a topic sent as a patch (LinkBridge's tick for a topic of many entries, the pictures'): each object's changed
-  // entries over the last data, `gone` the entries no longer there, by object ({ cards: ["pA.amp"] })
+  // a topic sent as a patch (LinkBridge's tick: the pictures', the live meters and scope): `gone` the entries no longer
+  // there, by object ({ cards: ["pA.amp"] }; a field with no keys gone whole), then each object's changed entries over the
+  // last data, and any other field (a list, a number, none) whole as sent
   function patched(old, p) {
     const out = Object.assign({}, old);
-    for (const k in p) if (k !== "patch" && k !== "gone") out[k] = Object.assign({}, old[k], p[k]);
-    for (const k in p.gone || {}) { out[k] = Object.assign({}, out[k]); for (const key of p.gone[k]) delete out[k][key]; }
+    for (const k in p.gone || {}) {
+      if (!p.gone[k].length) { delete out[k]; continue; }
+      out[k] = Object.assign({}, out[k]);
+      for (const key of p.gone[k]) delete out[k][key];
+    }
+    for (const k in p) {
+      if (k === "patch" || k === "gone") continue;
+      const v = p[k], entries = v && typeof v === "object" && !Array.isArray(v);
+      out[k] = entries ? Object.assign({}, out[k] && typeof out[k] === "object" && !Array.isArray(out[k]) ? out[k] : {}, v) : v;
+    }
     return out;
   }
 
@@ -604,6 +614,7 @@
       call: (name, ...args) => (fns[name] || (fns[name] = juce.getNativeFunction(name)))(...args),
       listen: (event, fn) => b.addEventListener(event, fn),
       taken: () => b.emitEvent("linkTaken", {}), // an event to C++, no answer to wait for (onTick)
+      send: (event, payload) => b.emitEvent(event, payload), // the same for a set, a drag's begin and end, an unwatch
     };
     backendOf.listen("ping", (e) => backendOf.call("pong", e.seq));
     return backendOf;

@@ -143,6 +143,9 @@
     const t = performance.now();
     gap = eventAt ? t - eventAt : 0;
     eventAt = t;
+    // the first event after a rest (the synth sends nothing while the levels stand): its level set as it is, no fall
+    // for the time the meters stood
+    if (resting) lastAt = t;
     for (const key in meters) {
       const m = meters[key];
       for (let ch = 0; ch < 2; ch++) {
@@ -249,12 +252,15 @@
     const hidden = !!scopeSeen && !(box && box.w);
     const w = (box && box.w) || SCOPE_BOX.w, h = (box && box.h) || SCOPE_BOX.h, mid = h / 2;
     let d = `M0 ${mid} L${w} ${mid}`;
-    if (!hidden && scope && scope.who !== 0) {
-      const n = scope.low.length, y = (v) => (mid - (v / 127) * mid * PEAK).toFixed(1), parts = [];
+    if (!hidden && scope && scope.who !== 0 && scope.trace) {
+      // the lens's trace at its true level over the window's own peak, -127..127 as the engine's columns (LinkBridge
+      // scope: served once, for both scopes)
+      const full = Math.max(scope.peak || 0, 0.001) / 127, low = scope.trace.low.map((v) => v / full), high = scope.trace.high.map((v) => v / full);
+      const n = low.length, y = (v) => (mid - (v / 127) * mid * PEAK).toFixed(1), parts = [];
       for (let i = 0; i < n; i++) {
         const x = ((i * w) / (n - 1)).toFixed(1);
-        parts.push((i ? "L" : "M") + x + " " + y(scope.high[i]));
-        if (scope.high[i] - scope.low[i] > 4) parts.push("L" + x + " " + y(scope.low[i]));
+        parts.push((i ? "L" : "M") + x + " " + y(high[i]));
+        if (high[i] - low[i] > 4) parts.push("L" + x + " " + y(low[i]));
       }
       d = parts.join(" ");
     }

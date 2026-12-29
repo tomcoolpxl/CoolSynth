@@ -17,32 +17,45 @@
     try { history.replaceState(null, "", location.pathname + (location.search ? location.search + "&" : "?") + "clean=1"); }
     catch (e) { document.documentElement.classList.add("cs-clean"); }
 </script>
-<script src="../shared/kit/facts.js"></script>
-<script src="../shared/kit/kit.js"></script>
-<script src="../shared/kit/panel-looks.js"></script>
+<!-- the panel hidden until the kit has drawn it (kit.css says the same, but may come in after the body is read) -->
+<style>html.cs-loading cs-panel { visibility: hidden; }</style>
+<!-- the faces the panel's look draws with (kit.js, loadFonts and MORE_FONTS), fetched while the scripts load rather
+     than after them -->
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../shared/kit/fonts/InterVariable.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../shared/kit/fonts/JetBrainsMono-Regular.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../shared/kit/fonts/JetBrainsMono-Medium.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../shared/kit/fonts/JetBrainsMono-SemiBold.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../shared/kit/fonts/JetBrainsMono-Bold.woff2">
+<link rel="preload" as="font" type="font/ttf" crossorigin href="../shared/kit/fonts/Archivo-ExtraBold.ttf">
 <script>
-  // the looks' pictures (the title, the lane's pattern) are the kit's own, in docs/design/prototyping/kit/: the page
-  // names them there, which the app serves (ScreenView.cpp) and a plain server over the checkout has
-  for (var k in window.CS_LOOKS) if (CS_LOOKS[k].images && !CS_LOOKS[k].base) CS_LOOKS[k].base = "../../../docs/design/prototyping/kit/";
-</script>
-<script>
+  // The page's files, all written in one go so the browser fetches them together and runs them in this order.
+  // Each address carries a key, so no older copy the browser kept is
+  // used: in the app the pages' key, v= in the page's address (ScreenView.cpp: the version and the build); opened from
+  // disk or a plain server (the preview server) the time, so an edit always shows.
   (function () {
-    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "grips", "pictures", "component", "strip", "arp", "chord", "lanes", "pinned", "lens", "synth", "mods", "bigpicture", "rings", "matrix", "browser", "controller", "prefs", "hints", "drop", "sketch", "mockup"];
-    document.write('<link rel="stylesheet" href="style.css?t=' + t + '">');
+    var t = encodeURIComponent(new URLSearchParams(location.search).get("v") || Date.now()), out = [];
+    var css = function (href) { out.push('<link rel="stylesheet" href="' + href + "?t=" + t + '">'); };
+    var js = function (src, defer) { out.push("<script " + (defer ? "defer " : "") + 'src="' + src + "?t=" + t + '"><\/script>'); };
+    // the kit first, run as soon as each is in: kit.js puts kit.css in the head before the page's own stylesheets
+    js("../shared/kit/facts.js"); js("../shared/kit/kit.js"); js("../shared/kit/panel-looks.js");
+    // the looks' pictures (the title, the lane's pattern) are the kit's own, in docs/design/prototyping/kit/: the page
+    // names them there, which the app serves (ScreenView.cpp) and a plain server over the checkout has
+    out.push('<script>for (var k in window.CS_LOOKS) if (CS_LOOKS[k].images && !CS_LOOKS[k].base) CS_LOOKS[k].base = "../../../docs/design/prototyping/kit/";<\/script>');
+    css("style.css");
     // the designer's styling over the kit's look, then the C++ panel's look (docs/design/screen.md, "The designer's
     // styling", "The panel's look"); kit=1 in the address leaves both out, for the plain kit look
-    if (!/[?&]kit=1(&|$)/.test(location.search))
-      document.write('<link rel="stylesheet" href="../shared/designer.css?t=' + t + '"><link rel="stylesheet" href="../shared/panel-look.css?t=' + t + '">');
-    document.write('<script src="../shared/link.js?t=' + t + '"><\/script>');
-    // a frame asked for only when something changed (the scope, the stage lens, the meters)
-    document.write('<script src="../shared/frame.js?t=' + t + '"><\/script>');
-    // the web editor's keys and fit (docs/design/screen.md, "The web editor in the plugin")
-    document.write('<script src="../shared/editor.js?t=' + t + '"><\/script>');
-    // a box's head, ×, Escape and anchor (the sound browser, Save, the routes box, MIDI controller setup)
-    document.write('<script src="../shared/box.js?t=' + t + '"><\/script>');
-    // the page as the app's MCP server reads and works it (read_screen, click, hover, drag)
-    document.write('<script src="../shared/screen.js?t=' + t + '"><\/script>');
-    for (var i = 0; i < own.length; i++) document.write('<script src="' + own[i] + '.js?t=' + t + '"><\/script>');
+    if (!/[?&]kit=1(&|$)/.test(location.search)) { css("../shared/designer.css"); css("../shared/panel-look.css"); }
+    // the page's own scripts deferred: fetched while the rest is read, run in this order once the body is in, before
+    // the kit draws (its start waits for DOMContentLoaded). link.js the link; frame.js a frame asked for only when
+    // something changed (the scope, the stage lens, the meters); editor.js the web editor's keys and fit
+    // (docs/design/screen.md, "The web editor in the plugin"); box.js a box's head, ×, Escape and anchor (the sound
+    // browser, Save, the routes box, MIDI controller setup); screen.js the page as the app's MCP server reads and works
+    // it (read_screen, click, hover, drag)
+    var shared = ["link", "frame", "editor", "box", "screen"];
+    var own = ["options", "page", "titlebar", "topcard", "keys", "grips", "pictures", "component", "strip", "arp", "chord", "lanes", "pinned", "lens", "synth", "mods", "bigpicture", "rings", "matrix", "browser", "controller", "prefs", "hints", "drop", "sketch", "mockup"];
+    for (var i = 0; i < shared.length; i++) js("../shared/" + shared[i] + ".js", true);
+    for (var j = 0; j < own.length; j++) js(own[j] + ".js", true);
+    document.write(out.join(""));
   })();
 </script>
 </head>

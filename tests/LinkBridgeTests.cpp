@@ -346,7 +346,8 @@ public:
             amp = amp || (stages[i]["kind"].toString() == "amp" && stages[i]["card"] == s["chosen"]);
         expect(amp, "the default shows the Amp: " + s["chosen"].toString());
         expect(! static_cast<bool>(s["sounding"]));
-        expectEquals(s["trace"]["high"].size(), s["low"].size(), "the trace at the engine's columns");
+        expectEquals(s["trace"]["high"].size(), coolsynth::synth::v3::liveScopeColumns, "the trace at the engine's columns (served once: no low and high beside it)");
+        expect(! s.hasProperty("low"), "the columns once");
         expectEquals(s["env"]["stage"].toString(), juce::String("idle"));
         expect(static_cast<double>(s["env"]["release"]) > 0.0, "the Amp Env's release in seconds");
         expect(s["before"].isObject(), "the Amp's stage before");
@@ -1758,7 +1759,63 @@ public:
     }
 };
 
+class LinkLiveTopicsTests final : public juce::UnitTest
+{
+public:
+    LinkLiveTopicsTests() : juce::UnitTest("Link: the live topics in silence and a view shown again", "Link") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        constexpr int block = 800;
+        synth->prepareToPlay(48000.0, block);
+        synth->getLiveState().windowShown();
+        juce::Array<juce::var> sent; // the scope topic as each tick sent it
+        auto bridge = std::make_unique<coolsynth::screen::LinkBridge>(*synth, [&](const char* n, const juce::var& v)
+        {
+            if (juce::String(n) == "link.tick" && v["topics"].hasProperty("scope"))
+                sent.add(v["topics"]["scope"]);
+        });
+        bridge->pageReady();
+        bridge->subscribe(juce::var(juce::Array<juce::var> { "scope", "meters" }));
+        juce::AudioBuffer<float> audio(2, block);
+        juce::MidiBuffer midi;
+        const auto ticks = [&](int n)
+        {
+            for (int i = 0; i < n; ++i)
+            {
+                audio.clear();
+                synth->processBlock(audio, midi);
+                midi.clear();
+                bridge->tick();
+                bridge->tickTaken();
+            }
+        };
+        beginTest("a note's records go as patches, silence as one record and then nothing");
+        midi.addEvent(juce::MidiMessage::noteOn(1, 60, 0.8f), 0);
+        ticks(30);
+        expect(sent.size() > 10, "a held note's records go");
+        expect(static_cast<bool>(sent.getLast()["patch"]), "as patches");
+        expect(! sent.getLast().hasProperty("stages"), "the stages only when they change");
+        midi.addEvent(juce::MidiMessage::noteOff(1, 60), 0);
+        ticks(900); // the release and the effects' tails ring out under what is drawn
+        sent.clear();
+        ticks(120);
+        expect(sent.size() <= 1, "in silence nothing after one silent record: " + juce::String(sent.size()));
+
+        beginTest("shown again, the topics go whole");
+        sent.clear();
+        bridge->resume();
+        ticks(1);
+        expectEquals(sent.size(), 1);
+        expect(! sent[0].hasProperty("patch") && sent[0].hasProperty("stages") && sent[0].hasProperty("trace"), "whole");
+    }
+};
+
 static LinkStructureTests linkStructureTests;
+static LinkLiveTopicsTests linkLiveTopicsTests;
 static LinkSampleSelectionTests linkSampleSelectionTests;
 static LinkGrainAndDropTests linkGrainAndDropTests;
 static LinkVolumeTravelTests linkVolumeTravelTests;

@@ -16,6 +16,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 
+#include "BuildInfo.h"
 #include "interface/InterfaceModel.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
@@ -79,15 +80,54 @@ namespace coolsynth::screen
                         return std::nullopt;
                     return bytes;
                 }
+                // the program's own: each file unzipped once for the process and kept, shared by every view and load
+                // (the zip never changes while the program runs); a name not in the zip is kept as none
+                static juce::CriticalSection lock;
+                static std::map<juce::String, std::optional<juce::MemoryBlock>> unzipped;
+                const auto name = folder + "/" + path;
+                const juce::ScopedLock held(lock);
+                if (const auto kept = unzipped.find(name); kept != unzipped.end())
+                    return kept->second;
+                auto& made = unzipped[name];
                 auto* zip = builtIn();
-                const auto* entry = zip != nullptr && ! path.contains("..") ? zip->getEntry(folder + "/" + path) : nullptr;
+                const auto* entry = zip != nullptr && ! path.contains("..") ? zip->getEntry(name) : nullptr;
                 if (entry == nullptr)
                     return std::nullopt;
                 const std::unique_ptr<juce::InputStream> stream(zip->createStreamForEntry(*entry));
                 if (stream == nullptr)
                     return std::nullopt;
                 stream->readIntoMemoryBlock(bytes);
+                made = bytes;
                 return bytes;
+            }
+
+            /** The pages' key in the page's address (v=, which the page puts on each of its files: page-play/index.html):
+                the program's own the version and a sum of the zip's names, sizes and times, so another build, and
+                certainly another version, never reads a file the browser kept from an older one; a developer's pages
+                on disk a new key per load, so an edit is read anew. */
+            [[nodiscard]] juce::String key(int load) const
+            {
+                if (disk.has_value())
+                    return "disk-" + juce::String(load);
+                static const juce::String own = [] {
+                    juce::uint64 sum = 14695981039346656037ull; // FNV-1a over every entry's name, size and time
+                    const auto add = [&sum](const void* data, size_t size) {
+                        for (size_t i = 0; i < size; ++i)
+                            sum = (sum ^ static_cast<const juce::uint8*>(data)[i]) * 1099511628211ull;
+                    };
+                    if (auto* zip = builtIn())
+                        for (int i = 0; i < zip->getNumEntries(); ++i)
+                            if (const auto* e = zip->getEntry(i))
+                            {
+                                const auto name = e->filename.toStdString();
+                                const juce::int64 size = e->uncompressedSize, time = e->fileTime.toMilliseconds();
+                                add(name.data(), name.size());
+                                add(&size, sizeof(size));
+                                add(&time, sizeof(time));
+                            }
+                    return coolsynth::build::getVersion() + "-" + juce::String::toHexString(static_cast<juce::int64>(sum));
+                }();
+                return own;
             }
 
             /** A developer's pages on disk: the newest change time of any file under the folders, and their count (a
@@ -412,11 +452,13 @@ namespace coolsynth::screen
                 lastPageStamp = pageStamp();
                 load();
                 startTimerHz(60);
+                showWatch = std::make_unique<ShowWatch>(*this); // a hide, a minimise, a move to another window: at once
             }
 
             ~StripView() override
             {
                 // nothing more to the page: the timer, the hop from the audio thread and the listeners stop first
+                showWatch = nullptr;
                 stopTimer();
                 startWait.stopTimer();
                 cancelPendingUpdate();
@@ -641,10 +683,13 @@ namespace coolsynth::screen
                     log.writeAlways("COOLSYNTH_WEB_NO_START=1: the page is not loaded, so it never says ready (a check of the notice)");
                     return;
                 }
-                // a new query each time, so nothing the browser kept is used; fit=1 fits the page's tallest state to
-                // the view and tall= is what pages measured before, the floor of its own measuring (shared/editor.js)
+                // v= the pages' key (Pages::key: the version and build, or per load for a developer's pages on disk),
+                // which the page puts on each of its files, so nothing an older build's page left in the browser is
+                // used; fit=1 fits the page's tallest state to the view and tall= is what pages measured before, the
+                // floor of its own measuring (shared/editor.js)
                 const int tall = knownPageHeight();
-                browser->goToURL(juce::WebBrowserComponent::getResourceProviderRoot() + "index.html?load=" + juce::String(++loads)
+                ++loads;
+                browser->goToURL(juce::WebBrowserComponent::getResourceProviderRoot() + "index.html?v=" + pages.key(loads)
                                  + (fit ? "&fit=1" : "&fit=0") + (fit && tall > 0 ? "&tall=" + juce::String(tall) : juce::String()));
             }
 
@@ -997,9 +1042,51 @@ namespace coolsynth::screen
                 ++framesSent;
             }
 
+            /** Showing or not (JUCE's isShowing: visible up to its window, the window not minimised). Not showing, nothing goes
+                to the page: the timer slows to four a second (the page's files still watched, a held key still let go), the
+                engine stops filling its live records (LiveState's count), and JUCE's web view is told it is hidden (its own
+                watcher, the same visibility; Windows: the WebView2 controller's IsVisible). Showing again, the link sends the
+                whole state with the next tick (LinkBridge::resume). A window covered by another cannot be told apart here. */
+            void showingChanged()
+            {
+                const bool showing = isShowing();
+                if (showing == shownNow)
+                    return;
+                shownNow = showing;
+                if (! showing)
+                {
+                    if (tapWanted)
+                        synth.getLiveState().windowHidden();
+                    tapWanted = false;
+                    startTimerHz(4);
+                    log.write("the view is not showing: no ticks, no live records");
+                    return;
+                }
+                if (! tapWanted)
+                    synth.getLiveState().windowShown();
+                tapWanted = true;
+                if (ready && usesLink)
+                    link->resume();
+                else if (ready)
+                    sendStrip(true);
+                startTimerHz(60);
+                log.write("the view shows again: the whole state with the next tick");
+            }
+            struct ShowWatch final : juce::ComponentMovementWatcher
+            {
+                explicit ShowWatch(StripView& v) : juce::ComponentMovementWatcher(&v), view(v) {}
+                void componentMovedOrResized(bool, bool) override {}
+                void componentPeerChanged() override { view.showingChanged(); }
+                void componentVisibilityChanged() override { view.showingChanged(); }
+                using juce::ComponentMovementWatcher::componentMovedOrResized;
+                using juce::ComponentMovementWatcher::componentVisibilityChanged;
+                StripView& view;
+            };
+
             void timerCallback() override
             {
                 const auto now = juce::Time::getMillisecondCounterHiRes();
+                showingChanged(); // the watcher's backstop (a minimise reaches only the window's own component)
                 // the wait for the page's first ready starts when the view first shows on screen (JUCE makes the web
                 // view only then), once a load: a one-shot timer, stopped at ready
                 if (! ready && ! startWaitArmed && isShowing())
@@ -1016,14 +1103,14 @@ namespace coolsynth::screen
                     else
                         (void) typing.readKeys(false, true);
                 }
-                if (ready && usesLink)
+                if (ready && usesLink && shownNow)
                     link->tick();
-                else if (ready)
+                else if (ready && shownNow)
                     sendFrame();
                 if (now - lastSlow >= 250.0)
                 {
                     lastSlow = now;
-                    if (ready && ! usesLink)
+                    if (ready && ! usesLink && shownNow)
                         sendStrip(false);
                     if (const auto stamp = pageStamp(); stamp != lastPageStamp)
                     {
@@ -1038,7 +1125,7 @@ namespace coolsynth::screen
                     lastSecond = now;
                     if (usesLink)
                         framesSent = link->takeTicksSent(); // a link page's frames are its link.tick events
-                    if (ready)
+                    if (ready && shownNow)
                     {
                         log.write("C++ sent " + juce::String(framesSent / seconds, 1) + (usesLink ? " link.tick" : " frame") + " events/s; param change -> event sent: "
                                   + changeToEvent.says("ms") + "; ping round trip: " + pingRoundTrip.says("ms")
@@ -1086,6 +1173,8 @@ namespace coolsynth::screen
             std::vector<std::atomic<juce::int64>> changedAt; // per control: when it changed and is not yet sent, else 0
             coolsynth::synth::v3::LiveFrame live {};
             bool ready = false, tapWanted = false;
+            bool shownNow = true;                      // as showingChanged last saw it (the tap is wanted from the start)
+            std::unique_ptr<ShowWatch> showWatch;
             int loads = 0, framesSent = 0, pingSeq = 0;
             juce::int64 pingSentAt = 0, lastPageStamp = 0;
             double lastSlow = 0.0, lastSecond = juce::Time::getMillisecondCounterHiRes();

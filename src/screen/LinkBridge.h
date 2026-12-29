@@ -68,6 +68,9 @@ namespace coolsynth::screen
         void tick();
         /** The page handled the last link.tick (its event linkTaken). */
         void tickTaken() noexcept;
+        /** The view showing again after it was hidden or minimised (no ticks meanwhile): the next tick sends every watched
+            value and every subscribed topic whole, as at a subscribe, so the page shows the state now. */
+        void resume();
         /** link.tick events sent since the last call. */
         int takeTicksSent() noexcept;
         /** The component the page shows in (the web view): a setting's menu opens over it (menu.show), and the host's
@@ -79,7 +82,7 @@ namespace coolsynth::screen
         /** The page's linkSubscribe and linkAction (the tests call them too): topics' data by name, an action's answer. */
         juce::var subscribe(const juce::var& names);
         juce::var act(const juce::String& name, const juce::var& args);
-        /** The page's linkWatch, linkSet, linkBegin and linkEnd (the tests call them too): a setting's description,
+        /** The page's linkWatch (a call) and its events linkSet, linkBegin and linkEnd (the tests call them too): a setting's description,
             a value set (in a drag: moved; else a step of its own), a drag's one gesture and undo step begun and ended. */
         juce::var watch(const juce::var& ids);
         void set(const juce::String& id, float normalised);
@@ -118,9 +121,13 @@ namespace coolsynth::screen
             // setting moved, and four times a second (what is drawn from the settings as set); slow: four times a second
             enum class Rate { frame, tick, settings, slow } rate = Rate::slow;
             std::function<juce::var()> read;
-            // its data's fields objects of entries by key (pictures' cards): after the first, only the entries changed go,
-            // as { patch: true, <field>: { key: entry }, gone: { <field>: [keys] } } (link.js puts them in)
+            // after the first, only what changed goes: a field that is an object of entries by key (pictures' cards, the
+            // scope's env) its entries changed, any other field (a list, a number) whole when it changed, as { patch: true,
+            // <field>: { key: entry } or its value, gone: { <field>: [keys] } } (link.js puts them in)
             bool patched = false;
+            // a slow topic drawn from the synth's state alone (settings, structure, undo, tempo, the page's actions): read
+            // only when that state moved (stateStamp), and every two seconds regardless
+            bool stamped = false;
         };
         using Action = std::function<juce::var(const juce::var& args)>;
 
@@ -132,6 +139,8 @@ namespace coolsynth::screen
             (served as says, for a part with mouse words of its own). */
         struct Hints { juce::String drag, click, says; };
         Hints hintsOf(const juce::String& id, juce::RangedAudioParameter&) const;
+        /** The same with its idle words read already (InterfaceModel::idleOf's words while it is idle, else empty). */
+        Hints hintsOf(const juce::String& id, juce::RangedAudioParameter&, const juce::String& idleWords) const;
         /** A setting's named positions: a choice's, a switch's, a slot value's with option names (InterfaceModel's
             optionCount); 0 for a number. */
         int choiceSteps(const juce::String& id, juce::RangedAudioParameter&) const;
@@ -202,6 +211,8 @@ namespace coolsynth::screen
         juce::var layerLane() const;
         juce::var playLane(coolsynth::ui::mainKnobs::PlayCard) const;
         juce::var pictures() const;
+        struct PictureCache;
+        std::unique_ptr<PictureCache> pictureCache; // pictures()'s cards as last drawn, and what they were drawn from
         /** A Sample or Grain card's recording as its small picture reads it (the old card's): the player's file or a
             library instrument read on the screens' worker (`waiting` until it is), else the factory's sample; its
             outline and, for a Grain, the seconds a grain at C4 takes through it (0: the factory's). Nothing for another
@@ -252,7 +263,7 @@ namespace coolsynth::screen
         bool scopeLocked = false;       // the page's padlock, as scope.show said it
         struct LensStages
         {
-            double madeAt = -1.0;                // lastSlow when made: made again four times a second
+            int madeAt = -1;                     // stateSerial when made: made again when the state moved
             std::array<juce::var, 2> stages;     // per layer: its chips, the master's, the output, as the chain topic's
             std::array<juce::var, 2> envelope;   // per layer: the amp envelope's times and sustain
         };
@@ -263,6 +274,13 @@ namespace coolsynth::screen
         std::map<juce::String, int> typesSeen;
         std::uint32_t structureSeen = 0;
         double lastSlow = 0.0;
+        /** What the slow topics, the idle words and the hints are drawn from, in a few counters: the settings' epoch, the
+            structure, the interface model, undo, loads, the controller setup, the tempos, the page's actions. */
+        std::array<double, 10> stateStamp() const;
+        std::array<double, 10> stampSeen {};
+        double lastFullSlow = 0.0;   // the last slow tick that read everything (each two seconds at least)
+        int stateSerial = 0;         // rises with each slow tick whose state moved
+        int actionsDone = 0;         // the page's actions, counted (an action may change what a slow topic reads)
         int ticksSent = 0;
         int learnToken = 0; // the page's MIDI learn listening (settingMenu::midiLearn), 0 none
         juce::Component::SafePointer<juce::Component> menuPlace;

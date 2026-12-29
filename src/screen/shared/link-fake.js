@@ -486,19 +486,13 @@
     load: () => ({ voices: held.size, voiceLimit: 32, cpu: 3 + held.size }),
     arpPattern,
     chain,
-    meters: () => { const e = env(); return { a: [0.6 * e, 0.55 * e], b: [0, 0], fx: [0.2 * e, 0.25 * e], out: [0.7 * e, 0.65 * e], clip: clipNow(), voices: held.size, voiceLimit: 32,
+    // as the synth's: no voices (the load topic has them); the scope's columns once, the lens's trace with its peak
+    meters: () => { const e = env(); return { a: [0.6 * e, 0.55 * e], b: [0, 0], fx: [0.2 * e, 0.25 * e], out: [0.7 * e, 0.65 * e], clip: clipNow(),
                                   levels: LEVELS }; },
     scope: () => {
-      const l = lens(), n = l.trace.high.length, low = [], high = [];
-      // the record as served today, the top card's small scope: the trace's columns in 192, over the window's own peak
-      // to -127..127, as the engine's LiveScope keeps them
-      for (let c = 0; c < LENS.scope; c++) {
-        const from = Math.floor((c * n) / LENS.scope), to = Math.max(from + 1, Math.floor(((c + 1) * n) / LENS.scope));
-        const lo = Math.min(...l.trace.low.slice(from, to)), hi = Math.max(...l.trace.high.slice(from, to)), k = l.peak > 0 ? 127 / l.peak : 0;
-        low.push(Math.round(lo * k)); high.push(Math.round(hi * k));
-      }
+      const l = lens();
       const note = held.size ? Math.max(...held) : -1;
-      return Object.assign({ low, high, who: l.sounding ? 1 : 0, stage: scopeAsked.code >= 0 ? scopeAsked.code : (scopeAsked.layer === "B" ? 16 : 0) + 6, hz: 220, note,
+      return Object.assign({ who: l.sounding ? 1 : 0, stage: scopeAsked.code >= 0 ? scopeAsked.code : (scopeAsked.layer === "B" ? 16 : 0) + 6, hz: 220, note,
                              words: note < 0 ? "No note" : NOTE_NAMES[note % 12] + (Math.floor(note / 12) - 1) + " · 220.0 Hz" }, l);
     },
     keys: () => {
@@ -1406,7 +1400,6 @@
     return out;
   }
   const clearSlot = (prefix) => { delete TYPES[prefix]; for (const id of [...values.keys()]) if (id.startsWith(prefix + ".")) values.delete(id); };
-  const LIVE = new Set(["meters", "scope"]);
 
   // ---- a slot's menu and its moves (the panel's Rack::showSlotMenu, interface/SlotClipboard.h): made up here on the
   // stand-in's sound. A slot's state its type and its set values; a source's Combine and Amount (its link to the slot
@@ -2124,24 +2117,30 @@
     ready: () => {}, pong: () => {}, report: () => {},
   };
 
-  /* A topic of many entries sent as a patch, as LinkBridge's tick sends it (entriesOf): each object field's entries
-     changed since the last sent, `gone` those no longer there; the subscribe's answer is the whole. */
-  const PATCHED = new Set(["pictures"]), sentEntries = new Map();
+  /* A topic sent as a patch, as LinkBridge's tick sends it (entriesOf): each object field's entries changed since the
+     last sent, any other field whole when it changed, `gone` those no longer there (a whole field by its name, no keys);
+     the subscribe's answer is the whole. The live ones too, compared as any: in silence nothing after the first. */
+  const PATCHED = new Set(["pictures", "meters", "scope"]), sentEntries = new Map();
   function entriesOf(d) {
     const out = new Map();
-    for (const field in d || {}) if (d[field] && typeof d[field] === "object" && !Array.isArray(d[field]))
-      for (const key in d[field]) out.set(field + "/" + key, JSON.stringify(d[field][key]));
+    for (const field in d || {}) {
+      if (d[field] && typeof d[field] === "object" && !Array.isArray(d[field])) for (const key in d[field]) out.set(field + "/" + key, JSON.stringify(d[field][key]));
+      else out.set(field, JSON.stringify(d[field] === undefined ? null : d[field]));
+    }
     return out;
   }
   function patchOf(name, d) {
     const entries = entriesOf(d), sent = sentEntries.get(name) || new Map(), patch = { patch: true }, gone = {};
     for (const [where, text] of entries) if (sent.get(where) !== text) {
+      if (!where.includes("/")) { patch[where] = d[where] === undefined ? null : d[where]; continue; }
       const [field, key] = [where.slice(0, where.indexOf("/")), where.slice(where.indexOf("/") + 1)];
-      (patch[field] = patch[field] || {})[key] = d[field][key];
+      if (!patch[field] || typeof patch[field] !== "object" || Array.isArray(patch[field])) patch[field] = {};
+      patch[field][key] = d[field][key];
     }
     for (const where of sent.keys()) if (!entries.has(where)) {
-      const field = where.slice(0, where.indexOf("/"));
-      (gone[field] = gone[field] || []).push(where.slice(where.indexOf("/") + 1));
+      const field = where.includes("/") ? where.slice(0, where.indexOf("/")) : where;
+      gone[field] = gone[field] || [];
+      if (where.includes("/")) gone[field].push(where.slice(where.indexOf("/") + 1));
     }
     if (Object.keys(gone).length) patch.gone = gone;
     sentEntries.set(name, entries);
@@ -2160,7 +2159,6 @@
     dirty.clear();
     for (const [name, last] of subscribed) {
       const d = TOPICS[name]();
-      if (LIVE.has(name)) { tops[name] = d; continue; }
       const text = JSON.stringify(d);
       if (text !== last) { subscribed.set(name, text); tops[name] = PATCHED.has(name) ? patchOf(name, d) : d; }
     }
@@ -2174,6 +2172,13 @@
         // answers a turn later, as a promise, like JUCE's native functions
         call: (name, ...args) => Promise.resolve().then(() => (CALLS[name] ? CALLS[name](...args) : undefined)),
         listen: (event, fn) => { (listeners[event] = listeners[event] || []).push(fn); },
+        // the page's events, as the synth's listeners take them (LinkBridge addTo): a turn later, no answer
+        send: (event, p) => Promise.resolve().then(() => {
+          const by = { linkSet: () => CALLS.linkSet(p.values), linkBegin: () => CALLS.linkBegin(p.id), linkEnd: () => CALLS.linkEnd(p.id),
+                       linkReset: () => CALLS.linkReset(p.id), linkUnwatch: () => CALLS.linkUnwatch(p.ids), linkUnsubscribe: () => CALLS.linkUnsubscribe(p.names),
+                       linkMove: () => CALLS.linkAction(p.name, { norm: p.norm }) };
+          if (by[event]) by[event]();
+        }),
       };
     },
     settingsKnown: () => settings.size,
