@@ -414,6 +414,9 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
 
 ## Interface and code
 
+- From an experienced synth user trying 0.42.0, passed on by the owner (2026-12-29), not built and not in a release's list yet:
+  - The keys' Hold and the arp's Hold overlap; he expects the two to follow each other (one Hold, or one switching the other).
+  - A chord changed (Chord Type, with Chord on) while the arp plays on Hold: the arp should move to the new chord, not keep the old notes.
 
 - Found while building the faders of 0.40.0 as the old screen's, not built:
   - The stand-in moves a layer's Layer Volume (pA.mix.level, -60 to +6 dB) along a straight line, the synth along its
