@@ -707,6 +707,9 @@ Its sounds 6 and 7, Static Hit and Velour Stack, are the factory sounds with the
 
 The owner's way of working on the page (26 December) has three steps: a sketch of labelled blocks at true size, a mock-up in the real page from the kit's real parts on the made-up synth with no C++, then the build with C++ serving the data, checked in the app.
 Each step starts only after the cheaper one is approved.
+The designer hands in a sketch or a mock-up as a folder of his own, `docs/design/prototyping/prototypes/<yyyy-mm-dd>-<short-name>/`, one pull request each (since 29 December; docs/design/prototyping/README.md).
+`index.html?mock=<folder>` (mockup.js) lays the folder over the page on the made-up synth: its mock.css after the page's styles, its mock.js once the page is up; inside the app the word does nothing, as link-fake.js is never loaded there.
+`compare.html?mock=<folder>` shows the page as built beside it; with `sketch=` or `option=`, every frame gets the folder.
 
 A sketch is one HTML file of the kit's `cs-block`s, labelled plates sized by the tokens' names (`h="cs-lane-height"`, `w="knob-large"`) and laid out by the file's own CSS grid or flex; how to write one is in `docs/design/prototyping/sketches/README.md`.
 `index.html?sketch=<path>` (sketch.js) shows it in the window's frame: the real title bar, hint line and keys, the file's blocks in place of the top card and the views; the path is from the checkout's root, `sketch=` alone shows the frame with its room measured.
@@ -858,6 +861,7 @@ The fit's tallest state is measured per view where the parts are; the Layer lane
 ## The designer's styling
 
 The Play and Synth page wears the designer's values over the kit's Ice look in one stylesheet, `src/screen/shared/designer.css`, loaded by page-play after the kit's CSS and style.css.
+A look of his comes in only by the lead's hand, after the owner picked it on his mock-up (docs/design/prototyping/README.md, "His look").
 `kit=1` in the address leaves it out, to compare with the plain kit look; the kit's copies are not edited.
 Read 25 December 2026, as text, from the designer's canvas export of that day, `docs/design/mockups/simplified-layout-5/`; no value is taken from a picture any more.
 
@@ -899,7 +903,7 @@ Read 25 December 2026, as text, from the designer's canvas export of that day, `
 ### The panel's look
 
 The owner compared the page with the C++ panel on 27 December 2026 and found the panel better looking, so the page now follows the panel's own code where the kit's copy falls short. The kit's copy is older: it was drawn from the designer's earlier files, before the panel's later decisions on the top bar, the low row and the keys (D604, D647, D653, D667).
-The panel's values are tokens and rules at the end of designer.css (so `kit=1` still shows the plain kit), with small additions in keys.js (the mod wheel's fill), topcard.js (the picked layer's plate in the chain, the other row at half strength) and index.html (Volume's 0 dB tick and amber).
+The panel's values are tokens and rules in `shared/panel-look.css`, loaded right after designer.css (so `kit=1` still shows the plain kit; split from designer.css on 29 December, which now holds the designer's values only), with small additions in keys.js (the mod wheel's fill), topcard.js (the picked layer's plate in the chain, the other row at half strength) and index.html (Volume's 0 dB tick and amber).
 The page now follows the panel in these: the navigation's recesses and filled picks, the Arp and Save lamps in the bar's cyan-white, the low row's dark segments on the card's ground, the sliders' names, gaps and centre tick, held keys in the sources' pink with rounded feet and a foot line under the pointer, the wheels' rest line and fill, the chips' lamps, the knob's ring drawn over the cap's shadow, the Ice picture glass's black rim with its glint, cards 6 round, the Synth tags' ring under the pointer. In the dark look the faders' caps also stay the dark blocks.
 The cards' richer small pictures need data the link does not serve yet (TODO.md).
 

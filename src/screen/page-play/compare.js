@@ -1,13 +1,16 @@
 /* The compare page's script (compare.html; docs/design/screen.md, "Options and the compare page"). The options'
    declarations are read from the page itself, loaded once in a hidden frame (Options.list(), options.js), so a part's
    own file stays the one place its option is described. Every word of this page's address but its own (option,
-   layout, sketch) goes to each frame as it is; the option's see= words are added where the address does not give them.
-   sketch=<path>, once per sketch, shows sketch files (sketch.js) instead, one frame each, labelled by their titles. */
+   layout, sketch, mock) goes to each frame as it is; the option's see= words are added where the address does not give them.
+   sketch=<path>, once per sketch, shows sketch files (sketch.js) instead, one frame each, labelled by their titles.
+   mock=<folder> shows the page as built beside the page with the designer's folder (mockup.js); with sketch= or
+   option=, every frame gets it. */
 (function () {
   "use strict";
   const PAGE = "index.html";
-  const OWN = ["option", "layout", "sketch"];
+  const OWN = ["option", "layout", "sketch", "mock"];
   const here = new URLSearchParams(location.search);
+  const MOCK = here.get("mock") ? { mock: here.get("mock") } : {}; // the designer's folder, for the frames that show it
   const $ = (id) => document.getElementById(id);
   const make = (tag, attrs = {}, kids = []) => {
     const e = document.createElement(tag);
@@ -66,7 +69,7 @@
     $("about").replaceChildren(o.about + " ", make("a", { href: "compare.html" }, ["All options"]));
     const see = Object.fromEntries(Object.entries(o.see).filter(([k]) => !here.has(k)));
     showFrames(o.values.map((v) => ({ label: v.label, code: `opt.${o.name}=${v.value}` + (v.value === o.default ? " (default)" : ""),
-                                      address: addressOf(PAGE, see, { [`opt.${o.name}`]: v.value }) })));
+                                      address: addressOf(PAGE, see, { [`opt.${o.name}`]: v.value }, MOCK) })));
   }
 
   // sketches (sketch.js): each file in the page's frame, its label the file's title, read from the file
@@ -74,8 +77,17 @@
     document.title = "Compare sketches: CoolSynth";
     $("title").textContent = "Sketches";
     $("about").textContent = "Labelled blocks at true size in the window's frame; not to build from.";
-    const choices = showFrames(paths.map((p) => ({ label: p.split("/").pop(), code: p, address: addressOf(PAGE, { sketch: p }) })));
+    const choices = showFrames(paths.map((p) => ({ label: p.split("/").pop(), code: p, address: addressOf(PAGE, { sketch: p }, MOCK) })));
     paths.forEach((p, i) => Sketch.read(p).then((s) => choices[i].name(s.title)).catch(() => choices[i].name(p + " (not read)")));
+  }
+
+  // the designer's folder (mockup.js): the page as built, then the page with his folder, the other words in both
+  function showMock(name) {
+    document.title = "Compare a mock-up: CoolSynth";
+    $("title").textContent = "Mock-up " + name;
+    $("about").textContent = "The page as built beside the page with the designer's folder, on the made-up synth.";
+    showFrames([{ label: "As built", code: "", address: addressOf(PAGE) },
+                { label: "With " + name, code: "mock=" + name, address: addressOf(PAGE, MOCK) }]);
   }
 
   // the frames, side by side or as tabs; each { label, code, address }
@@ -114,6 +126,7 @@
     declarations().then((options) => {
       if (!options) { showList([], "The page could not be read from here: open this page through a local server, not as a file."); return; }
       if (here.has("sketch")) { showSketches(here.getAll("sketch")); return; }
+      if (MOCK.mock) { showMock(MOCK.mock); return; }
       const name = here.get("option");
       const o = name && options.find((x) => x.name === name);
       if (o) showCompare(o);

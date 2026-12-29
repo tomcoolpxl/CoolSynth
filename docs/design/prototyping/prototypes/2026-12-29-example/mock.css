@@ -1,0 +1,11 @@
+/* The example's look: one part changed, the Mods lane's modulator tiles (mods.js, kit.css cs-chip[kind="mod"]),
+   rounder corners and a firmer edge. Everything else on the page stays as built. */
+#synthView cs-modchips { --cs-tile-radius: 14px; }
+#synthView cs-modchips cs-chip[kind="mod"] {
+  border-radius: 14px !important;
+  /* 2.5: the page fits its rows into the 985 window (zoom .997), and a border's width snaps down to whole pixels */
+  border: 2.5px solid color-mix(in srgb, var(--cs-ink) 60%, transparent) !important;
+}
+#synthView cs-modchips cs-chip[kind="add"] { border-radius: 14px !important; }
+/* the state mock.js adds: a tile marked with Alt and a click */
+#synthView cs-modchips cs-chip[data-mock-marked] { outline: 2px dashed var(--cs-ink); outline-offset: 2px; }

@@ -1,46 +1,62 @@
 #!/usr/bin/env python3
-"""The check of a prototype hand-over (docs/design/prototyping/README.md, D557).
+"""The check of the designer's hand-over (docs/design/prototyping/README.md, "The check").
 
-It reads files as text and runs nothing of a prototype. Python 3, standard library only.
+It reads files as text and runs nothing of the hand-over; with --shoot, after a pass, it shoots the real page with the
+folder laid over it in a headless Chrome or Edge. Python 3, standard library only.
 
     python tools/prototype_check.py --base origin/main     the files changed between that ref and HEAD
-    python tools/prototype_check.py --folder <folder>      one prototype folder as it stands
-    python tools/prototype_check.py --self-check           the kit's own state
+    python tools/prototype_check.py --folder <folder>      one folder as it stands
+    python tools/prototype_check.py --self-check           the kit's facts and the example folder
+    --shoot DIR                                            with --base or --folder: pictures of the page into DIR
+
+A hand-over is one folder, prototypes/<yyyy-mm-dd>-<short-name>/: mock.css (his look over the page), mock.js (clicks
+the page lacks), sketch .html files, views.txt (the views to shoot), notes in .md and pictures in .png.
 
 The pull request workflow (.github/workflows/prototype-check.yml) runs main's copy of this script, so a pull request
 cannot loosen its own check. The lead runs main's copy as well before a merge.
 
-What it refuses is listed in docs/design/prototyping/README.md under "What a page must not do"; the two lists agree.
-A page may carry small scripts of its own (D559): inline script elements, on...= handlers and .js files in its folder.
-For a folder that passes, the check lists each file with page script and its number of script lines.
+What it refuses is listed in docs/design/prototyping/README.md under "The check"; the two lists agree.
+For a folder that passes, the check lists each file with script and its number of script lines.
 It is a guard, not a sandbox: code written to hide a name (window['fe' + 'tch']) is not found by reading text. The
-lead reads every page script the check lists and views prototypes only from a server whose root is
-docs/design/prototyping.
+lead reads every script the check lists before opening the folder in the page.
 """
 import argparse
+import functools
+import http.server
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import urllib.parse
 
 PROTO = 'docs/design/prototyping'
 PROTOTYPES = PROTO + '/prototypes'
-TEMPLATE = '_template'
+# Folders a hand-over never changes: the example is copied, the old template is history.
+FIXED = {'_template', '2026-12-29-example'}
+EXAMPLE = '2026-12-29-example'
+# The name the page loads by mock= (src/screen/page-play/mockup.js has the same pattern).
+FOLDER_NAME = re.compile(r'^\d{4}-\d{2}-\d{2}-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$')
 
 MB = 1024 * 1024
 MAX_FILE = 3 * MB
 MAX_FOLDER = 15 * MB
 MAX_FILES = 60
 
-ALLOWED_TYPES = {'.html', '.js', '.css', '.md', '.png', '.jpg', '.jpeg', '.svg', '.json', '.txt'}
-# The files a browser reads as code or data: these get the address, path and code checks. .md and .txt are notes for
-# people, never loaded by a page, so an address written in them is plain text and allowed.
-CODE_TYPES = {'.html', '.js', '.css', '.svg', '.json'}
+# The files of a hand-over: these three by name, in the folder itself; sketches, notes and pictures by type.
+NAMED = {'mock.css', 'mock.js', 'views.txt'}
+ALLOWED_TYPES = {'.html', '.md', '.png'}
+# The files a browser reads as code: these get the address, path and code checks. .md and .txt are notes for people,
+# never loaded by the page, so an address written in them is plain text and allowed.
+CODE_TYPES = {'.html', '.js', '.css'}
 # The files that can hold script: these get the code checks.
-SCRIPT_TYPES = {'.html', '.js', '.svg'}
+SCRIPT_TYPES = {'.html', '.js'}
+# A font comes in no way: the page has the app's fonts.
+FONT = [(re.compile(r'(?i)@font-face\b'), '@font-face: the page uses the app\'s fonts, a hand-over brings none'),
+        (re.compile(r'(?i)\bdata:\s*(?:font/|application/(?:x-)?font|application/vnd\.ms-fontobject)'),
+         'a data: font: the page uses the app\'s fonts, a hand-over brings none')]
 
 NEW_MIN = 8
 
@@ -195,6 +211,7 @@ class Facts:
 
     def __init__(self, root):
         import json
+        self.root = root
         base = os.path.join(root, PROTO)
         with open(os.path.join(base, 'facts', 'settings.json'), encoding='utf-8') as f:
             self.settings = {s['id'] for s in json.load(f)['settings']}
@@ -326,9 +343,24 @@ def check_bindings(path, text, facts, rep):
 
 
 # --- The folder ---------------------------------------------------------------------------------------------------
+def page_views(root):
+    """The views the page has: its data-view= names (src/screen/page-play/index.html)."""
+    return re.findall(r'''class="view" data-view="([a-z]+)"''', read_text(os.path.join(root, 'src/screen/page-play/index.html')))
+
+
+def check_views(path, views, rep):
+    """views.txt: one view of the page per line, # a note."""
+    for n, line in enumerate(read_text(path).splitlines(), 1):
+        word = line.split('#', 1)[0].strip()
+        if word and word not in views:
+            rep.fail(path, n, f'"{word[:40]}" is not a view of the page: one of {", ".join(views)} per line')
+
+
 def check_folder(folder, facts, rep, list_scripts=True):
-    """Every check of one prototype folder; with list_scripts, the files that hold page script, for the lead to read."""
+    """Every check of one hand-over folder; with list_scripts, the files that hold script, for the lead to read."""
     files, total = [], 0
+    if not FOLDER_NAME.match(os.path.basename(os.path.normpath(folder))):
+        rep.fail(folder, None, 'the folder\'s name: <yyyy-mm-dd>-<short-name>, letters, digits and hyphens (the page loads no other)')
     for dirpath, dirnames, filenames in os.walk(folder):
         for d in dirnames:
             if os.path.islink(os.path.join(dirpath, d)):
@@ -341,27 +373,32 @@ def check_folder(folder, facts, rep, list_scripts=True):
             files.append(path)
             size = os.path.getsize(path)
             total += size
+            rel = os.path.relpath(path, folder).replace('\\', '/')
             ext = os.path.splitext(name)[1].lower()
-            if ext not in ALLOWED_TYPES:
-                rep.fail(path, None, f'a file of type "{ext or name}": only {", ".join(sorted(ALLOWED_TYPES))}')
+            if rel not in NAMED and ext not in ALLOWED_TYPES:
+                rep.fail(path, None, f'a file "{rel}": only {", ".join(sorted(NAMED))} in the folder itself, and '
+                                     f'{", ".join(sorted(ALLOWED_TYPES))} files (sketches, notes, pictures)')
             if size > MAX_FILE:
                 rep.fail(path, None, f'{size / MB:.1f} MB: a file is at most {MAX_FILE // MB} MB')
     if total > MAX_FOLDER:
-        rep.fail(folder, None, f'{total / MB:.1f} MB in all: a prototype is at most {MAX_FOLDER // MB} MB')
+        rep.fail(folder, None, f'{total / MB:.1f} MB in all: a hand-over is at most {MAX_FOLDER // MB} MB')
     if len(files) > MAX_FILES:
-        rep.fail(folder, None, f'{len(files)} files: a prototype has at most {MAX_FILES}')
-
-    index = os.path.join(folder, 'index.html')
-    if not os.path.isfile(index):
-        rep.fail(folder, None, 'no index.html: the first page is index.html')
+        rep.fail(folder, None, f'{len(files)} files: a hand-over has at most {MAX_FILES}')
+    if not any(os.path.relpath(p, folder).replace('\\', '/') in ('mock.css', 'mock.js') or p.lower().endswith('.html') for p in files):
+        rep.fail(folder, None, 'nothing to show: a hand-over has a mock.css, a mock.js or a sketch (.html)')
 
     for path in files:
         ext = os.path.splitext(path)[1].lower()
+        if os.path.relpath(path, folder).replace('\\', '/') == 'views.txt':
+            check_views(path, page_views(facts.root), rep)
         if ext not in CODE_TYPES:
             continue
         text = read_text(path)
         check_addresses(path, text, rep)
         check_paths(path, text, folder, facts, rep)
+        for pattern, message in FONT:
+            for m in pattern.finditer(text):
+                rep.fail(path, line_of(text, m.start()), message)
         if ext in SCRIPT_TYPES:
             check_code(path, text, rep)
         if ext == '.html':
@@ -407,20 +444,23 @@ def check_base(root, base, facts, rep):
             rep.fail(None, None, f'{path} is a link or a submodule: only plain files')
     if len(folders) > 1:
         rep.fail(None, None, f'it changes {len(folders)} prototype folders ({", ".join(sorted(folders))}): one hand-over, one folder')
-    if TEMPLATE in folders:
-        rep.fail(None, None, f'it changes {prefix}{TEMPLATE}: copy the template to a folder of its own instead')
-    for name in sorted(folders - {TEMPLATE}):
+    for name in sorted(folders & FIXED):
+        rep.fail(None, None, f'it changes {prefix}{name}: copy {prefix}{EXAMPLE} to a folder of its own instead')
+    checked = []
+    for name in sorted(folders - FIXED):
         folder = os.path.join(root, PROTOTYPES, name)
         if os.path.isdir(folder):
             print(f'Checking {PROTOTYPES}/{name}')
             check_folder(folder, facts, rep)
+            checked.append(folder)
         else:
             rep.fail(None, None, f'{PROTOTYPES}/{name} is deleted: a hand-over adds a folder')
+    return checked
 
 
 def check_self(root, facts, rep):
-    """kit/facts.js is what make_facts_js.py writes from the facts; the template passes the page checks; kit/ loads
-    nothing from outside."""
+    """kit/facts.js is what make_facts_js.py writes from the facts; the example folder passes; kit/ loads nothing from
+    outside."""
     base = os.path.join(root, PROTO)
     with tempfile.TemporaryDirectory() as tmp:
         os.makedirs(os.path.join(tmp, 'kit'))
@@ -435,12 +475,77 @@ def check_self(root, facts, rep):
                 if a.read() != b.read():
                     rep.fail(os.path.join(base, 'kit', 'facts.js'), None,
                              'stale: run python docs/design/prototyping/kit/make_facts_js.py and commit facts.js')
-    check_folder(os.path.join(base, 'prototypes', TEMPLATE), facts, rep, list_scripts=False)
+    check_folder(os.path.join(base, 'prototypes', EXAMPLE), facts, rep, list_scripts=False)
     for dirpath, _, filenames in os.walk(os.path.join(base, 'kit')):
         for name in filenames:
             if os.path.splitext(name)[1].lower() in CODE_TYPES:
                 path = os.path.join(dirpath, name)
                 check_addresses(path, read_text(path), rep)
+
+
+# --- The pictures -------------------------------------------------------------------------------------------------
+# The app's window at 100 %: the page fits itself into it as in the app. Ice, the look the app opens in.
+WINDOW = (1280, 985)
+VIEWS = ['play', 'synth']
+BROWSERS = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome', 'microsoft-edge', 'msedge',
+            'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe']
+# Long enough for the page's own timers and the made-up synth's first answers; the clock runs fast in virtual time.
+SETTLE_MS = 10000
+
+
+def find_browser():
+    for name in ([os.environ['CHROME']] if os.environ.get('CHROME') else []) + BROWSERS:
+        path = shutil.which(name) or (name if os.path.isfile(name) else None)
+        if path:
+            return path
+    return None
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def shoot(root, folder, out):
+    """The real page with the folder laid over it (mock=), each view views.txt names (else Play and Synth), and each
+    sketch in the folder in the window's frame, as PNGs at 1280 by 985 in out. Returns the problems."""
+    browser = find_browser()
+    if not browser:
+        return ['no Chrome or Edge found for the pictures (or set CHROME to one)']
+    name = os.path.basename(os.path.normpath(folder))
+    rel = os.path.relpath(folder, root).replace('\\', '/')
+    look = any(os.path.isfile(os.path.join(folder, f)) for f in ('mock.css', 'mock.js'))
+    views = VIEWS
+    if os.path.isfile(os.path.join(folder, 'views.txt')):
+        views = [w for w in (line.split('#', 1)[0].strip() for line in read_text(os.path.join(folder, 'views.txt')).splitlines()) if w] or VIEWS
+    shots = [(f'{name}-{v}.png', {'view': v, 'mock': name}) for v in views] if look else []
+    for sketch in sorted(f for f in os.listdir(folder) if f.lower().endswith('.html')):
+        words = {'sketch': f'{rel}/{sketch}'}
+        if look:
+            words['mock'] = name
+        shots.append((f'{name}-sketch-{os.path.splitext(sketch)[0]}.png', words))
+    os.makedirs(out, exist_ok=True)
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(QuietHandler, directory=root))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    problems = []
+    try:
+        for file, words in shots:
+            url = (f'http://127.0.0.1:{server.server_address[1]}/src/screen/page-play/index.html?'
+                   + urllib.parse.urlencode(words, safe='/'))
+            path = os.path.join(out, file)
+            with tempfile.TemporaryDirectory() as profile:
+                run = subprocess.run([browser, '--headless', '--disable-gpu', '--hide-scrollbars', '--mute-audio',
+                                      '--no-first-run', '--no-default-browser-check', '--force-device-scale-factor=1',
+                                      f'--window-size={WINDOW[0]},{WINDOW[1]}', f'--virtual-time-budget={SETTLE_MS}',
+                                      f'--user-data-dir={profile}', f'--screenshot={os.path.abspath(path)}', url],
+                                     capture_output=True, timeout=180)
+            if os.path.isfile(path):
+                print(f'Picture: {file} ({"&".join(f"{k}={v}" for k, v in words.items())})')
+            else:
+                problems.append(f'no picture {file}: {run.stderr.decode(errors="replace").strip()[-300:]}')
+    finally:
+        server.shutdown()
+    return problems
 
 
 def find_root(given):
@@ -452,28 +557,36 @@ def find_root(given):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Check a prototype hand-over (docs/design/prototyping/README.md).')
+    parser = argparse.ArgumentParser(description="Check the designer's hand-over (docs/design/prototyping/README.md).")
     way = parser.add_mutually_exclusive_group(required=True)
     way.add_argument('--base', metavar='REF', help='check the files changed between REF and HEAD')
-    way.add_argument('--folder', metavar='FOLDER', help='check one prototype folder as it stands')
-    way.add_argument('--self-check', action='store_true', help="check the kit's own state")
+    way.add_argument('--folder', metavar='FOLDER', help='check one hand-over folder as it stands')
+    way.add_argument('--self-check', action='store_true', help="check the kit's facts and the example folder")
     parser.add_argument('--root', help='the repository (default: the current folder, else this script\'s repository)')
+    parser.add_argument('--shoot', metavar='DIR', help='after a pass, pictures of the page with the folder into DIR')
     args = parser.parse_args()
 
     root = find_root(args.root)
     facts = Facts(root)
     rep = Report(root)
     if args.base:
-        check_base(root, args.base, facts, rep)
-        return rep.finish(f'Prototype check against {args.base}')
-    if args.folder:
-        folder = os.path.abspath(args.folder)
-        if not os.path.isdir(folder):
+        folders = check_base(root, args.base, facts, rep) or []
+        result = rep.finish(f'Prototype check against {args.base}')
+    elif args.folder:
+        folders = [os.path.abspath(args.folder)]
+        if not os.path.isdir(folders[0]):
             sys.exit(f'{args.folder}: no such folder')
-        check_folder(folder, facts, rep)
-        return rep.finish(f'Prototype check of {args.folder}')
-    check_self(root, facts, rep)
-    return rep.finish('Self-check of the prototyping kit')
+        check_folder(folders[0], facts, rep)
+        result = rep.finish(f'Prototype check of {args.folder}')
+    else:
+        check_self(root, facts, rep)
+        return rep.finish('Self-check of the prototyping kit')
+    if result or not args.shoot:
+        return result
+    problems = [p for folder in folders for p in shoot(root, folder, args.shoot)]
+    for p in problems:
+        print(f'FAIL {p}')
+    return 1 if problems else 0
 
 
 if __name__ == '__main__':

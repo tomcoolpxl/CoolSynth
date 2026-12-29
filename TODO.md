@@ -99,7 +99,6 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
     An LFO card whose Shape is S&H or Smooth Random draws no picture, so it has no large picture to open; a Shape of Drawn is set from its knob first there.
   - A file dropped onto a card works on Windows and, untried, on the Mac (screen.md, "Dropping a file"); on Linux WebKitGTK runs in its own process under XEmbed and the drag never reaches the view, so there is no drop there.
   - The README's three pictures show the old panel, and the snapshot test that shot them is deleted: a way to shoot the page at 2x (2560 wide), then the pictures again.
-- Redo the prototype pull-request flow with the designer after the kit and layout decisions (the owner, 2026-12-26): what he delivers (a sketch or mock-up page from the kit's parts, not a canvas export), his look kept in designer.css, what a pull request is checked for, an approved mock-up as the gate for a build. To be settled with the owner by pick lists.
 
 ## The owner's selection (D596, D597), the open list's head
 

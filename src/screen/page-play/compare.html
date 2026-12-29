@@ -10,8 +10,13 @@
        compare.html?option=rows&view=play&opt.idle=knob   any other words go to every frame as they are
      The option's own see= words (view=synth, sound=3) are added unless the address gives them.
        compare.html?sketch=docs/design/mockups/x/a.html&sketch=docs/design/mockups/x/b.html
-                                            sketches (sketch.js) side by side, each path from the checkout's root -->
+                                            sketches (sketch.js) side by side, each path from the checkout's root
+       compare.html?mock=2026-12-29-example&view=synth
+                                            the page as built beside the page with the designer's folder (mockup.js);
+                                            with sketch= as well, each sketch with his folder -->
 <style>
+  /* hidden= wins over this page's display rules (.seg is a flex box, which beats the browser's own [hidden] rule) */
+  [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; background: #050708; color: #dfe7eb; font: 13px/1.4 Inter, "Segoe UI", sans-serif; }
   body { display: flex; flex-direction: column; }
   header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid #1f2a31; }

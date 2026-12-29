@@ -12,8 +12,8 @@ Both looks work: Ice by default, Fresh with `theme=fresh` in the address.
 
 ## Where sketches go
 
-A sketch of a real question goes in its own folder, `docs/design/mockups/<name>-<yyyy-mm-dd>/`, one file per direction.
-That folder is not committed.
+The designer's sketches go in his hand-over folder, `docs/design/prototyping/prototypes/<yyyy-mm-dd>-<short-name>/` (../README.md).
+The lead's sketches of a real question go in a folder of their own, `docs/design/mockups/<name>-<yyyy-mm-dd>/`, one file per direction, not committed.
 This folder holds only the example.
 
 ## Seeing a sketch

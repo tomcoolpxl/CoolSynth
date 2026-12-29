@@ -163,15 +163,22 @@ the current state.
     A question is asked before the cost it decides, never after.
   - When a setting or a module type changes, run the group "Prototyping facts"
     with `COOLSYNTH_WRITE_FACTS=1`, then `python docs/design/prototyping/kit/make_facts_js.py`, and commit both.
-  - The designer's agent clones the repository and opens a pull request with `gh pr create`; no note and no
-    hand-made pictures are needed (D559). The lead handles it, not the owner: it runs the check,
-    merges a pull request that passes and changes only its own folder, opens the pages, and writes the status,
-    the evidence and the open decisions into `docs/design/prototyping/STATUS.md`. In a session the lead puts
-    those decisions to the owner as pick lists, by the pick list rules, and notes the answers there.
+  - The designer hands in a sketch (new layout) or a mock-up (a change of look, or a picked sketch's layout), each
+    its own pull request adding one folder `docs/design/prototyping/prototypes/<yyyy-mm-dd>-<short-name>/`:
+    mock.css, an optional small mock.js, sketch .html files, views.txt (since 29 December 2026; no canvas, zip or
+    font). The real page lays it over itself with `?mock=<folder>` on the made-up synth only; `compare.html?mock=`
+    shows it beside the page as built.
+  - The lead handles every pull request, not the owner: it runs the check, merges a pull request that passes and
+    changes only its own folder, opens the folder in the page and the compare page, and writes the status, the
+    evidence and the open decisions into `docs/design/prototyping/STATUS.md`. In a session the lead puts those
+    decisions to the owner as pick lists on the mock-up page and notes each pick there with the pull request and
+    the commit. A merge is not a decision; a mock-up decides only its own part.
   - To check a prototype pull request, run main's copy of the check on its branch:
-    `git show origin/main:tools/prototype_check.py` into a temporary file, then that file with `--base origin/main`.
-  - Before opening a pull request's pages, read every page script the check lists ("Page script:" lines).
-  - View prototypes only from a local server whose root is `docs/design/prototyping`.
+    `git show origin/main:tools/prototype_check.py` into a temporary file, then that file with `--base origin/main`
+    (`--shoot DIR` for the pictures the pull request's check also leaves as its artifact).
+  - Before opening a folder in the page, read every script the check lists ("Page script:" lines).
+  - His look reaches `src/screen/shared/designer.css` only by the lead's hand after the owner's pick; designer.css
+    holds his values only (the old panel's look is `panel-look.css`). His folder then is history.
   - A prototype is a proposal: nothing is built from it until the owner names it for a release.
 - Update `docs/design/` when the engine's scope changes, and `docs/architecture.md` when the engine changes: update
   the facts in `tools/site/build_engine_map.py` and the page, run `python tools/site/build_engine_map.py --png`,

@@ -27,11 +27,12 @@
 </script>
 <script>
   (function () {
-    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "grips", "pictures", "component", "strip", "arp", "chord", "lanes", "pinned", "lens", "synth", "mods", "bigpicture", "rings", "matrix", "browser", "controller", "prefs", "hints", "drop", "sketch"];
+    var t = Date.now(), own = ["options", "page", "titlebar", "topcard", "keys", "grips", "pictures", "component", "strip", "arp", "chord", "lanes", "pinned", "lens", "synth", "mods", "bigpicture", "rings", "matrix", "browser", "controller", "prefs", "hints", "drop", "sketch", "mockup"];
     document.write('<link rel="stylesheet" href="style.css?t=' + t + '">');
-    // the designer's styling over the kit's look (docs/design/screen.md, "The designer's styling"); kit=1 in the
-    // address leaves it out, for the plain kit look
-    if (!/[?&]kit=1(&|$)/.test(location.search)) document.write('<link rel="stylesheet" href="../shared/designer.css?t=' + t + '">');
+    // the designer's styling over the kit's look, then the C++ panel's look (docs/design/screen.md, "The designer's
+    // styling", "The panel's look"); kit=1 in the address leaves both out, for the plain kit look
+    if (!/[?&]kit=1(&|$)/.test(location.search))
+      document.write('<link rel="stylesheet" href="../shared/designer.css?t=' + t + '"><link rel="stylesheet" href="../shared/panel-look.css?t=' + t + '">');
     document.write('<script src="../shared/link.js?t=' + t + '"><\/script>');
     // the web editor's keys and fit (docs/design/screen.md, "The web editor in the plugin")
     document.write('<script src="../shared/editor.js?t=' + t + '"><\/script>');
