@@ -13889,3 +13889,15 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 - Measured in the app from its own log, a first: back to Play 26 ms, to Synth 92 ms after a new sound, a sound load 46 ms, a link tick about 0.5 ms.
 - Docs: a code map (docs/architecture/code-map.svg, tools/site/build_code_map.py), the release history out of architecture.md and GEMINI.md, INTERFACE_ARCHITECTURE.md cut to what holds; docs/release-1.0-plan.md with the plan to 1.0.0-rc.1 and a sorting of TODO.md (58 lines stale, 89 after 1.0, 22 could, 14 must items), a proposal the owner has not yet gone through.
 - Open at the tag: the live dot not seen with a note playing; Graphite, Studio and Ember seen in the app only through the theme switch; the arrow's reworded hint untried; the Mac and Linux screens; whether "Quality Standard plays earlier versions bit for bit" should be stated again in architecture.md.
+
+## D695: the owner's decisions for 1.0 (2026-12-29)
+
+- Asked one at a time as pick lists, from docs/release-1.0-plan.md's open points.
+- JUCE licence route: Starter kept, JUCE's source left out of the release's source archive. Not taken: asking JUCE's team whether a bundled copy is allowed; JUCE's AGPLv3 option.
+- The title picture's TypeType font: the owner's answer, "he has the license for this" (the designer). Closed on his word; the licence's name is not recorded.
+- Loop points on the player's own files: reword the README and notes for 1.0, build after it. Not taken: building it for 1.0 (1 to 2 days of engine work).
+- The guide: a short one for the new screen. Not taken: the README alone; a full manual.
+- The oldest version 1.x promises to load: 1.0.0. Older files keep loading as today without a promise. Not taken: a promise back to 0.9.0; dropping the old conversions.
+- Classic synth names in the sounds: kept, with a trademark line. Not taken: renaming the sounds; leaving it.
+- Feature freeze: after one polish release, 0.43.0. Not taken: freezing at 0.42.0; no freeze date.
+- The lead's fault on the way: the first two questions were put on pages in the Browser pane that only repeated the dialog's words; the owner stopped that. Word decisions are asked in the dialog alone.
