@@ -1,0 +1,100 @@
+name: Validators debug
+
+# The Linux crash hunt, by hand: the VST3 built in Release with debug symbols (mode gdb or plain) or with a sanitizer
+# (asan, tsan), then pluginval on it again and again in Xvfb, each run under gdb in batch mode (gdb) or bare with the
+# sanitizer's runtime preloaded (asan, tsan: pluginval is not instrumented, so the plugin's sanitizer needs its
+# runtime in the process first). scripts/ci/ValidatorsDebug.sh counts the runs that crashed and prints the stacks;
+# every run's log is kept as the artifact. validators.yml is the check; this finds the cause of what it sees.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The commit, branch or tag to build
+        type: string
+        required: true
+        default: main
+      mode:
+        description: gdb (stacks), plain (the crash rate), asan or tsan
+        type: choice
+        required: true
+        default: gdb
+        options: [gdb, plain, asan, tsan]
+      runs:
+        description: pluginval runs in a row
+        type: string
+        required: true
+        default: '10'
+      strictness:
+        description: pluginval's strictness level
+        type: string
+        required: true
+        default: '10'
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux, ${{ inputs.mode }}
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    timeout-minutes: 240
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Install git
+        shell: bash
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
+
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.ref }}
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Set up the container
+        shell: bash
+        run: ./scripts/ci/SetUpLinuxContainer.sh && apt-get install -y --no-install-recommends gdb
+
+      # The linux-ci preset as the release builds it, the Release flags given symbols (and a sanitizer).
+      - name: Build the VST3
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          flags="-O2 -g -fno-omit-frame-pointer -DNDEBUG"
+          link=""
+          case "$MODE" in
+            asan) flags="$flags -fsanitize=address -shared-libasan"; link="-fsanitize=address -shared-libasan" ;;
+            tsan) flags="$flags -fsanitize=thread"; link="-fsanitize=thread -shared-libsan" ;;
+          esac
+          # Programs the build itself runs find the sanitizer's runtime.
+          export LD_LIBRARY_PATH="$(dirname "$(clang++ -print-file-name=libclang_rt.asan-x86_64.so)")"
+          cmake --preset linux-ci -DCMAKE_CXX_FLAGS_RELEASE="$flags" -DCMAKE_C_FLAGS_RELEASE="$flags" \
+            -DCMAKE_SHARED_LINKER_FLAGS_RELEASE="$link" -DCMAKE_MODULE_LINKER_FLAGS_RELEASE="$link" \
+            -DCMAKE_EXE_LINKER_FLAGS_RELEASE="$link"
+          cmake --build build/ci --config Release --target CoolSynth_VST3
+
+      - name: Fetch pluginval
+        shell: bash
+        run: python3 scripts/ci/Validators.py fetch --tools build/validator-tools
+
+      - name: Run pluginval again and again
+        shell: bash
+        run: >
+          xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24"
+          ./scripts/ci/ValidatorsDebug.sh "${{ inputs.mode }}" "${{ inputs.runs }}" "${{ inputs.strictness }}"
+          build/ci/CoolSynth_artefacts/Release/VST3/CoolSynth.vst3
+          build/validator-tools/pluginval/pluginval
+          build/validators-debug
+
+      - name: Upload the logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: validators-debug-${{ github.run_id }}-${{ inputs.mode }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: build/validators-debug/*.log
