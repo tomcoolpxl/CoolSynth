@@ -454,6 +454,12 @@ public:
     bool restoreEditRecall();
     [[nodiscard]] bool hasEditRecall() const noexcept { return editRecall.getSize() > 0; }
     [[nodiscard]] juce::String editRecallName() const { return editRecallSound; }
+    /** The sound browser's Cancel (0.41.0): the sound as it is now kept, all that an undo step keeps of it; again, the
+        newer replaces it. Message thread. */
+    void keepSoundForCancel();
+    /** The kept sound back, as one undo step "Cancel: back to <name>"; then it is no longer kept. False, no step, when
+        none is kept or the sound is that one still. Message thread. */
+    bool putBackKeptSound();
     /** Preferences' Reset (D199): the sound only. The start sound on layer A, layer B empty, the faders at the top,
         the Layers page and knobs 7-8 centred, solo off. The Preferences choices and MIDI learn stay. */
     void resetSound();
@@ -1250,6 +1256,7 @@ private:
     std::vector<unsigned char> parameterPart;          // by index: the part a change marks edited, 0 for none (the faders)
     juce::MemoryBlock editRecall;  // D225: the last edited sound the panel replaced
     juce::String editRecallSound;
+    std::optional<coolsynth::plugin::ParameterUndoHistory::Snapshot> keptForCancel; // the browser's Cancel (0.41.0)
     juce::MemoryBlock refusedState;  // K1: a project's state refused, handed back as it came until a load or an edit
     // A host may save on another thread while the message thread lets the refused bytes go on a load (TODO 60): every
     // touch of refusedState holds this; only a copy or a free is done under it.

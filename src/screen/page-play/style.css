@@ -581,9 +581,12 @@ cs-topbar .topbar-version { color: var(--cs-top-dim); font: var(--cs-weight-labe
 .browser[data-samples] [data-layer="-1"] { display: none; }
 .browser[data-samples] cs-list cs-item.browser-row { grid-template-columns: 22px minmax(0, 1fr) 110px 130px 80px; }
 .browser-foot { flex: none; margin-top: var(--space-10); }
-/* at the foot's right, the old panel browser's order: the locks a load keeps, Undo, Clear layer (none from a card) */
+/* at the foot's right, the old panel browser's order: the locks a load keeps, Undo, Clear layer (none from a card);
+   then, set apart, Cancel and Done, which close (0.41.0) */
+.browser-foot > #browserCancel { margin-left: var(--space-12); }
 .browser-foot > #browserLocks, .browser-foot > #browserLocks[hidden] + #browserUndo,
-.browser-foot > #browserLocks[hidden] + #browserUndo[hidden] + #browserClear { margin-left: auto; }
+.browser-foot > #browserLocks[hidden] + #browserUndo[hidden] + #browserClear,
+.browser-foot > #browserLocks[hidden] + #browserUndo[hidden] + #browserClear[hidden] + #browserCancel { margin-left: auto; }
 .browser-foot > [hidden], .browser-head > [hidden] { display: none; }
 .browser-locks { align-self: center; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/1 var(--cs-font-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* the Arp window opens the Arp's large view (arp.js): a click anywhere on it, Open at its title's right the sign */

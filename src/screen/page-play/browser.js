@@ -186,6 +186,9 @@ Link.ready.then(() => {
   $("browserAddFiles").addEventListener("click", () => Link.act("files.add", {}, "Add files"));
   $("browserClear").addEventListener("click", () => Link.act("layer.clear", { layer: state.clearLayer || "A" }, "Clear layer"));
   $("browserUndo").addEventListener("click", () => Link.act("browser.undo", {}, "Undo"));
+  // Cancel: the sound as the browser opened (or became the card's) back, then closed; Done closes and keeps, as the ×
+  $("browserCancel").addEventListener("click", () => Link.act("browser.cancel", {}, "Cancel").then(closed));
+  $("browserDone").addEventListener("click", close);
   search.addEventListener("focus", () => { typingSearch = true; });
   search.addEventListener("blur", () => { typingSearch = false; });
   search.addEventListener("input", () => act("browser.search", { text: search.value }));

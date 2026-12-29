@@ -2857,6 +2857,23 @@ bool SynthAudioProcessor::restoreEditRecall()
     return true;
 }
 
+void SynthAudioProcessor::keepSoundForCancel() { keptForCancel = captureSnapshot({}); }
+
+bool SynthAudioProcessor::putBackKeptSound()
+{
+    if (! keptForCancel.has_value())
+        return false;
+    const auto kept = std::move(*keptForCancel);
+    keptForCancel.reset();
+    const auto now = captureSnapshot({});
+    if (now.normalisedValues == kept.normalisedValues && now.patchName == kept.patchName && now.patchDirty == kept.patchDirty
+        && now.sound == kept.sound)
+        return false;
+    // as an undo of each step since would: the step's snapshot restored, the whole of it one step of its own
+    performUndoableEdit("Cancel: back to " + kept.patchName, [this, &kept] { restoreSnapshot(kept); });
+    return true;
+}
+
 void SynthAudioProcessor::keepSoundForPreview()
 {
     if (previewState.getSize() > 0)

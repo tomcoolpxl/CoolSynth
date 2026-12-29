@@ -965,7 +965,10 @@ namespace coolsynth::mcp
                           "Sample's overview ('pA.g1.large.overview') a choice 'from to', each 0 to 1 of the recording, and shows that "
                           "span; its selection ('pA.g1.large.select', its value the selection's times) a choice 'x0 x1', each 0 to 1 "
                           "of the picture across, as one drag across the wave, and its buttons 'pA.g1.large.setStartEnd', "
-                          "'.setLoop' and '.zoomToSelection' use it (dim without one). Menus the synth opens (a right-click's, a slot's) are "
+                          "'.setLoop' and '.zoomToSelection' use it (dim without one). The sound browser's foot: 'browser.undo' "
+                          "puts back what the last load replaced and stays open, 'browser.cancel' puts back the sound as the "
+                          "browser opened (or became a card's) as one undo step and closes, 'browser.done' closes and keeps "
+                          "it, as the × 'browser.close' does. Menus the synth opens (a right-click's, a slot's) are "
                           "the system's own and not on the page. Answers with what was clicked, then the view, the hint line and the focus "
                           "a moment later.",
                           objectSchema({ { "name", typeSchema("string", "A part's name from read_screen, e.g. 'sound.next', 'view.editor', "

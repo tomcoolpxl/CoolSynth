@@ -404,6 +404,7 @@ Save, while the sound is edited, opens a box under it: the name proposed, its Ki
 
 The foot's right, as the panel browser's: the locks a load keeps ("Locked: Cutoff, Glide", the topic's `locks`), Undo while there is one, Clear layer.
 Undo (`browser.undo`, the topic's `undo` words) takes back the edit the last load replaced ("Undo: back to Init (edited)", D225); an audition of an edited sound only ends the audition.
+Then, set apart, Cancel and Done (0.41.0): Cancel (`browser.cancel`) puts the sound back as it was when the browser opened or became a card's, one undo step or none, and closes; Done (part `browser.done`) closes and keeps, as the ×.
 
 Left out: the head's lines naming the layers and the browser's own hint line.
 
