@@ -2027,10 +2027,29 @@
     "browser.open": (a) => {
       was.open(a);
       const id = String((a && a.id) || "");
-      if (!id) { br.card = null; br.before = null; return; }
+      // what Cancel puts back: the sound as the browser opened or became the card's
+      const keep = () => { br.kept = { sound, edited, types: Object.assign({}, TYPES), values: new Map(values), samples: Object.assign({}, sampleIn) }; };
+      if (!id) { br.card = null; br.before = null; keep(); return; }
       const slot = id.split(".").slice(0, 2).join(".");
       if (!["Sample", "Grain"].includes(TYPES[slot])) return { ok: false, error: id + " is no card's sample" };
+      endAudition();
       br.card = slot; br.before = sampleIn[slot] || null; br.tab = "samples";
+      keep();
+    },
+    "browser.cancel": () => {
+      endAudition();
+      const k = br.kept;
+      br.kept = null;
+      if (br.open && k) {
+        if (k.sound !== sound) load(k.sound);
+        for (const key of Object.keys(TYPES)) delete TYPES[key];
+        Object.assign(TYPES, k.types);
+        values.clear(); for (const [key, v] of k.values) values.set(key, v);
+        for (const key of Object.keys(sampleIn)) delete sampleIn[key];
+        Object.assign(sampleIn, k.samples);
+        edited = k.edited; structure();
+      }
+      return ACTIONS["browser.close"]();
     },
     "browser.undo": () => {
       if (br.card) { if (!br.before) return { ok: false, error: "nothing to undo here" }; sampleIn[br.card] = br.before; edited = true; structure(); return; }

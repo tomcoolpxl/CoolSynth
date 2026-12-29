@@ -2584,6 +2584,7 @@ namespace coolsynth::screen
                 forCard.reset();
                 cardBefore.reset();
             }
+            synth.keepSoundForCancel(); // what Cancel puts back: the sound as the browser opened or became the card's
             browserOpen = true;
             browserAsk = juce::var();
             missingSeen.clear(); // an instrument installed meanwhile: read again
@@ -2619,6 +2620,18 @@ namespace coolsynth::screen
             browserAsk = juce::var();
             forCard.reset();
             cardBefore.reset();
+            return ok();
+        };
+        // the foot's Cancel (0.41.0): the audition ended, the sound as the browser opened or became the card's back as
+        // one undo step (none when nothing changed), the box closed; Done is the × (browser.close)
+        actions["browser.cancel"] = [this, ok](const juce::var& a)
+        {
+            if (browserOpen)
+            {
+                (void) browsing.endAudition();
+                (void) synth.putBackKeptSound();
+            }
+            (void) act("browser.close", a);
             return ok();
         };
         // Escape: an audition ends first, else the box closes (as the old panel's browser did)

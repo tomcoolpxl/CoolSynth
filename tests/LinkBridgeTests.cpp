@@ -826,6 +826,18 @@ public:
         expect(static_cast<bool>(bridge->act("browser.undo", args({}))["ok"]));
         expect(coolsynth::samples::playing(*synth, card)->sameAs(*first), "Undo: the first sample again");
 
+        beginTest("Cancel: the card's sample as the browser became the card's back, one undo step, the browser closed");
+        expect(static_cast<bool>(bridge->act("sound.load", args({ { "id", other } }))["ok"]));
+        expect(! coolsynth::samples::playing(*synth, card)->sameAs(*first), "the second sample plays");
+        expect(static_cast<bool>(bridge->act("browser.cancel", args({}))["ok"]));
+        expect(coolsynth::samples::playing(*synth, card)->sameAs(*first), "Cancel: the first sample again");
+        expect(! static_cast<bool>(topic(*bridge, "browser")["open"]), "Cancel closes");
+        expect(synth->getUndoLabel().startsWith("Cancel: back to "), synth->getUndoLabel());
+        bridge->act("browser.open", args({ { "id", sampleId } }));
+        const auto revision = synth->undoRevision();
+        bridge->act("browser.cancel", args({}));
+        expectEquals(static_cast<int>(synth->undoRevision()), static_cast<int>(revision), "nothing changed: no step");
+
         beginTest("The sound's browser: Undo back to the edit a Revert replaced; the locks a load keeps");
         bridge->act("browser.open", args({}));
         expect(topic(*bridge, "browser")["card"].isVoid());
