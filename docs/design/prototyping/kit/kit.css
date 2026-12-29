@@ -527,9 +527,10 @@ cs-menu cs-item:hover { background: var(--cs-selection); }
 cs-menu cs-item[dim] { opacity: .45; }
 cs-menu cs-item[heading] { color: var(--cs-dim); font-weight: var(--cs-weight-label); font-size: 10px; cursor: default; }
 cs-menu cs-item[heading]:hover { background: none; }
-/* a menu with a ticked row: every row a tick column of its own, so all rows' words start on one line */
+/* a menu with a ticked row: every row a tick column of its own, so all rows' words start on one line; the tick in the
+   row's own ink, its selector as specific as the column's (:has counts its argument), else the column's empty one wins */
 cs-menu:has(cs-item[chosen]) cs-item::before { content: ""; flex: none; width: 1em; }
-cs-menu cs-item[chosen]::before { content: "\2713"; }
+cs-menu:has(cs-item[chosen]) cs-item[chosen]::before { content: "\2713"; }
 cs-menu cs-item i { margin-left: auto; font-style: normal; color: var(--cs-dim); font-weight: var(--cs-weight-label); }
 cs-menu hr { border: none; border-top: 1px solid var(--cs-hair); margin: 4px 2px; }
 
