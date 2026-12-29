@@ -1,10 +1,13 @@
 /* A box over the page (docs/design/screen.md, "A box"): its head with the title and ×, Escape, a press outside
    where asked, and its anchor; the body is the box's own. The anchor is the box's data-box=: "views" over the views,
    which keep their place under it (the newest such box shown, the rest of the views hidden); "under" under its
-   opener; "beside" beside an element, placed by Box.place; and the two places of a large view (the rule in the doc's
-   "Large views"): "in" a place in the page's own layout, which its owner puts it in (what belongs to the whole sound,
-   the Arp's large view in the scope's place), "over" over the dimmed views (a card picture's large view). Its look is
-   style.css's [data-box] rules.
+   opener; "beside" beside an element, placed by Box.place; "dialog" a dialog box centred over the dimmed views, as
+   large as its content and no larger than the views (a dim and a place of its own, made here, shown with it; a press
+   on the dim closes nothing, so it stays as the page's other dialogs, Save sound and a row's Rename, do); and the two
+   places of a large view (the rule in the doc's "Large views"): "in" a place in the page's own layout, which its
+   owner puts it in (what belongs to the whole sound, the Arp's large view in the
+   scope's place), "over" over the dimmed views (a card picture's large view). Its look is style.css's [data-box]
+   rules.
 
    A large view ("in" or "over") is one at a time: opening one closes the other. It closes by its ×, Escape, its
    opener pressed again (Box.toggle) or a view switch (Box.closeLarge, page.js), never by a press elsewhere, so the
@@ -57,6 +60,20 @@
     x.addEventListener("click", close);
     head.append(x);
     const anchor = el.getAttribute("data-box"), large = LARGE.includes(anchor);
+    // a dialog's dim, in the box's place (a cover: screen.js's click does not land on it for a part under it), and
+    // the place beside it the box lies in, which centres it and takes no press, so what is lifted over the dim while a
+    // dialog is open (the faders, style.css) stays under it
+    let dim = null, place = null;
+    if (anchor === "dialog") {
+      dim = document.createElement("div");
+      dim.className = "box-dim";
+      dim.setAttribute("data-box-cover", "");
+      if (el.parentElement) el.parentElement.insertBefore(dim, el);
+      place = document.createElement("div");
+      place.className = "box-place";
+      dim.after(place);
+      place.append(el);
+    }
     const b = {
       el, head, anchor, large, outside: !!opts.outside && !large, close, opener: null,
       escape: () => (opts.escape ? opts.escape() : close()),
@@ -66,6 +83,8 @@
         const i = open.indexOf(b);
         if (on && i < 0) open.push(b); else if (!on && i >= 0) open.splice(i, 1);
         el.hidden = !on;
+        if (dim) dim.hidden = !on;
+        if (place) place.hidden = !on;
         if (b.opener && (!on || (opener && opener !== b.opener))) { b.opener.removeAttribute("data-open"); b.opener = null; }
         if (on && opener) { b.opener = opener; opener.setAttribute("data-open", ""); }
         cover();
@@ -108,9 +127,12 @@
     put(el, at);
   }
 
-  // after the kit's own Escape (its menus, registered first); a key a handler already used stays its
+  // after the kit's own Escape (its menus, registered first); a key a handler already used stays its, and so does one
+  // that shut a menu (the kit's handler shuts it without saying so: whether one was open is seen before it runs)
+  let menuOpen = false;
+  document.addEventListener("keydown", (ev) => { menuOpen = ev.key === "Escape" && !!document.querySelector("cs-menu[open]"); }, true);
   document.addEventListener("keydown", (ev) => {
-    if (ev.key !== "Escape" || ev.defaultPrevented || !open.length) return;
+    if (ev.key !== "Escape" || ev.defaultPrevented || menuOpen || !open.length) return;
     if (ev.preventDefault) ev.preventDefault();
     open[open.length - 1].escape();
   });

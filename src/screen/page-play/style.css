@@ -43,9 +43,10 @@
   --grip-point: 5px; --grip-point-label: 7px; --grip-hit: 11px; --grip-bend: 3.5px; --grip-label: 8px; --grip-bar-gap: 1px; --grip-notch: 2px;
   --grip-point-small: 3.5px; --grip-hit-small: 8px; --grip-dot-share: .4; --grip-bar-rest: .55; --grip-bar-held: .85;
   /* a card picture's large view (bigpicture.js): the level words' column left of the plot, the time words' row under
-     it, the room round it (a handle at the edge whole; the ruler words keep it too); the scrim over the views */
+     it, the room round it (a handle at the edge whole; the ruler words keep it too); the scrim over the views (a
+     large view's and a dialog's) */
   --big-picture-scale: 44px; --big-picture-foot: 18px; --big-picture-pad: 8px;
-  --big-picture-scrim: color-mix(in srgb, #000 55%, transparent);
+  --box-scrim: color-mix(in srgb, #000 55%, transparent); --box-dim-z: 45;
   /* a large view over the dimmed views (box.js "over"): its margin inside the views' area; the shape a picture plays
      drawn faint behind its words while it has nothing to edit */
   --large-view-margin: var(--space-12); --large-view-ghost: .3;
@@ -54,10 +55,10 @@
   /* a large view's flag (grips.js): its tag's height and the room either side of its words, the room either side of
      its line a press finds it in; a Sample's overview strip's height (bigpicture.js) */
   --grip-flag-tag: 14px; --grip-flag-pad: 4px; --grip-flag-hit: 5px; --big-picture-overview: 28px;
-  /* Preferences' sectioned layouts (prefs.js, prefslayout): the settings' names' column (its longest, "Knob value
-     arcs", with room), the side list's width (the browser's filter lists'), a section plate's least width (the widest
-     setting, Keyboard size's six choices, with the plate's padding and room) */
-  --prefs-name-w: 150px; --prefs-list-w: 150px; --prefs-card-least: 360px;
+  /* a dialog box (box.js "dialog"): the room between its edge and its text, and between its parts side by side */
+  --dialog-pad: var(--space-20);
+  /* Preferences' words beside a setting: a readable measure, the short end of the usual 45 to 75 characters a line */
+  --prefs-says-measure: 45ch;
 }
 
 body { margin: 0; background: #050708; }
@@ -390,7 +391,21 @@ cs-card cs-readout[data-chooser] { cursor: pointer; }
    the newest such box the one shown; under its opener (Save) or beside it (a setting's routes) it floats */
 [data-box] { position: absolute; display: flex; flex-direction: column; }
 [data-box="views"] { inset: 0; z-index: 40; min-height: 0; padding: 0 var(--space-12) var(--space-12); }
-[data-box-over] > :not([data-box-top]) { visibility: hidden; }
+[data-box-over] > :not([data-box-top], .box-dim, .box-place) { visibility: hidden; }
+/* a dialog box (data-box="dialog"): in its place over its dim (box.js), centred, as large as its content, no larger
+   than the views less a large view's margin; the floating boxes' plate, a large view's corners. The place takes no
+   press (a press on the dim beside the box lands on the dim) and makes no layer of its own, so the box lies over
+   what is lifted over the dim */
+.box-dim { padding: var(--large-view-margin); box-sizing: border-box; }
+.box-place { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--large-view-margin);
+  box-sizing: border-box; pointer-events: none; }
+[data-box="dialog"] { position: relative; z-index: calc(var(--box-dim-z) + 2); pointer-events: auto; max-width: 100%; max-height: 100%; box-sizing: border-box;
+  gap: var(--space-16); padding: var(--dialog-pad); border-radius: var(--radius-8); background: var(--cs-float-ground);
+  box-shadow: var(--cs-float-shadow), inset 0 0 0 1px var(--cs-box-edge); }
+[data-box="dialog"] > .box-head { flex: none; }
+/* the faders stay in use while a dialog is open, as with the page's other dialogs (Save sound): in the Play view they
+   sit in the views, so they are lifted over its dim, under the box */
+#views:has(> .box-place:not([hidden])) cs-faders { position: relative; z-index: calc(var(--box-dim-z) + 1); }
 [data-box="under"], [data-box="beside"] { gap: var(--space-6); background: var(--cs-float-ground); box-shadow: var(--cs-float-shadow), inset 0 0 0 1px var(--cs-box-edge); }
 [data-box="under"] { right: 0; top: calc(100% + var(--space-6)); z-index: 50; }
 [data-box="beside"] { z-index: 45; max-width: 100%; max-height: 100%; box-sizing: border-box; overflow: auto; }
@@ -485,41 +500,42 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .controller-dots > i[done] { background: var(--cs-ink); }
 .controller-dots > i[now] { background: var(--cs-source, var(--cs-ink)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cs-source, var(--cs-ink)) 30%, transparent); }
 
-/* Preferences (prefs.js): as MIDI controller setup, over the views, the rows in the boxes' two columns, the device
-   setup in their place; the foot the CPU lines and the version at its right */
-.prefs { gap: var(--space-14); padding-top: var(--space-12); }
-.prefs > .box-head { flex: none; }
-.prefs > .box-columns, .prefs > .prefs-sections, .prefs-devices { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; align-content: start; }
-.prefs-devices { display: flex; flex-direction: column; align-items: flex-start; }
-.prefs-devices .box-setting { width: 100%; max-width: 520px; }
-.prefs-devices .box-row { flex-wrap: wrap; }
-.prefs-foot { flex: none; align-items: flex-start; }
-.prefs-cpu { color: var(--cs-dim); font: var(--text-11)/15px var(--cs-font-mono); }
-.prefs-version { margin-left: auto; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/15px var(--cs-font-label); }
-/* the sectioned layouts (prefs.js, the option prefslayout): a section's title; in the foot the actions in a row, Reset's
-   question before its buttons */
-.prefs-section-head { color: var(--cs-ink); font: var(--cs-weight-label-bold) var(--text-12)/1 var(--cs-font-label); }
-.prefs-foot:has(.prefs-actions) { align-items: center; }
-.prefs-actions { display: flex; gap: var(--cs-gap); align-items: center; }
-.prefs-sections .prefs-cpu, .prefs-sections .box-says { min-width: 0; }
-/* rows and tabs: one grid, a setting a row: its name in the name column, the controls in a column as wide as the
-   widest, its words beside them; a section's title across, a hair line under it */
-.prefs-grid { display: grid; grid-template-columns: var(--prefs-name-w) max-content minmax(0, 1fr); column-gap: var(--space-20); row-gap: var(--space-8);
-  align-items: center; align-content: start; }
-.prefs-grid > .prefs-row { display: contents; }
-.prefs-grid > .prefs-section-head { grid-column: 1 / -1; padding: var(--space-14) 0 var(--space-6); border-bottom: 1px solid var(--cs-hair); }
-.prefs-grid > .prefs-section-head:first-child { padding-top: 0; }
-.prefs-name { color: var(--cs-ink); font: var(--cs-weight-label) var(--text-12)/1 var(--cs-font-label); }
-/* cards: a plate a section, as many across as fit at their least width, a setting stacked in it */
-.prefs-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--prefs-card-least), 1fr)); gap: var(--space-12); align-content: start; }
-.prefs-card { display: flex; flex-direction: column; gap: var(--space-12); padding: var(--space-14) var(--space-16); }
-.prefs-card .box-setting { margin-bottom: 0; }
-/* tabs: the sections in the kit's list at the left, as the browser's filters; the one picked beside it */
-.prefs-tabs { display: flex; gap: var(--space-28); align-items: flex-start; }
-.prefs-list { flex: none; width: var(--prefs-list-w); }
+/* Preferences (prefs.js): a dialog box; the sections in the kit's list at the left, as tall as the panes beside it,
+   the one shown beside it. Its size by rule: every pane (a section, the device setup) lies in the same grid cell, the
+   ones not shown invisible, its rows on the panes' shared columns and rows (subgrid): the names' column as wide as the
+   longest name, the controls' as the widest group, the words' a readable measure that wraps; every row as high as the
+   highest of any pane (1fr rows), so the box is as wide and high as its largest pane and keeps its size while the
+   sections change. A row's words sit beside its controls, centred on their line. */
+.prefs-body { flex: 0 1 auto; min-height: 0; display: flex; gap: var(--dialog-pad); overflow: auto; scrollbar-width: thin; }
+.prefs-list { flex: none; width: max-content; }
 .prefs-list > .cs-scroll { display: none; }
-.prefs-list cs-item { padding-left: var(--space-10); }
-.prefs-tabs > .prefs-grid { flex: 1; min-width: 0; }
+.prefs-list cs-item { padding-left: var(--space-10); white-space: nowrap; }
+.prefs-panes { flex: none; align-self: flex-start; display: grid; grid-template-columns: max-content max-content var(--prefs-says-measure);
+  grid-auto-rows: 1fr; column-gap: var(--space-20); row-gap: var(--space-8); }
+.prefs-pane { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; align-items: center; }
+.prefs-pane:not([data-shown]) { visibility: hidden; }
+.prefs-row { display: contents; }
+.prefs-name { color: var(--cs-ink); font: var(--cs-weight-label) var(--text-12)/1 var(--cs-font-label); white-space: nowrap; }
+.prefs-row > .box-row { display: flex; gap: var(--cs-gap); align-items: center; }
+.prefs-row > .box-says { min-width: 0; overflow-wrap: anywhere; }
+.prefs-cpu { color: var(--cs-dim); font: var(--text-11)/15px var(--cs-font-mono); white-space: nowrap; }
+/* a row without words: its controls run on into the words' column. The device setup's controls take the room the
+   sections give and never widen it (contain: inline-size): the menus' buttons cut a long name (beside the output, the
+   device playing says it whole), the choices and the MIDI inputs wrap */
+.prefs-row > .prefs-wide { grid-column: 2 / -1; }
+.prefs-devices .box-row { contain: inline-size; flex-wrap: wrap; }
+.prefs-devices .cs-seg { flex-wrap: wrap; }
+.prefs-devices .box-drop { flex: 0 1 auto; min-width: 0; }
+.prefs-devices .box-drop-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the foot: Sound with its actions (Reset's question before its buttons), the version at its right; it never widens
+   the box (contain: inline-size), it wraps */
+.prefs-foot { flex: none; flex-wrap: wrap; contain: inline-size; }
+.prefs-actions { display: flex; flex-wrap: wrap; gap: var(--cs-gap); align-items: center; }
+.prefs-version { margin-left: auto; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/15px var(--cs-font-label); }
+/* the device setup's menus, in the box but no part of its column (no gap of their own) */
+.prefs-menus { display: contents; }
+/* the box before what decides its size has come (prefs.js): there, not seen, so it never jumps */
+.prefs[data-waiting] { visibility: hidden; }
 /* the version in the title bar (prefs.js): small and dim, left of the reading */
 cs-topbar .topbar-version { color: var(--cs-top-dim); font: var(--cs-weight-label) var(--text-10)/1 var(--cs-font-label); cursor: pointer; margin-right: var(--space-6); }
 /* About (prefs.js): a small box beside the logo, its name the head, the version, Close at its right */
@@ -639,8 +655,8 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
 .grip-flag-hit { fill: transparent; }
 .grip-flag-line { stroke: var(--cs-hue-well); stroke-width: 1.5; }
 .grip-flag-tag { fill: var(--cs-hue-well); rx: 2px; }
-.big-picture-dim { position: absolute; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center;
-  background: var(--big-picture-scrim); }
+.big-picture-dim, .box-dim { position: absolute; inset: 0; z-index: var(--box-dim-z); display: flex; align-items: center; justify-content: center;
+  background: var(--box-scrim); }
 /* as large as the views' area less a margin, whatever the views show (the pinned row and the keys hidden too) */
 .big-picture-dim > .big-picture { inset: var(--large-view-margin); }
 .big-picture-line .ghost { fill: none; stroke: var(--cs-hue-well); stroke-width: 2; opacity: var(--large-view-ghost); }

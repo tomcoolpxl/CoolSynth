@@ -1,7 +1,8 @@
 /* The page as the app's MCP server sees and works it (src/mcp/CoolSynthTools.cpp: read_screen, click, hover, drag,
    screenshot's areas). C++ runs these through the web view (WebBrowserComponent::evaluateJavascript); each answers
    with plain text, at once. Nothing here knows a part: a part is any element shown with a name, its part= (the
-   page's names for the tools), else its setting= (the synth's id), else its id.
+   page's names for the tools), else its setting= (the synth's id), else its id. A part named in a pane not shown (a
+   Preferences section) is shown first, by the part its pane names (data-shown-by=).
 
    CS_SCREEN.read(name)        every part shown: "name | tag | words | value | states | x,y,w,h", the box in the
                                view's pixels; first the view's size, the hint line and the focus. With a name, that
@@ -32,14 +33,28 @@
     return s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) !== 0;
   }
 
-  function find(name) {
+  // a part shown by that name; one in a pane shown one at a time (data-shown-by= the part that shows it: a Preferences
+  // section's row in its list) is shown first by a click on that part, itself found the same way, so a tool needs no
+  // step of its own
+  const REVEAL_DEPTH = 3;
+  function find(name, depth = 0) {
     const n = String(name || "");
     if (!n) return null;
     const esc = (v) => (window.CSS && CSS.escape ? CSS.escape(v) : v.replace(/["\\]/g, "\\$&"));
-    for (const sel of ['[part="' + esc(n) + '"]', '[setting="' + esc(n) + '"]', "#" + esc(n)]) {
-      let all;
-      try { all = document.querySelectorAll(sel); } catch (e) { continue; }
-      for (const el of all) if (shown(el)) return el;
+    const named = () => {
+      const out = [];
+      for (const sel of ['[part="' + esc(n) + '"]', '[setting="' + esc(n) + '"]', "#" + esc(n)]) {
+        try { out.push(...document.querySelectorAll(sel)); } catch (e) { /* not a selector */ }
+      }
+      return out;
+    };
+    const look = () => named().find(shown) || null;
+    const el = look();
+    if (el || depth >= REVEAL_DEPTH) return el;
+    for (const e of named()) {
+      const pane = e.closest("[data-shown-by]");
+      const opener = pane && !pane.closest("[hidden]") ? find(pane.getAttribute("data-shown-by"), depth + 1) : null;
+      if (opener) { opener.click(); return look(); }
     }
     return null;
   }
@@ -163,7 +178,9 @@
     if (!p.el) return null;
     const hit = document.elementFromPoint(p.x, p.y), cover = hit && hit.closest("[data-box], [data-box-cover]");
     if (!cover || cover.contains(p.el) || p.el.contains(cover)) return null;
-    return cover.matches("[data-box]") ? cover : cover.querySelector("[data-box]") || cover;
+    // a dim holds its box, or has it in the place beside it (a dialog's, box.js)
+    const beside = cover.nextElementSibling && cover.nextElementSibling.querySelector("[data-box]");
+    return cover.matches("[data-box]") ? cover : cover.querySelector("[data-box]") || beside || cover;
   }
 
   function click(target, value, choice) {
