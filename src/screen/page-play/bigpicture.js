@@ -77,7 +77,8 @@
     const r = e.rulers || {};
     for (const m of r.x || []) {
       rulers.append(sv("line", { x1: X(m.at), x2: X(m.at), y1: Y(0), y2: Y(1), class: m.main ? "main" : "" }));
-      if (m.words) { const t = sv("text", { x: X(m.at), y: H - foot / 3, "text-anchor": "middle" }); t.textContent = m.words; rulers.append(t); }
+      // its words in the middle of the foot under the plot, clear of the flags' tags at the plot's foot (grips.js)
+      if (m.words) { const t = sv("text", { x: X(m.at), y: plot.y + plot.h + foot / 2, "text-anchor": "middle", "dominant-baseline": "central" }); t.textContent = m.words; rulers.append(t); }
     }
     for (const m of r.y || []) {
       rulers.append(sv("line", { x1: X(0), x2: X(1), y1: Y(m.at), y2: Y(m.at), class: m.main ? "main" : "" }));

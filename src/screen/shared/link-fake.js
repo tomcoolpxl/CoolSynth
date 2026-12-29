@@ -1961,7 +1961,7 @@
     multicore: prefs.multicore, quality: prefs.quality, velocity: prefs.velocity,
     clock: IN_HOST ? null : prefs.clock, clockBpm: 0, theme: prefs.theme,
     mcp: IN_HOST ? null : { on: prefs.mcp, says: prefs.mcp ? "On: port 47640, 0 clients." : "Off." },
-    windowSize: prefs.windowSize, windowSizes: PREF_VALUES.windowSize, windowSizeSays: "In per cent. New windows open at it. Too large here: 150, 200.",
+    windowSize: prefs.windowSize, windowSizes: PREF_VALUES.windowSize, windowSizeSays: "In per cent. New windows open at it. Too large here: 150, 200.", windowSizesTooLarge: [150, 200],
     valueArcs: prefs.valueArcs,
     cpu: ["Load 4 % \u00B7 peak 9 %", "8 cores \u00B7 16 threads \u00B7 4 worker threads"], version: "Version 0.35.3",
   });

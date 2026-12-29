@@ -44,8 +44,9 @@
   --grip-point-small: 3.5px; --grip-hit-small: 8px; --grip-dot-share: .4; --grip-bar-rest: .55; --grip-bar-held: .85;
   /* a card picture's large view (bigpicture.js): the level words' column left of the plot, the time words' row under
      it, the room round it (a handle at the edge whole; the ruler words keep it too); the scrim over the views (a
-     large view's and a dialog's) */
-  --big-picture-scale: 44px; --big-picture-foot: 18px; --big-picture-pad: 8px;
+     large view's and a dialog's); the time words' row their 13 and that room under them, so they sit under the plot,
+     clear of the flags' tags at its foot */
+  --big-picture-scale: 44px; --big-picture-foot: 28px; --big-picture-pad: 8px;
   --box-scrim: color-mix(in srgb, #000 55%, transparent); --box-dim-z: 45;
   /* a large view over the dimmed views (box.js "over"): its margin inside the views' area; the shape a picture plays
      drawn faint behind its words while it has nothing to edit */
@@ -448,7 +449,8 @@ cs-card cs-readout[data-chooser] { cursor: pointer; }
    press (a press on the dim beside the box lands on the dim) and makes no layer of its own, so the box lies over
    what is lifted over the dim */
 .box-dim { padding: var(--large-view-margin); box-sizing: border-box; }
-.box-place { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--large-view-margin);
+/* a dialog centred as it first shows, its top kept there while it grows or shrinks (box.js keepTop), down to the edge */
+.box-place { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding: var(--large-view-margin);
   box-sizing: border-box; pointer-events: none; }
 [data-box="dialog"] { position: relative; z-index: calc(var(--box-dim-z) + 2); pointer-events: auto; max-width: 100%; max-height: 100%; box-sizing: border-box;
   gap: var(--space-16); padding: var(--dialog-pad); border-radius: var(--radius-8); background: var(--cs-float-ground);
@@ -605,7 +607,7 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .prefs[data-waiting] { visibility: hidden; }
 /* the version in the title bar (prefs.js): small and dim, left of the reading */
 cs-topbar .topbar-version { color: var(--cs-top-dim); font: var(--cs-weight-label) var(--text-10)/1 var(--cs-font-label); cursor: pointer; margin-right: var(--space-6); }
-/* About (prefs.js): a small box beside the logo, its name the head, the version, Close at its right */
+/* About (prefs.js): a small dialog, its name the head, the version, Close at its right */
 .about { width: 240px; padding: var(--space-16) var(--space-20); }
 .about-version { color: var(--cs-ink); font: var(--cs-weight-label) var(--text-11)/15px var(--cs-font-label); }
 .about-foot { display: flex; justify-content: flex-end; }
@@ -712,8 +714,10 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
 .big-picture-count { display: flex; align-items: center; gap: var(--space-4); margin-left: var(--space-6);
   color: var(--cs-dim); font: var(--cs-weight-label) var(--text-10)/1 var(--cs-font-label); }
 .big-picture-count-value { min-width: 2ch; text-align: center; color: var(--cs-ink); font-family: var(--cs-font-mono); }
-.big-picture-words { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;
-  color: var(--cs-well-dim); font: var(--cs-weight-label) var(--text-11)/1 var(--cs-font-label); }
+/* in the well's middle on the well's own ground, so the lines under them (the 0 line, the faint shape) do not cross them */
+.big-picture-words { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: calc(100% - 2 * var(--space-8));
+  padding: var(--space-4) var(--space-8); border-radius: var(--radius-3); background: var(--cs-screen-fill, var(--cs-well, #10161a)); pointer-events: none;
+  text-align: center; color: var(--cs-well-dim); font: var(--cs-weight-label) var(--text-11)/1.3 var(--cs-font-label); }
 .big-picture-words[hidden] { display: none; }
 .big-picture-spans rect { fill: var(--cs-hue-well); opacity: .12; }
 .big-picture-selection { pointer-events: none; }
@@ -766,8 +770,10 @@ cs-lane > .strip-open:hover { opacity: 1; }
    30 high and 34 apart: the bypass lamp, the source in its colour, the amount with its value, the target taking the
    room left, Scaled by, Curve, × */
 #matrixView { --route-source: 140px; --route-amount: 220px; --route-via: 140px; --route-curve: 96px; --route-lamp: 16px; --route-remove: 24px; }
-.matrix { padding: var(--space-6) var(--space-12); }
-.route-list { height: var(--matrix-list-height, 360px); overflow-y: auto; scrollbar-width: thin; }
+/* the view takes the views' height left, the Mods lane at its foot, the list's box all the rest (360 at least) */
+.views > .view[data-view="matrix"] { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--row-gap, var(--space-10)); }
+.matrix { flex: 1 1 auto; display: flex; flex-direction: column; padding: var(--space-6) var(--space-12); }
+.route-list { flex: 1 1 0; min-height: var(--matrix-list-height, 360px); overflow-y: auto; scrollbar-width: thin; }
 .route-head { height: 18px; margin-top: var(--space-8); color: var(--cs-dim); font: var(--cs-weight-label-bold) var(--text-10)/18px var(--cs-font-label); }
 .route-empty { padding: var(--space-12) 0; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/1.4 var(--cs-font-label); }
 .route-fold { height: 24px; margin-top: var(--space-4); color: var(--cs-dim); font: var(--cs-weight-label) var(--text-10)/24px var(--cs-font-label); cursor: pointer; }
@@ -862,8 +868,9 @@ cs-hint .keys-lens { width: var(--space-6); height: var(--space-6); border-radiu
 cs-hint .keys-switch[on] .keys-lens { background: var(--cs-lamp-on, #ff3d7a); }
 cs-hint .keys-velocity { display: inline-flex; align-items: center; gap: var(--space-4); }
 cs-hint .keys-octave > [hidden] { display: none; }
-/* a value typed on a control's value line (link.js type): the line's own face, a hair round it */
-input.link-typing { width: 100%; min-width: 0; padding: 0; border: 0; outline: 1px solid var(--cs-hair); background: transparent; color: inherit; font: inherit; text-align: inherit; }
+/* a value typed on a control's value line (link.js type): the line's own face and height (not the field's taller
+   own, over the line under it), a hair round it */
+input.link-typing { box-sizing: border-box; width: 100%; height: 100%; min-width: 0; padding: 0; border: 0; outline: 1px solid var(--cs-hair); background: transparent; color: inherit; font: inherit; line-height: inherit; text-align: inherit; }
 
 /* the link's absent mark, a MIDI learn's waiting control (its value line the amber Learn tag, as the panel's knob),
    and the measurements' line */

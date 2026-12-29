@@ -11,7 +11,7 @@
    section is a pane in the same grid cell, the ones not shown invisible, so the box is as wide and as high as the
    largest and keeps its size while the sections change (style.css). The device setup is one more pane, shown in Audio
    and MIDI's place. A pane names the part that shows it (data-shown-by), so the tools reach a part of one not shown
-   (shared/screen.js). About by the logo, a small box beside it. The version also shows in the title bar, beside the
+   (shared/screen.js). About by the logo, a small dialog over the dimmed views. The version also shows in the title bar, beside the
    reading; a click opens About. */
 Link.ready.then(() => {
   "use strict";
@@ -50,7 +50,8 @@ Link.ready.then(() => {
     { key: "valueArcs", label: "Knob value arcs", section: "display", choices: [[true, "On"], [false, "Off"]] },
     // the sizes the synth offers; none lit after a corner drag to another size
     { key: "windowSize", label: "Window size", section: "display", choices: (p) => (p.windowSizes || []).map((n) => [n, String(n)]),
-      says: (p) => p.windowSizeSays },
+      says: (p) => p.windowSizeSays,
+      dimmed: (p) => Object.assign((p.windowSizesTooLarge || []).slice(), { why: "taller than this screen" }) },
     { key: "mcp", label: "MCP server", section: "developers", when: (p) => p.mcp !== null, choices: [[false, "Off"], [true, "On"]], value: (p) => p.mcp.on,
       says: (p) => p.mcp.says },
   ];
@@ -97,10 +98,12 @@ Link.ready.then(() => {
   function choiceRow(r) {
     const seg = make("span", "cs-seg");
     const now = r.value ? r.value(p) : p[r.key];
+    const dimmed = r.dimmed ? r.dimmed(p) : null; // choices that work less well here, dimmed, still offered
     for (const [value, words] of typeof r.choices === "function" ? r.choices(p) : r.choices) {
       const b = make("cs-button", "", words);
       b.setAttribute("part", "prefs." + r.key + "." + String(value).toLowerCase());
       b.toggleAttribute("chosen", now === value);
+      if (dimmed && dimmed.includes(value)) { b.setAttribute("dim", ""); b.setAttribute("hint", words + ": " + dimmed.why); }
       b.addEventListener("click", () => Link.act("prefs.set", { key: r.key, value }, r.label));
       seg.append(b);
     }
@@ -287,10 +290,10 @@ Link.ready.then(() => {
     gear.addEventListener("click", () => show(!box.shown()));
   }
 
-  /* About (AboutBox.cpp): CoolSynth, the version, Close; beside the logo, a click outside or Escape closes it, the
-     logo's click again too */
+  /* About (AboutBox.cpp): CoolSynth, the version, Close; a small dialog over the dimmed views (beside the logo it lay over the stage lens), Close, Escape or the
+     logo's click again closes it */
   const aboutEl = make("cs-box", "about");
-  for (const [k, v] of Object.entries({ id: "about", part: "about", "data-box": "beside", "data-box-title": "CoolSynth", hidden: "" })) aboutEl.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ id: "about", part: "about", "data-box": "dialog", "data-box-title": "CoolSynth", hidden: "" })) aboutEl.setAttribute(k, v);
   const about = { version: make("div", "about-version") };
   const aboutClose = make("cs-button", "", "Close");
   aboutClose.setAttribute("part", "about.close");
@@ -304,7 +307,6 @@ Link.ready.then(() => {
   const showAbout = (on) => {
     if (on && !p) Link.subscribe("prefs", (x) => { if (!p) { p = x; about.version.textContent = x.version || ""; } });
     aboutBox.show(on);
-    if (on) Box.place(aboutEl, logo);
   };
   if (logo) {
     logo.setAttribute("hint", "About CoolSynth");

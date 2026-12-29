@@ -3253,9 +3253,12 @@ namespace coolsynth::screen
         if (const auto* screen = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
             room = juce::roundToInt(screen->userBounds.getHeight());
         const int lit = P::windowSizeOf(synth.keptEditorScale());
+        juce::Array<juce::var> tooLarge;
+        for (const int size : P::windowSizesTooLarge(knownPageHeight(), room))
+            tooLarge.add(size);
         return object({ { "app", app }, { "audio", app && synth.soundOutputWords ? juce::var(synth.soundOutputWords()) : juce::var() },
                         { "windowSize", lit > 0 ? juce::var(lit) : juce::var() }, { "windowSizes", sizes },
-                        { "windowSizeSays", P::windowSizeWords(knownPageHeight(), room) },
+                        { "windowSizeSays", P::windowSizeWords(knownPageHeight(), room) }, { "windowSizesTooLarge", tooLarge },
                         { "valueArcs", synth.panelValueMarks() },
                         { "controller", P::controllerWords(synth) },
                         { "keyboard", coolsynth::midi::ControllerSetup::instance().keyboardKeys() }, { "keyboardSays", P::keyboardWords(synth) },

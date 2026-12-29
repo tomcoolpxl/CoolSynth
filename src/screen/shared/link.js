@@ -420,6 +420,18 @@
     menuOpen = true;
     return action(name, Object.assign({}, args, { x: at.clientX || 0, y: at.clientY || 0, width: window.innerWidth, height: window.innerHeight }));
   }
+  /* The element a setting's menu was opened on, for what opens beside it (Modulate's route box): the one right-clicked,
+     else, drawn anew since (a card's render), the one now in its place (its part), else the setting's shown in a card
+     before any other (a pinned copy elsewhere), else its first shown */
+  function opener(id) {
+    const el = menuOpener.get(id);
+    if (el && el.isConnected) return el;
+    const shown = (x) => x.getClientRects().length > 0;
+    const part = el && el.getAttribute("part"), same = part && [...document.querySelectorAll(`[part="${CSS.escape(part)}"]`)].find(shown);
+    if (same) return same;
+    const all = [...document.querySelectorAll(`[setting="${CSS.escape(id)}"]`)].filter(shown);
+    return all.find((x) => x.closest("cs-card")) || all[0] || null;
+  }
   function closeMenu() {
     if (!menuOpen) return;
     menuOpen = false;
@@ -428,8 +440,8 @@
   // link.type { id }: Enter value…; { id, text, action, maxLength }: a name typed on the name line (a macro's Rename…)
   // from the synth's text, Return sends { id, text } to the action
   function typeFromMenu(e) {
-    const el = e && menuOpener.get(e.id);
-    if (!el || !el.isConnected) return;
+    const el = e && opener(e.id);
+    if (!el) return;
     if (e.action) type(el, { line: ".cs-name, .cs-pname", text: e.text, most: e.maxLength, done: (text) => action(e.action, { id: e.id, text }) });
     else type(el);
   }
@@ -633,7 +645,7 @@
     live: inJuce, ready: null, stats, lastReport: null,
     watch, unwatch: (ids) => { for (const id of [].concat(ids)) { const e = entries.get(id); if (e) { e.fns.clear(); unwatchIfUnused(e); } } },
     on, get: (id) => entries.get(id), set, setText, begin, end, reset, subscribe, action, act, menu, openMenu, type,
-    opener: (id) => menuOpener.get(id),
+    opener,
     listen: (event, fn) => Link.ready.then(() => backend.listen(event, fn)),
     onStructure: (fn) => { structureFns.add(fn); return () => structureFns.delete(fn); },
     list: () => Link.ready.then(() => backend.call("linkList")),

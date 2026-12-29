@@ -73,13 +73,20 @@ namespace coolsynth::ui::prefs
     juce::String windowSizeWords(int pageHeight, int room)
     {
         juce::String words("In per cent. New windows open at it.");
-        if (pageHeight <= 0 || room <= 0)
-            return words;
         juce::StringArray large;
-        for (const int size : windowSizes)
-            if (pageHeight * size > room * 100)
-                large.add(juce::String(size));
+        for (const int size : windowSizesTooLarge(pageHeight, room))
+            large.add(juce::String(size));
         return large.isEmpty() ? words : words + " Too large here: " + large.joinIntoString(", ") + ".";
+    }
+
+    juce::Array<int> windowSizesTooLarge(int pageHeight, int room)
+    {
+        juce::Array<int> large;
+        if (pageHeight > 0 && room > 0)
+            for (const int size : windowSizes)
+                if (pageHeight * size > room * 100)
+                    large.add(size);
+        return large;
     }
 
     juce::String mcpWords(SynthAudioProcessor& synth) { return synth.mcpServerStatus ? synth.mcpServerStatus() : juce::String(); }

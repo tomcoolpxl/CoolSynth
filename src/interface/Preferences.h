@@ -36,4 +36,6 @@ namespace coolsynth::ui::prefs
     /** Window size's line: "In per cent. New windows open at it.", then the sizes a page `pageHeight` high at 100 %
         would be taller than `room` at ("Too large here: 150, 200."); no such part where either is unknown (0). */
     [[nodiscard]] juce::String windowSizeWords(int pageHeight, int room);
+    /** Those sizes alone (the page dims their choices), none where either is unknown (0). */
+    [[nodiscard]] juce::Array<int> windowSizesTooLarge(int pageHeight, int room);
 }

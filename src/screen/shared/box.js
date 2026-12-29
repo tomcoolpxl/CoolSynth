@@ -76,6 +76,10 @@
         place.className = "box-place";
         dim.after(place);
         place.append(el);
+        // its top where centring put it when it first showed with its content (not while data-waiting), kept as the
+        // box changes size (Preferences' sections), so it grows downward; moved up only as far as the room needs
+        if (typeof ResizeObserver === "function") new ResizeObserver(() => keepTop()).observe(el);
+        if (typeof MutationObserver === "function") new MutationObserver(() => keepTop()).observe(el, { attributes: true, attributeFilter: ["data-waiting"] });
       } else {
         dim.append(el);
         // a press on the dimmed ground closes the view, as a dialog's scrim does, its opener's place under it included:
@@ -101,6 +105,16 @@
         };
       }
     }
+    let topAt = null;
+    function keepTop() {
+      if (!place || el.hidden) return;
+      const s = getComputedStyle(place), room = place.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+      const high = el.offsetHeight, centred = Math.max(0, (room - high) / 2);
+      // while it waits for its content, centred by its size then; the first top it shows with content is kept
+      if (topAt === null && el.hasAttribute("data-waiting")) { el.style.marginTop = centred + "px"; return; }
+      if (topAt === null) topAt = centred;
+      el.style.marginTop = Math.max(0, Math.min(topAt, room - high)) + "px";
+    }
     const b = {
       el, head, anchor, large, dim, outside: !!opts.outside && !large, close, opener: null,
       escape: () => (opts.escape ? opts.escape() : close()),
@@ -111,7 +125,7 @@
         if (on && i < 0) open.push(b); else if (!on && i >= 0) open.splice(i, 1);
         el.hidden = !on;
         if (dim) dim.hidden = !on;
-        if (place) place.hidden = !on;
+        if (place) { place.hidden = !on; if (!on) { topAt = null; el.style.marginTop = ""; } else keepTop(); }
         if (b.opener && (!on || (opener && opener !== b.opener))) { b.opener.removeAttribute("data-open"); b.opener = null; }
         if (on && opener) { b.opener = opener; opener.setAttribute("data-open", ""); }
         cover();
