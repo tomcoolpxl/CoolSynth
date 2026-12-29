@@ -66,6 +66,8 @@
   --dialog-pad: var(--space-20);
   /* Preferences' words beside a setting: a readable measure, the short end of the usual 45 to 75 characters a line */
   --prefs-says-measure: 45ch;
+  /* the device setup's MIDI inputs: the rows of buttons shown before the list scrolls */
+  --prefs-inputs-rows: 3;
 }
 
 body { margin: 0; background: #050708; }
@@ -508,19 +510,25 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 .controller-dots > i[now] { background: var(--cs-source, var(--cs-ink)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cs-source, var(--cs-ink)) 30%, transparent); }
 
 /* Preferences (prefs.js): a dialog box; the sections in the kit's list at the left, as tall as the panes beside it,
-   the one shown beside it. Its size by rule: every pane (a section, the device setup) lies in the same grid cell, the
-   ones not shown invisible, its rows on the panes' shared columns and rows (subgrid): the names' column as wide as the
-   longest name, the controls' as the widest group, the words' a readable measure that wraps; every row as high as the
-   highest of any pane (1fr rows), so the box is as wide and high as its largest pane and keeps its size while the
-   sections change. A row's words sit beside its controls, centred on their line. */
+   the one shown beside it. Its size by rule: every section is a pane in the same grid cell, the ones not shown
+   invisible, on the panes' shared columns (subgrid): the names' column as wide as the longest name, the controls' as
+   the widest group, the words' a readable measure that wraps. A pane's rows are its own, each as high as its content:
+   one line on the controls' height, a row that wraps grows alone. So the box is as large as its largest section and
+   keeps its size while the sections change. A row's words sit beside its controls, centred on their line. */
 .prefs-body { flex: 0 1 auto; min-height: 0; display: flex; gap: var(--dialog-pad); overflow: auto; scrollbar-width: thin; }
 .prefs-list { flex: none; width: max-content; }
 .prefs-list > .cs-scroll { display: none; }
 .prefs-list cs-item { padding-left: var(--space-10); white-space: nowrap; }
 .prefs-panes { flex: none; align-self: flex-start; display: grid; grid-template-columns: max-content max-content var(--prefs-says-measure);
-  grid-auto-rows: 1fr; column-gap: var(--space-20); row-gap: var(--space-8); }
-.prefs-pane { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; align-items: center; }
+  grid-template-rows: auto; column-gap: var(--space-20); }
+.prefs-pane { grid-row: 1; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-auto-rows: auto; row-gap: var(--space-8);
+  align-content: start; align-items: center; }
 .prefs-pane:not([data-shown]) { visibility: hidden; }
+/* the device setup counts only while it shows: the sections alone size the box, the setup grows it where it needs
+   more; its MIDI inputs at most --prefs-inputs-rows rows of buttons, scrolling inside beyond them */
+.prefs-pane.prefs-devices:not([data-shown]) { display: none; }
+.prefs-devices .prefs-inputs { max-height: calc(var(--prefs-inputs-rows) * var(--cs-button-height, 26px) + (var(--prefs-inputs-rows) - 1) * var(--cs-gap));
+  overflow-y: auto; scrollbar-width: thin; align-content: flex-start; }
 .prefs-row { display: contents; }
 .prefs-name { color: var(--cs-ink); font: var(--cs-weight-label) var(--text-12)/1 var(--cs-font-label); white-space: nowrap; }
 .prefs-row > .box-row { display: flex; gap: var(--cs-gap); align-items: center; }

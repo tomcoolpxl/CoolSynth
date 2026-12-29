@@ -129,21 +129,21 @@ Link.ready.then(() => {
     return { controls, says };
   }
   // a setting's row: its name in the names' column, the controls, its words beside them; wide: no words, the controls
-  // run on into the words' column
-  function row(name, controls, says, wide) {
+  // run on into the words' column; cls: a class of the controls' own
+  function row(name, controls, says, wide, cls) {
     const r = make("div", "prefs-row"), c = controls.nodeType ? controls : make("div", "box-row");
     if (!controls.nodeType) c.append(...controls);
+    if (cls) c.classList.add(cls);
     r.append(make("div", "prefs-name", name), c);
     if (wide) c.classList.add("prefs-wide");
     else r.append(make("div", "box-says", says || ""));
     return r;
   }
-  // a pane: a section's rows (or the device setup's), on the panes' shared columns and rows
+  // a pane: a section's rows (or the device setup's), on the panes' shared columns, its rows its own (style.css)
   function pane(id, shownBy, rows) {
     const e = make("div", "prefs-pane");
     e.dataset.pane = id;
     e.setAttribute("data-shown-by", shownBy);
-    e.style.gridRow = "1 / span " + rows.length;
     e.append(...rows);
     return e;
   }
@@ -173,15 +173,15 @@ Link.ready.then(() => {
     }
     version.textContent = p.version || "";
     about.version.textContent = p.version || "";
-    // the standalone's devices, while the box is open: their pane counts in the box's size from the first look
+    // the standalone's devices, while the box is open, so their pane is ready when Audio and MIDI settings… opens it
     if (p.audio !== null && !stopAudio) stopAudio = Link.subscribe("audio", drawDevices);
     lay();
   }
   function lay() {
     panes.replaceChildren(...sectionPanes, ...(devicesPane ? [devicesPane] : []));
     mark();
-    // shown once what decides its size has come (the settings, and the devices where there are some)
-    if (p && (p.audio === null || devicesPane)) el.removeAttribute("data-waiting");
+    // shown once what decides its size has come: the settings (the sections alone size it)
+    if (p) el.removeAttribute("data-waiting");
   }
   // the pane shown and the list's row chosen; the box's words for the tools (read_screen) name the pane
   function mark() {
@@ -270,7 +270,7 @@ Link.ready.then(() => {
       row("Output", [outButton], a.says || ""),
       row("Sample rate", [seg(a.rates, a.rate, "rate", "Sample rate", (v) => (v / 1000).toFixed(1) + " kHz")], "", true),
       row("Buffer size", [seg(a.buffers, a.buffer, "buffer", "Buffer size", (v) => String(v))], "", true),
-      row("MIDI inputs", inputs.length ? inputs : [make("span", "box-says", "No MIDI input found.")], "", true),
+      row("MIDI inputs", inputs.length ? inputs : [make("span", "box-says", "No MIDI input found.")], "", true, "prefs-inputs"),
       row("", [button("\u2039 Back", "prefs.devices.back", () => sheet(false))], "", true),
     ]);
     devicesPane.classList.add("prefs-devices");
