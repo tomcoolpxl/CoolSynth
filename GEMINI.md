@@ -171,8 +171,9 @@ the current state.
   - Locally, when a change is broad: the set it can reach, minutes. Every sound that uses a changed generator;
     every sound after a change in the loading path or in shared DSP. The builder decides the set from what the
     change can reach and says in its report which set it ran and why.
-  - On GitHub: the whole bank's full runs, "Sound runs" (`.github/workflows/sound-runs.yml`), once, on the final
-    tree, before a sound release's tag.
+  - No whole-bank sound checks before a release, locally or on GitHub (the owner, 2026-12-29: "I do not want big
+    sound checks anymore. We have checked enough."). "Sound runs" (`.github/workflows/sound-runs.yml`) stays in the
+    repository and runs only when the owner asks for it.
 - A whole local run of the app's test program skips the bank renders GitHub's Sound runs do:
   `COOLSYNTH_TEST_SKIP="Click detector|=Determinism|Levels (0.10.2)"` (about 14 minutes since 0.35.0's clean-up, D672).
   The UI tests check behaviour and real faults only; a check that fails only because a layout changed on purpose is
@@ -191,11 +192,10 @@ the current state.
   tests (D457). Windows and the Mac since 2026-12-13 (D376's pause is over), Linux since 0.13.1 (D564): a build that fails on any of them stops the whole release.
     It builds only what it ships, the app, the VST3 and the CLAP (D584), no test programs. Test code builds on the
     Mac and Linux only in their own workflows (macos.yml, linux.yml), run by hand.
-  - A release that changes sound needs a green "Sound runs" on the commit to be tagged: started by hand once the
-    tree is final, one run after the last change, `gh workflow run sound-runs.yml --ref main -f ref=main`. About an
-    hour; its summary says the whole bank and every group ran.
-  - A UI release needs none (D473). A release that changes the recorded instruments' download changes sound and
-    needs the run (D625: 0.25.1 went out without one, and three instruments were off their level until 0.26.0).
+  - A release that changes sound is tagged on the cheap checks of what changed; it does not wait for "Sound runs"
+    (the owner, 2026-12-29). Only on his word: `gh workflow run sound-runs.yml --ref main -f ref=main`, about an hour.
+  - A release that changes the recorded instruments' download changes sound: check the changed instruments' levels
+    with the levelling tool's `--only` (D625: 0.25.1 went out unchecked, and three instruments were off their level until 0.26.0).
   - The kit's facts (`docs/design/prototyping/facts/`) are not rewritten for a version: the "Prototyping facts" group
     leaves the version line out of its comparison (0.43.0). Rewrite them when settings, names or modules change:
     the group with `COOLSYNTH_WRITE_FACTS=1`, then `make_facts_js.py`, then the same two lines carried into
