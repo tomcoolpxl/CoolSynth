@@ -258,7 +258,7 @@ The host's program list keeps the bank's order, the Workshop first, so the progr
 Every module has unit tests.
 Sounds are measured against recordings (harmonic levels, band levels, envelopes, pitch) before they are judged by ear.
 Every factory preset is levelled to one loudness offline, and a click detector renders every preset and looks for clicks.
-  - The levelling tool judges the whole note (D697): the lower of the loudest 400 ms and the integrated loudness plus 2.5 LU, after EBU R 128 s1; a full-velocity chord and run stay 0.5 dB under the output limiter.
+  - The levelling tool judges the whole note (D697): the lower of the loudest 400 ms and the integrated loudness plus 2.5 LU, after EBU R 128 s1; a full-velocity chord and run stay 0.5 dB under the output limiter. It renders as a bounce, so its numbers repeat on any machine; its check allows 0.25 dB over that line.
 
 ## Threads
 

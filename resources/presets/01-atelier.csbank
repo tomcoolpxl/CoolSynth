@@ -1438,7 +1438,7 @@ mod = src=glfo1 dst=vca amount=-0.5 curve=unipolar via=wheel
 i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.12
 i2 = Room size=0.55 damping=0.35 width=1 mix=0.3
 mix = level=-6
-master = 5
+master = 4.5
 macros = names=Alloy,Mallet,Strike,Ring,Damp,Tremolo,Echo,Room
 mod = src=macro1 dst=g1.material amount=0.35
 mod = src=macro2 dst=g1.hard amount=0.3
@@ -1650,7 +1650,7 @@ mod = src=wheel dst=g1.material amount=0.3
 i1 = Pitch pitch=7 mix=0.2 delay=375 feedback=0.3 mode=heads
 i2 = Reverb size=0.8 damping=0.35 mix=0.3 predelay=20 lowcut=150
 mix = level=-5
-master = 6
+master = 5.5
 macros = names=Melt,Mallet,Position,Ring,Damp,Climb,Echo,Space
 mod = src=env3 dst=g1.material amount=0.3 via=macro1
 mod = src=macro2 dst=g1.hard amount=0.35

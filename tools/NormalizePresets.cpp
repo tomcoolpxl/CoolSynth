@@ -10,7 +10,9 @@
 // drum key alone at full velocity for the ceiling (D258).
 // The peak rule on top: a chord at full velocity anywhere in the preset's range, and a chord followed by a 16-note
 // run at full velocity, stay 0.5 dB under the output limiter's threshold (the soft clip's knee, D696). A sound already
-// within 0.5 dB of the target keeps its master gain; one over the threshold always comes down.
+// within 0.5 dB of the target and under that ceiling keeps its master gain; without --apply (the check) the peak may lie
+// up to 0.25 dB over it, so a sound just set does not flip on another machine. Every render is a bounce (non-real-time),
+// so the numbers repeat on any machine and any --threads.
 // Writes a CSV; with --apply it also writes each corrected master line back into the bank files in
 // resources/presets. --target <LUFS> tries another common loudness.
 
@@ -107,6 +109,9 @@ namespace
     // its master gain (the measure's own spread over five takes and the 0.5 dB steps the bank writes)
     constexpr double kShortTermOverLu    = 5.0;
     constexpr double kKeepWithinDb       = 0.5;
+    // A check (a run without --apply, as GitHub's levelling shards make) lets a peak lie this far over the ceiling: the
+    // band between applying and checking, so a sound the tool just set does not flip on the next run
+    constexpr double kPeakBandDb         = 0.25;
     // A held sound's whole chord lies at most this far under its loudest 400 ms (148 of the bank's 219 at 0 to 2.5 LU;
     // the struck and decaying ones at 3 to 12): the loudness judged is the lower of the loudest 400 ms and the whole
     // chord's integrated plus this, so a held sound keeps the level it had and a struck one is judged by its ring too.
@@ -440,6 +445,7 @@ namespace
     {
         SynthAudioProcessor processor;
         processor.setPlayConfigDetails(0, 2, kSampleRate, kBlockSize);
+        processor.setNonRealtime(true); // a bounce: see worstPeakOverRange
         processor.prepareToPlay(kSampleRate, kBlockSize);
 
         coolsynth::presets::applyFactoryPreset(processor.getValueTreeState(), preset);
@@ -504,6 +510,11 @@ namespace
     {
         SynthAudioProcessor processor;
         processor.setPlayConfigDetails(0, 2, kSampleRate, kBlockSize);
+        // A bounce (D697): live, a block slower than its share of real time makes the engine fade out the quietest
+        // released voice (D222's overload protection). With several jobs at once on a Debug build that happened in
+        // the chord and run, whose released voices pile up: the same sound's peak moved by up to 1.6 dB with the
+        // machine and the number of jobs (GitHub's shards against a local run). A bounce reads no load.
+        processor.setNonRealtime(true);
         processor.prepareToPlay(kSampleRate, kBlockSize);
         coolsynth::presets::applyFactoryPreset(processor.getValueTreeState(), preset);
         const double lift = setProbeMaster(processor, preset);
@@ -804,10 +815,13 @@ int main(int argc, char* argv[])
         const double possible = wholeNoteLufs(loudness) + std::min(kTargetLufs + kShortTermOverLu - loudness.shortTermMaxLufs, rangeRoom);
         loudestPossible.emplace_back(possible, preset.name);
 
-        // Within kKeepWithinDb of the target and under the threshold: kept as it is (D697). Else to 0.5 dB, so the
-        // written value reads cleanly in source, never above what the peak rule leaves.
+        // Within kKeepWithinDb of the target and under the ceiling: kept as it is (D697). Else to 0.5 dB, so the written
+        // value reads cleanly in source, never above what the peak rule leaves. A run without --apply (the check
+        // GitHub's levelling shards make) lets the peak lie up to kPeakBandDb over the ceiling: a sound --apply just
+        // set does not flip on another machine. The loudness has its band already: --apply leaves a sound within
+        // 0.25 dB of the target (its 0.5 dB steps), the check moves it past 0.5.
         double newMasterDb = oldMasterDb;
-        if (std::abs(correction) >= kKeepWithinDb || rangeRoom < 0.0)
+        if (std::abs(correction) >= kKeepWithinDb || rangeRoom < (apply ? 0.0 : -kPeakBandDb))
             newMasterDb = std::min(std::round((oldMasterDb + correction) * 2.0) / 2.0, std::floor((oldMasterDb + rangeRoom) * 2.0) / 2.0);
         // 0.25.0: the master's range is -36 to +6 dB; an ask past it is limited, and the line and the CSV say so with
         // what the sound would have needed (0.24.0's four Museum sounds read a plain "6.0" where they needed 10.6 to 13.5)
