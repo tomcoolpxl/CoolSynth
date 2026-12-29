@@ -55,7 +55,7 @@
   const pendingSets = new Map(), pendingMoves = new Map();
   let flushQueued = false;
   const sentAt = new Map();
-  const stats = { ticks: 0, draws: 0, rtt: [] };
+  const stats = { ticks: 0, draws: 0, rtt: [], calls: 0 }; // calls: the native calls and events sent, all told (page.js timing)
   let learning = { id: "" }; // the learn topic: the setting a MIDI learn waits for, and the tag its value line shows
 
   // ---- entries ----------------------------------------------------------------------------------------------------
@@ -648,6 +648,7 @@
     if (window.CS && window.CS.ready) await window.CS.ready;
     if (!inJuce && !window.LinkFake) await loadScript(new URL("link-fake.js" + new URL(here).search, here).href); // link.js's ?t= too
     backend = inJuce ? await juceBackend() : window.LinkFake.backend();
+    for (const k of ["call", "send"]) { const fn = backend[k]; if (fn) backend[k] = (...a) => { stats.calls++; return fn.apply(backend, a); }; }
     backend.listen("link.tick", onTick);
     backend.listen("link.structure", onStructure);
     backend.listen("link.type", typeFromMenu);

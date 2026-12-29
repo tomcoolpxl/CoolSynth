@@ -249,20 +249,39 @@
   /* The width a lane needs: folded, its name strip's; else its padding, its cards' widths as drawn (a folded one's is
      the page's, style.css), its "+", its parts and the gaps. */
   function need(lane) {
-    if (lane.hasAttribute("folded")) return widthOf(lane);
-    const kids = itemsOf(lane), cs = css(cardsBox(lane)), ls = css(lane);
-    const gap = cs ? px(cs.columnGap, 6) : 6;
-    const chrome = ls ? px(ls.paddingLeft, 28) + px(ls.paddingRight, 6) : 34;
+    const known = F && F.lanes.get(lane);
+    if (lane.hasAttribute("folded")) return known && known.folded !== undefined ? known.folded : widthOf(lane);
+    const kids = itemsOf(lane), cs = known ? null : css(cardsBox(lane)), ls = known ? null : css(lane);
+    const gap = known ? known.gap : cs ? px(cs.columnGap, 6) : 6;
+    const chrome = known ? known.chrome : ls ? px(ls.paddingLeft, 28) + px(ls.paddingRight, 6) : 34;
     const w = kids.reduce((sum, el) => sum + itemWidth(el), 0);
     return chrome + w + gap * Math.max(0, kids.length - 1);
   }
   /* An item's width as drawn, in its own CSS px (a computed width is not scaled by the page's zoom, as a rect is). */
   // a card whose part grows needs its own width (the kit's, its part at its least), not the room it grew into; a
   // lane's part that grows its least (its definePart width, a token), not the room it grew into
+  // the attributes the kit's card geometry() reads its width from
+  const GEOMETRY = ["size", "knobs", "normal-knobs", "width", "folded-w", "picture", "picture-w", "picture-x", "pitch", "side", "arrows",
+    "knob-x", "tail", "more", "rows", "across", "more-pitch", "more-x", "more-pad", "more-note", "more-note-w"];
   function itemWidth(el) {
     if (el.classList && el.classList.contains("lane-part") && el.hasAttribute("data-grow")) {
       const w = typeof el._least === "function" ? el._least(el) : el._least;
       return w > 0 ? w : 0;
+    }
+    // in a fit (F): a card's width as the kit draws it, from its attributes (its geometry, which its drawing sets as its
+    // width), another item's as measured when the fit began; no layout read
+    if (F) {
+      if (el.tagName === "CS-CARD" && typeof el.geometry === "function") {
+        const set = el.hasAttribute("data-part-grow") && px(el.style.width, NaN);
+        if (set) return set;
+        // the same attributes, the same width: worked out once a fit (the steps ask it many times)
+        const key = GEOMETRY.map((a) => el.getAttribute(a)).join("|"), known = F.widths.get(el);
+        if (known && known.key === key) return known.w;
+        const g = el.geometry(), w = el.size === "all" ? el._normalW || g.w : g.w;
+        F.widths.set(el, { key, w });
+        return w;
+      }
+      if (F.items.has(el)) return F.items.get(el);
     }
     return (el.hasAttribute && el.hasAttribute("data-part-grow") && px(el.style.width, NaN)) ||
       px(css(el) && css(el).width, NaN) || px(el.style.width, NaN) || el.offsetWidth || 0;
@@ -272,6 +291,7 @@
   const rowBox = (lane) => (lane.parentElement && lane.parentElement.classList.contains("strip-row") ? lane.parentElement : null);
   function rowOf(lane) {
     const row = rowBox(lane);
+    if (F && F.row === (row || lane)) return { lanes: F.shown, room: F.room };
     if (!row) return { lanes: [lane], room: widthOf(lane) };
     const lanes = [...row.children].filter((el) => el.tagName === "CS-LANE" && !el.hidden), s = css(row);
     const inner = s ? px(s.width, 0) - px(s.paddingLeft, 0) - px(s.paddingRight, 0) : 0;
@@ -283,6 +303,8 @@
      what a card's parts draw past the card, which made the row fold a card more than it needed. True where nothing is
      laid out (a hidden view, a stand-in run without rects). */
   function drawn(lane) {
+    // in a fit: by the numbers, its cards' need against the width the split gave it (the row's room where none)
+    if (F && F.lanes.has(lane)) return need(lane) <= (px(lane.style.width, 0) || F.room) + 0.5;
     const box = cardsBox(lane), items = itemsOf(lane);
     if (!items.length || !box.getBoundingClientRect || !(box.clientWidth > 0)) return true;
     const z = box.currentCSSZoom || 1, b = box.getBoundingClientRect();
@@ -298,16 +320,36 @@
     card.removeAttribute("data-across");
     card.removeAttribute("folded-w");
     if (card.render) card.render();
+    if (v !== "folded") return;
+    // a name folded before in this look and zoom, on a card of this height: across or not, and its width, as measured then
+    const key = foldKey(card), known = key && folds.get(key);
+    if (known !== undefined) {
+      if (known) { card.setAttribute("data-across", ""); card.setAttribute("folded-w", known); if (card.render) card.render(); }
+      return;
+    }
     // a folded card's name is measured as drawn: drawn now while the fit holds its drawing back (later)
-    if (v === "folded" && card._drawNow) card._drawNow();
+    if (card._drawNow) card._drawNow();
     const t = card._title;
-    if (v !== "folded" || !t || !t.clientHeight) return; // no layout: a stand-in run
-    if (t.scrollHeight <= t.clientHeight + 0.5) return;
+    if (!t || !t.clientHeight) return; // no layout: a stand-in run
+    if (t.scrollHeight <= t.clientHeight + 0.5) { if (key) folds.set(key, 0); return; }
     card.setAttribute("data-across", "");
     if (card.render) card.render();
     // across: the lamp, the name after it whole, and the lamp's margin after the name
-    card.setAttribute("folded-w", Math.ceil(t.offsetLeft + t.scrollWidth + (card._dot ? card._dot.offsetLeft : t.offsetLeft)));
+    const w = Math.ceil(t.offsetLeft + t.scrollWidth + (card._dot ? card._dot.offsetLeft : t.offsetLeft));
+    card.setAttribute("folded-w", w);
     if (card.render) card.render();
+    if (key) folds.set(key, w);
+  }
+  /* What a folded card's name was measured to (size): 0 upright, else the width across, by its name, its look, the page's
+     zoom and what sets the card's height; measured again when a font comes in. */
+  const folds = new Map();
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => folds.clear());
+  function foldKey(card) {
+    const t = card._title;
+    if (!t) return null;
+    const panel = card.closest && card.closest("cs-panel");
+    return [t.textContent, panel && panel.getAttribute("look"), panel && panel.style.zoom, document.body.style.zoom,
+            card.getAttribute("rows"), card.getAttribute("picture"), card.getAttribute("variant")].join("|");
   }
   /* The parts that grow (stretchy): a lane's (growParts) and a card's (cardPart grow) while they show. */
   const growPartsOf = (lane) => [...cardsBox(lane).children].filter((el) => el.classList && el.classList.contains("lane-part") && el.hasAttribute("data-grow"));
@@ -397,9 +439,13 @@
     const s = css(home), inner = s ? px(s.width, 0) - px(s.paddingLeft, 0) - px(s.paddingRight, 0) : 0;
     if (!(inner > 0)) return null;
     const lanes = lanesIn(home).filter((l) => !hiddenNow(l) && l !== m).concat(m);
-    for (const l of lanes) if (!l.hasAttribute("folded")) open(l);
-    const total = lanes.reduce((sum, l) => sum + need(l), 0) + px(s.columnGap, 0) * (lanes.length - 1);
-    return total <= inner + 0.5;
+    const was = F;
+    F = numbersOf(home, lanes, inner);
+    try {
+      for (const l of lanes) if (!l.hasAttribute("folded")) open(l);
+      const total = lanes.reduce((sum, l) => sum + need(l), 0) + px(s.columnGap, 0) * (lanes.length - 1);
+      return total <= inner + 0.5;
+    } finally { F = was; }
   }
   // the lane in a row: at home in its place among the row's own lanes, else at the end of the row it joins
   function place(m, row) {
@@ -411,6 +457,9 @@
   }
   function settle(home) {
     settling = true;
+    // every card of the rows it settles drawn once, when all is settled (later)
+    const all = [home].concat(home._movers.map(targetOf).filter(Boolean)).flatMap(lanesIn).concat(home._movers);
+    const held = later([...new Set(all)].flatMap(cardsOf));
     try {
       const rows = [home];
       for (const m of home._movers) {
@@ -420,7 +469,7 @@
         const fits = hiddenNow(m) ? true : holdsAtHome(home, m);
         if (fits !== null) place(m, fits ? home : target);      }
       for (const r of rows) { const first = lanesIn(r)[0]; if (first) fitRow(first); }
-    } finally { settling = false; }
+    } finally { settling = false; held(); }
   }
 
   /* The row of `at` (a lane or a .strip-row) made to fit, from open; a row with a lane that may move, or a lane that
@@ -476,10 +525,34 @@
   }
   function fitRow(first) {
     if (!laidOut(rowBox(first) || first)) return; // a row it settles with that is not shown (fit)
-    const { lanes } = rowOf(first);
-    for (const l of spreads(lanes)) for (const c of cardsOf(l)) setPitch(c, pitchOf(l));
-    fitWhole(first);
-    spread(lanes, rowOf(first).room);
+    const { lanes, room } = rowOf(first);
+    // what the fit reads it reads here, once: the row's room, each lane's padding and gap, the items that are no card;
+    // from here on it runs on numbers (F) and writes, and the layout is read again only after it
+    const was = F;
+    F = numbersOf(rowBox(first) || first, lanes, room);
+    // its cards drawn once, as the fit ends, each only where it changed (later); not between its tries (fitWhole)
+    const held = later(lanes.flatMap(cardsOf));
+    try {
+      for (const l of spreads(lanes)) for (const c of cardsOf(l)) setPitch(c, pitchOf(l));
+      fitWhole(first);
+      spread(lanes, room);
+    } finally { F = was; held(); }
+  }
+  /* The numbers a fit runs on (F), read once as it begins: the row (or lone lane) and its shown lanes, its room, each
+     lane's padding and gap and its folded width, and the widths of the items that are no card (a "+", a mix block, a
+     lane's part that does not grow); a card's width is its geometry's (itemWidth). */
+  let F = null;
+  function numbersOf(row, shown, room) {
+    const lanes = new Map(), items = new Map();
+    for (const l of shown) {
+      const cs = css(cardsBox(l)), ls = css(l);
+      lanes.set(l, { gap: cs ? px(cs.columnGap, 6) : 6, chrome: ls ? px(ls.paddingLeft, 28) + px(ls.paddingRight, 6) : 34,
+                     folded: l.hasAttribute("folded") ? widthOf(l) : undefined });
+      for (const el of [...cardsBox(l).children])
+        if (el.tagName !== "CS-CARD" && !(el.classList && el.classList.contains("lane-part") && el.hasAttribute("data-grow")))
+          items.set(el, px(css(el) && css(el).width, NaN) || px(el.style.width, NaN) || el.offsetWidth || 0);
+    }
+    return { row, shown, room, lanes, items, widths: new Map() };
   }
   function fitWhole(first) {
     const { lanes, room } = rowOf(first);
@@ -515,13 +588,17 @@
   /* The kit draws a card whole again at each attribute set, and a fit sets many on each card, step by step: while it
      runs, a card's drawing only takes its width from the kit's own geometry (all the fit measures by), and each card
      changed is drawn once when it ends. Returns the function that ends it. */
+  // A card that ends the fit with the attributes it began with keeps its drawing and its inline style as they were:
+  // not drawn again (a fit opens every card and gives the room up again, mostly to where it was)
+  const attrsOf = (c) => [...c.attributes].filter((a) => a.name !== "style").map((a) => a.name + "=" + a.value).join("\n");
   function later(cards) {
-    const owned = [], due = new Set();
+    const owned = [], due = new Set(), before = new Map();
     for (const c of cards) {
       if (typeof c.geometry !== "function" || typeof c.render !== "function" || c._drawNow) continue;
       const own = Object.prototype.hasOwnProperty.call(c, "render") ? c.render : null, draw = c.render;
       owned.push([c, own]);
-      c._drawNow = () => { due.delete(c); draw.call(c); };
+      before.set(c, [attrsOf(c), c.style.cssText]);
+      c._drawNow = () => { due.delete(c); c._drawnSince = true; draw.call(c); };
       c.render = function () {
         if (!this._in) return;
         due.add(this);
@@ -531,7 +608,12 @@
     }
     return () => {
       for (const [c, own] of owned) { if (own) c.render = own; else delete c.render; delete c._drawNow; }
-      for (const c of due) c.render();
+      for (const c of due) {
+        const [attrs, style] = before.get(c);
+        if (attrsOf(c) === attrs && !c._drawnSince) { if (c.style.cssText !== style) c.style.cssText = style; continue; }
+        c.render();
+      }
+      for (const [c] of owned) delete c._drawnSince;
     };
   }
   /* The cards the player keeps at their size (the slot menu's Keep this size; the synth's view topic `kept`, slot

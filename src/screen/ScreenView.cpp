@@ -17,6 +17,7 @@
 #include <juce_gui_extra/juce_gui_extra.h>
 
 #include "BuildInfo.h"
+#include "diagnostics/FlightRecorder.h"
 #include "interface/InterfaceModel.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
@@ -413,7 +414,16 @@ namespace coolsynth::screen
                     .withNativeFunction("report", [this](const juce::Array<juce::var>& a, auto done)
                     {
                         if (! a.isEmpty())
+                        {
                             log.write("page says: " + juce::JSON::toString(a[0], true));
+                            // a view switch's, a layer switch's or a sound load's time from the click to the settled
+                            // frame and the native calls in it (page.js, sent only with log=1): in the flight log too,
+                            // where the MCP server's read_log shows it, as "web view play: ms, native calls (140, 3)"
+                            if (const auto timing = a[0]["timing"]; log.on && timing.isString())
+                                coolsynth::diag::record(coolsynth::diag::Event::message, static_cast<int>(a[0]["ms"]),
+                                                        static_cast<int>(a[0]["calls"]), 0.0f, 0.0f,
+                                                        ("web " + timing.toString() + ": ms, native calls").toRawUTF8());
+                        }
                         done({});
                     })
                     .withNativeFunction("editorKey", [this](const juce::Array<juce::var>& a, auto done)
@@ -690,7 +700,8 @@ namespace coolsynth::screen
                 const int tall = knownPageHeight();
                 ++loads;
                 browser->goToURL(juce::WebBrowserComponent::getResourceProviderRoot() + "index.html?v=" + pages.key(loads)
-                                 + (fit ? "&fit=1" : "&fit=0") + (fit && tall > 0 ? "&tall=" + juce::String(tall) : juce::String()));
+                                 + (fit ? "&fit=1" : "&fit=0") + (fit && tall > 0 ? "&tall=" + juce::String(tall) : juce::String())
+                                 + (log.on ? "&log=1" : "")); // log=1: the page times its switches (page.js)
             }
 
             /** The page measured its tallest state anew (shared/editor.js): { tallest, measured, floor, zoom, width,
@@ -1104,7 +1115,18 @@ namespace coolsynth::screen
                         (void) typing.readKeys(false, true);
                 }
                 if (ready && usesLink && shownNow)
+                {
+                    // timed only for the developer's log: a second's average and worst, below
+                    const auto t0 = log.on ? juce::Time::getHighResolutionTicks() : 0;
                     link->tick();
+                    if (log.on)
+                    {
+                        const double us = juce::Time::highResolutionTicksToSeconds(juce::Time::getHighResolutionTicks() - t0) * 1.0e6;
+                        tickSum += us;
+                        tickWorst = std::max(tickWorst, us);
+                        ++tickCount;
+                    }
+                }
                 else if (ready && shownNow)
                     sendFrame();
                 if (now - lastSlow >= 250.0)
@@ -1125,6 +1147,17 @@ namespace coolsynth::screen
                     lastSecond = now;
                     if (usesLink)
                         framesSent = link->takeTicksSent(); // a link page's frames are its link.tick events
+                    if (tickCount > 0)
+                    {
+                        // the bridge's ticks of the second: "web link tick, avg and worst us (440, 1200)"
+                        const int average = juce::roundToInt(tickSum / tickCount), worst = juce::roundToInt(tickWorst);
+                        log.write("link ticks: " + juce::String(tickCount) + ", average " + juce::String(average) + " us, worst "
+                                  + juce::String(worst) + " us");
+                        coolsynth::diag::record(coolsynth::diag::Event::message, average, worst, 0.0f, 0.0f,
+                                                "web link tick, avg and worst us");
+                        tickSum = tickWorst = 0.0;
+                        tickCount = 0;
+                    }
                     if (ready && shownNow)
                     {
                         log.write("C++ sent " + juce::String(framesSent / seconds, 1) + (usesLink ? " link.tick" : " frame") + " events/s; param change -> event sent: "
@@ -1178,6 +1211,8 @@ namespace coolsynth::screen
             int loads = 0, framesSent = 0, pingSeq = 0;
             juce::int64 pingSentAt = 0, lastPageStamp = 0;
             double lastSlow = 0.0, lastSecond = juce::Time::getMillisecondCounterHiRes();
+            double tickSum = 0.0, tickWorst = 0.0; // the link's ticks this second, in microseconds (log on only)
+            int tickCount = 0;
             Stat changeToEvent, pingRoundTrip;
             juce::String stripSent;
             coolsynth::ui::ComputerKeys typing; // the computer keys, on the synth's keyboard state

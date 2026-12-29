@@ -2003,9 +2003,14 @@
       const from = JSON.stringify([drawn, this._pic.dataset.w, this._pic.dataset.h, drawn === 'path' ? [vals.path, vals.view, vals.lineW] : vals]);
       const was = this._pic.querySelector(':scope > svg.cs-pic');
       if (was && was._from === from) return;
+      // a path= picture in the same box and line as drawn: its path alone set, in place (a picture's handle dragged sends
+      // a new path each frame; the picture made anew each time was most of the drag's work)
+      const box = drawn === 'path' ? JSON.stringify([this._pic.dataset.w, this._pic.dataset.h, vals.view, vals.lineW]) : null;
+      const line = box && was && was._box === box ? was.querySelector(':scope > path') : null;
+      if (line) { line.setAttribute('d', vals.path || ''); was._from = from; return; }
       picture(this._pic, drawn, 'var(--cs-hue-well)', vals);
       const now = this._pic.querySelector(':scope > svg.cs-pic');
-      if (now) now._from = from;
+      if (now) { now._from = from; now._box = box; }
     }
     /* An opened card grows right and moves left to stay in its lane; an envelope card (or grows-left) grows left. */
     place() {

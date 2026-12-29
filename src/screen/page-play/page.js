@@ -125,5 +125,39 @@
     onState("keys", (k) => { if (appKeys !== null && k !== appKeys) { appKeys = k; Link.action("view.set", { keys: k === "shown" }); } });
     onState("pinned", (p) => { if (appPinned !== null && p !== appPinned) { appPinned = p; Link.action("view.set", { controls: p === "shown" }); } });
     onState("layer", (l) => { if (state("view") === "synth" && appLayer !== null && l !== appLayer) { appLayer = l; Link.action("view.set", { layer: l }); } });
+    timeSwitches();
   });
+
+  /* Timing for the developer's log: log=1 in the address (the app adds it with COOLSYNTH_WEB_LOG=1, ScreenView.cpp), or
+     timing=1 in a browser. Each view switch, layer switch and sound load is timed from the click or key that caused it
+     (the arrival, where none came in the 1.5 s before) to its settled frame: the last frame that took 25 ms or more
+     before six that took less. With it the native calls and events the page sent meanwhile. The app writes the line
+     to its flight log ("web view play: ms, native calls (140, 3)"); Link.lastTiming holds it here. Off, nothing runs. */
+  function timeSwitches() {
+    if (!/[?&](log|timing)=1(&|$)/.test(location.search)) return;
+    let input = 0, run = null;
+    for (const t of ["pointerdown", "keydown"]) addEventListener(t, (ev) => { input = ev.timeStamp; }, true);
+    const time = (what) => {
+      if (measuring) return;
+      if (run) { run.what += " + " + what; return; } // one input that changed two things: timed as one
+      const now = performance.now(), t0 = input && now - input < 1500 ? input : now;
+      run = { what, calls: Link.stats.calls };
+      let last = now, quiet = 0, settled = 0;
+      const frame = () => {
+        const n = performance.now();
+        if (n - last < 25 && settled) quiet++; else { quiet = 0; settled = n; }
+        last = n;
+        if (quiet < 6 && n - t0 < 10000) { requestAnimationFrame(frame); return; }
+        const line = { timing: run.what, ms: Math.round(settled - t0), calls: Link.stats.calls - run.calls };
+        run = null;
+        Link.lastTiming = line;
+        if (Link.live) Link.call("report", line);
+      };
+      requestAnimationFrame(frame);
+    };
+    let view = state("view"), layer = state("layer"), sound = null;
+    onState("view", (v) => { if (v !== view) { view = v; time("view " + v); } });
+    onState("layer", (l) => { if (l !== layer) { layer = l; time("layer " + l); } });
+    Link.subscribe("sound", (s) => { const k = s.program + "|" + s.name; if (sound !== null && k !== sound) time("sound load"); sound = k; });
+  }
 })();

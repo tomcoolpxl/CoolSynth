@@ -36,10 +36,14 @@
       for (const [k, v] of Object.entries({ class: "pic-under", viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none" })) svg.setAttribute(k, v);
       box.prepend(svg);
     }
-    const area = document.createElementNS(NS, "path");
-    area.setAttribute("class", "pic-fill");
+    // its one path, set in place as the line changes
+    let area = svg.firstElementChild;
+    if (!area) {
+      area = document.createElementNS(NS, "path");
+      area.setAttribute("class", "pic-fill");
+      svg.append(area);
+    }
     area.setAttribute("d", areaOf(p.under || p.lines));
-    svg.replaceChildren(area);
   }
 
   /* A card's picture the player edits (grips.js, "Editable pictures"): where the synth serves handles, they are drawn
