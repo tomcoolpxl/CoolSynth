@@ -1222,7 +1222,11 @@
   /* cs-knob: a knob, its name and value under it. setting= gives all three; size="small" is the 18 knob without words;
      diameter= another size; hue= the arc's colour (a section's name or a colour; by default its card's or lane's, and
      outside any, the look's plainArc or its ink);
-     idle="why" draws it at the look's idle opacity; pin="3" wears pin 3's number on its cap; moddot= a modulation dot. */
+     idle="why" draws it at the look's idle opacity; pin="3" wears pin 3's number on its cap; moddot= a modulation dot.
+     Its drawing is made once and made anew only when what shapes it changes (the look, its size, variant, hue, pin,
+     words, badge, dot, from the middle or the start); a new value moves the track, the value arc and the pointer and
+     letters the name and value in place (dialAt), each only where it changed, so a drag or the synth's echo costs no
+     new nodes. A part a page adds into the knob or its dial stays until the drawing is made anew. */
   class Knob extends Valued(Base) {
     build() { this.wire(true); }
     render() {
@@ -1235,22 +1239,18 @@
       const ring = size < 30 ? 16.2 : size * ks.ring, outer = ring / 2, cap = outer * ks.cap, mid = (outer + cap) / 2, width = outer - cap;
       const c = size / 2, sweep = ks.sweep || 270, f = this.norm, from = this.bipolar ? 0.5 : 0;
       const hue = colourCss(this.getAttribute('hue')) || 'var(--cs-hue, var(--cs-plain-arc, var(--cs-ink)))';
+      const words = size >= 30 && !inPin && !this.hasAttribute('bare');
+      const shape = JSON.stringify([size, this.getAttribute('variant'), hue, from, words, this.getAttribute('pin'), this.getAttribute('badge'), this.getAttribute('moddot')]);
+      const was = this._drawn;
+      if (was && was.base === base && was.variants === variants && was.shape === shape && was.dial.parentNode === this) { this.dialAt(was, f); return; }
       this.textContent = '';
       const dial = h('span', { class: 'cs-dial', style: `width:${size}px;height:${size}px;margin-left:${-size / 2}px` });
       const g = svgBox(size, size);
-      // the dark track only where the value arc is not, running 0.4 under an end of the arc that meets it (0.29.0: no
-      // faint dark line along the coloured arc)
-      const tr = (cap - 1 + outer) / 2, len = tr * sweep * Math.PI / 180, lit = Math.abs(f - from) > 0.004;
+      const tr = (cap - 1 + outer) / 2, len = tr * sweep * Math.PI / 180;
       const track = sv('path', { d: arc(c, tr, 0, 1, sweep), fill: 'none', 'stroke-width': outer - cap + 1, style: `stroke:var(--cs-${kebab(ks.track)})` });
-      if (lit) {
-        const a0 = Math.max(0, Math.min(f, from)), b0 = Math.min(1, Math.max(f, from));
-        const lo = a0 <= 0 ? 0 : a0 * len + 0.4, hi = b0 >= 1 ? len : b0 * len - 0.4;
-        if (hi > lo) track.setAttribute('stroke-dasharray', `${lo.toFixed(2)} ${(hi - lo).toFixed(2)} ${(len - hi + 1).toFixed(2)}`);
-      }
       // the track and the value arc in a g of their own (.cs-ring), between the cap's shadow and its face
       const arcs = sv('g', { class: 'cs-ring' });
       arcs.append(track);
-      if (lit) arcs.append(sv('path', { d: arc(c, mid, from, f, sweep), fill: 'none', 'stroke-width': width, style: `stroke:${hue}` }));
       dial.append(g);
       if (ks.capImage || !capInSvg(g, arcs, ks, c, cap)) {
         g.append(arcs);
@@ -1258,8 +1258,8 @@
           (ks !== base && ks.capFill ? `;background:${ks.capFill}` : '') + (ks !== base && ks.capShadow ? `;box-shadow:${ks.capShadow}` : '') }));
       }
       const p = svgBox(size, size); p.classList.add('cs-pointer');
-      const [x0, y0] = pt(c, outer * ks.pointerFrom, f, sweep), [x1, y1] = pt(c, outer * ks.pointerTo, f, sweep);
-      p.append(sv('line', { x1: x0, y1: y0, x2: x1, y2: y1, 'stroke-width': Math.max(1.4, outer * ks.pointerWidth), 'stroke-linecap': 'round', style: `stroke:var(--cs-${kebab(ks.pointer)})` }));
+      const line = sv('line', { 'stroke-width': Math.max(1.4, outer * ks.pointerWidth), 'stroke-linecap': 'round', style: `stroke:var(--cs-${kebab(ks.pointer)})` });
+      p.append(line);
       dial.append(p);
       if (this.getAttribute('pin')) {
         const d = ks.pinSize || outer * ks.pinCircle * 1.1;
@@ -1267,10 +1267,37 @@
       }
       this.append(dial);
       // a variant's nameGap and valueGap: its words that far under the knob's middle
-      const under = (gap, cls, text) => h('span', { class: cls, text, style: gap !== undefined && ks !== base ? `top:${size / 2 + gap}px` : null });
-      if (size >= 30 && !inPin && !this.hasAttribute('bare')) this.append(under(ks.nameGap, 'cs-name', this.label), under(ks.valueGap, 'cs-value', this.text));
+      const under = (gap, cls) => h('span', { class: cls, style: gap !== undefined && ks !== base ? `top:${size / 2 + gap}px` : null });
+      const name = words ? under(ks.nameGap, 'cs-name') : null, value = words ? under(ks.valueGap, 'cs-value') : null;
+      if (words) this.append(name, value);
       if (this.hasAttribute('badge')) this.append(h('span', { class: 'cs-badge', text: this.getAttribute('badge') }));
       if (this.hasAttribute('moddot')) this.append(h('span', { class: 'cs-moddot', style: `background:${colourCss(this.getAttribute('moddot') || 'modulation')}` }));
+      this._drawn = { base, variants, shape, dial, arcs, track, value: null, line, name, words: value, c, tr, len, mid, width, outer, sweep, from, hue, ks };
+      this.dialAt(this._drawn, f);
+    }
+    /* The drawing d at the place f: the dark track only where the value arc is not, running 0.4 under an end of the arc
+       that meets it (0.29.0: no faint dark line along the coloured arc), the arc, the pointer, the name and the value's
+       words; an attribute or a text written only where it changed. */
+    dialAt(d, f) {
+      const set = (e, k, v) => { if (e.getAttribute(k) !== String(v)) e.setAttribute(k, v); };
+      const lit = Math.abs(f - d.from) > 0.004;
+      let dash = null;
+      if (lit) {
+        const a0 = Math.max(0, Math.min(f, d.from)), b0 = Math.min(1, Math.max(f, d.from));
+        const lo = a0 <= 0 ? 0 : a0 * d.len + 0.4, hi = b0 >= 1 ? d.len : b0 * d.len - 0.4;
+        if (hi > lo) dash = `${lo.toFixed(2)} ${(hi - lo).toFixed(2)} ${(d.len - hi + 1).toFixed(2)}`;
+      }
+      if (dash === null) d.track.removeAttribute('stroke-dasharray'); else set(d.track, 'stroke-dasharray', dash);
+      if (lit) {
+        const path = arc(d.c, d.mid, d.from, f, d.sweep);
+        if (d.value) set(d.value, 'd', path);
+        else d.arcs.append(d.value = sv('path', { d: path, fill: 'none', 'stroke-width': d.width, style: `stroke:${d.hue}` }));
+      } else if (d.value) { d.value.remove(); d.value = null; }
+      const [x0, y0] = pt(d.c, d.outer * d.ks.pointerFrom, f, d.sweep), [x1, y1] = pt(d.c, d.outer * d.ks.pointerTo, f, d.sweep);
+      set(d.line, 'x1', x0); set(d.line, 'y1', y0); set(d.line, 'x2', x1); set(d.line, 'y2', y1);
+      const label = String(this.label ?? ''), text = String(this.text ?? '');
+      if (d.name && d.name.textContent !== label) d.name.textContent = label;
+      if (d.words && d.words.textContent !== text) d.words.textContent = text;
     }
   }
 

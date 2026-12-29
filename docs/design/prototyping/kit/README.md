@@ -345,6 +345,7 @@ A knob, its name and value under it.
 - span="2" takes two places of a card's row
 - variant="always" draws it as the look's knobVariants.always (see Looks)
 - bare leaves out its name and value
+- render() makes its drawing once and again only when its look, size, variant, hue, pin, words, badge or dot change; a new value moves the arc and the pointer and letters the words in place, so a part a page adds into the knob stays until the drawing is made anew
 
     <cs-knob setting="pA.p1.p1" value="1690" pin="1"></cs-knob>
 

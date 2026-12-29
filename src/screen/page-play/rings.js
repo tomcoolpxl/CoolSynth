@@ -37,33 +37,51 @@
       return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${g.mid} ${g.mid} 0 ${(f1 - f0) * g.sweep > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
     }
 
+    /* The layer made anew only where what it draws changed: the kit keeps its drawing across a new value (it moves the
+       arc and the pointer in place), so a drag redraws a ring only when its reach moved. */
     function draw(knob) {
       const old = knob.querySelector(".mod-ring");
-      if (old) old.remove();
       const rows = byTarget.get(knob.getAttribute("setting")) || [];
       knob.toggleAttribute("data-modulated", rows.length > 0);
-      if (!rows.length) return;
+      if (!rows.length) { if (old) old.remove(); return; }
       const sources = new Set(rows.map((r) => r.source));
       const hue = sources.size > 1 ? colourOf("ink") : colourOf(rows[0].colour);
       const dial = knob.querySelector(".cs-dial");
-      const ring = sv("svg", { class: "mod-ring", "aria-hidden": "true" });
-      (dial || knob).append(ring);
       const g = dial && geometry(dial);
+      let reach = null, dot = null;
+      if (g) {
+        // the reach of all its routes together: each one's swing below and above the value added up
+        const v = Number(knob.norm) || 0;
+        let below = 0, above = 0;
+        for (const r of rows) {
+          const e = r.amount ? Link.get(r.amount) : null, to = clamp(v + (e && Number.isFinite(e.norm) ? 2 * e.norm - 1 : 0));
+          below += Math.max(0, v - Math.min(v, to)); above += Math.max(0, Math.max(v, to) - v);
+        }
+        const f0 = clamp(v - below), f1 = clamp(v + above);
+        if (f1 - f0 > 1e-4) reach = { class: "reach", d: span(g, f0, f1), fill: "none", "stroke-width": Math.max(g.width * SPAN_LEAST_SHARE, g.width - SPAN_INSET), style: `stroke:${hue}` };
+        dot = { class: sources.size > 1 ? "rest" : "rest rim", cx: g.c, cy: g.c + g.mid, r: Math.max(REST_DOT_LEAST, g.outer * REST_DOT_SHARE), style: `fill:${hue}` };
+      }
+      const key = JSON.stringify([g && g.size, reach, dot]);
+      if (old && old._drawn === key && old.parentNode === (dial || knob)) return;
+      // the same dial: the reach and the dot changed in place
+      const set = (e, attrs) => { for (const k in attrs) if (e.getAttribute(k) !== String(attrs[k])) e.setAttribute(k, attrs[k]); };
+      if (g && old && old.parentNode === dial && old.getAttribute("width") === String(g.size)) {
+        old._drawn = key;
+        const had = old.querySelector(".reach"), circle = old.querySelector("circle");
+        if (reach && had) set(had, reach); else if (reach) old.insertBefore(sv("path", reach), circle); else if (had) had.remove();
+        set(circle, dot);
+        return;
+      }
+      if (old) old.remove();
+      const ring = sv("svg", { class: "mod-ring", "aria-hidden": "true" });
+      ring._drawn = key;
+      (dial || knob).append(ring);
       if (!g) return; // no drawn dial (a stand-in run): the layer stands, empty
       for (const [k, v] of [["width", g.size], ["height", g.size], ["viewBox", `0 0 ${g.size} ${g.size}`]]) ring.setAttribute(k, v);
-      // the reach of all its routes together: each one's swing below and above the value added up
-      const v = Number(knob.norm) || 0;
-      let below = 0, above = 0;
-      for (const r of rows) {
-        const e = r.amount ? Link.get(r.amount) : null, to = clamp(v + (e && Number.isFinite(e.norm) ? 2 * e.norm - 1 : 0));
-        below += Math.max(0, v - Math.min(v, to)); above += Math.max(0, Math.max(v, to) - v);
-      }
-      const f0 = clamp(v - below), f1 = clamp(v + above);
-      if (f1 - f0 > 1e-4) ring.append(sv("path", { class: "reach", d: span(g, f0, f1), fill: "none", "stroke-width": Math.max(g.width * SPAN_LEAST_SHARE, g.width - SPAN_INSET), style: `stroke:${hue}` }));
-      const rDot = Math.max(REST_DOT_LEAST, g.outer * REST_DOT_SHARE);
-      ring.append(sv("circle", { class: sources.size > 1 ? "rest" : "rest rim", cx: g.c, cy: g.c + g.mid, r: rDot, style: `fill:${hue}` }));
+      if (reach) ring.append(sv("path", reach));
+      ring.append(sv("circle", dot));
     }
-    // a knob's ring drawn again after each of the kit's renders (the kit empties the knob at each)
+    // a knob's ring drawn again after each of the kit's renders (a drawing the kit makes anew leaves it out)
     function ensure(knob) {
       if (!knob._ringed) {
         knob._ringed = true;

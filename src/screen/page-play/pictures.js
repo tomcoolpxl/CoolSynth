@@ -50,12 +50,14 @@
     const box = card._pic;
     if (!box || !box.querySelector) return;
     const handles = !!(p && Array.isArray(p.handles) && p.handles.length), opens = (p && p.opens) || "";
+    // each written only when it changed: the topic comes again with every move of a setting the picture shows
+    const put = (k, v) => { if (box.getAttribute(k) !== v) box.setAttribute(k, v); };
     box.toggleAttribute("data-editable", handles);
-    if (handles || opens) box.setAttribute("part", key); else box.removeAttribute("part");
-    if (opens) box.setAttribute("data-opens", opens); else box.removeAttribute("data-opens");
-    if (opens) box.setAttribute("hint", (card.getAttribute("name") || "") + " \u00B7 click: the large view"); else box.removeAttribute("hint");
+    if (handles || opens) put("part", key); else box.removeAttribute("part");
+    if (opens) put("data-opens", opens); else box.removeAttribute("data-opens");
+    if (opens) put("hint", (card.getAttribute("name") || "") + " \u00B7 click: the large view"); else box.removeAttribute("hint");
     // read_screen lists it as a picture that opens a large view, by the large view's key
-    if (opens) { box.setAttribute("aria-label", (card.getAttribute("name") || "") + " picture"); box.setAttribute("aria-valuetext", "opens " + opens); }
+    if (opens) { put("aria-label", (card.getAttribute("name") || "") + " picture"); put("aria-valuetext", "opens " + opens); }
     else { box.removeAttribute("aria-label"); box.removeAttribute("aria-valuetext"); }
     if (opens && !box._opens) {
       box._opens = true;
@@ -78,7 +80,7 @@
     }
     if (box.lastElementChild !== card._grips.svg) box.append(card._grips.svg); // over the kit's line, drawn again
     const { w, h } = { w: Number(box.dataset.w) || W, h: Number(box.dataset.h) || H };
-    for (const [k, v] of Object.entries({ width: w, height: h, viewBox: `0 0 ${w} ${h}` })) card._grips.svg.setAttribute(k, v);
+    for (const [k, v] of Object.entries({ width: w, height: h, viewBox: `0 0 ${w} ${h}` })) if (card._grips.svg.getAttribute(k) !== String(v)) card._grips.svg.setAttribute(k, v);
     card._grips.show(p);
   }
 
