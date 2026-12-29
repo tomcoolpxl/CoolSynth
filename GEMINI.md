@@ -6,14 +6,14 @@ the current state.
 
 ## What CoolSynth is now
 
-- A bi-timbral synthesizer for Windows and the Mac: a VST3 plugin, a CLAP plugin, on the Mac an Audio Unit (AUv2), and a standalone app, built with
+- A bi-timbral synthesizer for Windows, the Mac and Linux: a VST3 plugin, a CLAP plugin, on the Mac an Audio Unit (AUv2), and a standalone app, built with
   JUCE 9.0.5 (C++20, CMake). The CLAP comes from clap-juce-extensions (`external/clap-juce-extensions`, D216, D217)
   and publishes remote control pages that follow the open card (`src/plugin/RemoteControlPages`).
 - The Mac (J2, D234, D272): Apple silicon, macOS 13 or newer. Build with `cmake --preset macos` and
   `cmake --build --preset macos-debug` (Ninja Multi-Config in `build`, so the Windows commands below work too);
   `scripts/ci/BuildAndTestMac.sh` is the CI build, `installer/macos/package.py` the unsigned .pkg, `installer/macos/get.sh` the one-line installer (the release's
   `install-macos.sh`; `installers.yml` tries both one-liners by hand). The rest of the
-  port (AU, NEON, the helper threads, the audio-thread watch, the MiniLab) is in TODO J2.
+  port (NEON, the helper threads, the audio-thread watch, the MiniLab) is in TODO J2.
 - Linux (TODO J4, `docs/design/LINUX.md`): the user works on Manjaro since 2026-12-03. `cmake --preset linux` (Clang,
   Ninja Multi-Config in `build`) and `cmake --build --preset linux-debug`; the Windows commands below work too. GCC
   builds as well (D408). `scripts/ci/BuildAndTestLinux.sh` is the CI build, `installer/linux/` the downloads; the
@@ -52,13 +52,14 @@ the current state.
 - The engine lives in its own public repository, `tomcoolpxl/coolsynth-engine`, a submodule at
   `external/coolsynth-engine` (D265), CoolSynth's alone since D593: CoolSynth 303 and CoolSynth 808 each carry
   their own engine, copied from the tag `machines-last`, the last commit with the 303, 808 and 909 code. Its
-  `src/synth`, `src/diagnostics` and its own tests are there; paths below
-  written `src/synth/...` are inside it. An engine change: commit and push it in the submodule (its `main`), then
+  `src/synth`, `src/sync` (the beat sync), `src/diagnostics` and its own tests are there, built as the interface
+  libraries `coolsynth_engine` and `coolsynth_sync` that compile into each program; paths below written
+  `src/synth/...` are inside it. It uses no JUCE GUI module, and from `juce::dsp` only `FFT` and `FilterDesign`. An engine change: commit and push it in the submodule (its `main`), then
   commit the new submodule pointer here. Its own tests run in `CoolSynthEngineTests`; everything that
   needs presets or the plugin, the determinism and click tests among them, stays in this repository.
 - The V3 engine (`src/synth/v3/`): two layers, each with three generator slots, three processor slots, the sound's
   arpeggiator and chord (one of each since 0.29.0, with a switch per layer for whether the arp plays it), and six effect slots (I1-I6); 8 macros for the whole
-  sound (on the eight Pinned knobs, where since 0.10.3 a knob can instead be pinned to one setting, D494, D502); six master effect slots (F1-F6) at the end, any of 15 effect types. 219 sounds in 15 rooms (three program places kept as retired stand-ins: Basic Kit, 808 Kit, Succession 808)
+  sound (on the eight Pinned knobs, where since 0.10.3 a knob can instead be pinned to one setting, D494, D502); six master effect slots (F1-F6) at the end, any of 16 effect types. 219 sounds in 15 rooms (three program places kept as retired stand-ins: Basic Kit, 808 Kit, Succession 808)
   (`resources/presets/*.csbank`), including the recorded instruments of the Conservatory and the Museum's rebuilt
   classic synths.
 - The screen is a web page in a web view since 0.36.0 (D684, D685; `docs/design/screen.md`): WebView2 on
@@ -113,9 +114,9 @@ the current state.
 
 ## Where things are
 
-- `README.md`: the player's guide. `docs/architecture.md`: the architecture as built, with the engine map.
+- `README.md`: the player's guide. `docs/architecture.md`: the architecture as built, with the engine map and the code map.
 - `docs/design/`: the V3 engine's specification (`DESIGN_V3.md`, `REQUIREMENTS_V3.md`, `IMPLEMENTATION_PLAN_V3.md`,
-  `SOUND_BANK_V3.md`), kept here though the engine moved. `COOLSYNTH_808.md`: the planned standalone 808 app (D264). `COOLSYNTH_303.md`: the planned 303 app, the TB-303 as its circuit (D275). `docs/design/screen.md`: the web editor, its link and its pages. `docs/interface-v3.md`, `INTERFACE_PLAN.md`, `INTERFACE_ARCHITECTURE.md` and `interface-packages/`: the deleted C++ panel's guide, plan, design and packages (D375), kept as history. `docs/minilab3-screen.md`: the MiniLab
+  `SOUND_BANK_V3.md`), kept here though the engine moved. `COOLSYNTH_808.md`: the planned standalone 808 app (D264). `COOLSYNTH_303.md`: the planned 303 app, the TB-303 as its circuit (D275). `docs/design/screen.md`: the web editor, its link and its pages. `INTERFACE_ARCHITECTURE.md`: what lies under the screen (the live tap, the models, the flows). `docs/interface-v3.md`, `INTERFACE_PLAN.md` and `interface-packages/`: the deleted C++ panel's guide, plan and packages (D375), kept as history. `docs/minilab3-screen.md`: the MiniLab
   3 protocol as tested on the device. `docs/design/prototyping/`: the prototyping kit, the facts generated from the code, and the designer's prototypes (D557).
 - `TODO.md`: open work only. `DECISIONS_LOG.md`: every decision, with the options and the reason.
 - `docs/releases/<tag>.md`: the release notes of each version.

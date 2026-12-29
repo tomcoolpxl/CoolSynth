@@ -12,6 +12,7 @@ that script, run `python tools/site/build_engine_map.py --png`, and commit `docs
 
 ## Contents
 
+- [The code and its libraries](#the-code-and-its-libraries)
 - [The two layers and the master chain](#the-two-layers-and-the-master-chain)
 - [Signal flow](#signal-flow)
 - [Modulation](#modulation)
@@ -24,6 +25,31 @@ that script, run `python tools/site/build_engine_map.py --png`, and commit `docs
 - [Source map](#source-map)
 - [Tests and tools](#tests-and-tools)
 - [Build and release](#build-and-release)
+
+## The code and its libraries
+
+![CoolSynth code map: the host, the plugin formats, the processor, the engine as its own library, the web editor, the page, the interface model, the MCP server, the test programs and the tools, each coloured by whose code it is.](architecture/code-map.svg)
+
+The code map shows the program's parts by layer, whose code each is, what is built apart, and where the audio and message threads meet.
+
+JUCE 9 (`external/JUCE`) gives the plugin formats and the standalone wrapper, the processor's base and its parameters, the audio devices, file and audio-file reading, threads, sockets and the web view.
+
+The sound is our own code.
+- From `juce::dsp` the engine takes only `FFT` (building band-limited wavetables, measuring the player's files, finding a file's pitch, the Pitch effect's phase vocoder) and `FilterDesign` (the 2x half-band filter's coefficients, computed once).
+- Every oscillator, filter, envelope, modulator and effect is written here; no `juce::dsp` processor is used.
+
+Other third-party code, with licences in [THIRD_PARTY_NOTICES.txt](../THIRD_PARTY_NOTICES.txt):
+- clap-juce-extensions with CLAP and clap-helpers, for the CLAP (`external/clap-juce-extensions`).
+- The VST3 SDK, inside JUCE.
+- The system's web view: WebView2 on Windows (fetched by `src/screen/Screen.cmake`), WKWebView on the Mac, WebKitGTK on Linux.
+- The fonts Inter, JetBrains Mono and Archivo, in the page's kit.
+- fishhook, in the test programs on the Mac only.
+
+The engine is its own repository and CMake project, `external/coolsynth-engine`.
+- Its targets `coolsynth_engine` and `coolsynth_sync` (the beat sync) are interface libraries: their sources compile into each program that links them, with that program's JUCE.
+- It uses JUCE's core, audio_basics, audio_formats and dsp modules, and no GUI module.
+
+The `CoolSynth` target builds every format; the test programs and the tools compile the same shared sources (`COOLSYNTH_SHARED_SOURCES` in `CMakeLists.txt`) and link the engine.
 
 ## The two layers and the master chain
 
@@ -264,7 +290,7 @@ Seven have code of their own:
 - **Room** (`src/synth/v3/RoomInsert.h`): 24 early reflections of a box-shaped room into a 16-line feedback
   delay network. A change of Size crossfades in a room built at the new Size over 20 ms.
 - **Pitch** (`src/synth/v3/PitchInsert.h`, decision D205) shifts up to two octaves either way, by delay-line
-  heads with correlation-matched splices or by a peak-shifting phase vocoder, and has a delay whose feedback
+  heads with correlation-matched splices or by a peak-shifting phase vocoder (on `juce::dsp::FFT`), and has a delay whose feedback
   returns into the shifter, so each repeat climbs or falls another step.
 - **Stutter** (`src/synth/v3/StutterInsert.h`, decision D220) catches a slice on the beat, by chance or while
   Hold is on, and repeats it, each repeat optionally shorter, lower, quieter or backwards, as Ableton's Beat
@@ -280,7 +306,7 @@ no corner where a fade begins or ends.
 
 ## Sounds, and how they are checked
 
-There are 220 factory presets in 15 rooms, as the sound browser lists them: Atelier, Workshop, Bedroom, Arcade, Outrun,
+There are 219 factory presets in 15 rooms, as the sound browser lists them: Atelier, Workshop, Bedroom, Arcade, Outrun,
 Observatory, Greenhouse, Basement, Studio 1982, Main Stage, Engine Room, Clock Tower, Conservatory, Museum and
 Night Bus. The player's own sounds appear as one more room, My Sounds, first in the browser.
 The host's program list keeps the bank's order, the Workshop first, so 0.9.0's program numbers never move
@@ -362,7 +388,7 @@ Three things drive the same model and read it back:
     watches (the chain, meters and scope, the cards, the routes, the keys, Preferences and more), actions it sends
     (a setting's drag as one gesture, a slot's menu, a route, a sound's load and save), and a setting's right-click
     menu as JUCE's PopupMenu over the web view. A kit element with `setting="<id>"` is bound by that attribute alone.
-  - What the page shows and says comes from `src/interface/`, the rules the panel had, one home each: a card's
+  - What the page shows and says comes from `src/interface/`, one home for each rule: a card's
     settings and words (`CardSettings`, `Cards`), the chain (`Chain`), the modulators (`Modulators`), the pictures
     (`Pictures`), the meters (`Levels`), the Matrix's lines and menus (`RouteLines`), the setting and slot menus
     (`SettingMenu`, `SlotMenu`, `MenuSpec`), the keys (`KeysRules`, `ComputerKeys`), the arp's walk (`ArpPattern`),
@@ -420,24 +446,27 @@ protocol, as tested on the device, in [minilab3-screen.md](minilab3-screen.md).
 
 ## Source map
 
-The engine (`src/synth`, `src/synth/v3`, `src/diagnostics`) is its own repository, `coolsynth-engine`, in the
-submodule `external/coolsynth-engine` (D265); its rows below are paths inside it.
+The engine is its own repository, `coolsynth-engine`, in the submodule `external/coolsynth-engine` (D265); the paths under it below are inside it.
 
-| Folder | What is in it |
-| --- | --- |
-| `src/plugin` | `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), the live record, the undo history, the player's files |
-| `src/screen` | The editor: the web view (`WebEditor`, `ScreenView`), the link to the page (`LinkBridge`), the keys to a host (`HostKeys`), the MCP server's window picture (`WindowPicture`), the pages (`page-play/`, `shared/`), the test host (`host/`) |
-| `src/synth/v3` | The V3 engine: `EngineV3`, `SoundUnit`, `Part` (a layer), `Voice`, every generator and processor, the modulators and matrix, the insert effects, the sample and user libraries, `AudioWorkers` |
-| `src/synth` | Code from before V3 that V3 still uses: the arpeggiator, Euclidean rhythms, the effects of the master rack, the 2× half-band filter |
-| `src/parameters` | The parameter layout and IDs; `v3/` holds the per-layer and per-slot parameters |
-| `src/presets` | Bank files, the factory presets, patch files, My Sounds |
-| `src/interface` | `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller; `ModRoutings`, `ViewState`, `Binding`; the rules the page shows: cards, the chain, modulators, pictures, meters, the Matrix's lines, menus, keys, Preferences |
-| `src/midi` | The controller map, ready setups and the computer's setup; the MiniLab 3 protocol; the filter that plays a note arriving by two routes once, and which of the app's MIDI inputs open on their own |
-| `src/standalone` | The standalone app, its MIDI input and settings, the MiniLab driver |
-| `src/diagnostics` | The flight recorder and the audio thread's allocation alarm |
-| `resources` | The preset banks, the instrument catalogue, the controller profile, the MiniLab scripts for Ableton, Bitwig and FL Studio, the app's icon |
-| `tests` | The test program's sources |
-| `tools` | The command-line tools and the Python scripts |
+In the app:
+- `src/plugin`: `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), the live state, the undo history, the player's files, the CLAP's remote pages and host modulation.
+- `src/screen`: the editor, the web view (`WebEditor`, `ScreenView`), the link to the page (`LinkBridge`), the keys to a host (`HostKeys`), file drops (`NativeDrop`), the MCP server's window picture (`WindowPicture`), the pages (`page-play/`, `shared/`), the test host (`host/`).
+- `src/interface`: `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller; `ModRoutings`, `ViewState`, `Binding`; the rules the page shows: cards, the chain, modulators, pictures, meters, the Matrix's lines, menus, keys, Preferences.
+- `src/parameters`: the parameter layout and IDs; `v3/` holds the per-layer and per-slot parameters.
+- `src/presets`: bank files, the factory presets, patch files, My Sounds, ratings.
+- `src/midi`: the controller map, ready setups and the computer's setup; the MiniLab 3 protocol; the MIDI clock follower; the filter that plays a note arriving by two routes once, and which of the app's MIDI inputs open on their own.
+- `src/standalone`: the standalone app, its settings and its audio device choice.
+- `src/mcp`: the MCP server and its tools.
+- `src/diagnostics`: quiet failures and run shards for the test programs and the tools.
+- `resources`: the preset banks, the MiniLab scripts for Ableton, Bitwig and FL Studio (`daw-scripts`), the app's icon, the Museum's candidate sounds.
+- `tests`: the app's test program; `tools`: the command-line tools and the Python scripts.
+
+In the engine:
+- `src/synth/v3`: `EngineV3`, `SoundUnit`, `Part` (a layer), `Voice`, every generator and processor, the modulators and matrix, the insert effects, the sample and user libraries, `AudioWorkers`.
+- `src/synth`: the arpeggiator, Euclidean rhythms, the effects of the master rack, the 2x half-band filter.
+- `src/sync`: the beat sync, its own target `coolsynth_sync`.
+- `src/diagnostics`: the flight recorder and the audio thread's allocation alarm.
+- `resources`: the instrument catalogue; `tests`: the engine's test program; `tools`: the beat sync's console peer.
 
 ## Tests and tools
 
@@ -451,8 +480,10 @@ there; C++ runs it through the web view and waits for the answer. `screenshot` p
 in it, on Windows only (`WindowPicture`). Its tools run on the message thread. The page's accessibility is the
 browser's own.
 
-**Tests.** All tests are one program, `CoolSynthMidiLearnTests` (the name is older than what it tests), built
-from `tests/*.cpp` and run by `ctest`. Set `COOLSYNTH_TEST_ONLY` to part of a test's name to run only those
+**Tests.** The tests are two programs, run by `ctest`: the engine's `CoolSynthEngineTests`, built from the engine's
+`tests/` with nothing but the engine, and the app's `CoolSynthMidiLearnTests` (the name is older than what it tests),
+built from `tests/*.cpp`. `CoolSynthScreenHost` (Windows, by target) hosts the built VST3 twice and drives its web editors.
+What follows is the app's program. Set `COOLSYNTH_TEST_ONLY` to part of a test's name to run only those
 tests. Since 0.22.0 the program runs its groups in a child copy of itself: a group that crashes it is reported as
 `CRASHED` and counted as a failure, and the run goes on from the next group; a group that checks before its first
 `beginTest` is a failure too. The test program replaces the global memory allocator and counts every allocation made inside an
@@ -487,13 +518,13 @@ Rebuild `CoolSynthRender` and `CoolSynthPresetNormalizer` after any change to a 
 - `tools/listening-pass` is a local page that sets each sound up in the running app, through its MCP server, and
   plays it for the ear.
 - `tools/release/package_library.py` packs the instrument library into one zip per family for download.
-- `tools/site/build_engine_map.py` draws the map at the top of this page.
+- `tools/site/build_engine_map.py` draws the engine map at the top of this page.
 
 ## Build and release
 
 CMake with presets (`CMakePresets.json`) and Visual Studio 2022; JUCE is a submodule in `external/JUCE`. The
-`CoolSynth` target builds the VST3, the CLAP (through clap-juce-extensions, `external/clap-juce-extensions`)
-and the standalone app. The engine comes from the submodule `external/coolsynth-engine` as `coolsynth_engine`,
+`CoolSynth` target builds the VST3, the CLAP (through clap-juce-extensions, `external/clap-juce-extensions`),
+the Audio Unit on the Mac and the standalone app. The engine comes from the submodule `external/coolsynth-engine` as `coolsynth_engine`,
 which hands its sources to each program, and brings the shared build settings (`cmake/CoolSynthFlags.cmake`) and
 its own test program, `CoolSynthEngineTests`.
 
