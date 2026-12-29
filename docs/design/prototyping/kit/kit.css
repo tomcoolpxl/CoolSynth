@@ -408,8 +408,9 @@ cs-card .cs-title { position: absolute; left: var(--cs-card-name-x, 27px); top: 
   font: var(--cs-weight-card-name, var(--cs-weight-label-bold)) 12px/15px var(--cs-font-card-name, var(--cs-font-label)); color: var(--cs-card-name); white-space: nowrap; cursor: pointer; }
 cs-card .cs-title i { font-style: normal; margin-left: 6px; font-size: 11px; color: var(--cs-dim); font-weight: var(--cs-weight-label); }
 cs-card[nodot] .cs-title { left: var(--cs-card-name-nodot-x, 14px); min-width: 0; }
-/* a name wider than its card: cut with an ellipsis before the side column, as far from it as the on/off dot is from
-   the card's left edge (Card.draw sets --cs-card-side; the whole name is the title's hint) */
+/* a card is never narrower than its name (Card.titleRoom); a name past the look's cardNameMax alone is cut with an
+   ellipsis before the side column, as far from it as the on/off dot is from the card's left edge (Card.draw sets
+   --cs-card-side; the whole name is the title's hint) */
 cs-card:not([size="folded"]) .cs-title { --cs-name-x: var(--cs-card-name-x, 27px); overflow: hidden; text-overflow: ellipsis;
   max-width: calc(100% - var(--cs-name-x) - var(--cs-card-dot-x, 9px) - var(--cs-card-side, 0px)); }
 cs-card[nodot]:not([size="folded"]) .cs-title { --cs-name-x: var(--cs-card-name-nodot-x, 14px); }

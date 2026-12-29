@@ -1909,7 +1909,7 @@
         }
         let x = left;
         const places = shownList.map(el => { const w = widthOf(el); const p = { el, x: x + w / 2, y: y0 }; x += w; return p; });
-        return { w: num(this, 'width', Math.round(x + tail + side)), places, extra, rows: 1, rowStep: 76, hidden: rest.length, side, under: uw };
+        return { w: num(this, 'width', Math.round(Math.max(x + tail, this.titleRoom()) + side)), places, extra, rows: 1, rowStep: 76, hidden: rest.length, side, under: uw };
       }
       const rowsWanted = size === 'all' ? Math.ceil(shownList.filter(i => i.tagName !== 'CS-SEP').length / num(this, 'across', 14)) : num(this, 'rows', 1);
       const across = Math.ceil(shownList.filter(i => i.tagName !== 'CS-SEP').length / rowsWanted);
@@ -1922,8 +1922,24 @@
         x += w; if (el.tagName !== 'CS-SEP') inRow++;
       }
       widest = Math.max(widest, x);
-      const w = num(this, 'width', Math.round(widest + tail + side));
+      const w = num(this, 'width', Math.round(Math.max(widest + tail, this.titleRoom()) + side));
       return { w, places, rows: row + 1, rowStep, hidden: controls.length - places.filter(p => p.el.tagName !== 'CS-SEP').length, side, under: uw };
+    }
+    /* The card's room for its name, the side column left out: where the name starts (the title's left, the look's
+       name-x), its text up to the look's cardNameMax (180), and the on/off dot's distance from the left edge after it;
+       so a card never narrows below its name, and only a name longer than the cap is cut (kit.css ellipsis). Measured
+       on a canvas once per name and look, 0 before styles. */
+    titleRoom() {
+      const t = this._title, look = this.panel && this.panel._look;
+      if (!t || !t.textContent) return 0;
+      const key = t.textContent + (this.hasAttribute('nodot') ? '|nodot' : '');
+      if (this._titleRoom && this._titleRoom.key === key && this._titleRoom.look === look) return this._titleRoom.w;
+      const cs = getComputedStyle(t);
+      if (!cs.fontSize) return 0;
+      const dot = parseFloat(getComputedStyle(this).getPropertyValue('--cs-card-dot-x')) || 9;
+      const text = Math.min(textWidth(cs, t.textContent), lookMeasure(this, 'cardNameMax', 180));
+      this._titleRoom = { key, look, w: Math.ceil((parseFloat(cs.left) || 0) + text + dot) };
+      return this._titleRoom.w;
     }
     /* A knob's place for its name: the name's width and the look's cardNameGap (6) between it and the next, so two long
        names ("Op 3 Wave", "Op 4 Wave") never touch; measured on a canvas once per name and look, 0 before styles. */

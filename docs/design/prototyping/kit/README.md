@@ -452,6 +452,7 @@ A click on the tag folds every card in the lane, or unfolds them when all are fo
 ### cs-card
 
 One slot: a source, a filter, an effect, an envelope, or a design's own card.
+It is never narrower than its whole name; only a name past the look's cardNameMax (180) is cut with an ellipsis.
 
 Where it is and what it is:
 
