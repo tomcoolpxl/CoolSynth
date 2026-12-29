@@ -184,8 +184,18 @@ Link.ready.then(() => {
 
   // the control the hint line speaks for: the one the kit's line takes its words from (kit.js, its pointerover)
   const CONTROLS = "[hint], cs-knob, cs-fader, cs-readout, cs-switch, cs-button, cs-tab, cs-chip, cs-pin, cs-amount, cs-combine, cs-slider";
+  // the control under the pointer, as the kit's line chose it: when its own hint attribute changes (a click switched it,
+  // the synth's state moved), the line says the new words at once, as a bound setting's do (link.js), for every control
+  // with words of its own, not only when the pointer comes again (0.43.0: the keys' Hold kept "off" after a click)
+  let under = null;
+  new MutationObserver((changes) => {
+    if (!under || !under.isConnected || !under.hasAttribute("hint")) return;
+    for (const c of changes)
+      if (c.target === under) { line.say(under.getAttribute("hint")); return; }
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hint"] });
   document.addEventListener("pointerover", (ev) => {
     pointer = { x: ev.clientX, y: ev.clientY };
+    under = ev.target.closest ? ev.target.closest(CONTROLS) : null;
     if (ev.buttons) return; // a press or a drag going on: no card
     const el = ev.target.closest && !pop.contains(ev.target) ? ev.target.closest(CONTROLS) : null;
     pointerOn(el && el !== toggle && on ? el : null, now());
@@ -195,7 +205,7 @@ Link.ready.then(() => {
     if (ev.buttons) { if (shown) dismiss(); return; }
     if (target && !shown && !dismissed && !hot) { since = now(); schedule(since); }
   });
-  document.addEventListener("pointerout", (ev) => { if (!ev.relatedTarget) pointerOn(null, now()); });
+  document.addEventListener("pointerout", (ev) => { if (!ev.relatedTarget) { under = null; pointerOn(null, now()); } });
   document.addEventListener("pointerdown", dismiss, true);
   document.addEventListener("wheel", dismiss, { capture: true, passive: true });
   document.addEventListener("keydown", dismiss, true);
