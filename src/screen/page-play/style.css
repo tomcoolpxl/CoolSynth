@@ -352,9 +352,12 @@ cs-card[data-dot-reads] > .cs-in > .cs-dot { pointer-events: none; cursor: defau
 cs-card[data-dot-reads]:not([data-moves]) > .cs-in > .cs-dot { background: var(--cs-dot-off); }
 cs-amount[data-menu] .cs-name { cursor: pointer; }
 cs-amount[data-menu] .cs-name::after { content: " \25BE"; }
-/* which of the modulator's routes the bar shows, "1 of 2", centred under its words in the dim ink (Sources.cpp's count) */
-cs-amount[data-count]::after { content: attr(data-count); position: absolute; left: calc(-1 * var(--space-6)); right: calc(-1 * var(--space-6));
-  top: calc(var(--cs-knob-value-y, 57px) + var(--space-12)); text-align: center; white-space: nowrap; font: var(--cs-weight-label) var(--text-9)/var(--text-10) var(--cs-font-label); color: var(--cs-dim); pointer-events: none; }
+/* which of the modulator's routes the bar shows, "Route 1 of 2 ›", centred under the bar in the dim ink, a line above
+   the target's name (Sources.cpp's count; the card has no room under the value line); a click steps to the next
+   (mods.js), the ink under the pointer */
+.mod-route-step { position: absolute; left: calc(-1 * var(--space-6)); right: calc(-1 * var(--space-6)); top: calc(var(--cs-knob-name-y, 44px) - var(--text-10) - var(--space-4));
+  text-align: center; white-space: nowrap; font: var(--cs-weight-label) var(--text-9)/var(--text-10) var(--cs-font-label); color: var(--cs-dim); cursor: pointer; }
+.mod-route-step:hover { color: var(--cs-ink); }
 cs-amount[data-unused] { pointer-events: none; }
 cs-amount[data-unused] > * { display: none; }
 cs-amount[data-unused]::before { content: attr(data-words); position: absolute; left: calc(-1 * var(--space-6)); right: calc(-1 * var(--space-6)); top: 0; height: var(--knob-normal);

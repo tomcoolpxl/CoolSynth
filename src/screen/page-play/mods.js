@@ -35,9 +35,28 @@
     function amount(m, rows) {
       if (!rows.length) return make("cs-amount", { class: "mod-amount", "data-unused": true, "data-words": (m.idleWords || []).join("\n"), width: AMOUNT_W, part: "modrow.amount" });
       const at = Math.min(barAt.get(m.key) || 0, rows.length - 1), r = rows[at];
-      // several: which of them the bar shows under it, "1 of 2" (the panel's count line, Sources.cpp)
-      const el = make("cs-amount", { class: "mod-amount", setting: r.amount, name: targetWords(r), width: AMOUNT_W, part: "modrow.amount", "data-menu": rows.length > 1,
-                                     "data-count": rows.length > 1 ? `${at + 1} of ${rows.length}` : null });
+      const el = make("cs-amount", { class: "mod-amount", setting: r.amount, name: targetWords(r), width: AMOUNT_W, part: "modrow.amount", "data-menu": rows.length > 1 });
+      // several: under the bar which of them it shows, "Route 1 of 2 ›" (the panel's count line, Sources.cpp, the owner's
+      // words); a click steps to the next, after the last the first, the bar, its name and the row following it
+      if (rows.length > 1) {
+        const words = `Route ${at + 1} of ${rows.length}`;
+        const step = make("span", { class: "mod-route-step", part: "modrow.route", hint: words + dot + "click: the next route",
+                                    "aria-label": "Route", "aria-valuetext": words });
+        step.textContent = words + " \u203A";
+        // its press its own, not the bar's drag
+        step.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+        step.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          barAt.set(m.key, (at + 1) % rows.length);
+          show();
+        });
+        // the kit's drawing of the bar empties it: the step put back after each
+        const put = () => { if (step.parentNode !== el) el.append(step); };
+        const draw = el.render;
+        if (typeof draw === "function") el.render = function () { draw.apply(this, arguments); put(); };
+        requestAnimationFrame(put);
+        put();
+      }
       if (rows.length > 1) el.addEventListener("click", (ev) => {
         const name = ev.target.closest && ev.target.closest(".cs-name");
         if (!name) return;
