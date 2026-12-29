@@ -13935,3 +13935,15 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 - A start crash of the test copy after the engine's live record grew was a stale object in the shared build folder; a clean rebuild of the standalone target cured it. The release builds are clean builds.
 - Seen in the app: "Limit -1 dB" on Volume with Boost at +12 on Tubular Bells; the keys' Hold switching Arp Hold; a route's source name readable in Ice and Prism. Not seen: a chord change heard under the arp, the quiet chain tile, the sample row's menu, the typed controller range, the new names in a DAW's list.
 - The sound changed (71 sounds' levels, the limiter above the knee), so this release needs the sound runs.
+
+## D699: the 1.0 work started, the feature freeze on, and what was decided on the way (2026-12-30)
+
+- 0.43.0 went out on the checks already done: the owner stopped the second GitHub Sound runs ("I do not want big sound checks anymore. We have checked enough."). No whole-bank sound checks before a release from here on; the Sound runs are out of the 1.0 plan.
+- Four workers on the plan's must items: licences and rc packaging (719f91a9), the compatibility files and tests (8ba28494, 182542db), the validators workflow (02d81e29 and after), the guide (eecc1f0b).
+- JUCE's web page script (581 lines, three copies under src/screen) stays in the source archive, named in the notices: the owner's pick. Not taken: taking it from the fetched JUCE at build; asking JUCE's team first.
+- Choice lists that will grow get hidden spare entries before 1.0: the owner's pick. Not taken: letting lists grow with a warning in the notes; freezing them for good. Automation drawn on those lists shifts once now.
+- A newer version's file loads what this version knows, by a "readable from" number in the file: the owner's pick. Not taken: refusing as before; always loading partly.
+- The lead's calls, as recommended: choices inside a slot's settings are frozen at 1.0 and only the Sample's instrument list may grow; the vendor name stays; the guide stays at about 2,000 words.
+- Loop Start and Loop End act only on the five built-in samples; a recorded instrument, like an own file, plays the loop stored in it. The README says so now. TODO's item for a sound release covers both.
+- The validators: Steinberg's validator, pluginval at 10 on Windows and the Mac, and auval pass. On Linux the host crashed while the plugin closed in 3 of 9 pluginval runs, and once by SIGPIPE from JUCE's web view helper. The owner's pick: fix both first, then rc.1. Not taken: rc.1 now with Linux as a known fault; 1.0 without the Linux plugins.
+- clap-validator's five failures, the lead's calls: the wrapper library goes to its upstream main for the typed minus sign; a new plugin starting on the start sound and a slot setting's default following its type are accepted with their reasons.
