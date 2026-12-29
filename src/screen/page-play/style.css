@@ -54,6 +54,10 @@
   /* a large view's flag (grips.js): its tag's height and the room either side of its words, the room either side of
      its line a press finds it in; a Sample's overview strip's height (bigpicture.js) */
   --grip-flag-tag: 14px; --grip-flag-pad: 4px; --grip-flag-hit: 5px; --big-picture-overview: 28px;
+  /* Preferences' sectioned layouts (prefs.js, prefslayout): the settings' names' column (its longest, "Knob value
+     arcs", with room), the side list's width (the browser's filter lists'), a section plate's least width (the widest
+     setting, Keyboard size's six choices, with the plate's padding and room) */
+  --prefs-name-w: 150px; --prefs-list-w: 150px; --prefs-card-least: 360px;
 }
 
 body { margin: 0; background: #050708; }
@@ -485,13 +489,39 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
    setup in their place; the foot the CPU lines and the version at its right */
 .prefs { gap: var(--space-14); padding-top: var(--space-12); }
 .prefs > .box-head { flex: none; }
-.prefs > .box-columns, .prefs-devices { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; align-content: start; }
+.prefs > .box-columns, .prefs > .prefs-sections, .prefs-devices { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; align-content: start; }
 .prefs-devices { display: flex; flex-direction: column; align-items: flex-start; }
 .prefs-devices .box-setting { width: 100%; max-width: 520px; }
 .prefs-devices .box-row { flex-wrap: wrap; }
 .prefs-foot { flex: none; align-items: flex-start; }
 .prefs-cpu { color: var(--cs-dim); font: var(--text-11)/15px var(--cs-font-mono); }
 .prefs-version { margin-left: auto; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/15px var(--cs-font-label); }
+/* the sectioned layouts (prefs.js, the option prefslayout): a section's title; in the foot the actions in a row, Reset's
+   question before its buttons */
+.prefs-section-head { color: var(--cs-ink); font: var(--cs-weight-label-bold) var(--text-12)/1 var(--cs-font-label); }
+.prefs-foot:has(.prefs-actions) { align-items: center; }
+.prefs-actions { display: flex; gap: var(--cs-gap); align-items: center; }
+.prefs-sections .prefs-cpu, .prefs-sections .box-says { min-width: 0; }
+/* rows and tabs: one grid, a setting a row: its name in the name column, the controls in a column as wide as the
+   widest, its words beside them; a section's title across, a hair line under it */
+.prefs-grid { display: grid; grid-template-columns: var(--prefs-name-w) max-content minmax(0, 1fr); column-gap: var(--space-20); row-gap: var(--space-8);
+  align-items: center; align-content: start; }
+.prefs-grid > .prefs-row { display: contents; }
+.prefs-grid > .prefs-section-head { grid-column: 1 / -1; padding: var(--space-14) 0 var(--space-6); border-bottom: 1px solid var(--cs-hair); }
+.prefs-grid > .prefs-section-head:first-child { padding-top: 0; }
+.prefs-name { color: var(--cs-ink); font: var(--cs-weight-label) var(--text-12)/1 var(--cs-font-label); }
+/* cards: a plate a section, as many across as fit at their least width, a setting stacked in it */
+.prefs-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--prefs-card-least), 1fr)); gap: var(--space-12); align-content: start; }
+.prefs-card { display: flex; flex-direction: column; gap: var(--space-12); padding: var(--space-14) var(--space-16); }
+.prefs-card .box-setting { margin-bottom: 0; }
+/* tabs: the sections in the kit's list at the left, as the browser's filters; the one picked beside it */
+.prefs-tabs { display: flex; gap: var(--space-28); align-items: flex-start; }
+.prefs-list { flex: none; width: var(--prefs-list-w); }
+.prefs-list > .cs-scroll { display: none; }
+.prefs-list cs-item { padding-left: var(--space-10); }
+.prefs-tabs > .prefs-grid { flex: 1; min-width: 0; }
+/* the version in the title bar (prefs.js): small and dim, left of the reading */
+cs-topbar .topbar-version { color: var(--cs-top-dim); font: var(--cs-weight-label) var(--text-10)/1 var(--cs-font-label); cursor: pointer; margin-right: var(--space-6); }
 /* About (prefs.js): a small box beside the logo, its name the head, the version, Close at its right */
 .about { width: 240px; padding: var(--space-16) var(--space-20); }
 .about-version { color: var(--cs-ink); font: var(--cs-weight-label) var(--text-11)/15px var(--cs-font-label); }

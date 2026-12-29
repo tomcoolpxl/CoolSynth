@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Preferences: the four layouts</title>
+<!-- Preferences' layouts side by side for one picture (docs/design/screen.md, "Options and the compare page"): the page
+     once per value of the option prefslayout, two by two, each frame the window's shape at true size (1280 by 987),
+     its label over it. Any words in this page's address go to every frame as they are (host=1: a plugin's rows).
+     compare.html?option=prefslayout is the general way; this page is for a single picture at true size. -->
+<style>
+  body { margin: 0; background: #050708; color: #c9d3da; font: 600 14px/1 "Segoe UI", Roboto, Arial, sans-serif; }
+  main { display: grid; grid-template-columns: repeat(2, 1280px); gap: 0; }
+  figure { margin: 0; }
+  figcaption { height: 28px; padding: 0 12px; display: flex; align-items: center; gap: 12px; }
+  figcaption i { font-style: normal; color: #7d8a93; font-weight: 500; }
+  iframe { display: block; width: 1280px; height: 987px; border: 0; }
+</style>
+</head>
+<body>
+<main id="frames"></main>
+<script>
+  "use strict";
+  const LAYOUTS = [["now", "Two columns, as now"], ["rows", "Sections, a row each setting"], ["cards", "A plate each section"], ["tabs", "A side list, a section at a time"]];
+  const extra = location.search.replace(/^\?/, "");
+  const main = document.getElementById("frames");
+  for (const [value, words] of LAYOUTS) {
+    const fig = document.createElement("figure"), cap = document.createElement("figcaption"), frame = document.createElement("iframe");
+    cap.textContent = value;
+    const i = document.createElement("i");
+    i.textContent = words;
+    cap.append(i);
+    frame.src = "index.html?prefs=1&opt.prefslayout=" + value + (extra ? "&" + extra : "");
+    fig.append(cap, frame);
+    main.append(fig);
+  }
+</script>
+</body>
+</html>

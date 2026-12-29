@@ -47,8 +47,8 @@
 <cs-panel look="panel-ice" view="play" layer="A" tab="layer" layers="one" arp="off" euclid="off" chord="off" edited="off" keys="shown">
 
   <!-- the title bar: the logo, the layers and the view switch (titlebar.js moves nothing: CSS order puts them after
-       the logo), the tempo, undo and redo, the Arp with its lamp (bound to arpEnabled); the reading, Panic and the gear
-       at its right -->
+       the logo), the tempo, undo and redo, the Arp with its lamp (bound to arpEnabled); the version, the reading, Panic
+       and the gear at its right -->
   <cs-topbar items="logo tempo history arplamp | load panic gear">
     <span class="nav">
       <span class="cs-seg">
@@ -61,6 +61,8 @@
         <cs-button part="tab.matrix" data-view-button="matrix" sets="view:matrix" follows="view:matrix" hint="Matrix: every route of the sound">Matrix</cs-button>
       </span>
     </span>
+    <!-- the version, small and dim left of the reading (prefs.js: the synth's version words, a click opens About) -->
+    <span class="topbar-version" part="version"></span>
   </cs-topbar>
 
   <cs-face>
