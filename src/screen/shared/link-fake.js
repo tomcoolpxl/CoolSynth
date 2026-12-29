@@ -728,6 +728,7 @@
       if (FILTER_GRIP.includes(TYPES[prefix])) cards[prefix] = filterPicture(prefix);
       else if (TYPES[prefix] === "EQ") { cards[prefix] = Object.assign(eqPicture(prefix, false), { opens: prefix + ".large" }); cards[prefix + ".large"] = eqPicture(prefix, true); }
       else if (TYPES[prefix] === "Sample") { cards[prefix] = { lines: cycle(3), fill: false, opens: prefix + ".large" }; cards[prefix + ".large"] = samplePicture(prefix + ".large", prefix); }
+      else if (TYPES[prefix] === "Grain") { cards[prefix] = { lines: cycle(3), fill: false, opens: prefix + ".large" }; cards[prefix + ".large"] = grainPicture(prefix + ".large", prefix); }
       else cards[prefix] = kindOf(prefix) === "filter" ? { lines: [[0, 0.4, cut, 0.4, Math.min(1, cut + 0.3), 0.95]], fill: true } : { lines: cycle(1 + (prefix.length % 2)), fill: false };
     }
     // a Sample's recording in the columns the page shows it in: the span's and the whole's, apart from the cards
@@ -1122,11 +1123,41 @@
     };
   }
 
+  // ---- a Grain's large picture: the same made-up recording, its flags Position at the top and the grain's end at the
+  // foot (Size, in ms of the recording's GRAIN_SECONDS a grain at C4 takes through it all), no Snap (PictureEdit.cpp)
+  const GRAIN_SECONDS = REC_FRAMES / REC_RATE;
+  function grainPicture(key, P) {
+    const v = sampleViews[key] || { from: 0, to: 1 }, span = Math.max(1e-9, v.to - v.from), across = (s) => (s - v.from) / span, handles = [];
+    const out = { name: nameOf(P), card: P, lines: [], fill: false, handles, zoom: { least: REC_LEAST / REC_FRAMES, notch: 0.8, scroll: 0.125, seconds: GRAIN_SECONDS },
+                  rulers: { x: [], y: [{ at: 0.5, words: "", main: true }] } };
+    if (!sampleViews[key]) return out;
+    const position = plainNow(P + ".p2"), end = position + plainNow(P + ".p4") / 1000 / GRAIN_SECONDS;
+    if (across(position) >= 0 && across(position) <= 1)
+      handles.push({ name: "position", label: "Position", x: across(position), y: 0, side: "right", axes: "x", kind: "flag", says: "Position " + textAt(P + ".p2") + " \u00B7 " + (position * GRAIN_SECONDS).toFixed(2) + " s" });
+    if (across(end) >= 0 && across(end) <= 1)
+      handles.push({ name: "size", label: "Size", x: across(end), y: 1, side: "left", axes: "x", kind: "flag", says: "Size " + textAt(P + ".p4") });
+    const step = rulerStep((span * GRAIN_SECONDS) / 8);
+    for (let t = Math.ceil((v.from * GRAIN_SECONDS) / step) * step; t <= v.to * GRAIN_SECONDS + 1e-9; t += step) out.rulers.x.push({ at: across(t / GRAIN_SECONDS), words: timeWords(t) });
+    return out;
+  }
+  function grainEditor(key, P) {
+    return {
+      ids: [P + ".p2", P + ".p4"], handles: () => grainPicture(key, P).handles,
+      move(name, at) {
+        const v = sampleViews[key] || { from: 0, to: 1 }, place = clamp(v.from + (v.to - v.from) * clamp(at.x));
+        if (name === "position") setPlain(P + ".p2", place);
+        if (name === "size") setPlain(P + ".p4", (place - plainNow(P + ".p2")) * GRAIN_SECONDS * 1000);
+      },
+      reset(name) { toDefault(P + (name === "position" ? ".p2" : ".p4")); },
+    };
+  }
+
   // the picture a key names, and what dragging it does; null where it takes no editing
   function editorOf(key) {
     let m;
     if ((m = /^p([AB])\.mod\.((?:g)?lfo\d)\.large$/.exec(key)) && modsShown(m[1]).includes(m[2])) return lfoEditor(key, `p${m[1]}.${m[2]}`);
     if ((m = /^(p[AB]\.g\d)\.large$/.exec(key)) && TYPES[m[1]] === "Sample") return sampleEditor(key, m[1]);
+    if ((m = /^(p[AB]\.g\d)\.large$/.exec(key)) && TYPES[m[1]] === "Grain") return grainEditor(key, m[1]);
     if ((m = /^p([AB])\.(amp|eg)\.large$/.exec(key))) return envEditor(key, `p${m[1]}.${ENVS[m[2]].env}`);
     if ((m = /^p([AB])\.mod\.step$/.exec(key)) && modsShown(m[1]).includes("step")) return stepEditor(m[1]);
     if ((m = /^((?:p[AB]\.)?[if]\d)\.large$/.exec(key)) && TYPES[m[1]] === "EQ") return eqEditor(m[1]);

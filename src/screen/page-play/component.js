@@ -33,6 +33,7 @@
       "data-part-grow": !!(opts.part && opts.partGrow), // its part the flexible one (partShown, style.css)
     }, window.SynthPictures.has(desc) ? { path: "M0 0", view: `${SynthPictures.size.w} ${SynthPictures.size.h}`, "line-w": "2" }
       : NO_PICTURE, opts.attrs || {}));
+    card._desc = desc; // what its picture's large view lays out (bigpicture.js)
     const lead = opts.lead || [];
     for (const el of lead) card.append(el);
     if (lead.length && desc.settings.length) card.append(hair());
@@ -325,24 +326,7 @@
     }
     if (card._x && opts.onClear) card._x.addEventListener("click", () => opts.onClear());
     if (card._title && opts.onTitle) card._title.addEventListener("click", () => opts.onTitle(card._title));
-    for (const el of card.querySelectorAll("cs-readout[data-chooser]")) {
-      el.move = () => {};
-      const id = el.getAttribute("setting");
-      let choices = [];
-      stops.push(Link.on(id, (e) => {
-        if (e.absent) return;
-        choices = e.choices || [];
-        el.setAttribute("text", e.text);
-        el.render();
-      }));
-      // a Sample or Grain card's sample: the sound browser on Samples for this card (the synth says which: opensSamples)
-      if (el.hasAttribute("data-samples")) {
-        el.addEventListener("click", () => { if (window.SoundBrowser) window.SoundBrowser.openForCard(id); });
-        continue;
-      }
-      el.setAttribute("shows", "#typeMenu");
-      el.addEventListener("click", () => menu(el, el.getAttribute("name"), choices.map((c) => ({ name: c, chosen: c === (Link.get(id) || {}).text })), (c) => Link.setText(id, c)));
-    }
+    stops.push(choosers(card));
     stops.push(window.SynthPictures.attach(card, desc));
     if (opts.part) {
       const el = make("div", { class: "card-part", "data-grow": !!opts.partGrow });
@@ -354,6 +338,31 @@
     }
     if (card._counts && !opts.oneRow) stops.push(arrow(card, keyOf(desc, opts), { hint: opts.partHint }));
     if (card._fold) stops.push(foldButton(card, keyOf(desc, opts), opts.key ? null : opts.slot));
+    return () => stops.forEach((f) => f());
+  }
+
+  /* The choosers in root (a card, a large view): each shows its setting's words; a click opens its choices, a Sample or
+     Grain card's sample the sound browser on Samples for its card (the synth says which: opensSamples), after
+     opts.beforeSamples() (a large view closes first: the browser opens under it). Returns a function that lets them go. */
+  function choosers(root, opts = {}) {
+    const stops = [];
+    for (const el of root.querySelectorAll("cs-readout[data-chooser]")) {
+      el.move = () => {};
+      const id = el.getAttribute("setting");
+      let choices = [];
+      stops.push(Link.on(id, (e) => {
+        if (e.absent) return;
+        choices = e.choices || [];
+        el.setAttribute("text", e.text);
+        el.render();
+      }));
+      if (el.hasAttribute("data-samples")) {
+        el.addEventListener("click", () => { if (opts.beforeSamples) opts.beforeSamples(); if (window.SoundBrowser) window.SoundBrowser.openForCard(id); });
+        continue;
+      }
+      el.setAttribute("shows", "#typeMenu");
+      el.addEventListener("click", () => menu(el, el.getAttribute("name"), choices.map((c) => ({ name: c, chosen: c === (Link.get(id) || {}).text })), (c) => Link.setText(id, c)));
+    }
     return () => stops.forEach((f) => f());
   }
 
@@ -447,6 +456,8 @@
   // part (strip.js)
   window.SynthComponent = {
     make: makeView, menu,
+    // a setting's control as a card has it, its kind, the choosers wired (bigpicture.js's large view)
+    control, kindOf, choosers,
     definePart, part: partOf, isWide: wideAt, keptFolded, keepFolded,
     keptWide: (card) => !!(card._wideKey && wideAt(card._wideKey)),
     shrink, unshrink, fixOpen, isFixedOpen: (card) => !!card._fixedOpen, opened, hidePart, shownOpen,

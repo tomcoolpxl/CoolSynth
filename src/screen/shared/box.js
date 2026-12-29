@@ -6,14 +6,14 @@
    on the dim closes nothing, so it stays as the page's other dialogs, Save sound and a row's Rename, do); and the two
    places of a large view (the rule in the doc's "Large views"): "in" a place in the page's own layout, which its
    owner puts it in (what belongs to the whole sound, the Arp's large view in the
-   scope's place), "over" over the dimmed views (a card picture's large view). Its look is style.css's [data-box]
-   rules.
+   scope's place), "over" over the dimmed views (a card picture's large view), in a dim made here as a dialog's,
+   centred in it. Its look is style.css's [data-box] rules.
 
    A large view ("in" or "over") is one at a time: opening one closes the other. It closes by its ×, Escape, its
    opener pressed again (Box.toggle) or a view switch (Box.closeLarge, page.js), never by a press elsewhere, so the
    keys, the faders and the top card keep working while it is open.
 
-   Box.wire(el, opts) -> { show(on, opener), shown(), title(text), head }
+   Box.wire(el, opts) -> { show(on, opener), shown(), title(text), head, dim }
      el's head: its child with data-box-head (its own words, the × added at its end), else one made with a title
      from data-box-title=; the × is el's part= + ".close", its id el's id + "Close", the title's id el's id + "Title"
      opts.close()   what × does, and a press outside; by default the box hides
@@ -60,22 +60,24 @@
     x.addEventListener("click", close);
     head.append(x);
     const anchor = el.getAttribute("data-box"), large = LARGE.includes(anchor);
-    // a dialog's dim, in the box's place (a cover: screen.js's click does not land on it for a part under it), and
-    // the place beside it the box lies in, which centres it and takes no press, so what is lifted over the dim while a
-    // dialog is open (the faders, style.css) stays under it
+    // a dialog's dim, and a large view's over the views: in the box's place, the box in it (a cover: screen.js's click
+    // does not land on it for a part under it). A dialog lies in a place of its own beside the dim, which centres it
+    // and takes no press, so what is lifted over the dim while a dialog is open (the faders, style.css) stays under it
     let dim = null, place = null;
-    if (anchor === "dialog") {
+    if (anchor === "dialog" || anchor === "over") {
       dim = document.createElement("div");
       dim.className = "box-dim";
       dim.setAttribute("data-box-cover", "");
       if (el.parentElement) el.parentElement.insertBefore(dim, el);
-      place = document.createElement("div");
-      place.className = "box-place";
-      dim.after(place);
-      place.append(el);
+      if (anchor === "dialog") {
+        place = document.createElement("div");
+        place.className = "box-place";
+        dim.after(place);
+        place.append(el);
+      } else dim.append(el);
     }
     const b = {
-      el, head, anchor, large, outside: !!opts.outside && !large, close, opener: null,
+      el, head, anchor, large, dim, outside: !!opts.outside && !large, close, opener: null,
       escape: () => (opts.escape ? opts.escape() : close()),
       show(on, opener) {
         // a large view opened closes the other

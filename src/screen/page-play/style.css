@@ -55,6 +55,14 @@
   /* a large view's flag (grips.js): its tag's height and the room either side of its words, the room either side of
      its line a press finds it in; a Sample's overview strip's height (bigpicture.js) */
   --grip-flag-tag: 14px; --grip-flag-pad: 4px; --grip-flag-hit: 5px; --big-picture-overview: 28px;
+  /* a large view laid out by its content (bigpicture.js, the option largeview): the picture's working height, the old
+     panel's big screen's (its picture 250 high with its rulers inside); its width that times its kind's shape, a curve
+     (an envelope, the EQ, an LFO) twice as wide as high, a wave (a recording, which zooms) four times; compact's height
+     the least a drag stays fine in (a handle's hit room, 22, about a seventh of it; Shift's tenth finer still); a
+     control's place, a kit knob (52 by 70) with room for its name, the old big screen's pitch; the gap between the
+     picture and the controls; compact's places and gap tighter */
+  --large-plot-h: 240px; --large-aspect-curve: 2; --large-aspect-wave: 4; --large-plot-h-compact: 150px;
+  --large-cell-w: 64px; --large-cell-h: 78px; --large-gap: var(--space-12);
   /* a dialog box (box.js "dialog"): the room between its edge and its text, and between its parts side by side */
   --dialog-pad: var(--space-20);
   /* Preferences' words beside a setting: a readable measure, the short end of the usual 45 to 75 characters a line */
@@ -655,11 +663,30 @@ svg.pic-grips { position: absolute; left: 0; top: 0; overflow: visible; }
 .grip-flag-hit { fill: transparent; }
 .grip-flag-line { stroke: var(--cs-hue-well); stroke-width: 1.5; }
 .grip-flag-tag { fill: var(--cs-hue-well); rx: 2px; }
-.big-picture-dim, .box-dim { position: absolute; inset: 0; z-index: var(--box-dim-z); display: flex; align-items: center; justify-content: center;
+.box-dim { position: absolute; inset: 0; z-index: var(--box-dim-z); display: flex; align-items: center; justify-content: center;
   background: var(--box-scrim); }
 /* as large as the views' area less a margin, whatever the views show (the pinned row and the keys hidden too) */
-.big-picture-dim > .big-picture { inset: var(--large-view-margin); }
+.box-dim > .big-picture { inset: var(--large-view-margin); }
 .big-picture-line .ghost { fill: none; stroke: var(--cs-hue-well); stroke-width: 2; opacity: var(--large-view-ghost); }
+/* laid out by its content (the option largeview under, side, compact; bigpicture.js layOut): centred in the dim, as
+   large as what it holds, the well at the picture's size shown (--large-shown-w and -h, its rulers' room round it);
+   the picture's column (the tools above it in side, the well, the overview, the readout line) and the controls in
+   --large-cols columns under it, or beside it (data-beside), their places the kit's knob with room */
+:root:not(.opt-largeview-now) .box-dim > .big-picture { position: relative; inset: auto; max-width: 100%; max-height: 100%; }
+:root:not(.opt-largeview-now) .big-picture > .box-head { gap: var(--space-8); } /* a box as narrow as its picture: the title kept off the tools */
+.opt-largeview-compact { --large-plot-h: var(--large-plot-h-compact); --large-cell-w: 58px; --large-cell-h: 72px; --large-gap: var(--space-8); }
+.large-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--large-gap); min-height: 0; }
+.big-picture[data-beside] .large-body { flex-direction: row; }
+.large-picture { flex: none; display: flex; flex-direction: column; gap: var(--space-6); }
+.large-picture > .big-picture-well { flex: none; width: calc(var(--large-shown-w) + var(--big-picture-scale) + var(--big-picture-pad));
+  height: calc(var(--large-shown-h) + var(--big-picture-pad) + var(--big-picture-foot)); }
+.large-picture > .big-picture-tools { margin: 0; justify-content: flex-start; }
+.large-readout { height: var(--text-13); color: var(--cs-ink); font: var(--text-11)/var(--text-13) var(--cs-font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.large-readout[data-idle] { color: var(--cs-dim); font-family: var(--cs-font-label); }
+.large-controls { flex: none; display: grid; grid-template-columns: repeat(var(--large-cols, 1), var(--large-cell-w)); grid-auto-rows: var(--large-cell-h);
+  justify-items: center; align-items: start; }
+.large-controls > [data-wide] { grid-column: span 2; }
+.large-controls cs-readout { width: 100%; justify-content: center; }
 [data-editable] { position: relative; isolation: isolate; }
 [data-editable]::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
   background: color-mix(in srgb, var(--cs-well-ink) var(--edit-well-lift), transparent); }

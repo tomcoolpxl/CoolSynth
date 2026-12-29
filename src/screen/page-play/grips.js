@@ -39,7 +39,8 @@
 
   /* attach(host, key, opts): the handles of picture `key` drawn in opts.svg and worked from host (the well that takes
      the pointer). opts.plot(): the element whose box is the picture's box (the pointer's 0 to 1); opts.size(): that box
-     in opts.svg's units { w, h }; opts.origin(): its top left there (default 0, 0). Answers { show(entry), redraw(),
+     in opts.svg's units { w, h }; opts.origin(): its top left there (default 0, 0); opts.readout(handle or null), where
+     given: the handle held, else under the pointer, as it changes (a large view's readout line). Answers { show(entry), redraw(),
      stop() }: show takes the topic's entry for the key each time it comes. */
   function attach(host, key, opts) {
     const layer = el("g", { class: "grips" });
@@ -116,10 +117,12 @@
         place(o, h);
       }
     }
-    // the words for the handle held or under the pointer, again when the synth's words for it change
+    // the words for the handle held or under the pointer, again when the synth's words for it change; opts.readout(h)
+    // too where the picture has a readout line (a large view's): the handle, or null for none
     function sayNow() {
       const h = find(drag && held ? held.name : pointing);
       if (h) say(wordsOf(h));
+      if (opts.readout) opts.readout(h || null);
     }
     function show(e) {
       entry = e || null;
@@ -210,12 +213,12 @@
       ev.stopPropagation();
       Link.act("picture.wheel", { key, handle: h.name, steps: ev.deltaY < 0 ? 1 : -1 }, h.wheel);
     }
-    const over = (ev) => { const h = handleOf(ev); pointing = h ? h.name : ""; };
+    const over = (ev) => { const h = handleOf(ev); pointing = h ? h.name : ""; if (opts.readout && !drag) opts.readout(h || null); };
     host.addEventListener("pointerdown", down);
     host.addEventListener("dblclick", dbl);
     host.addEventListener("wheel", wheel, { passive: false });
     layer.addEventListener("pointerover", over);
-    layer.addEventListener("pointerleave", () => { pointing = ""; });
+    layer.addEventListener("pointerleave", () => { pointing = ""; if (opts.readout && !drag) opts.readout(null); });
 
     // a handle moved to x, y (0 to 1 of the box) as one drag, without a mouse
     function moveTo(name, x, y) {
