@@ -121,6 +121,7 @@ namespace coolsynth::ui::screens
         Outline outline;                        // the recording's peaks in 24 columns, the loudest 1; empty for none
         std::vector<std::vector<float>> frames; // a table's frames, one cycle each in 185 points (both ends); empty for none
         double grainSeconds = 0.0;              // a Grain's file: the seconds a grain at C4 takes through all of it; 0 for none
+        double grainLength = 0.0;               // a Grain's file: the seconds of it the grains read (its first minute); 0 for none
         // 0.39.0: the recording's frames as the outline's (its C4 zone), both sides as one, and their rate; for a
         // Sample's large picture (PictureEdit.h), its peaks at the width shown and its zero crossings; empty for none
         std::vector<float> wave;

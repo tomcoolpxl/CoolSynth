@@ -35,7 +35,10 @@
 #include "interface/LayerMenu.h"
 #include "interface/Preferences.h"
 #include "parameters/v3/SlotParameters.h"
+#include "plugin/OwnFiles.h"
+#include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "synth/v3/Samples.h"
 #include "presets/BankFile.h"
 #include "presets/Ratings.h"
 #include "synth/SynthParameters.h"
@@ -63,6 +66,18 @@ namespace coolsynth::webtrial
             for (const auto& [key, value] : properties)
                 o->setProperty(key, value);
             return juce::var(o);
+        }
+
+        /** The generator slot a card's picture key names ("pA.g2", "pB.g1"), or none. */
+        std::optional<coolsynth::samples::SlotRef> slotOfKey(const juce::String& key)
+        {
+            const auto letter = key.substring(0, 2), rest = key.substring(2);
+            if ((letter != "pA" && letter != "pB") || ! rest.startsWith(".g") || ! rest.substring(2).containsOnly("0123456789") || rest.length() < 3)
+                return std::nullopt;
+            const int slot = rest.substring(2).getIntValue();
+            if (slot < 1 || slot > pv::partGeneratorSlots)
+                return std::nullopt;
+            return coolsynth::samples::SlotRef { letter == "pB" ? 1 : 0, slot };
         }
 
         juce::var pair(float left, float right)
@@ -295,8 +310,9 @@ namespace coolsynth::webtrial
     /** Every card's picture as the old panel drew it, by the key its description gives (describeSlot's and modulators'
         picture=): both layers' slots, the master's and the two envelopes by the card's own plan (Cards.h cardScreen,
         Pictures.h screens::pictureOf) from the settings as set; the modulators in use by their shape (Modulators.h
-        sources::shapeOf). Not
-        served: a combined source's cycle, the values in use while a note sounds, a file's or an instrument's outline. */
+        sources::shapeOf). A Sample's and a Grain's the outline of what the slot plays with their marks, as the old
+        card (recordingRead). Not served: a combined source's cycle, the values in use while a note sounds, a user
+        wavetable's frames. */
     juce::var LinkBridge::pictures() const
     {
         namespace cs = coolsynth::ui::cardScreen;
@@ -379,8 +395,19 @@ namespace coolsynth::webtrial
             }
             if (plan.drawing == cs::Drawing::delay) // a synced delay's taps follow the tempo, as the card's
                 values.insert(values.end(), 2, synth.tempoBpm());
+            const auto reading = cs::readingOf(plan.names, values, texts);
+            const auto recording = recordingRead(key, plan.kind, plan.type, juce::roundToInt(reading.units ? reading.units("Sample") : 0.0f),
+                                                 juce::roundToInt(reading.units ? reading.units("Style") : 0.0f));
+            if (recording.waiting)
+            {
+                // a player's file or an instrument still being read: nothing drawn until it is, as the old card
+                auto entry = object({ { "lines", juce::Array<juce::var>() }, { "fill", false } });
+                editable(key, *entry.getDynamicObject(), {});
+                cards->setProperty(key, entry);
+                return;
+            }
             const auto picture = plan.drawing == cs::Drawing::type
-                                     ? screens::pictureOf(plan.kind, plan.type, cs::readingOf(plan.names, values, texts))
+                                     ? screens::pictureOf(plan.kind, plan.type, reading, recording.outline, nullptr, recording.grainSeconds)
                                      : cs::lineOf(plan.drawing, plan.type, values, texts, std::nullopt);
             auto entry = object({ { "lines", linesOf(picture.line, screens::boxWidth, screens::boxHeight) }, { "fill", picture.fill } });
             editable(key, *entry.getDynamicObject(), picture.line);
@@ -448,6 +475,36 @@ namespace coolsynth::webtrial
                     overviews->setProperty(key, peaks(*whole, false));
             }
         return object({ { "cards", juce::var(cards) }, { "waves", juce::var(waves) }, { "overviews", juce::var(overviews) } });
+    }
+
+    LinkBridge::RecordingRead LinkBridge::recordingRead(const juce::String& key, int kind, const juce::String& type, int sample, int style) const
+    {
+        namespace screens = coolsynth::ui::screens;
+        namespace sv3 = coolsynth::synth::v3;
+        RecordingRead out;
+        const auto slot = slotOfKey(key);
+        if (kind != 0 || (type != "Sample" && type != "Grain") || ! slot.has_value())
+            return out;
+        // the old card's order (v0.35.1 Rack.cpp readOutline): the player's file, a library instrument (a Sample's
+        // only: a Grain plays none), the factory's sample
+        const auto file = synth.getUserFile(slot->layer, slot->slot);
+        const bool instrument = type == "Sample" && sample >= sv3::SampleBank::sampleCount;
+        if (file.isEmpty() && ! instrument)
+        {
+            out.outline = screens::factoryOutline(juce::jlimit(0, sv3::SampleBank::sampleCount - 1, sample));
+            return out;
+        }
+        if (recordingReads == nullptr)
+            recordingReads = screens::keepReads();
+        const auto read = file.isNotEmpty() ? screens::userFileRead(file) : screens::instrumentRead(sample - sv3::SampleBank::sampleCount, style);
+        if (read == nullptr)
+        {
+            out.waiting = true;
+            return out;
+        }
+        out.outline = read->outline;
+        out.grainSeconds = read->grainSeconds;
+        return out;
     }
 
     juce::var LinkBridge::handlesOf(const juce::String& key, const juce::Path& cardLine) const
@@ -712,6 +769,8 @@ namespace coolsynth::webtrial
             editing->letGo(); // a picture's drag on ends with the page
             editing->forgetViews(); // and the spans its large pictures showed
         }
+        dropLit.clear(); // a file's drag over the page: nothing lit on the next
+        dropSaid.clear();
         for (const auto& id : gestures)
             if (auto* p = coolsynth::mcp::parameter(synth, id))
                 model.endDrag(*p);
@@ -1138,6 +1197,86 @@ namespace coolsynth::webtrial
         if (coolsynth::ui::undoNotice::offers(words))
             milliseconds = coolsynth::ui::undoNotice::milliseconds;
         emit("link.notice", object({ { "words", words }, { "ms", milliseconds } }));
+    }
+
+    // ---- a file dropped from the system's file manager (the view takes the drop, the page names the card) --------------
+
+    namespace
+    {
+        // the hint line's words: kept up while a file hovers (each move says them again at most this often, held a
+        // little longer), "Copying…" while the worker copies, then what the drop did (the old panel's Board.cpp times)
+        constexpr int hoverNoticeMs = 2000, hoverRepeatMs = 1000, copyingNoticeMs = 60000, droppedNoticeMs = 6000;
+        juce::String copyingWords() { return juce::String(juce::CharPointer_UTF8("Copying\xe2\x80\xa6")); }
+    }
+
+    juce::String LinkBridge::dropOver(const juce::String& card, const juce::StringArray& files)
+    {
+        namespace s = coolsynth::samples;
+        const auto slot = files.isEmpty() ? std::nullopt : slotOfKey(card);
+        const auto kind = slot.has_value() ? s::cardOf(synth, *slot) : std::nullopt;
+        const bool takes = kind.has_value() && s::own::holdsSound(files);
+        const auto lit = takes ? card : juce::String();
+        if (lit != dropLit)
+        {
+            dropLit = lit;
+            if (ready)
+                emit("link.drop", object({ { "card", lit } }));
+        }
+        if (files.isEmpty())
+        {
+            dropSaid.clear();
+            return {};
+        }
+        const auto words = s::own::hoverWords(files, kind, kind.has_value() ? coolsynth::ui::names::placeOf(synth.getValueTreeState(), card) : juce::String());
+        const double now = juce::Time::getMillisecondCounterHiRes();
+        if (words != dropSaid || now - dropSaidAt >= hoverRepeatMs)
+        {
+            dropSaid = words;
+            dropSaidAt = now;
+            notice(words, hoverNoticeMs);
+        }
+        return words;
+    }
+
+    void LinkBridge::dropFiles(const juce::String& card, const juce::StringArray& files, bool here, std::function<void(const juce::String&)> done)
+    {
+        namespace s = coolsynth::samples;
+        (void) dropOver({}, {}); // the drag ends: no card lit
+        const auto slot = slotOfKey(card);
+        const auto kind = slot.has_value() ? s::cardOf(synth, *slot) : std::nullopt;
+        const auto finish = [this, done](const juce::String& words)
+        {
+            notice(words, droppedNoticeMs);
+            ++samplesRead; // your files changed: the Samples tab reads them again
+            lastSlow = 0.0;
+            if (done)
+                done(words);
+        };
+        if (! kind.has_value() || ! s::own::holdsSound(files))
+        {
+            const auto words = s::own::hoverWords(files, std::nullopt, {});
+            notice(words, droppedNoticeMs);
+            if (done)
+                done(words);
+            return;
+        }
+        if (here)
+        {
+            finish(s::own::load(synth, *slot, s::own::take(files, *kind)));
+            return;
+        }
+        // the copy on a worker, so a folder of takes does not hold the screen; then the load on the message thread
+        notice(copyingWords(), copyingNoticeMs);
+        std::weak_ptr<bool> living = alive;
+        juce::Thread::launch([this, living, files, ref = *slot, card = *kind, finish]
+        {
+            auto taken = s::own::take(files, card);
+            juce::MessageManager::callAsync([this, living, ref, taken, finish]
+            {
+                if (! living.expired())
+                    finish(s::own::load(synth, ref, taken));
+            });
+        });
     }
 
     juce::var LinkBridge::watch(const juce::var& ids)

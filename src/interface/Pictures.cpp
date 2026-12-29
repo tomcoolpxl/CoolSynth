@@ -1278,7 +1278,10 @@ namespace coolsynth::ui::screens
                 takeWave(*out, *loaded.sample);
             }
             if (const auto* grains = loaded.grains.get(); grains != nullptr) // as a Grain reads it (0.9.7)
+            {
                 out->grainSeconds = grainSecondsOf(grains->length, grains->rate, grains->rootHz);
+                out->grainLength = grains->rate > 0.0 ? static_cast<double>(grains->length) / grains->rate : 0.0;
+            }
             if (const auto* table = loaded.wavetable.get())
                 for (int f = 0; f < table->frameCount; ++f)
                 {

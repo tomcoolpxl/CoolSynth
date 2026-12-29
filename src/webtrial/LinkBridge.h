@@ -89,6 +89,17 @@ namespace coolsynth::webtrial
             boost too ("+6 dB"), one undo step. Its value after. */
         juce::var setText(const juce::String& id, const juce::String& text);
 
+        /** A file drag from the system's file manager over the view (docs/design/web-ui-trial.md, "Dropping a file"):
+            `card` the picture key of the card under the pointer ("pA.g2"; empty: none, or the drag gone, `files`
+            empty with it). That card lit while it takes the files (the event link.drop { card }, empty: none lit) and
+            the hint line's words as the old panel said them (OwnFiles.h hoverWords). Returns the words. */
+        juce::String dropOver(const juce::String& card, const juce::StringArray& files);
+        /** Files dropped on `card` (a picture key), the way a choice in the Samples tab loads: copied into your files
+            (OwnFiles.h take, on a worker; `here`: at once, for the tests), then loaded into the slot as one undo step
+            and levelled in the background (own::load). A card that is no Sample or Grain card, or files none reads,
+            are refused with the hint line's words. `done` with the words, on the message thread. */
+        void dropFiles(const juce::String& card, const juce::StringArray& files, bool here, std::function<void(const juce::String&)> done = {});
+
     private:
         /** Volume at a place on its whole travel, 0 to 1 (InterfaceModel::masterPlacesAt): both settings in the gesture
             open (volume.travel's begin), else as one undo step of their own. */
@@ -189,6 +200,18 @@ namespace coolsynth::webtrial
         juce::var layerLane() const;
         juce::var playLane(coolsynth::ui::mainKnobs::PlayCard) const;
         juce::var pictures() const;
+        /** A Sample or Grain card's recording as its small picture reads it (the old card's): the player's file or a
+            library instrument read on the screens' worker (`waiting` until it is), else the factory's sample; its
+            outline and, for a Grain, the seconds a grain at C4 takes through it (0: the factory's). Nothing for another
+            card. `sample` and `style` are the card's Sample and Style in their units. */
+        struct RecordingRead
+        {
+            std::vector<float> outline;
+            double grainSeconds = 0.0;
+            bool waiting = false;
+        };
+        RecordingRead recordingRead(const juce::String& key, int kind, const juce::String& type, int sample, int style) const;
+        mutable std::shared_ptr<void> recordingReads; // keeps the screens' worker once a card's recording was asked for
         /** A picture's handles as the topic pictures serves them (pictureEdit::Editing's, with each one's words for the
             hint line, made as a setting's are); `cardLine` the card's own line in its box. */
         juce::var handlesOf(const juce::String& key, const juce::Path& cardLine = {}) const;
@@ -274,6 +297,9 @@ namespace coolsynth::webtrial
         int rowLearnToken = 0;
         void learnRow(const juce::String& id);
         void stopRowLearn();
+        // a file drag over the view: the card lit, the hint line's words last said and when (kept up while it hovers)
+        juce::String dropLit, dropSaid;
+        double dropSaidAt = 0.0;
         std::shared_ptr<bool> alive = std::make_shared<bool>(true); // an open menu's choice comes back only while the bridge lives
     };
 }

@@ -513,6 +513,9 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 /* a picture or window that opens a large view: the zoom-in pointer, and a ring while its large view is open */
 [data-opens] { cursor: zoom-in; }
 [data-opens][data-open] { box-shadow: inset 0 0 0 2px var(--cs-hue-well, var(--cs-ink)); }
+/* a card a file from the file manager hovers over and that takes it (drop.js): ringed in its part's colour, as the
+   old panel's drop outline */
+cs-card[file-drop] { box-shadow: inset 0 0 0 2px var(--cs-tag-hue, var(--cs-hue, var(--cs-ink))); }
 /* the Arp's large view (arp.js): in the lens's place (data-box="in"), a plate that floats, its head the box's title and
    × only; under it the well of steps, a column a step after the rows' names. The step rows share the well's height: the
    notes the largest, about three fifths of the step rows, velocity under them, length a thin lane, the on/off keys a

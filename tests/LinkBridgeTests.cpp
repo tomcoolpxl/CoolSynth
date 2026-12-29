@@ -26,6 +26,7 @@
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/SampleGenerator.h"
 #include "synth/v3/Samples.h"
+#include "synth/v3/UserLibrary.h"
 #include "webtrial/LinkBridge.h"
 #include "webtrial/WebTrialView.h"
 
@@ -1416,6 +1417,139 @@ public:
     }
 };
 
+// 0.40.0: a Grain card's picture and its large view, and a file dropped from the file manager onto a card (the view
+// takes the drop and the page names the card; here the link's part of it, LinkBridge::dropOver and dropFiles)
+class LinkGrainAndDropTests final : public juce::UnitTest
+{
+public:
+    LinkGrainAndDropTests() : juce::UnitTest("Link: the Grain's picture and a file dropped on a card", "Link") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        juce::Array<juce::var> drops;
+        juce::String noticeSaid;
+        auto link = std::make_unique<coolsynth::webtrial::LinkBridge>(*synth, [&drops, &noticeSaid](const char* event, const juce::var& payload)
+        {
+            if (juce::String(event) == "link.drop")
+                drops.add(payload["card"]);
+            if (juce::String(event) == "link.notice")
+                noticeSaid = payload["words"].toString();
+        });
+        link->pageReady();
+        auto& state = synth->getValueTreeState();
+        const auto units = [&state](const juce::String& id) { return coolsynth::ui::cardScreen::unitsOf(*dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(id))); };
+        const auto act = [&link](const char* action, std::initializer_list<std::pair<const char*, juce::var>> a) { return static_cast<bool>(link->act(action, args(a))["ok"]); };
+        const auto drag = [&act](const juce::String& key, const juce::String& handle, const char* phase, double x)
+        {
+            return act("picture.drag", { { "key", key }, { "handle", handle }, { "x", x }, { "y", 0.0 }, { "phase", phase } });
+        };
+        const auto handleOf = [](const juce::var& entry, const juce::String& wanted)
+        {
+            if (entry["handles"].isArray())
+                for (const auto& h : *entry["handles"].getArray())
+                    if (h["name"].toString() == wanted)
+                        return h;
+            return juce::var();
+        };
+        const auto makeType = [&state, &synth](const juce::String& slot, const juce::String& type)
+        {
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slot + ".type"));
+            if (choice != nullptr)
+                (void) synth->getInterfaceModel().changeType(slot + ".type", choice->choices.indexOf(type), "Type");
+        };
+
+        beginTest("A Grain card's picture: the recording it plays with its marks, opening a large view that zooms");
+        makeType("pA.g2", "Grain");
+        const juce::String key = "pA.g2.large", position = "pA.g2.p2", size = "pA.g2.p4";
+        auto cards = topic(*link, "pictures")["cards"];
+        expectEquals(cards["pA.g2"]["opens"].toString(), key);
+        expect(cards["pA.g2"]["lines"].size() > 0, "the card's line");
+        expect(cards[juce::Identifier(key)]["zoom"].isObject() && cards[juce::Identifier(key)]["handles"].size() == 0, "closed: nothing read");
+        expect(cards[juce::Identifier(key)]["buttons"].isVoid(), "no Snap to zero on a Grain");
+
+        beginTest("Shown, its flags: Position, and the grain's end, which is Size");
+        expect(act("picture.view", { { "key", key }, { "from", 0.0 }, { "to", 1.0 }, { "columns", 400 } }));
+        auto large = topic(*link, "pictures")["cards"][juce::Identifier(key)];
+        const auto flag = handleOf(large, "position"), end = handleOf(large, "size");
+        expect(! flag.isVoid() && ! end.isVoid(), juce::JSON::toString(large["handles"], true).substring(0, 400));
+        expectWithinAbsoluteError(static_cast<double>(flag["x"]), static_cast<double>(units(position)), 1.0e-3);
+        expect(static_cast<double>(end["x"]) > static_cast<double>(flag["x"]), "the grain's end after its start");
+        expectEquals(topic(*link, "pictures")["waves"][juce::Identifier(key)]["low"].size(), 400);
+
+        beginTest("Position dragged: one undo step; Size from the grain's end; a double-click puts Size back");
+        const float positionBefore = units(position), sizeBefore = units(size);
+        expect(drag(key, "position", "begin", flag["x"]));
+        expect(drag(key, "position", "end", 0.5));
+        expectWithinAbsoluteError(units(position), 0.5f, 1.0e-3f);
+        expect(synth->undo(), "one undo step");
+        expectWithinAbsoluteError(units(position), positionBefore, 1.0e-4f);
+        large = topic(*link, "pictures")["cards"][juce::Identifier(key)];
+        expect(drag(key, "size", "begin", handleOf(large, "size")["x"]));
+        expect(drag(key, "size", "end", static_cast<double>(positionBefore) + 0.05));
+        expect(units(size) > sizeBefore + 50.0f, "a longer grain: " + juce::String(units(size)));
+        expect(act("picture.reset", { { "key", key }, { "handle", "size" } }));
+        expectWithinAbsoluteError(units(size), sizeBefore, 0.5f, "Size's default");
+        expect(act("picture.view", { { "key", key }, { "columns", 0 } }));
+
+        beginTest("A file over a Sample or Grain card: that card lit and the hint line's words; elsewhere none lit");
+        const auto root = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth link drop test");
+        (void) root.deleteRecursively();
+        const auto mine = root.getChildFile("My Samples"), outside = root.getChildFile("Outside");
+        (void) outside.createDirectory();
+        coolsynth::synth::v3::UserLibrary::instance().setFolder(mine);
+        const auto wav = outside.getChildFile("Take.wav");
+        {
+            juce::WavAudioFormat format;
+            std::unique_ptr<juce::OutputStream> stream = std::make_unique<juce::FileOutputStream>(wav);
+            auto writer = format.createWriterFor(stream, juce::AudioFormatWriterOptions {}.withSampleRate(48000.0).withNumChannels(1).withBitsPerSample(24));
+            juce::AudioBuffer<float> buffer(1, 48000);
+            for (int i = 0; i < buffer.getNumSamples(); ++i)
+                buffer.setSample(0, i, 0.3f * std::sin(2.0f * juce::MathConstants<float>::pi * 220.0f * static_cast<float>(i) / 48000.0f));
+            expect(writer != nullptr && writer->writeFromAudioSampleBuffer(buffer, 0, buffer.getNumSamples()));
+        }
+        const juce::StringArray files { wav.getFullPathName() };
+        auto said = link->dropOver("pA.g2", files);
+        expect(said.startsWith("Drop to load Take.wav into"), said);
+        expect(drops.size() == 1 && drops[0].toString() == "pA.g2", "lit");
+        said = link->dropOver("pA.i1", files);
+        expectEquals(said, juce::String("A Sample or Grain card takes a file"));
+        expect(drops.size() == 2 && drops[1].toString().isEmpty(), "none lit");
+        (void) link->dropOver("pA.g2", files);
+        (void) link->dropOver({}, {});
+        expect(drops.getLast().toString().isEmpty(), "the drag gone: none lit");
+
+        beginTest("Dropped: copied into your files, set on the card, one undo step");
+        const auto before = synth->getUserFile(0, 2);
+        juce::String done;
+        link->dropFiles("pA.g2", files, true, [&done](const juce::String& w) { done = w; });
+        expectEquals(done, juce::String("Loaded Take.wav into A G2"));
+        expectEquals(noticeSaid, done, "on the hint line");
+        expectEquals(synth->getUserFile(0, 2), juce::String("Take.wav"));
+        expect(mine.getChildFile("Take.wav").existsAsFile(), "copied into your files");
+        expect(synth->undo(), "one undo step");
+        expectEquals(synth->getUserFile(0, 2), before, "undo puts the card back");
+
+        beginTest("A wrong file is refused with its words; a card that takes no file too");
+        const auto text = outside.getChildFile("Notes.txt");
+        expect(text.replaceWithText("not a sound"));
+        done.clear();
+        link->dropFiles("pA.g2", { text.getFullPathName() }, true, [&done](const juce::String& w) { done = w; });
+        expectEquals(done, juce::String("Not a sound file CoolSynth reads: WAV, AIFF or FLAC"));
+        expectEquals(synth->getUserFile(0, 2), before, "nothing set");
+        link->dropFiles("pA.g3", files, true, [&done](const juce::String& w) { done = w; });
+        expectEquals(done, juce::String("A Sample or Grain card takes a file"));
+
+        link = nullptr;
+        synth = nullptr;
+        coolsynth::synth::v3::UserLibrary::instance().setFolder(juce::File());
+        (void) root.deleteRecursively();
+    }
+};
+
+static LinkGrainAndDropTests linkGrainAndDropTests;
 static LinkVolumeTravelTests linkVolumeTravelTests;
 static LinkPageStartTests linkPageStartTests;
 static LinkLfoSampleEditTests linkLfoSampleEditTests;

@@ -472,6 +472,18 @@ A sample row's right-click opens its own menu (sampleTab::rowMenu): Load into la
 A click on a Sample or Grain card's sample opens the browser on Samples for that card (`browser.open { id }`, the description's `opensSamples`; D442): the For words name the card, no Load into and no Clear, and Undo puts back the sample the slot played then.
 A sample's click from the sound's name makes the browser that card's too; a sound's click loads into the card's layer and makes it the sound's again, as does a card that is no longer Sample or Grain. The topic's `card` names it ("A G1").
 
+### Dropping a file
+
+Files dragged from Explorer or Finder onto a Sample or Grain card load there, as on the old panel: one file, a folder or several files on a Sample card, the first file on a Grain card; WAV, AIFF or FLAC.
+The view takes the drop, not the page, so the files' paths never pass through page code: a page's own drop gets the files' contents, not their paths.
+- On Windows WebView2 holds the drag itself; at each page ready the view takes the drop target off WebView2's windows (`webtrial/NativeDrop.cpp`, RevokeDragDrop, as wry does), so the drag reaches JUCE's window and the view's FileDragAndDropTarget. The log says how many it took off ("file drops: ...").
+- On the Mac the WKWebView's dragged types are unregistered, so AppKit hands the drag to JUCE's view. Not tried on a Mac.
+- On Linux WebKitGTK runs in its own process, embedded by XEmbed, so the drag never reaches the view: no drop there.
+While the files hover, the view asks the page which card is under the pointer (`CS_DROP.at(x, y)` in drop.js, shares of the page) and hands that to the link (`LinkBridge::dropOver`): the card gets a ring in its colour (the event `link.drop { card }`, the attribute `file-drop`, a state for read_screen) and the hint line says what a drop would do, the old panel's words.
+A drop goes through `LinkBridge::dropFiles`: "Copying…" on the hint line, the copy into your files on a thread of its own, then the Samples tab's load (OwnFiles `take` and `load`): one undo step, the file levelled as any of your files. A wrong kind or a card that takes no file is refused with the old words.
+The tool `drop_files` takes `name` (a card's part, as read_screen names it) and `drop` (false: hover only) beside its layer and slot.
+Not built, as on the old panel: a drop on the Wavetable card or on a "+" tile.
+
 ### The arp's own notes
 
 A step's note and octave are set on the Note and Octave rows of the Arp's large view (see below), on the arp topic's `stepNotes`; a pick is `arp.setNote { step, note, octave }` (no note: the order's). The Notes box beside the Arp window and its Clear edits are gone (28 December): the large view is the one editor.
@@ -719,6 +731,7 @@ A card picture's large view opens in a box over the dimmed views (bigpicture.js)
 A large view may carry `buttons` for its head (`press`, `toggle` or `count`, sent as `picture.press { key, button, value }`), `words` while it has nothing to edit (the card's small picture drawn faint behind them, so an LFO not drawn shows the shape it plays), `adds` (a double-click off the handles is `picture.add { key, x, y, free }`) and `spans` (a loop tinted). Alt is `free` on a drag: off the synth's snap.
 The drawn LFO (an LFO card's picture opens it): points and a bend handle a line on a grid of 1 to 16 (8 at first, kept with the sound, not a host setting), the starting shapes Sine, Triangle, Saw, Square and Random steps, and Steps, a bar a grid cell drawn across. Any edit sets Shape to Drawn.
 A Sample (its card's picture opens it): the flags Start and End at the top, Loop Start and Loop End at the foot while a factory sample loops, the crossfade's handle, Snap to zero (on at first). Its `zoom` makes the span shown the page's: the wheel zooms, Shift-wheel scrolls, the overview strip under the well drags it and a double-click there shows the whole. The page tells `picture.view { key, from, to, columns }` (no columns when it closes) and the synth serves the handles and rulers over that span and the peaks apart from the cards, `waves` (the span's) and `overviews` (the whole's), so a flag's move sends neither again.
+A Grain (its card's picture opens it): the recording the grains read (a file's first minute), with the flags Position at the top and the grain's end at the foot, which sets Size; the same zoom and overview, no Snap. Its small picture, and the Sample's, is the recording's outline with those marks, as the old cards had.
 
 The two of 27 December were picked and are plain code: the Play view is the picture view, direction A, "picture and knobs" (`play`), and the stage lens shows the true level in 12 dB steps (`lens`, the value `range`; below). An address with `opt.play=` or `opt.lens=` still loads, the word logged as declared by nothing.
 In the made-up synth Quill Tines' Amp peaks at 0.08 as a note starts and halves every 0.35 s (the app's Comb Clav), the topic's `low` and `high` are its trace over its own peak, and `note=` holds a note from load (struck again every 2 s on Quill Tines).

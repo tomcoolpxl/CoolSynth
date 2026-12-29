@@ -24,8 +24,9 @@ class SynthAudioProcessor;
     on), a filter card's handle (Cutoff sideways, Resonance up and down), the EQ's large picture (a numbered point per
     band on the curve: Freq sideways, Gain up and down, the wheel its Width), the step sequencer's bars on its card, the
     drawn LFO's large picture (its points and bends on a grid, the starting shapes, steps drawn across the grid's cells;
-    v0.35.1's LfoEditor) and a Sample's large picture (its recording with the flags Start, End, Loop Start, Loop End and
-    the crossfade's handle; v0.35.1's SampleScreen, D667). Editing keeps a drag: each setting's gesture begun at its
+    v0.35.1's LfoEditor), a Sample's large picture (its recording with the flags Start, End, Loop Start, Loop End and
+    the crossfade's handle; v0.35.1's SampleScreen, D667) and a Grain's (the recording its grains read with the old
+    card's two marks as flags: Position, and the grain's end, which is Size). Editing keeps a drag: each setting's gesture begun at its
     first touch and all ended at the release, one undo step.
 */
 namespace coolsynth::ui::pictureEdit

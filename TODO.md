@@ -97,9 +97,10 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
   - `docs/design/prototyping/facts/parts.json` and `looks.json` are the deleted panel's and no longer written; `tools/prototype_check.py` still checks `part=` names against parts.json and `kit/make_facts_js.py` still reads both. Give the page's part names a source of their own, or drop the files and those reads.
   - The Scoop manifest (other repository) has no WebView2 check: it could print a note in its `notes` field, or check the same registry keys as the installer in a `pre_install` script and warn.
   - Checked by hand still: Add files' file window, the Preferences actions that change a real device or write the settings file, hosts other than Live, and the Mac and Linux web views on a real machine.
-  - Not on the page yet: a Sample's piece selected by dragging across its wave (with its three buttons), a file dropped onto a card, and the pop-up hints.
+  - Not on the page yet: a Sample's piece selected by dragging across its wave (with its three buttons), and the pop-up hints.
     The step bars, the filter handle, the large envelope, EQ, drawn LFO and Sample pictures are served by the synth since 28 December (web-ui-trial.md, "Editable pictures"). The EQ and the Sample have no factory sound on the stand-in (`slots=pA.i1:EQ` or `slots=pA.g2:Sample`, a slot's type in the app).
     An LFO card whose Shape is S&H or Smooth Random draws no picture, so it has no large picture to open; a Shape of Drawn is set from its knob first there.
+  - A file dropped onto a card works on Windows and, untried, on the Mac (web-ui-trial.md, "Dropping a file"); on Linux WebKitGTK runs in its own process under XEmbed and the drag never reaches the view, so there is no drop there.
   - The README's three pictures show the old panel, and the snapshot test that shot them is deleted: a way to shoot the page at 2x (2560 wide), then the pictures again.
 - Redo the prototype pull-request flow with the designer after the kit and layout decisions (the owner, 2026-12-26): what he delivers (a sketch or mock-up page from the kit's parts, not a canvas export), his look kept in designer.css, what a pull request is checked for, an approved mock-up as the gate for a build. To be settled with the owner by pick lists.
 

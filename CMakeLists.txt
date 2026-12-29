@@ -167,7 +167,7 @@ add_dependencies(CoolSynth UpdateBuildInfo)
 
 # The plugin's and the app's editor, the web editor, with JUCE's browser
 target_sources(CoolSynth PRIVATE src/webtrial/WebTrialView.cpp src/webtrial/WebEditor.cpp
-                                 src/webtrial/HostKeys.cpp src/webtrial/LinkBridge.cpp)
+                                 src/webtrial/HostKeys.cpp src/webtrial/NativeDrop.cpp src/webtrial/LinkBridge.cpp)
 target_compile_definitions(CoolSynth PUBLIC JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1)
 target_link_libraries(CoolSynth PRIVATE CoolSynthPages juce::juce_gui_extra)
 
@@ -356,7 +356,7 @@ if(BUILD_TESTING)
 
     # The link (tests/LinkBridgeTests.cpp): the program holds the web editor's sources and defines as the plugin does
     target_sources(CoolSynthMidiLearnTests PRIVATE src/webtrial/WebTrialView.cpp src/webtrial/WebEditor.cpp
-                                                   src/webtrial/HostKeys.cpp src/webtrial/LinkBridge.cpp tests/LinkBridgeTests.cpp)
+                                                   src/webtrial/HostKeys.cpp src/webtrial/NativeDrop.cpp src/webtrial/LinkBridge.cpp tests/LinkBridgeTests.cpp)
     target_compile_definitions(CoolSynthMidiLearnTests
         PRIVATE
             JUCE_WEB_BROWSER=1

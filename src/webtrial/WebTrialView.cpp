@@ -5,6 +5,7 @@
 #include <cmath>
 #include <optional>
 #include <set>
+#include <utility>
 #include <vector>
 #if defined(_WIN32)
  #include <process.h> // _getpid
@@ -23,6 +24,7 @@
 #include "synth/v3/LiveTap.h"
 #include "webtrial/HostKeys.h"
 #include "webtrial/LinkBridge.h"
+#include "webtrial/NativeDrop.h"
 
 #include <CoolSynthPages.h>
 
@@ -282,6 +284,7 @@ namespace coolsynth::webtrial
 
         class StripView final : public juce::Component,
                                 public PageAccess,
+                                public juce::FileDragAndDropTarget,
                                 private juce::Timer,
                                 private juce::AsyncUpdater,
                                 private juce::AudioProcessorParameter::Listener
@@ -465,7 +468,93 @@ namespace coolsynth::webtrial
             juce::Component& pageArea() override { return *this; }
             coolsynth::ui::ComputerKeys& computerKeys() override { return typing; }
 
+            // ---- a file from the system's file manager (NativeDrop.h): the view takes the drop, the page names the
+            // card under the pointer (page-play/drop.js), the link loads it (LinkBridge::dropOver, dropFiles) ----------
+            bool isInterestedInFileDrag(const juce::StringArray&) override { return browser != nullptr; }
+            void fileDragEnter(const juce::StringArray& files, int x, int y) override { fileDragMove(files, x, y); }
+            void fileDragMove(const juce::StringArray& files, int x, int y) override { dragFiles(files, { static_cast<float>(x), static_cast<float>(y) }, false, {}); }
+            void fileDragExit(const juce::StringArray&) override { dragFilesGone(); }
+            void filesDropped(const juce::StringArray& files, int x, int y) override
+            {
+                log.write("file drop: " + juce::String(files.size()) + " item(s) at " + juce::String(x) + ", " + juce::String(y));
+                dragFiles(files, { static_cast<float>(x), static_cast<float>(y) }, true, {});
+            }
+
+            void dragFiles(const juce::StringArray& files, juce::Point<float> at, bool drop,
+                           std::function<void(const juce::String&, const juce::String&)> done) override
+            {
+                if (browser == nullptr || ! ready)
+                {
+                    if (done)
+                        done(browser == nullptr ? "the web view is missing on this computer" : "the page is not ready", {});
+                    return;
+                }
+                if (! drop && cardAsked)
+                {
+                    // one question to the page at a time while the pointer moves: the newest place is asked next
+                    dragWaiting = DragWaiting { files, at };
+                    return;
+                }
+                if (drop)
+                {
+                    ++dragSerial; // a hover's answer still on its way is stale now
+                    dragWaiting.reset();
+                }
+                cardAsked = ! drop;
+                const int serial = dragSerial;
+                const auto share = [](float v, int size) { return juce::String(v / static_cast<float>(std::max(1, size)), 4); };
+                juce::Component::SafePointer<StripView> safe(this);
+                browser->evaluateJavascript("(window.CS_DROP ? CS_DROP.at(" + share(at.x, getWidth()) + ", " + share(at.y, getHeight()) + ") : '')",
+                                            [safe, files, drop, done, serial](juce::WebBrowserComponent::EvaluationResult r)
+                {
+                    auto* self = safe.getComponent();
+                    if (self == nullptr || self->link == nullptr)
+                        return;
+                    const auto card = r.getResult() != nullptr ? r.getResult()->toString() : juce::String();
+                    if (drop)
+                    {
+                        self->log.write("file drop on " + (card.isNotEmpty() ? card : juce::String("no card")));
+                        self->link->dropFiles(card, files, false, [done, card](const juce::String& words)
+                        {
+                            if (done)
+                                done(words, card);
+                        });
+                        return;
+                    }
+                    self->cardAsked = false;
+                    if (serial == self->dragSerial) // else the drag left or was dropped meanwhile
+                    {
+                        const auto words = self->link->dropOver(card, files);
+                        if (done)
+                            done(words, card);
+                    }
+                    else if (done)
+                        done("the drag left", {});
+                    if (auto next = std::exchange(self->dragWaiting, std::nullopt))
+                        self->dragFiles(next->files, next->at, false, {});
+                });
+            }
+
+            void dragFilesGone() override
+            {
+                ++dragSerial;
+                dragWaiting.reset();
+                if (link != nullptr)
+                    (void) link->dropOver({}, {});
+            }
+
         private:
+            // a file drag over the view: a question about the card under the pointer out, the newest place waiting
+            // for its answer, and the drag's count (moved on when it leaves or is dropped)
+            struct DragWaiting
+            {
+                juce::StringArray files;
+                juce::Point<float> at;
+            };
+            bool cardAsked = false;
+            std::optional<DragWaiting> dragWaiting;
+            int dragSerial = 0;
+
             // ---- the page's files ---------------------------------------------------------------------------------
             std::optional<juce::WebBrowserComponent::Resource> resource(const juce::String& url)
             {
@@ -680,6 +769,9 @@ namespace coolsynth::webtrial
                 attachments.clear();
                 ready = true;
                 log.write("page ready (load " + juce::String(loads) + ")");
+                // the web view has made its windows by now: a file dropped on it reaches this view (NativeDrop.h)
+                if (auto* peer = getPeer())
+                    log.write(nativedrop::takeFromWebView(peer->getNativeHandle()));
                 link->pageReady();
                 if (usesLink)
                     return; // a link page asks for what it shows itself

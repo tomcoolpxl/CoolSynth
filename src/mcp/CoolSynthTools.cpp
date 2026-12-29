@@ -39,6 +39,9 @@ namespace coolsynth::mcp
             return juce::var(o);
         }
 
+        /** How long drop_files waits for a drop on the screen: the copy of a folder of up to 64 files and its load. */
+        constexpr int dropWaitMs = 30000;
+
         /** The app's window and how to reach its message thread, for the tools that work the screen. They run on the
             server's own thread (Tool::ownThread) and wait there for the page's answers, which come on the message
             thread after it ran their script. */
@@ -833,35 +836,97 @@ namespace coolsynth::mcp
                           "other contents are saved as 'Name (2).wav'), then loaded as one undo step. A Sample card takes one file, a folder (at most 64 "
                           "files, no subfolders) or several loose files (a new folder named after the first); a Grain card the first file. A single file "
                           "turns the card's Tune to Auto (its note found when it is measured: read_sound's fileNote); a folder sets Files to Keymap when every "
-                          "file names a note, else Kit. Without a card, the answer is what the hint line would say while dragging.",
+                          "file names a note, else Kit. Without a card, the answer is what the hint line would say while dragging. "
+                          "With name instead of layer and slot, the files are dragged onto the screen as from the file manager: onto the middle of the "
+                          "part read_screen lists by that name, the page naming the card under it, which is lit while it takes them; drop false keeps "
+                          "them hovering there (the card lit, the hint line's words), a later call drops or names another part.",
                           objectSchema({ { "layer", typeSchema("string", "'A' or 'B'") },
                                          { "slot", typeSchema("integer", "The generator slot, 1 to 3") },
+                                         { "name", typeSchema("string", "Optional, instead of layer and slot: a part read_screen lists (a card's picture 'pA.g2', any part on the card)") },
+                                         { "drop", typeSchema("boolean", "Optional, with name: false hovers without dropping (default true)") },
                                          { "files", typeSchema("array", "Full paths of WAV, AIFF or FLAC files, or of one folder") } },
-                                       { "layer", "slot", "files" }),
-                          [&synth](const juce::var& args)
+                                       { "files" }),
+                          [&synth, screen](const juce::var& args)
                           {
                               namespace s = coolsynth::samples;
                               juce::StringArray paths;
                               if (const auto* list = args["files"].getArray())
                                   for (const auto& p : *list)
                                       paths.add(p.toString());
-                              const int part = args["layer"].toString().equalsIgnoreCase("B") ? 1 : 0;
-                              const int slot = juce::jlimit(1, pv3::partGeneratorSlots, static_cast<int>(args["slot"]));
-                              const s::SlotRef ref { part, slot };
-                              const auto card = s::cardOf(synth, ref);
-                              const auto said = card.has_value() ? s::own::load(synth, ref, s::own::take(paths, *card)) : s::own::hoverWords(paths, std::nullopt, {});
-                              synth.levelUserFilesNow(); // its gain and note here and now
-                              const auto file = synth.getUserFile(part, slot);
-                              const double note = synth.getUserFileNote(part, slot);
-                              const auto* tune = synth.getValueTreeState().getParameter(pv3::tuneParameterId({ part == 0 ? pv3::Part::a : pv3::Part::b, pv3::SlotKind::generator, slot }));
-                              const auto* files = synth.getValueTreeState().getParameter(pv3::filesParameterId({ part == 0 ? pv3::Part::a : pv3::Part::b, pv3::SlotKind::generator, slot }));
-                              return textResult("Hint line: " + said + ". " + juce::String(part == 0 ? "A" : "B") + " G" + juce::String(slot) + " plays '" + file + "'"
-                                                + (file.isNotEmpty() ? ", levelled by " + juce::String(synth.getUserFileGain(part, slot), 2) + " dB" : juce::String())
-                                                + (note >= 0.0 ? ", found " + coolsynth::synth::v3::fileNames::describe(note) + (synth.userFileNoteByName(part, slot) ? " from its name" : "")
-                                                               : note > -1.5 ? juce::String(", no clear pitch") : juce::String())
-                                                + (tune != nullptr ? ", Tune " + tune->getCurrentValueAsText() : juce::String())
-                                                + (files != nullptr ? ", Files " + files->getCurrentValueAsText() : juce::String()) + ".");
-                          } });
+                              int part = args["layer"].toString().equalsIgnoreCase("B") ? 1 : 0;
+                              int slot = juce::jlimit(1, pv3::partGeneratorSlots, static_cast<int>(args["slot"]));
+                              juce::String said;
+                              if (const auto name = args["name"].toString(); name.isNotEmpty())
+                              {
+                                  // the screen's way: the part's middle in the page's pixels, then the view's points, as a drag
+                                  // from the file manager arrives (WebTrialView.cpp's FileDragAndDropTarget)
+                                  const auto found = screen.run("CS_SCREEN.box(" + juce::JSON::toString(name) + ") + '|' + innerWidth + ',' + innerHeight");
+                                  if (! found.ok)
+                                      return textResult(found.text, true);
+                                  const auto box = juce::StringArray::fromTokens(found.text.upToFirstOccurrenceOf("|", false, false), ",", {});
+                                  const auto view = juce::StringArray::fromTokens(found.text.fromFirstOccurrenceOf("|", false, false), ",", {});
+                                  if (box.size() != 4 || view.size() != 2 || view[0].getDoubleValue() <= 0.0 || view[1].getDoubleValue() <= 0.0)
+                                      return textResult("Nothing named " + name + " is shown.", true);
+                                  const bool drop = ! args.hasProperty("drop") || static_cast<bool>(args["drop"]);
+                                  struct Wait
+                                  {
+                                      juce::WaitableEvent done;
+                                      juce::String words, card;
+                                  };
+                                  auto wait = std::make_shared<Wait>();
+                                  bool asked = false;
+                                  screen.onMessageThread([&, wait]
+                                  {
+                                      auto* page = coolsynth::webtrial::findPage(screen.window ? screen.window() : nullptr);
+                                      if (page == nullptr)
+                                          return;
+                                      asked = true;
+                                      auto& area = page->pageArea();
+                                      const auto x = (box[0].getDoubleValue() + box[2].getDoubleValue() / 2.0) * area.getWidth() / view[0].getDoubleValue();
+                                      const auto y = (box[1].getDoubleValue() + box[3].getDoubleValue() / 2.0) * area.getHeight() / view[1].getDoubleValue();
+                                      page->dragFiles(paths, { static_cast<float>(x), static_cast<float>(y) }, drop, [wait](const juce::String& words, const juce::String& card)
+                                      {
+                                          wait->words = words;
+                                          wait->card = card;
+                                          wait->done.signal();
+                                      });
+                                  });
+                                  if (! asked)
+                                      return textResult("No page to drop on: the app's window is closed or shows something else.", true);
+                                  if (! wait->done.wait(dropWaitMs))
+                                      return textResult("The drop did not finish within " + juce::String(dropWaitMs / 1000) + " s.", true);
+                                  if (! drop)
+                                      return textResult("Hovering over " + (wait->card.isNotEmpty() ? wait->card : juce::String("no card")) + ". Hint line: " + wait->words + ".");
+                                  if (wait->card.isEmpty() || ! wait->card.startsWith("p") || ! wait->card.contains(".g"))
+                                      return textResult("Dropped on " + (wait->card.isNotEmpty() ? wait->card : juce::String("no card")) + ". Hint line: " + wait->words + ".");
+                                  part = wait->card.startsWith("pB") ? 1 : 0;
+                                  slot = juce::jlimit(1, pv3::partGeneratorSlots, wait->card.fromLastOccurrenceOf(".g", false, false).getIntValue());
+                                  said = wait->words;
+                              }
+                              juce::var result;
+                              screen.onMessageThread([&]
+                              {
+                                  const s::SlotRef ref { part, slot };
+                                  if (args["name"].toString().isEmpty())
+                                  {
+                                      const auto card = s::cardOf(synth, ref);
+                                      said = card.has_value() ? s::own::load(synth, ref, s::own::take(paths, *card)) : s::own::hoverWords(paths, std::nullopt, {});
+                                  }
+                                  synth.levelUserFilesNow(); // its gain and note here and now
+                                  const auto file = synth.getUserFile(part, slot);
+                                  const double note = synth.getUserFileNote(part, slot);
+                                  const auto* tune = synth.getValueTreeState().getParameter(pv3::tuneParameterId({ part == 0 ? pv3::Part::a : pv3::Part::b, pv3::SlotKind::generator, slot }));
+                                  const auto* files = synth.getValueTreeState().getParameter(pv3::filesParameterId({ part == 0 ? pv3::Part::a : pv3::Part::b, pv3::SlotKind::generator, slot }));
+                                  result = textResult("Hint line: " + said + ". " + juce::String(part == 0 ? "A" : "B") + " G" + juce::String(slot) + " plays '" + file + "'"
+                                                      + (file.isNotEmpty() ? ", levelled by " + juce::String(synth.getUserFileGain(part, slot), 2) + " dB" : juce::String())
+                                                      + (note >= 0.0 ? ", found " + coolsynth::synth::v3::fileNames::describe(note) + (synth.userFileNoteByName(part, slot) ? " from its name" : "")
+                                                                     : note > -1.5 ? juce::String(", no clear pitch") : juce::String())
+                                                      + (tune != nullptr ? ", Tune " + tune->getCurrentValueAsText() : juce::String())
+                                                      + (files != nullptr ? ", Files " + files->getCurrentValueAsText() : juce::String()) + ".");
+                              });
+                              return result;
+                          },
+                          true });
 
         tools.push_back({ "add_files",
                           "Copies files (full paths) into your files as the Samples tab's Add files button does after its window (the button itself "

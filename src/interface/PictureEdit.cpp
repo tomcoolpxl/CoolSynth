@@ -10,6 +10,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "synth/v3/EqInsert.h"
+#include "synth/v3/GrainGenerator.h"
 #include "synth/v3/Inserts.h"
 #include "synth/v3/Lfo.h"
 #include "synth/v3/SampleGenerator.h"
@@ -492,9 +493,11 @@ namespace coolsynth::ui::pictureEdit
     /** What a key names: its kind, its card's key, the settings it reads. */
     struct Editing::Target
     {
-        enum class Kind { none, envelope, filter, eq, steps, lfo, sample } kind = Kind::none;
+        enum class Kind { none, envelope, filter, eq, steps, lfo, sample, grain } kind = Kind::none;
         bool opens = false;            // a card's small picture that opens a large one (key + ".large")
-        int layer = 0, slot = 0;       // a Sample's slot, 1 to 3
+        int layer = 0, slot = 0;       // a Sample's or a Grain's slot, 1 to 3
+        /** A large picture of a recording, which zooms: a Sample's, a Grain's. */
+        [[nodiscard]] bool recorded() const noexcept { return kind == Kind::sample || kind == Kind::grain; }
         juce::String card, name;       // the card's key ("pA.amp", "pA.i2"); a large picture's name
         juce::String prefix;           // a drawn LFO's ids' start ("pA.lfo1")
         std::vector<juce::String> ids; // an envelope's plan's; a filter's Cutoff and Resonance; the EQ's slot values (p1 to
@@ -510,6 +513,12 @@ namespace coolsynth::ui::pictureEdit
         const std::array<const char*, 4> sampleFlagWords { "Start", "End", "Loop Start", "Loop End" };
         constexpr const char* fadeHandle = "fade";
         constexpr float fadeHandleY = 0.75f;
+        // a Grain's large picture (the old panel's two marks on its picture, v0.35.1 Screens.cpp): its settings in
+        // Target::ids in this order (GrainGenerator's p2, p4, p1), its flags Position at the top and the grain's end, a
+        // Size after it, at the foot
+        enum GrainField { grainPositionField, grainSizeField, grainSampleField };
+        constexpr const char* grainPositionFlag = "position";
+        constexpr const char* grainSizeFlag = "size";
         // its view: the shortest span shown, in frames; the span a wheel's notch keeps, and the share of it a scroll's
         // notch moves; the frames a zero crossing is looked for within, at least, and in columns shown
         constexpr double leastFramesShown = 32.0, zoomNotch = 0.8, scrollNotch = 0.125;
@@ -537,6 +546,7 @@ namespace coolsynth::ui::pictureEdit
         bool generated = false;
         std::vector<float> low, high;
         float loudest = 0.0f;
+        double grainSeconds = 0.0; // a Grain's: the seconds a grain at C4 takes through all of it (Pictures.h grainSecondsOf)
 
         [[nodiscard]] Peaks peaks(double from, double to, int columns) const
         {
@@ -682,6 +692,19 @@ namespace coolsynth::ui::pictureEdit
                 t.ids = { p(P::start), t.card + ".end", p(P::loopStart), p(P::loopEnd), p(P::fade), p(P::loop), p(P::reverse), p(P::sample), p(P::style) };
             }
         }
+        else if (view.typeName == "Grain" && layered && rest.startsWith(".g"))
+        {
+            t.opens = ! large;
+            if (large)
+            {
+                using P = sv3::GrainGenerator::Param;
+                t.kind = Target::Kind::grain;
+                t.name = names::nameOf(synth.getValueTreeState(), t.card, false);
+                t.slot = rest.substring(2).getIntValue();
+                const auto p = [&t](int param) { return t.card + ".p" + juce::String(param + 1); };
+                t.ids = { p(P::position), p(P::size), p(P::sample) };
+            }
+        }
         return t;
     }
 
@@ -802,15 +825,20 @@ namespace coolsynth::ui::pictureEdit
     {
         // what the slot plays: the player's file, a library instrument's style, or the factory's own (SampleRack.cpp's
         // order); a file or an instrument read on the screens' worker, none until it is
+        // A Grain plays the factory's made samples and the player's files only, a file's first minute (the grains' own
+        // read, its length in Read::grainLength): the recording shown is what its grains read
+        const bool grain = t.kind == Target::Kind::grain;
         const auto file = synth.getUserFile(t.layer, t.slot);
-        const int sample = juce::roundToInt(unitsNow(t.ids[sampleField])), style = juce::roundToInt(unitsNow(t.ids[styleField]));
-        const auto key = file.isNotEmpty() ? "file:" + file
-                         : sample >= sv3::SampleBank::sampleCount ? "style:" + juce::String(sample) + ":" + juce::String(style)
-                                                                  : "made:" + juce::String(sample);
+        const int sample = juce::roundToInt(unitsNow(t.ids[grain ? static_cast<std::size_t>(grainSampleField) : static_cast<std::size_t>(sampleField)]));
+        const int style = grain ? 0 : juce::roundToInt(unitsNow(t.ids[styleField]));
+        const bool instrument = ! grain && sample >= sv3::SampleBank::sampleCount;
+        const auto key = juce::String(grain ? "grain:" : "") + (file.isNotEmpty() ? "file:" + file
+                                                                : instrument ? "style:" + juce::String(sample) + ":" + juce::String(style)
+                                                                             : "made:" + juce::String(sample));
         if (const auto kept = recordings.find(key); kept != recordings.end())
             return kept->second;
         auto r = std::make_shared<Recording>();
-        if (file.isNotEmpty() || sample >= sv3::SampleBank::sampleCount)
+        if (file.isNotEmpty() || instrument)
         {
             if (reads == nullptr)
                 reads = screens::keepReads();
@@ -820,6 +848,14 @@ namespace coolsynth::ui::pictureEdit
             r->frames = r->read->wave.data();
             r->count = static_cast<int>(r->read->wave.size());
             r->rate = r->read->rate;
+            if (grain)
+            {
+                if (r->read->grainSeconds <= 0.0)
+                    return nullptr; // no grains read from it: nothing a Grain plays
+                r->grainSeconds = r->read->grainSeconds;
+                if (r->read->grainLength > 0.0)
+                    r->count = std::min(r->count, static_cast<int>(std::ceil(r->read->grainLength * r->rate)));
+            }
         }
         else
         {
@@ -827,6 +863,7 @@ namespace coolsynth::ui::pictureEdit
             r->frames = sv3::SampleBank::instance().data(juce::jlimit(0, sv3::SampleBank::sampleCount - 1, sample), 0);
             r->count = sv3::SampleBank::length;
             r->rate = sv3::SampleBank::sourceRate;
+            r->grainSeconds = screens::grainSecondsOf(sv3::SampleBank::length, sv3::SampleBank::sourceRate, sv3::SampleBank::rootHz);
         }
         if (r->frames == nullptr || r->count <= 0)
             return nullptr;
@@ -1011,6 +1048,35 @@ namespace coolsynth::ui::pictureEdit
                 }
                 break;
             }
+            case Target::Kind::grain:
+            {
+                const auto r = shown.count(key) > 0 ? recordingOf(t) : nullptr; // a picture not shown reads nothing
+                if (r == nullptr)
+                    break;
+                // Position at the top, the grain's end at the foot (Size against the recording as a grain at C4 reads
+                // it), each where it lies in the span shown
+                const auto [from, to] = spanOf(key);
+                const auto across = [from = from, to = to](double place) { return static_cast<float>((place - from) / std::max(1.0e-9, to - from)); };
+                const auto seconds = [&r](double place) { return juce::String(place * r->count / std::max(1.0, r->rate), 2) + " s"; };
+                const double position = unitsNow(t.ids[grainPositionField]);
+                const double end = position + unitsNow(t.ids[grainSizeField]) / 1000.0 / r->grainSeconds;
+                if (const float x = across(position); x >= 0.0f && x <= 1.0f)
+                {
+                    Handle h { grainPositionFlag, x, 0.0f, "x", "flag", { t.ids[grainPositionField] }, 1 };
+                    h.label = "Position";
+                    h.side = "right";
+                    h.says = seconds(position);
+                    out.push_back(h);
+                }
+                if (const float x = across(end); x >= 0.0f && x <= 1.0f)
+                {
+                    Handle h { grainSizeFlag, x, 1.0f, "x", "flag", { t.ids[grainSizeField] }, 1 };
+                    h.label = "Size";
+                    h.side = "left";
+                    out.push_back(h);
+                }
+                break;
+            }
             case Target::Kind::none: break;
         }
         return out;
@@ -1101,14 +1167,15 @@ namespace coolsynth::ui::pictureEdit
                                     "Grid: " + juce::String(grid) + " steps a cycle, the points snap to its lines" + dot + "Alt: off the grid" });
             return out;
         }
-        if (t.kind == Target::Kind::sample)
+        if (t.recorded())
         {
             const auto r = shown.count(key) > 0 ? recordingOf(t) : nullptr; // a picture not shown reads nothing
             const bool snap = snapOff.count(key) == 0;
             const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-            out.buttons.push_back({ "snap", "Snap to zero", "toggle", snap, 0, 0, 0,
-                                    snap ? "Snap to zero: on, a flag lands on the zero crossing nearest" + dot + "Alt: off" + dot + "click: off"
-                                         : "Snap to zero: off" + dot + "click: on, a flag lands on the zero crossing nearest" });
+            if (t.kind == Target::Kind::sample) // a Grain's flags need no zero crossing: its grains fade in and out
+                out.buttons.push_back({ "snap", "Snap to zero", "toggle", snap, 0, 0, 0,
+                                        snap ? "Snap to zero: on, a flag lands on the zero crossing nearest" + dot + "Alt: off" + dot + "click: off"
+                                             : "Snap to zero: off" + dot + "click: on, a flag lands on the zero crossing nearest" });
             // it zooms: the page shows a span of it (picture.view), its shortest and its seconds once it is read
             Zoom z;
             z.notch = zoomNotch;
@@ -1129,7 +1196,7 @@ namespace coolsynth::ui::pictureEdit
             for (double s = std::ceil(from * seconds / step) * step; s <= to * seconds + 1.0e-9; s += step)
                 out.x.push_back({ static_cast<float>((s / seconds - from) / std::max(1.0e-9, to - from)), timeWords(s) });
             out.y.push_back({ 0.5f, juce::String(), true });
-            if (r->generated && unitsNow(t.ids[loopField]) >= 0.5f)
+            if (t.kind == Target::Kind::sample && r->generated && unitsNow(t.ids[loopField]) >= 0.5f)
             {
                 const bool mirrored = unitsNow(t.ids[reverseField]) >= 0.5f;
                 double a = unitsNow(t.ids[loopStartField]), b = unitsNow(t.ids[loopEndField]);
@@ -1296,6 +1363,20 @@ namespace coolsynth::ui::pictureEdit
                     put(loopStartField, 0.0, u(loopEndField) - shortest);
                 else if (handle == sampleFlags[loopEndField])
                     put(loopEndField, std::min(1.0, u(loopStartField) + shortest), 1.0);
+                break;
+            }
+            case Target::Kind::grain:
+            {
+                const auto r = recordingOf(t);
+                if (r == nullptr)
+                    break;
+                // the pointer's place in the span shown: Position there, or the grain's end there (Size, within its range)
+                const auto [from, to] = spanOf(held->key);
+                const double place = juce::jlimit(0.0, 1.0, from + (to - from) * static_cast<double>(juce::jlimit(0.0f, 1.0f, at.x)));
+                if (handle == grainPositionFlag)
+                    setUnits(t.ids[grainPositionField], static_cast<float>(place));
+                else if (handle == grainSizeFlag)
+                    setUnits(t.ids[grainSizeField], static_cast<float>((place - unitsNow(t.ids[grainPositionField])) * r->grainSeconds * 1000.0));
                 break;
             }
             case Target::Kind::none: break;
@@ -1503,7 +1584,7 @@ namespace coolsynth::ui::pictureEdit
             }
             return {};
         }
-        if (targetOf(key).kind != Target::Kind::sample)
+        if (! targetOf(key).recorded())
             return "no span to show on " + key;
         if (! std::isfinite(from) || ! std::isfinite(to))
             return "from and to: 0 to 1 of the recording";

@@ -101,6 +101,14 @@ namespace coolsynth::webtrial
         [[nodiscard]] virtual juce::Component& pageArea() = 0;
         /** The computer keys the page plays (the app's), on the synth's keyboard state. */
         [[nodiscard]] virtual coolsynth::ui::ComputerKeys& computerKeys() = 0;
+        /** Files dragged from the system's file manager at `at` (pageArea's points), as a real drag delivers them
+            (docs/design/web-ui-trial.md, "Dropping a file"): the page names the card under it, which is lit while it
+            takes them; `drop` lets go there (copied into your files, loaded as one undo step). `done` later, on the
+            message thread, with the hint line's words and the card's picture key (empty: none). */
+        virtual void dragFiles(const juce::StringArray& files, juce::Point<float> at, bool drop,
+                               std::function<void(const juce::String& words, const juce::String& card)> done) = 0;
+        /** The drag left the view: nothing lit. */
+        virtual void dragFilesGone() = 0;
     };
 
     /** The first view inside `within` (the app's window, an editor), or none. Here, so a program that has no view
