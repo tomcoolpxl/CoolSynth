@@ -2064,6 +2064,48 @@
     }
   }
 
+  /* cs-block: a sketch's labelled block (../sketches/README.md): a plain plate at true size that stands in for a part
+     not drawn yet (a card, a lane, a scope, a row of knobs), its name on it, note= under the name, and with size its
+     own measured size. w= and h= take a token's name, the custom property without its two dashes (knob-large,
+     cs-lane-height), or any CSS length; a name the page has no token for is a problem. kind= is card (the default, a
+     card's plate), well (a dark screen: a scope, a picture, a display), plate (a flat plate round a group), lane (its
+     name in a lane's strip) or free (room left, dashed). Blocks hold blocks or real parts; the sketch lays them out
+     with CSS grid or flex. */
+  class Block extends Base {
+    build() {
+      this._label = h('span', { class: 'cs-block-label' }, [h('b'), h('i'), h('em')]);
+      this.prepend(this._label);
+      if (window.ResizeObserver) new ResizeObserver(() => this.measure()).observe(this);
+    }
+    render() {
+      const [name, note] = this._label.children;
+      name.textContent = this.getAttribute('name') || '';
+      note.textContent = this.getAttribute('note') || '';
+      for (const [attr, prop] of [['w', 'width'], ['h', 'height']]) {
+        const v = (this.getAttribute(attr) || '').trim();
+        if (!v) this.style.removeProperty(prop);
+        else if (/^-*[a-z][a-z0-9-]*[0-9a-z]$/i.test(v) && !/^(auto|min-content|max-content|fit-content)$/.test(v)) this.style.setProperty(prop, `var(--${v.replace(/^-+/, '')})`);
+        else this.style.setProperty(prop, v);
+      }
+      this.measure();
+    }
+    // the measured size, and the tokens checked once the page's styles apply
+    measure() {
+      if (!this._label) return;
+      this._label.children[2].textContent = this.hasAttribute('size') && this.offsetWidth ? `${this.offsetWidth} × ${this.offsetHeight}` : '';
+      if (this._checked || !this.offsetParent) return;
+      this._checked = true;
+      for (const attr of ['w', 'h']) {
+        const v = (this.getAttribute(attr) || '').trim(), m = /^var\((--[^)]+)\)$/.exec(this.style.getPropertyValue(attr === 'w' ? 'width' : 'height'));
+        if (v && m && !getComputedStyle(this).getPropertyValue(m[1]).trim()) {
+          problem(this, `${attr}="${v}": the page has no token ${m[1]}`);
+          this._label.children[1].textContent = `no token ${m[1]}`; // on the block too: the page's clean=1 hides the ring
+          console.warn(`cs-block "${this.getAttribute('name') || ''}": ${attr}="${v}", the page has no token ${m[1]}`);
+        }
+      }
+    }
+  }
+
   function defineAll() {
     define('cs-panel', 'the window at true size; its attributes are its states', ['look', 'lid', 'layer', 'tab'], Panel);
     define('cs-topbar', 'the top bar', ['sound', 'edited', 'room', 'tempo', 'voices', 'cpu', 'arp', 'items', 'title', 'sounds'], TopBar);
@@ -2108,6 +2150,7 @@
     define('cs-search', 'the search field', [], Search);
     define('cs-hint', 'the hint line', ['text', 'right', 'right-hidden'], Hint);
     define('cs-keys', 'the keys', ['octaves', 'from', 'lit', 'keys-x', 'keys-right', 'wheels', 'whites'], Keys);
+    define('cs-block', 'a sketch\'s labelled block at true size', ['name', 'note', 'kind', 'w', 'h', 'size'], Block);
   }
 
   /* ============================================================================================ the checks */

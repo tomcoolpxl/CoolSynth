@@ -598,6 +598,14 @@ The wheels are drawn as the app's 0.25.0 draws them, a dark well 22 by 56 with a
 - keys-x=, keys-right= the keys' left and right edges
 - whites=52 how many white keys, instead of whole octaves
 
+### cs-block
+
+A sketch's labelled block: a plain plate at true size standing in for a part not drawn yet ([../sketches/README.md](../sketches/README.md)).
+
+- name= its words, note= a line under them, size shows its measured size
+- kind= card (the default), well, plate, lane or free
+- w=, h= a token's name (knob-large, cs-lane-height) or a CSS length; a name with no token is a problem
+
 ## Looks
 
 A look is every colour, font and measure of a design. The kit's styles use nothing else: each is a --cs- property the look sets.

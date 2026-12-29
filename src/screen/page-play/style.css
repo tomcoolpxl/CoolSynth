@@ -88,6 +88,10 @@ cs-panel { display: flex; flex-direction: column; min-height: var(--fit-height, 
 html[data-fit-measuring] cs-panel { min-height: 0; }
 cs-panel > cs-face { flex: 1 0 auto; }
 cs-face > .views { flex: 1 0 auto; }
+/* sketch mode (sketch.js): the middle holds the sketch's blocks in place of the top card and the views, a column the
+   face's sections' gap apart, as high as the window leaves; a taller sketch is cut at the foot as the page is */
+html.sketching cs-face > :not(.sketch) { display: none !important; }
+cs-face > .sketch { flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--section-gap, var(--space-10)); }
 
 /* the title bar (panel.html): 48 high, 16 in, 10 apart; the logo, then the layers and the view switch */
 cs-topbar { height: 48px; padding: 0 var(--space-16); gap: var(--space-10); border-radius: 0; }

@@ -705,7 +705,12 @@ Its sounds 6 and 7, Static Hit and Velour Stack, are the factory sounds with the
 `open=all` starts the page with every card wide, as if each arrow were pressed; the fitting still narrows them where a row lacks room.
 
 The owner's way of working on the page (26 December) has three steps: a sketch of labelled blocks at true size, a mock-up in the real page from the kit's real parts on the made-up synth with no C++, then the build with C++ serving the data, checked in the app.
-Each step starts only after the cheaper one is approved; the sketch mode is not built yet (TODO.md).
+Each step starts only after the cheaper one is approved.
+
+A sketch is one HTML file of the kit's `cs-block`s, labelled plates sized by the tokens' names (`h="cs-lane-height"`, `w="knob-large"`) and laid out by the file's own CSS grid or flex; how to write one is in `docs/design/prototyping/sketches/README.md`.
+`index.html?sketch=<path>` (sketch.js) shows it in the window's frame: the real title bar, hint line and keys, the file's blocks in place of the top card and the views; the path is from the checkout's root, `sketch=` alone shows the frame with its room measured.
+`compare.html?sketch=<a>&sketch=<b>` shows sketches side by side or as tabs, labelled by their titles; `theme=fresh`, a start word of the stand-in, shows them in Fresh.
+Sketches of real questions live in `docs/design/mockups/<name>-<date>/`, untracked; `docs/design/prototyping/sketches/example.html` is the tracked example.
 
 The seven options of 28 December were picked the same day and are plain code: the Arp window shows the pattern over the two Euclid loops (`arpwindow`, `loops`; arp.js); the room the Arp row leaves goes into the spacing of the Arp card's controls (`arprow`, `spread`; strip.js `spread`); the Synth view's pinned knobs have their name and value beside a 48 dial in 60-high places (`pinrow`, `panel`; the size class `knob-beside`); the Play view's large knobs stay 88 (`playknobs`, `now`); each Mods tile draws its modulator's own curve in its family's hue, dim while it moves nothing (`modtiles`, `own`); a card picture is filled under its line where the synth serves `fill` (`picturefill`, `panel`); the Layer cards have no pictures (`layerpictures`, `none`).
 The stand-in's start words for the Arp window: `arp=on`, `euclid=on`, `chord=60,64,67` (notes held from load).

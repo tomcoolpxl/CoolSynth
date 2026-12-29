@@ -1,0 +1,23 @@
+<title>Example · every kind of block</title>
+<!-- An example sketch (README.md beside it): the middle of the window as a column, every kind of block once, sizes
+     from the tokens. Open it at src/screen/page-play/index.html?sketch=docs/design/prototyping/sketches/example.html -->
+<style>
+  .row { flex: none; display: grid; grid-template-columns: 2fr 1fr; gap: var(--cs-gap); }
+  .knobs { flex: none; justify-content: space-around; }
+  .knobs > cs-block { border-radius: 50%; }
+</style>
+<div class="row">
+  <cs-block kind="well" name="Scope" note="a well: a screen, a picture" h="scope-min" size></cs-block>
+  <cs-block name="Faders" note="a card's plate, the default" size></cs-block>
+</div>
+<cs-block class="knobs" kind="plate" name="Pinned knobs" note="a plate round a group">
+  <cs-block w="knob-large" h="knob-large" name="Cutoff"></cs-block>
+  <cs-block w="knob-large" h="knob-large" name="Reso"></cs-block>
+  <cs-block w="knob-large" h="knob-large" name="Env"></cs-block>
+  <cs-block w="knob-large" h="knob-large" name="Decay"></cs-block>
+</cs-block>
+<cs-block kind="lane" name="Arp" h="cs-lane-height">
+  <cs-block name="Arp controls"></cs-block>
+  <cs-block kind="well" name="Pattern" w="arp-pattern-least"></cs-block>
+</cs-block>
+<cs-block kind="free" name="Room left" size></cs-block>

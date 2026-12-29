@@ -637,3 +637,31 @@ cs-pinned[variant="row"] > cs-box { display: flex; gap: 6px; padding: 6px; }
 cs-pinned[variant="row"] cs-pin { flex: 1; width: auto; height: var(--cs-pin-height, 64px);
  border-radius: 8px; background: var(--cs-pin-fill, #c0ccd3); }
 
+/* ---------------------------------------------------------------------------------------------- a sketch's blocks */
+/* cs-block (../sketches/README.md): a plate with its name, a note and its size; a block shares its row or column with
+   its neighbours unless w= or h= sizes it. A leaf has its words in its middle; a block holding parts has them at its
+   top left, over its parts. */
+cs-block { display: flex; gap: var(--cs-gap); position: relative; box-sizing: border-box; flex: 1 1 0; min-width: 0; min-height: 0;
+  border-radius: var(--cs-card-radius); background: var(--cs-plate); box-shadow: var(--cs-card-shadow); color: var(--cs-ink);
+  --cs-block-dim: var(--cs-dim); }
+cs-block[w], cs-block[h] { flex: none; }
+cs-block > .cs-block-label { margin: auto; padding: var(--cs-lane-pad); display: flex; flex-direction: column; align-items: center; gap: 3px;
+  text-align: center; pointer-events: none; font: var(--cs-weight-label) 11px/1.2 var(--cs-font-label); }
+cs-block > .cs-block-label > :empty { display: none; }
+cs-block > .cs-block-label b { font: var(--cs-weight-label-bold) 13px/1.2 var(--cs-font-label); }
+cs-block > .cs-block-label i { font-style: normal; color: var(--cs-block-dim); }
+cs-block > .cs-block-label em { font: normal var(--cs-weight-mono) 10px/1.2 var(--cs-font-mono); color: var(--cs-block-dim); }
+cs-block:has(> :not(.cs-block-label)) { padding: calc(2 * var(--cs-gap) + 13px) var(--cs-gap) var(--cs-gap); }
+cs-block:has(> :not(.cs-block-label)) > .cs-block-label { position: absolute; left: var(--cs-gap); top: var(--cs-gap); margin: 0; padding: 0;
+  flex-direction: row; align-items: baseline; gap: var(--cs-gap); white-space: nowrap; }
+cs-block[kind="well"] { background: var(--cs-well); color: var(--cs-well-ink); box-shadow: none; --cs-block-dim: var(--cs-well-dim); }
+cs-block[kind="plate"] { background: var(--cs-strip); box-shadow: none; border-radius: var(--cs-lane-radius); }
+cs-block[kind="free"] { background: none; box-shadow: none; outline: 1px dashed var(--cs-dim); outline-offset: -1px; }
+cs-block[kind="lane"], cs-block[kind="lane"]:has(> :not(.cs-block-label)) { background: var(--cs-strip); box-shadow: none; border-radius: var(--cs-lane-radius);
+  padding: var(--cs-lane-pad) var(--cs-lane-pad) var(--cs-lane-pad) calc(var(--cs-lane-strip) + var(--cs-lane-strip-gap, 2px)); }
+cs-block[kind="lane"] > .cs-block-label, cs-block[kind="lane"]:has(> :not(.cs-block-label)) > .cs-block-label { position: absolute; left: 0; top: 0; bottom: 0;
+  width: var(--cs-lane-strip); margin: 0; padding: 0; flex-direction: row; justify-content: center; align-items: center; gap: var(--cs-gap);
+  writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden;
+  border-radius: 0 var(--cs-lane-radius) var(--cs-lane-radius) 0; background: var(--cs-lane-idle); color: var(--cs-lane-idle-ink); --cs-block-dim: var(--cs-lane-idle-ink); }
+cs-block[kind="lane"] > .cs-block-label b { font-size: 10px; line-height: 1; }
+

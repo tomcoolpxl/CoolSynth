@@ -1,11 +1,12 @@
 /* The compare page's script (compare.html; docs/design/screen.md, "Options and the compare page"). The options'
    declarations are read from the page itself, loaded once in a hidden frame (Options.list(), options.js), so a part's
    own file stays the one place its option is described. Every word of this page's address but its own (option,
-   layout) goes to each frame as it is; the option's see= words are added where the address does not give them. */
+   layout, sketch) goes to each frame as it is; the option's see= words are added where the address does not give them.
+   sketch=<path>, once per sketch, shows sketch files (sketch.js) instead, one frame each, labelled by their titles. */
 (function () {
   "use strict";
   const PAGE = "index.html";
-  const OWN = ["option", "layout"];
+  const OWN = ["option", "layout", "sketch"];
   const here = new URLSearchParams(location.search);
   const $ = (id) => document.getElementById(id);
   const make = (tag, attrs = {}, kids = []) => {
@@ -63,18 +64,31 @@
     document.title = "Compare " + o.name + ": CoolSynth";
     $("title").textContent = o.name;
     $("about").replaceChildren(o.about + " ", make("a", { href: "compare.html" }, ["All options"]));
-    const main = $("main"), tabs = make("div", { class: "tabrow" }), frames = make("div", { class: "frames" });
     const see = Object.fromEntries(Object.entries(o.see).filter(([k]) => !here.has(k)));
-    const choices = o.values.map((v) => {
-      const address = addressOf(PAGE, see, { [`opt.${o.name}`]: v.value });
-      const head = make("div", { class: "head" }, [
-        make("b", {}, [v.label]), make("code", {}, [`opt.${o.name}=${v.value}` + (v.value === o.default ? " (default)" : "")]),
-        make("a", { href: address, target: "_blank" }, ["Open alone"]),
-      ]);
+    showFrames(o.values.map((v) => ({ label: v.label, code: `opt.${o.name}=${v.value}` + (v.value === o.default ? " (default)" : ""),
+                                      address: addressOf(PAGE, see, { [`opt.${o.name}`]: v.value }) })));
+  }
+
+  // sketches (sketch.js): each file in the page's frame, its label the file's title, read from the file
+  function showSketches(paths) {
+    document.title = "Compare sketches: CoolSynth";
+    $("title").textContent = "Sketches";
+    $("about").textContent = "Labelled blocks at true size in the window's frame; not to build from.";
+    const choices = showFrames(paths.map((p) => ({ label: p.split("/").pop(), code: p, address: addressOf(PAGE, { sketch: p }) })));
+    paths.forEach((p, i) => Sketch.read(p).then((s) => choices[i].name(s.title)).catch(() => choices[i].name(p + " (not read)")));
+  }
+
+  // the frames, side by side or as tabs; each { label, code, address }
+  function showFrames(list) {
+    const main = $("main"), tabs = make("div", { class: "tabrow" }), frames = make("div", { class: "frames" });
+    const choices = list.map((v) => {
+      const address = v.address, label = make("b", {}, [v.label]);
+      const head = make("div", { class: "head" }, [label, make("code", {}, [v.code]), make("a", { href: address, target: "_blank" }, ["Open alone"])]);
       const el = make("div", { class: "choice" }, [head, make("iframe", { src: address, title: v.label })]);
       const tab = make("button", { type: "button" }, [v.label]);
+      const name = (words) => { label.textContent = words; tab.textContent = words; el.querySelector("iframe").title = words; };
       tab.addEventListener("click", () => pick(choices.indexOf(choice)));
-      const choice = { el, tab };
+      const choice = { el, tab, name };
       tabs.append(tab); frames.append(el);
       return choice;
     });
@@ -93,11 +107,13 @@
     $("layout").hidden = false;
     pick(0);
     layout(here.get("layout") === "tabs" ? "tabs" : "side");
+    return choices;
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     declarations().then((options) => {
       if (!options) { showList([], "The page could not be read from here: open this page through a local server, not as a file."); return; }
+      if (here.has("sketch")) { showSketches(here.getAll("sketch")); return; }
       const name = here.get("option");
       const o = name && options.find((x) => x.name === name);
       if (o) showCompare(o);
