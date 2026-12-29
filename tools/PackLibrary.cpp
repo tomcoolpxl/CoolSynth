@@ -21,6 +21,10 @@
 #include "synth/v3/InstrumentCatalogue.h"
 #include "synth/v3/SampleLibrary.h"
 #include "synth/v3/SamplePack.h"
+#include "screen/WebEditor.h"
+
+// The packer opens no window: the processor's editor (linked in with the shared sources) is never asked for here.
+juce::AudioProcessorEditor* coolsynth::screen::makeEditor(SynthAudioProcessor&) { return nullptr; }
 
 namespace
 {
