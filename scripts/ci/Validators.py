@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tarfile
@@ -245,10 +246,21 @@ def run_logged(command, log_path, env, timeout_s):
     return code, lines
 
 
+def signal_name(code):
+    """An exit code as a reader wants it: -11 is "SIGSEGV (-11)", a plain code "exit code 3"."""
+    if code < 0:
+        try:
+            return f"{signal.Signals(-code).name} ({code})"
+        except ValueError:
+            return f"signal {-code}"
+    return f"exit code {code}"
+
+
 def pluginval_failures(lines, code):
     """The pluginval tests that failed, by name, from JUCE's test runner output."""
     failing = []
     current = None
+    last = None
     start = re.compile(r"Starting tests? in:\s*(?:.*? / )?(.+?)(?:\.\.\.)?\s*$")
     for line in lines:
         match = start.search(line)
@@ -256,6 +268,7 @@ def pluginval_failures(lines, code):
             current = match.group(1).strip()
             continue
         if line.startswith("Completed tests in"):
+            last = current
             current = None
             continue
         # "!!! Test n failed" inside a test; "*** FAILED: Timeout ..." when a test stops answering. The closing
@@ -264,9 +277,10 @@ def pluginval_failures(lines, code):
             name = current or "(before the first test)"
             if name not in failing:
                 failing.append(name)
-    if code not in (0,) and not failing:
-        failing.append(f"(pluginval {'timed out' if code is None else 'exited with ' + str(code)}"
-                       f"{', during ' + current if current else ''})")
+    # A crash or a timeout is named even beside failed tests; a plain failing exit code only when nothing else is.
+    if code is None or code < 0 or (code != 0 and not failing):
+        where = f", during {current}" if current else f", after {last}, the last test" if last else ""
+        failing.append(f"(pluginval {'timed out' if code is None else 'ended by ' + signal_name(code)}{where})")
     return failing
 
 

@@ -195,6 +195,8 @@ the current state.
   tests (D457). Windows and the Mac since 2026-12-13 (D376's pause is over), Linux since 0.13.1 (D564): a build that fails on any of them stops the whole release.
     It builds only what it ships, the app, the VST3 and the CLAP (D584), no test programs. Test code builds on the
     Mac and Linux only in their own workflows (macos.yml, linux.yml), run by hand.
+  - Before a release candidate: one green validators run on the commit (`gh workflow run validators.yml --ref main
+    -f ref=<commit>`, `.github/workflows/validators.yml`); a validator failure is a blocker.
   - A release that changes sound is tagged on the cheap checks of what changed; it does not wait for "Sound runs"
     (the owner, 2026-12-29). Only on his word: `gh workflow run sound-runs.yml --ref main -f ref=main`, about an hour.
   - A release that changes the recorded instruments' download changes sound: check the changed instruments' levels

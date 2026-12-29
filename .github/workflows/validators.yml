@@ -7,6 +7,12 @@ name: Validators
 # and checked by SHA-256 (scripts/ci/Validators.py names the versions and the sources); nothing is committed.
 # pluginval aims at strictness 10 and accepts 5 as the floor; each job and the last one print what passed, at which
 # level, and the failing tests by name. A failure is a release-candidate blocker.
+# No editor test is skipped: Windows has the WebView2 Runtime (on the image, else installed below), Linux WebKitGTK
+# 4.1 in Xvfb, the Mac WKWebView in the runner's logged-in session. pluginval only checks that the editor opens and
+# closes, not that the page inside it loaded.
+# Known limits (2026-12-30): pluginval 1.0.4 on Linux hands Steinberg's validator the .so inside the bundle, which
+# it refuses, so there the validator runs on its own only; clap-validator's fuzz tests take about 40 of its 45 s on
+# the Mac, run one at a time.
 
 on:
   workflow_dispatch:

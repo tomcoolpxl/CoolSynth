@@ -112,15 +112,13 @@ What runs today.
 - `tests/HostedPluginTests.cpp` hosts the built VST3 and `tests/HostedClapTests.cpp` the CLAP in the test program; they run on Windows locally and in the Sound runs, on the Mac and Linux only when `macos.yml` or `linux.yml` is run by hand with tests ticked.
 
 What the tools offer now.
-- pluginval's latest release is v1.0.4, with LV2 support (https://github.com/Tracktion/pluginval/releases); strictness runs 1 to 10, and level 5 is "generally recognised as the lowest level for host compatibility" (https://github.com/Tracktion/pluginval). Since v1.0.0 it can run Steinberg's validator as one of its tests at level 5 and up.
+- pluginval's latest release is v1.0.4, with LV2 support (https://github.com/Tracktion/pluginval/releases); strictness runs 1 to 10, and level 5 is "generally recognised as the lowest level for host compatibility" (https://github.com/Tracktion/pluginval). Since v1.0.0 it can run Steinberg's validator as one of its tests at level 5 and up. The 2.0.0 betas (since 2026-10-13) build that validator in.
 - Steinberg's validator is a command-line host built from the SDK's source (https://steinbergmedia.github.io/vst3_dev_portal/pages/What+is+the+VST+3+SDK/Validator.html).
 - clap-validator's latest is 0.4.1 (https://github.com/free-audio/clap-validator/releases).
 
-Left to do, about 2 days, no decision needed beyond the level.
-- A job per system in a new hand-run workflow, run once on the rc's commit: pluginval on the VST3 (and the AU on the Mac) at strictness 10 if it passes, 5 as the floor (the lead's recommendation: aim at 10, accept 5 for the rc and note what fails above it); clap-validator on the CLAP; Steinberg's validator built once from the SDK and handed to pluginval.
-- All with `COOLSYNTH_TEST_HOST=1` and an empty `COOLSYNTH_LIBRARY`, as GEMINI.md asks.
-- The tools downloaded in the job from their release pages, never committed; versions pinned.
-- A failure is an rc blocker.
+Built (2026-12-30): `.github/workflows/validators.yml`, by hand with a `ref`, a job per system, the tools pinned in `scripts/ci/Validators.py` (pluginval v1.0.4, clap-validator 0.4.1, Steinberg's validator from VST3 SDK v3.8.0_build_66), all with `COOLSYNTH_TEST_HOST=1` and an empty `COOLSYNTH_LIBRARY`. A failure is an rc blocker.
+- First two runs on 0.43.0's main: Steinberg's validator passes everywhere (537 tests); pluginval passes at 10 on Windows and on the Mac (VST3 and AU); auval passes.
+- Open: pluginval on Linux crashes when the plugin is closed after the last test (SIGSEGV, three of nine runs) and once with SIGPIPE in Editor Automation; clap-validator fails five tests on all three systems (Arp Rotate's typed "−8", the start sound against the declared defaults, a slot setting's default and flags changing with its type after a state load).
 
 ### The sound test runs
 
