@@ -14,6 +14,7 @@
 // --cc      controller moves, time in seconds, value 0..127: 0.7:1:127 pushes the modulation wheel up at 0.7 s, as a
 //           player brings in a vibrato
 // --set     settings over the sound in their own units, e.g. masterBoost=12,pA.mix.level=6
+// --trim    the sound's own Master Gain moved by this many dB (-30: what comes into the output's limiter, unclipped)
 // --list    print the built-in preset names and exit
 // --raw     write the float samples raw, interleaved, with no header, for a bit-for-bit comparison
 // --live    render with the live record wanted, the scope asked for each stage in turn (WP32): the sound must not move
@@ -294,6 +295,16 @@ int main(int argc, char* argv[])
         else
             std::cerr << "--set: no setting '" << id << "'\n";
     }
+    // --trim DB: the sound's own Master Gain moved by DB (e.g. -30), after --set: with it far down nothing reaches the
+    // output's limiter and clip, and the render raised by -DB is the level that came into them, which is linear.
+    if (const auto trimText = value("--trim"); trimText.isNotEmpty())
+        if (auto* gain = dynamic_cast<juce::RangedAudioParameter*>(processor.getValueTreeState().getParameter(coolsynth::parameters::ids::masterGainDb)))
+        {
+            const float now = gain->convertFrom0to1(gain->getValue());
+            if (now + trimText.getFloatValue() < gain->getNormalisableRange().start)
+                std::cerr << "--trim: the Master Gain cannot go that far down from " << now << " dB\n";
+            gain->setValueNotifyingHost(gain->convertTo0to1(now + trimText.getFloatValue()));
+        }
 
     // --tune CENTS: a pitch bend held for the whole clip, within the preset's bend range.
     int bend = 8192;

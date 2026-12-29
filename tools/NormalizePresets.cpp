@@ -46,6 +46,11 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/InstrumentCatalogue.h"
+#include "screen/WebEditor.h"
+
+// The levelling opens no window: the processor's editor is never asked for here (the web editor's sources are the
+// plugin's, not this program's).
+juce::AudioProcessorEditor* coolsynth::screen::makeEditor(SynthAudioProcessor&) { return nullptr; }
 
 namespace
 {
