@@ -57,9 +57,12 @@ VST3_SDK_COMMIT = "9fad9770f2ae8542ab1a548a68c1ad1ac690abe0"
 VST3_SDK_SUBMODULES = ["base", "cmake", "pluginterfaces", "public.sdk", "vstgui4"]
 
 # Failures the owner has accepted, by tool and test name, each with its reason: shown as accepted, not failing the run.
-# Empty until the owner decides; e.g. ("clap-validator", "param-default-values"): "a new plugin starts on the start
-# sound (D193)".
-ACCEPTED = {}
+ACCEPTED = {
+    ("clap-validator", "param-default-values"): "a new plugin starts on the start sound by design (D193, D212)",
+    ("clap-validator", "state-reproducibility-basic"): "a slot setting's default follows the slot's type (WP15 E1); the wrapper sends an info rescan only",
+    ("clap-validator", "state-reproducibility-binary"): "a slot setting's default follows the slot's type (WP15 E1); the wrapper sends an info rescan only",
+    ("clap-validator", "state-reproducibility-buffered"): "a slot setting's default follows the slot's type (WP15 E1); the wrapper sends an info rescan only",
+}
 
 PLUGINVAL_LEVELS = [10, 9, 8, 7, 6, 5]
 PLUGINVAL_FLOOR = 5

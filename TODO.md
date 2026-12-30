@@ -270,7 +270,7 @@ C5. The CLAP build with remote control pages: done on 2026-11-19 on JUCE 9; seen
     page listed, the open page following the panel). The Arp page's knobs read "Layer A ..." there: the arp's
     parameters were then named "A Arp Rate" and so on, like "A Glide"; since 0.29.0 the one arp's are "Arp Div" and
     so on (not looked at again in Bitwig, the user's choice).
-    - clap-juce-extensions in `external/`, pinned at 6bde108 (2026-11-06, with its JUCE 9 support); the CLAP is
+    - clap-juce-extensions in `external/`, pinned at b37119e (2026-12-24: CLAP 1.2.10, a host's typed value read as UTF-8; was 6bde108); the CLAP is
       `build/CoolSynth_artefacts/<config>/CLAP/CoolSynth.clap`.
     - The pages (`src/plugin/RemoteControlPages`): one per panel page, its four knobs, then Glide, Brightness, Space
       and the master volume; the host is told the open page, and told again when a slot's type or the layer changes
