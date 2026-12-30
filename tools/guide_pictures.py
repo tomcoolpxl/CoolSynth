@@ -5,8 +5,9 @@ at the window's 1280 by 985 and 1x, in Studio, the default look.
     python tools/guide_pictures.py            writes docs/guide/play.png, synth.png, large-view.png, matrix.png and
                                               preferences.png
 
-All show Velour Stack, a factory sound with two layers, with a chord held; Preferences shows its Display section.
-The slots and routes are the factory sound's, the knobs' values the stand-in's defaults. The stand-in's version words
+All show Velour Stack, a factory sound with two layers, with a chord held and its eight pinned knobs
+turned; Preferences shows its Display section. The slots, routes and macros are the factory sound's,
+the other knobs' values the stand-in's defaults. The stand-in's version words
 are an old made-up number, so the version is hidden. The pictures are kept in full colour, compressed by Pillow (under 400 KB
 each): reduced to 256 colours, Studio's greys or its small coloured parts come out in another colour. It serves the
 checkout on a free local port and drives a headless Edge (or Chromium) through Playwright, as kept_views_check.py.
@@ -25,6 +26,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "guide")
 VELOUR_STACK = 7  # the stand-in's fullest sound with two layers
 CHORD = "&chord=48,52,57"  # held, so the scope and the keys show it; A3 last, the 220 Hz the small scope always says
+# the pinned knobs, all turned, each to its own value in per cent: Digital, Open, Breathe, Swell, Shimmer, Width, Wobble, Space
+PINNED = [45, 60, 30, 20, 40, 70, 25, 50]
 OUT_STAGE = '[part="lens.stage.out"]'  # the scope on the output: the stand-in's three saws run off it at the Amp
 
 
@@ -44,6 +47,7 @@ def load(ctx, url, sound, extra=""):
     page.on("pageerror", lambda e: print("page error:", e))
     page.goto(f"{url}?sound={sound}{extra}")
     page.wait_for_function("() => window.Link && window.Play && document.querySelectorAll('cs-card').length > 0")
+    page.evaluate("(percents) => percents.forEach((p, i) => window.Link.set('macro' + (i + 1), p / 100))", PINNED)
     page.wait_for_timeout(1500)
     return page
 

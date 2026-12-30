@@ -584,12 +584,16 @@
   // there a knob is a pin, a macro or free)
   const PINS = [["pin", "pA.p1.p1"], ["pin", "pA.p1.p2"], ["macro", "macro3", "Swell"], ["pin", "pA.env1.decay", "Decay", "A \u00b7 Amp Env"],
                 ["default", "pA.voice.glide", "Glide A"], ["default", "brightness", "Brightness"], ["default", "space", "Space"], ["free"]];
+  // Velour Stack's own: its eight macros by their names in the bank, each tag counting its routes
+  const VELOUR_PINS = ["Digital", "Open", "Breathe", "Swell", "Shimmer", "Width", "Wobble", "Space"].map((name, i) => ["macro", "macro" + (i + 1), name]);
+  const macroTag = (i) => { const n = routes.filter((r) => [r.source, r.via].includes("Macro " + (i + 1))).length; return "Macro \u00b7 " + n + (n === 1 ? " setting" : " settings"); };
   function pinned() {
-    return { knobs: PINS.map(([kind, id, name, own], i) => {
+    const own8 = SOUNDS[sound] === "Velour Stack";
+    return { knobs: (own8 ? VELOUR_PINS : PINS).map(([kind, id, name, own], i) => {
       const number = i + 1;
       if (kind === "free" || absent(id)) return { number, kind: "free", id: "", name: "Free", tag: "", text: "" };
       const slot = /^(p[AB])\.(p\d)\./.exec(id), generic = genericOf(id);
-      const tag = own || (kind === "pin" ? (slot ? slot[1].slice(1) + " \u00b7 " + shownOf(slot[1] + "." + slot[2]) : "") : kind === "macro" ? "Macro \u00b7 2 settings" : "Default");
+      const tag = own || (kind === "pin" ? (slot ? slot[1].slice(1) + " \u00b7 " + shownOf(slot[1] + "." + slot[2]) : "") : kind === "macro" ? (own8 ? macroTag(i) : "Macro \u00b7 2 settings") : "Default");
       return { number, kind, id, name: generic ? generic.name : name, tag, text: textOf(settingOf(id), normOf(id)) };
     }) };
   }
