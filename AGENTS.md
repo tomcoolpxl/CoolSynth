@@ -35,8 +35,10 @@ pointer, not a copy.
 
 ## Building and testing
 
-- Windows: the Debug configuration, compiled optimised so it plays in real time. The Mac: `cmake --preset macos`,
-  `cmake --build --preset macos-debug`. Linux: `cmake --preset linux`, `cmake --build --preset linux-debug`.
+- Windows: `cmake --preset vs2022-debug`, `cmake --build --preset build-debug` (the folder `build`; one target
+  with `cmake --build build --config Debug --target <name>`). The Debug configuration is compiled optimised, so it
+  plays in real time. The Mac: `cmake --preset macos`, `cmake --build --preset macos-debug`. Linux:
+  `cmake --preset linux`, `cmake --build --preset linux-debug`.
 - Required for a change: one Debug build and the tests the change touches. `COOLSYNTH_TEST_ONLY=<part of a name>`
   runs a subset, `COOLSYNTH_TEST_SKIP=<names>` leaves groups out; the whole suite is
   `ctest --test-dir build -C Debug --output-on-failure`.
@@ -56,6 +58,27 @@ pointer, not a copy.
   running app: `read_screen`, `click`, `hover`, `drag`, `screenshot`, `play`. Check anything visible that way and
   ask the owner only for ears and hands. Every part a build adds to the page gets its `part=` name in the same
   build, so those tools reach it.
+
+## Build pitfalls
+
+- The folder `build` is shared by every session: one builder at a time in it. A build that stops with MSB4166
+  ("child node exited") is run again before anything else is suspected.
+- After a change to a header the processor includes, rebuild all plugin targets and run the "Hosted VST3" tests. A
+  crash in a hosted test inside code nobody touched is a stale object file first: delete the shared code's object
+  files and rebuild before reading for a bug. The renderer and the normalizer go stale the same way.
+- New processor or editor tests go in their own `juce::UnitTest` class with `std::make_unique`: many of them as
+  locals in one `runTest()` overflow the 1 MB stack in Debug, and the runner dies before its first line.
+- To see the page without starting the app: the headless checks in `tools/` (`guide_pictures.py`,
+  `kept_views_check.py`, `prototype_check.py --shoot DIR`) picture it on the stand-in synth at 1280 by 985.
+
+## A shared checkout
+
+- Several sessions and tools work in this folder at once. Stage and commit only your own files, by path, after
+  reading each file's diff; a file may carry someone else's unfinished change.
+- Never `git add -A`, `git stash`, `git reset`, a forced push, or a pull that sets others' uncommitted work aside.
+- `DECISIONS_LOG.md` is shared: push your entry before citing its D-number, and check the number is free first.
+- A running `CoolSynth.exe` or renderer may be another session's or the owner's: read its command line before
+  closing it.
 
 ## Compatibility
 
