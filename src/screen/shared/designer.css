@@ -43,9 +43,5 @@ cs-switch[variant="pill"] .cs-opts:not(:has(> :nth-child(3))) { height: 34px !im
    2026. All of it was the kit's Ice already except the dimmed name (the kit's #7d8c96). */
 cs-switch[variant="lamp"][idle] .cs-name { color: var(--cs-lamp-idle-name, #9aa8b1); }
 
-/* The Mods strip's Hide and Show, way 4 "Eye with arrow" (chosen): a light raised button 44 by 44 before the first tile,
-   #dce5ea, corners of 6, shadow 0 1px 2px rgba(31,42,49,.3) with a 1 px #f3f7f9 top light, ink #1f2a31; the eye 18 by 12
-   above an 8 by 5 arrow, 6 apart, the eye open with the arrow up while the card shows, struck through with the arrow
-   down while it is hidden. simplified-layout-5, ModHideTall.dc.html (and Consolidate.dc.html, the same button); read
-   25 December 2026. The kit's own eye button (cs-modchips) draws this; only its colours are pinned here. */
-cs-modchips > .cs-mods-eye { width: 44px; height: 44px; color: var(--cs-ink); background: var(--cs-button); box-shadow: var(--cs-button-shadow); }
+/* The Mods strip's eye button (ModHideTall, way 4) went with 1.0.0-rc.1's feedback: the tiles always show, the open
+   cards under them. */

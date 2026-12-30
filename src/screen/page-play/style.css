@@ -353,10 +353,13 @@ cs-panel > cs-keys .cs-wheel-name { top: var(--space-4); }
 .strip-row { display: flex; gap: var(--synth-gap, var(--cs-gap)); width: 100%; min-width: 0; }
 .strip-row > cs-lane { flex: 1 1 auto; width: auto; min-width: 0; }
 .strip-row > cs-lane[folded] { flex: none; }
-#synthView cs-lane[kind="modulation"] { height: auto; min-height: 60px; }
+/* the Mods lane (1.0.0-rc.1's feedback): the kit's fixed height (the served modulationLane); its tiles one row, always
+   shown; under them its open cards side by side (mods.js), each its own width, as many as the lane's width holds */
+cs-lane[kind="modulation"][data-holds="modulators"] { --cs-lane-modulation-height: var(--mods-lane-h, 150px); }
 #synthView cs-modchips { display: flex; gap: var(--space-6); align-items: center; min-height: var(--cs-tile-height); }
 #synthView cs-modchips .none { font: var(--cs-weight-label) var(--text-11) var(--cs-font-label); color: var(--cs-dim); }
-#synthView .modcard:empty, cs-panel[modcard="hidden"] #synthView .modcard { display: none; }
+cs-lane[kind="modulation"] > .modcard { display: flex; gap: var(--cs-card-gap, var(--cs-gap)); align-items: flex-start; min-width: 0; }
+cs-lane[kind="modulation"] > .modcard > cs-card { flex: none; }
 /* a Mods tile whose modulator moves nothing (mods.js) at the panel's 45 % */
 #synthView cs-chip[kind="mod"][data-unused] { opacity: .45; }
 /* the modulator's card (mods.js): its power dot read only, lit while it moves something; its amount bar's name a menu

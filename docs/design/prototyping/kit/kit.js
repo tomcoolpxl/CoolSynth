@@ -2146,24 +2146,9 @@
   /* cs-add: the dashed "+" that ends a group; words="+ Add an effect" makes it wide; width= any width. */
   class Add extends Base { render() { this.textContent = this.getAttribute('words') || '+'; if (this.getAttribute('width')) this.style.width = num(this, 'width', 40) + 'px'; } }
 
-  /* cs-modchips: the modulation lane's row of tiles, after the eye button (0.29.0, part mods.eye): a square as high as a
-     tile that hides or shows the chosen modulator's card through the panel's state modcard (shown or hidden). An open eye
-     with a small arrow up while the card shows, the eye struck through with the arrow down while it is hidden; hidden,
-     only the tile row stays in the lane, and a tile with sets= chooses without showing the card. noeye leaves it out. */
+  /* cs-modchips: the modulation lane's row of tiles, one a modulator (1.0.0-rc.1's feedback: always shown, no eye
+     button; the lane's open cards under them, the tile of an open one lit). */
   class ModChips extends Base {
-    build() {
-      if (this.hasAttribute('noeye') || this.querySelector(':scope > .cs-mods-eye, :scope > cs-button.eye')) return;
-      const panel = this.panel;
-      if (panel && !panel.getAttribute('modcard')) panel.setAttribute('modcard', 'shown');
-      const eye = sv('svg', { width: 18, height: 12, viewBox: '0 0 18 12', 'aria-hidden': 'true' });
-      eye.append(sv('path', { d: 'M1 6 Q9 -3 17 6 Q9 15 1 6 Z', fill: 'none', 'stroke-width': 1.5, style: 'stroke:currentColor' }),
-        sv('circle', { cx: 9, cy: 6, r: 2.4, style: 'fill:currentColor' }),
-        sv('path', { class: 'cs-slash', d: 'M3 11 L15 1', fill: 'none', 'stroke-width': 1.5, 'stroke-linecap': 'round', style: 'stroke:currentColor' }));
-      const arrow = sv('svg', { width: 8, height: 5, viewBox: '0 0 8 5', 'aria-hidden': 'true' });
-      const chevron = (cls, d) => sv('path', { class: cls, d, fill: 'none', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', style: 'stroke:currentColor' });
-      arrow.append(chevron('cs-up', 'M1 4 L4 1 L7 4'), chevron('cs-down', 'M1 1 L4 4 L7 1'));
-      this.prepend(h('cs-button', { class: 'cs-mods-eye', part: 'mods.eye', toggles: 'modcard:shown|hidden', hint: "Hide or show the chosen modulator's card" }, [eye, arrow]));
-    }
   }
 
   /* cs-modpanel: the app's modulator panel under the chips: source=, moves= (what it moves), note= (a sentence), shape=,
@@ -2364,7 +2349,7 @@
     define('cs-sep', 'a hair line between a card\'s groups', ['width', 'line'], Sep);
     define('cs-combine', 'the block between two sources', ['slot', 'on', 'mode', 'modes', 'setting', 'variant', 'width', 'hue', 'lit'], Combine, true);
     define('cs-add', 'a dashed + tile', ['words', 'width'], Add);
-    define('cs-modchips', 'the modulation lane\'s tiles', ['noeye'], ModChips);
+    define('cs-modchips', 'the modulation lane\'s tiles', [], ModChips);
     define('cs-modpanel', 'the app\'s modulator panel', ['source', 'moves', 'note', 'shape', 'wave', 'hue', 'picture-w', 'picture-h', 'picture-x', 'picture-y', 'knob-x', 'pitch'], ModPanel);
     define('cs-picture', 'a picture on its own', ['kind', 'hue', 'lit', 'foot', 'wave'], Picture);
     define('cs-menu', 'a floating menu', ['open', 'head', 'fixed'], Menu);

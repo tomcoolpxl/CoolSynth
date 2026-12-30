@@ -1,6 +1,7 @@
 /* The Synth view's modulation lane (docs/design/screen.md, "The Synth view page"): a tile for each modulator the
    picked layer shows (the link's modulators topic: those a route has, and those added since the sound loaded), the
-   dashed "+ Add modulator" after them, and the chosen one's card, a component in its card view (component.js) as the
+   dashed "+ Add modulator" after them, and under them the open cards, as many as fit across (the tile of each lit),
+   each a component in its card view (component.js) as the
    panel's modulator card (Sources.cpp ModulatorRow): its power dot lit while it moves something, its amount bar on one
    of its routes (the routes topic, joined to the tile by source number) with the route's target and a menu of the
    others, or its words while it has none; then every setting in one row, the rest after a hair line; the Matrix
@@ -24,12 +25,15 @@
   Link.ready.then(() => {
     const strip = document.querySelector('#synthLanes cs-lane[data-holds="modulators"]');
     const chips = strip.querySelector("cs-modchips"), holder = strip.querySelector(".modcard");
-    let data = null, routes = [], chosen = "", asked = "", shownKeys = "", card = null, adder = null, pics = {};
+    let data = null, routes = [], asked = "", shownKeys = "", adder = null, pics = {};
+    const cards = new Map(); // modulator key -> its open card: { key (what it was made from), el, stop, matrix }
     const barAt = new Map(); // modulator key -> the route its bar shows, while the page lives
     const letter = () => (Play.state("layer") === "B" ? "B" : "A");
     const layerOf = () => (data && data.layers[letter() === "B" ? 1 : 0]) || { list: [], addable: [] };
     // a modulator's routes in the shown layer, the engine's own connections left out
     const routesOf = (m) => routes.filter((r) => r.layer === letter() && !r.fixed && r.source === m.source);
+    // whether anything moves from it, the engine's own connections in (Pitch bend's and Velocity's tiles not dimmed)
+    const movesAny = (m) => routes.some((r) => r.layer === letter() && r.source === m.source);
 
     // the amount bar on one of its routes; several: its name opens the choice of them. None: the card's words
     function amount(m, rows) {
@@ -93,14 +97,14 @@
       return b;
     }
 
-    function showCard(m) {
-      const rows = m ? routesOf(m) : [];
-      const key = m ? JSON.stringify([m, rows, barAt.get(m.key) || 0]) : "";
-      if (card && card.key === key) return;
-      // a control of it held (its Shape dragged to one with no picture): made again once let go (link.js held)
-      if (card && Link.held(card.el)) { Link.afterHold(show); return; }
-      if (card) { card.stop(); card.el.remove(); card = null; }
-      if (!m) return;
+    // a modulator's card, made again only when what it is made from changed; a control of it held (its Shape dragged to
+    // one with no picture) keeps it as it is until let go (link.js held), then the lane is drawn again
+    function cardOf(m) {
+      const rows = routesOf(m);
+      const key = JSON.stringify([m, rows, barAt.get(m.key) || 0]);
+      const had = cards.get(m.key);
+      if (had && had.key === key) return had;
+      if (had && Link.held(had.el)) { Link.afterHold(show); return had; }
       // the modulator as a description: its name, its shape's picture where the synth serves one, its settings; every
       // one shown, the drawn ones first; a picture box always, as the panel's (the Matrix button under it)
       const desc = { type: m.name, name: m.name, group: "modulation", settings: m.settings, types: [], picture: m.picture };
@@ -110,8 +114,72 @@
         attrs: m.picture ? { "data-dot-reads": true } : { picture: "flat", "knob-x": null, "data-dot-reads": true } });
       // its power dot read only: lit while a route of it moves something (the panel's sourceMoves)
       made.el.toggleAttribute("data-moves", rows.some((r) => !r.bypassed));
-      holder.append(made.el);
-      card = { key, el: made.el, stop: made.wire(), matrix };
+      made.el.dataset.mod = m.key;
+      if (had) { had.stop(); had.el.replaceWith(made.el); } else holder.append(made.el);
+      const card = { key, el: made.el, stop: made.wire(), matrix };
+      cards.set(m.key, card);
+      return card;
+    }
+    function closeCard(key) {
+      const c = cards.get(key);
+      if (!c) return true;
+      if (Link.held(c.el)) { Link.afterHold(show); return false; } // never closed under a held control
+      c.stop(); c.el.remove(); cards.delete(key);
+      return true;
+    }
+
+    /* Which cards are open, per layer, while the page lives (1.0.0-rc.1's feedback, the owner's design): as many as fit
+       across the lane, in the tiles' order. open the keys, used the order of use, the oldest first; loads the sound load
+       they were filled for. A sound loaded (and a layer first shown) opens them from the left until the row is full; a
+       click on a tile opens its card, and where it does not fit the cards used longest ago close until it does; a click
+       on an open card's tile counts as a use; an added modulator opens at once. */
+    const lanes = {};
+    const laneState = (L) => lanes[L] || (lanes[L] = { open: [], used: [], loads: null });
+    const use = (st, key) => { st.used = st.used.filter((k) => k !== key); st.used.push(key); };
+    const room = () => holder.clientWidth;
+    function widthUsed(keys) {
+      const gap = parseFloat(getComputedStyle(holder).columnGap) || 0;
+      return keys.reduce((sum, k) => sum + (cards.has(k) ? cards.get(k).el.getBoundingClientRect().width : 0), 0) + gap * Math.max(0, keys.length - 1);
+    }
+    // the open cards made, in the tiles' order, the others closed
+    function place(st, list) {
+      st.open = list.map((m) => m.key).filter((k) => st.open.includes(k));
+      for (const k of [...cards.keys()]) if (!st.open.includes(k) && closeCard(k) === false) st.open.push(k);
+      for (const m of list) if (st.open.includes(m.key)) cardOf(m);
+      const order = list.map((m) => cards.get(m.key)).filter(Boolean).map((c) => c.el);
+      // moved only when out of order, and never with a control held (its capture would go)
+      if (order.some((el, i) => holder.children[i] !== el) && !order.some((el) => Link.held(el))) holder.append(...order);
+    }
+    // from the left, as many as fit (a card wider than the lane alone still opens)
+    function fill(st, list) {
+      st.open = []; st.used = [];
+      for (const m of list) {
+        st.open.push(m.key);
+        place(st, list);
+        if (st.open.length > 1 && widthUsed(st.open) > room() + 0.5) { st.open.pop(); break; }
+      }
+      place(st, list);
+      // the right-most used longest ago: a click on another tile closes from the right
+      st.used = [...st.open].reverse();
+    }
+    // the cards used longest ago closed until the open ones fit, the one just opened and a held one kept
+    function fit(st, list, keep) {
+      place(st, list);
+      while (st.open.length > 1 && widthUsed(st.open) > room() + 0.5) {
+        const old = st.used.find((k) => k !== keep && st.open.includes(k) && !(cards.has(k) && Link.held(cards.get(k).el)));
+        if (!old) break;
+        st.open = st.open.filter((k) => k !== old);
+        st.used = st.used.filter((k) => k !== old);
+        place(st, list);
+      }
+    }
+    function openCard(key) {
+      const st = laneState(letter()), { list } = layerOf();
+      if (!list.some((m) => m.key === key)) return;
+      use(st, key);
+      if (st.open.includes(key)) return;
+      st.open.push(key);
+      if (room() > 0) fit(st, list, key); else place(st, list);
     }
 
     // a tile's picture: its modulator's served curve, else the kit's flat line
@@ -129,20 +197,12 @@
       }
     }
 
-    // the chosen tile is each layer's own: layer B's choice (its first tile, where A's is not in its list) no longer
-    // carried back to A, so a layer shown again chooses as a fresh page does
-    const chosenOf = {};
-    let chosenIn = null;
     function show() {
       if (!data) return;
-      const L = letter();
-      if (L !== chosenIn) { if (chosenIn) chosenOf[chosenIn] = chosen; chosen = chosenOf[L] || ""; chosenIn = L; }
+      const st = laneState(letter());
       const { list, addable } = layerOf();
-      // a tile asked for (+ Add modulator) chosen once the topic shows it
-      if (asked && list.some((m) => m.key === asked)) { chosen = asked; asked = ""; }
-      if (!list.some((m) => m.key === chosen)) chosen = list.length ? list[0].key : "";
-      // the tiles made again only when the list or a tile's dimming changes; a click on one only moves chosen (below)
-      const keys = list.map((m) => m.key + ":" + routesOf(m).length).join(" ");
+      // the tiles made again only when the list or a tile's dimming changes; a click on one only opens its card (below)
+      const keys = list.map((m) => m.key + ":" + movesAny(m)).join(" ");
       if (keys !== shownKeys) {
         shownKeys = keys;
         chips.querySelectorAll('cs-chip[kind="mod"]').forEach((c) => c.remove());
@@ -150,25 +210,35 @@
           const c = document.createElement("cs-chip");
           c.setAttribute("kind", "mod");
           c.setAttribute("part", "source." + m.key);
-          c.setAttribute("hint", m.name + dot + "click: its settings below" + dot + "drag onto a knob: modulate it");
+          c.setAttribute("hint", m.name + dot + "click: its card below" + dot + "drag onto a knob: modulate it");
           c.setAttribute("hue", HUES[m.key === "step" ? "step" : m.family] || "modulation");
-          c.toggleAttribute("data-unused", !routesOf(m).length);
+          c.toggleAttribute("data-unused", !movesAny(m));
           c.textContent = m.name;
           c._mod = m.key;
-          c.addEventListener("click", () => { if (c._dragged) { c._dragged = false; return; } chosen = m.key; show(); });
+          c.addEventListener("click", () => { if (c._dragged) { c._dragged = false; return; } openCard(m.key); show(); });
           dragFrom(c, m);
           chips.insertBefore(c, adder && adder.parentElement === chips ? adder : null);
         }
         const none = chips.querySelector(".none") || chips.appendChild(Object.assign(document.createElement("span"), { className: "none" }));
         none.textContent = list.length ? "" : "No modulator in use in this layer";
       }
-      // each tile's own curve, set again only on the tile whose curve changed; the chosen one marked
+      addTile(addable || []);
+      // the open cards: filled from the left for a sound loaded (or a layer first shown) once the lane has its width;
+      // an added modulator's opened once the topic shows its tile
+      const loads = data.loads ?? 0;
+      if (st.loads !== loads && room() > 0) { st.loads = loads; fill(st, list); }
+      else {
+        place(st, list);
+        // an open card grown wider (a route added, a setting shown): the oldest close, the last used kept
+        if (st.open.length > 1 && room() > 0 && widthUsed(st.open) > room() + 0.5) fit(st, list, st.used[st.used.length - 1]);
+      }
+      if (asked && list.some((m) => m.key === asked)) { openCard(asked); asked = ""; }
+      // each tile's own curve, set again only on the tile whose curve changed; the open ones lit
       for (const c of chips.querySelectorAll('cs-chip[kind="mod"]')) {
         curveOn(c, list.find((m) => m.key === c._mod));
-        if (c.hasAttribute("chosen") !== (c._mod === chosen)) c.toggleAttribute("chosen", c._mod === chosen);
+        const lit = st.open.includes(c._mod);
+        if (c.hasAttribute("chosen") !== lit) c.toggleAttribute("chosen", lit);
       }
-      addTile(addable || []);
-      showCard(list.find((m) => m.key === chosen));
     }
 
     /* "+ Add modulator" after the tiles (the kit's dashed tile, Sources.cpp AddTile): the sources without a tile, in the
@@ -268,6 +338,7 @@
     Link.subscribe("routes", (d) => { routes = (d && d.routes) || []; show(); });
     Link.subscribe("pictures", (d) => { pics = (d && d.cards) || {}; show(); });
     Play.onState("layer", show);
-    Play.onState("view", () => { if (card) card.matrix._words(); });
+    // the Matrix buttons' words; the lane drawn again, as a lane hidden had no width to fill
+    Play.onState("view", () => { for (const c of cards.values()) c.matrix._words(); requestAnimationFrame(show); });
   });
 })();

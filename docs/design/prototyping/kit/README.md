@@ -18,7 +18,7 @@ The kit is new for 0.12.2 and shares nothing with the older mock-up pages under 
   - The navigation row: Layer A and Layer B ("+ Layer B" with one layer), Matrix, the Play | Editor pair, Controls and Keys, each with its light; the sound, Save and Revert at its right end. ?play=on or ?editor=on, ?controls= and ?keys= on or off; ?layer=B, ?tab=matrix and ?chain=master, ?chain=full (the fullest chain the app takes) or ?chain=one (one layer) open it there.
   - The Play view follows 0.32.0: the Arp lane on the first row, the Voices and the Chord on the second; upright switches, Plays (A, B, A+B) as the EG Target's three-stop switch, the round Learn lamp, the loops' upright captions, the Arp's and the Chord's › (?arp=on, ?euclid=on, ?chord=on). The Voices follow the layer picked in the navigation row.
 - strip.js, the top card's strip as 0.32.0 draws it, for panel.html: a div.strip with data-a, data-b and data-master draws its tiles, one width for all, 34 to 140, in three steps.
-  - Since 0.29.0 the lanes' tags read Fx, Master fx and Mods, the Mods lane starts with its eye button (?modcard=hidden leaves the tile row alone), and the Matrix row's modulator is in the Mods yellow.
+  - Since 0.29.0 the lanes' tags read Fx, Master fx and Mods, the Mods lane its tiles (its eye button went in 1.0.0-rc.1), and the Matrix row's modulator is in the Mods yellow.
 - panel-title.png, the title: the designer's own picture of the word, cut to the word with a small margin.
   - The kit draws the panel only: not the sound browser, Preferences, Save sound, the knob's box or the other boxes and dialogs. Their shapes are in WP41 (`../../interface-packages/WP41-screens-around-the-panel.md`); the kit's `cs-menu` is the menus' shape.
 - panel-looks.js and its two grain pictures, the looks panel.html names: the app's Ice and Fresh with the outside designer's sizes and drawing, which the app has followed since 0.14.0. ?look=panel-fresh opens panel.html in Fresh.
@@ -538,9 +538,8 @@ The dashed + that ends a group. words="+ Add a master effect" makes it a wide on
 
 cs-modchips is the modulation lane's row of tiles (cs-chip kind="mod").
 
-It starts with the Mods eye button (part mods.eye, the app's MCP name; modrow.fold is its old name), a square as high as a tile, the tiles 6 after it.
-A click hides or shows the chosen modulator's card through the panel's state modcard, shown or hidden: an open eye with a small arrow up while the card shows, the eye struck through with the arrow down while it is hidden.
-Hidden, only the tile row stays in the lane; a tile with sets= ("mod:velocity") chooses without showing the card. noeye leaves the button out.
+The tiles stay one row: where they do not fit the lane's width they narrow alike, their names cut at the edge.
+The eye button and the state modcard are gone (1.0.0-rc.1); the page keeps as many modulator cards open under the tiles as fit, the tile of an open one lit.
 
 cs-modpanel is the app's modulator panel under the tiles.
 

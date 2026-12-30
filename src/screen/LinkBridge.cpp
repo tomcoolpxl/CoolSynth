@@ -914,7 +914,8 @@ namespace coolsynth::screen
                 }
             layers.add(object({ { "letter", layer == 0 ? "A" : "B" }, { "list", list }, { "addable", addable } }));
         }
-        return object({ { "layers", layers } });
+        // loads: the sounds loaded so far, so the page opens a fresh row of cards for each (mods.js)
+        return object({ { "layers", layers }, { "loads", static_cast<int>(synth.loadsMade()) } });
     }
 
     LinkBridge::LinkBridge(SynthAudioProcessor& s, Emit e, int liveReader)

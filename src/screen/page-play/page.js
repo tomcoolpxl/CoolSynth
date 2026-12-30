@@ -24,13 +24,14 @@
   // the window's sections 8 apart and 8 under the bar (sectionGap), the rows of the views 8 apart (laneGap), the hint
   // line 6 under the last (effectsToHint) and its height (hintLine), the pinned row's height (controls); a lane's
   // height and a card's distance from a lane's top and foot (lane, laneTopPad: a card is the lane less that twice;
-  // the Mods lane its padding, tiles and card, the Layer lane's card lanes.js's); the top card's low row, what its
+  // the Mods lane its own fixed height (modulationLane), its padding, tiles and cards, the Layer lane's card
+  // lanes.js's); the top card's low row, what its
   // plates and padding leave of it (cardBottom, platesBottom, platesGap, cardPad). Where the facts have none the
   // stylesheet's own stand. Set again once the link is up
   const PAGE_MEASURES = {
     "--section-gap": "designHeights::sectionGap", "--row-gap": "designHeights::laneGap", "--hint-gap": "designHeights::effectsToHint",
     "--hint-line-h": "designHeights::hintLine", "--pinned-row-h": "designHeights::controls", "--lane-h": "designHeights::lane",
-    "--lane-pad-y": "designHeights::laneTopPad",
+    "--lane-pad-y": "designHeights::laneTopPad", "--mods-lane-h": "designHeights::modulationLane",
     "--card-bottom": "topLayout::cardBottom", "--plates-bottom": "topLayout::platesBottom", "--plates-gap": "topLayout::platesGap", "--card-pad": "topLayout::cardPad",
   };
   const measure = (key) => { const m = (window.CS_FACTS && window.CS_FACTS.looks && window.CS_FACTS.looks.measures) || {}, v = Number(m[key]); return isFinite(v) ? v : null; };

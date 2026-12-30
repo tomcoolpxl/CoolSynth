@@ -145,7 +145,7 @@
 </style>
 </head>
 <body>
-<cs-panel look="panel-ice" layer="A" tab="layer" arp="off" euclid="off" chord="off" modcard="shown" controls="on" play="off" editor="on" keys="on" chain="plain">
+<cs-panel look="panel-ice" layer="A" tab="layer" arp="off" euclid="off" chord="off" controls="on" play="off" editor="on" keys="on" chain="plain">
 
   <cs-topbar tempo="110.0" voices="14/16 voices" cpu="CPU 18%" items="logo tempo history arplamp | load panic gear"></cs-topbar>
 
@@ -369,8 +369,7 @@
       </cs-lane>
     </cs-lanes>
 
-    <!-- the modulation lane: the eye button and its tiles (the kit draws the eye: ?modcard=hidden leaves the tile row
-         alone), the chosen one's settings card with its Matrix button -->
+    <!-- the modulation lane: its tiles, the open ones lit, and an open one's settings card with its Matrix button -->
     <cs-lanes when="editor:on tab:layer layer:A">
       <cs-lane kind="modulation" name="Mods" part="modrow">
         <cs-modchips>

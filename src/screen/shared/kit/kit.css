@@ -490,13 +490,10 @@ cs-combine[variant="strip"][mode="+"] .cs-mode { top: 0; bottom: 0; height: auto
 
 /* ---------------------------------------------------------------------------------------------- the modulation lane */
 cs-modchips { display: flex; gap: 6px; height: var(--cs-tile-height, 48px); flex: none; }
-/* the Mods eye button (0.29.0): a square as high as the tiles; the eye open with an arrow up while the card shows, struck
-   through with the arrow down while it is hidden; hidden, only the tile row stays in the lane */
-cs-modchips > .cs-mods-eye { width: var(--cs-tile-height, 44px); height: var(--cs-tile-height, 44px); padding: 0; flex: none;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
-cs-panel:not([modcard="hidden"]) .cs-mods-eye .cs-slash, cs-panel:not([modcard="hidden"]) .cs-mods-eye .cs-down, cs-panel[modcard="hidden"] .cs-mods-eye .cs-up { display: none; }
-cs-panel[modcard="hidden"] cs-lane[kind="modulation"] { height: auto; }
-cs-panel[modcard="hidden"] cs-lane[kind="modulation"] > cs-card, cs-panel[modcard="hidden"] cs-lane[kind="modulation"] > cs-modpanel { display: none; }
+/* the tiles (1.0.0-rc.1's feedback): always one row; where they do not fit the lane's width they narrow alike, their
+   names cut at the tile's edge, rather than wrap to a second row */
+cs-modchips > cs-chip[kind="mod"] { flex: 0 1 auto; min-width: 0; }
+cs-modchips > cs-chip[kind="mod"] .cs-name { right: var(--cs-tile-name-x, 8px); overflow: hidden; text-overflow: ellipsis; }
 cs-modpanel { display: block; position: relative; height: 110px; flex: none; border-radius: var(--cs-card-radius); background: var(--cs-plate); box-shadow: var(--cs-card-shadow); }
 cs-modpanel .cs-mname { position: absolute; left: 10px; top: 29px; font: var(--cs-weight-label-bold) 12px/14px var(--cs-font-label); color: var(--cs-lfo-on-plate, var(--cs-hue)); white-space: nowrap; }
 cs-modpanel .cs-mmoves { position: absolute; left: 10px; top: 52px; font: var(--cs-weight-label) 10px/12px var(--cs-font-label); color: var(--cs-ink); white-space: nowrap; }

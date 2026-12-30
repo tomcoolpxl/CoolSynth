@@ -93,32 +93,17 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
 
 ## The owner's feedback on 1.0.0-rc.1 (2026-12-30), for the next candidate
 
-Fixes, no new features. Nothing is built before the owner has decided the open points; more may follow.
-- Studio becomes the default look (it is Ice).
-- Hints: the owner finds no switch on the top bar to turn them off; it needs one, with a clear symbol.
-- Synth view, bottom: the "Keys" light means the computer keyboard and sits near "Hide the keys"; it needs a
-  clearer short word.
-- "Hide the keys" becomes Hide and Show. A Keys button with a light goes on the top bar after Arp.
-- The Arp button lights as a whole when on; only its light should.
-- The cross that clears a slot (on hovering a component) sits too far left and straddles the side column's
-  line; it belongs inside the side column, centred in it, in one vertical line with the arrow below.
-- A mark that shows which components have a large view (found now only by hovering the small picture).
-- Layer A: drop the Voices picture; the dot in the Output picture should be draggable; Range need not be.
-- Mods lane (Synth and Matrix views), decided by the owner on 2026-12-30: the tabs always show, the eye icon
-  goes, no fold button, fixed height. Under the tabs as many cards are open as fit across the width, in the tabs'
-  order. A click on a tab opens its card; when it does not fit, the cards used longest ago close until it does.
-  A lit tab marks an open card. Settled by the lead: a click on an open card's tab only counts as a use; a loaded
-  sound opens cards from the left until the row is full; an added modulator opens at once; cards keep their own
-  width; past nine tabs the tabs narrow instead of wrapping; Pitch Bend's and Velocity's tabs stay and are not
-  dimmed when only their built-in routes act.
-- The owner's other choices, taken as he said them or as recommended: the hints switch moves to the top bar as a
-  "?" button with a light and gets a Preferences row; the computer-keys light becomes a Keys button with a light
-  on the top bar after Arp; cards with a large view get a small expand icon at the picture's corner, always
-  visible; the Matrix's Moves column is capped so Scaled by and Curve follow it.
-- Text hugs the bottom of cards, Layer A in particular; maybe a few pixels more height, shared out, with the
-  space the eye icon frees.
-- The Reverb, Delay and Chorus chips on a layer: what a click is for is unclear (a picture's value changes).
-- Matrix view: the huge gap between the Modulator, Amount, Moves columns and Scale by, Curve.
+Built for candidate 2; left open:
+- More height for the cards, shared out: the Layer cards now have the slot cards' room under the value line (94
+  high), and at 1280 by 985 the Synth view leaves 4 px under Fx with the pinned row shown, 80 with it hidden. The
+  owner decides where height goes; then `designHeights::layerLane` (99, the facts and the 987) is brought in line,
+  as the page's Layer lane is a lane's 102 since this fix.
+- The README's and the guide's pictures show Ice: reshoot them in Studio, the default look now.
+- The large-view mark: an EQ card edited in place (its bands far enough apart) has no mark while it edits there;
+  the Arp's large view opens from the Arp window's plate, not from a card picture, so it has none.
+- Pitch bend's and Velocity's tiles not dimmed by their built-in routes: the stand-in synth has no such routes
+  (link-fake.js FIXED), so it was checked by reading mods.js only.
+- With kit=1 in the address the title bar's lamp buttons (Keys, ?) have no lamp style (panel-look.css is not loaded).
 
 ## The owner's selection (D596, D597), the open list's head
 

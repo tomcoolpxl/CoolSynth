@@ -92,7 +92,7 @@
   let learnId = ""; // the setting a made-up MIDI learn waits for (the learn topic), "" none
   let octave = 0, bend = 0, mod = 0;              // the keys' octave shift, the wheels as heard
   const held = new Set(), arpNotes = new Array(16).fill(null).map(() => ({ note: -1, octave: 0 }));
-  let sound = startSound, edited = false, tempo = 120;
+  let sound = startSound, edited = false, tempo = 120, loads = 0; // loads: the sounds loaded, as the synth's loadsMade
 
   // ---- one setting, from the facts --------------------------------------------------------------------------------
   const count = (s) => s.choices ? s.choices.length : s.kind === "bool" ? 2 : s.kind === "int" ? Number(s.max) - Number(s.min) + 1 : 0;
@@ -564,7 +564,7 @@
     view: () => ({ controls: view.controls, play: view.play, editor: !view.play, keys: view.keys, tab: view.matrix ? "matrix" : view.layer, layer: view.layer, twoLayers: !layerBEmpty(),
                    folded: [...view.folded], kept: [...view.kept], popupHints: view.popupHints }),
     learn: () => ({ id: learnId, tag: "Learn" }),
-    modulators: () => ({ layers: ["A", "B"].map((L) => { const keys = modsShown(L); return { letter: L, list: keys.map((key) => modulator(L, key)), addable: L === "B" && layerBEmpty() ? [] : addable(L, keys) }; }) }),
+    modulators: () => ({ layers: ["A", "B"].map((L) => { const keys = modsShown(L); return { letter: L, list: keys.map((key) => modulator(L, key)), addable: L === "B" && layerBEmpty() ? [] : addable(L, keys) }; }), loads }),
   };
   TOPICS.layerLane = layerLane;
   TOPICS.arpLane = () => playLane("ARP");
@@ -1651,6 +1651,7 @@
   // a sound's load: its slots, every setting at its default (FX Mix and Volume too, unlike the synth), not edited
   function load(index) {
     sound = index;
+    loads++;
     for (const k of Object.keys(TYPES)) delete TYPES[k];
     Object.assign(TYPES, index < 0 ? { "pA.g1": "VA" } : LAYOUTS[index >= MINE_BASE ? 0 : index]);
     // the folds go with the sound, as the synth's rack clears its card sizes on a load

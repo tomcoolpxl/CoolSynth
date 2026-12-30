@@ -104,7 +104,6 @@ namespace r290
         view.cardSizes.clear();
         view.pinnedCards.clear();
         view.touchedCards.clear();
-        view.modulatorRowFolded = false;
         view.macrosOpen = true;
         view.playOpen = false;
         view.lidOpen = true;

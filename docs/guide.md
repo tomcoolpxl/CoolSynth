@@ -85,7 +85,8 @@ Shift is fine control and a double-click resets a handle. ×, Escape or a click 
 
 The Mods lane has a tile for each modulator the layer uses.
 - + Add modulator adds an envelope, an LFO, a random source, the step sequencer, the envelope follower or a playing source such as velocity.
-- The card under the tiles has its settings and an amount bar for its route. With several routes, "Route 1 of 2 ›" steps to the next.
+- Under the tiles, as many modulator cards as fit across stay open; a lit tile marks an open card. Click a tile to open its card: where it does not fit, the cards used longest ago close.
+- A card has its modulator's settings and an amount bar for its route. With several routes, "Route 1 of 2 ›" steps to the next.
 - Drag a tile onto a knob to make a route, or right-click a knob and pick a source under Modulate with ›. Remove modulation in the same menu takes it off.
 
 A modulated knob shows a dot in the source's colour; point at it to see the range. While a note plays, a white dot shows the value in use.

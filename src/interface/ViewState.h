@@ -127,8 +127,10 @@ namespace coolsynth::ui
         int tab = 0;                             // 0 layer A, 1 layer B, 2 Matrix
         int lastLayerTab = 0;                     // the layer tab last in view: the Matrix takes its height (D377)
         // the effects row's fold to a line went with WP39 (the lane's strip folds its cards), its flag in 0.22.0; a
-        // saved "view.effectsFolded" is not read
-        bool modulatorRowFolded = false, keysFolded = false;
+        // saved "view.effectsFolded" is not read. The Mods lane's fold (its card hidden) went with 1.0.0-rc.1's
+        // feedback: the lane is one fixed height, its cards open by its tiles (mods.js); "view.modulatorRowFolded" is
+        // not read
+        bool keysFolded = false;
         // 0.33.0 (D655): the Arp card enhanced in the Play view (its row two rows and their gap high); the board copies it
         // from the sound (SynthAudioProcessor::arpCardView), never kept here
         bool arpEnhanced = false;
@@ -150,9 +152,7 @@ namespace coolsynth::ui
         // The Matrix list's connections the engine always makes, per layer: folded to one line, or open (D378). Kept
         // per computer with the other folds.
         std::array<bool, 2> fixedRowsOpen {};
-        /** The modulation lane's lines of chips in the layer tab last in view, 1 or 2 (WP29: a second line past 11
-            sources); the rack sets it as it shows the chips. Not kept: it follows the sound. */
-        int modulatorLines = 1;
+        // the modulation lane's second line of tiles (WP29) went with 1.0.0-rc.1's feedback: its tiles narrow instead
 
         /** The slots that hold a type, per layer, by code ("A.G1", "M.F2"); the board tells it on "look again" (WP06).
             The Amp and Notes cards are always there and count as filled without being listed. */
@@ -240,10 +240,6 @@ namespace coolsynth::ui
                 height += h::editorLanes;                // 523: its first lane 10 under the section above
                 if (! twoLayers)
                     height -= h::layerRoom;              // 0.34.0: one layer, no Layer lane
-                if (modulatorLines >= 2)
-                    height += h::modulatorLine;
-                if (modulatorRowFolded)
-                    height -= h::modulatorRowFolded;
             }
             else if (playOpen && twoLayers)
                 height += h::layerRoom; // 0.34.0 (D665): the Layer lane under the Play view's lanes
@@ -260,7 +256,7 @@ namespace coolsynth::ui
     inline void storeViewState(const ViewState& view, juce::PropertiesFile& options)
     {
         options.removeValue("view.effectsFolded"); // WP39: the effects row no longer folds to a line
-        options.setValue("view.modulatorRowFolded", view.modulatorRowFolded);
+        options.removeValue("view.modulatorRowFolded"); // 1.0.0-rc.1: the Mods lane no longer folds
         options.setValue("view.keysFolded", view.keysFolded);
         // 0.25.0 (D604): the four views; Controls under a key of its own, the lid's two Macros keys read once
         options.setValue("view.controlsShown", view.macrosOpen);
@@ -285,7 +281,6 @@ namespace coolsynth::ui
 
     inline void restoreViewState(ViewState& view, const juce::PropertiesFile& options)
     {
-        view.modulatorRowFolded = options.getBoolValue("view.modulatorRowFolded", false);
         view.keysFolded = options.getBoolValue("view.keysFolded", false);
         // 0.25.0 (D604): before the views, a pinned row hidden with the lid open or closed starts with Controls off; the
         // lid was never kept per computer (the app started it closed), so Editor starts shown; the keys' fold is Keys

@@ -586,8 +586,11 @@ public:
         expect(! addableOf(a).contains(added));
         expectEquals(juce::JSON::toString(topic(*bridge, "routes")), routesBefore, "no route");
         expect(! static_cast<bool>(bridge->act("modulator.show", args({ { "layer", "A" }, { "key", "env1" } }))["ok"]), "Env 1 has its card");
+        const int loadsBefore = static_cast<int>(topic(*bridge, "modulators")["loads"]);
         synth->setCurrentProgram(presetNamed("Supersaw"));
         expect(! keysOf(layerA()["list"]).contains(added), "gone with the load");
+        // the page opens a fresh row of modulator cards for each load (mods.js)
+        expect(static_cast<int>(topic(*bridge, "modulators")["loads"]) > loadsBefore, "the load counted");
 
         beginTest("route.reach marks what a source can move; route.add makes it, and it is reached no more");
         const int lfo = src::find("lfo1")->id;
