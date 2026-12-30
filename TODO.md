@@ -91,6 +91,25 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
   - A file dropped onto a card works on Windows and, untried, on the Mac (screen.md, "Dropping a file"); on Linux WebKitGTK runs in its own process under XEmbed and the drag never reaches the view, so there is no drop there.
   - The README's three pictures show the old panel, and the snapshot test that shot them is deleted: a way to shoot the page at 2x (2560 wide), then the pictures again.
 
+## The owner's feedback on 1.0.0-rc.1 (2026-12-30), for the next candidate
+
+Fixes, no new features. Nothing is built before the owner has decided the open points; more may follow.
+- Studio becomes the default look (it is Ice).
+- Hints: the owner finds no switch on the top bar to turn them off; it needs one, with a clear symbol.
+- Synth view, bottom: the "Keys" light means the computer keyboard and sits near "Hide the keys"; it needs a
+  clearer short word.
+- "Hide the keys" becomes Hide and Show. A Keys button with a light goes on the top bar after Arp.
+- The Arp button lights as a whole when on; only its light should.
+- The cross that clears a slot (on hovering a component) sits wrong; further right.
+- A mark that shows which components have a large view (found now only by hovering the small picture).
+- Layer A: drop the Voices picture; the dot in the Output picture should be draggable; Range need not be.
+- Mods lane (Synth and Matrix views): why tabs (Velocity, Random, Aftertouch) when all fit in the row; tabs only
+  when needed, or always for the pictures: to discuss. Fixed height, no expanding rows. Remove the eye icon.
+- Text hugs the bottom of cards, Layer A in particular; maybe a few pixels more height, shared out, with the
+  space the eye icon frees.
+- The Reverb, Delay and Chorus chips on a layer: what a click is for is unclear (a picture's value changes).
+- Matrix view: the huge gap between the Modulator, Amount, Moves columns and Scale by, Curve.
+
 ## The owner's selection (D596, D597), the open list's head
 
 Your own recordings are in 0.26.0 (D621). Left open:
