@@ -96,7 +96,8 @@ Built for candidate 2; left open:
 - Done after candidate 2 (the owner's option B, 2026-12-30): every card 98 high in lanes that keep their heights,
   2 over and under the cards (`laneTopPad` 2), the value line 6.5 over a card's foot; the pinned row always shown,
   its switch gone. `designHeights::layerLane` is 102 as the page's, the fullest panel 990 (the headless frame).
-- The large-view mark: the Arp's large view opens from the Arp window's plate, not from a card picture, so it has none.
+- The Hosted VST3 test failed in 2 of 7 repeats (2026-12-30) on its "Cutoff followed lane 1" checks: it waits a fixed
+  40 ms, so timing is suspected; not checked on an older commit.
 - Pitch bend's and Velocity's tiles not dimmed by their built-in routes: the stand-in synth has no such routes
   (link-fake.js FIXED), so it was checked by reading mods.js only.
 - With kit=1 in the address the title bar's lamp buttons (Keys, ?) have no lamp style (panel-look.css is not loaded).

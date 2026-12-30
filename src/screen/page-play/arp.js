@@ -461,8 +461,8 @@
     return { show, shown: () => wired.shown() };
   }
 
-  /* The openers (lanes.js calls this once they are made): a click anywhere on the Arp window (its Open on the title the
-     visible sign of it) and the Arp lane's tag, each a toggle (Box.toggle); the one pressed is marked open while the
+  /* The openers (lanes.js calls this once they are made): a click anywhere on the Arp window (the button on its title
+     the visible sign of it, with the large-view mark, style.css .large-mark) and the Arp lane's tag, each a toggle (Box.toggle); the one pressed is marked open while the
      view shows. arpview=open in the address opens the view at start. */
   const OPEN_HINT = "Arp \u00B7 click: the large view";
   function attachView(plate, title, lane) {
@@ -475,7 +475,9 @@
     plate.setAttribute("data-opens", "arpView");
     plate.setAttribute("hint", OPEN_HINT);
     plate.addEventListener("click", (ev) => press(ev, plate));
-    const button = make("cs-button", "cs-plain side-more", "Open");
+    const button = make("cs-button", "cs-plain side-more");
+    button.append(make("span", "large-mark"));
+    button.setAttribute("aria-label", "Open the large view");
     button.setAttribute("part", "arp.open");
     button.setAttribute("hint", OPEN_HINT);
     title.append(button);

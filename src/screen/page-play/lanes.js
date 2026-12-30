@@ -67,6 +67,6 @@
     play.append(plate);
     // the room the Arp row leaves past its card goes into the spacing of its controls (spread, strip.js)
     const lanes = SynthStrip.build(play.parentElement, [[inPlay(ARP, { growParts: true, partsIn: plate.id, spread: true })]], play);
-    if (window.ArpView) ArpView.attach(plate, title, lanes[ARP.id]); // the Arp's large view: a click on the window, its Open, the lane's tag (arp.js)
+    if (window.ArpView) ArpView.attach(plate, title, lanes[ARP.id]); // the Arp's large view: a click on the window, its button, the lane's tag (arp.js)
   });
 })();

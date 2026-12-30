@@ -650,21 +650,25 @@ cs-topbar .topbar-version { color: var(--cs-top-dim); font: var(--cs-weight-labe
 .browser-foot > #browserLocks[hidden] + #browserUndo[hidden] + #browserClear[hidden] + #browserCancel { margin-left: auto; }
 .browser-foot > [hidden], .browser-head > [hidden] { display: none; }
 .browser-locks { align-self: center; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/1 var(--cs-font-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-/* the Arp window opens the Arp's large view (arp.js): a click anywhere on it, Open at its title's right the sign */
+/* the Arp window opens the Arp's large view (arp.js): a click anywhere on it, the button at its title's right the sign,
+   which carries the large-view mark (.large-mark below) */
 .side-plate > .side-title { display: flex; align-items: center; gap: var(--space-8); }
-/* its line as high as its letters (no ink outside the button), the title's row kept at the title's 1em */
-.side-title > .side-more { height: auto; padding: 0; margin-left: auto; font: inherit; line-height: normal; margin-block: calc((1em - 1lh) / 2); color: var(--cs-ink); }
+/* a line high, the title's row kept at the title's 1em */
+.side-title > .side-more { width: var(--space-28); height: 1lh; padding: 0; margin-left: auto; font: inherit; line-height: normal; margin-block: calc((1em - 1lh) / 2); color: var(--cs-ink); }
 /* a picture or window that opens a large view: the zoom-in pointer, and a ring while its large view is open */
 [data-opens]:not([data-editable]) { cursor: zoom-in; }
 [data-opens][data-open] { box-shadow: inset 0 0 0 2px var(--cs-hue-well, var(--cs-ink)); }
-/* a card's picture that has a large view (pictures.js openMark, the synth's opens): always the expand mark at its top
-   right, the lane tag's open icon (arp.js) small, in the well's dim words; over the drawing. The picture takes the
+/* the large-view mark, one for every place that shows it (a card's picture, the Arp window's button): the lane tag's
+   open icon (arp.js) small, in the ink of what it lies on */
+.large-mark { flex: none; width: var(--large-mark); height: var(--large-mark); background: currentColor;
+  -webkit-mask: var(--large-mark-icon) center / contain no-repeat; mask: var(--large-mark-icon) center / contain no-repeat; }
+/* a card's picture that has a large view (pictures.js openMark, the synth's opens): always the mark at its top right,
+   in the well's dim words, over the drawing. The picture takes the
    clicks, but where it is edited in place the mark does, with its room round it (::before, to the picture's edge) */
 .cs-screen > .large-mark { position: absolute; z-index: 3; top: var(--large-mark-in); right: var(--large-mark-in);
-  width: var(--large-mark); height: var(--large-mark); background: var(--cs-well-dim); pointer-events: none;
-  -webkit-mask: var(--large-mark-icon) center / contain no-repeat; mask: var(--large-mark-icon) center / contain no-repeat; }
+  color: var(--cs-well-dim); pointer-events: none; }
 .cs-screen[data-editable] > .large-mark { pointer-events: auto; cursor: zoom-in; }
-.large-mark::before { content: ""; position: absolute; inset: calc(-1 * var(--large-mark-in)); }
+.cs-screen > .large-mark::before { content: ""; position: absolute; inset: calc(-1 * var(--large-mark-in)); }
 cs-panel { --large-mark: 9px; --large-mark-in: 3px;
   --large-mark-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M8 2h4v4M6 12H2V8M12 2 8 6M2 12l4-4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
 /* a card a file from the file manager hovers over and that takes it (drop.js): ringed in its part's colour, as the
