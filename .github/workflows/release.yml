@@ -225,10 +225,10 @@ jobs:
             Without the installer: the zips below hold the VST3, the CLAP, the Audio Unit (Mac only) and the app, and the instruments are on the [instrument library's page](https://huggingface.co/datasets/tomccargo/coolsynth-instruments).
 
             Setting up a MIDI controller or a DAW: see [the guide](https://github.com/tomcoolpxl/CoolSynth#readme).
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          # A tag with a hyphen (v1.0.0-rc.1) is a pre-release and never the latest release: the one-line installers
-          # and Scoop's bucket follow releases/latest, so they keep offering the last full release.
-          make_latest: ${{ contains(github.ref_name, '-') && 'false' || 'true' }}
+          # A release candidate (v1.0.0-rc.1) is a release like any other and the latest one (the owner, 2026-12-30:
+          # the candidate matters more than the last release): the one-line installers and Scoop's bucket give it.
+          prerelease: false
+          make_latest: true
           overwrite_files: true
           fail_on_unmatched_files: true
           files: |
