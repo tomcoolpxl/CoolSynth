@@ -13991,3 +13991,10 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 
 - v1.0.0-rc.3 is out as the latest release, on c3307cca, on the owner's word "Release rc.3": D703's cards 98 high and the pinned row always shown. Validators run 52760826187 green on the commit; release run 52764826434 published 19 files; the Scoop bucket offers 1.0.0-rc.3.
 - Not checked by hand: an update through Scoop on the owner's computer, a DAW, the Mac and Linux screens.
+
+## D705 (2026-12-30): the rc.3 tag moved to main, nothing rebuilt
+
+- The owner wanted the work done after candidate 3 to count as candidate 3, with the downloads and Scoop left alone. The tag `v1.0.0-rc.3` moved from c3307cca to 5a6e911e. It now holds the pictures of the README and the guide shot again in Studio (a two-layer sound, the pinned knobs turned, the Play picture with the arp on a held chord), the fix for the foot's dim words "Octave" and "Velocity" in a look with light cards, and the reworded decisions log.
+- Nothing was built: the release run was switched off for the push of the tag and on again after it; no run started. The release keeps its 19 files of 14:09 UTC and is still the latest; Scoop's bucket still says 1.0.0-rc.3 with the same hashes.
+- So the installed candidate 3 does not have the foot's fix; the source under the tag does. It reaches the app with the next build that is published.
+- A rule for every project, in the owner's global file: rough words from the chat are never written down or sent; what was asked is recorded in neutral words.
