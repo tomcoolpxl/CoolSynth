@@ -110,7 +110,7 @@ The hint line at the foot says what the control under the pointer does; pop-up h
 
 A dot under a knob shows that it is modulated; hover over the knob to see the range. While a note plays, a white dot on the ring shows where the modulation has it now.
 
-![CoolSynth in the Play view with a two-layer sound: the scope with the chain's stages, the faders, the arp's picture, the eight Pinned knobs large, the Layer lane, and the chord and arp lanes](screenshot-lid.png)
+![CoolSynth in the Play view with a two-layer sound, a chord held and the arp running: the scope with the chain's stages, the faders, the arp's picture, the eight Pinned knobs large, the Layer lane, and the chord and arp lanes](screenshot-lid.png)
 
 Six themes are in Preferences: Studio (flat light grey, the default), Ice (light), Fresh (dark), Graphite (warm grey), Ember (dark grey and orange) and Prism (deep indigo). Preferences also sets the window size and turns the knobs' value arcs off.
 
