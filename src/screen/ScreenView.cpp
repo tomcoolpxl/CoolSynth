@@ -83,7 +83,7 @@ namespace coolsynth::screen
                 auto& s = state();
                 if (--s.views > 0 || s.hostHolds)
                     return;
-                taken();
+                takeOff();
                 pthread_sigmask(SIG_UNBLOCK, &pipeOnly(), nullptr);
             }
             /** Whether a write since the last ask found a helper gone; the held SIGPIPE is taken off. */
@@ -91,6 +91,12 @@ namespace coolsynth::screen
             {
                 if (state().views == 0 || state().hostHolds)
                     return false;
+                return takeOff();
+            }
+
+        private:
+            static bool takeOff()
+            {
                 sigset_t pending;
                 sigpending(&pending);
                 if (sigismember(&pending, SIGPIPE) != 1)
@@ -100,7 +106,6 @@ namespace coolsynth::screen
                 return true;
             }
 
-        private:
             struct State { int views = 0; bool hostHolds = false; };
             static State& state() { static State s; return s; }
             static const sigset_t& pipeOnly()
