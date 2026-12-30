@@ -104,6 +104,13 @@ Built for candidate 2; left open:
 - Pitch bend's and Velocity's tiles not dimmed by their built-in routes: the stand-in synth has no such routes
   (link-fake.js FIXED), so it was checked by reading mods.js only.
 - With kit=1 in the address the title bar's lamp buttons (Keys, ?) have no lamp style (panel-look.css is not loaded).
+- The clear cross on a card has not been seen under a real pointer in the app (it shows only on hover).
+
+Asked by the owner on the side (2026-12-30), not for 1.0: Flatpak.
+- The app as a Flatpak: a manifest that builds from source without network, on the GNOME runtime (it carries
+  WebKitGTK), sound through PipeWire's JACK layer, MIDI and the samples folder as declared permissions.
+- The plugins for DAWs installed as Flatpaks: a Flathub add-on under `org.freedesktop.LinuxAudio.Plugins`; whether
+  the web view works inside a host's runtime must be tried first.
 
 ## The owner's selection (D596, D597), the open list's head
 
