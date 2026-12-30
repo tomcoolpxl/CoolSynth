@@ -104,8 +104,6 @@ Built for candidate 2; left open:
   (link-fake.js FIXED), so it was checked by reading mods.js only.
 - With kit=1 in the address the title bar's lamp buttons (Keys, ?) have no lamp style (panel-look.css is not loaded).
 - The clear cross on a card has not been seen under a real pointer in the app (it shows only on hover).
-- In Studio the words "Octave" and "Velocity" on the hint line at the foot are nearly unreadable, dark on dark
-  (seen in the app and in the README's new pictures); they read well in Fresh.
 - Seen once in a test copy (2026-12-30), not reproduced: with Velour Stack held by Hold, after switching the look
   to Fresh in Preferences, all eight pinned knobs stood at new values (48, 22, 42, 25, 38, 23, 42, 15 %) and the
   sound read "(edited)"; no click of the session aimed at them.

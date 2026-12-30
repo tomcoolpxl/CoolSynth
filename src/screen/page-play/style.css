@@ -890,7 +890,9 @@ cs-keys#keys .keys-range { position: absolute; top: 0; height: var(--cs-keys-top
 .value-arcs-off cs-knob .cs-dial .cs-ring { display: none; }
 /* the keys' octave in the hint line (keys.js): its word, ‹ the first key ›, in the line's right-hand face */
 cs-hint .keys-octave { display: flex; align-items: center; gap: var(--cs-gap); margin-right: calc(2 * var(--cs-gap)); font: var(--cs-hint-right-weight, var(--cs-weight-label-bold)) var(--text-10)/1 var(--cs-hint-right-font, var(--cs-font-label)); }
-cs-hint .keys-octave .oct-word { color: var(--cs-dim); }
+/* the hint line lies on the desk, as the title bar: its dim words take the bar's dim ink, not a card's (in a look
+   with light cards the card's dim ink is dark and vanishes on the desk) */
+cs-hint .keys-octave .oct-word { color: var(--cs-top-dim, var(--cs-dim)); }
 cs-hint .keys-octave .oct-arrow { cursor: pointer; padding: 0 2px; }
 cs-hint .keys-octave .oct-arrow[dim] { opacity: .35; pointer-events: none; }
 cs-hint .keys-octave .oct-reading { min-width: 4ch; text-align: center; font-family: var(--cs-font-mono); }
