@@ -13978,3 +13978,11 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 - Open from rc.2: sharing out the Synth view's spare height (4 px with the pinned row shown, 80 hidden) is the owner's choice; the README's and the guide's pictures still show Ice.
 - The owner's word: `AGENTS.md` is the main instruction file, `CLAUDE.md` and `GEMINI.md` point to it. Its content was cut from 25 KB to 11 KB: the rules from before 1.0, the full local sound runs, the listening pass and release history removed; details left to the documents that hold them. Added on his pick: the build pitfalls and the rules of a shared checkout. Not taken, his pick: the rules on his computer's folders and on how work is run stay out of the file.
 - Asked on the side, parked in TODO.md: Flatpak. The app would need the GNOME runtime for WebKitGTK and sound through PipeWire; plugins for Flatpak DAWs go to Flathub as `org.freedesktop.LinuxAudio.Plugins` add-ons, where the web view is the risk. Not for 1.0.
+
+## D703: cards 98 high, the pinned row always shown (2026-12-30)
+
+- The owner's pick from four drawn options for the Synth view's spare height: "B, but the pinned row is always visible. no toggle switch." Built in 9b502b0d.
+- B: every card 98 high (was 94), by `designHeights::laneTopPad` 4 to 2; the lanes keep their heights and places. A card's value line now ends about 6.5 px above its bottom edge, was 2.5. Measured before the pick: every card was equally tight, and pictures and knobs do not grow with a card, which is why giving the height to the picture rows or the Mods lane was dropped.
+- The pinned row has no switch any more; `view.controlsShown` and its older keys load, are ignored and are dropped at the next save. It was a setting of the computer, never a plugin parameter.
+- `designHeights::layerLane` is 102, as on the page; the fullest panel's sum is 990 (was 987). The lead's call: keep 990, since only the page's frame outside the app uses the sum and the app's window follows the measured page.
+- Seen in a test copy in the real app: the pinned row, no switch at the foot, values clear of the cards' edges. Open: the guide's pictures still show the old cards and the switch (with the Studio reshoot in TODO.md); two "Prototyping facts" tests fail on the Arp's Division list, from before this change.
