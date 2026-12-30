@@ -21,7 +21,8 @@ commands
 end
 
 # The program ends: which threads still run (a thread of the plugin's still alive here dies with its code unmapped).
-break exit
+# (-qualified: the C library's exit alone, not every method called exit, as juce::CriticalSection's)
+break -qualified exit
 commands
   silent
   printf "=== exit: the threads alive ===\n"
