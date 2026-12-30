@@ -13998,3 +13998,19 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 - Nothing was built: the release run was switched off for the push of the tag and on again after it; no run started. The release keeps its 19 files of 14:09 UTC and is still the latest; Scoop's bucket still says 1.0.0-rc.3 with the same hashes.
 - So the installed candidate 3 does not have the foot's fix; the source under the tag does. It reaches the app with the next build that is published.
 - A rule for every project, in the owner's global file: rough words from the chat are never written down or sent; what was asked is recorded in neutral words.
+
+## D706 (2026-12-30): release candidate 4
+
+The owner named rc.4's list after rc.3: the foot's dim words in Studio, the failing tests, the large-view mark's gaps, the pictures retaken. No Flatpak. The pinned knobs that moved once after a switch to Fresh stay parked in TODO.md. The cross that clears a slot needed no check: the owner had tested it.
+
+What went in:
+
+- The foot's Octave and Velocity take the title bar's dim ink (0fc5fd7b). The rc.3 tag had been moved onto this commit without a rebuild (D705), so players get it with rc.4.
+- The Diode filter's test counts the filter types offered, not the reserve places, and the prototyping facts are written again with 1.0's reserve places (9354e33c, 5c76bbe2).
+- An EQ card's picture, edited in place, keeps its large-view mark, and a click on the mark opens the large view (945d6b8b).
+- The Arp window on the Play view: the owner picked the mark on the button over the word Open (c743af2b), then, seeing it in the running app, asked for the same mark with no button face round it (9f27f3ed). The button stays as the place to click.
+- The README's three pictures and the guide's were retaken (9f27f3ed, a8fddb42, bc2c6fdf).
+
+Checked: the foot and the Arp window's mark in the running app in Studio and Fresh, a click on the mark opening the large view; the worker's headless pictures of the mark in all six looks; the unit tests (235 groups, without Click detector and Determinism); the prototype check and the 48 kept views; one validators run on bc2c6fdf, green on Windows, the Mac and Linux. Not checked: the EQ's mark in the running app; the mark in Ice, Graphite, Ember and Prism in the running app; a real screen reader. The Hosted VST3 test failed in 2 of 7 repeats on one machine and is parked in TODO.md.
+
+Decided for after rc.4: the owner picked a rewrite of this repository's public history, so that old versions of this log read neutrally; it is confirmed with him once more before it starts. A global rule now keeps rough words from prompts out of everything written down.
