@@ -1340,10 +1340,12 @@ public:
 
     void runTest() override
     {
-        beginTest("The options file: nothing saved opens in Ice; a saved 0 in Fresh, a saved 1 in Ice");
+        beginTest("The options file: nothing saved opens in Studio; a saved 0 in Fresh, a saved 1 in Ice");
         {
+            const int studio = SynthAudioProcessor::panelThemeNumber("studio");
+            expectEquals(SynthAudioProcessor::defaultPanelTheme(), studio);
             juce::PropertySet fresh;
-            expectEquals(SynthAudioProcessor::panelThemeIn(fresh), 1, "a fresh settings file: Ice");
+            expectEquals(SynthAudioProcessor::panelThemeIn(fresh), studio, "a fresh settings file: Studio");
             juce::PropertySet savedFresh;
             savedFresh.setValue("panel.theme", 0);
             expectEquals(SynthAudioProcessor::panelThemeIn(savedFresh), 0, "a saved Fresh is kept");
@@ -1354,7 +1356,7 @@ public:
             savedLast.setValue("panel.theme", SynthAudioProcessor::lastPanelTheme());
             expectEquals(SynthAudioProcessor::panelThemeIn(savedLast), SynthAudioProcessor::lastPanelTheme(), "the last theme is kept");
             savedPast.setValue("panel.theme", SynthAudioProcessor::lastPanelTheme() + 1);
-            expectEquals(SynthAudioProcessor::panelThemeIn(savedPast), 1, "a number past the list opens in Ice");
+            expectEquals(SynthAudioProcessor::panelThemeIn(savedPast), studio, "a number past the list opens in Studio");
             expectEquals(SynthAudioProcessor::panelThemeNumber("prism"), 5);
             expectEquals(SynthAudioProcessor::panelThemeNumber("night"), -1);
         }

@@ -26,12 +26,13 @@
       cardPart: { name: "chordKeys", hint: "its keys beside it" }, attrs: { "idle-when": "chord:off" } },
   ];
 
-  /* The Layer lane at the panel's height where the facts serve it (ViewState.h layerLane and laneTopPad): its cards
-     the lane less a card's distance from its top and foot twice (the panel's 91 in 99), that distance its padding over
-     and under them */
+  /* The Layer lane at a lane's height where the facts serve it (ViewState.h lane and laneTopPad), as the slot lanes:
+     its cards the lane less a card's distance from its top and foot twice, that distance its padding over and under
+     them, so its cards have the slot cards' room under their value line (1.0.0-rc.1's feedback; the panel's 91 in 99
+     left the value line half a pixel past the card's foot) */
   function layerAtPanel() {
     const m = (window.CS_FACTS && window.CS_FACTS.looks && window.CS_FACTS.looks.measures) || {};
-    const lane = Number(m["designHeights::layerLane"]), pad = Number(m["designHeights::laneTopPad"]);
+    const lane = Number(m["designHeights::lane"]), pad = Number(m["designHeights::laneTopPad"]);
     if (!isFinite(lane) || !isFinite(pad)) return;
     LAYER.frame = Object.assign({}, LAYER_FRAME, { height: lane - 2 * pad });
     LAYER.pad = pad;

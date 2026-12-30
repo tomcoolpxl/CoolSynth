@@ -109,14 +109,27 @@ Link.ready.then(() => {
       if (open) for (const r of fixed) out.push(rowOf(r, false));
     });
     list.replaceChildren(...out);
+    fitTarget();
     if (selected) select(selected); // made again: the shown route lit again
     drawBox();
+  }
+  // the target column as wide as its longest words shown (the routes' own, with their tags, and the column's word):
+  // each row laid at its own words' width, the widest kept for all (style.css --route-target); again when the view
+  // shows, as a hidden list has no widths
+  let fitted = "";
+  function fitTarget() {
+    if (fitted === drawn) return;
+    view.style.setProperty("--route-target", "max-content");
+    const widest = Math.max(0, ...[...list.querySelectorAll(":scope > :is(.route, .route-columns) > .route-target")].map((c) => c.getBoundingClientRect().width));
+    if (widest > 0) { view.style.setProperty("--route-target", Math.ceil(widest) + "px"); fitted = drawn; }
+    else view.style.removeProperty("--route-target");
   }
 
   // ---- the Mods strip under the list while the Matrix shows ---------------------------------------------------------
   const mods = document.querySelector('#synthLanes cs-lane[data-holds="modulators"]');
   const home = mods ? { parent: mods.parentElement, next: mods.nextElementSibling } : null;
   Play.onState("view", (v) => {
+    if (v === "matrix") requestAnimationFrame(fitTarget); // laid out now: the target's words have their widths
     if (!mods) return;
     if (v === "matrix" && mods.parentElement !== view) view.append(mods);
     else if (v !== "matrix" && mods.parentElement === view) home.parent.insertBefore(mods, home.next);

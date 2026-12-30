@@ -62,7 +62,7 @@
 </script>
 </head>
 <body>
-<cs-panel look="panel-ice" view="play" layer="A" tab="layer" layers="one" arp="off" euclid="off" chord="off" edited="off" keys="shown">
+<cs-panel look="panel-studio" view="play" layer="A" tab="layer" layers="one" arp="off" euclid="off" chord="off" edited="off" keys="shown">
 
   <!-- the title bar: the logo, the layers and the view switch (titlebar.js moves nothing: CSS order puts them after
        the logo), the tempo, undo and redo, the Arp with its lamp (bound to arpEnabled); the version, the reading, Panic
@@ -207,9 +207,9 @@
     </div>
   </cs-face>
 
-  <!-- the hint line; at its right the octave (keys.js) and the kit's own switch for the keys (the state keys, the
-       panel's Keys: page.js sends it to the app) -->
-  <cs-hint part="hintLine" text="Point at a control to see what it does." right="&#9662; Hide the keys" right-hidden="&#9652; Show the keys"></cs-hint>
+  <!-- the hint line; at its right the octave, Velocity and Hold (keys.js) and the kit's own switch for the on-screen
+       keys, Hide and Show (the state keys: page.js sends it to the app); the computer keys' switch is the title bar's Keys -->
+  <cs-hint part="hintLine" text="Point at a control to see what it does." right="&#9662; Hide" right-hidden="&#9652; Show" right-hint="Hide the on-screen keys" right-hidden-hint="Show the on-screen keys"></cs-hint>
   <cs-keys id="keys" part="keyboard" whites="48" from="0" keys-x="108" keys-right="1264" hint="The keys: click to play, louder the lower on a key"></cs-keys>
 </cs-panel>
 <!-- the measurements' line: hidden from the player; debug=1 in the address shows it (link.js) -->

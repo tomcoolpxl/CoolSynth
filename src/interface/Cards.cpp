@@ -275,19 +275,22 @@ namespace coolsynth::ui
                 plan.drawing = Drawing::voices;
                 plan.ids = { pv::playParameterId(part, "voices") };
             }
+            else if (v.kind == mainKnobs::Kind::layer && v.code == "VOICES")
+            {
+                // Voices has no picture (1.0.0-rc.1's feedback: its four lines said little): its knobs only
+            }
             else if (v.kind == mainKnobs::Kind::layer)
             {
                 // 0.34.0 (D665, the drawing low-row-2-2026-12-23's pictures): Output a level bar and a pan line with its
-                // dot; Range the layer's keys lit on a small keyboard and its velocities on a bar; Voices four staggered
-                // lines; Layers both layers' keys, A in the drawing's blue, B in the layer's hue, the split between
+                // dot; Range the layer's keys lit on a small keyboard and its velocities on a bar; Layers both layers'
+                // keys, A in the drawing's blue, B in the layer's hue, the split between (2, Voices' four lines, is gone)
                 plan.drawing = Drawing::layer;
-                plan.layerPicture = v.code == "OUTPUT" ? 0 : v.code == "RANGE" ? 1 : v.code == "VOICES" ? 2 : 3;
+                plan.layerPicture = v.code == "OUTPUT" ? 0 : v.code == "RANGE" ? 1 : 3;
                 const auto mixOf = [](pv::Part at, const char* field) { return pv::mixParameterId(at, field); };
                 switch (plan.layerPicture)
                 {
                     case 0: plan.ids = { mixOf(part, "level"), mixOf(part, "pan") }; break;
                     case 1: plan.ids = { mixOf(part, "keyLow"), mixOf(part, "keyHigh"), mixOf(part, "velLow"), mixOf(part, "velHigh") }; break;
-                    case 2: plan.ids = { pv::playParameterId(part, "voices"), pv::playParameterId(part, "mode"), pv::playParameterId(part, "unison") }; break;
                     default:
                         plan.ids = { mixOf(pv::Part::a, "keyLow"), mixOf(pv::Part::a, "keyHigh"), mixOf(pv::Part::b, "keyLow"), mixOf(pv::Part::b, "keyHigh"),
                                      pv::partModeParameterId, pv::velocitySplitParameterId };

@@ -593,7 +593,7 @@ cs-search is the search field; its words are the placeholder.
 The hint line under the panel. The kit writes into it what is under the pointer, with the setting's name and value.
 
 - text= its resting words
-- right= its right-hand words ("▾ Hide the keys" by default, which toggles the state keys); right-hidden= the words while the keys are hidden
+- right= its right-hand words ("▾ Hide the keys" by default, which toggles the state keys); right-hidden= the words while the keys are hidden; right-hint= and right-hidden-hint= the hint each shows
 
 ### cs-keys
 

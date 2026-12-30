@@ -2050,6 +2050,8 @@
       if (one) { this._grow.style.width = g.side + 'px'; this._sideLine.style.right = g.side + 'px'; }
       // the name's room ends at the side column (kit.css: cut with an ellipsis there, the whole name in its hint)
       this.style.setProperty('--cs-card-side', (one && size !== 'folded' ? g.side : 0) + 'px');
+      // the clear cross's column: the side column's own width, the look's where the card has none (kit.css .cs-x)
+      this.style.setProperty('--cs-card-x-col', (g.side || lookMeasure(this, 'cardSide', measure('effectsRow::tabWidth', 14))) + 'px');
       this._title.setAttribute('hint', this._title.textContent);
       this._sideLine.hidden = !one || size === 'folded';
       this._grow.setAttribute('hint', size === 'folded' ? 'Unfold' : growDim ? 'Shows all its settings' : `All settings · ${g.hidden} more`);
@@ -2239,7 +2241,8 @@
   class Search extends Base {}
 
   /* cs-hint: the hint line under the panel; the kit writes what is under the pointer into it. text= its resting words;
-     right= its right-hand words ("▾ Hide the keys" by default, toggling the state keys). */
+     right= its right-hand words ("▾ Hide the keys" by default, toggling the state keys); right-hint= the hint the
+     pointer on them shows, right-hidden= and right-hidden-hint= their words and hint while the keys are hidden. */
   class Hint extends Base {
     build() {
       this._idle = this.getAttribute('text') || 'Point at a control to see what it does.';
@@ -2247,9 +2250,16 @@
       const right = this.getAttribute('right') ?? '▾ Hide the keys';
       this.textContent = '';
       this._right = right ? h('span', { class: 'cs-right', text: right, toggles: 'keys:shown|hidden', part: 'keys.fold' }) : null;
+      if (this._right && this.getAttribute('right-hint')) this._right.setAttribute('hint', this.getAttribute('right-hint'));
       this.append(this._text, this._right || '');
     }
-    render() { if (this._right && this.getAttribute('right-hidden')) this._right.textContent = this.panel && this.panel.getAttribute('keys') === 'hidden' ? this.getAttribute('right-hidden') : this.getAttribute('right') ?? '▾ Hide the keys'; }
+    render() {
+      if (!this._right) return;
+      const hidden = this.panel && this.panel.getAttribute('keys') === 'hidden';
+      if (this.getAttribute('right-hidden')) this._right.textContent = hidden ? this.getAttribute('right-hidden') : this.getAttribute('right') ?? '▾ Hide the keys';
+      const hint = hidden && this.getAttribute('right-hidden-hint') ? this.getAttribute('right-hidden-hint') : this.getAttribute('right-hint');
+      if (hint) this._right.setAttribute('hint', hint);
+    }
     say(t) { this._text.textContent = t || this._idle; }
   }
 
@@ -2361,7 +2371,7 @@
     define('cs-item', 'a row of a menu or a list', ['key', 'chosen', 'dim', 'heading', 'mark', 'tags'], Item);
     define('cs-list', 'the sound list', [], List);
     define('cs-search', 'the search field', [], Search);
-    define('cs-hint', 'the hint line', ['text', 'right', 'right-hidden'], Hint);
+    define('cs-hint', 'the hint line', ['text', 'right', 'right-hidden', 'right-hint', 'right-hidden-hint'], Hint);
     define('cs-keys', 'the keys', ['octaves', 'from', 'lit', 'keys-x', 'keys-right', 'wheels', 'whites'], Keys);
     define('cs-block', 'a sketch\'s labelled block at true size', ['name', 'note', 'kind', 'w', 'h', 'size'], Block);
   }

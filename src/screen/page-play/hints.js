@@ -9,7 +9,7 @@
      edge to the pointer's left, past the foot above the control; 8 px from every edge;
    - gone when the pointer leaves the control, at a press, a drag, the wheel and any key; never while a button is held;
      it takes no clicks.
-   The "?" at the hint line's right end turns them on and off (the view's popupHints, kept on this computer). Nothing
+   The title bar's "?" and Preferences' Pop-up hints turn them on and off (the view's popupHints, kept on this computer). Nothing
    runs on a timer but the one wait for the first card. */
 Link.ready.then(() => {
   "use strict";
@@ -30,12 +30,12 @@ Link.ready.then(() => {
     return e;
   };
 
-  // ---- the switch: "?" and its lamp, last on the hint line ----------------------------------------------------------
+  // ---- the switch: "?" and its lamp on the title bar, before the gear (titlebar.js BarLamp); Preferences' Pop-up hints
+  // row sets the same value ------------------------------------------------------------------------------------------
   let on = true;
-  const toggle = make("span", "hints-switch");
-  toggle.setAttribute("part", "hints.popups");
-  toggle.append(make("span", "keys-lens"), make("span", "hints-mark", "?"));
-  line.append(toggle);
+  const toggle = window.BarLamp("hints.popups", "?");
+  const gear = document.querySelector('cs-topbar [part="prefs"]');
+  if (gear) gear.before(toggle);
   toggle.addEventListener("click", () => Link.act("view.set", { popupHints: !on }, "Pop-up hints"));
   const showSwitch = () => {
     toggle.toggleAttribute("on", on);

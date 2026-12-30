@@ -4,7 +4,8 @@
 
 /* The C++ panel's look where it is better than the kit's copy (the owner, 27 December 2026; docs/design/screen.md,
    "The panel's look"): its values, read from its code, as tokens; style.css draws with them. Over the kit's own tokens
-   with !important where the look sets those inline. A colour here is Ice's and Fresh's; a look that gives its own names
+   with !important where the look sets those inline. A colour here is Ice's and Fresh's (and the picture glass's, Studio's
+   too); a look that gives its own names
    it as the --cs- token read here (the palette looks, kit/palette-looks.js). */
 cs-panel {
   /* the keys: 2 round at their feet, the bed 4 round and not clipping them (KeysRow.cpp drawWhiteNote, paintStill) */
@@ -49,12 +50,21 @@ cs-panel {
   /* the Synth view's lane tag under the pointer: a 1 px ring (Rack.cpp, the lit tag) */
   --tag-ring: 1px;
 }
-/* the light look's picture glass (Draw.cpp, the light screen): a 1 px black border, a 1 px ring of a glint from the top
-   left inside it, the glass inside that; the drawing moved back by both */
+/* the light looks' picture glass (Draw.cpp, the light screen), Ice's and Studio's: a 1 px black border, a 1 px ring of
+   a glint from the top left inside it, the glass inside that; the drawing moved back by both. The glass and the glint
+   in each look's own greys: Ice's slate, Studio's neutral ones (its palette's glass, kit/palette-looks.js) */
 cs-panel[look="panel-ice"] {
-  --cs-screen-fill: linear-gradient(135deg,#46586a 0%,#1c262e 40%,#05080a 100%) content-box,
-    radial-gradient(90% 30% at 0 0,#93979a,#767f84 28%,#434e56 55%,#171e23 80%,#05080a) padding-box !important;
-  --cs-screen-border: 1px solid #05080a !important; --cs-screen-draw-shift: -2px -2px !important; --screen-ring: 1px;
+  --glass-lit: #46586a; --glass-mid: #1c262e; --glass-deep: #05080a;
+  --glint-1: #93979a; --glint-2: #767f84; --glint-3: #434e56; --glint-4: #171e23;
+}
+cs-panel[look="panel-studio"] {
+  --glass-lit: #4a4a4a; --glass-mid: #1f1f1f; --glass-deep: #080808;
+  --glint-1: #bcbcbc; --glint-2: #8b8b8b; --glint-3: #5a5a5a; --glint-4: #262626;
+}
+cs-panel:is([look="panel-ice"], [look="panel-studio"]) {
+  --cs-screen-fill: linear-gradient(135deg, var(--glass-lit) 0%, var(--glass-mid) 40%, var(--glass-deep) 100%) content-box,
+    radial-gradient(90% 30% at 0 0, var(--glint-1), var(--glint-2) 28%, var(--glint-3) 55%, var(--glint-4) 80%, var(--glass-deep)) padding-box !important;
+  --cs-screen-border: 1px solid var(--glass-deep) !important; --cs-screen-draw-shift: -2px -2px !important; --screen-ring: 1px;
 }
 /* the dark look: the faders' and sliders' caps the same dark blocks with light letters (TopCard.cpp darkBlock, fixed
    colours), the groove's fill a slate step, the ticks the dim words, the strong tick light; the picked layer's words
@@ -77,9 +87,13 @@ cs-topbar .nav .cs-seg > cs-button:first-child { border-top-left-radius: var(--n
 cs-topbar .nav .cs-seg > cs-button:last-child { border-top-right-radius: var(--nav-button-radius) !important; border-bottom-right-radius: var(--nav-button-radius) !important; }
 cs-topbar .nav cs-button[sets^="layer:"][chosen] { background: var(--cs-picked); color: var(--picked-ink); }
 cs-topbar .nav cs-button[sets^="view:"][chosen] { background: var(--cs-top-ink); color: var(--chosen-ink); }
-/* the Arp's lamp; Undo and Redo with nothing to take keep their face, the icon dimmed; the tempo's well */
-cs-topbar .cs-arp-lamp { width: var(--arp-lamp); height: var(--arp-lamp); background: var(--nav-lamp-off); }
-cs-panel[arp="on"] cs-topbar .cs-arp-lamp { background: var(--nav-lamp-on); box-shadow: var(--nav-lamp-glow); }
+/* the bar's lamp switches, the Arp, Keys and "?" (titlebar.js BarLamp): the bar's button face on or off, only the lamp
+   lights (the Arp is on by its setting, which marks it chosen; the others by on=); Undo and Redo with nothing to take
+   keep their face, the icon dimmed; the tempo's well */
+cs-topbar :is(.cs-arp-lamp, .bar-lamp) { width: var(--arp-lamp); height: var(--arp-lamp); border-radius: 50%; flex: none; background: var(--nav-lamp-off); }
+cs-panel[arp="on"] cs-topbar .cs-arp-lamp, cs-topbar .bar-switch[on] .bar-lamp { background: var(--nav-lamp-on); box-shadow: var(--nav-lamp-glow); }
+cs-topbar cs-button:is(.cs-arp, .bar-switch)[chosen] { background: var(--cs-top-button); color: var(--cs-top-ink); }
+cs-topbar .bar-switch[hidden] { display: none; }
 cs-topbar .cs-history cs-button[dim] { opacity: 1; color: color-mix(in srgb, var(--cs-top-ink) var(--history-dim), transparent); }
 cs-topbar .cs-tempo { border-radius: var(--tempo-radius); }
 

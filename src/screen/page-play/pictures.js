@@ -96,8 +96,8 @@
   }
 
   /* A Layer lane card's picture (v0.35.1 Rack.cpp paintLayer, 0.34.0 D665), drawn here from the values the synth serves
-     (`layer`: picture 0 Output, 1 Range, 2 Voices, 3 Layers; shows, the layer; values, each setting's place and units
-     in pairs): two colours, so no served line. Layer A's hue the look's --cs-arp (the drawing's blue), B's the
+     (`layer`: picture 0 Output, 1 Range, 3 Layers, Voices none; shows, the layer; values, each setting's place and units
+     in pairs; Output's geometry, its places, its dot served as a handle): two colours, so no served line. Layer A's hue the look's --cs-arp (the drawing's blue), B's the
      sources' colour, the rest the screen's ink at the panel's shares (style.css .pic-layer). */
   const BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
   const whiteIndex = (note) => { let w = 0; for (let n = 0; n < Math.max(0, Math.min(128, note)); n++) if (!BLACK[n % 12]) w++; return w; };
@@ -110,7 +110,9 @@
       svg = document.createElementNS(NS, "svg");
       for (const [k, v] of Object.entries({ class: "pic-layer", viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true" })) svg.setAttribute(k, v);
     }
-    if (box.lastElementChild !== svg) box.append(svg);
+    // last in the box but for the handles (grips.js) over it, moved only when out of place: a move mid-drag would end it
+    const grips = card._grips && card._grips.svg.parentNode === box ? card._grips.svg : null;
+    if (svg.parentNode !== box || svg.nextElementSibling !== grips) box.insertBefore(svg, grips);
     const v = l.values || [], place = (i) => Number(v[2 * i]) || 0, note = (i) => Math.round(Number(v[2 * i + 1]) || 0);
     const hueOf = (layer) => (layer === 1 ? "var(--layer-b-hue)" : "var(--layer-a-hue)"), hue = hueOf(l.shows);
     const m = 5, w = W, h = H, out = [];
@@ -132,11 +134,13 @@
       rect(x0 + a, y - 2, Math.max(2, b - a), 4, 2, fill);
     };
     switch (l.picture) {
-      case 0: { // Output: the level on a bar at the left, the pan as a dot on a line with its centre tick
-        const barH = h - 2 * m, level = Math.max(0, Math.min(1, place(0)));
-        rect(m + 2, m, 5, barH, 1.5, "var(--layer-ink)", "ink-20");
-        rect(m + 2, m + barH * (1 - level), 5, barH * level, 1.5, hue);
-        const x0 = m + 14, x1 = w - m, y = h / 2, mid = (x0 + x1) / 2;
+      case 0: { // Output: the level on a bar at the left, the pan as a dot on a line with its centre tick, at the places
+        // the synth serves (geometry, pictureEdit::outputPicture), where its dot is the handle grips.js drags
+        const g = l.geometry || {}, level = Math.max(0, Math.min(1, place(0)));
+        const barX = g.barX * w, barW = g.barW * w, barTop = g.barTop * h, barH = (g.barFoot - g.barTop) * h;
+        rect(barX, barTop, barW, barH, 1.5, "var(--layer-ink)", "ink-20");
+        rect(barX, barTop + barH * (1 - level), barW, barH * level, 1.5, hue);
+        const x0 = g.panFrom * w, x1 = g.panTo * w, y = g.panY * h, mid = (x0 + x1) / 2;
         line(x0, y, x1, y, 1.5, "ink-40");
         line(mid, y - 6, mid, y + 6, 1, "ink-60");
         out.push(`<circle cx="${(x0 + (x1 - x0) * Math.max(0, Math.min(1, place(1)))).toFixed(2)}" cy="${y}" r="3.5" style="fill:${hue}"/>`);
@@ -146,15 +150,6 @@
         keyboard(m, m, w - 2 * m, h * 0.46, [[note(0), note(1), hue, 0.9]]);
         velocity(m, h - m - 6, w - 2 * m, note(2), note(3), hue);
         break;
-      case 2: { // Voices: four staggered lines, the first in the hue; as many lit as voices play (Unison: its count)
-        const playing = Math.max(1, Math.min(4, note(1) === 3 ? note(2) : note(0)));
-        for (let i = 0; i < 4; i++) {
-          const y = m + 4 + i * (h - 2 * m - 8) / 3;
-          out.push(`<line x1="${m + 2 + 3 * i}" y1="${y.toFixed(2)}" x2="${w - m - 8 + 3 * i}" y2="${y.toFixed(2)}" stroke-width="2" stroke-linecap="round" `
-                   + (i === 0 ? `style="stroke:${hue}"/>` : `class="${i < playing ? "ink-50" : "ink-18"}"/>`));
-        }
-        break;
-      }
       default: { // Layers: both layers' keys, A blue, B in the hue, the split line through; by velocity the bar split
         const mode = note(4), keysW = w - 2 * m, keysY = m + 4, keysH = h * 0.5;
         keyboard(m, keysY, keysW, keysH, [[note(0), note(1), hueOf(0), 0.75], [note(2), note(3), hueOf(1), 0.9]]);
@@ -224,7 +219,7 @@
         under(card, p);
       }
       editing(card, desc.picture, p);
-      layerPicture(card, p && p.layer, desc.picture);
+      layerPicture(card, p && p.layer, desc.picture); // after: its read_screen words and part over editing's
     });
     return () => {
       stop();

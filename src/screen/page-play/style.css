@@ -654,6 +654,13 @@ cs-topbar .topbar-version { color: var(--cs-top-dim); font: var(--cs-weight-labe
 /* a picture or window that opens a large view: the zoom-in pointer, and a ring while its large view is open */
 [data-opens] { cursor: zoom-in; }
 [data-opens][data-open] { box-shadow: inset 0 0 0 2px var(--cs-hue-well, var(--cs-ink)); }
+/* a card's picture that opens a large view (pictures.js, the synth's opens): always the expand mark at its top right,
+   the lane tag's open icon (arp.js) small, in the well's dim words; over the drawing, taking no clicks of its own */
+cs-card .cs-screen[data-opens]::after { content: ""; position: absolute; z-index: 3; top: var(--large-mark-in); right: var(--large-mark-in);
+  width: var(--large-mark); height: var(--large-mark); background: var(--cs-well-dim); pointer-events: none;
+  -webkit-mask: var(--large-mark-icon) center / contain no-repeat; mask: var(--large-mark-icon) center / contain no-repeat; }
+cs-panel { --large-mark: 9px; --large-mark-in: 3px;
+  --large-mark-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M8 2h4v4M6 12H2V8M12 2 8 6M2 12l4-4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
 /* a card a file from the file manager hovers over and that takes it (drop.js): ringed in its part's colour, as the
    old panel's drop outline */
 cs-card[file-drop] { box-shadow: inset 0 0 0 2px var(--cs-tag-hue, var(--cs-hue, var(--cs-ink))); }
@@ -790,8 +797,8 @@ cs-lane[closed] > .strip-open { left: var(--cs-label-inset, 4px); width: var(--c
 cs-lane > .strip-open:hover { opacity: 1; }
 
 /* the Matrix (matrix.js): the route list in its box, scrolling there, never the page; a group's head 18 high, a row
-   30 high and 34 apart: the bypass lamp, the source in its colour, the amount with its value, the target taking the
-   room left, Scaled by, Curve, × */
+   30 high and 34 apart: the bypass lamp, the source in its colour, the amount with its value, the target as wide as
+   its longest words, Scaled by, Curve, ×, then the room left */
 #matrixView { --route-source: 140px; --route-amount: 220px; --route-via: 140px; --route-curve: 96px; --route-lamp: 16px; --route-remove: 24px; }
 /* the view takes the views' height left, the Mods lane at its foot, the list's box all the rest (360 at least) */
 .views > .view[data-view="matrix"] { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--row-gap, var(--space-10)); }
@@ -800,9 +807,11 @@ cs-lane > .strip-open:hover { opacity: 1; }
 .route-head { height: 18px; margin-top: var(--space-8); color: var(--cs-dim); font: var(--cs-weight-label-bold) var(--text-10)/18px var(--cs-font-label); }
 .route-empty { padding: var(--space-12) 0; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/1.4 var(--cs-font-label); }
 .route-fold { height: 24px; margin-top: var(--space-4); color: var(--cs-dim); font: var(--cs-weight-label) var(--text-10)/24px var(--cs-font-label); cursor: pointer; }
-/* a row's columns, one definition for the rows and the head line over the first group (its words the synth's) */
+/* a row's columns, one definition for the rows and the head line over the first group (its words the synth's); the
+   target as wide as its longest words shown (matrix.js measures them into --route-target), so Scaled by, Curve and ×
+   follow it and the room left is at the end; narrower where the list has less room, its words then cut */
 .route, .route-columns { display: grid; align-items: center; column-gap: var(--cs-gap);
-  grid-template-columns: var(--route-lamp) var(--route-source) var(--route-amount) minmax(0, 1fr) var(--route-via) var(--route-curve) var(--route-remove); }
+  grid-template-columns: var(--route-lamp) var(--route-source) var(--route-amount) minmax(0, var(--route-target, 1fr)) var(--route-via) var(--route-curve) var(--route-remove) minmax(0, 1fr); }
 .route { height: 30px; margin-top: var(--space-4); border-radius: var(--radius-4); }
 .route-columns { height: 18px; color: var(--cs-dim); font: var(--cs-weight-label) var(--text-10)/18px var(--cs-font-label); white-space: nowrap; }
 .route-columns > :is(.route-source, .route-via, .route-curve) { padding: 0 var(--space-8); }
@@ -874,10 +883,6 @@ cs-keys#keys .keys-range { position: absolute; top: 0; height: var(--cs-keys-top
 .hint-mode { width: 50px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding-top: 3px; border-radius: var(--radius-4);
   color: var(--cs-dim); font-size: var(--text-9); line-height: 11px; }
 .hint-mode[lit] { background: var(--cs-hair); color: var(--cs-ink); }
-cs-hint .hints-switch { display: inline-flex; align-items: center; gap: var(--space-4); margin-left: calc(2 * var(--cs-gap)); cursor: pointer;
-  font: var(--cs-weight-label-bold) var(--text-11)/1 var(--cs-font-label); color: var(--cs-dim); }
-cs-hint .hints-switch[on] { color: var(--cs-ink); }
-cs-hint .hints-switch[on] .keys-lens { background: var(--cs-lamp-on, #ff3d7a); }
 /* Preferences' Knob value arcs Off (prefs.js): the round knobs without their track and value arc, the cap and pointer kept */
 .value-arcs-off cs-knob .cs-dial .cs-ring { display: none; }
 /* the keys' octave in the hint line (keys.js): its word, ‹ the first key ›, in the line's right-hand face */
@@ -888,7 +893,8 @@ cs-hint .pinned-fold { margin-right: calc(2 * var(--cs-gap)); }
 cs-hint .keys-octave .oct-arrow { cursor: pointer; padding: 0 2px; }
 cs-hint .keys-octave .oct-arrow[dim] { opacity: .35; pointer-events: none; }
 cs-hint .keys-octave .oct-reading { min-width: 4ch; text-align: center; font-family: var(--cs-font-mono); }
-/* the computer keys (keys.js): Keys and Hold a lens and a word, the lens lit while on; Velocity a word and its value */
+/* the computer keys (keys.js): Hold a lens and a word, the lens lit while on; Velocity a word and its value (Keys is
+   the title bar's) */
 cs-hint .keys-switch { display: inline-flex; align-items: center; gap: var(--space-4); cursor: pointer; }
 cs-hint .keys-lens { width: var(--space-6); height: var(--space-6); border-radius: 50%; background: var(--cs-lamp-off, #53626c); }
 cs-hint .keys-switch[on] .keys-lens { background: var(--cs-lamp-on, #ff3d7a); }

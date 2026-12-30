@@ -91,7 +91,7 @@ namespace coolsynth::ui
             std::vector<juce::String> ids; // the settings read, in order
             juce::StringArray names;     // their names, where the picture reads them by name
             int envelopeIndex = 0;       // the envelope drawn: 0 Env 1 (Amp EG), 1 Env 2 (EG)
-            int layerPicture = 0;        // a Layer card's: 0 Output, 1 Range, 2 Voices, 3 Layers
+            int layerPicture = 0;        // a Layer card's: 0 Output, 1 Range, 3 Layers (2 was Voices')
         };
         /** The picture's plan for a card: its drawing and the settings it reads (a delay's tempo is appended to the
             values, twice, after them). */

@@ -493,7 +493,7 @@ namespace coolsynth::ui::pictureEdit
     /** What a key names: its kind, its card's key, the settings it reads. */
     struct Editing::Target
     {
-        enum class Kind { none, envelope, filter, eq, steps, lfo, sample, grain } kind = Kind::none;
+        enum class Kind { none, envelope, filter, eq, steps, lfo, sample, grain, output } kind = Kind::none;
         bool opens = false;            // a card's small picture that opens a large one (key + ".large")
         bool small = false;            // the EQ's card picture edited in place: its handles on the card's geometry
         int layer = 0, slot = 0;       // a Sample's or a Grain's slot, 1 to 3
@@ -683,6 +683,14 @@ namespace coolsynth::ui::pictureEdit
                 for (int i = 1; i <= 16; ++i)
                     t.ids.push_back(pv::stepParameterId(t.layer == 1 ? pv::Part::b : pv::Part::a, "s" + juce::String(i)));
             }
+            return t;
+        }
+        if (layered && rest == ".layer.output" && ! large)
+        {
+            // the Layer lane's Output picture: its dot (outputPicture), the layer's level and pan
+            const auto part = t.layer == 1 ? pv::Part::b : pv::Part::a;
+            t.kind = Target::Kind::output;
+            t.ids = { pv::mixParameterId(part, "pan"), pv::mixParameterId(part, "level") };
             return t;
         }
         const auto view = layered && (rest == ".amp" || rest == ".eg") ? envelopeCardView(t.layer, rest == ".amp") : slotCardOf(synth, t.card);
@@ -1137,6 +1145,16 @@ namespace coolsynth::ui::pictureEdit
                 }
                 break;
             }
+            case Target::Kind::output:
+            {
+                // on the pan's line where the pan has it; the level moves by the height dragged
+                const auto& o = outputPicture;
+                auto* pan = parameterOf(synth, id(0));
+                const float x = o.panFrom + (o.panTo - o.panFrom) * (pan != nullptr ? pan->getValue() : 0.5f);
+                out.push_back({ "dot", x, o.panY, "xy", "point", { id(0), id(1) }, 2, {}, {}, 0.0f, 1.0f,
+                                "Pan sideways, Level up and down" });
+                break;
+            }
             case Target::Kind::none: break;
         }
         return out;
@@ -1380,6 +1398,14 @@ namespace coolsynth::ui::pictureEdit
                 touch(id(0), juce::jlimit(0.0f, 1.0f, screens::placeAt(at.x * screens::boxWidth)));
                 touch(id(1), resonanceFor(held->startValue, held->startY - at.y, 1.0f));
                 break;
+            case Target::Kind::output:
+            {
+                // sideways the pan's place along its line; the level from where it was, the bar's height its whole range
+                const auto& o = outputPicture;
+                touch(id(0), juce::jlimit(0.0f, 1.0f, (at.x - o.panFrom) / (o.panTo - o.panFrom)));
+                touch(id(1), resonanceFor(held->startValue, held->startY - at.y, o.barFoot - o.barTop));
+                break;
+            }
             case Target::Kind::eq:
             {
                 const int b = numberAfter(handle, "band") - 1;
@@ -1536,10 +1562,10 @@ namespace coolsynth::ui::pictureEdit
             }
             if (t.kind == Target::Kind::envelope)
                 held->frame = fitEnvelope(envelopeNow(t));
-            else if (t.kind == Target::Kind::filter)
+            else if (t.kind == Target::Kind::filter || t.kind == Target::Kind::output)
             {
-                auto* resonance = parameterOf(synth, t.ids[1]);
-                held->startValue = resonance != nullptr ? resonance->getValue() : 0.0f;
+                auto* moved = parameterOf(synth, t.ids[1]); // the Resonance; the Output's level
+                held->startValue = moved != nullptr ? moved->getValue() : 0.0f;
             }
             else if (t.kind == Target::Kind::eq)
                 if (const int b = numberAfter(h->name, "band") - 1; b >= 0 && b < Eq::bandCount)

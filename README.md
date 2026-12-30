@@ -92,7 +92,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
 
 ## Interface
 
-The title bar holds Layer A and Layer B, the views Play, Synth and Matrix, the tempo, Undo and Redo, the Arp switch, Panic and Preferences. A click on the logo shows the version. The sound's name with Init, Save and Revert sits under the scope and the faders.
+The title bar holds Layer A and Layer B, the views Play, Synth and Matrix, the tempo, Undo and Redo, the Arp switch, Keys for the computer keys (in the app), Panic, the ? for pop-up hints and Preferences. A click on the logo shows the version. The sound's name with Init, Save and Revert sits under the scope and the faders.
 - Layer B: + Layer B adds a second layer; a layer's right-click menu copies it to the other layer or deletes it.
 - Play, Synth or Matrix, one at a time. Play: a large scope with the arp's pattern and its two Euclid loops beside it, the eight Pinned knobs, the arpeggiator and the chord mode. Synth: the whole sound, one layer at a time, as rows of cards, with the modulators, each tile showing its own curve. Matrix: every modulation routing of the sound.
 - Open on the arp's pattern shows the arp's steps in the scope's place: each step's velocity, length, on or off, note and octave, over the pattern and with the Euclid loops.
@@ -104,15 +104,15 @@ The top card shows the signal chain of each layer and the master effects as tile
 - Click a module to see its output on the scope, synced to the note's pitch; the padlock holds the picture.
 - Beside it are faders with meters for Layer A, Layer B, the FX mix and the volume, the meter's peak level on the hint line; under them, Brightness and Space.
 
-A card widens to show all its settings, or folds to its name. Cards are dragged by their head to reorder them. Some pictures are edited by dragging: a filter's cutoff and resonance, the step sequencer's steps, and in the large view a click on a picture opens, the envelopes' times, levels and curves, the EQ's bands, an LFO's drawn shape, a sample's start and end, the loop points of the five built-in samples (the loop also moved whole, or set from a piece selected across its wave) and a grain's position and size. A recorded instrument or a file of your own plays the loop stored in it. The large view has the card's controls under the picture; a click outside it closes it. A click on a Sample or Grain card's sample opens the sound browser on its samples; the browser's Undo takes back the last load, and its Cancel puts everything back as it was when it opened. A sound file dragged from Explorer or Finder onto a Sample or Grain card loads there.
+A card widens to show all its settings, or folds to its name. Cards are dragged by their head to reorder them. Some pictures are edited by dragging: a filter's cutoff and resonance, the step sequencer's steps, a layer's pan and volume on the Output picture's dot, and in the large view a click on a picture with the expand mark opens, the envelopes' times, levels and curves, the EQ's bands, an LFO's drawn shape, a sample's start and end, the loop points of the five built-in samples (the loop also moved whole, or set from a piece selected across its wave) and a grain's position and size. A recorded instrument or a file of your own plays the loop stored in it. The large view has the card's controls under the picture; a click outside it closes it. A click on a Sample or Grain card's sample opens the sound browser on its samples; the browser's Undo takes back the last load, and its Cancel puts everything back as it was when it opened. A sound file dragged from Explorer or Finder onto a Sample or Grain card loads there.
 
-The hint line at the foot says what the control under the pointer does; pop-up hints show the same beside the control, and the ? at the line's end turns them off.
+The hint line at the foot says what the control under the pointer does; pop-up hints show the same beside the control, and the ? on the title bar turns them off.
 
 A dot under a knob shows that it is modulated; hover over the knob to see the range. While a note plays, a white dot on the ring shows where the modulation has it now.
 
 ![CoolSynth in the Play view with one layer: the scope with the chain's stages, the faders, the arp's picture, the eight Pinned knobs large, the Layer lane, and the chord and arp lanes](screenshot-lid.png)
 
-Six themes are in Preferences: Ice (light, the default), Fresh (dark), Graphite (warm grey), Studio (flat light grey), Ember (dark grey and orange) and Prism (deep indigo). Preferences also sets the window size and turns the knobs' value arcs off.
+Six themes are in Preferences: Studio (flat light grey, the default), Ice (light), Fresh (dark), Graphite (warm grey), Ember (dark grey and orange) and Prism (deep indigo). Preferences also sets the window size and turns the knobs' value arcs off.
 
 ![The Fresh theme: the title bar, the top card, the Pinned knobs and layer A's cards](screenshot-fresh.png)
 

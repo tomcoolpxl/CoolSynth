@@ -576,7 +576,7 @@ SynthAudioProcessor::SynthAudioProcessor()
     if (madeByHostOrApp())
     {
         coolsynth::ui::restoreViewState(viewState, pluginOptions());
-        panelThemeChosen = panelThemeIn(pluginOptions()); // Ice when none is saved (0.11.0)
+        panelThemeChosen = panelThemeIn(pluginOptions()); // the default when none is saved (0.11.0)
         // new windows open at the WINDOW SIZE chosen on this computer (0.10.1); a project's own kept scale wins on load
         windowSizeChosen = juce::jlimit(75, 200, pluginOptions().getIntValue("panel.windowSize", 100));
         editorScale = windowSizeChosen / 100.0;

@@ -26,7 +26,7 @@ Play has a large scope, the arp's pattern, the eight pinned knobs and the Arp an
 
 The Layer lane, in Play and Synth, has Output and Voices (Poly, Mono, Legato or Unison, glide, bend). With two layers, Range sets each layer's key and velocity range, and Layers whether they play as Layer, Split or Velocity.
 
-The hint line at the foot says what the control under the pointer does. The ? at its end turns pop-up hints on and off.
+The hint line at the foot says what the control under the pointer does. The ? on the title bar, lit while they are on, turns pop-up hints on and off, as does Pop-up hints in Preferences, Display. Hide and Show at the hint line's right hide and show the on-screen keys.
 
 Knobs: drag, Shift for fine steps, the wheel, double-click to reset, Ctrl-click to type. A right-click opens the knob's menu: Enter value…, Modulate with ›, Pin to knob ›, MIDI learn, Lock through sound changes. Ctrl+Z and Ctrl+Y undo and redo; Escape closes what opened last.
 
@@ -34,7 +34,7 @@ Knobs: drag, Shift for fine steps, the wheel, double-click to reset, Ctrl-click 
 
 - A MIDI keyboard plays CoolSynth, with bend, mod wheel, aftertouch, sustain and expression.
 - The on-screen keys play with the mouse, louder the lower you click.
-- In the app, the computer keys play while Keys on the hint line is lit: A S D F G H J K L are the white keys from C4, W E T Y U O P the black keys, Z and X the octave, C and V the velocity, Space Hold. They go by the key's place, so AZERTY works too.
+- In the app, the computer keys play while the light on Keys, after Arp on the title bar, is lit: A S D F G H J K L are the white keys from C4, W E T Y U O P the black keys, Z and X the octave, C and V the velocity, Space Hold. They go by the key's place, so AZERTY works too.
 - Hold, on the hint line in the app, depends on the arp:
   - Arp off: Hold sustains the notes like a pedal, until you switch it off. It is not saved.
   - Arp on: Hold is the arp's own Hold, and the arp keeps playing after you let go. It is saved with the sound.
@@ -70,9 +70,9 @@ Working with cards:
 
 ![The Amp Env's large view: the envelope with its points and curve bends, the card's knobs under it](guide/large-view.png)
 
-On the card, drag a filter's handle (sideways Cutoff, up and down Resonance), draw the step sequencer's steps, or drag an EQ's bands.
+On the card, drag a filter's handle (sideways Cutoff, up and down Resonance), draw the step sequencer's steps, drag an EQ's bands, or drag the dot in the Layer lane's Output picture (sideways Pan, up and down Volume).
 
-A click on a small picture opens its large view, with the card's controls under it.
+A picture with a large view has a small expand mark at its top right corner. A click on it opens the large view, with the card's controls under it.
 - Envelopes: drag the points and bend the curves.
 - EQ: drag the four bands; the wheel sets a band's width.
 - LFO: draw the shape, or start from a ready one; Steps, and a grid of 1 to 16 (Alt frees a point); double-click adds or removes a point.
@@ -153,7 +153,7 @@ To learn one control, right-click a knob, choose MIDI learn, and turn the contro
 - Audio and MIDI: in the app, the device, sample rate, buffer and MIDI inputs; the controller; MIDI clock in.
 - Playing: Keyboard size, which marks your keyboard's range over the keys, and the Velocity curve.
 - Engine: Quality (High: cleaner highs at about twice the CPU) and Multicore.
-- Display: Theme (Ice, Fresh, Graphite, Studio, Ember, Prism), Knob value arcs and Window size.
+- Display: Theme (Studio, the default, Ice, Fresh, Graphite, Ember, Prism), Knob value arcs, Pop-up hints and Window size.
 
 ## The MCP server
 

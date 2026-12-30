@@ -46,8 +46,11 @@ Link.ready.then(() => {
       says: (p) => (p.multicore ? "Auto: voices run on several CPU cores." : "Off: everything on the audio thread.") },
     { key: "cpu", label: "CPU", section: "engine", lines: (p) => p.cpu || [] },
     { key: "theme", label: "Theme", section: "display",
-      choices: [["ice", "Ice"], ["fresh", "Fresh"], ["graphite", "Graphite"], ["studio", "Studio"], ["ember", "Ember"], ["prism", "Prism"]] },
+      choices: [["studio", "Studio"], ["ice", "Ice"], ["fresh", "Fresh"], ["graphite", "Graphite"], ["ember", "Ember"], ["prism", "Prism"]] },
     { key: "valueArcs", label: "Knob value arcs", section: "display", choices: [[true, "On"], [false, "Off"]] },
+    // the same value as the title bar's "?" (hints.js; the view's popupHints, kept on this computer)
+    { key: "popupHints", label: "Pop-up hints", section: "display", choices: [[true, "On"], [false, "Off"]],
+      says: (p) => (p.popupHints ? "On: a card with the hint beside the control under the pointer." : "Off: the hint line alone.") },
     // the sizes the synth offers; none lit after a corner drag to another size
     { key: "windowSize", label: "Window size", section: "display", choices: (p) => (p.windowSizes || []).map((n) => [n, String(n)]),
       says: (p) => p.windowSizeSays,

@@ -6,6 +6,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <string_view>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <clap-juce-extensions/clap-juce-extensions.h>
@@ -669,12 +670,21 @@ public:
         return -1;
     }
     [[nodiscard]] static int lastPanelTheme() noexcept { return static_cast<int>(panelThemeNames.size()) - 1; }
+    /** The look a computer that never chose opens in: Studio (the owner, 1.0.0-rc.1's feedback; Ice before). */
+    static constexpr const char* defaultPanelThemeName = "studio";
+    [[nodiscard]] static constexpr int defaultPanelTheme() noexcept
+    {
+        for (size_t i = 0; i < panelThemeNames.size(); ++i)
+            if (std::string_view(panelThemeNames[i]) == defaultPanelThemeName)
+                return static_cast<int>(i);
+        return 0;
+    }
     /** The look this computer's options file chose (0.11.0): its saved number, kept as it is (one past the list is
-        Ice); Ice when nothing is saved (a fresh install, or one that never chose). */
+        the default); the default when nothing is saved (a fresh install, or one that never chose). */
     [[nodiscard]] static int panelThemeIn(const juce::PropertySet& options)
     {
-        const int n = options.getIntValue("panel.theme", 1);
-        return n >= 0 && n <= lastPanelTheme() ? n : 1;
+        const int n = options.getIntValue("panel.theme", defaultPanelTheme());
+        return n >= 0 && n <= lastPanelTheme() ? n : defaultPanelTheme();
     }
     void choosePanelValueMarks(bool on);
     /** The standalone app, not a host or a test (0.9.5: the computer keys, TAP and the opening are the app's); a test
@@ -1361,7 +1371,7 @@ private:
     std::atomic<bool> ownSoundForHost { false };                   // the host's program is the list's last entry (0.9.3)
     juce::SpinLock ownNameLock;                                    // the last entry's name, read by the host's threads
     juce::String ownNameForHost;
-    int panelThemeChosen = 0;                                      // D375, WP04: graphite
+    int panelThemeChosen = defaultPanelTheme();                    // the options file's choice where one is read
     bool panelValueMarksChosen = true;
     std::unique_ptr<coolsynth::ui::ControllerInput> controllerInput; // after it: it plays on the model (D211)
     std::unique_ptr<coolsynth::ui::MiniLab3Driver> miniLab;          // a plugin's own (D211); last, gone first

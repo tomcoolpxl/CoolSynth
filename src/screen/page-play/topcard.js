@@ -44,6 +44,13 @@
     ask();
   }
 
+  // a chip's hint after its name: what a click on it does now (choose: a stage on the scope, again the output; locked
+  // the padlock holds the scope)
+  function clickWords(card) {
+    if (locked()) return " \u00B7 the scope is locked: the padlock lets it go";
+    return card === target() ? " \u00B7 click: back to the output on the scope"
+      : " \u00B7 click: show this stage on the scope \u00B7 click again: back to the output";
+  }
   // a missing file's red dot (style.css, the chip's missing=), the ring on the chip the scope shows
   function markChips() {
     chipEls().forEach((el, i) => {
@@ -52,7 +59,8 @@
       el.dataset.card = x.card;
       el.toggleAttribute("missing", !!x.missing);
       el.toggleAttribute("quiet", !!x.quiet); // its part silent while notes play (the kit's quiet chip)
-      if (x.missing) el.setAttribute("hint", "Missing file: " + x.missing); else el.removeAttribute("hint");
+      // what a click does, plainly (the stage lens's chips say the same, lens.js)
+      el.setAttribute("hint", x.missing ? "Missing file: " + x.missing : (el.label || x.card) + clickWords(x.card));
       el.toggleAttribute("chosen", x.card === target());
     });
     scopeDrawn = false;
@@ -406,7 +414,7 @@
      scope is on by choice ("" the default); chip(card) the chain topic's chip (its missing file); redrawChain() the
      chain drawn again in its own width (after its row was hidden), its chips marked again. */
   window.TopCard = {
-    choose, chooseOutput, toggleLock, locked: () => locked(), target: () => target(), chip: (card) => chips.find((x) => x.card === card) || null,
+    choose, chooseOutput, toggleLock, locked: () => locked(), target: () => target(), chip: (card) => chips.find((x) => x.card === card) || null, clickWords,
     redrawChain: () => { $("chain").render(); markChips(); },
   };
 })();

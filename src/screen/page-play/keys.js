@@ -145,13 +145,15 @@
     down.addEventListener("click", () => Link.action("keys.octave", { steps: -1 }));
     up.addEventListener("click", () => Link.action("keys.octave", { steps: 1 }));
 
-    /* The computer keys (the panel's hint line: KEYS, then the octave, Velocity and HOLD; ComputerKeys): Keys turns them
-       on or off, Velocity the one C and V step, Hold Space's; the app's only (the keys topic's computer, null in a
-       host, where all three stay hidden). Velocity and Hold show while the keys are on. Hold is the arp's Hold while
-       the arp is on (computer.arp; the synth switches arpLatch), a sustain while it is off. */
+    /* The computer keys (ComputerKeys): Keys, the title bar's switch after the Arp (titlebar.js BarLamp), turns them on
+       or off; on the hint line after the octave, Velocity the one C and V step, Hold Space's; the app's only (the keys
+       topic's computer, null in a host, where all three stay hidden). Velocity and Hold show while the keys are on.
+       Hold is the arp's Hold while the arp is on (computer.arp; the synth switches arpLatch), a sustain while it is off. */
     const lens = (word, part) => { const s = mk("keys-switch", "", "", part); s.append(mk("keys-lens", ""), mk("keys-word", word)); return s; };
-    const typing = lens("Keys", "keys.computer"), hold = lens("Hold", "keys.hold"), vel = mk("keys-velocity", "", "", "keys.velocity");
-    oct.prepend(typing);
+    const typing = window.BarLamp("keys.computer", "Keys"), hold = lens("Hold", "keys.hold"), vel = mk("keys-velocity", "", "", "keys.velocity");
+    typing.hidden = true;
+    const arpButton = document.querySelector('cs-topbar [part="play.arp"]');
+    if (arpButton) arpButton.after(typing);
     oct.append(vel, hold);
     let computer = null;
     typing.addEventListener("click", () => computer && Link.act("keys.computer", { on: !computer.on }, "Keys"));

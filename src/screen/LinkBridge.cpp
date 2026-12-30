@@ -340,9 +340,18 @@ namespace coolsynth::screen
                         if (item["id"].toString() == mk::splitId(true))
                             item.getDynamicObject()->setProperty("moves", "layer.split");
                 const juce::String name = mk::layerCardName(card);
-                // its picture's key in the topic pictures (pictures(): the old panel's two-colour Layer pictures)
-                cards.add(object({ { "code", name.toUpperCase() }, { "name", name }, { "settings", items },
-                                   { "picture", juce::String(layer == 0 ? "pA" : "pB") + ".layer." + name.toLowerCase() } }));
+                auto entry = object({ { "code", name.toUpperCase() }, { "name", name }, { "settings", items } });
+                // its picture's key in the topic pictures (pictures(): the old panel's two-colour Layer pictures), where
+                // its plan draws one (Voices none)
+                coolsynth::ui::CardView v;
+                v.code = name.toUpperCase();
+                v.owner = layer == 0 ? "A" : "B";
+                v.layer = layer;
+                v.empty = false;
+                v.kind = mk::Kind::layer;
+                if (coolsynth::ui::cardScreen::planOf(v).drawing == coolsynth::ui::cardScreen::Drawing::layer)
+                    entry.getDynamicObject()->setProperty("picture", juce::String(layer == 0 ? "pA" : "pB") + ".layer." + name.toLowerCase());
+                cards.add(entry);
             }
             layers.add(object({ { "letter", layer == 0 ? "A" : "B" }, { "cards", cards } }));
         }
@@ -620,11 +629,11 @@ namespace coolsynth::screen
                 }
         }
         // the Layer lane's cards (0.34.0, D665): the old panel drew them in two colours, shapes a served line cannot
-        // carry, so their plan's values go as they are, `layer` { picture: 0 Output, 1 Range, 2 Voices, 3 Layers, shows:
+        // carry, so their plan's values go as they are, `layer` { picture: 0 Output, 1 Range, 3 Layers (Voices has none), shows:
         // the layer, values: each setting's place and units in pairs (cardScreen::valuesOf), says: read_screen's words },
         // and the page draws v0.35.1's paintLayer from them (pictures.js)
         for (int layer = 0; layer < 2; ++layer)
-            for (const auto* code : { "OUTPUT", "RANGE", "VOICES", "LAYERS" })
+            for (const auto* code : { "OUTPUT", "RANGE", "LAYERS" })
             {
                 coolsynth::ui::CardView v;
                 v.code = code;
@@ -650,15 +659,24 @@ namespace coolsynth::screen
                 {
                     case 0: says = "the level on a bar (" + text(0) + ") and the pan as a dot on a line (" + text(1) + ")"; break;
                     case 1: says = "a keyboard with the layer's keys lit, " + text(0) + " to " + text(1) + ", and its velocities on a bar, " + text(2) + " to " + text(3); break;
-                    case 2: says = "four staggered lines, the voices (" + text(1) + ", " + text(0) + " voices" + (unit(1) == 3 ? ", unison " + text(2) : juce::String()) + ")"; break;
                     default:
                         says = "a keyboard with layer A's keys (" + text(0) + " to " + text(1) + ") and B's (" + text(2) + " to " + text(3) + "), "
                                + (unit(4) == 1 ? "the split line at " + text(2) : unit(4) == 2 ? "the velocity bar split at " + text(5) : juce::String("no split (Layer)")) + ", letters A and B";
                         break;
                 }
                 const auto key = juce::String(layer == 0 ? "pA" : "pB") + ".layer." + juce::String(code).toLowerCase();
-                cards->setProperty(key, object({ { "lines", juce::Array<juce::var>() }, { "fill", false },
-                                                 { "layer", object({ { "picture", plan.layerPicture }, { "shows", layer }, { "values", list }, { "says", says } }) } }));
+                auto drawn = object({ { "picture", plan.layerPicture }, { "shows", layer }, { "values", list }, { "says", says } });
+                auto entry = object({ { "lines", juce::Array<juce::var>() }, { "fill", false }, { "layer", drawn } });
+                if (plan.layerPicture == 0)
+                {
+                    // Output's places, which the page draws it by, and its dot as a handle (pictureEdit::outputPicture)
+                    const auto& o = coolsynth::ui::pictureEdit::outputPicture;
+                    drawn.getDynamicObject()->setProperty("geometry", object({ { "barX", o.barX }, { "barW", o.barW }, { "barTop", o.barTop }, { "barFoot", o.barFoot },
+                                                                              { "panFrom", o.panFrom }, { "panTo", o.panTo }, { "panY", o.panY } }));
+                    if (const auto h = handlesOf(key, {}); h.size() > 0)
+                        entry.getDynamicObject()->setProperty("handles", h);
+                }
+                cards->setProperty(key, entry);
             }
         // 0.39.0: a zooming large picture's recording (a Sample's), in the columns the page shows it in: `waves` the span
         // shown, `overviews` the whole; apart from the cards, so a flag's move resends neither (the patch is by entry).
@@ -3386,7 +3404,7 @@ namespace coolsynth::screen
         return object({ { "app", app }, { "audio", app && synth.soundOutputWords ? juce::var(synth.soundOutputWords()) : juce::var() },
                         { "windowSize", lit > 0 ? juce::var(lit) : juce::var() }, { "windowSizes", sizes },
                         { "windowSizeSays", P::windowSizeWords(knownPageHeight(), room) }, { "windowSizesTooLarge", tooLarge },
-                        { "valueArcs", synth.panelValueMarks() },
+                        { "valueArcs", synth.panelValueMarks() }, { "popupHints", synth.getViewState().popupHints },
                         { "controller", P::controllerWords(synth) },
                         { "keyboard", coolsynth::midi::ControllerSetup::instance().keyboardKeys() }, { "keyboardSays", P::keyboardWords(synth) },
                         { "multicore", synth.multiCore() }, { "quality", synth.highQuality() ? "high" : "standard" },
@@ -3583,7 +3601,9 @@ namespace coolsynth::screen
             }
             else if (key == "valueArcs" && v.isBool())
                 synth.choosePanelValueMarks(v);
-            else if (! juce::StringArray { "keyboard", "multicore", "quality", "velocity", "clock", "theme", "mcp", "windowSize", "valueArcs" }.contains(key))
+            else if (key == "popupHints" && v.isBool())
+                (void) coolsynth::ui::viewSteps::showPopupHints(synth, v); // the title bar's "?" sets the same value
+            else if (! juce::StringArray { "keyboard", "multicore", "quality", "velocity", "clock", "theme", "mcp", "windowSize", "valueArcs", "popupHints" }.contains(key))
                 return no("no setting " + key);
             else
                 return no(key + " has no value " + v.toString());

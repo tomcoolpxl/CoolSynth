@@ -40,6 +40,17 @@ namespace coolsynth::ui::pictureEdit
         the large view. */
     inline constexpr float handleGap = 8.0f;
 
+    /** The Layer lane's Output picture (0.34.0, D665), 0 to 1 of its box: the level's bar at the left (its x, width, top
+        and foot) and the pan's line (from, to, at y) with its dot; served with the picture (LinkBridge `geometry`), which
+        pictures.js draws from. Its dot is the handle "dot" (1.0.0-rc.1's feedback): sideways the pan along the line, up
+        and down the level by the bar's height from where it was; a double-click both to their defaults. The numbers are
+        the drawing's own in its 68 by 70 box: 5 in from every edge, the bar 5 wide 2 in, the line 14 past the margin. */
+    struct OutputPicture
+    {
+        float barX, barW, barTop, barFoot, panFrom, panTo, panY;
+    };
+    inline constexpr OutputPicture outputPicture { 7.0f / 68.0f, 5.0f / 68.0f, 5.0f / 70.0f, 65.0f / 70.0f, 19.0f / 68.0f, 63.0f / 68.0f, 0.5f };
+
     /** The share of a line at its middle for a bend (the envelopes' law, sv3::drawnShare at 0.5), and back. */
     [[nodiscard]] float shareAtMiddle(float bend);
     [[nodiscard]] float bendThrough(float share);

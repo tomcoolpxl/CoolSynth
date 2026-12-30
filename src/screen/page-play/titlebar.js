@@ -4,6 +4,18 @@
    Synth and Matrix are the kit's sets="view:..." buttons (page.js takes a change to the app). The Arp button is the kit's arplamp, bound by its setting= as any control. */
 (function () {
   "use strict";
+  /* A title bar switch with a lamp, as the Arp button: its face stays the bar's button, only the lamp lights (on= on
+     it; panel-look.css draws both the same). keys.js's Keys and hints.js's "?" are made with it; the tools reach them
+     by their part. The caller places it and sets on= and the hint. */
+  window.BarLamp = (part, words) => {
+    const b = document.createElement("cs-button");
+    b.className = "bar-switch";
+    b.setAttribute("part", part);
+    const lamp = document.createElement("span");
+    lamp.className = "bar-lamp";
+    b.append(lamp, words);
+    return b;
+  };
   Link.ready.then(() => {
     const bar = document.querySelector("cs-topbar");
     const q = (sel) => bar.querySelector(sel);

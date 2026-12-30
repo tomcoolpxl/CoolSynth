@@ -421,7 +421,8 @@ cs-card:not([size="folded"]) .cs-title { --cs-name-x: var(--cs-card-name-x, 27px
   max-width: calc(100% - var(--cs-name-x) - var(--cs-card-dot-x, 9px) - var(--cs-card-side, 0px)); }
 cs-card[nodot]:not([size="folded"]) .cs-title { --cs-name-x: var(--cs-card-name-nodot-x, 14px); }
 cs-card[off] .cs-title { color: var(--cs-off-ink); }
-cs-card .cs-x { position: absolute; right: 12px; top: 2.5px; font: var(--cs-weight-label) 14px/15px var(--cs-font-label); color: var(--cs-dim); visibility: hidden; cursor: pointer; }
+/* the clear cross: centred in the card's side column (its arrow's, Card.draw sets --cs-card-x-col; the look's cardSide where a card has none), on the name's line */
+cs-card .cs-x { position: absolute; right: 0; width: var(--cs-card-x-col, 20px); top: var(--cs-card-name-y, 6px); height: 15px; text-align: center; font: var(--cs-weight-label) 14px/15px var(--cs-font-label); color: var(--cs-dim); visibility: hidden; cursor: pointer; z-index: 4; }
 cs-card:hover .cs-x { visibility: visible; }
 cs-card .cs-head-slot { position: absolute; left: 8px; right: 22px; top: 4px; height: 20px; display: flex; align-items: center; gap: 8px; }
 cs-card .cs-head-slot > cs-switch, cs-card .cs-head-slot > cs-button { height: 20px; font-size: 11px; padding: 0 9px; }

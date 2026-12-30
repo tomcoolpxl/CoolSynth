@@ -202,7 +202,7 @@ public:
         bridge->act("view.set", args({ { "card", "pA.g1" }, { "folded", false } }));
         expectEquals(synth->viewStateRemembered(), before + 2, "opened, kept too");
 
-        beginTest("popupHints: the hint line's ? turns the pop-up hints off and on, kept per computer");
+        beginTest("popupHints: the title bar's ? turns the pop-up hints off and on, kept per computer");
         expect(view.popupHints && static_cast<bool>(topic(*bridge, "view")["popupHints"]), "on at first");
         bridge->act("view.set", args({ { "popupHints", false } }));
         expect(! view.popupHints && ! static_cast<bool>(topic(*bridge, "view")["popupHints"]), "off");
@@ -1400,12 +1400,33 @@ public:
             for (int i = 0; i < lane.size(); ++i)
             {
                 const auto key = lane[i]["picture"].toString();
+                if (lane[i]["code"].toString() == "VOICES")
+                {
+                    expect(key.isEmpty() && ! all.hasProperty("pA.layer.voices"), "Voices has no picture");
+                    continue;
+                }
                 const auto l = all[juce::Identifier(key.isEmpty() ? juce::String("none") : key)]["layer"];
                 expect(l.isObject(), key + " served");
                 expect(l["values"].size() >= 4 && l["says"].toString().isNotEmpty(), key + ": " + juce::JSON::toString(l));
             }
             const double level = all["pA.layer.output"]["layer"]["values"][0];
             expectWithinAbsoluteError(level, static_cast<double>(value("pA.mix.level")), 1.0e-3, "Output's bar the level's place");
+
+            // its dot dragged: sideways the pan, up the level, one undo step; a double-click both back to their defaults
+            const auto output = all["pA.layer.output"];
+            expectEquals(output["handles"].size(), 1, "Output's dot a handle");
+            if (output["handles"].size() != 1)
+                return;
+            const auto h = handleOf(output, "dot");
+            const float panBefore = value("pA.mix.pan"), levelBefore = value("pA.mix.level");
+            expect(drag("pA.layer.output", "dot", "begin", h["x"], h["y"]));
+            expect(drag("pA.layer.output", "dot", "end", static_cast<double>(h["x"]) + 0.1, static_cast<double>(h["y"]) - 0.1));
+            expect(value("pA.mix.pan") > panBefore, "dragged right: panned right");
+            expect(value("pA.mix.level") > levelBefore || levelBefore >= 1.0f, "dragged up: louder");
+            expect(synth->undo(), "one undo step");
+            expectWithinAbsoluteError(value("pA.mix.pan"), panBefore, 1.0e-4f);
+            expectWithinAbsoluteError(value("pA.mix.level"), levelBefore, 1.0e-4f);
+            expect(static_cast<bool>(link->act("picture.reset", args({ { "key", "pA.layer.output" }, { "handle", "dot" } }))["ok"]));
         }
     }
 };

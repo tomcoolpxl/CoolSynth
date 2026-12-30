@@ -683,7 +683,7 @@
   const LANE_CARDS = [
     { code: "OUTPUT", name: "Output", main: [["mix.level", "Volume"], ["mix.pan", "Pan"], ["mix.transpose", "Transpose"], ["mix.fine", "Fine"]] },
     { code: "RANGE", name: "Range", two: true, main: [["mix.keyLow", "Low key"], ["mix.keyHigh", "High key"], ["mix.velLow", "Low vel"], ["mix.velHigh", "High vel"]] },
-    { code: "VOICES", name: "Voices", main: [["play.mode", "Mode"], ["play.voices", "Voices"], ["voice.glide", "Glide"], ["play.bendRange", "Bend"]],
+    { code: "VOICES", name: "Voices", noPicture: true, main: [["play.mode", "Mode"], ["play.voices", "Voices"], ["voice.glide", "Glide"], ["play.bendRange", "Bend"]],
       unison: [["play.unison", "Voices"], ["play.unisonDetune", "Detune"], ["play.unisonSpread", "Spread"]],
       rest: [["voice.accent", "Accent"], ["voice.accentThreshold", "Threshold"], ["voice.slide", "Slide"], ["voice.glideMode", "Glide Mode"], ["play.priority", "Priority"]] },
     { code: "LAYERS", name: "Layers", two: true, shared: true, main: [["part.mode", "Mode", "switch"], ["split", "Split"], ["part.balance", "Balance"], ["part.velFade", "Fade"]],
@@ -702,7 +702,7 @@
       };
       const rest = (unison && c.unison ? c.unison : []).concat(c.rest || []);
       return { code: c.code, name: c.name, settings: c.main.map(item(true)).concat(rest.map(item(false))).filter((s) => settings.has(s.id)),
-               picture: `p${L}.layer.${c.name.toLowerCase()}` };
+               picture: c.noPicture ? undefined : `p${L}.layer.${c.name.toLowerCase()}` };
     }) })) };
   }
 
@@ -772,12 +772,14 @@
       else cards[prefix] = kindOf(prefix) === "filter" ? { lines: [[0, 0.4, cut, 0.4, Math.min(1, cut + 0.3), 0.95]], fill: true } : { lines: cycle(1 + (prefix.length % 2)), fill: false };
     }
     // the Layer lane's cards (LinkBridge pictures: `layer`, the plan's values in pairs, its place and its units)
-    const LAYER_IDS = [(L) => [`p${L}.mix.level`, `p${L}.mix.pan`], (L) => [`p${L}.mix.keyLow`, `p${L}.mix.keyHigh`, `p${L}.mix.velLow`, `p${L}.mix.velHigh`],
-                       (L) => [`p${L}.play.voices`, `p${L}.play.mode`, `p${L}.play.unison`], () => ["pA.mix.keyLow", "pA.mix.keyHigh", "pB.mix.keyLow", "pB.mix.keyHigh", "part.mode", "part.velSplit"]];
+    // (picture 2, Voices', is gone: that card has none); Output's places and its dot as a handle (outputEditor)
+    const LAYER_IDS = { 0: (L) => [`p${L}.mix.level`, `p${L}.mix.pan`], 1: (L) => [`p${L}.mix.keyLow`, `p${L}.mix.keyHigh`, `p${L}.mix.velLow`, `p${L}.mix.velHigh`],
+                        3: () => ["pA.mix.keyLow", "pA.mix.keyHigh", "pB.mix.keyLow", "pB.mix.keyHigh", "part.mode", "part.velSplit"] };
     const choiceAt = (id) => { const s = settingOf(id); return s && s.choices ? Math.round(normOf(id) * (s.choices.length - 1)) : plainNow(id); };
-    ["Output", "Range", "Voices", "Layers"].forEach((name, picture) => ["A", "B"].forEach((L, shows) => {
+    [["Output", 0], ["Range", 1], ["Layers", 3]].forEach(([name, picture]) => ["A", "B"].forEach((L, shows) => {
       const values = LAYER_IDS[picture](L).flatMap((id) => [Math.round(normOf(id) * 1000) / 1000, /mode$/.test(id) ? choiceAt(id) : plainNow(id)]);
-      cards[`p${L}.layer.${name.toLowerCase()}`] = { lines: [], fill: false, layer: { picture, shows, values, says: name + " picture (stand-in)" } };
+      const layer = Object.assign({ picture, shows, values, says: name + " picture (stand-in)" }, picture === 0 ? { geometry: OUTPUT_GEOMETRY } : {});
+      cards[`p${L}.layer.${name.toLowerCase()}`] = Object.assign({ lines: [], fill: false, layer }, picture === 0 ? { handles: outputHandles(L) } : {});
     }));
     // a Sample's recording in the columns the page shows it in: the span's and the whole's, apart from the cards
     const waves = {}, overviews = {};
@@ -893,6 +895,23 @@
       ids: [prefix + ".p1", prefix + ".p2"], handles: () => filterPicture(prefix).handles,
       move(name, at) { setPlain(prefix + ".p1", xHz(at.x)); setPlain(prefix + ".p2", clamp((FILTER_BASE - at.y) / FILTER_PEAK)); },
       reset() { toDefault(prefix + ".p1"); toDefault(prefix + ".p2"); },
+    };
+  }
+
+  // ---- the Layer lane's Output picture (PictureEdit.h outputPicture): its places, and its dot as the handle, sideways
+  // the pan along its line, up and down the level by the bar's height from where it was
+  const OUTPUT_GEOMETRY = { barX: 7 / 68, barW: 5 / 68, barTop: 5 / 70, barFoot: 65 / 70, panFrom: 19 / 68, panTo: 63 / 68, panY: 0.5 };
+  const outputHandles = (L) => {
+    const g = OUTPUT_GEOMETRY;
+    return [{ name: "dot", x: g.panFrom + (g.panTo - g.panFrom) * normOf(`p${L}.mix.pan`), y: g.panY, axes: "xy", kind: "point", says: "Pan sideways, Level up and down" }];
+  };
+  function outputEditor(L) {
+    const g = OUTPUT_GEOMETRY, pan = `p${L}.mix.pan`, level = `p${L}.mix.level`;
+    return {
+      ids: [pan, level], handles: () => outputHandles(L),
+      begin(name, e) { e.startLevel = normOf(level); e.startY = e.place.y; },
+      move(name, at, e) { setNorm(pan, clamp((at.x - g.panFrom) / (g.panTo - g.panFrom))); setNorm(level, clamp(e.startLevel + (e.startY - at.y) / (g.barFoot - g.barTop))); },
+      reset() { toDefault(pan); toDefault(level); },
     };
   }
 
@@ -1280,6 +1299,7 @@
     // the EQ's card picture while it is edited in place (eqPicture: its bands far enough apart)
     if (/^(?:p[AB]\.)?[if]\d$/.test(key) && TYPES[key] === "EQ") return eqEditor(key);
     if (/^p[AB]\.p\d$/.test(key) && FILTER_GRIP.includes(TYPES[key])) return filterEditor(key);
+    if ((m = /^p([AB])\.layer\.output$/.exec(key))) return outputEditor(m[1]);
     return null;
   }
   // the undo steps of the pictures' drags (the synth's own undo holds every edit; here only these)
@@ -1744,7 +1764,7 @@
       if (a.keys !== undefined) view.keys = !!a.keys;
       // the panel's pinned row, its Controls view (Board::toggleMacros, ViewState macrosOpen); hidden at start here
       if (a.controls !== undefined) view.controls = !!a.controls;
-      // the hint line's "?": the pop-up hints on or off (ViewState popupHints)
+      // the title bar's "?": the pop-up hints on or off (ViewState popupHints)
       if (a.popupHints !== undefined) view.popupHints = !!a.popupHints;
     },
     // the pop-up hint's card from the hint line's words (interface/HintCard.cpp, a short form): the name, the place
@@ -1972,9 +1992,9 @@
   // host=1 in the address: a host, not the standalone app (no Audio and MIDI, no MIDI clock in, no computer keys)
   const IN_HOST = /[?&]host=1(&|$)/.test(location.search);
   // theme=<name> in the address: the made-up synth starts in that look (one of the Theme row's: a comparison or a
-  // sketch in another look); Ice without one or with a name the synth does not know
-  const THEMES = ["ice", "fresh", "graphite", "studio", "ember", "prism"];
-  const startTheme = THEMES.includes(START.get("theme")) ? START.get("theme") : "ice";
+  // sketch in another look); Studio, the synth's default, without one or with a name the synth does not know
+  const THEMES = ["studio", "ice", "fresh", "graphite", "ember", "prism"];
+  const startTheme = THEMES.includes(START.get("theme")) ? START.get("theme") : "studio";
   const prefs = { keyboard: 0, multicore: true, quality: "standard", velocity: 1, clock: 0, theme: startTheme, mcp: false, windowSize: 100, valueArcs: true };
   const PREF_VALUES = { keyboard: [0, 25, 37, 49, 61, 88], multicore: [true, false], quality: ["standard", "high"], velocity: [0, 1, 2], clock: [0, 1, 2],
                         theme: THEMES, mcp: [false, true], windowSize: [75, 100, 125, 150, 200], valueArcs: [true, false] };
@@ -1991,7 +2011,7 @@
     clock: IN_HOST ? null : prefs.clock, clockBpm: 0, theme: prefs.theme,
     mcp: IN_HOST ? null : { on: prefs.mcp, says: prefs.mcp ? "On: port 47640, 0 clients." : "Off." },
     windowSize: prefs.windowSize, windowSizes: PREF_VALUES.windowSize, windowSizeSays: "In per cent. New windows open at it. Too large here: 150, 200.", windowSizesTooLarge: [150, 200],
-    valueArcs: prefs.valueArcs,
+    valueArcs: prefs.valueArcs, popupHints: view.popupHints,
     cpu: ["Load 4 % \u00B7 peak 9 %", "8 cores \u00B7 16 threads \u00B7 4 worker threads"], version: "Version 0.35.3",
   });
   TOPICS.audio = () => (IN_HOST ? { absent: true } : {
@@ -2106,6 +2126,8 @@
   Object.assign(ACTIONS, {
     "prefs.set": (a) => {
       const key = String(a.key || ""), allowed = PREF_VALUES[key];
+      // Pop-up hints: the view's own value, the title bar's "?" (ViewState popupHints)
+      if (key === "popupHints") { if (typeof a.value !== "boolean") return { ok: false, error: key + " has no value " + a.value }; view.popupHints = a.value; return; }
       if (!allowed) return { ok: false, error: "no setting " + key };
       if ((key === "clock" || key === "mcp") && IN_HOST) return { ok: false, error: "the app's only" };
       if (!allowed.includes(a.value)) return { ok: false, error: key + " has no value " + a.value };
