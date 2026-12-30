@@ -53,8 +53,22 @@ namespace coolsynth::parameters
         {
             return choices[placeOf(normalisedValue)].substring(0, maximumStringLength);
         }
+        /** getText turned the other way: an entry's name, a spare's included, is its own place (JUCE's own goes through
+            the range, which snaps a spare to the safe choice, so "Reserved 1" typed back read "Off": clap-validator's
+            param-conversions and tests/ParameterRoundTripTests.cpp). */
+        float getValueForText(const juce::String& text) const override
+        {
+            const int index = choices.indexOf(text);
+            return index < 0 ? convertTo0to1(0.0f) : fractionOfPlace(index); // an unknown name: the first entry, as JUCE's own
+        }
 
     protected:
+        /** The fraction of the list's place `index`, a spare's included (convertTo0to1 would snap it to the safe choice). */
+        [[nodiscard]] float fractionOfPlace(int index) const noexcept
+        {
+            return choices.size() > 1 ? static_cast<float>(juce::jlimit(0, choices.size() - 1, index)) / static_cast<float>(choices.size() - 1)
+                                      : 0.0f;
+        }
         /** The list's place a fraction stands for, a spare's place included (the value itself snaps to the safe choice). */
         [[nodiscard]] int placeOf(float normalisedValue) const noexcept
         {

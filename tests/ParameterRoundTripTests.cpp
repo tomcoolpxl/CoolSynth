@@ -18,9 +18,15 @@ public:
 
     void runTest() override
     {
-        beginTest("every parameter's text reads back as the same text");
+        // fresh, and on the start sound as a host's new plugin is (its delay's Division blends between names:
+        // "1/16. > 1/8T 25 %", clap-validator 2026-12-30)
+        for (const bool onStartSound : { false, true })
         {
+            beginTest(onStartSound ? "every parameter's text reads back as the same text, on the start sound"
+                                   : "every parameter's text reads back as the same text");
             auto synth = std::make_unique<SynthAudioProcessor>();
+            if (onStartSound)
+                synth->setCurrentProgram(SynthAudioProcessor::startSoundIndex());
             juce::StringArray failures;
             int checked = 0;
             for (auto* base : synth->getParameters())

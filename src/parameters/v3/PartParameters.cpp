@@ -719,18 +719,18 @@ namespace coolsynth::parameters::v3
         const auto wanted = text.trim();
         for (int i = 0; i < choices.size(); ++i)
             if (textOf(i) == wanted)
-                return convertTo0to1(static_cast<float>(i));
+                return fractionOfPlace(i);
         // the choice's own words or the code before 0.31.0, in any case and spacing ("filter 2 param 1", "P2 Param 1")
         const auto key = normaliseOptionName(wanted);
         for (const auto* list : { &choices, &codes })
             for (int i = 0; i < list->size(); ++i)
                 if (normaliseOptionName((*list)[i]) == key)
-                    return convertTo0to1(static_cast<float>(i));
+                    return fractionOfPlace(i);
         // the voice's targets as 0.31.0 to 0.42.0 named them ("Amp Pitch"): "Voice Pitch" since 0.43.0
         if (key.startsWith("amp") && key.length() > 3)
             for (int i = 0; i < choices.size(); ++i)
                 if (choices[i].startsWith("Voice ") && normaliseOptionName(choices[i].substring(6)) == key.substring(3))
-                    return convertTo0to1(static_cast<float>(i));
+                    return fractionOfPlace(i);
         return convertTo0to1(static_cast<float>(juce::jmax(0, choices.indexOf(text)))); // as JUCE's own, which is private
     }
 

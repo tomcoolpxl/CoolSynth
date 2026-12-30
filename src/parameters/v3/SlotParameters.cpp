@@ -268,6 +268,21 @@ namespace coolsynth::parameters::v3
                     return true;
                 }
             }
+            // a place between two names, as formatDescriptorValue writes it: "1/16. > 1/8T 25 %"
+            if (trimmed.contains(" > ") && trimmed.endsWithChar('%'))
+            {
+                const auto from = normaliseOptionName(trimmed.upToFirstOccurrenceOf(" > ", false, false));
+                const auto rest = trimmed.fromFirstOccurrenceOf(" > ", false, false).dropLastCharacters(1).trim();
+                const auto to = normaliseOptionName(rest.upToLastOccurrenceOf(" ", false, false));
+                const auto percent = rest.fromLastOccurrenceOf(" ", false, false);
+                for (int i = 0; i + 1 < names.size(); ++i)
+                    if (normaliseOptionName(names[i]) == from && normaliseOptionName(names[i + 1]) == to
+                        && percent.containsOnly("0123456789."))
+                    {
+                        units = static_cast<float>(i) + juce::jlimit(0.0f, 1.0f, percent.getFloatValue() / 100.0f);
+                        return true;
+                    }
+            }
         }
         int end = 0;
         while (end < trimmed.length())
