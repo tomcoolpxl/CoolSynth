@@ -100,7 +100,8 @@ Fixes, no new features. Nothing is built before the owner has decided the open p
   clearer short word.
 - "Hide the keys" becomes Hide and Show. A Keys button with a light goes on the top bar after Arp.
 - The Arp button lights as a whole when on; only its light should.
-- The cross that clears a slot (on hovering a component) sits wrong; further right.
+- The cross that clears a slot (on hovering a component) sits too far left and straddles the side column's
+  line; it belongs inside the side column, centred in it, in one vertical line with the arrow below.
 - A mark that shows which components have a large view (found now only by hovering the small picture).
 - Layer A: drop the Voices picture; the dot in the Output picture should be draggable; Range need not be.
 - Mods lane (Synth and Matrix views), decided by the owner on 2026-12-30: the tabs always show, the eye icon
