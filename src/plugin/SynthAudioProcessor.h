@@ -900,6 +900,22 @@ private:
     };
     void restoreSnapshot(const coolsynth::plugin::ParameterUndoHistory::Snapshot& snapshot);
 
+    /** The engine's shared threads (the sample and user sound loaders, the audio workers, the flight recorder): when
+        the program's last CoolSynth that a host or the app made goes, they are stopped, after every other member of
+        it, and the next one starts them again. Never at the plugin's unload: JUCE's threads are detached, so one
+        stopped by a static's destructor there still runs the plugin's code as it is unmapped (pluginval's SIGSEGV
+        on Linux). First of the members, so it is the last to go. Tests and tools leave them running. */
+    class SharedThreads
+    {
+    public:
+        explicit SharedThreads(bool hostOrApp);
+        ~SharedThreads();
+
+    private:
+        const bool hostOrApp;
+        JUCE_DECLARE_NON_COPYABLE(SharedThreads)
+    };
+    SharedThreads sharedThreads;
 
     APVTS parameters;
     // The on-screen keyboard (D159): the audio thread never touches its state, which takes a lock that a mouse click

@@ -45,6 +45,7 @@
 namespace
 {
     std::atomic<int> liveProcessors { 0 }; // CoolSynths alive in this program (the controller setup's timers)
+    std::atomic<int> sharedThreadUsers { 0 }; // the same, for SharedThreads
 
     using MacroNames = std::array<juce::String, coolsynth::synth::v3::macroCount>;
 
@@ -433,8 +434,30 @@ namespace
     }
 }
 
+SynthAudioProcessor::SharedThreads::SharedThreads(bool hostOrAppIn) : hostOrApp(hostOrAppIn)
+{
+    sharedThreadUsers.fetch_add(1);
+    if (hostOrApp) // the loaders again after an earlier last CoolSynth stopped them (a no-op while they run)
+    {
+        coolsynth::synth::v3::SampleLibrary::instance().start();
+        coolsynth::synth::v3::UserLibrary::instance().start();
+    }
+}
+
+SynthAudioProcessor::SharedThreads::~SharedThreads()
+{
+    if (sharedThreadUsers.fetch_sub(1) > 1 || ! hostOrApp)
+        return;
+    // the flight recorder last: the others may record as they stop
+    coolsynth::synth::v3::AudioWorkers::instance().shutDown();
+    coolsynth::synth::v3::UserLibrary::instance().shutDown();
+    coolsynth::synth::v3::SampleLibrary::instance().shutDown();
+    coolsynth::diag::FlightRecorder::instance().stop();
+}
+
 SynthAudioProcessor::SynthAudioProcessor()
     : juce::AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true))
+    , sharedThreads(madeByHostOrApp())
     , parameters(*this, nullptr, "CoolSynthState", coolsynth::parameters::createParameterLayout())
     , parameterValues(bindParameterPointers(parameters))
     , partParameterValues { coolsynth::parameters::v3::bindPartPointers(parameters, coolsynth::parameters::v3::Part::a),
