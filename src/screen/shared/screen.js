@@ -158,7 +158,21 @@
     el.dispatchEvent(ev);
   }
   function at(x, y) { return document.elementFromPoint(x, y) || document.body; }
+  /* A press's pointer capture, as the browser keeps it for a hand's: the browser gives a made-up pointer none, so the
+     element a press's setPointerCapture names is kept here and takes the press's moves and its release wherever the
+     pointer is, then its lostpointercapture (a knob dragged past its own box goes on moving). */
+  let captured = null;
+  const realCapture = Element.prototype.setPointerCapture, realRelease = Element.prototype.releasePointerCapture;
+  Element.prototype.setPointerCapture = function (id) {
+    if (pressed && id === 1) captured = this;
+    try { return realCapture.call(this, id); } catch (err) { if (captured !== this) throw err; }
+  };
+  Element.prototype.releasePointerCapture = function (id) {
+    if (captured === this && id === 1) { captured = null; send(this, "lostpointercapture", 0, 0, 0); }
+    try { return realRelease.call(this, id); } catch (_) { /* a made-up pointer's */ }
+  };
   function moveTo(x, y, buttons) {
+    if (pressed && captured && captured.isConnected) { send(captured, "pointermove", x, y, buttons); send(captured, "mousemove", x, y, buttons); return captured; }
     const el = at(x, y);
     if (el !== over) {
       if (over && over.isConnected) { send(over, "pointerout", x, y, buttons); send(over, "pointerleave", x, y, buttons); send(over, "mouseout", x, y, buttons); send(over, "mouseleave", x, y, buttons); }
@@ -176,8 +190,10 @@
     return el;
   }
   function up(x, y) {
-    const el = at(x, y), from = pressed ? pressed.el : el;
-    send(el, "pointerup", x, y, 0); send(el, "mouseup", x, y, 0);
+    const el = at(x, y), from = pressed ? pressed.el : el, holder = captured && captured.isConnected ? captured : null;
+    captured = null;
+    send(holder || el, "pointerup", x, y, 0); send(el, "mouseup", x, y, 0);
+    if (holder) send(holder, "lostpointercapture", x, y, 0);
     if (from === el || from.contains(el) || el.contains(from)) send(el, "click", x, y, 0);
     pressed = null;
     return el;

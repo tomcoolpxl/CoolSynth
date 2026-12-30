@@ -298,6 +298,8 @@
     if (!v.controls || !v.entry) return;
     descOf(v).then((desc) => {
       if (now !== v || !desc || desc === v.desc) return;
+      // a control of them held: made again once let go (link.js held)
+      if (Link.held(v.controls)) { Link.afterHold(() => controlsOf(v)); return; }
       v.desc = desc;
       if (v.stopChoosers) v.stopChoosers();
       // the switches and choices first, then the knobs, each in the card's order (main, then rest)
@@ -485,10 +487,15 @@
       draw(v); drawOverview(v);
     }) : null;
     if (v.ro) { v.ro.observe(well); v.ro.observe(v.dim); }
-    let shown = "";
-    v.stops.push(Link.subscribe("pictures", (all) => {
+    let shown = "", latest = null;
+    const again = () => { if (now === v) onPictures(latest); };
+    v.stops.push(Link.subscribe("pictures", onPictures));
+    function onPictures(all) {
+      latest = all;
       const e = all && all.cards && all.cards[key];
-      if (!e) { close(); return; } // the card's picture gone (its type changed, the sound did)
+      // the card's picture gone (its type changed, the sound did, an LFO's Shape went to S&H): closed, but not under a
+      // knob of it held, which would lose its drag; once let go, closed if it is still gone (link.js held)
+      if (!e) { if (Link.held(box)) Link.afterHold(again); else close(); return; }
       v.entry = e;
       if (!v.coloured) colours(v, e.card);
       const small = (e.words && e.card && all.cards[e.card]) || null, ghost = small ? small.lines : null;
@@ -507,7 +514,7 @@
       if (s !== shown || wave !== v.wave) { shown = s; v.wave = wave; draw(v); }
       v.grips.show(e);
       readout(v, v.pointed); // a selection's words as they change, unless a handle's are shown
-    }));
+    }
     if (now !== v) v.stops.forEach((s) => s && s()); // closed at once: no such picture served
   }
   // picture=<key> in the address: opened at start, once its card is made (the strips are laid out after the chain

@@ -369,6 +369,8 @@
       on("pointerup", up);
       on("pointercancel", up);
       on("lostpointercapture", up);
+      // let go where its release never came here (outside the window): the next move with the button up ends it
+      on("pointermove", (ev) => { if (down && !(ev.buttons & 1)) up(ev); });
       // the kit puts its own default back at a double-click; the synth's comes back as a value
       on("dblclick", () => { if (via()) action(via(), { phase: "reset" }); else reset(id); show(el, entryOf(id)); });
       // a Ctrl-click with no press before it (a script's): the same; typing already open stays as it is

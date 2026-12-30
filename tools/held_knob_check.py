@@ -58,8 +58,8 @@ def check(ctx, url, suffix, tile, view):
         page.evaluate("""(t) => { const c = [...document.querySelectorAll('cs-chip[kind="mod"]')].find(c => c.textContent.trim() === t); if (c) c.click(); }""", tile)
         page.wait_for_timeout(600)
     if view == "large":
-        # the modulator card's every setting in a large view (its grow button's)
-        page.evaluate("""() => { const c = [...document.querySelectorAll('cs-card')].find(c => c.querySelector('cs-knob[setting$="lfo1.shape"]') && c.getClientRects().length); BigPicture.openControls(c, null); }""")
+        # the LFO's large view, as a click on its card's picture opens it (it closes when the picture goes: S&H)
+        page.evaluate("""() => BigPicture.open('pA.mod.lfo1.large', null)""")
         page.wait_for_timeout(800)
     found = page.evaluate(FIND, suffix)
     if not found:
@@ -101,8 +101,9 @@ def check(ctx, url, suffix, tile, view):
         faults.append(f"uneven stops: {runs} px")
     if after["dragging"]:
         faults.append("still dragging after the release")
-    # the wheel: one notch at a time up to the top and back, each a stop of its own
-    if not left:
+    # the wheel: one notch at a time up to the top and back, each a stop of its own (not in the LFO's large view: it
+    # closes at S&H, whose shape has no picture, once nothing holds it)
+    if not left and view != "large":
         wheeled = []
         page.mouse.move(x, y)
         for i in range(2 * len(choices)):
@@ -113,6 +114,23 @@ def check(ctx, url, suffix, tile, view):
                 wheeled.append(t)
         if len(set(wheeled)) < len(choices):
             faults.append("the wheel reached " + " > ".join(map(str, wheeled)))
+        # the capture lost mid-drag (let go outside the window): the release lands elsewhere, and a pointer passing
+        # over the knob after, its button up, must move nothing
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x, y - 30)
+        page.evaluate("() => { try { window.__k.releasePointerCapture(1); } catch (_) {} }")
+        page.mouse.move(x + 300, y - 30)
+        page.mouse.up()
+        page.wait_for_timeout(200)
+        held = page.evaluate(STATE, sid)["text"]
+        for dy in range(30, -31, -3):
+            page.mouse.move(x, y + dy)
+            page.wait_for_timeout(16)
+        page.wait_for_timeout(200)
+        passed = page.evaluate(STATE, sid)
+        if passed["text"] != held or passed["dragging"]:
+            faults.append(f"after a lost capture a pointer passing over moved it: {held} > {passed['text']}" + (", still dragging" if passed["dragging"] else ""))
     page.close()
     return faults
 

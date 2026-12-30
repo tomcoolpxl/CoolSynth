@@ -413,6 +413,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
 ## Interface and code
 
 - A focused knob takes no keys: the page's knobs have no arrow keys, Page Up and Down or Home and End (found with the held-knob fix, 0.43.0). A keyboard step would use the same stops as the wheel (link.js `stops`).
+- The Voice LFO's large view closes when its Shape goes to S&H or Smooth Random (those draw no picture), by the wheel or at a drag's release there; a drag over them no longer loses it. Open whether the view should stay with a "no picture" line.
 - The stand-in has no pin action, so a pinned knob on a choice setting was not dragged there; it binds through the same link.js code as every knob, and pinned.js waits for a held one.
 
 - A real sustain pedal (CC64) under the arp in Poly holds each step's end as a key's: every pitch the arp has played rings on until the pedal goes up, one voice per pitch (a pitch played again takes its voice again, so they do not pile up past that). Found while building 0.43.0's one Hold, pinned by the engine test "V3 arp chord follow"; open whether the pedal should hold the arp's steps, or the keys given to the arp as some synths do.

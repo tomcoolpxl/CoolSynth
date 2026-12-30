@@ -746,11 +746,13 @@
       }
       // the tiles' modulators: an envelope's picture filled, as the panel's modulator card (Sources.cpp: envelopes only);
       // the step sequencer's steps as bars to draw on the card
+      // an LFO at S&H or Smooth Random draws no line: no picture and no large view, as the synth's (Modulators.cpp drawsLevel)
+      const randomLfo = (m) => /lfo/.test(m) && settings.has(`p${L}.${m}.shape`) && /^(S&H|Smooth Random)$/.test(valueOf(`p${L}.${m}.shape`).text);
       for (const m of modsShown(L))
-        if (/env|lfo/.test(m) || m === "step")
+        if ((/env|lfo/.test(m) || m === "step") && !randomLfo(m))
           cards[`p${L}.mod.${m}`] = m === "step" ? stepPicture(L) : { lines: /env/.test(m) ? env(`p${L}.${m}`) : shapeCycle(`p${L}.${m}.shape`), fill: /env/.test(m) };
       // an LFO's card opens its drawn shape's large picture
-      for (const m of modsShown(L).filter((x) => /lfo/.test(x))) {
+      for (const m of modsShown(L).filter((x) => /lfo/.test(x) && !randomLfo(x))) {
         const key = `p${L}.mod.${m}`, p = `p${L}.${m}`;
         cards[key].opens = key + ".large";
         cards[key + ".large"] = lfoPicture(key + ".large", p, MOD_NAMES[m] || m, key);

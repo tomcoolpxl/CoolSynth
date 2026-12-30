@@ -791,15 +791,21 @@
       this.addEventListener('pointerdown', ev => {
         if (ev.button !== 0 || ev.target.closest('.cs-x')) return;
         ev.preventDefault();
-        this.setPointerCapture(ev.pointerId);
+        try { this.setPointerCapture(ev.pointerId); } catch (_) { /* a made-up pointer */ }
         // the drag's own place, from the press on: a value written meanwhile (the synth's, a choice's snap) moves it not.
         // A short list's travel (32 stops at most: Semitone's 25) at least step-px (12) a stop, so each can be stopped on; a longer
         // one (Transpose's 73) keeps the whole travel, Shift for one at a time
-        let last = vertical ? ev.clientY : ev.clientX, at = this.norm;
-        const n = this.stops(), least = n <= 32 ? n * num(this.panel || this, 'step-px', 12) : 0, travel = s => Math.max(s ? 2000 : 200, least);
+        // A stepped one's press stands in the middle of its stop's share, so as far either way goes to the next
+        const stops = this.stops();
+        let last = vertical ? ev.clientY : ev.clientX, at = stops > 1 ? (Math.round(this.norm * (stops - 1)) + 0.5) / stops : this.norm;
+        const n = stops, least = n <= 32 ? n * num(this.panel || this, 'step-px', 12) : 0, travel = s => Math.max(s ? 2000 : 200, least);
         const step = e => { const now = vertical ? e.clientY : e.clientX; const d = vertical ? last - now : now - last; last = now; if (d) { at = Math.max(0, Math.min(1, at + d / travel(e.shiftKey))); this.move(at); } };
-        const up = () => { this.removeEventListener('pointermove', step); this.removeEventListener('pointerup', up); };
-        this.addEventListener('pointermove', step); this.addEventListener('pointerup', up);
+        // the drag ends at its release, and also where the release never comes here (let go outside the window, the
+        // capture lost): a move with the button up ends it too, so a pointer passing over later moves nothing
+        const ends = ['pointerup', 'pointercancel', 'lostpointercapture'];
+        const held = e => { if (!(e.buttons & 1)) return up(); step(e); };
+        const up = () => { this.removeEventListener('pointermove', held); for (const t of ends) this.removeEventListener(t, up); };
+        this.addEventListener('pointermove', held); for (const t of ends) this.addEventListener(t, up);
       });
       this.addEventListener('dblclick', () => { this._value = this.setting ? this.setting.default : 0; this._norm = undefined; this.render(); });
       // a notch: a hundredth; on a stepped one whole stops, one at least
