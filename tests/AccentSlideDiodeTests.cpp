@@ -12,6 +12,7 @@
 
 #include "mcp/CoolSynthTools.h"
 #include "mcp/McpServer.h"
+#include "parameters/SparedChoice.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
@@ -102,7 +103,7 @@ private:
         for (const auto* id : { "pA.p1.type", "pB.p3.type" })
             if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(asd::parameterOf(*synth, id)))
             {
-                expectEquals(type->choices.size(), 9);
+                expectEquals(coolsynth::parameters::offeredChoices(*type), 9, "the spares after them (1.0)");
                 expectEquals(type->choices[8], juce::String("Diode"), "at the end");
                 expectEquals(type->choices[7], juce::String("Comb"), "the Comb where it was");
             }
