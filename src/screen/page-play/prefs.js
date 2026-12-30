@@ -295,13 +295,17 @@ Link.ready.then(() => {
   const aboutEl = make("cs-box", "about");
   for (const [k, v] of Object.entries({ id: "about", part: "about", "data-box": "dialog", "data-box-title": "CoolSynth", hidden: "" })) aboutEl.setAttribute(k, v);
   const about = { version: make("div", "about-version") };
-  // the makers' lines (the owner, 2026-12-30): who, the project's page and the licence (LICENSE). The page is text to
-  // select and copy, not a link: the web view opens only CoolSynth's own pages (ScreenView.cpp's pageAboutToLoad).
+  // the makers' lines (the owner, 2026-12-30): who, the project's page and the licence (LICENSE). The page's link asks
+  // the synth to open it in the system's browser (outside.open, only addresses on LinkBridge's own list); the web view
+  // itself opens only CoolSynth's own pages (ScreenView.cpp's pageAboutToLoad), so the click's own navigation is stopped.
   const aboutMakers = make("div", "about-line", "Made by tomcoolpxl");
   aboutMakers.setAttribute("part", "about.makers");
-  const aboutLink = make("div", "about-line about-link", "github.com/tomcoolpxl/CoolSynth");
+  const PROJECT_PAGE = "https://github.com/tomcoolpxl/CoolSynth";
+  const aboutLink = make("a", "about-line about-link", "github.com/tomcoolpxl/CoolSynth");
+  aboutLink.href = PROJECT_PAGE;
   aboutLink.setAttribute("part", "about.link");
-  aboutLink.setAttribute("hint", "CoolSynth's page: select it to copy");
+  aboutLink.setAttribute("hint", "Opens the project's page in your browser");
+  aboutLink.addEventListener("click", (ev) => { ev.preventDefault(); Link.act("outside.open", { address: PROJECT_PAGE }, "Project page"); });
   const aboutLicence = make("div", "about-line", "MIT License");
   aboutLicence.setAttribute("part", "about.licence");
   // the trademark line, the same sentence as the README's and THIRD_PARTY_NOTICES.txt's (the owner, 2026-12-29)

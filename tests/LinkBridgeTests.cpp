@@ -222,6 +222,42 @@ public:
     }
 };
 
+class LinkOutsideAddressTests final : public juce::UnitTest
+{
+public:
+    LinkOutsideAddressTests() : juce::UnitTest("Link: outside addresses", "Link") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        auto bridge = bridgeOf(*synth);
+        juce::StringArray asked;
+        bridge->openOutside = [&asked](const juce::String& address) { asked.add(address); return true; }; // no browser
+
+        beginTest("outside.open: About's link reaches the opener with the project's page");
+        {
+            const auto answer = bridge->act("outside.open", args({ { "address", "https://github.com/tomcoolpxl/CoolSynth" } }));
+            expect(static_cast<bool>(answer["ok"]) && static_cast<bool>(answer["opened"]), juce::JSON::toString(answer, true));
+            expectEquals(asked.joinIntoString(" "), juce::String("https://github.com/tomcoolpxl/CoolSynth"));
+        }
+
+        beginTest("outside.open: an address off the app's own list is refused and never opened");
+        {
+            asked.clear();
+            for (const auto* address : { "https://example.com/", "https://github.com/tomcoolpxl/CoolSynth/../evil",
+                                         "HTTPS://GITHUB.COM/TOMCOOLPXL/COOLSYNTH", "file:///C:/Windows/System32/calc.exe", "" })
+            {
+                const auto answer = bridge->act("outside.open", args({ { "address", juce::String(address) } }));
+                expect(! static_cast<bool>(answer["ok"]), juce::String("not refused: ") + address);
+            }
+            expect(asked.isEmpty(), "opened: " + asked.joinIntoString(" "));
+        }
+    }
+};
+
+static LinkOutsideAddressTests linkOutsideAddressTests;
+
 class LinkControllerTests final : public juce::UnitTest
 {
 public:

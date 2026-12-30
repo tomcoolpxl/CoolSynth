@@ -1637,6 +1637,13 @@
     "sound.previous": () => load((Math.max(0, sound) + SOUNDS.length - 1) % SOUNDS.length),
     "sound.next": () => load((sound + 1) % SOUNDS.length),
     "sound.init": () => load(-1),
+    // About's link (LinkBridge's outside.open): the same list; in a plain browser a new tab
+    "outside.open": (a) => {
+      const known = ["https://github.com/tomcoolpxl/CoolSynth", "https://github.com/tomcoolpxl/CoolSynth/releases", "https://developer.microsoft.com/microsoft-edge/webview2/consumer/"];
+      if (!known.includes(a.address)) return { ok: false, error: "not an address CoolSynth opens: " + a.address };
+      window.open(a.address, "_blank", "noopener"); // null with noopener, so not a measure of success
+      return { ok: true, opened: true };
+    },
     "sound.revert": () => { const was = edited; if (was) load(sound); return { ok: true, done: was }; },
     // a note's start and the last one's end, for the stage lens's envelope (lens(), ampEnv)
     "note.on": (a) => { held.add(Number(a.note)); lastNote = Number(a.note); noteOnAt = performance.now(); },

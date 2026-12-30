@@ -622,10 +622,14 @@ cs-topbar .topbar-version { color: var(--cs-top-dim); font: var(--cs-weight-labe
 /* About (prefs.js): a small dialog, its name the head, the version, Close at its right */
 .about { width: 240px; padding: var(--space-16) var(--space-20); }
 .about-version { color: var(--cs-ink); font: var(--cs-weight-label) var(--text-11)/15px var(--cs-font-label); }
-/* the makers' lines under the version: who, the project's page (text to select: the web view opens no outside page;
-   180 to 184 wide in Inter against the box's 200, wrapped rather than cut), the licence */
-.about-line { margin-top: var(--space-4); color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/15px var(--cs-font-label); }
-.about-link { color: var(--cs-ink); user-select: text; -webkit-user-select: text; cursor: text; overflow-wrap: anywhere; }
+/* the makers' lines under the version: who, the project's page as a link (the kit has no link style and no accent
+   token: the words' ink, underlined, solid on hover; 180 to 184 wide in Inter against the box's 200, wrapped rather
+   than cut), the licence */
+.about-line { display: block; margin-top: var(--space-4); color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/15px var(--cs-font-label); }
+.about-link { width: fit-content; max-width: 100%; color: var(--cs-ink); cursor: pointer; overflow-wrap: anywhere;
+  text-decoration: underline dotted; text-underline-offset: 2px; }
+.about-link:hover { text-decoration-style: solid; }
+.about-link:focus-visible { outline: 1px solid var(--cs-ink); outline-offset: 2px; }
 /* the trademark line under them: the hint's dim words */
 .about-note { margin-top: var(--space-8); color: var(--cs-dim); font: var(--cs-weight-label) var(--text-10)/14px var(--cs-font-label); }
 .about-foot { display: flex; justify-content: flex-end; }

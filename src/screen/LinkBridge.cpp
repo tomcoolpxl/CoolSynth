@@ -2226,6 +2226,15 @@ namespace coolsynth::screen
     }
 
     // ---- actions --------------------------------------------------------------------------------------------------------
+    bool LinkBridge::isOutsideAddress(const juce::String& address)
+    {
+        // the project's page, its releases and Microsoft's WebView2 runtime page (ScreenView's start notice names it)
+        static const juce::StringArray known { "https://github.com/tomcoolpxl/CoolSynth",
+                                               "https://github.com/tomcoolpxl/CoolSynth/releases",
+                                               "https://developer.microsoft.com/microsoft-edge/webview2/consumer/" };
+        return known.contains(address);
+    }
+
     void LinkBridge::addActions()
     {
         const auto ok = [](juce::var extra = {})
@@ -2278,6 +2287,19 @@ namespace coolsynth::screen
         {
             const auto d = [&a](const char* name, double otherwise) { return a[name].isVoid() ? otherwise : static_cast<double>(a[name]); };
             return pictureDone(editing->view(a["key"].toString(), d("from", 0.0), d("to", 1.0), static_cast<int>(a["columns"])));
+        };
+        // an outside address in the system's browser (About's link): only one on the app's own list (isOutsideAddress)
+        actions["outside.open"] = [this, ok, no](const juce::var& a)
+        {
+            const auto address = a["address"].toString();
+            if (! isOutsideAddress(address))
+                return no("not an address CoolSynth opens: " + address);
+            bool opened = false;
+            if (openOutside)
+                opened = openOutside(address);
+            else if (juce::SystemStats::getEnvironmentVariable("COOLSYNTH_TEST_HOST", {}).isEmpty())
+                opened = juce::URL(address).launchInDefaultBrowser();
+            return ok(object({ { "opened", opened } }));
         };
         actions["sound.previous"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(-1); return ok(); };
         actions["sound.next"] = [this, ok](const juce::var&) { synth.getInterfaceModel().stepSound(1); return ok(); };

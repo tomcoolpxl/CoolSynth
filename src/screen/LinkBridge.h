@@ -50,6 +50,12 @@ namespace coolsynth::screen
         /** A line for the view's log (the web editor's, in the temp folder): each action the page sends,
             with its arguments and its answer or error. */
         std::function<void(const juce::String&)> log;
+        /** The outside addresses the page may ask to open (the action outside.open, as About's link): the app's own
+            list, so a page can never open any other; the web view itself still opens none (ScreenView's pageAboutToLoad). */
+        static bool isOutsideAddress(const juce::String& address);
+        /** Opens an address the list allows, true when it opened. Unset: the system's default browser
+            (juce::URL::launchInDefaultBrowser), and nothing under the test host (COOLSYNTH_TEST_HOST). The tests set their own. */
+        std::function<bool(const juce::String& address)> openOutside;
         /** liveReader: LiveState::readFor's reader, 0 the web editor's (the old panel's), 1 the other one (the default;
             the second window that used it is gone). */
         LinkBridge(SynthAudioProcessor&, Emit emit, int liveReader = 1);
