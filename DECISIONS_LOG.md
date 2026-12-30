@@ -13986,3 +13986,8 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 - The pinned row has no switch any more; `view.controlsShown` and its older keys load, are ignored and are dropped at the next save. It was a setting of the computer, never a plugin parameter.
 - `designHeights::layerLane` is 102, as on the page; the fullest panel's sum is 990 (was 987). The lead's call: keep 990, since only the page's frame outside the app uses the sum and the app's window follows the measured page.
 - Seen in a test copy in the real app: the pinned row, no switch at the foot, values clear of the cards' edges. Open: the guide's pictures still show the old cards and the switch (with the Studio reshoot in TODO.md); two "Prototyping facts" tests fail on the Arp's Division list, from before this change.
+
+## D704: release candidate 3 of 1.0.0 (2026-12-30)
+
+- v1.0.0-rc.3 is out as the latest release, on c3307cca, on the owner's word "Release rc.3": D703's cards 98 high and the pinned row always shown. Validators run 52760826187 green on the commit; release run 52764826434 published 19 files; the Scoop bucket offers 1.0.0-rc.3.
+- Not checked by hand: an update through Scoop on the owner's computer, a DAW, the Mac and Linux screens.
