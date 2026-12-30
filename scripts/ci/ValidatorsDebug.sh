@@ -13,13 +13,19 @@ export COOLSYNTH_TEST_HOST=1 COOLSYNTH_LIBRARY="$empty"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 
 preload=""
+# clang 23 keeps its runtimes per target (libclang_rt.asan.so); older ones named the architecture
+runtime() {
+    local dir; dir="$(clang++ -print-runtime-dir)"
+    if [[ -f "$dir/libclang_rt.$1.so" ]]; then echo "$dir/libclang_rt.$1.so"
+    else clang++ -print-file-name="libclang_rt.$1-x86_64.so"; fi
+}
 if [[ "$mode" == "asan" ]]; then
-    preload="$(clang++ -print-file-name=libclang_rt.asan-x86_64.so)"
+    preload="$(runtime asan)"
     export ASAN_OPTIONS="detect_leaks=0:abort_on_error=0:halt_on_error=1:print_stacktrace=1:fast_unwind_on_malloc=0"
     echo "ASan runtime: $preload"
 fi
 if [[ "$mode" == "tsan" ]]; then
-    preload="$(clang++ -print-file-name=libclang_rt.tsan-x86_64.so)"
+    preload="$(runtime tsan)"
     export TSAN_OPTIONS="halt_on_error=0:report_signal_unsafe=0:second_deadlock_stack=1"
     echo "TSan runtime: $preload"
 fi

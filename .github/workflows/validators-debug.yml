@@ -56,7 +56,8 @@ jobs:
 
       - name: Set up the container
         shell: bash
-        run: ./scripts/ci/SetUpLinuxContainer.sh && apt-get install -y --no-install-recommends gdb
+        # libclang-rt: the sanitizers' runtimes, which clang alone leaves out
+        run: ./scripts/ci/SetUpLinuxContainer.sh && apt-get install -y --no-install-recommends gdb libclang-rt-23-dev
 
       # The linux-ci preset as the release builds it, the Release flags given symbols (and a sanitizer).
       - name: Build the VST3
@@ -71,7 +72,7 @@ jobs:
             tsan) flags="$flags -fsanitize=thread"; link="-fsanitize=thread -shared-libsan" ;;
           esac
           # Programs the build itself runs find the sanitizer's runtime.
-          export LD_LIBRARY_PATH="$(dirname "$(clang++ -print-file-name=libclang_rt.asan-x86_64.so)")"
+          export LD_LIBRARY_PATH="$(clang++ -print-runtime-dir)"
           cmake --preset linux-ci -DCMAKE_CXX_FLAGS_RELEASE="$flags" -DCMAKE_C_FLAGS_RELEASE="$flags" \
             -DCMAKE_SHARED_LINKER_FLAGS_RELEASE="$link" -DCMAKE_MODULE_LINKER_FLAGS_RELEASE="$link" \
             -DCMAKE_EXE_LINKER_FLAGS_RELEASE="$link"
