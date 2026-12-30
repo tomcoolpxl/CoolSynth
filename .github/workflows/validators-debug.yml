@@ -15,11 +15,11 @@ on:
         required: true
         default: main
       mode:
-        description: gdb (stacks), plain (the crash rate), asan or tsan
+        description: gdb (stacks), plain (the crash rate), trace (plain, a SIGSEGV's place written), asan or tsan
         type: choice
         required: true
         default: gdb
-        options: [gdb, plain, asan, tsan]
+        options: [gdb, plain, trace, asan, tsan]
       runs:
         description: pluginval runs in a row
         type: string

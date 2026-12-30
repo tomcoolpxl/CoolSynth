@@ -24,6 +24,11 @@ if [[ "$mode" == "asan" ]]; then
     export ASAN_OPTIONS="detect_leaks=0:abort_on_error=0:halt_on_error=1:print_stacktrace=1:fast_unwind_on_malloc=0"
     echo "ASan runtime: $preload"
 fi
+if [[ "$mode" == "trace" ]]; then
+    # bare, with a SIGSEGV handler preloaded that writes where it hit (SegvTrace.c)
+    clang -shared -fPIC -O1 -g -o "$out/SegvTrace.so" "$root/scripts/ci/SegvTrace.c" || exit 1
+    preload="$out/SegvTrace.so"
+fi
 if [[ "$mode" == "tsan" ]]; then
     preload="$(runtime tsan)"
     export TSAN_OPTIONS="halt_on_error=0:report_signal_unsafe=0:second_deadlock_stack=1"
@@ -60,12 +65,12 @@ done
 echo
 echo "$crashed of $runs runs ended by a signal or a sanitizer report"
 for log in "$out"/run-*.log; do
-    if grep -qE "received signal SIG|ERROR: AddressSanitizer|WARNING: ThreadSanitizer" "$log"; then
+    if grep -qE "received signal SIG|ERROR: AddressSanitizer|WARNING: ThreadSanitizer|=== SegvTrace" "$log"; then
         echo
         echo "::group::$(basename "$log")"
-        # gdb's stacks, the sanitizer's report, and the last lines pluginval wrote before them
+        # gdb's stacks, the sanitizer's report, SegvTrace's, and the last lines pluginval wrote before them
         grep -n -E "Starting tests in|received signal|=== " "$log" | tail -n 12
-        awk '/received signal|=== pluginval stopped|ERROR: AddressSanitizer|WARNING: ThreadSanitizer/{p=1} p' "$log" | head -n 400
+        awk '/received signal|=== pluginval stopped|ERROR: AddressSanitizer|WARNING: ThreadSanitizer|=== SegvTrace:/{p=1} p' "$log" | head -n 400
         echo "::endgroup::"
     fi
 done

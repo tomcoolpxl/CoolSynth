@@ -10,6 +10,9 @@
 #include <set>
 #include <span>
 #include <utility>
+#if defined(__linux__)
+ #include <dlfcn.h> // dladdr, dlopen (stayLoaded)
+#endif
 
 #include "FullPath.h"
 #include "interface/ControllerInput.h"
@@ -45,7 +48,28 @@
 namespace
 {
     std::atomic<int> liveProcessors { 0 }; // CoolSynths alive in this program (the controller setup's timers)
-    std::atomic<int> sharedThreadUsers { 0 }; // the same, for SharedThreads
+
+    /** Linux: the plugin's library stays in memory until the program ends, as Qt loads its plugins (RTLD_NODELETE).
+        JUCE's threads are detached: stopThread returns when run() has ended, while the thread still runs the end of
+        JUCE's entry function, in this library. The engine's singletons stop theirs in static destructors and JUCE
+        its own timer thread at its shutdown, both just before a host's dlclose unmapped the library, so a thread
+        could still be in it: pluginval's SIGSEGV after its last test. macOS never unmaps a bundle with Objective-C,
+        and Windows' FreeLibrary waits for a thread's exit under the loader lock; Linux alone unmapped. A host's
+        dlclose now leaves the library mapped and its statics run at the program's end. Once a program. */
+    void stayLoaded()
+    {
+       #if defined(__linux__)
+        static const bool done = []
+        {
+            Dl_info info {};
+            if (dladdr(reinterpret_cast<const void*>(&stayLoaded), &info) == 0 || info.dli_fname == nullptr)
+                return false;
+            // RTLD_NOLOAD: the library already loaded, its count raised and never to be unloaded
+            return dlopen(info.dli_fname, RTLD_NOW | RTLD_NOLOAD | RTLD_NODELETE) != nullptr;
+        }();
+        juce::ignoreUnused(done);
+       #endif
+    }
 
     using MacroNames = std::array<juce::String, coolsynth::synth::v3::macroCount>;
 
@@ -434,30 +458,8 @@ namespace
     }
 }
 
-SynthAudioProcessor::SharedThreads::SharedThreads(bool hostOrAppIn) : hostOrApp(hostOrAppIn)
-{
-    sharedThreadUsers.fetch_add(1);
-    if (hostOrApp) // the loaders again after an earlier last CoolSynth stopped them (a no-op while they run)
-    {
-        coolsynth::synth::v3::SampleLibrary::instance().start();
-        coolsynth::synth::v3::UserLibrary::instance().start();
-    }
-}
-
-SynthAudioProcessor::SharedThreads::~SharedThreads()
-{
-    if (sharedThreadUsers.fetch_sub(1) > 1 || ! hostOrApp)
-        return;
-    // the flight recorder last: the others may record as they stop
-    coolsynth::synth::v3::AudioWorkers::instance().shutDown();
-    coolsynth::synth::v3::UserLibrary::instance().shutDown();
-    coolsynth::synth::v3::SampleLibrary::instance().shutDown();
-    coolsynth::diag::FlightRecorder::instance().stop();
-}
-
 SynthAudioProcessor::SynthAudioProcessor()
     : juce::AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true))
-    , sharedThreads(madeByHostOrApp())
     , parameters(*this, nullptr, "CoolSynthState", coolsynth::parameters::createParameterLayout())
     , parameterValues(bindParameterPointers(parameters))
     , partParameterValues { coolsynth::parameters::v3::bindPartPointers(parameters, coolsynth::parameters::v3::Part::a),
@@ -472,6 +474,8 @@ SynthAudioProcessor::SynthAudioProcessor()
     , mappedActionBridge(*this)
 {
     liveProcessors.fetch_add(1, std::memory_order_relaxed);
+    if (madeByHostOrApp())
+        stayLoaded();
     for (auto* parameter : getParameters())
     {
         parameter->addListener(this);
