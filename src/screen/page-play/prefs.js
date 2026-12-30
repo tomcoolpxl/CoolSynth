@@ -295,6 +295,15 @@ Link.ready.then(() => {
   const aboutEl = make("cs-box", "about");
   for (const [k, v] of Object.entries({ id: "about", part: "about", "data-box": "dialog", "data-box-title": "CoolSynth", hidden: "" })) aboutEl.setAttribute(k, v);
   const about = { version: make("div", "about-version") };
+  // the makers' lines (the owner, 2026-12-30): who, the project's page and the licence (LICENSE). The page is text to
+  // select and copy, not a link: the web view opens only CoolSynth's own pages (ScreenView.cpp's pageAboutToLoad).
+  const aboutMakers = make("div", "about-line", "Made by tomcoolpxl");
+  aboutMakers.setAttribute("part", "about.makers");
+  const aboutLink = make("div", "about-line about-link", "github.com/tomcoolpxl/CoolSynth");
+  aboutLink.setAttribute("part", "about.link");
+  aboutLink.setAttribute("hint", "CoolSynth's page: select it to copy");
+  const aboutLicence = make("div", "about-line", "MIT License");
+  aboutLicence.setAttribute("part", "about.licence");
   // the trademark line, the same sentence as the README's and THIRD_PARTY_NOTICES.txt's (the owner, 2026-12-29)
   const aboutTrademarks = make("div", "about-note", "Other makers' names for synthesizers, instruments and sound chips used in CoolSynth are trademarks of their owners, used only to describe a kind of sound; CoolSynth is not affiliated with or endorsed by them.");
   aboutTrademarks.setAttribute("part", "about.trademarks");
@@ -302,7 +311,7 @@ Link.ready.then(() => {
   aboutClose.setAttribute("part", "about.close");
   const aboutFoot = make("div", "box-row about-foot");
   aboutFoot.append(aboutClose);
-  aboutEl.append(about.version, aboutTrademarks, aboutFoot);
+  aboutEl.append(about.version, aboutMakers, aboutLink, aboutLicence, aboutTrademarks, aboutFoot);
   views.append(aboutEl);
   const aboutBox = Box.wire(aboutEl);
   aboutClose.addEventListener("click", () => aboutBox.show(false));
