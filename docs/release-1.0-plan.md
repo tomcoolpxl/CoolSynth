@@ -72,6 +72,12 @@ Done on 2026-12-29.
 - The fallback body no longer names the MiniLab 3 or a size.
 - An rc's notes must not lead with Scoop or the one-liners: those install the last full release.
 
+Changed on 2026-12-30 on the owner's word (D701): a candidate is the latest release.
+- The lines above that keep a candidate out of latest, Scoop and the one-liners no longer hold.
+- `release.yml` publishes a candidate as a normal, latest release, so the one-line installers give it.
+- The bucket's version check takes `$.tag_name` with the regex `v([\w.-]+)`, so Scoop offers 1.0.0-rc.1.
+- A candidate's notes lead with Scoop and the one-liners, as any release.
+
 ### Scope and feature freeze
 
 - The scope is Part two's must list, and nothing from "could" unless the owner names it before the freeze.
@@ -224,7 +230,8 @@ The manual pass per platform, the owner's, as a short checklist to write into a 
 ### The rc cycle
 
 - Freeze: the day the must items are done and 0.42.0 is out. From then only fixes.
-- rc.1: tag v1.0.0-rc.1 after the validators pass on its commit; publish as a GitHub pre-release; tell the testers the rc page's address (the one-liners and Scoop keep the last release).
+- rc.1: tag v1.0.0-rc.1 after the validators pass on its commit; published as the latest release, which Scoop and the one-liners give (D701; first planned as a pre-release).
+- rc.2: the owner's feedback on rc.1 (TODO.md), fixes only, out the same way.
 - The period: two weeks of use after rc.1, the owner's manual pass inside it; an rc.2 only if a blocker was fixed, then one more week.
 - What counts as a blocker: a crash or hang; lost or changed saved work; a state, sound or project that does not load; a validator failure; a licence matter; an installer that fails; a README or release-note promise that is not true; a fault a first user meets in the first minutes.
 - Everything else goes to TODO for 1.0.1 or later.
