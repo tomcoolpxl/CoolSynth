@@ -152,6 +152,21 @@
     backend.send("linkSet", { values });
   }
 
+  /* The controls a press holds now, and what waits for them to be let go. A part that draws itself anew from a topic (a
+     card made again when its picture or settings change, the Matrix's rows) asks held(root) first and, while it holds
+     one, waits with afterHold(fn): a control taken out of the page under the pointer loses its capture and ends the drag
+     (the Voice LFO's Shape, whose card went at Smooth Random, which has no picture). Values still come to a held one;
+     its place is its drag's (show). */
+  const held = new Set(), afterHeld = new Set();
+  const isHeld = (root) => { for (const el of held) if (root === el || (root && root.contains && root.contains(el))) return true; return false; };
+  const afterHold = (fn) => { if (!held.size) fn(); else afterHeld.add(fn); };
+  function letGo(el) {
+    if (!held.delete(el) || held.size) return;
+    const fns = [...afterHeld];
+    afterHeld.clear();
+    fns.forEach((fn) => fn());
+  }
+
   function begin(id) { flush(); const e = entryOf(id); e.dragging++; backend && backend.send("linkBegin", { id }); }
   function end(id, redraw = true) {
     flush(); // the drag's last value inside its gesture
@@ -316,9 +331,20 @@
       let down = false, moved = false; // a press held, and whether the kit moved the control during it
       // the place drawn at once: a fader whose travel goes on past its setting (over-share) splits it (the kit's placeAt)
       const place = (n) => { if (typeof el.placeAt === "function") el.placeAt(n); else el._norm = clamp(n); };
-      el.move = (n) => { if (down) moved = true; place(n); el.render(); if (via()) actionMove(via(), n); else set(id, n); };
-      b.off.push(() => { el.move = kitMove; });
-      const press = () => { if (!via()) return begin(id); entryOf(id).dragging++; action(via(), { phase: "begin" }); };
+      // a stepped setting's stops as the synth describes them (a choice's offered entries, a count's values): the kit's drag
+      // gives each its travel, its wheel moves a whole one. A place stands for the stop whose equal share of the travel it
+      // is in, so a sweep stops on each for as long, the first and the last too (rounding gave those half)
+      el.stops = () => {
+        if (via()) return 0;
+        const e = entryOf(id), n = e.choices ? e.choices.length : e.stepped ? Number(e.steps) || 0 : 0;
+        return n >= 2 && n <= 128 ? n : 0;
+      };
+      const stopOf = (n) => { const k = el.stops(); return k ? Math.min(k - 1, Math.floor(clamp(n) * k)) / (k - 1) : n; };
+      el.move = (n) => { if (down) moved = true; n = stopOf(n); place(n); el.render(); if (via()) actionMove(via(), n); else set(id, n); };
+      // taken out of the page mid-drag (no lostpointercapture comes then): its gesture ended, or the setting would stay
+      // dragging and no value would place its next control
+      b.off.push(() => { el.move = kitMove; delete el.stops; if (down) { down = false; release(false); } letGo(el); });
+      const press = () => { held.add(el); if (!via()) return begin(id); entryOf(id).dragging++; action(via(), { phase: "begin" }); };
       // a press that moved nothing is not drawn again at its release: the pressed part stays in the page, so the browser
       // fires its click, and two make the double-click that resets it (a drawing at each release took the part away, and
       // no double-click came: UI Events fire a click only where the press's target is still there)
@@ -335,6 +361,7 @@
         if (!down) return;
         down = false;
         release(moved);
+        letGo(el);
         // Ctrl-click (Cmd-click on a Mac) types a value, as the panel's knob (Knob::mouseUp): at the release of a press
         // that moved nothing, so a click that does not come (a part drawn anew under the press) leaves it typing too
         if (ev.type === "pointerup" && (ev.ctrlKey || ev.metaKey) && !moved) type(el);
@@ -649,7 +676,7 @@
     listen: (event, fn) => Link.ready.then(() => backend.listen(event, fn)),
     onStructure: (fn) => { structureFns.add(fn); return () => structureFns.delete(fn); },
     list: () => Link.ready.then(() => backend.call("linkList")),
-    bind, unbind,
+    bind, unbind, held: isHeld, afterHold,
     // a native function by name, for the page's own calls outside the link (shared/editor.js: editorKey)
     call: (name, ...args) => Link.ready.then(() => backend.call(name, ...args)),
   };

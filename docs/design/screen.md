@@ -112,6 +112,9 @@ What came from the kit as it is:
 - The look is the kit's `panel-ice`, with the designer's Inter and JetBrains Mono.
 - The chain is `cs-chain variant="line"`, the scope `cs-scope variant="lock"`, the faders `cs-fader variant="lettered"` in `cs-faders`, the four knobs `cs-knob` bound to their settings, the sound's name the kit's `.cs-seg`, `cs-button.cs-arrowkey` and `.cs-soundname`, all on `cs-face`, `cs-box` and `cs-plate`.
 - The kit's own drag, Shift and wheel move the controls. The link's pages give them the panel's numbers (the `knobs` topic: 180 px for the whole travel, 800 with Shift, a wheel notch 1/50) through the panel's `drag-px=`, `fine-px=` and `wheel-step=`; without them the kit's 200, 2000 and 1/100.
+  - A drag keeps its own place from the press, so a value coming back mid-drag never moves it.
+  - A stepped setting (a choice, Voices, Oct, Semitone) stops at each value for an equal share of the travel, at least 12 px a stop up to 32 stops (the Voice LFO's Shape 20 px). A wheel notch moves whole stops, one at least.
+  - A held control is never taken out of the page: a card, Matrix row or pinned knob that would be made again waits until it is let go (link.js `held`, `afterHold`). `python tools/held_knob_check.py` drags and wheels seven knobs on the stand-in with a note held (a modulator card's, a source card's, the Arp row's, a large view's, Voices, Oct, Semitone).
 - The kit measures in its elements' own pixels (`boxOf`, 26 December): a box from getBoundingClientRect is in the viewport's pixels, which the page's CSS zoom scales, so it is divided by the element's `currentCSSZoom` before it becomes a width or a place. The chain's chips, the raised card and the menus measure that way; the screenshot bounds and the page's height stay in the viewport's pixels.
 - The drawing aids are off by the kit's own switch: the page adds `clean=1` to its address before kit.js reads it, and that hides the red rings and the box of problems.
 

@@ -93,6 +93,7 @@
     function combineOf(s) {
       const c = s.combine, key = [c.setting, c.amount].concat(c.modes).join("|"), have = combines.get(s.slot);
       if (have && have.key === key) return have.el;
+      if (have && Link.held(have.el)) { Link.afterHold(layOut); return have.el; } // its Amount held: made again once let go
       if (have) { have.stop(); have.el.remove(); }
       const el = document.createElement("cs-combine");
       el.setAttribute("variant", "strip");
@@ -340,7 +341,7 @@
     // the settings changed (a type, a sound): a card whose description is not what it was is made again; the rest stay
     // (a card's settings follow its type alone, CardSettings: only the slots whose type changed are asked; an event that
     // names none, from an older synth, asks every card)
-    Link.onStructure((s) => {
+    Link.onStructure(function remake(s) {
       const asks = (slot) => !s || !s.slots || s.slots.includes(slot);
       for (const slot of [...kept.keys()]) if (asks(slot)) kept.delete(slot);
       for (const [slot, c] of cards) {
@@ -348,6 +349,8 @@
         describe(slot).then((d) => {
           const now = cards.get(slot);
           if (!d || now !== c || pending.has(slot)) return;
+          // a control of it held (a choice that changes its settings): asked again once let go (link.js held)
+          if (Link.held(c.el)) { Link.afterHold(() => remake({ slots: [slot] })); return; }
           // a new type is the chain topic's to bring (want); here only the same type with other settings
           if (d.type !== c.desc.type || JSON.stringify(d.settings) === JSON.stringify(c.desc.settings)) return;
           const lane = c.el.closest("cs-lane");

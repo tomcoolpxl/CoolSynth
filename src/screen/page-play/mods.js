@@ -97,6 +97,8 @@
       const rows = m ? routesOf(m) : [];
       const key = m ? JSON.stringify([m, rows, barAt.get(m.key) || 0]) : "";
       if (card && card.key === key) return;
+      // a control of it held (its Shape dragged to one with no picture): made again once let go (link.js held)
+      if (card && Link.held(card.el)) { Link.afterHold(show); return; }
       if (card) { card.stop(); card.el.remove(); card = null; }
       if (!m) return;
       // the modulator as a description: its name, its shape's picture where the synth serves one, its settings; every

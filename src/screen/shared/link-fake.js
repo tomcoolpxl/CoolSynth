@@ -1400,7 +1400,9 @@
     // source: the engine's source number, the routes' source; idleWords: what its card says while no route has it
     // (Sources.cpp unusedWords: Velocity and the Mod wheel move their cards' knobs all the same)
     return { key, name: MOD_NAMES[key] || key, source: sourceOfKey(key), family: family === "env" ? "envelope" : family === "flat" ? "hands" : "lfo", shape: family, settings: items,
-             picture: family === "env" || family === "lfo" || family === "step" ? `p${L}.mod.${key}` : null,
+             // none while an LFO's shape is a random one, which draws no line (Modulators.cpp drawsLevel)
+             picture: (family === "env" || family === "lfo" || family === "step") && !(family === "lfo" && /^(S&H|Smooth Random)$/.test(settings.has(`p${L}.${key}.shape`) ? valueOf(`p${L}.${key}.shape`).text : ""))
+               ? `p${L}.mod.${key}` : null,
              idleWords: [key === "velocity" || key === "wheel" ? "No Matrix use." : "Not used.", "Drag onto a knob."] };
   }
   // a modulator's key's source number, by its name as the routes letter it (spaces and case aside: "Step seq")

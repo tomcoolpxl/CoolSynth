@@ -793,22 +793,34 @@
       const card = this.closest('cs-card'); if (card && card.repaint) card.repaint();
       const hint = this.panel && this.panel.querySelector('cs-hint'); if (hint && hint.say) hint.say(this.hintText());
     }
+    /* The places its travel stops at: a choice's entries, 0 for a smooth setting (a page may say otherwise: link.js). */
+    stops() { const s = this.setting; return s && s.choices && s.choices.length > 1 ? s.choices.length : 0; }
     wire(vertical = true) {
       this.addEventListener('pointerdown', ev => {
         if (ev.button !== 0 || ev.target.closest('.cs-x')) return;
         ev.preventDefault();
         this.setPointerCapture(ev.pointerId);
-        let last = vertical ? ev.clientY : ev.clientX;
+        // the drag's own place, from the press on: a value written meanwhile (the synth's, a choice's snap) moves it not.
+        // A short list's travel (32 stops at most: Semitone's 25) at least step-px (12) a stop, so each can be stopped on; a longer
+        // one (Transpose's 73) keeps the whole travel, Shift for one at a time
+        let last = vertical ? ev.clientY : ev.clientX, at = this.norm;
         // the pixels of the whole travel, Shift's finer ones: the panel's drag-px= and fine-px= where a page gives them
         // (web page: the synth's own knob numbers), else the kit's 200 and 2000
-        const p = this.panel, travel = s => (p ? num(p, s ? 'fine-px' : 'drag-px', s ? 2000 : 200) : s ? 2000 : 200);
-        const step = e => { const now = vertical ? e.clientY : e.clientX; const d = vertical ? last - now : now - last; last = now; if (d) this.move(this.norm + d / travel(e.shiftKey)); };
+        const p = this.panel, n = this.stops(), least = n <= 32 ? n * num(p || this, 'step-px', 12) : 0;
+        const travel = s => Math.max(p ? num(p, s ? 'fine-px' : 'drag-px', s ? 2000 : 200) : s ? 2000 : 200, least);
+        const step = e => { const now = vertical ? e.clientY : e.clientX; const d = vertical ? last - now : now - last; last = now; if (d) { at = Math.max(0, Math.min(1, at + d / travel(e.shiftKey))); this.move(at); } };
         const up = () => { this.removeEventListener('pointermove', step); this.removeEventListener('pointerup', up); };
         this.addEventListener('pointermove', step); this.addEventListener('pointerup', up);
       });
       this.addEventListener('dblclick', () => { this._value = this.setting ? this.setting.default : 0; this._norm = undefined; this.render(); });
-      // a notch: the panel's wheel-step= where a page gives it, else the kit's hundredth
-      this.addEventListener('wheel', ev => { ev.preventDefault(); const s = this.panel ? num(this.panel, 'wheel-step', 0.01) : 0.01; this.move(this.norm + (ev.deltaY < 0 ? s : -s)); }, { passive: false });
+      // a notch: the panel's wheel-step= where a page gives it, else the kit's hundredth; on a stepped one whole stops,
+      // one at least (a notch smaller than half a stop moved nothing: the synth rounded it back)
+      this.addEventListener('wheel', ev => {
+        ev.preventDefault();
+        const w = this.panel ? num(this.panel, 'wheel-step', 0.01) : 0.01, n = this.stops();
+        const s = n > 1 ? Math.max(1, Math.round(w * (n - 1))) / (n - 1) : w;
+        this.move(this.norm + (ev.deltaY < 0 ? s : -s));
+      }, { passive: false });
     }
   };
 

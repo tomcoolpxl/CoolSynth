@@ -85,6 +85,8 @@ Link.ready.then(() => {
     if (!data) return;
     const now = JSON.stringify(data.routes) + JSON.stringify(data.groups) + JSON.stringify(data.columns) + [...opened].join();
     if (now === drawn) return;
+    // an amount held (its words change as it moves): the rows made again once it is let go (link.js held)
+    if (Link.held(list) || Link.held($("routeBoxRows"))) { Link.afterHold(draw); return; }
     drawn = now;
     const out = [];
     const routes = data.routes || [];
@@ -126,6 +128,7 @@ Link.ready.then(() => {
     const mine = (data.routes || []).filter((r) => r.targetId === boxFor.id && !r.fixed);
     const first = mine[0];
     box.title(first ? first.targetName : boxFor.id);
+    if (Link.held($("routeBoxRows"))) { Link.afterHold(drawBox); return; }
     $("routeBoxRows").replaceChildren(...mine.map((r) => rowOf(r, r.key === boxFor.key)));
   }
   function closeBox() { box.show(false); boxFor = null; }

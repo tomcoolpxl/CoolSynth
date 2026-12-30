@@ -2305,6 +2305,108 @@ public:
     }
 };
 
+/** A choice knob dragged on the page while notes play (the owner's Voice LFO 1 Shape, 0.43.0), as the page drags it:
+    one gesture, a place a frame at a stop of its own (link.js: each of the offered entries an equal share of the
+    travel), up over every shape and down again, the values coming back between the moves. */
+class LinkChoiceDragTests final : public juce::UnitTest
+{
+public:
+    LinkChoiceDragTests() : juce::UnitTest("Link: a choice dragged while notes play", "Link") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Basic Sine"));
+        constexpr int block = 800;
+        synth->prepareToPlay(48000.0, block);
+        synth->getLiveState().windowShown();
+        namespace pv = coolsynth::parameters::v3;
+        const auto id = pv::lfoParameterId(pv::Part::a, "lfo1", "shape");
+        juce::String sent; // the shape's text in the newest link.tick, empty where it sent none
+        bool pictureWent = false;
+        auto bridge = std::make_unique<coolsynth::screen::LinkBridge>(*synth, [&](const char* event, const juce::var& payload)
+        {
+            if (juce::String(event) != "link.tick")
+                return;
+            if (payload["values"].hasProperty(id))
+                sent = payload["values"][juce::Identifier(id)]["text"].toString();
+            if (auto* layers = payload["topics"]["modulators"]["layers"].getArray(); layers != nullptr && ! layers->isEmpty())
+                if (auto* list = layers->getReference(0)["list"].getArray())
+                    for (const auto& m : *list)
+                        if (m["key"].toString() == "lfo1" && m["picture"].isVoid())
+                            pictureWent = true;
+        });
+        bridge->pageReady();
+        const auto d = bridge->watch(juce::var(juce::Array<juce::var> { id }))[juce::Identifier(id)];
+        (void) bridge->subscribe(juce::var(juce::Array<juce::var> { "modulators", "pictures", "live" }));
+        beginTest("the shapes offered");
+        juce::StringArray choices;
+        for (const auto& c : *d["choices"].getArray())
+            choices.add(c.toString());
+        expectEquals(choices.size(), 9, "the offered shapes, no spare among them");
+        juce::AudioBuffer<float> audio(2, block);
+        juce::MidiBuffer midi;
+        const auto frame = [&]
+        {
+            audio.clear();
+            synth->processBlock(audio, midi);
+            midi.clear();
+            bridge->tick();
+            bridge->tickTaken();
+        };
+        midi.addEvent(juce::MidiMessage::noteOn(1, 60, 0.8f), 0);
+        for (int i = 0; i < 20; ++i)
+            frame();
+
+        beginTest("up over every shape and down again: each stop's value comes back as its own, none a spare");
+        const int n = choices.size(), places = 60;
+        juce::StringArray shown;
+        bridge->begin(id);
+        for (int step = 0; step <= 2 * places; ++step)
+        {
+            // the page's place (the press's own, up then down) and the stop it stands for (link.js stopOf)
+            const float place = static_cast<float>(step <= places ? step : 2 * places - step) / static_cast<float>(places);
+            const int stop = juce::jmin(n - 1, static_cast<int>(place * static_cast<float>(n)));
+            sent.clear();
+            bridge->set(id, static_cast<float>(stop) / static_cast<float>(n - 1));
+            frame();
+            juce::Thread::sleep(16); // a frame's time: the slow topics (modulators) come every 250 ms
+            if (sent.isNotEmpty())
+            {
+                expectEquals(sent, choices[stop], "the value sent back is the stop the page holds");
+                if (shown.isEmpty() || shown[shown.size() - 1] != sent)
+                    shown.add(sent);
+            }
+        }
+        bridge->end(id);
+        // from Sine, which it holds already (nothing need come for it at the start), to Drawn and back
+        juce::StringArray want;
+        for (int k = 1; k < n; ++k)
+            want.add(choices[k]);
+        for (int k = n - 2; k >= 0; --k)
+            want.add(choices[k]);
+        if (shown.size() > 0 && shown[0] == choices[0])
+            shown.remove(0);
+        expectEquals(shown.joinIntoString(" > "), want.joinIntoString(" > "));
+        expect(pictureWent, "the card's picture goes at S&H and Smooth Random while the drag holds the knob: the page keeps the card until it is let go (link.js held)");
+
+        beginTest("the drag one undo step; the top of the travel the last shape, never a spare");
+        expect(static_cast<bool>(bridge->act("undo", args({}))["ok"]), "Undo");
+        for (int i = 0; i < 4; ++i)
+            frame();
+        expectEquals(synth->getValueTreeState().getParameter(id)->getCurrentValueAsText(), choices[0]);
+        bridge->set(id, 1.0f);
+        frame();
+        expectEquals(synth->getValueTreeState().getParameter(id)->getCurrentValueAsText(), choices[n - 1]);
+        midi.addEvent(juce::MidiMessage::noteOff(1, 60), 0);
+        frame();
+        synth->getLiveState().windowHidden();
+        synth->releaseResources();
+    }
+};
+
+static LinkChoiceDragTests linkChoiceDragTests;
 static LinkMissingFileTests linkMissingFileTests;
 static LinkChainQuietTests linkChainQuietTests;
 static LinkStructureTests linkStructureTests;

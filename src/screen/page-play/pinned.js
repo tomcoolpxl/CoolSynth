@@ -43,17 +43,22 @@
     box.insertBefore(el, before || null);
     const diameter = o.big ? token("--knob-large") : o.beside ? token("--knob-pinned") : null;
     const made = new Map(); // number -> { el, key }
-    Link.subscribe("pinned", (p) => {
+    let latest = null;
+    const shown = () => showPinned(latest);
+    Link.subscribe("pinned", showPinned);
+    function showPinned(p) {
+      latest = p;
       const knobs = (p && p.knobs) || [];
       knobs.forEach((k, i) => {
         const key = JSON.stringify([k.kind, k.id, k.name]), have = made.get(k.number);
         if (have && have.key === key) return;
+        if (have && Link.held(have.el)) { Link.afterHold(shown); return; } // held: made again once let go (link.js held)
         const kEl = knob(k, o.part, o.big, diameter, o.beside);
         el.insertBefore(kEl, have ? have.el : el.children[i] || null); // in its place
         if (have) have.el.remove();
         made.set(k.number, { el: kEl, key });
       });
-    });
+    }
     return el;
   }
 

@@ -785,18 +785,29 @@
       const card = this.closest('cs-card'); if (card && card.repaint) card.repaint();
       const hint = this.panel && this.panel.querySelector('cs-hint'); if (hint && hint.say) hint.say(this.hintText());
     }
+    /* The places its travel stops at: a choice's entries, 0 for a smooth setting (a page may say otherwise: link.js). */
+    stops() { const s = this.setting; return s && s.choices && s.choices.length > 1 ? s.choices.length : 0; }
     wire(vertical = true) {
       this.addEventListener('pointerdown', ev => {
         if (ev.button !== 0 || ev.target.closest('.cs-x')) return;
         ev.preventDefault();
         this.setPointerCapture(ev.pointerId);
-        let last = vertical ? ev.clientY : ev.clientX;
-        const step = e => { const now = vertical ? e.clientY : e.clientX; const d = vertical ? last - now : now - last; last = now; if (d) this.move(this.norm + d / (e.shiftKey ? 2000 : 200)); };
+        // the drag's own place, from the press on: a value written meanwhile (the synth's, a choice's snap) moves it not.
+        // A short list's travel (32 stops at most: Semitone's 25) at least step-px (12) a stop, so each can be stopped on; a longer
+        // one (Transpose's 73) keeps the whole travel, Shift for one at a time
+        let last = vertical ? ev.clientY : ev.clientX, at = this.norm;
+        const n = this.stops(), least = n <= 32 ? n * num(this.panel || this, 'step-px', 12) : 0, travel = s => Math.max(s ? 2000 : 200, least);
+        const step = e => { const now = vertical ? e.clientY : e.clientX; const d = vertical ? last - now : now - last; last = now; if (d) { at = Math.max(0, Math.min(1, at + d / travel(e.shiftKey))); this.move(at); } };
         const up = () => { this.removeEventListener('pointermove', step); this.removeEventListener('pointerup', up); };
         this.addEventListener('pointermove', step); this.addEventListener('pointerup', up);
       });
       this.addEventListener('dblclick', () => { this._value = this.setting ? this.setting.default : 0; this._norm = undefined; this.render(); });
-      this.addEventListener('wheel', ev => { ev.preventDefault(); this.move(this.norm + (ev.deltaY < 0 ? 0.01 : -0.01)); }, { passive: false });
+      // a notch: a hundredth; on a stepped one whole stops, one at least
+      this.addEventListener('wheel', ev => {
+        ev.preventDefault();
+        const n = this.stops(), s = n > 1 ? Math.max(1, Math.round(0.01 * (n - 1))) / (n - 1) : 0.01;
+        this.move(this.norm + (ev.deltaY < 0 ? s : -s));
+      }, { passive: false });
     }
   };
 
