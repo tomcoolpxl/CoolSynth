@@ -97,8 +97,9 @@ Built for candidate 2; left open:
 - Done after candidate 2 (the owner's option B, 2026-12-30): every card 98 high in lanes that keep their heights,
   2 over and under the cards (`laneTopPad` 2), the value line 6.5 over a card's foot; the pinned row always shown,
   its switch gone. `designHeights::layerLane` is 102 as the page's, the fullest panel 990 (the headless frame).
-- The README's and the guide's pictures show Ice: reshoot them in Studio, the default look now. They also still
-  show cards 94 high and the pinned row's switch.
+- The README's three pictures are still of candidate 1 (Ice first, the old cards, the pinned row's switch): shoot them
+  from the running app with the MCP server's `screenshot` at scale 2, Studio first, with Velour Stack (two layers), then
+  their alt texts. The guide's five are done.
 - Two "Prototyping facts" tests fail: the Arp's Division list has 13 choices in the committed facts and 16 in the
   code (from before option B; regenerate the facts or fix the list).
 - The large-view mark: an EQ card edited in place (its bands far enough apart) has no mark while it edits there;

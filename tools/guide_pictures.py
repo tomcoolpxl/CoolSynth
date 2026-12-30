@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """The guide's pictures (docs/guide.md, docs/guide/*.png): the page on the stand-in synth (link-fake.js), headless,
-at the window's 1280 by 985 and 1x, in Ice.
+at the window's 1280 by 985 and 1x, in Studio, the default look.
 
     python tools/guide_pictures.py            writes docs/guide/play.png, synth.png, large-view.png, matrix.png and
                                               preferences.png
 
-Play, Synth and the Amp Env's large view show Quill Tines, the Matrix Static Hit (four routes), Preferences its
-Display section. The stand-in's version words are an old made-up number, so the version is hidden. Each picture is
-reduced to 256 colours without dithering (Pillow), which keeps a flat screen's look under 400 KB. It serves the
+All show Velour Stack, a factory sound with two layers, with a chord held; Preferences shows its Display section.
+The slots and routes are the factory sound's, the knobs' values the stand-in's defaults. The stand-in's version words
+are an old made-up number, so the version is hidden. The pictures are kept in full colour, compressed by Pillow (under 400 KB
+each): reduced to 256 colours, Studio's greys or its small coloured parts come out in another colour. It serves the
 checkout on a free local port and drives a headless Edge (or Chromium) through Playwright, as kept_views_check.py.
 Look at each picture before committing it.
 """
@@ -22,7 +23,9 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "guide")
-QUILL_TINES, STATIC_HIT = 1, 6  # the stand-in's sounds
+VELOUR_STACK = 7  # the stand-in's fullest sound with two layers
+CHORD = "&chord=48,52,57"  # held, so the scope and the keys show it; A3 last, the 220 Hz the small scope always says
+OUT_STAGE = '[part="lens.stage.out"]'  # the scope on the output: the stand-in's three saws run off it at the Amp
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -56,7 +59,7 @@ def shot(page, name):
     page.wait_for_timeout(200)
     path = os.path.join(OUT, name)
     page.screenshot(path=path)
-    Image.open(path).convert("RGB").quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(path, optimize=True)
+    Image.open(path).convert("RGB").save(path, optimize=True)
     look = page.evaluate("() => document.querySelector('cs-panel').getAttribute('look')")
     print(f"{name}: {os.path.getsize(path)} bytes, {look}")
 
@@ -71,7 +74,8 @@ def main():
             browser = pw.chromium.launch(headless=True)
         ctx = browser.new_context(viewport={"width": 1280, "height": 985}, device_scale_factor=1)
         ctx.set_default_timeout(30000)
-        page = load(ctx, url, QUILL_TINES)
+        page = load(ctx, url, VELOUR_STACK, CHORD)
+        click(page, OUT_STAGE)
         shot(page, "play.png")
         click(page, '[part="view.editor"]')
         shot(page, "synth.png")
@@ -86,11 +90,12 @@ def main():
         page.wait_for_timeout(1200)
         shot(page, "large-view.png")
         page.close()
-        page = load(ctx, url, STATIC_HIT)
+        page = load(ctx, url, VELOUR_STACK, CHORD)
         click(page, '[part="tab.matrix"]')
         shot(page, "matrix.png")
         page.close()
-        page = load(ctx, url, QUILL_TINES, "&prefs=1")
+        page = load(ctx, url, VELOUR_STACK, CHORD + "&prefs=1")
+        click(page, OUT_STAGE)
         click(page, '[part="prefs.section.display"]')
         shot(page, "preferences.png")
         page.close()

@@ -11,9 +11,9 @@ Everything is on the [latest release](https://github.com/tomcoolpxl/CoolSynth/re
 
 ## The window
 
-![The Play view in Ice: the title bar, the low row, the large scope, the faders, the arp's pattern, the pinned knobs, the Layer, Arp and Chord lanes, the hint line and the keys](guide/play.png)
+![The Play view in Studio with a two-layer sound and a chord held: the title bar, the low row, the large scope, the faders, the arp's pattern, the pinned knobs, the Layer, Arp and Chord lanes, the hint line and the keys](guide/play.png)
 
-The title bar holds the logo (a click shows the version), Layer A and Layer B, the views Play, Synth and Matrix, the tempo, Undo and Redo, the Arp switch, the voices and CPU reading, Panic and the gear for Preferences.
+The title bar holds the logo (a click shows the version), Layer A and Layer B, the views Play, Synth and Matrix, the tempo, Undo and Redo, the Arp switch, Keys for the computer keys (in the app), the voices and CPU reading, Panic, the ? for pop-up hints and the gear for Preferences.
 - With one layer the second button reads + Layer B and adds one. A right-click on a layer copies, swaps, solos or deletes it.
 - Drag the tempo or use the wheel; in a DAW it shows the DAW's.
 
@@ -63,7 +63,7 @@ Working with cards:
 - The "+" at a lane's end adds a module. A click on a card's name changes its type.
 - The dot in the head switches a card off; the × on hover removes it. Drag a card by its head to move it.
 - › shows all of a card's settings, or opens its large view where the row has no room.
-- ‹ Fold folds a card to its name; the eye on a lane folds the lane.
+- ‹ Fold folds a card to its name; the eye on a lane folds the lane (Mods has none).
 - A right-click on a card copies, pastes, swaps or resets it.
 
 ## Editing on the pictures
@@ -91,7 +91,7 @@ The Mods lane has a tile for each modulator the layer uses.
 
 A modulated knob shows a dot in the source's colour; point at it to see the range. While a note plays, a white dot shows the value in use.
 
-![The Matrix view: Modulator, Amount, Moves, Scaled by and Curve, four routes, and the Mods lane under the list](guide/matrix.png)
+![The Matrix view: Modulator, Amount, Moves, Scaled by and Curve, layer A's ten routes, and the Mods lane under the list](guide/matrix.png)
 
 The Matrix view lists every route, 24 per layer: an on/off lamp, the source, the amount, what it moves, Scaled by, the curve and ×. A modulator card's Matrix button opens it at that route.
 
@@ -149,7 +149,7 @@ To learn one control, right-click a knob, choose MIDI learn, and turn the contro
 
 ## Preferences
 
-![Preferences, Display: Theme, Knob value arcs and Window size](guide/preferences.png)
+![Preferences, Display: Theme, Knob value arcs, Pop-up hints and Window size](guide/preferences.png)
 
 - Audio and MIDI: in the app, the device, sample rate, buffer and MIDI inputs; the controller; MIDI clock in.
 - Playing: Keyboard size, which marks your keyboard's range over the keys, and the Velocity curve.
