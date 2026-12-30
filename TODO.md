@@ -103,8 +103,17 @@ Fixes, no new features. Nothing is built before the owner has decided the open p
 - The cross that clears a slot (on hovering a component) sits wrong; further right.
 - A mark that shows which components have a large view (found now only by hovering the small picture).
 - Layer A: drop the Voices picture; the dot in the Output picture should be draggable; Range need not be.
-- Mods lane (Synth and Matrix views): why tabs (Velocity, Random, Aftertouch) when all fit in the row; tabs only
-  when needed, or always for the pictures: to discuss. Fixed height, no expanding rows. Remove the eye icon.
+- Mods lane (Synth and Matrix views), decided by the owner on 2026-12-30: the tabs always show, the eye icon
+  goes, no fold button, fixed height. Under the tabs as many cards are open as fit across the width, in the tabs'
+  order. A click on a tab opens its card; when it does not fit, the cards used longest ago close until it does.
+  A lit tab marks an open card. Settled by the lead: a click on an open card's tab only counts as a use; a loaded
+  sound opens cards from the left until the row is full; an added modulator opens at once; cards keep their own
+  width; past nine tabs the tabs narrow instead of wrapping; Pitch Bend's and Velocity's tabs stay and are not
+  dimmed when only their built-in routes act.
+- The owner's other choices, taken as he said them or as recommended: the hints switch moves to the top bar as a
+  "?" button with a light and gets a Preferences row; the computer-keys light becomes a Keys button with a light
+  on the top bar after Arp; cards with a large view get a small expand icon at the picture's corner, always
+  visible; the Matrix's Moves column is capped so Scaled by and Curve follow it.
 - Text hugs the bottom of cards, Layer A in particular; maybe a few pixels more height, shared out, with the
   space the eye icon frees.
 - The Reverb, Delay and Chorus chips on a layer: what a click is for is unclear (a picture's value changes).
