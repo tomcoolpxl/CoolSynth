@@ -46,35 +46,55 @@
     area.setAttribute("d", areaOf(p.under || p.lines));
   }
 
+  /* The mark of a picture that has a large view, at its top right (style.css .large-mark). The picture takes the click;
+     one edited in place leaves it to the mark, which is then a part of its own, "<key>.open". */
+  function openMark(card, box, key, opens, editable) {
+    let mark = box.querySelector(":scope > .large-mark");
+    if (!opens) { if (mark) mark.remove(); return; }
+    if (!mark) {
+      mark = document.createElement("span");
+      mark.className = "large-mark";
+      box.prepend(mark);
+    }
+    const name = card.getAttribute("name") || "";
+    const words = { part: key + ".open", hint: name + " \u00B7 click: the large view", "aria-label": name + " large view", "aria-valuetext": "opens " + opens };
+    for (const [k, v] of Object.entries(words)) if (!editable) mark.removeAttribute(k); else if (mark.getAttribute(k) !== v) mark.setAttribute(k, v);
+  }
+
   /* A card's picture the player edits (grips.js, "Editable pictures"): where the synth serves handles, they are drawn
      over the kit's line in the picture's own size (the kit's line is the box stretched, so a point 0 to 1 of the box
      lies on it) and the picture is a data-editable well; where it serves opens, a click opens that large view
-     (bigpicture.js); any other picture does nothing on a click. The picture is a part for the MCP server by its key. */
+     (bigpicture.js) and its mark shows (openMark); any other picture does nothing on a click. The picture is a part for
+     the MCP server by its key. */
   function editing(card, key, p) {
     const box = card._pic;
     if (!box || !box.querySelector) return;
     let handles = !!(p && Array.isArray(p.handles) && p.handles.length), opens = (p && p.opens) || "";
     // served with both and a gap (the EQ's card): edited in place while its handles lie `gap` px apart or more at the
-    // size it is drawn (v0.35.1's editable()), else a click opens the large view; a drag going on keeps its grips
+    // size it is drawn (v0.35.1's editable()), its mark alone then opening the large view, else a click anywhere on it
+    // does; a drag going on keeps its grips
     if (handles && opens && p.gap) {
       const w = Number(box.dataset.w) || box.clientWidth || W, h = Number(box.dataset.h) || box.clientHeight || H, hs = p.handles;
       const apart = hs.every((a, i) => hs.slice(i + 1).every((b) => Math.hypot((a.x - b.x) * w, (a.y - b.y) * h) >= p.gap));
-      if (apart || (card._grips && card._grips.busy())) opens = ""; else handles = false;
+      if (!apart && !(card._grips && card._grips.busy())) handles = false;
     }
     // each written only when it changed: the topic comes again with every move of a setting the picture shows
     const put = (k, v) => { if (box.getAttribute(k) !== v) box.setAttribute(k, v); };
     box.toggleAttribute("data-editable", handles);
     if (handles || opens) put("part", key); else box.removeAttribute("part");
     if (opens) put("data-opens", opens); else box.removeAttribute("data-opens");
-    if (opens) put("hint", (card.getAttribute("name") || "") + " \u00B7 click: the large view"); else box.removeAttribute("hint");
+    openMark(card, box, key, opens, handles);
+    const whole = opens && !handles; // a click anywhere on it opens the large view
+    if (whole) put("hint", (card.getAttribute("name") || "") + " \u00B7 click: the large view"); else box.removeAttribute("hint");
     // read_screen lists it as a picture that opens a large view, by the large view's key
-    if (opens) { put("aria-label", (card.getAttribute("name") || "") + " picture"); put("aria-valuetext", "opens " + opens); }
+    if (whole) { put("aria-label", (card.getAttribute("name") || "") + " picture"); put("aria-valuetext", "opens " + opens); }
     else { box.removeAttribute("aria-label"); box.removeAttribute("aria-valuetext"); }
     if (opens && !box._opens) {
       box._opens = true;
       // a toggle: open, or the same picture pressed again closes it (Box.toggle; a double-click leaves it open)
       box.addEventListener("click", (ev) => {
         const at = box.getAttribute("data-opens");
+        if (box.hasAttribute("data-editable") && !(ev.target.closest && ev.target.closest(".large-mark"))) return; // edited in place: a drag ends in a click too
         if (at && window.BigPicture) Box.toggle(ev, BigPicture.shown() === at, () => BigPicture.open(at, box), BigPicture.close);
       });
     }

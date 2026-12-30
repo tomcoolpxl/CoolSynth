@@ -96,14 +96,10 @@ Built for candidate 2; left open:
 - Done after candidate 2 (the owner's option B, 2026-12-30): every card 98 high in lanes that keep their heights,
   2 over and under the cards (`laneTopPad` 2), the value line 6.5 over a card's foot; the pinned row always shown,
   its switch gone. `designHeights::layerLane` is 102 as the page's, the fullest panel 990 (the headless frame).
-- Two "Prototyping facts" tests fail: the Arp's Division list has 13 choices in the committed facts and 16 in the
-  code (from before option B; regenerate the facts or fix the list).
-- The large-view mark: an EQ card edited in place (its bands far enough apart) has no mark while it edits there;
-  the Arp's large view opens from the Arp window's plate, not from a card picture, so it has none.
+- The large-view mark: the Arp's large view opens from the Arp window's plate, not from a card picture, so it has none.
 - Pitch bend's and Velocity's tiles not dimmed by their built-in routes: the stand-in synth has no such routes
   (link-fake.js FIXED), so it was checked by reading mods.js only.
 - With kit=1 in the address the title bar's lamp buttons (Keys, ?) have no lamp style (panel-look.css is not loaded).
-- The clear cross on a card has not been seen under a real pointer in the app (it shows only on hover).
 - Seen once in a test copy (2026-12-30), not reproduced: with Velour Stack held by Hold, after switching the look
   to Fresh in Preferences, all eight pinned knobs stood at new values (48, 22, 42, 25, 38, 23, 42, 15 %) and the
   sound read "(edited)"; no click of the session aimed at them.
