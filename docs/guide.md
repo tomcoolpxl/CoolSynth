@@ -11,7 +11,7 @@ Everything is on the [latest release](https://github.com/tomcoolpxl/CoolSynth/re
 
 ## The window
 
-![The Play view in Studio with a two-layer sound and a chord held: the title bar, the low row, the large scope, the faders, the arp's pattern, the pinned knobs, the Layer, Arp and Chord lanes, the hint line and the keys](guide/play.png)
+![The Play view in Studio with a two-layer sound, a chord held and the arp running: the title bar, the low row, the large scope, the faders, the arp's pattern, the pinned knobs, the Layer, Arp and Chord lanes, the hint line and the keys](guide/play.png)
 
 The title bar holds the logo (a click shows the version), Layer A and Layer B, the views Play, Synth and Matrix, the tempo, Undo and Redo, the Arp switch, Keys for the computer keys (in the app), the voices and CPU reading, Panic, the ? for pop-up hints and the gear for Preferences.
 - With one layer the second button reads + Layer B and adds one. A right-click on a layer copies, swaps, solos or deletes it.

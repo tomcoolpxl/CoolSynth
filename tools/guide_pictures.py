@@ -6,7 +6,7 @@ at the window's 1280 by 985 and 1x, in Studio, the default look.
                                               preferences.png
 
 All show Velour Stack, a factory sound with two layers, with a chord held and its eight pinned knobs
-turned; Preferences shows its Display section. The slots, routes and macros are the factory sound's,
+turned; Play has the arp running, Preferences shows its Display section. The slots, routes and macros are the factory sound's,
 the other knobs' values the stand-in's defaults. The stand-in's version words
 are an old made-up number, so the version is hidden. The pictures are kept in full colour, compressed by Pillow (under 400 KB
 each): reduced to 256 colours, Studio's greys or its small coloured parts come out in another colour. It serves the
@@ -78,9 +78,12 @@ def main():
             browser = pw.chromium.launch(headless=True)
         ctx = browser.new_context(viewport={"width": 1280, "height": 985}, device_scale_factor=1)
         ctx.set_default_timeout(30000)
-        page = load(ctx, url, VELOUR_STACK, CHORD)
+        page = load(ctx, url, VELOUR_STACK, CHORD + "&arp=on")
         click(page, OUT_STAGE)
         shot(page, "play.png")
+        page.close()
+        page = load(ctx, url, VELOUR_STACK, CHORD)
+        click(page, OUT_STAGE)
         click(page, '[part="view.editor"]')
         shot(page, "synth.png")
         opened = page.evaluate("""() => {
