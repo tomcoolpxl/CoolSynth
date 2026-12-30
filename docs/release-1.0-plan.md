@@ -232,6 +232,7 @@ The manual pass per platform, the owner's, as a short checklist to write into a 
 - Freeze: the day the must items are done and 0.42.0 is out. From then only fixes.
 - rc.1: tag v1.0.0-rc.1 after the validators pass on its commit; published as the latest release, which Scoop and the one-liners give (D701; first planned as a pre-release).
 - rc.2: the owner's feedback on rc.1 (TODO.md), fixes only, out the same way.
+- rc.3 (2026-12-30): the owner's pick after rc.2 (D703): cards 98 high, the pinned row always shown.
 - The period: two weeks of use after rc.1, the owner's manual pass inside it; an rc.2 only if a blocker was fixed, then one more week.
 - What counts as a blocker: a crash or hang; lost or changed saved work; a state, sound or project that does not load; a validator failure; a licence matter; an installer that fails; a README or release-note promise that is not true; a fault a first user meets in the first minutes.
 - Everything else goes to TODO for 1.0.1 or later.
