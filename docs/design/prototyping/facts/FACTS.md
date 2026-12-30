@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.42.0.
+Version 1.0.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -277,8 +277,8 @@ have the same fields as the first.
 - arpEnabled: Arp On, off or on, default off
 - arpLayers: Arp Layers, choice of 3: A, B, A+B; default A+B
 - arpLatch: Arp Hold, off or on, default off
-- arpRateDivision: Arp Division, choice of 13: 1, 1/2, 1/4, 1/8, 1/16, 1/32, 1/4T, 1/8T, 1/16T, 1/32T, 1/4D, 1/8D and 1 more; default 1/16
-- arpPattern: Arp Pattern, choice of 19: Up, Down, Up/Down, As Played, Converge, Diverge, Inside, Outside, Random, Random Walk, Chord, Down/Up and 7 more; default Up
+- arpRateDivision: Arp Division, choice of 16: 1, 1/2, 1/4, 1/8, 1/16, 1/32, 1/4T, 1/8T, 1/16T, 1/32T, 1/4D, 1/8D and 4 more; default 1/16
+- arpPattern: Arp Pattern, choice of 32: Up, Down, Up/Down, As Played, Converge, Diverge, Inside, Outside, Random, Random Walk, Chord, Down/Up and 20 more; default Up
 - arpOctaveRange: Arp Octaves, 1 to 3, default 1
 - arpGate: Arp Gate, 0 to 1 %, default 0.5
 - arpSwing: Arp Swing, 0 to 0.75 %, default 0
@@ -342,7 +342,7 @@ have the same fields as the first.
 ### chord
 
 - chord.on: Chord On, off or on, default off
-- chord.type: Chord Type, choice of 15: Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7, Major 9, Minor 9, Minor 11 and 3 more; default Octave
+- chord.type: Chord Type, choice of 24: Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7, Major 9, Minor 9, Minor 11 and 12 more; default Octave
 - chord.strum: Chord Strum, -200 to 200 ms, default 0
 - chord.n1: Chord Custom 1 Note 1, 0 to 36, default 0
 - chord.n2: Chord Custom 1 Note 2, 0 to 36, default 0
@@ -408,10 +408,10 @@ have the same fields as the first.
 
 ### lfo
 
-- pA.lfo1.shape: A Voice LFO 1 Shape, choice of 9: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps, Drawn; default Sine
+- pA.lfo1.shape: A Voice LFO 1 Shape, choice of 16: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps, Drawn, Reserved 1, Reserved 2, Reserved 3 and 4 more; default Sine
 - pA.lfo1.rate: A Voice LFO 1 Rate, 0.01 to 50 Hz, default 2
 - pA.lfo1.sync: A Voice LFO 1 Sync, off or on, default off
-- pA.lfo1.division: A Voice LFO 1 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
+- pA.lfo1.division: A Voice LFO 1 Division, choice of 24: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 12 more; default 1/4
 - pA.lfo1.phase: A Voice LFO 1 Phase, 0 to 360 °, default 0
 - pA.lfo1.retrigger: A Voice LFO 1 Retrigger, off or on, default on
 - pA.lfo1.delay: A Voice LFO 1 Delay, 0 to 10000 ms, default 0
@@ -485,10 +485,10 @@ have the same fields as the first.
 - pA.lfo1.line15Step: A Voice LFO 1 Line 15 Step, off or on, default off
 - pA.lfo1.line16Bend: A Voice LFO 1 Line 16 Curve, -1 to 1, default 0
 - pA.lfo1.line16Step: A Voice LFO 1 Line 16 Step, off or on, default off
-- pA.lfo2.shape: A Voice LFO 2 Shape, choice of 9: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps, Drawn; default Sine
+- pA.lfo2.shape: A Voice LFO 2 Shape, choice of 16: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps, Drawn, Reserved 1, Reserved 2, Reserved 3 and 4 more; default Sine
 - pA.lfo2.rate: A Voice LFO 2 Rate, 0.01 to 50 Hz, default 2
 - pA.lfo2.sync: A Voice LFO 2 Sync, off or on, default off
-- pA.lfo2.division: A Voice LFO 2 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
+- pA.lfo2.division: A Voice LFO 2 Division, choice of 24: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 12 more; default 1/4
 - pA.lfo2.phase: A Voice LFO 2 Phase, 0 to 360 °, default 0
 - pA.lfo2.retrigger: A Voice LFO 2 Retrigger, off or on, default on
 - pA.lfo2.delay: A Voice LFO 2 Delay, 0 to 10000 ms, default 0
@@ -565,10 +565,10 @@ have the same fields as the first.
 
 ### layerLfo
 
-- pA.glfo1.shape: A Layer LFO 1 Shape, choice of 9: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps, Drawn; default Sine
+- pA.glfo1.shape: A Layer LFO 1 Shape, choice of 16: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps, Drawn, Reserved 1, Reserved 2, Reserved 3 and 4 more; default Sine
 - pA.glfo1.rate: A Layer LFO 1 Rate, 0.01 to 50 Hz, default 2
 - pA.glfo1.sync: A Layer LFO 1 Sync, off or on, default on
-- pA.glfo1.division: A Layer LFO 1 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
+- pA.glfo1.division: A Layer LFO 1 Division, choice of 24: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 12 more; default 1/4
 - pA.glfo1.phase: A Layer LFO 1 Phase, 0 to 360 °, default 0
 - pA.glfo1.retrigger: A Layer LFO 1 Retrigger, off or on, default off
 - pA.glfo1.delay: A Layer LFO 1 Delay, 0 to 10000 ms, default 0
@@ -642,10 +642,10 @@ have the same fields as the first.
 - pA.glfo1.line15Step: A Layer LFO 1 Line 15 Step, off or on, default off
 - pA.glfo1.line16Bend: A Layer LFO 1 Line 16 Curve, -1 to 1, default 0
 - pA.glfo1.line16Step: A Layer LFO 1 Line 16 Step, off or on, default off
-- pA.glfo2.shape: A Layer LFO 2 Shape, choice of 9: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps, Drawn; default Sine
+- pA.glfo2.shape: A Layer LFO 2 Shape, choice of 16: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps, Drawn, Reserved 1, Reserved 2, Reserved 3 and 4 more; default Sine
 - pA.glfo2.rate: A Layer LFO 2 Rate, 0.01 to 50 Hz, default 2
 - pA.glfo2.sync: A Layer LFO 2 Sync, off or on, default on
-- pA.glfo2.division: A Layer LFO 2 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
+- pA.glfo2.division: A Layer LFO 2 Division, choice of 24: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 12 more; default 1/4
 - pA.glfo2.phase: A Layer LFO 2 Phase, 0 to 360 °, default 0
 - pA.glfo2.retrigger: A Layer LFO 2 Retrigger, off or on, default off
 - pA.glfo2.delay: A Layer LFO 2 Delay, 0 to 10000 ms, default 0
@@ -722,16 +722,16 @@ have the same fields as the first.
 
 ### matrix
 
-- pA.mod1.src: A Mod 1 Source, choice of 31: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Amp Env, Filter Env, Env 3 and 19 more; default Off
-- pA.mod1.dst: A Mod 1 Target, choice of 98: Off, Voice Pitch, Voice Level, Voice Pan, Voice LFO 1 Rate, Voice LFO 2 Rate, Source 1 Pitch, Source 1 Level, Source 1 Pan, Source 1 Amount, Source 1 Param 1, Source 1 Param 2 and 86 more; default Off
+- pA.mod1.src: A Mod 1 Source, choice of 48: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Amp Env, Filter Env, Env 3 and 36 more; default Off
+- pA.mod1.dst: A Mod 1 Target, choice of 128: Off, Voice Pitch, Voice Level, Voice Pan, Voice LFO 1 Rate, Voice LFO 2 Rate, Source 1 Pitch, Source 1 Level, Source 1 Pan, Source 1 Amount, Source 1 Param 1, Source 1 Param 2 and 116 more; default Off
 - pA.mod1.amount: A Mod 1 Amount, -1 to 1 %, default 0
-- pA.mod1.via: A Mod 1 Scaled by, choice of 31: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Amp Env, Filter Env, Env 3 and 19 more; default Off
-- pA.mod1.curve: A Mod 1 Curve, choice of 6: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized; default Linear
-- pA.fx1.src: A FX Route 1 Source, choice of 31: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Amp Env, Filter Env, Env 3 and 19 more; default Off
-- pA.fx1.dst: A FX Route 1 Target, choice of 145: Off, Effect 1 Param 1, Effect 1 Param 2, Effect 1 Param 3, Effect 1 Param 4, Effect 1 Param 5, Effect 1 Param 6, Effect 1 Param 7, Effect 1 Param 8, Effect 1 Param 9, Effect 1 Param 10, Effect 1 Param 11 and 133 more; default Off
+- pA.mod1.via: A Mod 1 Scaled by, choice of 48: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Amp Env, Filter Env, Env 3 and 36 more; default Off
+- pA.mod1.curve: A Mod 1 Curve, choice of 12: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized, Reserved 1, Reserved 2, Reserved 3, Reserved 4, Reserved 5, Reserved 6; default Linear
+- pA.fx1.src: A FX Route 1 Source, choice of 48: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Amp Env, Filter Env, Env 3 and 36 more; default Off
+- pA.fx1.dst: A FX Route 1 Target, choice of 192: Off, Effect 1 Param 1, Effect 1 Param 2, Effect 1 Param 3, Effect 1 Param 4, Effect 1 Param 5, Effect 1 Param 6, Effect 1 Param 7, Effect 1 Param 8, Effect 1 Param 9, Effect 1 Param 10, Effect 1 Param 11 and 180 more; default Off
 - pA.fx1.amount: A FX Route 1 Amount, -1 to 1 %, default 0
-- pA.fx1.via: A FX Route 1 Scaled by, choice of 31: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Amp Env, Filter Env, Env 3 and 19 more; default Off
-- pA.fx1.curve: A FX Route 1 Curve, choice of 6: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized; default Linear
+- pA.fx1.via: A FX Route 1 Scaled by, choice of 48: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Amp Env, Filter Env, Env 3 and 36 more; default Off
+- pA.fx1.curve: A FX Route 1 Curve, choice of 12: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized, Reserved 1, Reserved 2, Reserved 3, Reserved 4, Reserved 5, Reserved 6; default Linear
 - pA.mod1.bypass: A Mod 1 Bypass, off or on, default off
 - pA.fx1.bypass: A FX Route 1 Bypass, off or on, default off
 
@@ -755,7 +755,7 @@ have the same fields as the first.
 
 - pA.step.s1: A Step Seq 1, -1 to 1, default 0
 - pA.step.slide1: A Step Seq 1 Slide, off or on, default off
-- pA.step.division: A Step Seq Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/16
+- pA.step.division: A Step Seq Division, choice of 24: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 12 more; default 1/16
 - pA.step.length: A Step Seq Length, 1 to 16, default 16
 - pA.step.glide: A Step Seq Glide, 0 to 1 %, default 0.5
 - pA.step.retrigger: A Step Seq Retrigger, off or on, default on

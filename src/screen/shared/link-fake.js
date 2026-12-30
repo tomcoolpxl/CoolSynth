@@ -17,7 +17,10 @@
   "use strict";
 
   const settings = new Map();
-  for (const s of (window.CS_FACTS && window.CS_FACTS.settings && window.CS_FACTS.settings.settings) || []) settings.set(s.id, s);
+  // a list's reserve places (after its `offered` ones, always the first) left out: a knob's travel is over the offered
+  // alone, as the synth's (parameters::travelOf)
+  for (const s of (window.CS_FACTS && window.CS_FACTS.settings && window.CS_FACTS.settings.settings) || [])
+    settings.set(s.id, s.choices && s.offered ? Object.assign({}, s, { choices: s.choices.slice(0, s.offered.length) }) : s);
 
   const SOUNDS = ["Basic Saw", "Quill Tines", "Acid", "Juno Pad", "Deep Field", "Five Fx", "Static Hit", "Velour Stack"];
   // each sound's slots; Juno Pad and Deep Field have a layer B (the Play view page's two-layer form); Five Fx more
