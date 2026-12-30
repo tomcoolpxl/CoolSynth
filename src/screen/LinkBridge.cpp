@@ -2215,7 +2215,7 @@ namespace coolsynth::screen
         topics["view"] = { Rate::slow, [this]
         {
             const auto& v = synth.getViewState();
-            return object({ { "controls", v.macrosOpen }, { "play", v.playOpen }, { "editor", v.lidOpen }, { "keys", ! v.keysFolded },
+            return object({ { "play", v.playOpen }, { "editor", v.lidOpen }, { "keys", ! v.keysFolded },
                             { "tab", v.tab == 2 ? "matrix" : v.tab == 1 ? "B" : "A" }, { "layer", v.lastLayerTab == 1 ? "B" : "A" },
                             { "twoLayers", ! synth.getInterfaceModel().layerEmpty(1) }, { "folded", foldedCards(v) }, { "kept", keptCards(v) },
                             { "popupHints", v.popupHints } });
@@ -2534,12 +2534,11 @@ namespace coolsynth::screen
                 lastSlow = 0.0;
                 return ok();
             }
-            // the bar's Keys and Controls (only where the view differs; true shows them), Play and Synth, the Matrix (the
-            // tab 2, which opens the editor too) and the picked layer while the Synth view shows: the view's steps
+            // the bar's Keys (only where the view differs; true shows them), Play and Synth, the Matrix (the tab 2, which
+            // opens the editor too) and the picked layer while the Synth view shows: the view's steps. The pinned row is
+            // always shown (1.0.0-rc.2's feedback): an older page's controls is ignored
             if (a.hasProperty("keys"))
                 (void) steps::showKeys(synth, static_cast<bool>(a["keys"]));
-            if (a.hasProperty("controls"))
-                (void) steps::showControls(synth, static_cast<bool>(a["controls"]));
             if (a.hasProperty("popupHints"))
                 (void) steps::showPopupHints(synth, static_cast<bool>(a["popupHints"]));
             lastSlow = 0.0;

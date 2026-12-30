@@ -561,7 +561,7 @@
     tempo: () => ({ bpm: tempo, app: tempo, clock: 0, settable: !/[?&]host=1(&|$)/.test(location.search), low: 40, high: 240, reset: 120, dragPixels: 180, fineDragPixels: 800,
                     wheelStep: 1, fineWheelStep: 0.1 }),
     // folded: the slots whose cards the player folded (the synth's ViewState cardSizes, "2 folded"), kept per computer there
-    view: () => ({ controls: view.controls, play: view.play, editor: !view.play, keys: view.keys, tab: view.matrix ? "matrix" : view.layer, layer: view.layer, twoLayers: !layerBEmpty(),
+    view: () => ({ play: view.play, editor: !view.play, keys: view.keys, tab: view.matrix ? "matrix" : view.layer, layer: view.layer, twoLayers: !layerBEmpty(),
                    folded: [...view.folded], kept: [...view.kept], popupHints: view.popupHints }),
     learn: () => ({ id: learnId, tag: "Learn" }),
     modulators: () => ({ layers: ["A", "B"].map((L) => { const keys = modsShown(L); return { letter: L, list: keys.map((key) => modulator(L, key)), addable: L === "B" && layerBEmpty() ? [] : addable(L, keys) }; }), loads }),
@@ -571,7 +571,7 @@
   TOPICS.chordLane = () => playLane("CHORD");
   TOPICS.pictures = pictures;
   TOPICS.pinned = pinned;
-  const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A", keys: true, controls: true, folded: new Set(), kept: new Set(), popupHints: true }; // the pinned row shown at start, as the synth's Controls (ViewState macrosOpen)
+  const view = { play: !["synth", "matrix"].includes(START.get("view")), matrix: START.get("view") === "matrix", layer: "A", keys: true, folded: new Set(), kept: new Set(), popupHints: true };
 
   /* The eight knobs (the topic pinned), the shape LinkBridge.cpp pinned() serves from InterfaceModel's eight knobs
      (InterfaceModel.h, "The eight knobs: pins"): each knob's kind as its KnobKind (pin; default, a free 5 to 8 showing
@@ -1763,8 +1763,6 @@
       if (a.layer !== undefined && !view.play && (a.layer === "A" || !layerBEmpty())) view.layer = a.layer === "B" ? "B" : "A";
       // the panel's Keys shown or hidden (Board::toggleKeys, ViewState keysFolded); the view topic's keys follows
       if (a.keys !== undefined) view.keys = !!a.keys;
-      // the panel's pinned row, its Controls view (Board::toggleMacros, ViewState macrosOpen); hidden at start here
-      if (a.controls !== undefined) view.controls = !!a.controls;
       // the title bar's "?": the pop-up hints on or off (ViewState popupHints)
       if (a.popupHints !== undefined) view.popupHints = !!a.popupHints;
     },

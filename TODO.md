@@ -94,10 +94,9 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
 ## The owner's feedback on 1.0.0-rc.1 (2026-12-30), for the next candidate
 
 Built for candidate 2; left open:
-- More height for the cards, shared out: the Layer cards now have the slot cards' room under the value line (94
-  high), and at 1280 by 985 the Synth view leaves 4 px under Fx with the pinned row shown, 80 with it hidden. The
-  owner decides where height goes; then `designHeights::layerLane` (99, the facts and the 987) is brought in line,
-  as the page's Layer lane is a lane's 102 since this fix.
+- Done after candidate 2 (the owner's option B, 2026-12-30): every card 98 high in lanes that keep their heights,
+  2 over and under the cards (`laneTopPad` 2), the value line 6.5 over a card's foot; the pinned row always shown,
+  its switch gone. `designHeights::layerLane` is 102 as the page's, the fullest panel 990 (the headless frame).
 - The README's and the guide's pictures show Ice: reshoot them in Studio, the default look now.
 - The large-view mark: an EQ card edited in place (its bands far enough apart) has no mark while it edits there;
   the Arp's large view opens from the Arp window's plate, not from a card picture, so it has none.

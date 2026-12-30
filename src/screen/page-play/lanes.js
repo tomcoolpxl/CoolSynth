@@ -29,7 +29,7 @@
   /* The Layer lane at a lane's height where the facts serve it (ViewState.h lane and laneTopPad), as the slot lanes:
      its cards the lane less a card's distance from its top and foot twice, that distance its padding over and under
      them, so its cards have the slot cards' room under their value line (1.0.0-rc.1's feedback; the panel's 91 in 99
-     left the value line half a pixel past the card's foot) */
+     left the value line half a pixel past the card's foot): 98 with 2 over and under (1.0.0-rc.2's feedback) */
   function layerAtPanel() {
     const m = (window.CS_FACTS && window.CS_FACTS.looks && window.CS_FACTS.looks.measures) || {};
     const lane = Number(m["designHeights::lane"]), pad = Number(m["designHeights::laneTopPad"]);

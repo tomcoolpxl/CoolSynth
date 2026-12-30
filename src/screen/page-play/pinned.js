@@ -1,8 +1,8 @@
 /* The eight pinned knobs (docs/design/screen.md, "The Play view page" and "The Synth view page"): a row of
    eight knobs, each with its name line and its value line, a free knob an empty circle with "+". One part, two
    places: the Play view's row of large knobs under its large scope; the Synth view's row of dials with their name and
-   value beside them (the old panel's places) under the top card, shown or hidden by the hint line's switch beside the keys' (the state pinned, shown | hidden: the
-   panel's Controls view, ViewState macrosOpen, the view topic's controls; page.js sends it to the app).
+   value beside them (the old panel's places) under the top card, always shown (1.0.0-rc.2's feedback: its switch
+   went).
    From the link's topic pinned, { knobs: [{ number, kind, id, name, tag, text }] }, the shape C++ could serve straight
    from InterfaceModel's eight knobs (knobKind: pin, default, macro or free; knobTarget, the setting a knob moves, a
    free one's ""; knobName; knobTag; the value's words); the made-up synth serves it now (shared/link-fake.js). A knob
@@ -62,27 +62,11 @@
     return el;
   }
 
-  /* The Synth view's switch in the hint line, before the keys' octave: the kit's toggles= on the state pinned, as the
-     kit's own switch for the keys (cs-hint right=), its words as that one's, shown in the Synth view. */
-  function hintSwitch() {
-    const line = document.querySelector("cs-hint");
-    if (!line) return;
-    const sw = make("span", { class: "cs-right pinned-fold", toggles: "pinned:shown|hidden", part: "pinned.fold", when: "view:synth" });
-    line.insertBefore(sw, line.querySelector(".keys-octave") || line._right || null);
-    Play.onState("pinned", (v) => {
-      const shown = v === "shown";
-      sw.textContent = shown ? "\u25BE Hide pinned" : "\u25B4 Show pinned";
-      sw.setAttribute("hint", shown ? "Hide the pinned knobs" : "Show the eight pinned knobs under the top card");
-    });
-  }
-
   Link.ready.then(() => {
     const play = document.querySelector('.view[data-view="play"]'), views = play.parentElement;
     row(play, null, { id: "pinnedKnobs", part: "pinned", big: true });
-    // the Synth view's: the views' area's first part, shown in the Synth view while the state pinned is shown (and
-    // measured with that view by the fit, shared/editor.js)
-    row(views, views.firstChild, { id: "pinnedSynth", part: "pinned.synth", when: "view:synth pinned:shown", beside: true });
-    hintSwitch();
-    if (window.CS && CS.set) CS.set("pinned", Play.state("pinned") || "shown"); // its when= marked now, as the kit marks at a change
+    // the Synth view's: the views' area's first part, shown in the Synth view (and measured with that view by the fit,
+    // shared/editor.js)
+    row(views, views.firstChild, { id: "pinnedSynth", part: "pinned.synth", when: "view:synth", beside: true });
   });
 })();

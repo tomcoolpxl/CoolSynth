@@ -17,16 +17,6 @@ namespace coolsynth::ui::viewSteps
         return true;
     }
 
-    bool showControls(SynthAudioProcessor& synth, bool shown)
-    {
-        auto& view = synth.getViewState();
-        if (view.macrosOpen == shown)
-            return false;
-        view.macrosOpen = shown; // D604: one Controls view, whatever else shows
-        synth.rememberViewState();
-        return true;
-    }
-
     bool showPopupHints(SynthAudioProcessor& synth, bool shown)
     {
         auto& view = synth.getViewState();

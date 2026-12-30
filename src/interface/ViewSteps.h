@@ -14,8 +14,6 @@ namespace coolsynth::ui::viewSteps
 {
     /** The keys shown or hidden; false when they already were. */
     bool showKeys(SynthAudioProcessor&, bool shown);
-    /** The Controls view (the pinned row) shown or hidden; false when it already was. */
-    bool showControls(SynthAudioProcessor&, bool shown);
     /** The pop-up hints on or off (0.35.0, D672: the hint line's "?"); false when they already were. */
     bool showPopupHints(SynthAudioProcessor&, bool shown);
     /** Play and Editor, a pair (0.32.0, D647): exactly one shown, the Editor with `editor`; false when it already was. */

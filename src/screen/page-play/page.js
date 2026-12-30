@@ -10,9 +10,6 @@
                             picked layer
      keys     shown | hidden  the keys, the panel's Keys (the view topic's keys, ViewState keysFolded); the hint line's
                             switch (the kit's cs-hint right=) sets it here and in the app (view.set { keys })
-     pinned   shown | hidden  the Synth view's row of pinned knobs, the panel's Controls view (the view topic's
-                            controls, ViewState macrosOpen); the hint line's switch beside the keys' (pinned.js) sets
-                            it here and in the app (view.set { controls })
    and gives the other files window.Play: Play.state(key), Play.set(key, value), Play.onState(key, fn).
 
    The Play view is direction A, "picture and knobs" (the owner's pick): the stage lens, the large scope, with the
@@ -103,14 +100,11 @@
     });
     // the app's picked layer, when it changes there; a pick on the page stands until then (in the Play view) or goes to
     // the app (in the Synth view, as the app's own layer tabs)
-    let appLayer = null, appView = null, appKeys = null, appPinned = null;
+    let appLayer = null, appView = null, appKeys = null;
     Link.subscribe("view", (v) => {
       // the panel's Keys, shown or hidden there (Board::toggleKeys)
       const keys = v.keys === false ? "hidden" : "shown";
       if (keys !== appKeys) { appKeys = keys; set("keys", keys); }
-      // the panel's pinned row, its Controls view (ViewState macrosOpen, Board::toggleMacros)
-      const pinned = v.controls === false ? "hidden" : "shown";
-      if (pinned !== appPinned) { appPinned = pinned; set("pinned", pinned); }
       // the app's Play, Synth and Matrix (its Editor, its Matrix tab)
       const now = !v.editor ? "play" : v.tab === "matrix" ? "matrix" : "synth";
       if (now !== appView) { if (appView !== null) Box.closeLarge(); appView = now; set("view", now); }
@@ -124,7 +118,6 @@
     let shownLayer = null;
     onState("layer", (l) => { if (shownLayer !== null && l !== shownLayer) Box.closeLarge(); shownLayer = l; });
     onState("keys", (k) => { if (appKeys !== null && k !== appKeys) { appKeys = k; Link.action("view.set", { keys: k === "shown" }); } });
-    onState("pinned", (p) => { if (appPinned !== null && p !== appPinned) { appPinned = p; Link.action("view.set", { controls: p === "shown" }); } });
     onState("layer", (l) => { if (state("view") === "synth" && appLayer !== null && l !== appLayer) { appLayer = l; Link.action("view.set", { layer: l }); } });
     timeSwitches();
   });

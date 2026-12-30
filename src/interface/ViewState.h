@@ -89,18 +89,20 @@ namespace coolsynth::ui
         // cards 94, 4 over and under), the Mods lane 150 (4, the tiles 44, 4, the card 94, 4); the Layer lane (D665) the
         // editor's first, 99 (its cards 91: no Fold); the pinned row 68; the hint line 6 under the last lane (the face's
         // 8 and the hint's 6 and 10 of padding where they were 10, 8 and 12: 6 less), 26; the keys 68.
-        // The fullest two-layer panel (Controls, Editor and Keys, both layers, every lane): 216 + 76 + 595 + 32 + 68 = 987.
+        // The fullest two-layer panel (Controls, Editor and Keys, both layers, every lane): 216 + 76 + 598 + 32 + 68 = 990.
+        // 1.0.0-rc.2's feedback: the Layer lane a lane's height, 102, as the page has it (its cards a lane's); the cards
+        // 2 under a lane's top and 2 over its foot, so a card is 98 and every lane keeps its height
         inline constexpr double sourcesExtra = 0.0, filtersExtra = 0.0, modulationExtra = 0.0, effectsExtra = 0.0;
         inline constexpr double stripTop = 216.0, bar = 0.0, sectionGap = 8.0, controls = 68.0, play = 216.0;
         inline constexpr double arpEnhancedExtra = 112.0; // 0.33.0 (D655): the enhanced Arp row, one row (104) and a gap more
-        inline constexpr double tightLane = 102.0, layerLane = 99.0, tightModulationLane = 150.0, tightGap = 8.0;
-        /** A lane's cards 4 under its top and 4 over its foot (the facts serve it). */
-        inline constexpr double laneTopPad = 4.0;
+        inline constexpr double tightLane = 102.0, layerLane = 102.0, tightModulationLane = 150.0, tightGap = 8.0;
+        /** A lane's cards 2 under its top and 2 over its foot (the facts serve it). */
+        inline constexpr double laneTopPad = 2.0;
         /** The Layer lane and the gap over it: shown with the Editor's layer tabs, or with the Play view alone. */
         inline constexpr double layerRoom = tightGap + layerLane;
-        inline constexpr double editorLanes = layerRoom + tightGap + tightLane + tightGap + tightLane + tightGap + tightModulationLane + tightGap + tightLane; // 595
+        inline constexpr double editorLanes = layerRoom + tightGap + tightLane + tightGap + tightLane + tightGap + tightModulationLane + tightGap + tightLane; // 598
         inline constexpr double hintLine = 26.0, keys = 68.0, keysHidden = 6.0;
-        static_assert(stripTop + sectionGap + controls + editorLanes + 6.0 + hintLine + keys == 987.0, "the fullest two-layer panel");
+        static_assert(stripTop + sectionGap + controls + editorLanes + 6.0 + hintLine + keys == 990.0, "the fullest two-layer panel");
         // 0.34.0 (the owner's correction, D665): one layer, no Layer lane; the layer's settings in the strip's 60 px low
         // row (variant K of one-layer-row-2-2026-12-23, TopLayout::stripHeightFor): the strip 248, the editor 488
         inline constexpr double stripTopOneLayer = 248.0;
@@ -118,10 +120,11 @@ namespace coolsynth::ui
 
     struct ViewState
     {
-        // 0.25.0 (D604): the four views the bar's switch shows and hides. Controls is macrosOpen (the pinned row), Play
-        // playOpen (the Arp, Chord and Voices lanes), Editor lidOpen (the layer tabs' lanes and the Matrix), Keys
-        // ! keysFolded; Controls, Editor and Keys shown at first, Play hidden. All four kept per computer (a host's
-        // project still sets Editor when it holds the old lid, SynthAudioProcessor).
+        // 0.25.0 (D604): the views the bar's switch shows and hides. Play playOpen (the Arp, Chord and Voices lanes),
+        // Editor lidOpen (the layer tabs' lanes and the Matrix), Keys ! keysFolded; Editor and Keys shown at first, Play
+        // hidden. Kept per computer (a host's project still sets Editor when it holds the old lid, SynthAudioProcessor).
+        // The Controls view (the pinned row) is always shown since 1.0.0-rc.2's feedback: its switch went, and a kept
+        // "view.controlsShown" (or the older "view.pinnedOpen", "view.closedMacrosShown") is not read
         bool lidOpen = true;
         bool playOpen = false;
         int tab = 0;                             // 0 layer A, 1 layer B, 2 Matrix
@@ -145,10 +148,6 @@ namespace coolsynth::ui
         // the source's key) to "m3" or "e2" (a matrix row or an effect route, from 1); a view setting, never saved
         juce::StringPairArray amountBarShows;
         bool matrixAsGrid = true;                 // WP16: the knob grid first, the list a click away
-        bool macrosOpen = true;                   // the Controls view: the pinned row under the bar (D604)
-        // 0.25.0 (D604): the closed lid's own Macros setting went with the lid; one Controls view, whatever else shows
-        /** Whether the pinned row shows: the Controls view. */
-        [[nodiscard]] bool macrosShown() const noexcept { return macrosOpen; }
         // The Matrix list's connections the engine always makes, per layer: folded to one line, or open (D378). Kept
         // per computer with the other folds.
         std::array<bool, 2> fixedRowsOpen {};
@@ -228,8 +227,7 @@ namespace coolsynth::ui
             namespace h = designHeights;
             // 0.25.0 (D604): the stack under the bar, each section shown 10 under the one before (see designHeights)
             double height = (twoLayers ? h::stripTop : h::stripTopOneLayer) + h::bar; // 0.34.0: one layer, the low row's 32 more
-            if (macrosOpen)
-                height += h::sectionGap + h::controls;   // 86
+            height += h::sectionGap + h::controls;       // the pinned row, always shown (1.0.0-rc.2's feedback)
             if (playOpen)
                 height += h::sectionGap + h::play;       // 214 (0.29.0; 202 before)
             if (playOpen && arpEnhanced)
@@ -258,10 +256,10 @@ namespace coolsynth::ui
         options.removeValue("view.effectsFolded"); // WP39: the effects row no longer folds to a line
         options.removeValue("view.modulatorRowFolded"); // 1.0.0-rc.1: the Mods lane no longer folds
         options.setValue("view.keysFolded", view.keysFolded);
-        // 0.25.0 (D604): the four views; Controls under a key of its own, the lid's two Macros keys read once
-        options.setValue("view.controlsShown", view.macrosOpen);
+        // 0.25.0 (D604): the views; the pinned row always shown (1.0.0-rc.2's feedback), so its keys are taken out
         options.setValue("view.playShown", view.playOpen);
         options.setValue("view.editorShown", view.lidOpen);
+        options.removeValue("view.controlsShown");
         options.removeValue("view.pinnedOpen");
         options.removeValue("view.closedMacrosShown");
         options.setValue("view.fixedRowsOpenA", view.fixedRowsOpen[0]);
@@ -282,12 +280,9 @@ namespace coolsynth::ui
     inline void restoreViewState(ViewState& view, const juce::PropertiesFile& options)
     {
         view.keysFolded = options.getBoolValue("view.keysFolded", false);
-        // 0.25.0 (D604): before the views, a pinned row hidden with the lid open or closed starts with Controls off; the
-        // lid was never kept per computer (the app started it closed), so Editor starts shown; the keys' fold is Keys
-        if (options.containsKey("view.controlsShown"))
-            view.macrosOpen = options.getBoolValue("view.controlsShown", true);
-        else
-            view.macrosOpen = options.getBoolValue("view.pinnedOpen", true) && options.getBoolValue("view.closedMacrosShown", true);
+        // 0.25.0 (D604): the lid was never kept per computer (the app started it closed), so Editor starts shown; the
+        // keys' fold is Keys. The pinned row's keys (view.controlsShown, view.pinnedOpen, view.closedMacrosShown) are
+        // not read: the row is always shown (1.0.0-rc.2's feedback)
         view.playOpen = options.getBoolValue("view.playShown", false);
         view.lidOpen = options.getBoolValue("view.editorShown", true);
         // 0.32.0 (D647): Play and Editor are a pair, exactly one on; a state kept with both on (or neither) opens in the

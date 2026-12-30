@@ -1,5 +1,5 @@
 // The web page's link (docs/design/screen.md, "The link"): what the Play view's picture needs from the bridge,
-// The topic pinned after a pin and a macro, view.set's keys and controls, scope.show's lock
+// The topic pinned after a pin and a macro, view.set's keys (an old page's controls ignored), scope.show's lock
 // served back with the stage lens's fields; for the Synth view the Mods lane's tiles and add menu, a route made and
 // reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab; the arp's Euclid loops and an envelope modulator's fill; the larger Arp view's steps; editing on the pictures; Volume's fader over its whole travel. Group "Link". One UnitTest class each, the processors on the heap (MSVC
 // Debug frames).
@@ -124,7 +124,7 @@ public:
 class LinkViewTests final : public juce::UnitTest
 {
 public:
-    LinkViewTests() : juce::UnitTest("Link: view.set keys and controls", "Link") {}
+    LinkViewTests() : juce::UnitTest("Link: view.set keys, an old page's controls ignored", "Link") {}
 
     void runTest() override
     {
@@ -142,16 +142,11 @@ public:
         expect(static_cast<bool>(bridge->act("view.set", args({ { "keys", true } }))["ok"]));
         expect(! view.keysFolded, "shown");
 
-        beginTest("controls hides and shows the pinned row, as the bar's Controls");
-        bridge->act("view.set", args({ { "controls", false } }));
-        expect(! view.macrosOpen, "hidden");
-        bridge->act("view.set", args({ { "controls", true } }));
-        expect(view.macrosOpen, "shown");
-        expect(static_cast<bool>(topic(*bridge, "view")["controls"]));
+        beginTest("controls, an older page's switch for the pinned row, is ignored: the row is always shown");
         const int remembered = synth->viewStateRemembered();
-        bridge->act("view.set", args({ { "controls", true } }));
-        expect(view.macrosOpen, "the same again changes nothing");
-        expectEquals(synth->viewStateRemembered(), remembered, "and keeps nothing again");
+        expect(static_cast<bool>(bridge->act("view.set", args({ { "controls", false } }))["ok"]), "answered");
+        expectEquals(synth->viewStateRemembered(), remembered, "nothing kept");
+        expect(! topic(*bridge, "view").hasProperty("controls"), "the view topic has no controls");
 
         beginTest("view: Play and Synth a pair; the Matrix opens the Synth view on its tab");
         bridge->act("view.set", args({ { "view", "play" } }));

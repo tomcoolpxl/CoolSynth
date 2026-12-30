@@ -343,12 +343,12 @@ cs-panel > cs-keys .cs-wheel-name { top: var(--space-4); }
    as its cards and the room left is shared out; where they need more than the row holds, strip.js folds cards to fit */
 #synthView { --synth-gap: var(--space-8); }
 /* its lanes at the panel's height (page.js, the served measures: lane, laneTopPad), the cards a lane less their
-   distance from its top and foot twice (102: 94 and 4 over and under; the sides keep the kit's padding); the Mods
-   lane that distance round its tiles (the look's tile height) and its card, and between them (150) */
+   distance from its top and foot twice (102: 98 and 2 over and under, 1.0.0-rc.2's feedback; the sides keep the kit's
+   padding); the Mods lane that distance over its tiles (the look's tile height) and under its card, the kit's 4
+   between them (150) */
 #synthView { --cs-card-height: calc(var(--lane-h) - 2 * var(--lane-pad-y, var(--space-6))); }
 #synthView cs-lane:not([kind="modulation"]) { --cs-lane-height: var(--lane-h); }
 #synthView cs-lane:not([folded]) { padding-top: var(--lane-pad-y, var(--space-6)); padding-bottom: var(--lane-pad-y, var(--space-6)); }
-#synthView cs-lane[kind="modulation"] { --cs-modulation-gap: var(--lane-pad-y, var(--space-6)); }
 #synthView cs-lanes { gap: var(--synth-gap); margin-top: 0; }
 .strip-row { display: flex; gap: var(--synth-gap, var(--cs-gap)); width: 100%; min-width: 0; }
 .strip-row > cs-lane { flex: 1 1 auto; width: auto; min-width: 0; }
@@ -891,8 +891,6 @@ cs-keys#keys .keys-range { position: absolute; top: 0; height: var(--cs-keys-top
 /* the keys' octave in the hint line (keys.js): its word, ‹ the first key ›, in the line's right-hand face */
 cs-hint .keys-octave { display: flex; align-items: center; gap: var(--cs-gap); margin-right: calc(2 * var(--cs-gap)); font: var(--cs-hint-right-weight, var(--cs-weight-label-bold)) var(--text-10)/1 var(--cs-hint-right-font, var(--cs-font-label)); }
 cs-hint .keys-octave .oct-word { color: var(--cs-dim); }
-/* the pinned knobs' switch (pinned.js), the kit's right-hand words, before the octave as far apart as it is from the keys' */
-cs-hint .pinned-fold { margin-right: calc(2 * var(--cs-gap)); }
 cs-hint .keys-octave .oct-arrow { cursor: pointer; padding: 0 2px; }
 cs-hint .keys-octave .oct-arrow[dim] { opacity: .35; pointer-events: none; }
 cs-hint .keys-octave .oct-reading { min-width: 4ch; text-align: center; font-family: var(--cs-font-mono); }

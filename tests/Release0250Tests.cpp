@@ -50,35 +50,34 @@ private:
     R250_TEST_APART void keptPerComputer()
     {
         const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-0250-views.settings");
-        // 0.32.0 (D647): Play and Editor a pair, exactly one on: the 8 states there are; a state with both or neither
-        // reads back as the Editor (below)
-        for (int mask = 0; mask < 8; ++mask)
+        // 0.32.0 (D647): Play and Editor a pair, exactly one on: the 4 states there are with Keys; a state with both or
+        // neither reads back as the Editor (below). The pinned row is always shown (1.0.0-rc.2's feedback): its keys go
+        for (int mask = 0; mask < 4; ++mask)
         {
-            const bool c = (mask & 1) != 0, p = (mask & 2) != 0, e = ! p, k = (mask & 4) != 0;
-            beginTest("Kept per computer and read back: Controls " + juce::String(c ? "on" : "off") + ", Play " + (p ? "on" : "off") + ", Editor "
-                      + (e ? "on" : "off") + ", Keys " + (k ? "on" : "off"));
+            const bool p = (mask & 1) != 0, e = ! p, k = (mask & 2) != 0;
+            beginTest("Kept per computer and read back: Play " + juce::String(p ? "on" : "off") + ", Editor " + (e ? "on" : "off") + ", Keys "
+                      + (k ? "on" : "off"));
             file.deleteFile();
             {
                 juce::PropertiesFile options(file, juce::PropertiesFile::Options());
-                // an older version's keys there before: written over, taken out
-                options.setValue("view.pinnedOpen", ! c);
-                options.setValue("view.closedMacrosShown", ! c);
+                // the pinned row's keys there before, of this version's predecessors: taken out
+                options.setValue("view.controlsShown", false);
+                options.setValue("view.pinnedOpen", false);
+                options.setValue("view.closedMacrosShown", false);
                 coolsynth::ui::ViewState view;
-                view.macrosOpen = c;
                 view.playOpen = p;
                 view.lidOpen = e;
                 view.keysFolded = ! k;
                 coolsynth::ui::storeViewState(view, options);
-                expect(! options.containsKey("view.pinnedOpen") && ! options.containsKey("view.closedMacrosShown"), "the old keys taken out");
-                expect(options.containsKey("view.controlsShown") && options.containsKey("view.playShown") && options.containsKey("view.editorShown"),
-                       "the four views' keys");
+                expect(! options.containsKey("view.controlsShown") && ! options.containsKey("view.pinnedOpen") && ! options.containsKey("view.closedMacrosShown"),
+                       "the pinned row's keys taken out");
+                expect(options.containsKey("view.playShown") && options.containsKey("view.editorShown"), "the views' keys");
                 coolsynth::ui::ViewState back;
-                back.macrosOpen = ! c;
                 back.playOpen = ! p;
                 back.lidOpen = ! e;
                 back.keysFolded = k;
                 coolsynth::ui::restoreViewState(back, options);
-                expect(back.macrosOpen == c && back.playOpen == p && back.lidOpen == e && back.keysFolded == ! k, "read back as kept");
+                expect(back.playOpen == p && back.lidOpen == e && back.keysFolded == ! k, "read back as kept");
             }
             file.deleteFile();
         }
@@ -103,37 +102,35 @@ private:
     R250_TEST_APART void oldKeys()
     {
         const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-0250-oldkeys.settings");
+        // the pinned row hidden by an older version (its own key, or the lid's two before it, -1 not kept): read without
+        // error and ignored, the row always shown (1.0.0-rc.2's feedback); the rest read as before
         struct Case
         {
-            int pinnedOpen, closedMacrosShown; // -1: not kept
-            bool controls;
+            int controlsShown, pinnedOpen, closedMacrosShown; // -1: not kept
         };
-        for (const auto& c : { Case { 0, 1, false }, Case { 1, 0, false }, Case { 0, 0, false }, Case { 1, 1, true }, Case { -1, -1, true }, Case { -1, 0, false }, Case { 0, -1, false } })
+        for (const auto& c : { Case { 0, -1, -1 }, Case { -1, 0, 1 }, Case { -1, 1, 0 }, Case { -1, 0, 0 }, Case { 0, 0, 0 }, Case { -1, -1, -1 } })
         {
-            const auto words = "view.pinnedOpen " + juce::String(c.pinnedOpen < 0 ? "not kept" : c.pinnedOpen == 1 ? "true" : "false") + ", view.closedMacrosShown "
-                               + (c.closedMacrosShown < 0 ? "not kept" : c.closedMacrosShown == 1 ? "true" : "false");
-            beginTest("An older version's keys (" + words + "): Controls " + (c.controls ? "on" : "off") + ", Play off, Editor on");
+            const auto said = [](int v) { return juce::String(v < 0 ? "not kept" : v == 1 ? "true" : "false"); };
+            const auto words = "view.controlsShown " + said(c.controlsShown) + ", view.pinnedOpen " + said(c.pinnedOpen) + ", view.closedMacrosShown "
+                               + said(c.closedMacrosShown);
+            beginTest("An older version's keys (" + words + "): ignored, Play off, Editor on");
             file.deleteFile();
             {
                 juce::PropertiesFile options(file, juce::PropertiesFile::Options());
+                if (c.controlsShown >= 0)
+                    options.setValue("view.controlsShown", c.controlsShown == 1);
                 if (c.pinnedOpen >= 0)
                     options.setValue("view.pinnedOpen", c.pinnedOpen == 1);
                 if (c.closedMacrosShown >= 0)
                     options.setValue("view.closedMacrosShown", c.closedMacrosShown == 1);
                 options.setValue("view.keysFolded", true);
                 coolsynth::ui::ViewState view;
-                view.macrosOpen = ! c.controls;
                 view.playOpen = true;
                 view.lidOpen = false;
                 coolsynth::ui::restoreViewState(view, options);
-                expect(view.macrosOpen == c.controls, words + ": Controls");
                 expect(! view.playOpen, words + ": Play hidden at first");
                 expect(view.lidOpen, words + ": the lid was never kept, so Editor shown");
                 expect(view.keysFolded, words + ": the keys' fold is Keys");
-                // once kept by this version, its own key wins over the old ones
-                options.setValue("view.controlsShown", ! c.controls);
-                coolsynth::ui::restoreViewState(view, options);
-                expect(view.macrosOpen == ! c.controls, words + ": view.controlsShown read before the old keys");
             }
             file.deleteFile();
         }
