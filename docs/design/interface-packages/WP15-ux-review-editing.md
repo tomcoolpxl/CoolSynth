@@ -3,7 +3,7 @@
 A review of how a player edits a sound in 0.9.0: the lid, the rack, the knobs, modulation, the menus and undo.
 It changes nothing in the app and runs no test; each fault names the headless test that would prove it, in the way of `tests/LoadingReviewTests.cpp`.
 Loading is WP14's and is not repeated here; where an editing fault shares a cause with a loading one, it says so.
-Read from the code at 433c86b, with the builder's WP14 work in the tree as it stood on 2026-12-06.
+Read from the code at e8386e1, with the builder's WP14 work in the tree as it stood on 2026-12-06.
 
 Grades:
 - Grade 1: loses or corrupts the player's work, or shows something untrue.

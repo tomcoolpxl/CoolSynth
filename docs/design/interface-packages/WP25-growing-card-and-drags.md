@@ -3,7 +3,7 @@
 The user's picks on WP24 for 0.9.8 (D486): the Arp box draws the pattern's steps and the chord on a small keyboard (4A), the envelope is dragged on the modulator row's large picture (5A), the sample's Start and Loop marks and the filter's cutoff and resonance as one point are dragged in the grown card (6A, 6B), the Wavetable's Position is dragged up and down on the card's small screen (6C), and a click on a card's screen grows the card downward with a 274 by 142 screen (7A).
 Two items were held back for a pick: a 2-second trace for the sources with no shape, and lines for the layers' zones.
 This package settles every point with one sensible answer, with its reason, and draws the real forks as pick lists in `docs/design/mockups/coolsynth-etched-098-picks.html`.
-Nothing built or run; the code read at `2ce52a0` (0.9.7 bundle 5), the engine at its pointer.
+Nothing built or run; the code read at `d733672` (0.9.7 bundle 5), the engine at its pointer.
 
 The page: http://localhost:47650/CoolSynth/docs/design/mockups/coolsynth-etched-098-picks.html (the mock-up server, port 47650).
 One picture per part, 1300 wide, beside the page: `coolsynth-etched-098-part1.png` to `-part7.png`.

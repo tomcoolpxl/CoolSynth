@@ -12,16 +12,16 @@ The work is split in two tracks, as the user asked on 2026-12-11.
 
 ## Where we are
 
-0.9.2 went out on 2026-12-07: tag `v0.9.2` on d149b65, Windows files from Release run 47762103851 (D472).
+0.9.2 went out on 2026-12-07: tag `v0.9.2` on 2534955, Windows files from Release run 47762103851 (D472).
 - It holds the loading repairs (D466), the editing repairs E1 to E16 with the polish points, the Matrix as picked, Atelier first (D470), and the controller repairs K8, U1, K9, K10, K11 (D471).
-- The Mac's files (.pkg and three zips) were attached two hours later from the user's Mac. They were built from 3af2afe, a commit after the tag that makes the Mac compile again.
+- The Mac's files (.pkg and three zips) were attached two hours later from the user's Mac. They were built from 827dfe4, a commit after the tag that makes the Mac compile again.
 
 What it went out without:
 - No person has tried it: no hand on a real controller, no host, no downloaded installer run (D472, `docs/try-checklist.md`).
 - No sound runs on the final tree: no click run, bank-wide guard, engine suite or determinism result. The determinism group was stopped mid-run on the 0.9.1 bundle and never finished (D468, TODO 63).
 - The Release build's own suite runs nowhere (D457).
-- The Mac's suite still fails 15 checks in "Panel: menus", and the new interface has never been tried on a Mac (3af2afe's message).
-- The last macOS workflow run, 47779615227 on d149b65, failed at compile in 3 minutes. Nothing has run on 3af2afe.
+- The Mac's suite still fails 15 checks in "Panel: menus", and the new interface has never been tried on a Mac (827dfe4's message).
+- The last macOS workflow run, 47779615227 on 2534955, failed at compile in 3 minutes. Nothing has run on 827dfe4.
 - The README (line 22) and `docs/releases/v0.9.2.md` say 0.9.2 is for Windows only, while the release page offers the .pkg.
 - No decision entry records shipping the Mac.
 
@@ -171,8 +171,8 @@ Totals are at the end of the section.
 
 ### The Mac, and Linux
 
-- "Panel: menus" fails 15 checks on the Mac (3af2afe). UI, small to medium.
-- The macOS workflow's last run failed at compile on d149b65, and nothing has run since the fix. `.github/workflows/macos.yml` runs by hand only. UI, small.
+- "Panel: menus" fails 15 checks on the Mac (827dfe4). UI, small to medium.
+- The macOS workflow's last run failed at compile on 2534955, and nothing has run since the fix. `.github/workflows/macos.yml` runs by hand only. UI, small.
 - `release.yml`'s Mac job is off (`if: ${{ false }}`, D376); 0.9.2's Mac files were made by hand from an untagged commit, and no decision entry says so. UI, small.
 - The new interface has never been tried on a Mac. TODO J2, `MACOS.md`, REVISIT. UI, large.
   - Logic, GarageBand, FL, Reaper and Bitwig.
@@ -210,7 +210,7 @@ Totals are at the end of the section.
   - TODO 38's three doc points: `architecture.md:84` offers the TR-909, TODO 36's Open303 line, D368 never written.
   - `Matrix.h` counts rows from 0 where the code counts from 1 (D464).
   - TODO.md items that are done or dead but not struck: 1, C5, C7, J1, J1b, 4, 13, 18, 20, 26, 27, 53, 59, and parts of 41 and 47.
-- A stray worktree, `.claude/worktrees/simd-across-voices-3c2b5d`, detached at 1e49503. Both, small.
+- A stray worktree, `.claude/worktrees/simd-across-voices-3c2b5d`, detached at 172fc4d. Both, small.
 - `build\` holds 71 GB of kept measurement folders beside 7.8 GB of build output. Both, small.
   - click-fixes 30.0 GB, click-sweep 16.4, click-trial 6.2, bank-fixes 6.0, and others.
   - `build\sound-work`, which holds TODO 58's measured repairs, is untracked and would go with a clean.
@@ -495,7 +495,7 @@ The build folder takes one builder: two at once is not supported by CMake, and a
 ### Does the Mac go out in every release, and who repairs its failing checks?
 
 - Recommended: the Mac in every release, the same day.
-  - `release.yml`'s Mac job comes back on (commit 03c7328 shows how).
+  - `release.yml`'s Mac job comes back on (commit d5b46b8 shows how).
   - `macos.yml` runs by hand with its tests before each tag.
   - The UI builder repairs the 15 "Panel: menus" checks in 0.9.3 from that workflow's log.
   - Hosts and devices on the Mac stay with the user's Mac session.
@@ -613,7 +613,7 @@ The build folder takes one builder: two at once is not supported by CMake, and a
 - A full local build's time.
 - How long one sound's click or determinism check takes alone, and the render-hash test's own time: the groups' fixed tests have no logged times.
 - How long the full try checklist takes a person.
-- Whether the Mac's 0.9.2 files run: no Mac tries are written down, and no CI ran on 3af2afe.
+- Whether the Mac's 0.9.2 files run: no Mac tries are written down, and no CI ran on 827dfe4.
 - Whether files a .pkg installs stay free of quarantine on macOS 15 and 26: the one test found is from Big Sur.
 - Whether a DAW on a current Mac blocks an unsigned plugin that a .pkg installed.
 - What Vital, Surge XT, Pigments and Dexed do when no audio device is found; only JUCE's own wrapper is documented.

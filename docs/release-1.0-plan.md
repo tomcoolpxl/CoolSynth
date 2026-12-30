@@ -1,6 +1,6 @@
 # CoolSynth 1.0: the plan to the release candidate, and what TODO holds for it
 
-Written 2026-12-29 on main at 62689f90 (0.41.0 released, 0.42.0 in progress).
+Written 2026-12-29 on main at 004bcc06 (0.41.0 released, 0.42.0 in progress).
 A proposal for the owner: nothing here is decided, and TODO.md is not changed.
 Not legal advice: the licence part says what the texts say and what the repository records, and where a lawyer or the rights holder has to answer.
 
@@ -125,7 +125,7 @@ What the tools offer now.
 Built (2026-12-30): `.github/workflows/validators.yml`, by hand with a `ref`, a job per system, the tools pinned in `scripts/ci/Validators.py` (pluginval v1.0.4, clap-validator 0.4.1, Steinberg's validator from VST3 SDK v3.8.0_build_66), all with `COOLSYNTH_TEST_HOST=1` and an empty `COOLSYNTH_LIBRARY`. A failure is an rc blocker.
 - First two runs on 0.43.0's main: Steinberg's validator passes everywhere (537 tests); pluginval passes at 10 on Windows and on the Mac (VST3 and AU); auval passes.
 - Linux's two pluginval crashes are fixed: a dead WebKitGTK helper no longer ends the host with SIGPIPE (SIGPIPE held on the message thread while a web view lives), and the plugin stays loaded until the program ends (RTLD_NODELETE), so no detached thread is left in an unmapped library. 20 runs at strictness 10 passed without a crash (`validators-debug.yml`, mode trace).
-- clap-validator: Arp Rotate's "−8" reads back since clap-juce-extensions b37119e; a Division's place between two names and a spare's "Reserved" name read back since 973ec3c1. The start sound against the declared defaults and a slot setting's default following its type are accepted (`ACCEPTED` in `scripts/ci/Validators.py`, the second also in `docs/design/REVISIT.md`).
+- clap-validator: Arp Rotate's "−8" reads back since clap-juce-extensions b37119e; a Division's place between two names and a spare's "Reserved" name read back since 9ee3f024. The start sound against the declared defaults and a slot setting's default following its type are accepted (`ACCEPTED` in `scripts/ci/Validators.py`, the second also in `docs/design/REVISIT.md`).
 
 ### The sound test runs
 
@@ -255,7 +255,7 @@ How it was sorted.
 - Must: a fault a first user meets, a broken README promise, a crash or data-loss risk, a legal or compatibility matter.
 - Could: small visible polish worth doing before the freeze, hours each.
 - After: features, larger work, sound additions, and the 303 and 808 sessions' items.
-- Stale: already done or overtaken, checked in the code or the git log; the main evidence is that the C++ panel (`Rack.cpp`, `PanelEditor`, `src/ui/`, `ArpScreen`) is deleted since 0.36.0 (commits be748e7a and 7c3ddbdd, D684, D685), so a fault of its drawing is gone with it.
+- Stale: already done or overtaken, checked in the code or the git log; the main evidence is that the C++ panel (`Rack.cpp`, `PanelEditor`, `src/ui/`, `ArpScreen`) is deleted since 0.36.0 (commits 263bc75c and 68bfd43e, D684, D685), so a fault of its drawing is gone with it.
 - Items already struck in TODO.md are not counted.
 
 Counts, by the first verdict on each line below: must 17, could 22, after 89, stale 58.

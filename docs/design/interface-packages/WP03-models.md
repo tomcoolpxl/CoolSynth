@@ -1,6 +1,6 @@
 # WP03: the models
 
-Built and checked (commit 3b9ed89, the heights corrected after it). Changes nothing a player sees.
+Built and checked (commit 8e72ea4, the heights corrected after it). Changes nothing a player sees.
 
 What was built beyond these words, and why.
 - `src/plugin/ParameterUndoHistory.h` can open its newest step again (`reopenNewest`, `revision`): nudges could not share a step without it. Only nudges on the same setting join.

@@ -108,7 +108,7 @@ A saved file in page-kit reloads the page as in the first one, and it opens in a
 
 What came from the kit as it is:
 
-- `kit/kit.js`, `kit/kit.css`, `kit/facts.js` and `kit/panel-looks.js` are unchanged copies of `docs/design/prototyping/kit/` at commit 1aff88d4 (the kit of 0.35.1, `CS.version` 1.0); `kit/fonts/` holds the eleven font files the look loads, with their licences.
+- `kit/kit.js`, `kit/kit.css`, `kit/facts.js` and `kit/panel-looks.js` are unchanged copies of `docs/design/prototyping/kit/` at commit 0021ac3c (the kit of 0.35.1, `CS.version` 1.0); `kit/fonts/` holds the eleven font files the look loads, with their licences.
 - The look is the kit's `panel-ice`, with the designer's Inter and JetBrains Mono; the page opens in Studio, the default look since 1.0.0-rc.1's feedback.
 - The chain is `cs-chain variant="line"`, the scope `cs-scope variant="lock"`, the faders `cs-fader variant="lettered"` in `cs-faders`, the four knobs `cs-knob` bound to their settings, the sound's name the kit's `.cs-seg`, `cs-button.cs-arrowkey` and `.cs-soundname`, all on `cs-face`, `cs-box` and `cs-plate`.
 - The kit's own drag, Shift and wheel move the controls. The link's pages give them the panel's numbers (the `knobs` topic: 180 px for the whole travel, 800 with Shift, a wheel notch 1/50) through the panel's `drag-px=`, `fine-px=` and `wheel-step=`; without them the kit's 200, 2000 and 1/100.

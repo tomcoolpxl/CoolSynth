@@ -1,6 +1,6 @@
 # Factory bank review
 
-A review of the 139 factory sounds as they stand at commit 30308ee (the bank is unchanged up to 739cefc); nothing was listened to, and every verdict comes from the record and from measurement.
+A review of the 139 factory sounds as they stand at commit 22f4e61 (the bank is unchanged up to 87c65ad); nothing was listened to, and every verdict comes from the record and from measurement.
 
 Each sound was rendered offline with a private copy of `CoolSynthRender` (48 kHz) in `build/bank-review/`: its kind's preview phrase from WP10, the bank's levelling chord held 4 s, one note at velocity 30, 80 and 127, a held note at rest, each named macro swept from 0 to 1 over a held note, and each macro set to 1.
 

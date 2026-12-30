@@ -1,6 +1,6 @@
 # WP11, the controllers and the right-click menus
 
-Built in five bundles, 3c77812 to 0f69c70 (see "Found out, by the builder"); much of what the plan lists under package 11 was built before (see "Found out by the lead").
+Built in five bundles, 5dc5102 to a2c9655 (see "Found out, by the builder"); much of what the plan lists under package 11 was built before (see "Found out by the lead").
 It follows WP06 (the rack), WP07 (8 macros), WP09 (drag to modulate) and WP10 (the Play face).
 It is decided in D211 (one map a computer), D216 (CLAP remote pages), D235 (the full set of menus), D375 and D390
 (package 11 asks what a plain controller's page knob and pads do), D399 to D404 (Preferences, the words, the menus,
@@ -37,7 +37,7 @@ drawing does what it says, and each is reached by name through the MCP.
     `Forget <place>'s control` are not what `PanelEditor::showLearnMenu` says now (`MIDI learn: page knob 1`,
     `MIDI learn: Warmth`, `Remove mapping: …`). The code and D403 win.
 
-## Found out by the lead (2026-12-06, from the code at 019ec5b)
+## Found out by the lead (2026-12-06, from the code at 36b41f6)
 
 Built already, though the plan still lists it under package 11:
 - Preferences in the new look, two columns, the D421 edge (`plugin/panel/Prefs.cpp`; D399, D403). Plan line 65,
@@ -109,12 +109,12 @@ Decided since (2026-12-06):
 ## Found out, by the builder (2026-12-06, bundles 1 to 5)
 
 Built as the paper says, in five commits on `main`:
-- Bundle 1, 3c77812: one knob menu for every knob; Escape closes the knob's box.
-- Bundle 2, c0106f5: the slot menu, the modulator row's menu, Copy layer and Paste into layer A or B.
-- Bundle 3, 8c2b4a1: Lock through sound changes, kept in the plugin's state at version 21, the step D446 had
-  already taken (cc1a48e); no second step.
-- Bundle 4, 7449591: pages of 8 for controllers and the CLAP pages; the Circuit's ready setup; 17 guided steps.
-- Bundle 5, 0f69c70: the MiniLab's screen from the card, the `controller` tool, the setup card's names,
+- Bundle 1, 5dc5102: one knob menu for every knob; Escape closes the knob's box.
+- Bundle 2, ca4ffeb: the slot menu, the modulator row's menu, Copy layer and Paste into layer A or B.
+- Bundle 3, 826961f: Lock through sound changes, kept in the plugin's state at version 21, the step D446 had
+  already taken (a35fa69); no second step.
+- Bundle 4, 47a81e8: pages of 8 for controllers and the CLAP pages; the Circuit's ready setup; 17 guided steps.
+- Bundle 5, a2c9655: the MiniLab's screen from the card, the `controller` tool, the setup card's names,
   `read_screen`'s CONTROLLER line.
 
 Where the build differs from this paper, or settles what it left open:

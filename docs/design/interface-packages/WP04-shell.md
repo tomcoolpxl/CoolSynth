@@ -1,6 +1,6 @@
 # WP04: the shell
 
-Built and checked by the lead session (commits bf6a312, d32d0b3, 75d9a7d).
+Built and checked by the lead session (commits 7646a54, 9891652, e582722).
 
 What was built beyond the wording below, and what the check changed.
 - The kit gained what the whole-window drawing has and the kit lacked: `cssFont`, `drawCap`, `drawWell`, `drawLens`, a value band from the middle, and the window's own colours in the palette.

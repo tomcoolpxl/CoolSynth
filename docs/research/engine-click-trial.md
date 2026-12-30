@@ -9,7 +9,7 @@ Since then: what was built of these four fixes is in `docs/design/interface-pack
 
 ## The trial copy
 
-A plain source copy of CoolSynth at `c07269d` and the engine at `51faac6` (`git archive`, no worktree), with JUCE and clap-juce-extensions at their pinned commits, in `build/click-trial/src`; its own CMake folder `build/click-trial/bld`, optimised Debug, only `CoolSynthRender` built.
+A plain source copy of CoolSynth at `136d8a6` and the engine at `51faac6` (`git archive`, no worktree), with JUCE and clap-juce-extensions at their pinned commits, in `build/click-trial/src`; its own CMake folder `build/click-trial/bld`, optimised Debug, only `CoolSynthRender` built.
 - Configure 54 s; the first build 194 s; each rebuild after a trial change 77 to 90 s.
 - Since then `main` moved on (the D426 output DC blocker, engine `7830345`, and Rust Bass at drive 16): the trial does not have them.
 

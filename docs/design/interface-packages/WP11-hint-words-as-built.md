@@ -1,6 +1,6 @@
 # WP11, the hint line's words as built
 
-Every line the new panel can put on its hint line, and every notice it shows a player, read from the code at commit `f7cb4a0` (package 11's words added at the end, from 0f69c70) (the uncommitted change in `Rack.cpp` then adds timing lines only; the `Rack.cpp` line numbers here are the commit's).
+Every line the new panel can put on its hint line, and every notice it shows a player, read from the code at commit `6ca1fe0` (package 11's words added at the end, from a2c9655) (the uncommitted change in `Rack.cpp` then adds timing lines only; the `Rack.cpp` line numbers here are the commit's).
 Read only, nothing run: each line is written out as a player reads it, with a real example where the code makes one.
 
 The separator is the constant `dot`, a middle dot with a space each side (` · `): `KeysRow.cpp:16`, `PlayStrip.cpp:23`, `Editor.cpp:16`, `SoundList.cpp:19`, `Rack.cpp:31`, `Matrix.cpp:28`, `Knob.cpp:147`, and `ModRoutings.cpp:28` for a routing's target.
@@ -293,7 +293,7 @@ Each stands in place of the hover words for the time given, then goes.
   - `In Live, set this track's MIDI input to channel 1, so the MiniLab's pads don't play notes.` (`interface/MiniLab3Driver.cpp:198`, in Live only)
   - `MiniLab 3 connected to CoolSynth.` (`interface/MiniLab3Driver.cpp:201`, in a host other than Live)
 
-The learn notices below are from f7cb4a0 and gone since D403 and D448; the words now are under "Package 11's words" at the end.
+The learn notices below are from 6ca1fe0 and gone since D403 and D448; the words now are under "Package 11's words" at the end.
 
 - The pattern for a learn starting: `Learning <what>: turn a knob a little right, then left · Esc cancels`
   - `Learning Knob 7 (Brightness): turn a knob a little right, then left · Esc cancels`
@@ -357,7 +357,7 @@ Words that may stay behind what they name, read from the code only.
 
 As a musician might not say it (the words only).
 - `no setting yet` for the free macro; `How busy the processor was in the last second`; `Its room, its kind and its layers`; `double-click: none`; `the wheel: a step`; `+  · click: the list of types` with nothing after the `+`.
-- At f7cb4a0 a learn named the MiniLab's places, as `Knob 7 (Brightness)`; since D403 and D448 a knob's learn names the setting (`MIDI learn Cutoff`), and the places are learned in the setup card only.
+- At 6ca1fe0 a learn named the MiniLab's places, as `Knob 7 (Brightness)`; since D403 and D448 a knob's learn names the setting (`MIDI learn Cutoff`), and the places are learned in the setup card only.
 - A routing's place is written as the code has it, `A · P2 Ladder · Cutoff`, and a learn's control as `CC 74, channel 1`.
 
 Words that never reach a player.
@@ -367,10 +367,10 @@ Words that never reach a player.
 
 Words near these, not on the hint line.
 - In the knob's box with nothing routed: `Nothing moves this yet. Drag an envelope, an LFO or a macro's name onto it.` or `This one is set by hand only.` (`Rack.cpp:2081-2082`, GAP (WP06 question) at `:2079`); the drag it asks for comes with the source strip in WP08 (`:2080`).
-- A knob's right-click menus at f7cb4a0: `Learn for knob 7 (Brightness)`, `Learn for <setting> (on every page)`, `Forget <place>'s control`, `Controller setup…`. Replaced by one knob menu in WP11 bundle 1 (below).
+- A knob's right-click menus at 6ca1fe0: `Learn for knob 7 (Brightness)`, `Learn for <setting> (on every page)`, `Forget <place>'s control`, `Controller setup…`. Replaced by one knob menu in WP11 bundle 1 (below).
 - The Save sound windows: `A name for this sound in My Sounds:`, `My Sounds already has "<name>". Replace it?`, `"<name>" could not be saved in <folder>.` (`plugin/PanelEditor.cpp:1667-1693`).
 
-## Package 11's words (WP11 bundles 1 to 5, read from the code at 0f69c70)
+## Package 11's words (WP11 bundles 1 to 5, read from the code at a2c9655)
 
 Written by package 11's builder in the patterns above. Counted in characters, not measured in pixels: the hint line's room is 1128 design pixels at 12 px, about 170 characters, and the longest line here is about 110.
 

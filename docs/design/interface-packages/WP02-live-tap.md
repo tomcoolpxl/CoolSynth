@@ -1,6 +1,6 @@
 # WP02: the live tap
 
-Built and checked (engine 371fba1, here 4357b60). Changes nothing a player sees or hears.
+Built and checked (engine 371fba1, here 9360d40). Changes nothing a player sees or hears.
 
 What was built beyond these words, and what a later package must know.
 - Slot values are in the module's own units (Hz and so on); insert and master values are the settings from 0 to 1 after the effect routes and before Space.

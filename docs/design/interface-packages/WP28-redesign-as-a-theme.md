@@ -3,7 +3,7 @@
 The user: "I also want to do a redesign that is a theme ... check out what's possible and how to implement this."
 The material is another session's design project, extracted untracked at `docs/design/mockups/simplified-layout/` (six artboards and a clickable prototype); that session worked from screenshots and never saw the code.
 Later the user added, on a friend's proposal: "macro redesign: I want this". The designer then updated the project with pinned parameters in place of macros, and the user decided: each of the eight performance knobs is a pin (one setting) or a macro (several, as today).
-Nothing built or run; the code read at `584af6e` (0.9.7 bundle 8) with the 0.9.7 builder's uncommitted edits, the engine at its pointer.
+Nothing built or run; the code read at `1df35ce` (0.9.7 bundle 8) with the 0.9.7 builder's uncommitted edits, the engine at its pointer.
 
 The page: http://localhost:47650/CoolSynth/docs/design/mockups/coolsynth-redesign-picks.html (the mock-up server, port 47650), `?part=1` to `?part=16` for one part.
 One picture per part, 1300 wide: `docs/design/mockups/coolsynth-redesign-part1.png` to `-part16.png`.

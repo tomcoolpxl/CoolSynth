@@ -2,7 +2,7 @@
 
 This describes the C++ panel, removed in 0.36.0, and is kept as history; the screen is now a web page (`docs/design/screen.md`).
 
-Draft of the player's manual of the panel (package 13), read from the code in `src/plugin/panel/`, `src/ui/controls/`, `src/interface/`, `src/midi/` and `src/plugin/PanelEditor.cpp` at commit e4ef539, with packages 9 to 12 built.
+Draft of the player's manual of the panel (package 13), read from the code in `src/plugin/panel/`, `src/ui/controls/`, `src/interface/`, `src/midi/` and `src/plugin/PanelEditor.cpp` at commit 4d6fa1e, with packages 9 to 12 built.
 The panel prints most of its words in capitals; here they are written as the code spells them.
 
 ## The window

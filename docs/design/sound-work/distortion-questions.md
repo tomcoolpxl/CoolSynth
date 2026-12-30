@@ -1,7 +1,7 @@
 # Distortion: what CoolSynth has, how others do it, the user's questions
 
 The user's question, 2026-12-12: "I'm often looking when I build a sound with cool synth to add distortion at the end... electrical guitar distortion, other distortion, the usual. How do I do that? Should we add something? How do other synths do it? Or we have enough and it's just other names?"
-Written from the engine and the panel as they are on `main` at 9cd3576, two research passes online (sources at the end) and the drawings in `docs/design/mockups/coolsynth-etched-distortion-picks.html`. Nothing was built, run or rendered.
+Written from the engine and the panel as they are on `main` at 350d393, two research passes online (sources at the end) and the drawings in `docs/design/mockups/coolsynth-etched-distortion-picks.html`. Nothing was built, run or rendered.
 
 The short answer.
 - Round saturation, hard clipping, a tube-like even-harmonic drive, wavefolding and bit crushing are there, under Drive, Folder, Crusher and LoFi.

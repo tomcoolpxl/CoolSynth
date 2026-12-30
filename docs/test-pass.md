@@ -115,7 +115,7 @@ All passed:
 
 Found on the way: Supersaw's undertone is its sub, by design (on the listening pass list above).
 
-## The DAW round (2026-11-20, test installer from build 4f3fdb8)
+## The DAW round (2026-11-20, test installer from build 90f4dc9)
 
 - FL Studio 2025, VST3: CoolSynth loaded, the MiniLab connected to it in its DAW program, 163 notes each arrived
   once, the Master fader moved and came back to 0 dB.

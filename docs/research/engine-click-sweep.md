@@ -325,7 +325,7 @@ The Folder and the Tube drive at a fresh note: the DC is down to what a fold wit
 The shimmer: held below the loop's runaway.
 - The confirming case (Size 1, Damping 0, Shimmer 1, mix 1): 953 full-scale runs to none; peak 0 to -1.0 dBFS, held -5.4, the tail falling 0.48 dB a second against the plain plate's 1.11 at Size 1 (before it held at 0 dBFS).
 - The grid at Size 1, Damping 0: Shimmer 0.5, 0.75 and 1 now give one and the same tail (held -8.2, 10 s after the key-up -10.8), where Shimmer 1 used to end at -1.0; at Damping 0.5 likewise for 0.75 and 1 (-6.9, -11.0); every other point of the grid within 0.1 dB of before, except Size 0.95, Damping 0, Shimmer 1 (held -3.4 to -5.7, +10 s -5.8 to -9.8).
-- The five sounds: Sympathetic Ghost, Choir Bellows, Octave Wake and Velour Stack within 0.2 dB; Shimmer Drone 0.5 to 0.9 dB louder at every point, its text relevelled since the first sweep (`05-observatory.csbank`, 0e56b1e).
+- The five sounds: Sympathetic Ghost, Choir Bellows, Octave Wake and Velour Stack within 0.2 dB; Shimmer Drone 0.5 to 0.9 dB louder at every point, its text relevelled since the first sweep (`05-observatory.csbank`, 495bad1).
 - A Size 1 tail with shimmer still lasts minutes: `shimmer.py` still prints "runs away" for it by its own rule (less than 20 dB down 10 s after the key-up), as it does for Shimmer 0.25 at Size 1; the plain plate at Size 1, falling 1.11 dB a second, would not pass that rule either.
 
 The legato pitch step (M3): gone where it was a corner.
@@ -394,7 +394,7 @@ The two soft-clip tones the first run had in its effect list (`bare/tone+6`, `ba
 
 ### The bank pass again
 
-Most bank texts changed after the first sweep (the factory bank landed, its macros were repaired and the whole bank was levelled again, 14e1726 to 0e56b1e): of 1,801 renders, 987 have other text than in the first run.
+Most bank texts changed after the first sweep (the factory bank landed, its macros were repaired and the whole bank was levelled again, 27d0624 to 495bad1): of 1,801 renders, 987 have other text than in the first run.
 - So the bank was rendered twice today on today's text: with the first sweep's renderer and with the fixed one; every difference below is the engine's.
 - Flags: the first run (its own text) 689 in 187 renders; the old engine on today's text 663 in 181; the fixed engine 479 in 161.
 - A sounding voice restarted in mono and legato: 175 to 44 flags; the same key struck again: 59 to 13 (bursts 4 to 15, all on Tine Clav and Mallet Clocks, below); a pitch change under a held key: 21 to 11.

@@ -1,6 +1,6 @@
 # WP05: the lid and the Matrix tab
 
-Built by an agent (commits 7d394d4, 56171f8, ef8ed9e, 9fcdb8b) and checked by the lead session in the app (b226ab3) and in two hosts.
+Built by an agent (commits c585f06, 424ae23, 83c8444, 0099545) and checked by the lead session in the app (716f5c6) and in two hosts.
 - The hosts, tried by the lead session on 2026-11-29 with the VST3 of the build linked into the system's VST3 folder by the user:
   - Ableton Live 12 Intro: the window follows the lid opening, the Matrix tab, the keys folding and the lid closing.
   - FL Studio 2025: the same. FL had placed the window lower, so opened it ran past the screen's foot; a host's window is the host's to move.

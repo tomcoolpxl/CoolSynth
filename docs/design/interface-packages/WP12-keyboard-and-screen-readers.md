@@ -2,7 +2,7 @@
 
 Nothing in this paper is built yet.
 It follows WP11 (the right-click menus, locks, pages of 8, the setup card) and starts once package 11 is committed.
-It builds on `WP12-screen-reader-check.md` (the panel read at 189777e: what Narrator hears and what is missing), which
+It builds on `WP12-screen-reader-check.md` (the panel read at d13352e: what Narrator hears and what is missing), which
 is not repeated here, and covers what packages 9 and 10 added since.
 It is decided in D375 (the plan, WP12 "everything reachable"), D376 (the Mac waits), D402 (the panel's own menus),
 D443 (every new part reaches the MCP), D447 and D448 (package 11) and D449 (no questions: the writer decides, and lists
@@ -58,7 +58,7 @@ the list below.
   - the hint line shows nothing new: it follows the keys' focus with the words it already shows for the mouse.
   - Everything else this paper words is heard, not shown, and has no room to keep.
 
-## Found out by the writer (2026-12-06, from the code at a5e22e9 and JUCE 9.0.5's source)
+## Found out by the writer (2026-12-06, from the code at c0948a3 and JUCE 9.0.5's source)
 
 What packages 9 and 10 added, as Narrator and the keys find it now:
 - The browser (`Browser.cpp`) is an unnamed layer over the window (1948) with an unnamed plate (521); its rows
@@ -86,7 +86,7 @@ What packages 9 and 10 added, as Narrator and the keys find it now:
 - The knob's box (`Rack.cpp` 2471-2895): `BoxAmount` has no handler and no value; the links and Remove are nameless
   buttons; Escape does not close it (`closeCards` has no branch for it); opening it moves no focus.
 
-Still true from the check at 189777e, nothing having changed it:
+Still true from the check at d13352e, nothing having changed it:
 - No class sets an accessible state (checkable, checked, selected, expandable); nothing calls `setFocusContainerType`,
   `setExplicitFocusOrder` or `postAnnouncement`; nothing paints a focus mark; every text field's focused outline is
   transparent.

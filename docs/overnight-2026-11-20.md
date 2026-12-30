@@ -47,7 +47,7 @@ Question: bring them back to the bank's loudness?
 - Ask you first
   - Nothing changes until the morning; the 0.4.0 bank ships with the two quiet ones.
 
-Taken: level them (commit 8fd3d01).
+Taken: level them (commit 51554b6).
 
 ### The 0.4.0 release failed a second time
 
@@ -64,7 +64,7 @@ Question: how to make the release's tests pass?
 - Build the release's tests in Debug
   - The shipped build would go untested.
 
-Taken: watch HeapAlloc in release builds. The tag moved to that commit (76a0f39), the run passed, and 0.4.0 is published: https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.4.0 (installer, VST3, CLAP and app zips, checksums). The Chip and Kick generators came after it and are not in 0.4.0.
+Taken: watch HeapAlloc in release builds. The tag moved to that commit (bca9eb1), the run passed, and 0.4.0 is published: https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.4.0 (installer, VST3, CLAP and app zips, checksums). The Chip and Kick generators came after it and are not in 0.4.0.
 
 ### The Chip generator: how it is built
 

@@ -3,7 +3,7 @@
 The user's answer to WP23, 2026-12-11: fix everything it names unless that is not possible or a bad idea; then see where to go now that others draw other things, and decide by pick lists.
 The measure stays WP23's, in the user's words a good balance between real, calculated and an abstract shape: a shaping drawing true to what its knobs do, a reading drawing real, a fault only where a drawing misleads.
 Part one sorts every item of WP23 into three heaps; part two is the forks, one pick list each, drawn in `docs/design/mockups/coolsynth-etched-screens-picks.html`.
-Nothing built or run; the code read at `0664266` (0.9.6), the engine at its pointer.
+Nothing built or run; the code read at `8925782` (0.9.6), the engine at its pointer.
 
 The page: http://localhost:47650/CoolSynth/docs/design/mockups/coolsynth-etched-screens-picks.html (the mock-up server, port 47650).
 One picture per part, 1300 wide, beside the page: `coolsynth-etched-screens-part1.png` to `-part8.png`, and `coolsynth-etched-screens-marks.png` for part one's marks.

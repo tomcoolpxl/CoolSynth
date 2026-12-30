@@ -8,7 +8,7 @@ Since then: the fixes that came from it, and which are built, are in `docs/desig
 
 ## What was read
 
-The engine submodule at its HEAD `6f9527e` (Live tap: the traces go into the record only at their 60-a-second tick), with CoolSynth at `291bd90` to `608a131`.
+The engine submodule at its HEAD `6f9527e` (Live tap: the traces go into the record only at their 60-a-second tick), with CoolSynth at `9dab60b` to `91a1767`.
 - A builder has uncommitted edits in `EngineV3.cpp`, `EngineV3.h` and `Fm4Generator.h` (latency, the live record, the D426 DC blockers): those three were read as committed (`git show HEAD:...`), so their line numbers are HEAD's.
 - The D426 output DC blockers are not in HEAD; they were looked at in the working copy only (see the sound list).
 - After the reading the builder pushed `51faac6` (FM4's DC blocker on every carrier, D426); it touches only `Fm4Generator.h` and changes one line of L4 below; nothing else here moves.

@@ -39,7 +39,7 @@ What comes first when two things pull
 ## Trial run: the designer's layout rebuilt in the kit (merged, 2026-12-13)
 
 - What it is: the designer's layout as it stood on 2026-12-13, rebuilt once with the kit so that he continues from it. It comes in as a pull request, as his own work will, to try the whole path.
-- Status: pull request 2, merged by the lead on 2026-12-13 (be6fa7c). The folder is `prototypes/2026-12-13-simplified-layout/`. The kit changes it needed went onto `main` before it (37fceb7).
+- Status: pull request 2, merged by the lead on 2026-12-13 (e50e374). The folder is `prototypes/2026-12-13-simplified-layout/`. The kit changes it needed went onto `main` before it (8e82d7f).
 - Check: main's copy of the check on the branch, OK; the check on GitHub, its first real run, passed in 7 seconds.
 - Evidence
   - `index.png` and `index-dark.png` in the folder, made with `kit/shot.py`.
@@ -62,7 +62,7 @@ What comes first when two things pull
   - None.
 - Decided by the owner after the result (2026-12-13)
   - The title stays the redrawn approximation in Archivo ExtraBold. His is set in TT Racing, a commercial font of TypeType that a public repository may not carry.
-  - A prototype's pages may carry small scripts of their own, so that his agent can write the clicks the kit lacks (pick-to-pin and the pin dialog, Revert, Cancel, adding a card from the add menus, a chain chip leading to its card, the route count). The lead reads every page script before it opens a pull request's pages. Done in 9f3d634: the check lists every file with page script; the kit's README and the entry file say what a script may do. The check had in fact never refused a page's own script; only the documents said so.
+  - A prototype's pages may carry small scripts of their own, so that his agent can write the clicks the kit lacks (pick-to-pin and the pin dialog, Revert, Cancel, adding a card from the add menus, a chain chip leading to its card, the route count). The lead reads every page script before it opens a pull request's pages. Done in 16554b0: the check lists every file with page script; the kit's README and the entry file say what a script may do. The check had in fact never refused a page's own script; only the documents said so.
   - Decided by the lead inside that: a page's script still may not reach the network or run text as code; the check keeps refusing those.
 
 ## The simplified layout in the app: what is in, what is not (D560 to D570)
@@ -150,7 +150,7 @@ This section is newer than the one above and wins where they differ.
   - The Play lanes.
   - The dark look of everything that is new on the light page.
   - The chain with more chips than the page shows. The engine allows 13 a row and six master effects; of the 220 factory sounds, 136 have at most 5 chips in their longer row and 201 have no master effect.
-- The kit: `kit/panel.html` matches 0.25.0 as released (v0.25.0, 22d2c105), lined up on 2026-12-19 against the app's own pictures of the final build; the facts are those of 0.25.0.
+- The kit: `kit/panel.html` matches 0.25.0 as released (v0.25.0, a092a095), lined up on 2026-12-19 against the app's own pictures of the final build; the facts are those of 0.25.0.
   - In the kit: the Arp button with its lamp, undo and redo joined, the chain with chevrons, a plus and the link flag, the master effects in the chain, the scope's padlock, the lettered faders, the six sliders, the bar's sunken plates, the pinned row, the Play lanes, and the view switch as four states (`controls`, `play`, `editor`, `keys`) reachable by the page's address. The kit's README says how each is written.
   - The last pass set the kit to his values where it had drifted: the band #0d1114 beside the face and under the keys, the lanes 8 apart in both directions, the bar's plates 8 apart inside, Layer A and B 1 apart, the two linked sources 371 wide, the chain's chips at most 131 with links of 14 below 70, the Play lanes 10 apart.
   - Within 1 pixel of the app from the top card to the lanes, both looks; the fullest chain is the app's to the pixel. Its check: no problems, no notes, nothing unbound, in every state of the page.
@@ -173,7 +173,7 @@ This section is newer than the one above and wins where they differ.
 - From the designer's cloud agent, through the Claude GitHub App on the owner's account (D631): the first pull request to come that way.
 - Content: one new folder, `prototypes/2026-12-20-designer-notes/`, with his note `designer-notes-2026-12-20.txt` (13 numbered items), a page (`index.html`, `look.js`, `page.js`, drawn with the kit) and nine screenshots.
 - Check: "prototype check" green on GitHub. One folder added, nothing else changed. The page's two scripts read by the lead: no network calls, nothing kept, no text run as code; `look.js` only sets the Mods colour on the kit's light look.
-- Handled: merged by the lead as 61dc5c94 on 2026-12-21.
+- Handled: merged by the lead as 577b98a1 on 2026-12-21.
 - Evidence
   - The screenshots: `1-editor-as-it-opens.png`, `2-play-all-off.png`, `3-play-arp-euclid-chord-learning.png`, `4-play-euclid-off-builtin-chord.png`, `5-folded-cards-mods-hidden-scope-locked.png`, `6-mods-velocity-selected.png`, `7-play-and-editor-together.png`, `8-knob-rings-close-up-4x.png`, `9-matrix-tab.png`.
   - The page was made against the facts of 0.28.0; the note was written from 0.27.0. Nothing between the two touches its items.
@@ -258,7 +258,7 @@ This section is newer than the one above and wins where they differ.
 
 ## Pull request 4: the designer's answers of 21 December 2026 (merged 2026-12-21)
 
-- Merged as 95a90844: one folder, `prototypes/2026-12-21-designer-answers/`, with his note of ten points, a page drawn with the kit (light look only), seven pictures. Checked before the merge: nothing outside the folder, two small scripts that reach no network.
+- Merged as b6a48b33: one folder, `prototypes/2026-12-21-designer-answers/`, with his note of ten points, a page drawn with the kit (light look only), seven pictures. Checked before the merge: nothing outside the folder, two small scripts that reach no network.
 - His answers to the three points of pull request 3:
   - The Play cards' switches sit 8 lower, centred in the card, as on his board. "Level with the knobs' middle" was his agent's sentence, not his.
   - Six folded master effects: his proposal ("maybe") is that Fx and Master fx each take half the row, so six folded cards fit in each at 68. Fx gets 258 narrower; two open four-knob effects no longer fit side by side; a newly added effect opens full width and the others in that section fold.
@@ -291,14 +291,14 @@ This section is newer than the one above and wins where they differ.
 
 ## Built before this file existed (D557, D558)
 
-- From the lead and its workers, pushed to `main` without a pull request: the facts (bbe273e), the kit and the template (ece5972), the entry file, the hand-over note and the check (2a69d50), the kit as a release download and the doc lines (e308e01).
+- From the lead and its workers, pushed to `main` without a pull request: the facts (2679a15), the kit and the template (e398882), the entry file, the hand-over note and the check (c0671ce), the kit as a release download and the doc lines (5b2d71b).
 - Evidence: the check refused 57 bad test folders and passed a filled-in template; the kit's panel page was looked at in both lid states. Not run on GitHub yet: the check on a pull request, and the zip step of a release.
 - Open decisions for the owner
   - None.
 - Decided
-  - The designer's agent clones the repository and works in it; no zip of the kit (the owner, 2026-12-13). Done in e0aa25e: the zip steps are out of `release.yml`; the entry file says clone, build, push a branch, open the pull request.
+  - The designer's agent clones the repository and works in it; no zip of the kit (the owner, 2026-12-13). Done in 15e0d1c: the zip steps are out of `release.yml`; the entry file says clone, build, push a branch, open the pull request.
   - The guard on version tags stays: only the owner's account creates, moves or deletes tags that start with v (the owner, 2026-12-13).
-  - A pull request needs neither a filled-in HANDOVER.md nor pictures made by hand (the owner, 2026-12-13). Done in e0aa25e: both are out of the check, the template and the entry file.
+  - A pull request needs neither a filled-in HANDOVER.md nor pictures made by hand (the owner, 2026-12-13). Done in 15e0d1c: both are out of the check, the template and the entry file.
   - Screenshots are built into the kit and made for AI agents. The owner: "Make the prototyping system in such a way that screenshots are very easy and built in" and "actual humans will not click that. This is for AI agents. No clicking." To do: one command that shoots every page, look and state; every state reachable by its address; the same command in the pull request check.
   - A pull request can hold more than a prototype folder; the lead then tells the owner what is in it (the owner, 2026-12-13: "It can hold more information. I just then want to know about it.").
 - Decided by the lead, small points

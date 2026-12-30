@@ -1,6 +1,6 @@
 # README: chapters still to write (package 13)
 
-The README's panel, samples, controllers and MiniLab chapters are in `README.md` itself and match the app as built (commit e4ef539, packages 9 to 12 in).
+The README's panel, samples, controllers and MiniLab chapters are in `README.md` itself and match the app as built (commit 4d6fa1e, packages 9 to 12 in).
 This draft holds what the README still lacks, each part with the place it goes.
 
 Applied for 0.9.0 (2026-12-06): the Download chapter and The app are in  now.

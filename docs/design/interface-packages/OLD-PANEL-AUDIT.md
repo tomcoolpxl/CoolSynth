@@ -1,9 +1,9 @@
-# The old panel against the new one: what was carried over, read at commit 75cddb7
+# The old panel against the new one: what was carried over, read at commit c9631eb
 
 Everything a player could do or see with the 0.8.0 panel, or with a controller through `InterfaceModel`, and where it stands on the new panel of D375.
-Read from the code at 75cddb7 and from the tag `v0.8.0` (`git show v0.8.0:src/plugin/PanelEditor.cpp`, 3547 lines). Nothing was built or run.
+Read from the code at c9631eb and from the tag `v0.8.0` (`git show v0.8.0:src/plugin/PanelEditor.cpp`, 3547 lines). Nothing was built or run.
 Preferences is left out: the lead answered it (D399).
-Line numbers are those of 75cddb7 unless a line says `v0.8.0`.
+Line numbers are those of c9631eb unless a line says `v0.8.0`.
 
 ## Lost, no plan found
 

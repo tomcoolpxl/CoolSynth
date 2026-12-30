@@ -1,7 +1,7 @@
 # WP23: the little screens, a sanity check
 
 The user's question, 2026-12-11: are the little drawings always correct, is none forgotten, is each modelled on the real thing where it can be.
-One careful pass over the code at `09cec46` (0.9.6 bundle 7), the engine at its pointer then; nothing built, run or changed.
+One careful pass over the code at `d62be4c` (0.9.6 bundle 7), the engine at its pointer then; nothing built, run or changed.
 Each drawing is judged by its purpose.
 A shaping drawing (an envelope, an LFO, a curve one sets) is good when it is true to what the knobs do: the order and proportion of its parts, the right curve law, every shaping setting moving it.
 A reading drawing (a filter's response, the wave really played, a meter) should be real, because one reads a value off it.
@@ -109,10 +109,10 @@ Small ones.
 
 ## The three known faults of TODO 45, in the committed code before 0.9.6
 
-At `dd34ada`, before bundles 6 and 7; not counted as new.
-- The user's wavetable: the screen drew the factory table the Table setting names, at Position, while the slot played the user's file. Fixed in `09cec46` (`userFrame`).
-- The SVF's modes: LP and HP were the hand pictures; Character and Curve, which move a SID's cutoff and step its resonance, did not move the screen. Fixed in `6855d9a` for LP, the sums and the chips; the Clean HP is still the hand picture (above).
-- The SVF's low-pass: drawn as the Ladder's 24 dB hand curve with its peak, for a 12 dB filter with Q 0.5 to 40. Fixed in `6855d9a`; the same hand curve remains on the Ladder (the second fault above).
+At `6f90de3`, before bundles 6 and 7; not counted as new.
+- The user's wavetable: the screen drew the factory table the Table setting names, at Position, while the slot played the user's file. Fixed in `d62be4c` (`userFrame`).
+- The SVF's modes: LP and HP were the hand pictures; Character and Curve, which move a SID's cutoff and step its resonance, did not move the screen. Fixed in `703a41f` for LP, the sums and the chips; the Clean HP is still the hand picture (above).
+- The SVF's low-pass: drawn as the Ladder's 24 dB hand curve with its peak, for a 12 dB filter with Q 0.5 to 40. Fixed in `703a41f`; the same hand curve remains on the Ladder (the second fault above).
 
 ## Parts without a drawing
 

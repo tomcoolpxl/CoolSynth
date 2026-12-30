@@ -68,7 +68,7 @@ jobs:
           path: build/ci-release/packages/**
 
   # The Mac: GitHub's Apple silicon runner with Xcode 27. The installer is an unsigned .pkg (D234).
-  # Back on (the user, 2026-12-13), as commit 03c7328 (D369) had it. The release waits for this job: a Mac build that
+  # Back on (the user, 2026-12-13), as commit d5b46b8 (D369) had it. The release waits for this job: a Mac build that
   # fails stops the whole release, the Windows files too.
   build-macos-assets:
     runs-on: xcode-27

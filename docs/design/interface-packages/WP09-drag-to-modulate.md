@@ -39,7 +39,7 @@ Judged by: a modulation made by one drag and found again from the knob.
 - `docs/design/mockups/coolsynth-etched-questions-5.html`, way C: the edge of the knob's box (D421).
 - Measure every page with one CSS pixel on one device pixel (the packages' README says how).
 
-## Found out by the lead (2026-12-04, from the code at 4d2ea6d)
+## Found out by the lead (2026-12-04, from the code at 4d87cde)
 
 Already built.
 - Rings: `kit::drawKnobMoving` draws any number of rings, each 2.6 wide, the first 7.5 outside the body, then 3 apart, each its own colour and its own from and to (`src/ui/kit/Draw.cpp` 336 to 345, `Ring` in `Draw.h` 20). A ring shorter than 0.0001 is skipped but keeps its place, so the next ring moves out.

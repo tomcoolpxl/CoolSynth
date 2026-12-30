@@ -7,7 +7,7 @@ The macro repairs of `macros/` are in the bank since 0.9.4 (below); the library'
 
 Left out of the copy: the audio (wav, the renderer's raw f32), the copied `CoolSynthRender.exe`, the build logs,
 `__pycache__`, `macros/work/` (about 470 trial banks and 1.5 GB of renders, made again by the scripts), and the init
-sounds' own scripts and render logs (that work is in the bank since 753ba54, D458).
+sounds' own scripts and render logs (that work is in the bank since d540f59, D458).
 
 ## Applied in 0.9.4
 
@@ -37,7 +37,7 @@ The knob repairs of TODO 58's second and third bullets: Pure Sub's second knob, 
 - `survey.txt`, `survey.json`: every knob of the task measured as it is (`survey.py`); ten of the weak ones work already.
 - `cands3.txt` to `cands6c.txt`: the candidates tried on the way (`cands*.py` through `trial.py`).
 - `orig/`: the bank the edits are written against, copied at the start.
-  - `00-workshop.csbank` as at 09ea65f, before the init sounds; the other fourteen as in the bank then and since.
+  - `00-workshop.csbank` as at 535cda0, before the init sounds; the other fourteen as in the bank then and since.
   - Before applying, check each old line against the bank of the day (`check_edits.py`).
 - The other scripts are the measuring tools: `fixlab.py` (renders a sound's text, measures a macro), `evalfix.py`,
   `knobmeasure.py`, `meas.py`, `measure.py`, `audio.py`, `detect.py` (the click detector), `crackcheck.py`,
@@ -68,7 +68,7 @@ nothing was packed.
 
 ## levels/
 
-The levelling runs of the eight init sounds (D458, applied in 753ba54), kept as the reference for the levels.
+The levelling runs of the eight init sounds (D458, applied in d540f59), kept as the reference for the levels.
 
 - `basic.txt`, `basic2.txt`, `basic3.txt`: three passes over the Basics, the eight inits brought to -20 LUFS.
 - `kit.txt`: Basic Kit, held at -26.1 LUFS by its downbeat's peak.

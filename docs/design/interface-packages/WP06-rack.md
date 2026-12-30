@@ -1,7 +1,7 @@
 # WP06: the rack
 
 WP05 is built and checked, so this can start.
-Built by an agent on 2026-11-29 (commits af6e814 to e486745): the rows and cards (`src/plugin/panel/Rack.*`), the table of main knobs (`MainKnobs.*`), the tests "Panel: the rack", "Panel: the rack, worked" and "MCP server: the rack". Later commits: 74edc53 (the knob's box placed) and f4c2471 (a pan reads "0.00", a source's Fine "0.0 ct").
+Built by an agent on 2026-11-29 (commits d66aec0 to 05c6233): the rows and cards (`src/plugin/panel/Rack.*`), the table of main knobs (`MainKnobs.*`), the tests "Panel: the rack", "Panel: the rack, worked" and "MCP server: the rack". Later commits: 8e5ca95 (the knob's box placed) and ec2d8dd (a pan reads "0.00", a source's Fine "0.0 ct").
 - Checked by the lead session from the pictures and the tests only (2026-11-29): the five pictures looked at beside the drawing, the touched tests rerun (a frame of a layer tab with one knob moving 4.3 ms of 5). Not tried in the running app or a host, and not with the mouse: a press on a card's knob putting the model on that slot runs only through a real mouse.
   - The lead asked for the compact bars' lettering to be changed and was wrong: the etched look letters them bold, in capitals, with an amber value, as built. In the drawing itself a long name and its value meet (Resonance and "10%"); with a sound's real values five of Supersaw's bars do. How a bar gives way is the user's.
   - Still raw: G2's and G3's Combine Amount reads "0.0000000".

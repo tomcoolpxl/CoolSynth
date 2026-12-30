@@ -1,6 +1,6 @@
 # Latency: from a key going down to the first sample of sound
 
-A read-only audit of every delay between a key and the sound, at commit c2071c6. Nothing was built or run; the figures come from the code, two small calculations (`build/latency-audit/halfband.py`) and the sources at the end.
+A read-only audit of every delay between a key and the sound, at commit 2445b8c. Nothing was built or run; the figures come from the code, two small calculations (`build/latency-audit/halfband.py`) and the sources at the end.
 Since then (D416, D423): the arp's key sync and the app's first start in Windows Audio's low-latency mode at 128 samples are built, and `tests/LatencyTests.cpp` measures the delays. The steal fade and Drive's latency are left as they are (D416), ASIO is not built in (D418, D419), and Linux is still ALSA only.
 
 Block period P, the length of one audio callback, used throughout:

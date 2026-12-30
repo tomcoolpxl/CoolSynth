@@ -23,7 +23,7 @@ The specification of D518's and D519's answers (2026-12-12), short, as the owner
 
 ## The old parts and where they go
 
-From the code as of 39184c1 (0.10.4's fixes included). Each old part, then where it goes.
+From the code as of d73875c (0.10.4's fixes included). Each old part, then where it goes.
 
 The card head (Rack.cpp 1589 to 1645, painted 2323 to 2356):
 - The ▾ / ▸ arrow by the name: stays (compact on Sources and Filters, very narrow on effects).

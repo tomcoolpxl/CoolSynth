@@ -4656,7 +4656,7 @@ Built as designed (D230), the user asleep; the smaller choices taken as recommen
 - A retrigger restarts the frame tables, as a tracker's new note does; a struck slot now also hears the new note's velocity (`Slot::strike`), for the kick to come.
 - Arcade revoiced with it (D229), drafts for the user's ears, levelled to -20 LUFS (their masters 3 to 5 dB up: the chip's pulse swings ±0.6 where the VA's swings ±1): Coin Pulse, Boss Bass and Power-Up on the NES's pulse, SCC Lead on the SCC's 32-step pulse, Chip Chord on the chip's own arpeggio at a note a frame instead of the chord memory and the arp; Static Hit stays, already the NES's noise.
 - The info row shows the tempo the sound uses: the host's whenever it gives one, also stopped (found by the tempo research).
-- The heap watch's test failed in the 0.4.0 release run a second time (fixed in 76a0f39): a release build carries the C runtime inside it (/MT), so its malloc is no import and the debug allocation hook is not there. The watch now also counts HeapAlloc, HeapReAlloc and HeapFree in release builds (`tests/AudioThreadAlarm.cpp`); the volatiles of 787f9b6 were not the cause. The tag moved to 76a0f39 (the release unpublished until then), the run passed, and 0.4.0 was published on 2026-11-20 at 03:24 UTC with the installer, the VST3, CLAP and app zips and their checksums (J3 done).
+- The heap watch's test failed in the 0.4.0 release run a second time (fixed in bca9eb1): a release build carries the C runtime inside it (/MT), so its malloc is no import and the debug allocation hook is not there. The watch now also counts HeapAlloc, HeapReAlloc and HeapFree in release builds (`tests/AudioThreadAlarm.cpp`); the volatiles of 2953d1d were not the cause. The tag moved to bca9eb1 (the release unpublished until then), the run passed, and 0.4.0 was published on 2026-11-20 at 03:24 UTC with the installer, the VST3, CLAP and app zips and their checksums (J3 done).
 
 ## D232. The Kick generator (2026-11-20)
 
@@ -6443,7 +6443,7 @@ sound; screenshots in `docs/design/mockups/303-layouts`.
   and gate); three in the keyboard and strip, its grid kept to the step lights and the motion lane.
 - A caution for the third: Roland's EU design filing 018016159 covers the 303's look; the mockup keeps the layout's
   idea, not its marks or proportions (`docs/research/tb-303-app.md`).
-- The 808's session committed an early draft of the file with its own work (`be71e09`); this is the finished one.
+- The 808's session committed an early draft of the file with its own work (`85630d7`); this is the finished one.
 
 ## D300. CoolSynth 303: the charcoal layout with the silver face's keyboard, 2.1 and 2.2 (2026-11-24)
 
@@ -7776,8 +7776,8 @@ Still alone, as D304; each with what else it could have been.
   publishes, the notes from docs/releases/<tag>.md where written.
 - Released on 2026-11-25, each on a tested commit after the user's go: CoolSynth 303 0.1.0 (v0.1.0, without CLAP),
   CoolSynth 808 0.1.0 (v0.1.0 on 896436e, with CLAP, without ASIO: Steinberg's SDK is GPLv3 or their signed
-  licence, neither fits a JUCE Starter binary) and CoolSynth 0.7.0 (v0.7.0 on b0b64cd, Windows only, Succession
-  808's reset check set aside by the user, TODO 19). CoolSynth's notices now list everything it ships (37e0794).
+  licence, neither fits a JUCE Starter binary) and CoolSynth 0.7.0 (v0.7.0 on 777e26a, Windows only, Succession
+  808's reset check set aside by the user, TODO 19). CoolSynth's notices now list everything it ships (25f66a9).
 
 ## D368. The MCP servers: full-resolution screenshots, read_screen and click, library and pattern steps, DSP load, CoolSynth's record (2026-11-25)
 
@@ -7977,7 +7977,7 @@ The user: release 0.8.0, after D373's six were built.
   that step; with the Mac's it was still to come. Taken without asking, the release being ordered: the test runs
   the gap out before it looks (engine `d700b4d`). The other ways: leave the engine's tests out of CoolSynth's Mac
   run, or release for Windows alone.
-- Released: the click detector passed on every preset; the tag `v0.8.0` on `c4b8976`; the release's build, tests
+- Released: the click detector passed on every preset; the tag `v0.8.0` on `31f9c15`; the release's build, tests
   and packaging passed for Windows and the Mac, tests on this time, and published the ten files (the installer,
   the .pkg, the VST3, CLAP and app zips of each system, their checksums) at 14:11 UTC. Not tried by hand before
   the release: the six of D373 in a running app or DAW (TODO 41 lists them).
@@ -8030,7 +8030,7 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
   with the build on every push kept, which shows a broken Mac at once but leaves red runs nobody is to fix yet; and
   over changing nothing until a release is prepared, where a tag pushed too early would publish Mac files).
   `macos.yml` runs by hand only; `release.yml`'s Mac job is off, the release no longer waits on it, and its Mac
-  files and install line are out of the release page. Commit 03c7328 (D369) shows what comes back with the Mac.
+  files and install line are out of the release page. Commit d5b46b8 (D369) shows what comes back with the Mac.
 - To do at the next release: the README's line about a .pkg for the Mac says what that release really carries.
 
 ## D377. Brightness and Space read "0 %" at their middle; the window's true heights (2026-11-28)
@@ -8161,7 +8161,7 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
 
 ## D382. Package 8, settled ahead: the meter, the live dots, the modulator row, Times (2026-11-29)
 
-- Package 7 is built and checked from its picture and tests (engine 6af32b4, here 20d0fba): 8 macros for the
+- Package 7 is built and checked from its picture and tests (engine 6af32b4, here 356635c): 8 macros for the
   sound in the approved colours, the sound's own arp, the saved format 18 and 17; all 139 sounds render bit for
   bit as before. Not tried in the app or a host.
 - The "Out" meter, the user's pick: what leaves CoolSynth, tails of earlier sounds included, with its red cells
@@ -8244,7 +8244,7 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
   - Excitation, Damping and CP Decay need none once their neighbour is short.
   - If a pair still meets when measured (MT/MC Lvl beside MT/MC Tune is close), the lead asks again; no name is
     changed without the user.
-- On a controller the Amp card's page (Level, Pan, Pitch, Velocity; built in 6342b4a) stays the last of Home's
+- On a controller the Amp card's page (Level, Pan, Pitch, Velocity; built in 08a0647) stays the last of Home's
   pages, the user's pick: Macros, Macros 5-8, Arp, Groove, Chord, Voice, Layers, Amp (over after Voice and over
   right after the macros, which would move pages the tests and a host's remote pages count).
 - Not built yet: the ten names wait for the build folder, which package 8's engine part has.
@@ -8273,8 +8273,8 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
 
 ## D387. Package 8: the live dot, the meter's fall; the engine part is in (2026-11-29)
 
-- The engine part of package 8 is built by an agent and checked from its tests (engine 4004c59, here d295788,
-  c4909ee): the output's peak after the sum and the clip with a flag while the clip works, effects' values after
+- The engine part of package 8 is built by an agent and checked from its tests (engine 4004c59, here 56bb111,
+  fd21896): the output's peak after the sum and the clip with a flag while the clip works, effects' values after
   Space, Times for each of a layer's three envelopes; saved formats 19 and 18; all 139 sounds render bit for bit
   as before; the live record went from 2064 to 2076 bytes. The six Times parameters are the last of the host's
   list, so nothing moved. CoolSynth 303 and 808 need a rebuild against the new engine.
@@ -8304,7 +8304,7 @@ mock-ups: `docs/design/mockups/coolsynth-two-faces.html`, `coolsynth-styles.html
 - The hosted panel's crash of D387 was a stale object file in the plugin's build, not a fault in the code: the
   processor's members moved with the Times parameters and one file was not rebuilt. Rebuilt clean; the whole suite
   passes (476 and 342 sections); the linked VST3, CLAP and app are the fixed ones.
-- The ten short names of D385 are built (a03ec59): measured over all 393 knob names, none meets a neighbour.
+- The ten short names of D385 are built (da4478d): measured over all 393 knob names, none meets a neighbour.
 - Not built: Times' reading, the global envelope's Times, the controller's page.
  
 ## D389. Settled ahead for packages 9 and 10: amounts, rings, the live picture's traces, the list (2026-11-29)
@@ -8373,7 +8373,7 @@ The user asked for every open question that could be asked without a new drawing
 
 ## D391. The effects row is built; its four open points (2026-11-29)
 
-The crowded effects row (D382, D384) is built (5ebbb75) and the lead laid its fourteen pictures against the approved
+The crowded effects row (D382, D384) is built (c3a4faa) and the lead laid its fourteen pictures against the approved
 page: sizes, places, heads, pins, upright names and small knobs match. The builder's questions, the user's picks:
 
 - After a load, between cards never touched: the first in the row stays whole and the row shrinks from its right end,
@@ -8420,7 +8420,7 @@ The lead's proposals of D390, written out in `docs/design/interface-packages/WP1
 ## D393. The hint line's grammar (2026-11-29)
 
 Every line the panel can put on its hint line and every notice is gathered as built in
-`docs/design/interface-packages/WP11-hint-words-as-built.md` (read at f7cb4a0). Before new words, the user's picks:
+`docs/design/interface-packages/WP11-hint-words-as-built.md` (read at 6ca1fe0). Before new words, the user's picks:
 
 - What a control's line says: its name and value, then what the mouse does there, as Bitwig's footer does (over what
   the setting is for in a sentence, as Live's Info View does, and over both). The empty line's "to see what it does"
@@ -8503,7 +8503,7 @@ one in both views. The user's picks:
 
 ## D397. Package 8's panel part is built; four open points (2026-11-29)
 
-The source strip in two lines, the modulator row, the live dots and the Out meter are built (479f40e to dce6888)
+The source strip in two lines, the modulator row, the live dots and the Out meter are built (f7cfde9 to cc6896f)
 and the lead read the pictures panel-live-*.png in both themes: the strip, the chosen chip, the row for an
 envelope, an LFO, the step sequencer and a source with nothing to set, the fold, and Supersaw as it loads with its
 four used chips and fifteen pale ones. Not tried in the app or a host. The builder's questions, the user's picks:
@@ -8542,7 +8542,7 @@ four used chips and fifteen pale ones. Not tried in the app or a host. The build
 
 ## D398. The picks of D394, D396 and D397 are built; the step sentence and the way back, again (2026-11-29)
 
-Built by the agent (c546292 to 51aba9b, the whole suite passing at ecef479) and read by the lead from the pictures in
+Built by the agent (56b93d5 to 2078022, the whole suite passing at d1de194) and read by the lead from the pictures in
 both themes: an envelope curved by one rule on its chip, in its row and on the Amp card; the meter's scale; a
 source's settings where the effects are; held keys in orange; the typing box in a well; the Matrix's chosen row and
 lens. Not tried in the app or a host. Two things of D397 did not hold when built, and the user picked again:
@@ -8613,7 +8613,7 @@ anywhere.
   drag a source onto a knob").
 - Built and read from pictures before this entry: D398's step sentence (three lines in the panel's lettering) and
   the row's arrow as the way back, with no ×; the four faults of TODO 42 (a refused saved sound says so, a card's
-  arrow's words, a Matrix line's amount after a drag, "-35 %" on a card's line). The whole suite passed at 429938f.
+  arrow's words, a Matrix line's amount after a drag, "-35 %" on a card's line). The whole suite passed at 0d86113.
   Not tried in the app or a host.
 - To build now: every word of the list, Preferences in two columns (D399), the CPU reading's click.
 
@@ -8637,7 +8637,7 @@ under the mouse with the list's wash, the current choice with its lens lit; a ro
 
 ## D403. The words and Preferences are built; the leftovers (2026-11-29)
 
-- Built by the agent (97e25dd, f86e3d9), the whole suite passing: every hint line, notice, menu and printed
+- Built by the agent (07d36a1, 3539558), the whole suite passing: every hint line, notice, menu and printed
   sentence in the list's words, and Preferences in two columns from the approved page, with the CPU reading's
   click. The lead read the Preferences pictures in both themes against the page: rows, order, columns, caps, lenses
   and foot agree; the plate sits on whole pixels and its shadow is the kit's unfolded card's. The hint words were
@@ -8656,7 +8656,7 @@ under the mouse with the list's wash, the current choice with its lens lit; a ro
 ## D404. What the old panel had and the new one lost: twelve picks (2026-11-29)
 
 The user asked whether everything useful was carried over. An audit of the 0.8.0 panel and its controller model
-against the new panel (`docs/design/interface-packages/OLD-PANEL-AUDIT.md`, read at 75cddb7) found thirteen things
+against the new panel (`docs/design/interface-packages/OLD-PANEL-AUDIT.md`, read at c9631eb) found thirteen things
 lost with no plan. The user's picks:
 
 - Pitch and Mod strips: back, left of the on-screen keys, Pitch springing back and Mod staying, folding with the
@@ -8701,7 +8701,7 @@ lost with no plan. The user's picks:
 
 ## D405. The etched menus and leftover words are built; three small things settled (2026-11-29)
 
-- Built by the agent (9282737, 75cddb7): D403's leftover words and D402's menus in look B, as the panel's own
+- Built by the agent (c554cf0, c9631eb): D403's leftover words and D402's menus in look B, as the panel's own
   component on the board (JUCE's menus open their own window and cannot draw groups side by side). The lead read
   the Source menu and the MIDI learn menu against the page in both themes: groups, lenses, heads, rows agree. One
   timing test of the kit failed once in the whole run (5.82 ms against 5) and passed twice alone; it sits at its
@@ -8741,8 +8741,8 @@ Drawn on `docs/design/mockups/coolsynth-etched-additions.html`, in graphite and 
   alone). The user rejected "Pitch bend: 0 · drag · springs back". Sliders and strips name no mouse action.
 - The MiniLab 3's pads stop navigating too, the same as any controller (over keeping them, renamed, on the MiniLab
   alone). The old sections leave the code.
-- Not built: this entry. Built before it by the agent: the empty-list fault (4293c1b), the load target (86b90d3),
-  Panic (d5f7aea).
+- Not built: this entry. Built before it by the agent: the empty-list fault (059f954), the load target (bc3f9fb),
+  Panic (091bcdd).
 
 ## D407. The buttons: low bevel (2026-11-30)
 
@@ -8885,7 +8885,7 @@ On `docs/design/mockups/coolsynth-etched-live-picture.html`, views `?q=5` and `?
 
 ## D414. The alignment batch is built; five small picks (2026-12-04)
 
-- Built by the agent (b36f19c to 5aa30f0), the whole suite passing: 29 of the alignment review's 34 findings, with
+- Built by the agent (e83e27b to 8fa2244), the whole suite passing: 29 of the alignment review's 34 findings, with
   a test "Panel: alignment" that measures the shared lines from the laid-out parts; the Play strip on shared lines
   with seven Always knobs; the top bar's layer mode, voices and CPU colours; the tab row's Balance, Detune and
   Spread as little screens, with Solo and Muted tags; every button in the low bevel; the Pitch and Mod strips; the
@@ -8947,7 +8947,7 @@ are always done; the lead took them so the engine change can start. Each can be 
 ## D416. Key to sound: the latency audit and three picks (2026-12-04)
 
 The user asked that a key sound at once. An agent traced the path of a note from the code
-(`docs/design/LATENCY.md`, read at c2071c6; estimates until measured).
+(`docs/design/LATENCY.md`, read at 2445b8c; estimates until measured).
 
 - What it found. CoolSynth itself adds one audio block (live MIDI is placed in the next block, on its exact sample,
   with no jitter) and 3 samples for the oversampling filter, which is what it reports to a host; multi-core adds
@@ -9102,8 +9102,8 @@ From `docs/design/mockups/coolsynth-etched-questions-2.html`, dictated by the us
 
 ## D423. Package 10's engine change and the latency tests: what was built and measured (2026-12-04)
 
-- Built and pushed by a builder: the engine at 01d3d5f, the app at 68e64d7 (slot switches, the formats), c1c0e71
-  (`LatencyTests`) and 760afa3 (the app's first start takes Windows Audio's low-latency mode at 128 samples, then
+- Built and pushed by a builder: the engine at 01d3d5f, the app at 5a56193 (slot switches, the formats), dde57a6
+  (`LatencyTests`) and ccfde7a (the app's first start takes Windows Audio's low-latency mode at 128 samples, then
   exclusive, then shared; a saved choice is never overridden).
 - The formats rose once, as planned: the state to 20, a saved sound to 19, with every slot's switch, the sound's
   kind and a user file's levelling gain. Older saves are refused, as before.
@@ -9385,7 +9385,7 @@ them and dictated.
 
 - The nine views of `docs/design/mockups/coolsynth-etched-questions-4.html`, listed in
   `docs/design/interface-packages/OPEN-POINTS.md` under "Needs the user". The user went through them and dictated:
-  - 1, Edited: "(edited)" after the name, "we already said". Picked earlier and built (86eaa95).
+  - 1, Edited: "(edited)" after the name, "we already said". Picked earlier and built (4e32aea).
   - 2, Own arp: a lit lens before "Own arp" (way B; over the words "Own arp: on").
   - 3, Cents: tenths, "8.4 ct", as built (way A; over whole cents). The user's words, dictated: "8/10 as built";
     read by the lead as tenths.
@@ -9483,7 +9483,7 @@ them and dictated.
   9.37 % to 0.03 %, Prophet-5 Sync II from 28.5 % to 0.16 %. No sound newly breaks the levelling rule (D153);
   latency unchanged. All Sound Off clears the blocker at its sample (engine 3031e0e); three tests that read
   silence now read past its memory.
-- Rust Bass, Folder drive 6 to 16, levelled again (c9c8fd5): it now gets brighter from soft to hard.
+- Rust Bass, Folder drive 6 to 16, levelled again (9c195f7): it now gets brighter from soft to hard.
 - The re-attack fix (engine f772e7c, limited by 05465dc): a restarted note's band above 3 kHz from -58.1 to
   -76.9 dBFS in mono and legato, the same for a key struck again in poly, -57.6 to -75.4 on arp ratchets, and the
   Kit strike's first step from 2.6 to 0.036 times its mean step.
@@ -9515,7 +9515,7 @@ them and dictated.
 
 ## D436. The bank is in with the Atelier: 15 rooms, 201 sounds (2026-12-04)
 
-- Landed and pushed (14e1726, 09ea65f, 0e56b1e, 2588d38): the 28 macro repairs, the seven improved sounds, the
+- Landed and pushed (27d0624, 535cda0, 495bad1, d0d57c8): the 28 macro repairs, the seven improved sounds, the
   room Atelier as the second room with 62 sounds, room files numbered 00 to 14. Folded Reese is out (D435).
   Saved projects and the start sound find sounds by name; two tests hold that. The user's copy
   `build\try\CoolSynth.exe` has the bank.
@@ -9657,7 +9657,7 @@ them and dictated.
 
 ## D441. The click fixes' leftovers and D431's five panel points are built (2026-12-05)
 
-- Built and pushed in two bundles: engine 07cafa6, CoolSynth 70a8244 (engine), 3afa869 (panel), 883371b (closing).
+- Built and pushed in two bundles: engine 07cafa6, CoolSynth 3a093ce (engine), 61fae19 (panel), 0814d0c (closing).
 - D440's six leftovers:
   - The arp's first step: not a fault. D416 decided it (engine 080ef00: the first key restarts the clock when
     nothing is held), before the click fixes; only the first sweep's renderer was older. D440's "nobody decided
@@ -9793,8 +9793,8 @@ them and dictated.
 
 ## D445. Package 10 is built, chunks 2 to 11, with the engine's two leftovers (2026-12-06)
 
-- Built and pushed in five bundles (the user's bundling rule): engine c8344a3; CoolSynth 7ea3dd9 (bundle 0),
-  a4c9b26 (1), 6133f02 (2), 8890650 (3), 7325831 (4), 52a055a (closing). The run was cut off once when the session
+- Built and pushed in five bundles (the user's bundling rule): engine c8344a3; CoolSynth b52c41b (bundle 0),
+  f71bff6 (1), 47e4f57 (2), cfc3f10 (3), 2b61050 (4), 8efcab2 (closing). The run was cut off once when the session
   ended, mid-build, and resumed; nothing was lost.
 - The engine's leftovers of D441:
   - A voice's 32-sample cells and the part's frames (global LFOs, chaos, step, macros) carry on across host
@@ -9842,7 +9842,7 @@ them and dictated.
 
 ## D446. Package 10's three open points, the user's picks (2026-12-06)
 
-- Asked from `docs/design/mockups/coolsynth-etched-questions-12.html` (9b5b36e, 4db60b9, ed81023), one view each.
+- Asked from `docs/design/mockups/coolsynth-etched-questions-12.html` (b99b2c4, 942f0c8, fc984da), one view each.
 - View 1, the user file's levelling switch: A. "Normalize", Off or On, on the Sample card as the 15th setting under
   the fold, after Key Track; the Grain card gets the same.
   - It is the slot's and is saved with the sound; a host can automate it.
@@ -9859,7 +9859,7 @@ them and dictated.
 - How they were asked: view 3 from a picture sent into the conversation, since the session was open in no window
   (the view rendered without a window by Edge, `build\questions\`); views 1 and 2 answered by the user in words
   ("1A 2A.") from the page, before the lead had put them.
-  - Views 1 and 2 were being corrected in that hour: in the version before ed81023 the browser pictures scrolled
+  - Views 1 and 2 were being corrected in that hour: in the version before fc984da the browser pictures scrolled
     sideways, and way B of view 1 had its Normalize button cut at the right edge. The pictures of the two ways
     picked are the same in both versions; the user is told.
 - The lead's calls, each overrulable:
@@ -9869,7 +9869,7 @@ them and dictated.
 
 ## D447. Package 11 has its paper; the lead's calls on seven of its open points (2026-12-06)
 
-- `docs/design/interface-packages/WP11-controllers.md` (7a550aa), written from the code at 019ec5b and from how
+- `docs/design/interface-packages/WP11-controllers.md` (62edd9f), written from the code at 36b41f6 and from how
   other synths and hosts do it, its sources named in it. Five bundles: one knob menu for every knob; the slot menu
   with Copy, Paste and Swap; Lock; pages for the CLAP remote controls and learned controllers; the MiniLab from
   the same model, with the MCP for controllers (TODO 28).
@@ -9910,7 +9910,7 @@ them and dictated.
 
 ## D448. Package 11's eight open points, the user's picks (2026-12-06)
 
-- Asked from `docs/design/mockups/coolsynth-etched-questions-13.html` (7121be7), all at once, in two lists of four.
+- Asked from `docs/design/mockups/coolsynth-etched-questions-13.html` (a90db40), all at once, in two lists of four.
   The user took the first way each time.
 - Pages: 8 of the open card. A controller's knobs 1 to 8 hold the card's settings eight at a time; the faders stay
   Layer A, Layer B, Effects, Volume. This is D375, and it changes D411's guided setup.
@@ -9966,9 +9966,9 @@ them and dictated.
 
 ## D450. Package 9 is built: drag to modulate (2026-12-06)
 
-- Three bundles on `main`: 0d14d18 (what a modulated knob shows, the model under it), 636daa3 (a source chip or a
-  macro's name dragged onto a knob), 6bd0e58 (a ring dragged sets its modulation's amount; a user's file levelled
-  to the library). What is left is TODO 52 (a83e8aa).
+- Three bundles on `main`: 818b1d2 (what a modulated knob shows, the model under it), 99e81ad (a source chip or a
+  macro's name dragged onto a knob), bc701cd (a ring dragged sets its modulation's amount; a user's file levelled
+  to the library). What is left is TODO 52 (48c1657).
 - The end runs, by the builder: the app's suite without the bank-wide guard 685 groups, 0 failures; the guard
   alone 16 groups, 0 failures. The engine did not change. `build\try\CoolSynth.exe` is replaced.
 - A ring's drag: 180 px is 100 %, 800 px with Shift; a double-click sets 0; one drag is one undo step; a fixed
@@ -10004,8 +10004,8 @@ them and dictated.
 
 ## D451. Package 12 has its paper: the keyboard and screen readers (2026-12-06)
 
-- `docs/design/interface-packages/WP12-keyboard-and-screen-readers.md` (199f115), written by an agent from the
-  code at a5e22e9, JUCE 9.0.5's source and `WP12-screen-reader-check.md`. Not built. It is built after package 11.
+- `docs/design/interface-packages/WP12-keyboard-and-screen-readers.md` (a73167e), written by an agent from the
+  code at c0948a3, JUCE 9.0.5's source and `WP12-screen-reader-check.md`. Not built. It is built after package 11.
 - Five bundles: focus, its mark and buttons on the keys, with the test helpers; every setting from the keys;
   regions, names, roles and states; menus and lists; dialogs, the knob's box, modulation from the keys and
   announcements.
@@ -10057,15 +10057,15 @@ them and dictated.
 
 ## D452. D446's picks and package 11 are built: menus, locks, pages of 8, controllers (2026-12-06)
 
-- On `main`: cc1a48e (D446's picks and TODO 51's code leftovers), 3c77812 (one knob menu for every knob; Escape
-  closes the knob's box), c0106f5 (the slot menu, Copy, Paste, Swap, Reset, Clear; the modulator row's menu;
-  Copy layer, Paste into layer A or B), 8c2b4a1 (Lock through sound changes), 7449591 (pages of 8, the CLAP
-  pages, the Circuit setup, 17 guided steps), 0f69c70 (the MiniLab's screen, the `controller` tool, the setup
-  card's names), 9596097 (papers), 75df268 (a test's fix), 084f34b (TODO 55).
+- On `main`: a35fa69 (D446's picks and TODO 51's code leftovers), 5dc5102 (one knob menu for every knob; Escape
+  closes the knob's box), ca4ffeb (the slot menu, Copy, Paste, Swap, Reset, Clear; the modulator row's menu;
+  Copy layer, Paste into layer A or B), 826961f (Lock through sound changes), 47a81e8 (pages of 8, the CLAP
+  pages, the Circuit setup, 17 guided steps), a2c9655 (the MiniLab's screen, the `controller` tool, the setup
+  card's names), fd6b6ac (papers), 7a02307 (a test's fix), 2421786 (TODO 55).
 - The end runs, by the builder: the app's suite without the bank-wide guard 718 groups, 1 failure; the guard
   alone 16 groups, 0 failures. The engine did not change. `build\try\CoolSynth.exe` is replaced.
   - The failure was the builder's own: "V3 bank files" read the Times parameters at a fixed place, and the six
-    Normalize parameters now sit before it. The test was corrected (75df268) and its group passed. The full suite
+    Normalize parameters now sit before it. The test was corrected (7a02307) and its group passed. The full suite
     was not run again after that.
 - Save formats, moved once: the plugin's state 20 to 21 (Normalize and the locks together), a saved sound 19 to 20.
 - Nothing was tried on a MiniLab, a plain keyboard or a Circuit, nor in a host; whether Bitwig follows the page
@@ -10096,9 +10096,9 @@ them and dictated.
 
 ## D453. Package 12 is built: the keyboard and screen readers; packages 9 to 12 are in (2026-12-06)
 
-- On `main`: 782abc5 (the focus and its mark), 0b0385e (every setting from the keys), e019089 (regions, names,
-  roles and states), 344044c (menus and lists), c7cd58c (dialogs, the knob's box, Modulate with, what is said),
-  0a2a011 (papers: TODO 54 confirmed against the code, the keys, the README's two pictures), 3544037 (TODO 56).
+- On `main`: 23952c7 (the focus and its mark), b69c451 (every setting from the keys), dff9eae (regions, names,
+  roles and states), 9361a20 (menus and lists), caf9695 (dialogs, the knob's box, Modulate with, what is said),
+  259ac21 (papers: TODO 54 confirmed against the code, the keys, the README's two pictures), e67256f (TODO 56).
 - The end runs, by the builder: the app's suite without the bank-wide guard 750 groups, 1 failure; the click
   detector over every sound 16 groups, 0 failures. The engine did not change. `build\try\CoolSynth.exe` is replaced.
   - The failure is a timing limit in "Interface kit" (a slice from a kept image, 6.33 ms against 5), in code this
@@ -10171,11 +10171,11 @@ them and dictated.
 
 ## D455. The leftovers of packages 9 to 12 are built; all three end runs pass (2026-12-06)
 
-- On `main`: d407b48 and 7fbf0b3 (TODO 56: the browser's and the Matrix's lists heard, the knob's description,
+- On `main`: f7b9959 and 57c6acf (TODO 56: the browser's and the Matrix's lists heard, the knob's description,
   the dialogs' words, the guided setup and the folds said, menu columns as groups, the scripted session),
-  344642e (the timing tests), b273906 (silver's lettering), engine e66ea2e and 5a5ac60 (small leftovers),
-  f857b20 (the old panel's uncalled parts), 11b2290 (TODO 57).
-- The end runs, by the builder, on app f857b20 and engine e66ea2e: the app's suite without the bank-wide guard
+  e9c638d (the timing tests), ff6edfd (silver's lettering), engine e66ea2e and cd2229d (small leftovers),
+  308b172 (the old panel's uncalled parts), 405a526 (TODO 57).
+- The end runs, by the builder, on app 308b172 and engine e66ea2e: the app's suite without the bank-wide guard
   764 tests in 113 groups, 0 failures; the click run over every sound 16 tests, 0 failures; the engine's suite
   416 tests in 63 groups, 0 failures. `build\try\CoolSynth.exe` is replaced.
 - The engine's change is the rename of one local (`backwards` to `reversed`, `SampleGenerator.h`); the 303 and
@@ -10221,14 +10221,14 @@ them and dictated.
 - `.github/workflows/release.yml` builds with `-RunTests $false`. The tests are the local ones before the tag:
   the app's suite, the click run over every sound and the engine's suite.
   - The validation workflow by hand can still run them on the runner (`run_tests`); `scripts/ci/Common.ps1`
-    keeps the test step of 7dd6a4d for that.
+    keeps the test step of a61dfee for that.
 - Not taken:
   - The pipeline running everything, with a timing factor for the runner. The factor is not needed for the
     release now.
   - A local Release build pushed as the release's files. Possible here (Inno Setup is installed, the scripts
     run locally); kept as the fallback if the runner's build fails.
   - A build in a container. Raised by the user and dropped the same minute; not looked into.
-- What the local runs are, said plainly: the last full runs were on app f857b20 and engine e66ea2e, all three
+- What the local runs are, said plainly: the last full runs were on app 308b172 and engine e66ea2e, all three
   with 0 failures (D455), on the optimised Debug build. The init sounds and the release's last commit after that
   get the groups they touch and the click detector, not another full run (D456). The Release build's own suite
   is not run anywhere.
@@ -10239,7 +10239,7 @@ them and dictated.
 
 ## D458. The init sounds are in and the tree is 0.9.0; nothing is tagged (2026-12-06)
 
-- 753ba54: eight init sounds in the Workshop room, the bank 209 sounds (was 201): Basic String, Basic Modal,
+- d540f59: eight init sounds in the Workshop room, the bank 209 sounds (was 201): Basic String, Basic Modal,
   Basic Sample (the Steinway grand), Basic Grain, Basic FM4, Basic Chip, Basic Layers (a saw on A, a square on B),
   Basic Kit (the 808 in Kit mode). Each keeps its generator's defaults, the filter open, plain envelopes, no
   effects.
@@ -10251,7 +10251,7 @@ them and dictated.
   - The bank-wide click guard lists three of the new sounds with small flags of the kind sounds in the bank
     already carry (Basic Sample as Steinway Grand, Basic Kit as 808 Kit, Basic Layers a 2.2 % offset at the note's
     start).
-- 56bc30f: the version 0.9.0 (`CMakeLists.txt`; the local test limit 2400 to 5400 s), the README's Download
+- 5858a86: the version 0.9.0 (`CMakeLists.txt`; the local test limit 2400 to 5400 s), the README's Download
   chapter (Windows only, the Mac later, sounds and projects of 0.8.0 and older do not load) and a chapter "The
   app", `GEMINI.md`'s version line and release procedure (the tests here, the pipeline builds and packages),
   `docs/design/LINUX.md`'s line. "Preferences shows the build's own version" passes. The timing factor of the
@@ -10267,10 +10267,10 @@ them and dictated.
 ## D459. The pipeline's dry runs: the build and the packages come out; the tag waits for the user (2026-12-06)
 
 - Two runs of the validation workflow on `main`, Release, without tests, with packaging; neither publishes.
-  - 47651270402 on fdc2179: the build passed in 24 minutes; packaging stopped at once on the missing
+  - 47651270402 on 36370dc: the build passed in 24 minutes; packaging stopped at once on the missing
     `ctest-results.xml`, which `Get-CoolSynthArtifactPaths` still asked for.
-  - 37f1bb1: the packaging no longer asks for that file (`scripts/ci/Common.ps1`).
-  - 47653811213 on 37f1bb1: passed in 22 minutes. Built 21 minutes, packaged 13 s. It made the installer, the
+  - 8d2a915: the packaging no longer asks for that file (`scripts/ci/Common.ps1`).
+  - 47653811213 on 8d2a915: passed in 22 minutes. Built 21 minutes, packaged 13 s. It made the installer, the
     standalone, VST3 and CLAP zips, the checksums and the manifest.
   - Two runs where the user asked for one: the first never reached the installer.
 - The files of the dry run were not downloaded and not tried; the installer was not run.
@@ -10285,7 +10285,7 @@ them and dictated.
 ## D460. CoolSynth 0.9.0 is released, Windows (2026-12-06)
 
 - The user, asked whether to push the tag or try the build first: "Push the tag".
-- The annotated tag `v0.9.0` ("CoolSynth 0.9.0") is on 238357d. `release.yml` run 47657595945 built and packaged
+- The annotated tag `v0.9.0` ("CoolSynth 0.9.0") is on b9829af. `release.yml` run 47657595945 built and packaged
   in 21 minutes and published at 14:14 UTC; the Mac and Linux jobs were skipped (D376, D410).
 - Published, not a draft and not a pre-release: `CoolSynth-Setup-v0.9.0.exe`, the standalone, VST3 and CLAP zips,
   and the checksums, with `docs/releases/v0.9.0.md` as the notes.
@@ -10303,7 +10303,7 @@ them and dictated.
   there was another instrument", "Take a step back and review". MIDI learn and the knobs 5 to 8 are parked
   by them (TODO 59).
 - The review: `docs/design/interface-packages/WP14-loading-review.md` and `tests/LoadingReviewTests.cpp`
-  (dc0de66; the tests run only with `COOLSYNTH_LOADING_REVIEW=1` and fail until each fault is fixed).
+  (c38413d; the tests run only with `COOLSYNTH_LOADING_REVIEW=1` and fail until each fault is fixed).
 - Proved, each by a failing check:
   - F9: a Kick drum in one layer changes the other layer's instrument, and Revert brings the wrong one back
     (Glockenspiel in A and Succession 808 into B gives Timpani in A). A layer's settings are written back with
@@ -10348,8 +10348,8 @@ them and dictated.
 - Why the tests did not see any of it: they hold the app to its papers, and nobody had tried the app by hand
   since package 5. The MCP's tools feed notes and controller turns in past the MIDI input and the driver.
 - Three reviews, read from the code and the panel's pictures, nothing run:
-  `WP15-ux-review-first-minutes.md` (d819982), `WP15-ux-review-keeping-and-controllers.md` (58972c7),
-  `WP15-ux-review-editing.md` (8d752e3), all in `docs/design/interface-packages/`. Each finding has its code
+  `WP15-ux-review-first-minutes.md` (62593e1), `WP15-ux-review-keeping-and-controllers.md` (77738a5),
+  `WP15-ux-review-editing.md` (5162439), all in `docs/design/interface-packages/`. Each finding has its code
   place, a test that would prove it and a recommended repair.
 - The user's controller session, explained: the MiniLab's own driver is on by default and takes the knobs, the
   faders and the browse knob itself, so MIDI learn and the guided setup never hear them (K8). With the lid closed
@@ -10402,7 +10402,7 @@ them and dictated.
 
 - The user, after trying 0.9.0: "the mod matrix should be the default, not the list view", the grid "is quite
   bad and we need to rethink it", and of its round lenses: "the weird circles, I think nobody does it like this".
-- The research (`docs/design/interface-packages/WP16-matrix-proposals.md`, 18878a2): no synth found draws its
+- The research (`docs/design/interface-packages/WP16-matrix-proposals.md`, 3468f34): no synth found draws its
   matrix as circles that grow with the amount. The nearest grids put a number in the cell (Ableton Wavetable and
   Meld) or light an LED and show the amount on a screen (Arturia MiniFreak, MatrixBrute); almost every other
   synth uses a list of rows (Serum, Vital, Zebra, Hydrasynth). No plugin found puts a knob in every cell;
@@ -10428,9 +10428,9 @@ them and dictated.
 
 ## D465. The picked Matrix grid: the number's colour, the selected knob's ring, contrast measured (2026-12-06)
 
-- The user, on "Picked" (f506d3a): "the light orange text on the white circle is hard to see. make orange darker
+- The user, on "Picked" (90c7cb7): "the light orange text on the white circle is hard to see. make orange darker
   and white light grey", "graphite", "but maybe silver as well", "measure contrast".
-- What they saw (e8e0fa6): the selected knob's ring, 2 px of near-white, ran through the lower half of that
+- What they saw (d6626e2): the selected knob's ring, 2 px of near-white, ran through the lower half of that
   knob's number; amber against it was 1.71 to 1. The page's test had measured the number against its row only.
 - In the grid now:
   - The selection ring follows the knob's travel and is open at the bottom, 4.00 px clear of the widest number.
@@ -10453,9 +10453,9 @@ them and dictated.
 
 ## D466. Loading is repaired and the faults that lost work are fixed; not released yet (2026-12-06)
 
-- On `main`: a61983d (the wrong instrument: F9, F1, F6, F2), 2bd55c6 (undo: F3, F4, F5), dcbb917 (E2, a slot's
-  list settings play what they show), 273c8bd (the click rule and the browser's head: F7, F8), 1a3e564 (a load
-  replaces the whole sound; Load into Whole, A or B), f617637 (K1, K2, K4, K6, K7, K17, a host's program change
+- On `main`: 906d841 (the wrong instrument: F9, F1, F6, F2), a7dafd1 (undo: F3, F4, F5), 16854f2 (E2, a slot's
+  list settings play what they show), 8d2e667 (the click rule and the browser's head: F7, F8), 7620b04 (a load
+  replaces the whole sound; Load into Whole, A or B), 4c77c28 (K1, K2, K4, K6, K7, K17, a host's program change
   as an undo step). Leftovers in TODO 60; TODO 61's first block is struck.
 - What loading does now: a load replaces the whole sound, and `Load into` in the browser's head picks A or B and
   goes back to Whole when the browser closes; one click loads in the browser and the list alike; ▶ only
@@ -10523,10 +10523,10 @@ them and dictated.
 - 0.9.1: the user said to push the tag, saw the editing work being built beside it, and stopped it.
   - Their words: "stop it. we'll release v0.9.2 with the fixes".
   - The Release run (47702565637) was cancelled while it built; nothing was published.
-  - The tag `v0.9.1` (on e6b812b) was removed from GitHub and from the checkout. No release 0.9.1 exists.
+  - The tag `v0.9.1` (on 1e53d74) was removed from GitHub and from the checkout. No release 0.9.1 exists.
   - The tree's version still says 0.9.1; it becomes 0.9.2 with the last builder, and `docs/releases/v0.9.1.md`
     becomes 0.9.2's notes.
-- The 0.9.1 bundle's results (927bebb), kept for 0.9.2:
+- The 0.9.1 bundle's results (bc2dadb), kept for 0.9.2:
   - Succession 808 plays the 808, proved by a render; the levelling tool asks for no change on any of 209 sounds.
   - A save during a load no longer writes torn bytes (20 of 24 did without the lock).
   - Loading tests: 43, 0 failures.
@@ -10572,10 +10572,10 @@ them and dictated.
 ## D470. The editing repairs, the Matrix as picked and Atelier first are built; the controllers builder runs (2026-12-07)
 
 - Built by one builder in eight bundles and the Matrix, each one build, its touched groups and one push.
-  - a371109: E1, E4, E7, E8. 5d27481: E3, E5, E6. 8b4f5fe: the Matrix as picked (D464, D465), Bypass per routing.
-  - a9a5982: E9, Undo and Redo on the top bar (TODO 53), three polish points. bde88fc: E12, E13, E14, two polish.
-  - ca01a26: E10, E11, E15, E16. 484bdbb and 5de619f: the other nine polish points.
-  - 197c5de: Atelier first, and the "V3 bank" test the Matrix commit had left failing (the test counted the host's
+  - f8f47b9: E1, E4, E7, E8. a0683a9: E3, E5, E6. 9a5fb38: the Matrix as picked (D464, D465), Bypass per routing.
+  - 45506f8: E9, Undo and Redo on the top bar (TODO 53), three polish points. 8610692: E12, E13, E14, two polish.
+  - cf86c86: E10, E11, E15, E16. acc8c33 and cd904cd: the other nine polish points.
+  - b6b1cc4: Atelier first, and the "V3 bank" test the Matrix commit had left failing (the test counted the host's
     settings from the end and did not know the 64 Bypass switches; the code was right).
 - The last run of every touched group on the final build: 0 failures (Editing 50, Panel 289, MCP server 21,
   InterfaceModel 28, Matrix 7, Routings 8, Loading 43, Controller 31, PatchState 14, Saved 4, Samples 25,
@@ -10620,12 +10620,12 @@ them and dictated.
 ## D471. The controller repairs are built and the tree is 0.9.2; the tag waits for the user (2026-12-07)
 
 - Built by one builder in four bundles, each one build, its touched groups and one push.
-  - 585e9cf: MIDI learn and the guided setup hear the MiniLab 3 on its driver (K8, TODO 59); a keyboard plays on
+  - 81eef7c: MIDI learn and the guided setup hear the MiniLab 3 on its driver (K8, TODO 59); a keyboard plays on
     a fresh install (U1, K9); Preferences and the status words; the browse knob's guess.
-  - 45183a8: knobs 5 to 8 on free macros (K10) and the controller's numbers on the panel (K11), both as picked
+  - 138da93: knobs 5 to 8 on free macros (K10) and the controller's numbers on the panel (K11), both as picked
     (D467); a bypassed routing's band drawn pale.
-  - 8a8e75a: the keeping paper's other polish (keys a host gets, the window kept, the preset field).
-  - 49bbec5: version 0.9.2, `docs/releases/v0.9.2.md`, the papers, a part "With a MiniLab 3" in the try checklist.
+  - 337b20e: the keeping paper's other polish (keys a host gets, the window kept, the preset field).
+  - 7d1a3c0: version 0.9.2, `docs/releases/v0.9.2.md`, the papers, a part "With a MiniLab 3" in the try checklist.
 - The true cause of K8: a learn and the setup heard only what the MIDI input fed through
   `ControllerInput::handle`; the MiniLab's driver owns its DAW port and called the model directly, and in a
   plugin `take` dropped the MiniLab's controls while the driver drove. The driver now hands each message to a
@@ -10656,13 +10656,13 @@ them and dictated.
 - Not tried: anything on a real controller or in a host. No test can turn a real knob; the try checklist's
   "With a MiniLab 3" and "In the hosts" list what the user's hands must try.
 - 0.9.2 holds: loading (D466), editing, the Matrix and Atelier first (D470), the controllers (this entry).
-  The tag goes on 49bbec5 or a later commit that changes only papers, on the user's word.
+  The tag goes on 7d1a3c0 or a later commit that changes only papers, on the user's word.
 
 ## D472. CoolSynth 0.9.2 is released (2026-12-07)
 
 - The user was asked whether to try the build on the MiniLab first (recommended) or to push the tag; they
   picked "Push the tag now".
-- The tag `v0.9.2` is on d149b65 (49bbec5's code; the commit on top changes only this log).
+- The tag `v0.9.2` is on 2534955 (7d1a3c0's code; the commit on top changes only this log).
 - The Release run (47762103851) built and packaged without tests (D457) and published: success, Windows only;
   the Mac and Linux jobs are skipped.
 - Published at https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.9.2, not a draft, with five files:
@@ -10716,7 +10716,7 @@ them and dictated.
 - At once, outside a release: TODO 58's measured results go from `build\sound-work` into the repository, so a
   clean cannot lose them.
 - Found by the inventory: the README and 0.9.2's notes say Windows only while the release page offers the Mac
-  files; the Mac's files were built from 3af2afe, after the tag; the Mac's suite fails 15 checks in "Panel:
+  files; the Mac's files were built from 827dfe4, after the tag; the Mac's suite fails 15 checks in "Panel:
   menus"; a stray worktree `.claude/worktrees/simd-across-voices-3c2b5d` is still there.
 
 ## D474. 0.9.4's picks: the computer keyboard, the tempo with Tap, the opening and its sound; picked by the user (2026-12-11)
@@ -10753,16 +10753,16 @@ them and dictated.
 
 - Built by one builder in three bundles and the version, each one build, its touched groups and one push.
   - Before them, without a build: TODO 58's measured results copied into `docs/design/sound-work/`; the README
-    saying the Mac is a release behind with 0.9.2 as its current version (8d681b9).
-  - 28fca0b: U2 (NO AUDIO on the top bar, a reason on the hint line, the device named in Preferences), U4 (the
+    saying the Mac is a release behind with 0.9.2 as its current version (6c90bbd).
+  - 6d673f5: U2 (NO AUDIO on the top bar, a reason on the hint line, the device named in Preferences), U4 (the
     window fits the screen with its title bar; a size the screen forced is not kept as the player's), U6 (solo
     shown with the lid closed, ended by a whole load).
-  - 2a8970d: K5 (a learned knob no longer numbered on the card; Remove MIDI mapping gives it back), K13 (a
+  - 5aefdf1: K5 (a learned knob no longer numbered on the card; Remove MIDI mapping gives it back), K13 (a
     learn that hears nothing for 5 seconds says why), K14 (a key is never taken as a button), a learn and a
     Remove as one undo step each.
-  - 7a74e5b: TODO 60 (a saved sound with a missing instrument greyed; a missing file's path kept and found
+  - 6dd2895: TODO 60 (a saved sound with a missing instrument greyed; a missing file's path kept and found
     again), the host's preset field reading "My sounds: <name>".
-  - 425e48c: version 0.9.3, `docs/releases/v0.9.3.md`, the papers.
+  - da0ce11: version 0.9.3, `docs/releases/v0.9.3.md`, the papers.
 - Each fault was seen failing before its repair, but the MCP test of the greyed row, written after.
 - The last run of the touched groups on the final build: 0 failures (First minutes 8, Controller 54, Keeping 5,
   MCP server 27, Panel 290, Loading 48, My Sounds 3, InterfaceModel 28, Editing bundle 8 6, PatchState 14).
@@ -10793,7 +10793,7 @@ them and dictated.
 
 - The user was asked whether to push the tag, to try the build first or to hold it for the sound release;
   they picked "Push the tag now" (recommended).
-- The tag `v0.9.3` is on 7b68819 (425e48c's code; the commit on top changes only this log and TODO).
+- The tag `v0.9.3` is on 12a1dbb (da0ce11's code; the commit on top changes only this log and TODO).
 - The Release run (48828038355) built and packaged without tests (D457) and published: success, Windows only.
 - Published at https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.9.3, not a draft, with five files: the
   installer (17.0 MB), the VST3, CLAP and standalone archives (7.3 MB each) and the checksums.
@@ -10830,17 +10830,17 @@ them and dictated.
 
 ## D478. 0.9.4 is built: the first sound release, with its full runs done locally; the tag waits (2026-12-11)
 
-- Built by one builder; the last commit is 569983e.
+- Built by one builder; the last commit is 97ab09c.
   - Engine 8c58a87: a Grain note's cloud starts full and rises over 5 ms, with its own engine test. The 303 and
     the 808 play no Grain generator, so their sound cannot change (the line for their sessions is in TODO 58).
-  - 06208b8: the renderer prints the library's real reason; a host's bounce waits 60 s for an instrument, not 10.
-  - dc26d00: the app's side of Grain. A note reaches a tenth of its level after 0.60 ms (10.67 before); Basic
+  - 696241e: the renderer prints the library's real reason; a host's bounce waits 60 s for an instrument, not 10.
+  - 5621a73: the app's side of Grain. A note reaches a tenth of its level after 0.60 ms (10.67 before); Basic
     Grain 1.0 ms (14.5), Paper Lungs 41 ms (105); the eight live-grain sounds render bit for bit as before.
-  - f1c458a: TODO 58's 17 knob repairs on 16 sounds, Pure Sub's Punch, Buzz Drop's Glide renamed Scoop, Acid's
+  - 74b2ffa: TODO 58's 17 knob repairs on 16 sounds, Pure Sub's Punch, Buzz Drop's Glide renamed Scoop, Acid's
     comment. Measured again on today's tree before applying: every figure matched 2026-12-06's. Each sound is
     identical at rest; exactly 19 blocks changed. Three levels moved with Grain's start and were applied (Basic
     Grain and Granular Sky 0 to -0.5 dB, Paper Lungs 5.5 to 6).
-  - 569983e: version 0.9.4, `docs/releases/v0.9.4.md`, `preset_loudness.csv`, a reference of every sound's
+  - 97ab09c: version 0.9.4, `docs/releases/v0.9.4.md`, `preset_loudness.csv`, a reference of every sound's
     render hash (`docs/design/sound-work/render-hashes-0.9.4.txt`).
 - The cheap checks on the 20 touched sounds: determinism 0 samples different; every repaired sound keeps its
   master; each matches its own click entry.
@@ -10872,7 +10872,7 @@ them and dictated.
 
 ## D479. "Sound runs" exists and was tried once: 38 minutes, every sound job green, three panel checks red (2026-12-11)
 
-- Written by one agent (29bf0fc, c81a9db; `docs/design/interface-packages/WP20-sound-runs-on-github.md`):
+- Written by one agent (76e1cea, 07ba477; `docs/design/interface-packages/WP20-sound-runs-on-github.md`):
   `.github/workflows/sound-runs.yml`, started by hand only; one Release build handed to 15 test jobs as an
   artefact (120 MB); the engine's suite, levelling in 3 shards with the released library, the click run with
   the guard in 4, determinism in 2, the app's suite in 4, the timing groups alone with one retry; a summary
@@ -10887,7 +10887,7 @@ them and dictated.
     it: "sometimes locally you need to also be sure that it will work"): locally always the touched sound,
     locally the affected set for a broad change, on GitHub the whole bank once before a sound release's tag.
 - Before the trial the changed code was compiled here once and the selectors tried on one small group.
-- The trial, run 48849172278 on c81a9db (0.9.4's tree), Release:
+- The trial, run 48849172278 on 07ba477 (0.9.4's tree), Release:
   - 38 minutes in all: the build 27.5 minutes, every test job under 10, the longest levelling 1 of 3.
   - Green: the engine's suite, levelling 3 of 3 (no sound needs a new level, so the five sounds the local
     14-thread run asked 0.5 dB of are settled: not a fault), the click run 4 of 4 with the guard, determinism
@@ -10908,7 +10908,7 @@ them and dictated.
 
 - The user was asked whether to push the tag, to wait for a fully green "Sound runs" or to fold it into 0.9.5;
   they picked "Push the tag now" (recommended), knowing of the three red panel checks (D479).
-- The tag `v0.9.4` is on d101274 (c81a9db's code; the commit on top changes only this log).
+- The tag `v0.9.4` is on 4315238 (07ba477's code; the commit on top changes only this log).
 - The Release run (48861637462) built and packaged and published: success, Windows only.
 - Published at https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.9.4, not a draft, with five files: the
   installer (17.0 MB), the VST3, CLAP and standalone archives (7.3 MB each) and the checksums.
@@ -10921,14 +10921,14 @@ them and dictated.
 
 ## D481. 0.9.5 is built: playing without a MIDI keyboard, Tap, the opening; the tag waits for the user (2026-12-11)
 
-- Built by one builder in three bundles and the version, as picked (D474); the last commit is edcf634.
-  - a217751: the computer keyboard plays notes in the app, Live's layout, read by place; keys no longer act by
+- Built by one builder in three bundles and the version, as picked (D474); the last commit is 3ad26ee.
+  - 41bd31a: the computer keyboard plays notes in the app, Live's layout, read by place; keys no longer act by
     an unseen focus (U3, U5, TODO 34). In the same commit the test repairs of D479: the test program's groups
     start from one known state whichever ran before, and the window-scale tests have a display of their own.
-  - 30ed350: the app's tempo with TAP; the opening line; the app opens on Quill Tines (U7, TODO 25 and 63).
-  - fc91fa7: a macro's hint names what it moves and outlines the knobs with the lid open (U8); SAVE in the top
+  - 17881fa: the app's tempo with TAP; the opening line; the app opens on Quill Tines (U7, TODO 25 and 63).
+  - 7729b8f: a macro's hint names what it moves and outlines the knobs with the lid open (U8); SAVE in the top
     bar and Ctrl+S in the app (K12); the Pitch and Mod strips follow a keyboard's wheels (TODO 41).
-  - edcf634: version 0.9.5, `docs/releases/v0.9.5.md`, the papers.
+  - 3ad26ee: version 0.9.5, `docs/releases/v0.9.5.md`, the papers.
 - How keys are read by place: each key is its PC scan code; Windows' `MapVirtualKeyExW` gives the key the
   current layout reports, and the letter printed on the piano key comes from the same layout. Tested with a
   built-in French table (Q S D F ... M Ù); no real AZERTY keyboard was tried.
@@ -10956,15 +10956,15 @@ them and dictated.
 ## D482. The v0.9.5 tag is pushed; 0.9.6's two picks are taken and its builder runs (2026-12-11)
 
 - 0.9.5: the user was asked whether to push the tag, to try the keys on their AZERTY keyboard first or to hold
-  it for 0.9.6; they picked "Push the tag now" (recommended). The tag `v0.9.5` is on 1288b6c. Its release run
+  it for 0.9.6; they picked "Push the tag now" (recommended). The tag `v0.9.5` is on c4deea2. Its release run
   (48869693927) and one "Sound runs" on the same tree (48868413479, to see D479's test repairs hold) go in the
   background.
 - While builders build, paper agents prepare the next releases' picks, so that no builder waits for a question
   (the user's word, D480). Three came back:
-  - WP21 (564dbbc), 0.9.6: everything sorted into the user's picks (two), settled (the nine GAP marks, none a
+  - WP21 (b8819c5), 0.9.6: everything sorted into the user's picks (two), settled (the nine GAP marks, none a
     real fork; K14, K15; the TODO 62 leftovers; TODO 45, 52, 57) and not for this release.
-  - WP22 (c21d95b), 0.9.7: three picks drawn (window size, one "on" colour, idle knobs).
-  - `docs/design/sound-work/library-release-questions.md` (72f1577): the library release's questions.
+  - WP22 (b8a77cd), 0.9.7: three picks drawn (window size, one "on" colour, idle knobs).
+  - `docs/design/sound-work/library-release-questions.md` (33919a5): the library release's questions.
 - 0.9.6's picks, asked with the pictures `coolsynth-etched-096-part1.png` and `-part2.png`:
   - The names a DAW shows (K16): A, the place then the setting ("A P2 Cutoff", "F1 Size"; under 12 characters
     the setting alone). Only names change; IDs, order and ranges stay, so recorded lanes keep playing (VST3 and
@@ -10987,7 +10987,7 @@ them and dictated.
   https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.9.5, not a draft, five files: the installer (17.1 MB),
   the VST3, CLAP and standalone archives (7.3 to 7.4 MB) and the checksums. Windows only; the Mac stays at
   0.9.2. Untried by hand, a real AZERTY keyboard included.
-- "Sound runs" on 0.9.5's tree (48868413479, on 1288b6c): success, every job green, 43 minutes. D479's three
+- "Sound runs" on 0.9.5's tree (48868413479, on c4deea2): success, every job green, 43 minutes. D479's three
   red panel checks hold now on GitHub's runner. The workflow is ready for the next sound release.
 - 0.9.7's picks, asked with `coolsynth-etched-097-part1.png` to `-part3.png` (WP22):
   - Window size: A, a WINDOW SIZE row in Preferences with caps 75, 100, 125, 150, 200. Not taken: B, a menu on
@@ -11023,7 +11023,7 @@ them and dictated.
 - The measure taken from that: a shaping drawing (envelope, LFO, a curve one sets) is good when it is true to
   what the knobs do; a reading drawing (a filter's response, the wave really played, a meter) should be real.
   A drawing is a fault only where it misleads.
-- The check (WP23, 3def50a, against 09cec46; code read and formulas compared in a script, nothing run):
+- The check (WP23, f86b4ab, against d62be4c; code read and formulas compared in a script, nothing run):
   67 drawings, 28 real, 8 partly real, 31 abstract; every engine type has one. Faults, worst first:
   - Every envelope picture bends decay and release the wrong way: at the default curve the engine has covered
     92 % of the drop halfway, the picture 3 %. The formula came from the approved mock-up.
@@ -11038,7 +11038,7 @@ them and dictated.
     Polarity, the Compressor's threshold and Combine change the sound and not the picture.
   - Small: Step Seq steps past Length, the glass's traces, a frozen meter when the host stops, the Matrix's
     curve marks ignoring the sign.
-  - TODO 45's three were repaired by the 0.9.6 builder (6855d9a, 09cec46) but for the Clean high-pass.
+  - TODO 45's three were repaired by the 0.9.6 builder (703a41f, d62be4c) but for the Clean high-pass.
 - References for comparisons, on the user's word (Vital "doesn't mean anything"; "Take the 5 best ones ... Or
   take a few good ones in each category"): a core of five praised for their interface (Serum 2, Phase Plant,
   Pigments, u-he Hive or Diva, FabFilter Twin 3) plus per type of component the two or three best regarded for
@@ -11056,7 +11056,7 @@ them and dictated.
 
 ## D485. 0.9.6 is built; the user wants every drawing fault repaired, the forks as pick lists, the unchecked points closed last (2026-12-11)
 
-- 0.9.6, built in nine bundles on WP21 (c5ddf31 to 0664266): a DAW lists each setting with its place first
+- 0.9.6, built in nine bundles on WP21 (d69925c to 8925782): a DAW lists each setting with its place first
   (K16, A), with the IDs and order held against `tests/data/host-parameters-0.9.5.txt` (1,475 lines); the
   Matrix grid's long names on two lines; the guided setup from Knob 1 with Cancel (K14); "Missing" for a file
   not there (K15); the GAP marks settled; TODO 62's leftovers; TODO 45's screens (the SVF's own response, a
@@ -11092,8 +11092,8 @@ them and dictated.
 ## D486. The v0.9.6 tag is pushed; the user's eight picks on the screen drawings (2026-12-12)
 
 - 0.9.6: the user picked "Push the tag now" (recommended) over holding it for 0.9.7 or trying it in a DAW
-  first. The tag `v0.9.6` is on 0d40b67 (0664266's code and a log entry); its release run is 48894059207.
-- WP24 (f6a7f31): everything WP23 names sorted into repair, not possible and a bad idea, and eight forks drawn,
+  first. The tag `v0.9.6` is on 383cb53 (8925782's code and a log entry); its release run is 48894059207.
+- WP24 (e809033): everything WP23 names sorted into repair, not possible and a bad idea, and eight forks drawn,
   `coolsynth-etched-screens-part1.png` to `-part8.png`, the new marks in `-marks.png`. Asked as pick lists:
   - The filter's screen and modulation: A, a thin second curve for the response in use (Twin 3, Volcano 3).
     Not taken: B, the curve itself moving; C, as today.
@@ -11153,7 +11153,7 @@ them and dictated.
   - The chosen source chip is filled in its own colour; the white frame is left to the controller's card. Not taken: dim used edges; as today.
   - A waiting MIDI learn: an amber ring and a LEARN tag on the knob, the words held on the hint line. Not taken: a learn mode; words only.
   - The knob's box opens beside the knob with a tail, the knob ringed. Not taken: over the knob with tail and ring; as today.
-- Distortion (`docs/design/sound-work/distortion-questions.md`), the user's picks so far: the Drive effect becomes Distortion with types (Q1 A), an Amp effect (Q3 A), recorded cabinets (Q4 A), in the slots as now (Q5 A), the effect named Distortion and the rest Drive (Q6 A). Q2 (the pedal types as circuits, as curves that follow the playing, or as fixed curves): the user asked to check the references; checked (189648f): none of the reference synths calls its distortion a circuit, circuits there are filters; the question is restated with four options and not asked yet.
+- Distortion (`docs/design/sound-work/distortion-questions.md`), the user's picks so far: the Drive effect becomes Distortion with types (Q1 A), an Amp effect (Q3 A), recorded cabinets (Q4 A), in the slots as now (Q5 A), the effect named Distortion and the rest Drive (Q6 A). Q2 (the pedal types as circuits, as curves that follow the playing, or as fixed curves): the user asked to check the references; checked (5f23c6a): none of the reference synths calls its distortion a circuit, circuits there are filters; the question is restated with four options and not asked yet.
 - The user: "This distortion goes at the very end of the queue, by the way, and that whole discussion and the amps." So distortion, the amp and the cabinets go last, after the drawable LFO; Q2 is asked when their turn comes.
 - A redesign asked for by the user: "I also want to do a redesign that is a theme ... check out what's possible and how to implement this." The material is another session's design project with a clickable prototype (the eight scopes replaced by a chain of chips with level bars and one scope, only loaded modules shown, slot codes replaced by names, modulators shown when used, macros behind a button, four faders, a colour per section, a pale Fusion-style scheme, Arp and Chord collapsing). It is extracted, untracked and not committed, at `docs/design/mockups/simplified-layout/`. WP28 checks each part against the engine and the code, what "a theme" can be, what it means for 0.9.7 to 0.9.9 and WP25 to WP27, and an order of releases; its forks come as pick lists. Nothing is built before the user picks.
 - Macros, the user: "macro redesign: I want this", on a friend's proposal: a macro is a performance knob with one destination, eight of them, chosen per sound; several destinations at once are left to the LFOs and the other sources. The direction is the user's; how (direct or by an amount, assigning, the factory sounds whose macros move several settings, older saved sounds, the first eight host parameters, the MiniLab) is checked in WP28 and comes as pick lists.
@@ -11169,13 +11169,13 @@ them and dictated.
 
 ## D491. 0.9.7 is built and tagged; the compressor's dot waits for the engine (2026-12-12)
 
-- 0.9.7, "the screens tell the truth": ten bundles (c3e6788, f4f1e4c, 8a9f9cb, 1da46a7, ff4e499, 4d71a8f, 73d53f5, 584af6e, 8a91bba, 01e7f5b) and the release bundle dbd4381. Every fault of WP23 is repaired but two that need the engine. The builder's final run: 100 touched groups, 553 sections, no failure; the hosted VST3 test after each change of a processor header. Saved state unchanged; 0.9.0 to 0.9.6 files load; the host-parameter list of 0.9.5 passes.
+- 0.9.7, "the screens tell the truth": ten bundles (0c042f7, 8191fc6, 587e549, ff16466, df3bf3c, f777edd, 105295e, 1df35ce, ac27d6c, 3814ac9) and the release bundle 20039c8. Every fault of WP23 is repaired but two that need the engine. The builder's final run: 100 touched groups, 553 sections, no failure; the hosted VST3 test after each change of a processor header. Saved state unchanged; 0.9.0 to 0.9.6 files load; the host-parameter list of 0.9.5 passes.
 - The measures, old against new, against the engine's own objects: envelopes 11.5, 58.7 and 39.2 % of the height off, now under 0.5 %; filters 3.3 to 25.8 px off, now 0.87 px at worst; the transfer curves 10 to 40 px off, now under 0.5 px; Formant 28.4 to 0.22 px, Comb 34.6 to 0.20 px; the settings that left the picture still (FM2, Chip's Wave, the TB-303's Waveform and Cutoff, Combine) now move it by 5 to 30 px. The OUT meter reads every block and holds its red 1.5 s; the glass goes flat with no new data for 0.25 s.
 - WP24's picks: the thin second filter curve (1A) and the wave in use (2A) are built and in `read_screen`. The compressor's dot (3A) is not: the detector's level is private to the engine's compressor and not in the live record; the engine would add one float per insert slot and master effect (48 bytes). It goes with the next engine change on the sound track. Also left for the engine: the glass's aliasing on low notes (a min and max per trace point).
 - The five points WP23 could not check, done last as the user asked: a test per drawing; the 6581 and the Ladder at 24 dB Drive sit 5.4 to 5.6 px over the screen (the screens draw the shape, not the level); FM4 is now drawn by its generator; the Grain marks no longer assume a 4 s recording; the library outline shows the zone the engine plays for a C4; arp notes do not light the keys (in the notes as known); contrast in both looks holds, the closest Silver's envelope on the modulator row at 3.05 to 1.
 - The builder's own calls, options not taken in brackets: the TB-303, Chip and FM4 scaled to the glass (at their played level); the 303 drawn unaccented; Combine draws one C4 cycle; a slot before that plays a user's own table is drawn with the factory table; the One Shot bar centred on the held value; no Loop or One Shot marks on the Amp card; the meter's peaks held in the processor (in the engine); no live pictures worked out under a closed lid; a kit's outline keeps the file nearest C4.
 - Not seen failing first: the tests of bundles 5 to 10, which use functions that do not exist in the old code; their "before" numbers are WP23's.
-- The tag: the user, before the builder ended: "push the tag when ready". `v0.9.7` pushed on dbd4381; the Release run is 48908310242. The whole-bank sound run (48908338202) goes beside it on the same tree, because the meter touches the processor; it does not hold the release.
+- The tag: the user, before the builder ended: "push the tag when ready". `v0.9.7` pushed on 20039c8; the Release run is 48908310242. The whole-bank sound run (48908338202) goes beside it on the same tree, because the meter touches the processor; it does not hold the release.
 - Untried by hand: whether the thin curve and the moving wave read well while playing, whether the held red is noticed, a real DAW stopped mid-note, Silver's modulator colours on the dark screen.
 
 ## D492. 0.9.8 becomes "the knobs say why"; the screens' new parts wait for the redesign's answer (2026-12-12)
@@ -11207,7 +11207,7 @@ them and dictated.
 
 ## D496. The redesign is decided: the new panel replaces today's, in four releases, visuals first (2026-12-12)
 
-- WP28 (`docs/design/interface-packages/WP28-redesign-as-a-theme.md`, 91383eb) checked the other session's prototype against the engine and the code: everything it draws can be built on today's model; no host parameter ID changes; only the pins add to the saved format. "Slot position doesn't matter" is false in five places of the engine (Combine, G3's shake, P1's fixed connections, Live grain, the effects' order), so packing is drawing only and a drag is today's Swap. A theme today is a palette; the prototype is a new panel.
+- WP28 (`docs/design/interface-packages/WP28-redesign-as-a-theme.md`, e9af2e8) checked the other session's prototype against the engine and the code: everything it draws can be built on today's model; no host parameter ID changes; only the pins add to the saved format. "Slot position doesn't matter" is false in five places of the engine (Combine, G3's shake, P1's fixed connections, Live grain, the effects' order), so packing is drawing only and a drag is today's Swap. A theme today is a palette; the prototype is a new panel.
 - The user's picks, one question at a time with its picture:
   - What the redesign becomes (Part 1): the new panel replaces today's, in stages. The user first: "A but max 2 releases", then: "change my previous answer to 4 releases, and visuals have to come first because otherwise you don't see a difference". Not taken: a second panel picked in Preferences; today's layout with a new drawing; a third colour look.
   - The looks (Part 2): Fresh as the dark look and Ice as the light look, replacing Graphite and Silver, Ice with its contrast repairs. Not taken: Ice only; Fresh only; today's colours on the new drawing.
@@ -11254,7 +11254,7 @@ them and dictated.
 
 ## D500. 0.10.0's build drawing is in; its forks and WP25's four points taken overnight (2026-12-12)
 
-- WP29 (`docs/design/interface-packages/WP29-redesign-release-1-lid-open.md`, d2b4620) is the build drawing of 0.10.0, the new panel with the lid open, in Fresh and Ice: 1280 wide, 869 high (today 1082), 941 with the Macros strip open, 995 at worst; it fits a 1080-high screen at 100 % scaling. Of 112 parts of today's open-lid panel 76 are kept, 15 redrawn, 10 moved, 7 replaced, 4 gone (the slot tags on the glass and in the card's head, the strip label DRAG ONTO A KNOB, Silver's heavier lettering). The lead looked at both looks' pictures: coherent, nothing cut or overlapping.
+- WP29 (`docs/design/interface-packages/WP29-redesign-release-1-lid-open.md`, a9893c5) is the build drawing of 0.10.0, the new panel with the lid open, in Fresh and Ice: 1280 wide, 869 high (today 1082), 941 with the Macros strip open, 995 at worst; it fits a 1080-high screen at 100 % scaling. Of 112 parts of today's open-lid panel 76 are kept, 15 redrawn, 10 moved, 7 replaced, 4 gone (the slot tags on the glass and in the card's head, the strip label DRAG ONTO A KNOB, Silver's heavier lettering). The lead looked at both looks' pictures: coherent, nothing cut or overlapping.
 - Where the drawing leaves the prototype, each for a measured reason: the master effects stay in the effects row; every card keeps its screen; only the Volume fader has a meter until 0.10.2; Save stays in the top bar; Balance, Detune and Spread stay draggable; the fonts stay Archivo and IBM Plex Mono.
 - Taken overnight (D497), the recommended each time:
   - Where the master effects sit: one effects lane across the width, the layer's effects, then the master effects, each group with its "+". Not taken: the master effects in the right-hand column as the prototype draws them (two would get one knob each, six do not fit).
@@ -11268,7 +11268,7 @@ them and dictated.
 
 ## D501. 0.10.2's specification and drawing are in; its two forks taken overnight (2026-12-12)
 
-- WP32 (`docs/design/interface-packages/WP32-redesign-release-3-bars-and-scope.md`, adeebbc): the engine's live record grows from 6356 to 6984 bytes, both new blocks at its end so every field keeps its offset: the meters (224 bytes, every block: each source and filter as the loudest voice before the Amp, the buses from the Amp on, each layer after its fader, the effects bus, the compressors' input level per slot) and the scope (404 bytes, 60 times a second, 192 min and max columns, which also ends the aliasing on low notes of D491). With the tap off none of it runs; the two other products do not read the record. D491's "48 bytes" for the compressor was a miscount: 18 slots, 72 bytes.
+- WP32 (`docs/design/interface-packages/WP32-redesign-release-3-bars-and-scope.md`, 00a9832): the engine's live record grows from 6356 to 6984 bytes, both new blocks at its end so every field keeps its offset: the meters (224 bytes, every block: each source and filter as the loudest voice before the Amp, the buses from the Amp on, each layer after its fader, the effects bus, the compressors' input level per slot) and the scope (404 bytes, 60 times a second, 192 min and max columns, which also ends the aliasing on low notes of D491). With the tap off none of it runs; the two other products do not read the record. D491's "48 bytes" for the compressor was a miscount: 18 slots, 72 bytes.
 - The only real clip in the chain is the output's soft clip past -1.94 dBFS, so red shows on the Volume meter only; everywhere else amber from -6 dB says the next stage is pushed. Reference levels are from the code's constants and are tuned on rendered factory sounds by the builder.
 - Against WP29: a chip keeps its second line (the only words that tell two Ladders apart) and the bar sits under it; "hard" is amber with a notch at the fill's end, since Fresh's filter yellow and amber are too close for colour alone; a silent stage reads "Silent". The OUT meter's amber moves from -3 to -6 dB to match the bars. The lead looked at the picture: coherent.
 - Taken overnight (D497), the recommended each time:
@@ -11278,7 +11278,7 @@ them and dictated.
 
 ## D502. 0.10.3's specification and drawing are in; its three forks taken overnight (2026-12-12)
 
-- WP31 (`docs/design/interface-packages/WP31-redesign-release-4-pins.md`, 3016209): a pin is saved as one attribute per knob, `pin1` to `pin8`, valued with the setting's ID and its slot's type, on the host state, a My Sound file, the undo snapshot and the Revert record. The format versions stay as they are, so 0.9.7 and older still load a pinned sound: they ignore the attribute, the knob comes up free, and the sound plays as saved (read from the code, not run).
+- WP31 (`docs/design/interface-packages/WP31-redesign-release-4-pins.md`, 6c4c9a4): a pin is saved as one attribute per knob, `pin1` to `pin8`, valued with the setting's ID and its slot's type, on the host state, a My Sound file, the undo snapshot and the Revert record. The format versions stay as they are, so 0.9.7 and older still load a pinned sound: they ignore the attribute, the knob comes up free, and the sound plays as saved (read from the code, not run).
 - Mirroring: a write to the knob's host parameter sets the setting at the next audio block; a move of the setting by any other path republishes the knob's parameter without a host edit, so there is no loop and only the lane that was touched records.
 - The strip: eight places of 152 px, 64 high; a pin's tag in its section's colour with its place in words, a macro's tag neutral and reading "Macro · 3 settings", a default's tag dashed; colour never the only sign. The lead looked at the picture: coherent.
 - Taken overnight (D497), the recommended each time:
@@ -11290,7 +11290,7 @@ them and dictated.
 
 ## D503. 0.9.8 is built and tagged; the 0.10.0 builder starts (2026-12-12)
 
-- 0.9.8, "the knobs say why", is six commits to 43c75d3. The lead's check: tree clean and pushed, version 0.9.8, the notes without unbuilt claims. Tagged `v0.9.8`; the Release run is 48922576285. All 84 test groups the release touches pass, and Hosted VST3; no sound test, nothing in the sound changed.
+- 0.9.8, "the knobs say why", is six commits to 39fc139. The lead's check: tree clean and pushed, version 0.9.8, the notes without unbuilt claims. Tagged `v0.9.8`; the Release run is 48922576285. All 84 test groups the release touches pass, and Hosted VST3; no sound test, nothing in the sound changed.
 - Built as picked: 125 idle conditions, each held by a render at two values; the reason and the step on the hint line; the step as the menu's first row; the controller's words; WP27's four picks and all its repairs; the state walk over 26 states.
 - Not built, and said so in the notes: the idle mark for some rare conditions (Release at Sustain 0, the TB-303's Slide, phase with sync, the Matrix's rows, those that need sample files). Glide with Key Track off is not idle: the render showed the knob still changes the sound. The three etched-look repairs are dropped, replaced by the new look (D496).
 - The builder's own calls: a MiniLab message passed on by the host is dropped only when the driver heard the same bytes within 100 ms (not taken: dropping by message shape, which blocked a second controller's CC 14 and 15); the paste target follows Space's rule, the focus mark showing and the control in view (not taken: clearing the focus on a mouse click).
@@ -11299,7 +11299,7 @@ them and dictated.
 
 ## D504. 0.10.1's build drawing is in; its forks taken, the live Arp screen moves to 0.10.2 (2026-12-12)
 
-- WP30 (`docs/design/interface-packages/WP30-redesign-release-2-lid-closed.md`, a2a9b52) is the build drawing of the new panel with the lid closed: 1280 by 539 (today 614), 467 with the Macros strip hidden. The top bar and strip are WP29's; under them the Sounds lane (five rows, 403 wide), the Arp lane with a pattern screen and all 14 settings, the Chord in a column under the two buttons; the eight knobs above the keys. Of 67 parts of today's closed panel 43 are kept, 13 redrawn, 6 moved, 3 replaced, 2 gone (10 MORE / LESS, and the lens icon on rows not playing). The lead looked at the picture: coherent.
+- WP30 (`docs/design/interface-packages/WP30-redesign-release-2-lid-closed.md`, 03a2fb8) is the build drawing of the new panel with the lid closed: 1280 by 539 (today 614), 467 with the Macros strip hidden. The top bar and strip are WP29's; under them the Sounds lane (five rows, 403 wide), the Arp lane with a pattern screen and all 14 settings, the Chord in a column under the two buttons; the eight knobs above the keys. Of 67 parts of today's closed panel 43 are kept, 13 redrawn, 6 moved, 3 replaced, 2 gone (10 MORE / LESS, and the lens icon on rows not playing). The lead looked at the picture: coherent.
 - Taken overnight (D497):
   - Where the lid's button and the eight knobs sit: the lanes directly under the strip, the Macros and lid buttons at the very places they have with the lid open, the knobs above the keys as on the MiniLab. The lead compared it with the picture the user picked (WP28 part 3 B): the lanes under the strip are as picked; the buttons are at the right as picked, at one fixed place. Not taken: the knobs under the strip with the buttons in a column, which moves the lid's button 72 px when the lid opens and leaves the list 300 wide.
   - The Arp's settings: all 14 in view in two rows of seven beside the pattern screen. Not taken: five in view and "9 more" unfolding over the Macros strip.
@@ -11314,7 +11314,7 @@ them and dictated.
 
 ## D506. 0.10.0 is built and tagged; the 0.10.1 builder starts (2026-12-12)
 
-- 0.10.0, the new panel with the lid open, is five commits, e596f91 to 0e981ab. The lead's check: tree clean and pushed, version 0.10.0, the engine untouched, the notes without unbuilt claims, and the snapshot pictures of both looks read (typical, the worst case in Ice, the lid closed): as drawn, nothing cut or overlapping. Tagged `v0.10.0`; the Release run is 48950737751. 647 test groups pass, Hosted VST3 among them; no sound test, nothing in the sound changed.
+- 0.10.0, the new panel with the lid open, is five commits, e7408cd to 15d062f. The lead's check: tree clean and pushed, version 0.10.0, the engine untouched, the notes without unbuilt claims, and the snapshot pictures of both looks read (typical, the worst case in Ice, the lid closed): as drawn, nothing cut or overlapping. Tagged `v0.10.0`; the Release run is 48950737751. 647 test groups pass, Hosted VST3 among them; no sound test, nothing in the sound changed.
 - The measured heights are WP29's: 869 open, 941 with Macros, 995 at worst, 599 closed. On a 1080-high screen at 100 % all fit; at 125 % the closed lid fits and the open lid is made smaller to fit (90 % down to 79 %), the chosen size coming back on closing.
 - No factory sound makes a card very narrow.
 - A change a DAW shows: times from 10 ms up read in whole milliseconds ("600 ms", was "600.001 ms"), in the parameter's own text. Not taken: trimming on the knob only, which leaves the long text in DAWs. No ID changed.
@@ -11335,7 +11335,7 @@ them and dictated.
 
 ## D509. 0.10.1 is built and tagged; the 0.10.2 builder starts (2026-12-12)
 
-- 0.10.1, the new panel with the lid closed, is seven commits, 53d546f to 8df74db, and the lead's one-word correction of the notes (9eb2dc5, the zone lines are under the keys). The lead's check: tree clean and pushed, version 0.10.1, the engine untouched, the notes without unbuilt claims, the snapshot pictures read (the lid closed with the Arp on, Split in Ice, the effects lane): as drawn. Tagged `v0.10.1`; the Release run is 48961885425. No sound test: nothing in the sound changed.
+- 0.10.1, the new panel with the lid closed, is seven commits, c88241c to a1da4f7, and the lead's one-word correction of the notes (eb71d86, the zone lines are under the keys). The lead's check: tree clean and pushed, version 0.10.1, the engine untouched, the notes without unbuilt claims, the snapshot pictures read (the lid closed with the Arp on, Split in Ice, the effects lane): as drawn. Tagged `v0.10.1`; the Release run is 48961885425. No sound test: nothing in the sound changed.
 - Measured: 539 with the lid closed; the open lid's heights unmoved. On a 785-high screen (1080 at 125 %) the app opens at 1280 by 539 and the open lid is fitted.
 - Built as D504 says: the pattern screen draws the pattern as set, in pages of 16 turned by a click; it does not follow the step playing until 0.10.2 feeds it.
 - The builder's calls: leftover room in the effects lane goes to the card with the most hidden settings first (the lead had asked for one knob at a time from the left; the result lets one card grow well past the others, parked in TODO 66 to look at with the user's eyes); "too large" for the WINDOW SIZE row is judged by the closed lid's height; the window size is kept per computer and a project's saved size still wins; Preferences in three columns so that it fits in 539; the zone lines follow each layer's own key range, so a gap or an overlap shows as it is.
@@ -11355,7 +11355,7 @@ them and dictated.
 
 ## D512. 0.10.2 is built; its sound runs go on GitHub while the pins builder starts (2026-12-12)
 
-- 0.10.2 is the engine's two commits (d1b0264 the arp fix, a851aa6 the live record's meters, scope and arp block) and the app's 744fffa to 785b3f2. The lead's check: both repositories clean and pushed, version 0.10.2, the notes without unbuilt claims, the snapshot pictures read (the chip bars, the faders at clip in Ice, the arp screen following): as drawn.
+- 0.10.2 is the engine's two commits (d1b0264 the arp fix, a851aa6 the live record's meters, scope and arp block) and the app's b2758d5 to ffee7fc. The lead's check: both repositories clean and pushed, version 0.10.2, the notes without unbuilt claims, the snapshot pictures read (the chip bars, the faders at clip in Ice, the arp screen following): as drawn.
 - The arp fix: 7 of 10 new block-edge tests failed first, at buffers of 32, 64, 441, 512 and 4096 samples; all pass now. Four factory sounds play differently: Dulcimer Rain, Ratchet Run, Rolling Tines, Tremolo Garden.
 - The builder's call, kept: Rolling Tines and Tremolo Garden came out about 1 dB louder with every hit sounding, so their volume is turned down to the bank's level again. Not taken: leaving them 0.8 to 1.6 LU above it.
 - The additive change: the record grows from 6356 to 7152 bytes, old offsets kept; 39 factory sounds byte-equal against the arp-fix state at two block sizes, tap off and on. About 7 µs a block more, under WP32's 10.
@@ -11363,18 +11363,18 @@ them and dictated.
 - Measured: a frame takes 1.02 ms with the lid open and 0.55 ms closed. The test still fails only above 7.5 ms, so the 3 ms is measured, not enforced; parked.
 - Left as it is and named in the notes: on a four-note chord the Amp's bar is amber in 128 of 209 factory sounds, since amber starts at −6 dB on every stage. Not taken now: a higher amber mark for the stages from the Amp on, which is a choice about the look and goes to the user after the four releases.
 - The user, on the builds left: "can't you bundle some of these things?" So the rest of 0.10.2 went into one build and one test run, and the same holds for 0.10.3 from its start.
-- The lead's call on the waiting time: the whole-bank sound runs for 785b3f2 are GitHub run 48981343960, and the 0.10.3 pins builder starts on this machine during them. The pins change nothing in the engine and the tag goes on 785b3f2 itself, so the run stays valid. Not taken: waiting 45 minutes with nothing building.
+- The lead's call on the waiting time: the whole-bank sound runs for ffee7fc are GitHub run 48981343960, and the 0.10.3 pins builder starts on this machine during them. The pins change nothing in the engine and the tag goes on ffee7fc itself, so the run stays valid. Not taken: waiting 45 minutes with nothing building.
 - Not checked, with the plan: nothing was seen in the running app or a host (the lead through the MCP server when the app runs, else the user's eyes with the try-checklist's new lines); the scope with wide unison or fast vibrato and the Euclidean screen under a host's transport (parked in TODO 66); the 303 and the 808 against this engine (their next builds).
 
 ## D513. 0.10.2 is released (2026-12-12)
 
-- The whole-bank sound runs for 785b3f2 are green: GitHub run 48981343960, 17 jobs in about 46 minutes (click, levelling, determinism, timing, engine, app). Tagged `v0.10.2` on that commit.
+- The whole-bank sound runs for ffee7fc are green: GitHub run 48981343960, 17 jobs in about 46 minutes (click, levelling, determinism, timing, engine, app). Tagged `v0.10.2` on that commit.
 - The Release run 48985880951 is green; https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.10.2 is published and marked latest, with its five Windows files. The Mac stays at 0.9.2.
 - The 0.10.3 pins builder was started during the sound runs (D512) and is still working.
 
 ## D514. 0.10.3, the pins, is built and tagged (2026-12-12)
 
-- 0.10.3 is d51852a (the pins' storage, saves and mirror), 2c07342 (the Pinned strip, "Pin to knob ›", the badge, MCP, docs, version) and the lead's aaea7d8 (one line in the notes, three parked items). No engine change, so no sound run. The lead's check: tree clean and pushed, version 0.10.3, the notes without unbuilt claims, the snapshot pictures of the strip with the lid open and closed read: as drawn, 539 high closed. Tagged `v0.10.3` on aaea7d8; the Release run is 48991225891.
+- 0.10.3 is 3b55b77 (the pins' storage, saves and mirror), 8bf7482 (the Pinned strip, "Pin to knob ›", the badge, MCP, docs, version) and the lead's c3934dd (one line in the notes, three parked items). No engine change, so no sound run. The lead's check: tree clean and pushed, version 0.10.3, the notes without unbuilt claims, the snapshot pictures of the strip with the lid open and closed read: as drawn, 539 high closed. Tagged `v0.10.3` on c3934dd; the Release run is 48991225891.
 - Proved by the builder: 240 and 108 test groups green; the host's parameter IDs, kinds and order unchanged; pins kept in the host state, the My Sound file, undo and Revert; in the hosted VST3 the knob and the setting follow each other with no edit of the plugin's own (0 edits, 0 gestures); a pinned sound read by a copy of 0.9.7's reading logic loads without pins and without an error. A real 0.9.7 program was not run.
 - The lead's addition to the notes: the lane of a free knob 5 to 8 now moves that knob's default (Glide, Brightness, Space, Volume); before, it moved nothing.
 - The builder's calls, kept: the closed lid's lanes keep WP30's rule of starting under the button, so with the wider "Pinned (8)" button the Chord lane is 13 px wider and the Sounds lane 398 instead of 411 (not taken: 0.10.1's widths, losing the shared line); one layer over the board draws the badge (not taken: each section painting its own); a free knob 1 to 4 still turns its macro and draws nothing (not taken: unbinding it); a pin's and a default's name has no grip.
@@ -11391,8 +11391,8 @@ them and dictated.
 ## D516. The hang at loading a sound and the known bugs get a build; the README; 0.10.4's drawing is in (2026-12-12)
 
 - The user: "Make sure if you load a new sound that you don't have to press the panic button before", then "I am telling you it hangs", "fix known bugs" and "just do a local build so I can then start testing". A builder reproduces the hang with a failing test on every route a sound is loaded by, fixes it at the cause, fixes the known faults that need no drawing, and ends with a fresh local build of the app, the VST3 and the CLAP as version 0.10.4, unreleased. Left out of that build: what waits for WP33, and the features in the Known list that are not faults (tempo from MIDI clock, the MiniLab's Tap, the keys lighting the arp's steps, the compressor's live gain reduction).
-- The user: "The README in places is way too verbose, and fix README so it's nicer as well. Check documentation, everything should be up to date." Done by a writer (4e6f999, bb4a2ea) and the lead (b71f03a): the README from 205 lines and 3,531 words to 89 and 996, with pictures of the panel of 0.10.3; the how-to parts moved into `docs/interface-v3.md` and `CONTRIBUTING.md`; 44 other documents corrected against 0.10.3. Nothing deleted; eleven replaced documents are named as candidates for removal and wait for the user's word. The front picture gets a cleaner shot with a note sounding from the builder's last snapshot pass.
-- WP33 (`docs/design/interface-packages/WP33-redesign-release-5-polish.md`, dd0c999) is the build drawing of 0.10.4, the polish release: the grown card, WP25's drags in their new places, the pins' hover ring and hint, the pin square on a fader, the meters passing presses to their fader. The lead looked at the pictures of the lid open and of the amber fork: coherent, nothing cut.
+- The user: "The README in places is way too verbose, and fix README so it's nicer as well. Check documentation, everything should be up to date." Done by a writer (948bf0c, ccb7c0e) and the lead (110dfcd): the README from 205 lines and 3,531 words to 89 and 996, with pictures of the panel of 0.10.3; the how-to parts moved into `docs/interface-v3.md` and `CONTRIBUTING.md`; 44 other documents corrected against 0.10.3. Nothing deleted; eleven replaced documents are named as candidates for removal and wait for the user's word. The front picture gets a cleaner shot with a note sounding from the builder's last snapshot pass.
+- WP33 (`docs/design/interface-packages/WP33-redesign-release-5-polish.md`, 807dbfc) is the build drawing of 0.10.4, the polish release: the grown card, WP25's drags in their new places, the pins' hover ring and hint, the pin square on a fader, the meters passing presses to their fader. The lead looked at the pictures of the lid open and of the amber fork: coherent, nothing cut.
 - Its three forks, the recommended taken each time:
   - The effects lane's room left: A, it goes to the card showing the fewest knobs that still hides settings, so cards differ by at most 1 knob (today up to 3; 10 of 193 factory lanes change). Not taken: B as 0.10.3 (the card with the most hidden settings first); C the room left empty, up to 248 px.
   - Where the bars turn amber: A, the voice stages from −6 dB, the bus stages only over 0 dBFS, the output from −6 dB, so amber marks where level changes the sound. Not taken: B amber only where the next stage bends (a bar's meaning would change with its neighbour); C no amber inside; D as 0.10.2, amber on most sounds' Amp while nothing clips. This is D512's open look question; taken by the lead because the user asked for the known faults fixed and a wrong guess costs one constant.
@@ -11404,12 +11404,12 @@ them and dictated.
 
 - Asked: "Make sure if you load a new sound that you don't have to press the panic button", "fix known bugs", "just do a local build so I can then start testing"; and "I am telling you it hangs."
 - The hang was reproduced on every load route before the fix (106 failed checks over nine routes): held keys, the pedal, Hold, a latched arp between steps and effect tails carried into the new sound.
-- Replaces D158 ("earlier sounds ring on"): any real sound change fades the old sound over 10 ms and ends it, its notes, its arp and its tails; the new sound starts in a fresh unit. Undo and redo of a load count as a new sound. Engine 2a4f53f, app f4b7885.
+- Replaces D158 ("earlier sounds ring on"): any real sound change fades the old sound over 10 ms and ends it, its notes, its arp and its tails; the new sound starts in a fresh unit. Undo and redo of a load count as a new sound. Engine 2a4f53f, app 4ea1928.
   - Kept, the builder's calls: a key held through the load is silent until pressed again, as u-he does; 10 ms, the fade Stop already uses.
   - Not taken: retriggering held keys; keeping D158; a 50 ms fade; fewer units (parked).
   - Proof: one sound on its own renders byte for byte as before (39 sounds, two block sizes, live record off and on).
   - Left as built, to look at again: loading into layer B also ends layer A's held notes, because one unit plays both layers (REVISIT).
-- The known bugs, app 8739042: the meters pass presses to their fader; the "Top strip" test crash; the Euclidean rhythm with swing on the arp screen; the arp's first note after silence; the badge beside a learned mark; the hover ring and the pin hint as WP33 draws them; a DAW's reset on a pinned knob goes to the setting's default; the scope under fast vibrato; the name's click spot; Escape through the MCP; the compressor's curve from the engine. preset_loudness.csv moved to docs/design/sound-work/levels/ as 0.9.4's record.
+- The known bugs, app 7d02c20: the meters pass presses to their fader; the "Top strip" test crash; the Euclidean rhythm with swing on the arp screen; the arp's first note after silence; the badge beside a learned mark; the hover ring and the pin hint as WP33 draws them; a DAW's reset on a pinned knob goes to the setting's default; the scope under fast vibrato; the name's click spot; Escape through the MCP; the compressor's curve from the engine. preset_loudness.csv moved to docs/design/sound-work/levels/ as 0.9.4's record.
   - Left with reason: the scope under wide unison (a design question), the MiniLab's 100 ms hold-off, the Euclidean position restarting with the arp's clock (changes sounds, needs a sound run), pins in factory files.
   - The hover ring differs from WP33 in four small points (1 px on card bars, a full circle on the strip, no ring on an Always knob, none during a drag): kept.
 - Version 0.10.4, not tagged. Built: the app, the VST3 and the CLAP in build\CoolSynth_artefacts\Debug; the VST3 folder of the system links to the build, the CLAP there is a copy of 7 December.
@@ -11450,7 +11450,7 @@ them and dictated.
 
 - Asked, about the full build drawing: "Is this necessary?" Picked: a short specification that settles the open points, pictures only of what no question page shows, then build and judge on pictures of the real panel. Not taken: the full drawing; no paper at all.
 - Also asked: "Don't forget regular commits." and "Pushes. Not releases, just pushes." Every part is committed and pushed as it is finished; nothing is tagged or released without the owner's word.
-- WP34 (9845a65): docs/design/interface-packages/WP34-redesign-release-6-layout.md and the crops on docs/design/mockups/coolsynth-redesign-r6.html. The question pages are the drawing for what they show (5d7528a).
+- WP34 (a9344d7): docs/design/interface-packages/WP34-redesign-release-6-layout.md and the crops on docs/design/mockups/coolsynth-redesign-r6.html. The question pages are the drawing for what they show (c105782).
 - Settled in WP34 by measuring, kept:
   - The side tab is 14 wide with an edge of its own (the plate alone is 1.11 to 1): the count of hidden settings at its top, the sign on the knob row's line, the pin square on the names' line, the modulation dot under it. A card that hides nothing has no tab.
   - An opened card has at most 15 knobs a row, rows balanced, and never reaches the hint line (the lowest ends at 834, the line is at 846). One open at a time; the tab, Escape or a press outside closes it.
@@ -11476,7 +11476,7 @@ them and dictated.
 
 ## D522: 0.11.0's first bundle is built; the controller's and the DAW's pages follow the cards (2026-12-12)
 
-- Built and pushed (c93698c, b4f9951): the lanes, Amp EG and EG with the whole envelope, the side tab and the opened card, the raised look on every box over the panel, the tab row's read-outs, Ice by default. The new tests failed 145 checks before; all groups the bundle touches pass, Hosted VST3 included. The engine, parameters and the state's format are untouched.
+- Built and pushed (0326a8a, 86040ca): the lanes, Amp EG and EG with the whole envelope, the side tab and the opened card, the raised look on every box over the panel, the tab row's read-outs, Ice by default. The new tests failed 145 checks before; all groups the bundle touches pass, Hosted VST3 included. The engine, parameters and the state's format are untouched.
 - Kept, the builder's calls:
   - The controller's Amp card is Amp EG and the Notes card's place is EG (found by a helper: the browse knob still stopped on the hidden Notes card).
   - The CLAP remote pages follow: "Amp" becomes "Amp EG" (three pages of Env 1), "Notes" becomes "EG" (two pages of Env 2). Parameters and their names stay.
@@ -11494,7 +11494,7 @@ them and dictated.
 ## D523: 0.11.0's second bundle is built; the words and the pins become one bundle (2026-12-12)
 
 - Asked: "can't you bundle 3 and 4?" Taken: the words (names for slot codes, Distortion and Saturator) and the pins (pick mode, the drag, the rings) are one build, one test run and one commit: the pin hints and tags get their new wording once.
-- Built and pushed (8011110, 37246d2): the combine block (44 by 114: dot, mode in a well, Amount), the mode's word in the chain, the "Env" knob second on the first filter slot's card, and three fixes to the first bundle (the Layer B box without its cut chain, a "Voices" page for the controller and the DAW, Loop and One Shot on the envelope cards' screens). The new tests failed 320 checks before; 174 groups pass.
+- Built and pushed (d02c95d, e702ea6): the combine block (44 by 114: dot, mode in a well, Amount), the mode's word in the chain, the "Env" knob second on the first filter slot's card, and three fixes to the first bundle (the Layer B box without its cut chain, a "Voices" page for the controller and the DAW, Loop and One Shot on the envelope cards' screens). The new tests failed 320 checks before; 174 groups pass.
 - Kept, the builder's calls:
   - Env is also second on the first filter slot's controller and DAW pages, so the controller's badges agree with the card. Not taken: Env on the card only.
   - The chain shows "+" where the engine does nothing with the mode (Sync after a source with no wrap track).
@@ -11508,7 +11508,7 @@ them and dictated.
 
 ## D524: 0.11.0's last bundle is built; the running app checked; one repair build (2026-12-12)
 
-- Built and pushed (3b401bc, 752802a): names for slot codes from one shared function, Saturator and Distortion as shown words, the crowded chain's "Sat" and "Dist", pick mode, the "+" drag, the rings on the way to a pinned setting, the pin's square on the side tab, one combine rule for block and chain. 238 groups pass, Hosted VST3 included.
+- Built and pushed (f13afb4, 54345c9): names for slot codes from one shared function, Saturator and Distortion as shown words, the crowded chain's "Sat" and "Dist", pick mode, the "+" drag, the rings on the way to a pinned setting, the pin's square on the side tab, one combine rule for block and chain. 238 groups pass, Hosted VST3 included.
 - Kept, the builder's calls: "Rnd glide" for Smooth Random on a knob; "Grain FX" beside a Grain source; the way rings show only while the setting is off screen; the drag does not drop on the mode word; in pick mode a click on a chip ends the mode.
 - Seen in the running app (0.11.0 started once, through its MCP server, Ice): the lanes, the envelope cards, the side tabs, the tab row's read-outs, Env second on the first filter's card; Supersaw plays (three notes, -0.6 dBFS). This computer's saved look was Fresh and stayed Fresh at the start, as a saved choice should; it is set to Ice now, as asked ("Ice must be default").
 - Faults found there, into the repair build:
@@ -11526,7 +11526,7 @@ them and dictated.
 ## D525: 0.11.0's repair is built and seen in the running app; the release is 0.11.0 (2026-12-13)
 
 - Asked: "Which release will this be?" 0.11.0. It carries 0.10.4, which does not go out on its own; the last release out is 0.10.3. Before it goes: the user's try, the whole-bank sound runs on GitHub once (the engine changed in 0.10.4), the user's word.
-- Built and pushed (c65b9c6, 6a5fe40), the list of D524:
+- Built and pushed (ff293f2, b469b2f), the list of D524:
   - Volume: the fader showed Master Volume with the Boost (D228), knob 8 and get_sound the Master alone. All three read Volume alike now; knob 8 turns along the fader's travel. This computer's Boost is stored at +12 dB, from the MiniLab's fader 4 at its top.
   - The Modulation lane starts on the first source in use; an unused Env 3 or Global Env has no chip until added.
   - The colours were a fault: a change of look did not redraw the cards. They redraw now.
@@ -11559,7 +11559,7 @@ them and dictated.
 
 ## D528: the try's fixes are built; click to arm settled for its bundle (2026-12-13)
 
-- Built and pushed (7a4ef3f, e59d920): Own arp as a switch, the Layer B box under Solo, a macro's click selecting what it moves, the Matrix socket's words, the Undo button on the hint line, the macros' handles. About 199 interface groups pass, Hosted VST3 included. Also fixed on the way: in Ice the hint band's words and the keys group were dark on dark.
+- Built and pushed (63b299e, 39ac1ae): Own arp as a switch, the Layer B box under Solo, a macro's click selecting what it moves, the Matrix socket's words, the Undo button on the hint line, the macros' handles. About 199 interface groups pass, Hosted VST3 included. Also fixed on the way: in Ice the hint band's words and the keys group were dark on dark.
 - Seen in the running app (started once, through its MCP server, closed after): a click on the SVF card's cross gave "Cleared A · SVF" with the Undo button; a click on the button brought the card back.
 - Kept, the builder's calls: the browser's own notice line keeps the words without a button; a handle's drag with the lid closed opens the lid first.
 - Parked: a controller's knob or automation after a remove does not end the Undo button (it goes after its 8 seconds); six small leak lines at the hosted test's exit, not compared with the build before.
@@ -11593,7 +11593,7 @@ them and dictated.
 
 ## D531: click to arm, Clear and the green flash fix seen in the app; 0.11.0's release files (2026-12-13)
 
-- Built as one bundle (8c1ef75, docs c8cf57c): click to arm, Clear in a macro's menu, the lid's first frame. 59 groups of its tests pass after the builder repaired its own new tests; the hosted VST3's six small leak lines at exit are the same as the build before.
+- Built as one bundle (a283cc7, docs 67c149c): click to arm, Clear in a macro's menu, the lid's first frame. 59 groups of its tests pass after the builder repaired its own new tests; the hosted VST3's six small leak lines at exit are the same as the build before.
 - Seen in the running app through the MCP server, Ice, the try copy `build\try\CoolSynth-0.11.0.exe`:
   - Juno Pad, macro 4's menu, Clear: "Cleared Swirl: 6 modulations removed" with the Undo button, the place free.
   - Pick mode from that free place ("Knob 4: click a setting to pin it"), a click on the Ladder's Cutoff: "Cutoff pinned to knob 4". Pick mode had not been reachable in the app before (D524).
@@ -11628,10 +11628,10 @@ them and dictated.
 
 ## D534: 0.11.0's Sound runs red; three causes since the pins, repaired before the release (2026-12-13)
 
-- Sound runs 49055856939 on af7f70f: levelling 1 to 3 of 3 and app 1 to 3 of 4 failed; the engine's suite, the click detector, determinism, app 4 of 4 and the timing groups passed. No tag, no release.
+- Sound runs 49055856939 on fbb4731: levelling 1 to 3 of 3 and app 1 to 3 of 4 failed; the engine's suite, the click detector, determinism, app 4 of 4 and the timing groups passed. No tag, no release.
 - Read from the logs and the committed code, not reproduced locally:
-  - Every factory sound silent in "V3 bank files", "V3 parts in the processor", "V3 insert slots in the processor" and in the levelling tool. Since the pins (d51852a, 0.10.3) free knob 8 stands for Volume; `applyFactoryPreset` resets every parameter to its default, the knob's own default 0 is taken as a turn of the knob and handed to Volume at the next block. The app's own load path marks a load in progress and is not hit; the tests and `tools/NormalizePresets.cpp` call `applyFactoryPreset` directly.
-  - Locks in audio blocks ("Audio scenarios"): `mirrorPins()` inside `processBlock` calls `setValueNotifyingHost`, which takes JUCE's listener lock. From d51852a, so it is in the released 0.10.3. The first of the two faults parked "check on GitHub's run".
+  - Every factory sound silent in "V3 bank files", "V3 parts in the processor", "V3 insert slots in the processor" and in the levelling tool. Since the pins (3b55b77, 0.10.3) free knob 8 stands for Volume; `applyFactoryPreset` resets every parameter to its default, the knob's own default 0 is taken as a turn of the knob and handed to Volume at the next block. The app's own load path marks a load in progress and is not hit; the tests and `tools/NormalizePresets.cpp` call `applyFactoryPreset` directly.
+  - Locks in audio blocks ("Audio scenarios"): `mirrorPins()` inside `processBlock` calls `setValueNotifyingHost`, which takes JUCE's listener lock. From 3b55b77, so it is in the released 0.10.3. The first of the two faults parked "check on GitHub's run".
   - Riser +6.9 dB and Glitch Pad +5.4 dB with "all macros full": the test turns knobs 5 to 8 as macros; free knobs are Glide, Brightness and Space since the pins. The second parked fault. The sounds did not change.
   - "V3 performance fuzz": the test holds one part for the whole run; since D517 every sound change starts a fresh unit.
 - No sound's playing or level changed. All four are repaired, then the Sound runs once more.
@@ -11666,7 +11666,7 @@ them and dictated.
 
 ## D536: the repair for 0.11.0 as built; the host is told of a pin's move from the plugin's own thread (2026-12-13)
 
-- Built and pushed as a32dbea, version still 0.11.0. Locally: the five groups that were red on GitHub pass; the pins' and undo's 21 groups pass; the whole app test program ran once for the first time (317 groups, 1615 tests, 44 minutes) with one failure, the hosted VST3 test's pin step, which led to the change below.
+- Built and pushed as 4d9a9c3, version still 0.11.0. Locally: the five groups that were red on GitHub pass; the pins' and undo's 21 groups pass; the whole app test program ran once for the first time (317 groups, 1615 tests, 44 minutes) with one failure, the hosted VST3 test's pin step, which led to the change below.
 - The silence: `applyFactoryPreset` clears what waits on each knob after its reset and again after the sound's values. Direct callers that were hit: the levelling tool, the render tool (its renders of factory sounds were silent since 0.10.3) and seven test files. The app's own loads were not hit. A host that changes program off its message thread was open to it.
 - With only their real macros full: Riser +3.7 dB, Glitch Pad +1.9 dB, both under the 4 dB limit; the loudest held to the limit is Ember Clav at +3.8 dB.
 - The locks, as built, differs from D534's "from the message thread by the timer":
@@ -11679,13 +11679,13 @@ them and dictated.
 
 ## D537: the second Sound runs for 0.11.0, red on one timing check of the engine; that job run again (2026-12-13)
 
-- Sound runs 49068074901 on 3ef0130 (the repair a32dbea plus notes): 15 of 17 jobs passed, among them every levelling and app job that was red in D534. Red: "engine 1 of 1", and with it the summary.
+- Sound runs 49068074901 on e7e7efe (the repair 4d9a9c3 plus notes): 15 of 17 jobs passed, among them every levelling and app job that was red in D534. Red: "engine 1 of 1", and with it the summary.
 - The one failing check, in the engine's "V3 live meters and scope": "the record keeps its old fields where they were and a reader still never sees half a record" wants more than 10 reads in 300 ms beside a writer thread that never rests. It got 6, with 0 torn records. The check on the records themselves ("never half a record") passed.
 - Why it is taken as the machine and not a fault:
   - The engine is the same commit (2a4f53f) as in the run before, where this job passed with 73 reads; the repair touched no engine file.
   - What failed is how often the reader got a turn in a fixed time on a shared machine, not what it read.
 - Options:
-  - Taken: run the failed job again on the same commit. Green: all 17 jobs have passed on 3ef0130 and the tag goes on it. Red again: no release, and the test is read as a fault.
+  - Taken: run the failed job again on the same commit. Green: all 17 jobs have passed on e7e7efe and the tag goes on it. Red again: no release, and the test is read as a fault.
   - Not taken: a full new run (50 minutes for jobs that passed on this very commit).
   - Not taken: changing the test first (an engine change and a new engine pin before a release that does not need one).
   - Not taken: releasing on the red run.
@@ -11693,8 +11693,8 @@ them and dictated.
 
 ## D538: 0.11.0 released (2026-12-13)
 
-- The engine job run again (D537) passed, 19 reads where more than 10 are wanted: Sound runs 49068074901, second attempt, 17 of 17 jobs green on 3ef0130. https://github.com/tomcoolpxl/CoolSynth/actions/runs/49068074901
-- Tag v0.11.0 on 3ef0130; Release workflow 49073232163 green. https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.11.0
+- The engine job run again (D537) passed, 19 reads where more than 10 are wanted: Sound runs 49068074901, second attempt, 17 of 17 jobs green on e7e7efe. https://github.com/tomcoolpxl/CoolSynth/actions/runs/49068074901
+- Tag v0.11.0 on e7e7efe; Release workflow 49073232163 green. https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.11.0
 - Published, Windows only: the installer, the standalone, VST3 and CLAP zips, the checksums.
 - In it: the open lid's layout (WP34), click to arm and Clear in a macro's menu (WP35), the standalone's flash under the growing window gone, the repair of D534 and D536, and 0.10.4's work, which was never released on its own.
 - Not in it: the one-ring look (D535), built next as 0.11.1.
@@ -11702,7 +11702,7 @@ them and dictated.
 
 ## D539: the one-ring look as built (WP36, 0.11.1, not released); five findings from its pictures repaired (2026-12-13)
 
-- Built and pushed as 29eadab and d755846, version 0.11.1, no tag. The knob at the draft's size (ring 38.7, cap 27.9, arc 5.4), 54 apart; one ring; the pin's number on the cap; the draft's screens and on/off dot; Fresh with its own values.
+- Built and pushed as 4f4d1c4 and 9bdb452, version 0.11.1, no tag. The knob at the draft's size (ring 38.7, cap 27.9, arc 5.4), 54 apart; one ring; the pin's number on the cap; the draft's screens and on/off dot; Fresh with its own values.
 - The builder's choices where the brief left one, all taken as built:
   - No cap shadow over the value arc: it cost about 12 % of the board's paint.
   - The right column 8 wider and the left lane 8 narrower, so the envelope cards keep four knobs. Not taken: Release behind the tab.
@@ -11722,7 +11722,7 @@ them and dictated.
 
 ## D540: the one-ring look's repair rounds as built; 0.11.1 waits for the owner's look (2026-12-13)
 
-- Pushed: da6d9c1 and 6bb165c (the five findings of D539), 92c9faa and a8e5488 (times, the cut's drawing, the states picture), e5ee69d (the states picture's check). Version 0.11.1, no tag. The try copy is build\try\CoolSynth-0.11.1.exe, from the last full build (92c9faa).
+- Pushed: df1579b and 832fe62 (the five findings of D539), 011349e and 7ce542c (times, the cut's drawing, the states picture), 8c7a0a4 (the states picture's check). Version 0.11.1, no tag. The try copy is build\try\CoolSynth-0.11.1.exe, from the last full build (011349e).
 - As built:
   - Every span is inset 1 px each side over the track, both looks; the lead saw it in panel-look-hover.png.
   - A knob that can take what is held has its whole ring cut, the value arc too; a span the armed source already has stays solid.
@@ -11731,7 +11731,7 @@ them and dictated.
   - The hint line kept pick mode's and the armed state's words after Escape while the pointer was on nothing: a fault, fixed, with a test.
 - Times, three runs on a quiet machine, medians: the board plain 14.60 ms (14.54 before the look), armed 17.25 ms (17.37 before the cut ring), the warm first paint 21.5 ms (21.1). The cut is 0.77 ms on 23 knobs as filled pieces, 1.07 ms as stroked arcs. A figure of 16.16 ms in between was the machine.
 - The warm first paint fails its 30 ms limit (32.4, 31.2 ms) when Hosted VST3 runs first in the same test program; 21.4 to 21.8 ms otherwise. Read as the test's order, not checked further; in TODO item 66.
-- Tests on the last state: the pictures, WP36 and PanelSnapshot groups, 50 of 50. The 604 groups of the round before had one failing check, the one e5ee69d settles; they were not all run again after it.
+- Tests on the last state: the pictures, WP36 and PanelSnapshot groups, 50 of 50. The 604 groups of the round before had one failing check, the one 8c7a0a4 settles; they were not all run again after it.
 - Slips: the first build round took nine repair builds against two; the rounds after kept to their limits and stopped at them.
 - Release: not planned by the lead. Taken: the owner looks at the try copy first (100 % and 150 %, a mouse drag on a span, a click on the rest dot). Not taken: releasing 0.11.1 on the pictures alone. By D534's rule a release of it needs no Sound runs: since the tag v0.11.0 only the panel, the kit, the knob, the editor and the MCP server's texts changed (15 files, read from the diff); the processor, the sounds and the engine did not.
 
@@ -11739,7 +11739,7 @@ them and dictated.
 
 - The lead ended D540 with a question, "release now, or after your look?", and waited. The owner was asleep and had said not to wait; the standing rules already said so (take the recommended option, never stop while work remains). The owner on return: do it now. The fault is the lead's.
 - From now: a finished build whose tests pass is tagged at once and the next work starts in the same step. Checks that need the owner's eyes or hands are open points on the try list, not a gate.
-- Tag v0.11.1 on b1b5d77 (the notes' commit, on e5ee69d's code); Release workflow 49092636259 green; the five Windows files published. https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.11.1
+- Tag v0.11.1 on bfc9f47 (the notes' commit, on 8c7a0a4's code); Release workflow 49092636259 green; the five Windows files published. https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.11.1
 - No Sound runs, by D534's rule: since v0.11.0 only the panel, the kit, the knob, the editor and the MCP server's texts changed.
 - Released without: the whole test program on the last commit (604 groups ran one commit before it, the 50 touched groups after); the look on a real screen at 100 % and 150 %; a real mouse drag on a span and a click on the rest dot.
 - Next, started: WP37 as 0.11.2, the draft's small rules from TODO item 66: "Oct" and "Res" on the panel, "FX send" if the third fader is a send, the Modulation lane blue and the envelope lanes purple, the name strip joined to its lane and grey when nothing in it is on. Tagged when its tests pass.
@@ -11754,10 +11754,10 @@ them and dictated.
 
 ## D543: 0.11.2 released; the owner's first four answers on the draft's seven (2026-12-13)
 
-- 0.11.2 (WP37, the draft's small rules): tag v0.11.2 on fc4fa29, Release workflow 49096446424 green, the five Windows files published. https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.11.2
+- 0.11.2 (WP37, the draft's small rules): tag v0.11.2 on 8882119, Release workflow 49096446424 green, the five Windows files published. https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.11.2
   - "Oct" and "Res" on the panel; "FX send" on the third fader (it is a send: read from the code, not measured); the Modulation lane blue, the envelope lanes purple; name strips joined to their lanes, grey when nothing in the lane is on.
   - No Sound runs, by D534's rule: panel files only since v0.11.1.
-  - Four Editing groups (E12 to E15) were red on main since 0.11.1: they tested the rings WP36 removed and were not run then. Rewritten for the one ring in a910b70; none was a fault in the panel. 22 more groups around knobs, amounts, the Matrix and pins were run once: green.
+  - Four Editing groups (E12 to E15) were red on main since 0.11.1: they tested the rings WP36 removed and were not run then. Rewritten for the one ring in b1e8f7b; none was a fault in the panel. 22 more groups around knobs, amounts, the Matrix and pins were run once: green.
 - The seven questions, each asked with its page in docs/design/mockups/questions-2026-12-13/ (q1 to q7), the lead's recommendation first. The owner's answers so far:
   - Q4, the VA card's first five: B, the draft's order: Shape, Semitone, Fine, Oct, Level. Not taken: A (Shape, Oct, Unison, Detune, Level; recommended), C (today's). Known side effect: Unison and Detune go behind the side tab on layers with two or three sources (27 factory sounds).
   - Q7, the master effects: B, their own column on the right, as cards. Not taken: A (the shared lane; recommended), C (name chips). By the fitting rule: two layer effects show 6 and 5 knobs, three show 3 each; two master effects show one knob and one very narrow card, three all very narrow.
@@ -11814,24 +11814,24 @@ them and dictated.
 ## D548: the Mac's fixes are in main; 0.12.0 is built on top of them (2026-12-13)
 
 - The owner works on the Mac in a session there and asked the Windows side to make sure its fixes "are properly in there somewhere". Checked on GitHub:
-  - 4254128 (README, in GitHub's editor), then 734192a and 808a7cf on main, pushed at 12:04 UTC.
-  - 734192a: the computer keys play on the Mac. ComputerKeys asked for a key's state with Windows' flag (0x10000) on every system; the Mac now asks without it.
-  - 808a7cf: on the Mac the panel takes the keyboard's focus when its window has it and nothing holds it.
+  - 5d020d6 (README, in GitHub's editor), then 5b64818 and c9157b2 on main, pushed at 12:04 UTC.
+  - 5b64818: the computer keys play on the Mac. ComputerKeys asked for a key's state with Windows' flag (0x10000) on every system; the Mac now asks without it.
+  - c9157b2: on the Mac the panel takes the keyboard's focus when its window has it and nothing holds it.
   - Both are inside JUCE_MAC or JUCE_WINDOWS guards, plus one maybe_unused on a constant: nothing changes on Windows.
-  - The Mac's files are on the releases v0.11.1 (with the keys fault) and v0.11.2 (built from 734192a, with the fix). No tag moved and no workflow ran. The README, GEMINI.md and both releases' notes name them; the Mac's current version is 0.11.2.
+  - The Mac's files are on the releases v0.11.1 (with the keys fault) and v0.11.2 (built from 5b64818, with the fix). No tag moved and no workflow ran. The README, GEMINI.md and both releases' notes name them; the Mac's current version is 0.11.2.
   - Nothing from the Mac in the engine's repository, and no other branch.
 - Brought in line here: CONTRIBUTING.md and docs/design/MACOS.md still gave 0.9.2 as the Mac's version.
-- For 0.12.0: the builder's checkout was two commits behind with its own changes in PanelEditor.cpp, the file 808a7cf changes. It takes the Mac's two commits in before round two's build, so the tested state holds them and neither side's lines are lost. The notes of 0.12.0 say the Mac's current version is 0.11.2.
+- For 0.12.0: the builder's checkout was two commits behind with its own changes in PanelEditor.cpp, the file c9157b2 changes. It takes the Mac's two commits in before round two's build, so the tested state holds them and neither side's lines are lost. The notes of 0.12.0 say the Mac's current version is 0.11.2.
 - Not checked from Windows: that the two fixes work. They were seen on the Mac by its own session (its commit messages say so); a Windows build does not compile those lines.
 - Left to the Mac's side: whether 0.12.0 gets Mac files. D376 stands for the Windows side: no Mac work done or proposed from here.
 
 ## D549: the Mac is back in the release; what that changes for 0.12.0 (2026-12-13)
 
-- The owner: "mac session turned on mac ci". Read from main: 084a8c6 and 9aee658 by the Mac's session.
+- The owner: "mac session turned on mac ci". Read from main: 062f616 and db04b87 by the Mac's session.
   - release.yml: the job build-macos-assets runs again on a version tag (build and package, no tests, D457), and publish-release waits for it. A Mac build that fails stops the whole release, the Windows files too.
-  - macos.yml is unchanged: by hand only, not on pushes. The Mac's session started one run by hand on 9aee658.
+  - macos.yml is unchanged: by hand only, not on pushes. The Mac's session started one run by hand on db04b87.
   - D376's pause is over by the owner's word there; this corrects D548's last line.
-- For 0.12.0 this means its code, written and tested on Windows only, is compiled by clang for the first time when the tag is pushed. The last time that happened after a pause three things did not compile (3af2afe).
+- For 0.12.0 this means its code, written and tested on Windows only, is compiled by clang for the first time when the tag is pushed. The last time that happened after a pause three things did not compile (827dfe4).
 - So, before the tag, the lead runs the macOS workflow by hand once on the builder's final commit, as release.yml's own comment asks ("they are run on a Mac before the tag"). One run, after the last change.
   - The Mac's build and package step green: tag at once.
   - A compile error: the builder repairs it from the log, one more run, then the tag.
@@ -11847,34 +11847,34 @@ them and dictated.
 
 ## D551: 0.12.0 released for Windows and the Mac; 0.12.1's fix built, its sound runs started (2026-12-13)
 
-- 0.12.0: tag v0.12.0 on 475cb3d, Release workflow 49115537421 green, published 14:03 UTC with ten files, the first release since 0.9.2 that the workflow builds for both systems. https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.12.0
-  - WP38 (48b8d9c): the VA order, the master effects' own lane (314 wide), Voices on the closed lid with an A | B switch, the Arp narrow when off and with six knobs when on (Rate, Pattern, Octaves, Gate, Ratchet, Chance, the six most set across the factory bank).
-  - WP39 (8d33f1a): two arrows at a card's edge and nothing else; folded, normal, all settings; compact gone; the x under the pointer; Delete and Backspace clear the card in hand.
-  - The Mac's two fixes (734192a, 808a7cf) are under it unchanged. The Mac job compiled the new code at the first try, with no review for it (D550).
+- 0.12.0: tag v0.12.0 on 1f72676, Release workflow 49115537421 green, published 14:03 UTC with ten files, the first release since 0.9.2 that the workflow builds for both systems. https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.12.0
+  - WP38 (3960b8b): the VA order, the master effects' own lane (314 wide), Voices on the closed lid with an A | B switch, the Arp narrow when off and with six knobs when on (Rate, Pattern, Octaves, Gate, Ratchet, Chance, the six most set across the factory bank).
+  - WP39 (138900a): two arrows at a card's edge and nothing else; folded, normal, all settings; compact gone; the x under the pointer; Delete and Backspace clear the card in hand.
+  - The Mac's two fixes (5b64818, c9157b2) are under it unchanged. The Mac job compiled the new code at the first try, with no review for it (D550).
   - No Sound runs: no file of the engine or the processor changed since v0.11.2 (D534's rule; read from the diff).
   - The builder was stopped once by the lead and restarted for round two only: a review for the Mac's compiler that the lead had ordered (D549) kept running after the owner refused it. The lead's fault: the order should not have been given, and a stop, not a message, was the way to end it.
   - Held nothing: "the warm first paint under 30 ms" read 30.7 ms once in the 274-group run and 20.5 to 25.2 ms alone, three times.
   - The lead looked once at panel-wp39-sizes, -edge, panel-wp38-closed-on and -open (Ice): as picked.
   - Choices of the builder: every filled card keeps the 14 px for its arrows, so cards that showed everything are 14 wider; a card with one or two knobs gets the x only when its name still fits; the Master effects strip folds its lane.
   - Open, for hands: the x under a real pointer and Tab's focus; Delete and Backspace inside a DAW; the master lane's width (two master effects: one knob and one folded card), parked in TODO 66.
-- 0.12.1 (6a00d0e, a1725a8): Juno Pad's and Deep Field's master effect routes once, in layer A, at the summed amounts (0.2, 0.16, 0.3; 0.1); a test over all 209 factory sounds refuses a master route in both layers. Renders before and after: identical with the macros at 0, differences under -130 dBFS with them up.
+- 0.12.1 (603228d, c003175): Juno Pad's and Deep Field's master effect routes once, in layer A, at the summed amounts (0.2, 0.16, 0.3; 0.1); a test over all 209 factory sounds refuses a master route in both layers. Renders before and after: identical with the macros at 0, differences under -130 dBFS with them up.
   - Side effects, in its notes: another sound loaded over layer A leaves layer B without those master routes; saves made before 0.12.1 keep both.
-  - Sound runs 49117567159 failed in a minute at its checkout: the lead passed a shortened commit id. Started again as 49117787378 on b34f587 with the full id. The tag follows when it is green.
+  - Sound runs 49117567159 failed in a minute at its checkout: the lead passed a shortened commit id. Started again as 49117787378 on e68e82c with the full id. The tag follows when it is green.
 
 ## D552: 0.12.1 tagged after one red app shard, a stale test; the README corrected by the owner's words (2026-12-13)
 
-- Sound runs 49117787378 on b34f587: 16 of 17 jobs green, every engine and sound shard among them. Red: "app 2 of 4", one check of 99 in "After 0.11.0: a macro's menu's Clear" ("both layers, the master, two scalings").
+- Sound runs 49117787378 on e68e82c: 16 of 17 jobs green, every engine and sound shard among them. Red: "app 2 of 4", one check of 99 in "After 0.11.0: a macro's menu's Clear" ("both layers, the master, two scalings").
   - The check wanted Juno Pad's Swirl held in both layers, which was the doubling 0.12.1 removes. Not a fault of the fix. The 0.12.1 builder had not run that group.
-  - Repaired in 81abe1b: the test adds a route of its own from Swirl to a setting of layer B, so Clear still has both layers to empty. The group also names its first test before it expects anything (run first, it crashed). The group and the 16 "Repair (0.11.0)" groups run locally: green.
+  - Repaired in f63d2f3: the test adds a route of its own from Swirl to a setting of layer B, so Clear still has both layers to empty. The group also names its first test before it expects anything (run first, it crashed). The group and the 16 "Repair (0.11.0)" groups run locally: green.
   - Options: tag after the local run of the repaired group (taken: the change is one test file, the sounds were all green, the release job runs no tests); run all the Sound runs again, about 50 minutes on 16 machines (not taken: nothing but the test changed).
-- Tag v0.12.1 on 81abe1b, Release workflow 49123371332 started, for Windows and the Mac.
+- Tag v0.12.1 on f63d2f3, Release workflow 49123371332 started, for Windows and the Mac.
 - The README, by the owner's words on 2026-12-13, each change pushed at once:
-  - The download part is for both systems from one release; it no longer says the Mac is built by hand at 0.11.2 (7eae60f).
-  - No line on which versions' saves load: the owner refused it (102b52d). Release notes keep it.
-  - Plain standard headings: Download, Getting started, Features, Interface, Documentation, License (b67b381).
-  - Plain wording throughout, and "do not overly highlight newly added fgeatures": the interface part cut to a few lines (6166de8).
-  - Every feature a bullet with its details in sub-bullets (d91d32d).
-  - The three pictures at 2560 wide: "SCREENSHOTS ARE LOW-RES" (da4037d). The snapshot test writes them at 2x from panels that have drawn nothing yet; a panel that drew at 1x first gives stretched labels.
+  - The download part is for both systems from one release; it no longer says the Mac is built by hand at 0.11.2 (40720cc).
+  - No line on which versions' saves load: the owner refused it (e1db5c4). Release notes keep it.
+  - Plain standard headings: Download, Getting started, Features, Interface, Documentation, License (ace731e).
+  - Plain wording throughout, and "do not overly highlight newly added fgeatures": the interface part cut to a few lines (6073932).
+  - Every feature a bullet with its details in sub-bullets (f72bdef).
+  - The three pictures at 2560 wide: "SCREENSHOTS ARE LOW-RES" (c9c6de0). The snapshot test writes them at 2x from panels that have drawn nothing yet; a panel that drew at 1x first gives stretched labels.
 - One slip of the lead: a heredoc in a shell command while writing the README's edit script.
 
 ## D553: the old asks and the six faults checked against the code; knob 8 and the Boost decided; no build before the owner names the release (2026-12-13)
@@ -11926,9 +11926,9 @@ them and dictated.
 
 ## D556: 0.12.2 tagged (2026-12-13)
 
-- The owner: "release it when ready". Tagged v0.12.2 on 0e40087; the Release run 49132006511 builds Windows and the Mac.
-- In it, as D555 lists: layer copies leave routes to master effects alone, the Boost saved by the app, a layer's insert effect routes under "Layer A effects" and "Layer B effects" in the Matrix (the rack's own words for that lane), a click on Amp EG or EG makes it the card in hand, any setting move ends the notice's Undo button. Commits 916b4b5 and 63084ac by the builder.
-- The builder had used its builds before its last three test repairs were compiled. The lead built the test program on the committed state and ran "Fixes (0.12.2)", "Panel: the rack" and "Layout (0.11.0 b3)": one check red, in the rewritten rack test, which asked that the open slot stay unchanged by a click on Amp EG; a source slot was open before, and no slot is open once the envelope card is in hand. The check now says that (0e40087); the three groups pass, 95 tests.
+- The owner: "release it when ready". Tagged v0.12.2 on a12b7e6; the Release run 49132006511 builds Windows and the Mac.
+- In it, as D555 lists: layer copies leave routes to master effects alone, the Boost saved by the app, a layer's insert effect routes under "Layer A effects" and "Layer B effects" in the Matrix (the rack's own words for that lane), a click on Amp EG or EG makes it the card in hand, any setting move ends the notice's Undo button. Commits c09f38d and 0c83503 by the builder.
+- The builder had used its builds before its last three test repairs were compiled. The lead built the test program on the committed state and ran "Fixes (0.12.2)", "Panel: the rack" and "Layout (0.11.0 b3)": one check red, in the rewritten rack test, which asked that the open slot stay unchanged by a click on Amp EG; a source slot was open before, and no slot is open once the envelope card is in hand. The check now says that (a12b7e6); the three groups pass, 95 tests.
 - Before that the builder ran 165 groups, 937 sections, and Hosted VST3, on the product code as committed.
 - No sound runs, as D555 says; the whole test suite did not run for this tag.
 - The README was read against GEMINI.md's rules: no change needed.
@@ -11955,7 +11955,7 @@ them and dictated.
 ## D558: 0.12.2 released after a Mac repair; main and the version tags guarded; the kit is written new (2026-12-13)
 
 - 0.12.2 is out: Release run 49134194120 green for Windows and the Mac, ten files.
-  - The first run (49132006511) failed in the Mac job: tests/Fixes0122Tests.cpp called expectEquals on two std::uint32_t, which clang cannot print unambiguously; MSVC accepts it. Repaired as an expect on equality (b1e6e7f); the unpublished tag was set on that commit and the run started again. Nothing had been published from the first run.
+  - The first run (49132006511) failed in the Mac job: tests/Fixes0122Tests.cpp called expectEquals on two std::uint32_t, which clang cannot print unambiguously; MSVC accepts it. Repaired as an expect on equality (6f76f52); the unpublished tag was set on that commit and the run started again. Nothing had been published from the first run.
   - To watch for: every new test file is compiled by the Mac job at a tag, and only there by clang. expectEquals on unsigned values is the known trap.
 - The guards, after the owner chose write access for the outside designer (D557) and invited him (the account is a collaborator with the write role):
   - Ruleset 29419209, "main: only the owner pushes": updates, deletion and non-fast-forward pushes of the default branch are for the admin role alone. Tested: the lead's push of D557 went through, with GitHub's bypass notice in the output ("Cannot update this protected ref" under "Bypassed rule violations" is that notice, not a refusal).
@@ -11963,7 +11963,7 @@ them and dictated.
 - The owner on the kit: "just create better new kit". The kit is written new, not ported from the old question pages' kit; the C++ panel code and the generated facts are its truth.
 - The owner gave the designer's latest hand-over as the example the kit must be able to build ("the new tool should be able to build it - is a good example"; the pictures "belong to the handover zip"): his note, his two pattern images and the two boards' pictures, light and dark, 2560 x 1960. A fresh worker rebuilds it from the entry file alone once the kit stands; that is the workflow's acceptance test.
 - The owner: ideally he needs neither JUCE nor the rest of the tools. He needs no tools: pages open from disk by a double-click, the facts are generated here and committed, a prototype folder can be added through GitHub's website. Each release is to carry the prototyping folder as one small zip.
-- The facts are in (bbe273e): 1264 settings, 16 source types, 8 filters and shapers, 15 effects, 300 named panel parts in three states, the two looks, and FACTS.md; tests/PrototypingFactsTests.cpp writes them with COOLSYNTH_WRITE_FACTS=1 and fails when they are stale. Not checked: that the Mac writes the same bytes (text widths in the parts' bounds may differ).
+- The facts are in (2679a15): 1264 settings, 16 source types, 8 filters and shapers, 15 effects, 300 named panel parts in three states, the two looks, and FACTS.md; tests/PrototypingFactsTests.cpp writes them with COOLSYNTH_WRITE_FACTS=1 and fails when they are stale. Not checked: that the Mac writes the same bytes (text widths in the parts' bounds may differ).
 
 ## D559: how a prototype pull request is handled; the kit is handed over with the designer's work in it (2026-12-13)
 
@@ -11986,7 +11986,7 @@ them and dictated.
   - The agent does the one-time setup itself and guides the designer through the GitHub login in his own browser; the instructions stay short: "Too much detail, the agent can find out."
   - The rebuild of his design: the layout in both looks, no studies; his fonts Inter and JetBrains Mono added to the kit (SIL Open Font License 1.1, licence texts beside them); one page with two look files.
   - After the result: the title stays a redrawn approximation (his title font is commercial and may not sit in a public repository); a prototype's pages may carry small scripts of their own, which the lead reads before opening a pull request's pages.
-- The trial run: the rebuilt layout came in as pull request 2, passed the check locally and on GitHub (its first real run) and was merged by the lead (be6fa7c). Found on the way: the guard on `main` also refuses a merge; the lead merges with the owner's bypass, and the designer's account cannot merge, as intended. The check had never refused a page's own script; only the documents said so.
+- The trial run: the rebuilt layout came in as pull request 2, passed the check locally and on GitHub (its first real run) and was merged by the lead (e50e374). Found on the way: the guard on `main` also refuses a merge; the lead merges with the owner's bypass, and the designer's account cannot merge, as intended. The check had never refused a page's own script; only the documents said so.
 - The designer's look into the app. An analysis sorted his design into look, layout, panel behaviour and engine. The owner's answers:
   - "Look only now, layout later": the next release is the look alone, with no layout change, built all at once by one builder. The owner: "I do not want 3 or 4 runs. do all at once" and "not many subagents either".
   - "His two replace both": his light look replaces Ice and his dark look replaces Fresh.
@@ -12317,7 +12317,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - The cause of the place: keepOnScreen counted JUCE's own title bar as outside the window. The fit now picks the nearest size that lands on whole screen pixels, and the editor covers its window's content to the last pixel at all twelve combinations of scale and window size in the test.
   - The last case, 1.25 with window size 150 %: Windows rounded the window's place and gave a window one pixel taller while the standalone's holder was still following the editor's resize; the editor now looks at its holder once more a moment later.
 - The builder's calls: the strict check "the editor equals the content" over accepting a strip in the ground's colour; every group that called expect before its first beginTest repaired (47), not only the one named; the lid's warm first paint limit left at 30 ms; the hosted test's leak report left, being JUCE's own (one CurrentThreadHolder and eight ThreadLocalValue entries, never freed because the plugin's module stays loaded), with the evidence in TODO.
-- The Windows build on GitHub (commit 5ad1680a, one switch, `COOLSYNTH_CI_PARALLEL=0` turns it off): the build passes `--parallel` and sets MSBuild's UseMultiToolTask and EnforceProcessCountAcrossBuilds, so projects build side by side without losing the parallel compile inside a project. Run here once, Release, clean: 9.6 minutes. The sound runs use the same function. 0.18.4's release run is the trial, against 35 minutes for 0.18.2.
+- The Windows build on GitHub (commit 1da43b1d, one switch, `COOLSYNTH_CI_PARALLEL=0` turns it off): the build passes `--parallel` and sets MSBuild's UseMultiToolTask and EnforceProcessCountAcrossBuilds, so projects build side by side without losing the parallel compile inside a project. Run here once, Release, clean: 9.6 minutes. The sound runs use the same function. 0.18.4's release run is the trial, against 35 minutes for 0.18.2.
 - Seen by the lead in the app, the same in 0.18.3, parked in TODO: after the lid was opened and closed, the closed window keeps the fitted size (2728 x 1309) and does not return to the chosen 125 % (2800 x 1342); the window is two screen pixels narrower with the lid open than closed.
 - Tagged on: the Window group at all twelve combinations, 206 interface groups without a failure, Hosted VST3, and the measurements above.
 
@@ -12327,13 +12327,13 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - The lead's first reading, given to the owner, was that the Windows build takes one project at a time. That was not the main cause. The run's log shows it: the app's shared code, the CLAP and the VST3 are built 11.7 minutes into the job; the engine's test program is done at 16.8 and the app's test program (some 370 test groups in one project) at 34.7. The release runs no tests (`-RunTests $false`, `--no-tests`), yet builds both test programs on all three systems. One very large project already uses every processor through /MP, so building projects side by side cannot help.
 - Taken, the recommended way, to be built after the sound builder's report and before 0.19.0's tag:
   - The release builds only what it ships (the app, the plugins and what the installers need) on Windows, the Mac and Linux. Windows is tried here first; the Mac and Linux scripts cannot be, so they get one run of their own workflows when the tree is final.
-  - The parallel switch of 5ad1680a is taken out again, as the owner was told it would be if it brought nothing.
+  - The parallel switch of 1da43b1d is taken out again, as the owner was told it would be if it brought nothing.
   - What goes with it: test code is no longer compiled on the Mac and Linux at every tag; the two workflows run by hand (macos.yml, linux.yml) stay the place where tests build and run there. A test that does not compile there no longer stops a release.
 - The other ways: Windows only (no risk for the Mac and Linux, and a release then waits about 22 minutes for the Mac); leave it all (35 minutes).
 
 ## D585. 0.19.0 as built: the envelope's Target and Wheel on Layer LFO 1; the builder's calls (2026-12-18)
 
-- Built as D582 listed (CoolSynth b525fe99, the engine f1b9ced). Four Debug builds, one over the three allowed: two failed on compile errors in the new test file, and the renderer, which the normal build leaves out, needed its own.
+- Built as D582 listed (CoolSynth bb67a84e, the engine f1b9ced). Four Debug builds, one over the three allowed: two failed on compile errors in the new test file, and the renderer, which the normal build leaves out, needed its own.
 - Target (`pA.voice.env2Target`, `pB.voice.env2Target`): Cutoff (the default, today's sound), Pitch (every source of the layer), Pitch 2 (source slot 2). EG int stays one knob, -100 to +100 %; towards pitch 100 % is 48 semitones, linear, as a Matrix pitch row. Source for the card: the Korg minilogue xd owner's manual, pages 24 and 25 (EG int -100 to +100 %; Target Cutoff, Pitch 2 = VCO 2, Pitch = both VCOs and the Multi engine). Korg's own pitch range for EG int was not found.
 - Wheel (`pA.voice.wheelToGlfo1`, `pB.voice.wheelToGlfo1`): 0 to 100 %, default 0, depth = 1 - w + w x wheel, the law LFO 1's Wheel has; applied to the whole layer, so the voices and the effect routes follow.
 - The four parameters sit at the end of the host's list, after `pB.fx8.bypass`; nothing before them moved. The project format goes from 23 to 24, the saved sound's from 22 to 23: older ones load at Cutoff and 0 %; a project or sound saved by 0.19.0 does not open in 0.18.x.
@@ -12386,7 +12386,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D589. 0.19.0 is not tagged: its sound runs failed in the app's tests; it goes out inside 0.20.0 (2026-12-18)
 
-- The sound runs on 661ff49b: the engine's tests, click detection, levelling, determinism and timing all passed. Three of the four shards of the app's test program failed, in groups 0.19.0's builder had not run here (it ran 69 of 370 groups):
+- The sound runs on bd7df282: the engine's tests, click detection, levelling, determinism and timing all passed. Three of the four shards of the app's test program failed, in groups 0.19.0's builder had not run here (it ran 69 of 370 groups):
   - "Audio scenarios: no allocation, no broken values", "The host turns a pinned knob, a free knob and a macro knob during blocks: no lock (D534)": "knob 8 free, on Volume", and the program ended with exit code 3. Not yet known whether the fault is the test's expectation or the audio thread's; to be found first.
   - "V3 bank files": a test that takes the envelope Times settings by their place from the end of the parameter list, which the four new parameters moved.
   - "WP36" and "Lanes and cards (0.10.0)": the EG card's fourth place, where the Target switch now stands 5 px right of a knob's place (418 failures, one per factory sound and layer).
@@ -12426,7 +12426,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D592. 0.20.0 as built: the Diode filter, Accent and Slide, with 0.19.0's two controls; the builder's calls and the lead's check (2026-12-18)
 
-- Commits: the engine c8c19ba and fa2147e, CoolSynth 80c6af65. State format 25, saved sound 24. Ten new parameters since 0.18.4 at the end of the host's list (1264 to 1273).
+- Commits: the engine c8c19ba and fa2147e, CoolSynth 853e48ed. State format 25, saved sound 24. Ten new parameters since 0.18.4 at the end of the host's list (1264 to 1273).
 - The four test groups that failed 0.19.0's sound runs (D589), all expectations, none a fault of the audio thread:
   - "knob 8 free, on Volume" (D534's scenario): the test still expected a default that 0.14.0 took from the free knobs 5 to 8 (D566); it then read through the missing target, and the quiet crash handler ended the program with code 3, which hid the rest of that shard. The scenario now turns the empty knob and still finds no lock and no allocation.
   - The bank test finds the envelopes' Times by identifier, no longer by place from the end.
@@ -12471,8 +12471,8 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D595. 0.20.0's sound runs failed on the runner's screen, not on the sound; the window checks skip a small screen (2026-12-18)
 
-- The run on 80c6af65: every sound job passed (the engine's tests, click detection 1 to 4, levelling 1 to 3, determinism 1 and 2, timing), and three of the four app shards. App shard 2 failed in one group only, "Window (D579)", with 15 failures of one kind: "the window 21 0 963 754 inside the work area 0 0 1024 728". GitHub's Windows runner has a screen of 1024 x 768, on which the app's window cannot fit at any scale the group tries. The group came into the sound runs with 0.18.3 and 0.18.4, which were interface releases without sound runs; in 0.19.0's run that shard ended early on the crash D592 names, so this is its first time on the runner.
-- Taken: the group names the screen and checks nothing when the main screen's work area is under 1920 x 1000 pixels (dbc5754e, `tests/WindowFoldTests.cpp`); on the owner's screen (3840 x 2076 of work area) it runs as before. The lead wrote it in a worktree of its own, beside the 0.21.0 builder's tree; it was not compiled here, the run on GitHub compiles it. The sound runs were started again on dbc5754e.
+- The run on 853e48ed: every sound job passed (the engine's tests, click detection 1 to 4, levelling 1 to 3, determinism 1 and 2, timing), and three of the four app shards. App shard 2 failed in one group only, "Window (D579)", with 15 failures of one kind: "the window 21 0 963 754 inside the work area 0 0 1024 728". GitHub's Windows runner has a screen of 1024 x 768, on which the app's window cannot fit at any scale the group tries. The group came into the sound runs with 0.18.3 and 0.18.4, which were interface releases without sound runs; in 0.19.0's run that shard ended early on the crash D592 names, so this is its first time on the runner.
+- Taken: the group names the screen and checks nothing when the main screen's work area is under 1920 x 1000 pixels (ef6cbd64, `tests/WindowFoldTests.cpp`); on the owner's screen (3840 x 2076 of work area) it runs as before. The lead wrote it in a worktree of its own, beside the 0.21.0 builder's tree; it was not compiled here, the run on GitHub compiles it. The sound runs were started again on ef6cbd64.
 - The other way, a tag on the strength of the green sound jobs alone, was not taken: D473 asks for a green run.
 - Left open by it, in TODO with the 1080-screen check: what the app's window does on a screen too small for it is tested nowhere.
 
@@ -12515,7 +12515,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 ## D598. 0.20.0 released; 0.21.0 as built, and the calls made in it (2026-12-19, in the night's run of D597)
 
 - 0.20.0: the second sound run on GitHub was green on all 17 jobs (the window checks now say so and run nothing on the runner's 1024 x 768 screen, D595). Tagged and published with 17 files. The release build's Windows job took 12 minutes (0.18.4: 35), the Mac 7, Linux 6.
-- 0.21.0 as built (CoolSynth cb254c12, engine 0b9ebbc, the tag `machines-last` on engine fa2147e): the TB-303, Kick and three 808 sources are out of the synth and its engine, with the 909 file, the circuit helpers, their tests, data and tools. Types 11 to 15 keep their numbers as silent stand-ins. The factory bank holds 207 sounds. No parameter was added: state format 25 and saved sound format 24 stay, the host's list is unchanged.
+- 0.21.0 as built (CoolSynth 23ce5422, engine 0b9ebbc, the tag `machines-last` on engine fa2147e): the TB-303, Kick and three 808 sources are out of the synth and its engine, with the 909 file, the circuit helpers, their tests, data and tools. Types 11 to 15 keep their numbers as silent stand-ins. The factory bank holds 207 sounds. No parameter was added: state format 25 and saved sound format 24 stay, the host's list is unchanged.
 - How old saves load, each with a notice in the bottom line: a TB-303 sound plays on a VA saw, and takes the Diode filter, Accent and Slide where the layer left those free; a Kick sound plays on a VA sine with the pitch drop on the envelope's Target; a kit sound loads silent and names CoolSynth 808. Host programs 14 and 121 load nothing and say why.
 - The app no longer saves at every start; `COOLSYNTH_SETTINGS_FILE` gives a test instance its own settings file.
 - Tested here on the final build: the whole app test program (two whole runs; the first crashed in a table still sized for the removed sources, the second showed 19 stale expectations, all repaired and their seven groups rerun at 0 failures), Hosted VST3 at 0 failures, eight sounds the same sample for sample before and after. The engine's test program fails only the read-count check that TODO already holds (D537: it counts reads in a fixed time).
@@ -12550,8 +12550,8 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D600. 0.21.0 tagged on a sound run whose 16 checks are green and whose summary miscounts (2026-12-19)
 
-- First sound run on cb254c12: one failure, levelling. Acid and Succession 808 had kept the levels of the sounds they replace. Repaired in 45cd7be9 (Acid master 2.5 to 5.0 dB, Succession 808 2.5 to 0.5 dB; both read -20 LUFS after it, the click detector clean for both).
-- Second sound run (50417094831 on 45cd7be9): all 16 checking jobs green: engine, click 1 to 4, levelling 1 to 3, determinism 1 and 2, timing, app 1 to 4, and the build. The Summary job failed on its own count: "click took 207 sounds over its shards, the bank has 209", the same for levelling.
+- First sound run on 23ce5422: one failure, levelling. Acid and Succession 808 had kept the levels of the sounds they replace. Repaired in 5e8519bb (Acid master 2.5 to 5.0 dB, Succession 808 2.5 to 0.5 dB; both read -20 LUFS after it, the click detector clean for both).
+- Second sound run (50417094831 on 5e8519bb): all 16 checking jobs green: engine, click 1 to 4, levelling 1 to 3, determinism 1 and 2, timing, app 1 to 4, and the build. The Summary job failed on its own count: "click took 207 sounds over its shards, the bank has 209", the same for levelling.
 - The cause: each program prints its shard's share "of 209 sounds", a total taken from the host's program list, which since 0.21.0 holds the two entries that load nothing (Basic Kit, 808 Kit). The click detector and the levelling tool go over the 207 real sounds, all of them; determinism goes over the host's 209.
 - Taken by the lead, the owner asleep: 0.21.0 is tagged on this run. D473 asks for green sound runs before a sound release's tag; every check of the sound is green here and the red line is the counter. The other way: repair the counter first and run the 40 minutes again, with the builder's 0.22.0 test run stopped a second time for it. Not taken: it checks nothing more of the sound.
 - The counter is repaired in 0.22.0 (the total becomes the size of the list a run goes over; determinism skips the two entries), so 0.23.0's sound runs can be green as a whole.
@@ -12559,7 +12559,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 ## D601. 0.21.0 released; 0.22.0 as built and tagged, and the calls made in it (2026-12-19, the night's run of D597)
 
 - 0.21.0 is published with 17 files.
-- 0.22.0 (b0be7ec9, 2761f84b, 2ef3b7a0), an interface release, no sound change: eight factory sounds render the same sample for sample as before 0.21.0's build. Tagged without sound runs, as a release that touches no sound is (D473).
+- 0.22.0 (6e93c584, 64a87c36, f37ae809), an interface release, no sound change: eight factory sounds render the same sample for sample as before 0.21.0's build. Tagged without sound runs, as a release that touches no sound is (D473).
 - In it:
   - The Matrix tab shows the modulation section under its list (D591). The lead had held it for some hours in the night (D599) and let it in again: it is the owner's own pick, and the designer's newer board keeps the section under the list as well. A rule that ran across the window between the two lanes was found on the lead's look at the picture and removed.
   - The amount bar's repairs (D591): no bar without a connection, the count in the bar's name, a Range knob on Pitch bend, the fixed amounts of Velocity and the Mod wheel as knobs, the two lines of words gone.
@@ -12576,7 +12576,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 ## D602. 0.22.0 released; 0.23.0 as built, and the calls made in it (2026-12-19, the night's run of D597)
 
 - 0.22.0 is published with 17 files.
-- 0.23.0 (58a349dc, 0e32815a; engine a8d9d7c) is the night's one sound release (D596, D597). The owner saw the builder note that the work was large for one worker and said "do something to fix that. Create more if needed" and "make sure that the original subagent is notified": from then one builder who alone builds, tests and commits, and two writers who wrote code on files of their own and never built (the Diode's modes; the processor's tempo, clock and saving), each handing over in a note. The builder was told the split before either writer started.
+- 0.23.0 (8530c1df, 85c6c4bb; engine a8d9d7c) is the night's one sound release (D596, D597). The owner saw the builder note that the work was large for one worker and said "do something to fix that. Create more if needed" and "make sure that the original subagent is notified": from then one builder who alone builds, tests and commits, and two writers who wrote code on files of their own and never built (the Diode's modes; the processor's tempo, clock and saving), each handing over in a note. The builder was told the split before either writer started.
 - In it:
   - EG int towards pitch follows a square law (after the Korg minilogue xd's MIDI implementation note): 10 % reaches 48 cents, 25 % 300, 50 % 1200, 75 % 2700, 100 % 4800. A sound saved before is converted on load, the largest error 0.0006 cents; 14 of 16 proof sounds render the same as 0.22.0 sample for sample, the other two changed by the Euclidean start as meant.
   - "Cutoff + Pitch 2" as the fourth stop of the EG's Target, at the end of its list (the owner: "Okay, I think I do").
@@ -12600,18 +12600,18 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - The clock row in Preferences kept as the writer made it, since the app has no tempo source choice to put an Auto in. Other way: follow a clock always, with no switch.
   - A sound that carries its own tempo and is restored at the app's start replaces the app's saved tempo.
   - The Tap button's message (controller 109) is taken from Ableton Live's MiniLab 3 script and was never seen from a device: in TODO for the owner's hands.
-- Found by the lead on the pictures: the line that marks an accented step, and the slide line that was there before, were drawn in the look's word ink, dark on the bar's dark ground in Ice, the default look, and could not be seen. Both are now in the screens' own ink (0e32815a).
+- Found by the lead on the pictures: the line that marks an accented step, and the slide line that was there before, were drawn in the look's word ink, dark on the bar's dark ground in Ice, the default look, and could not be seen. Both are now in the screens' own ink (85c6c4bb).
 - The whole app test program on the final build, run by the lead as D589 asks, failed one check: an effect knob moved as a host moves it, at a block size of 1, read -89.4 dB above 3 kHz against -118 dB for the Compressor's amount and the EQ's low. The cause was the test, not the sound: its host rig never switched off the engine's overload guard (D222), which fades the quietest released voice when a block takes more than 0.9 of its time; the lead's run shared the machine with another worker's. Proof: three runs alone passed; the old test program with all 16 cores kept busy failed again with the same figure and a changing set of cases; the repaired one passed under the same load. 0.22.0 had the same gap. Repair: the rig sets ignoreLoadForTesting, as the other sound tests do; no bound loosened. Lesson for the lead: a whole test run has the machine to itself.
 - Found and in TODO: the test program's child process can hang at its own exit after all tests passed (seen once in four runs under load; a deadlock at process exit with a thread starting); the Diode's voice cost by mode (BP and HP about 1.4 times LP, measured on a loaded machine).
 - The builder's slips: 14 builds where one or two were asked (six full, the rest the test program), one sed -i, a bank line broken by an edit and caught by the renderer before any commit, the engine's tests run beside the app's (one timing failure, passing alone). The next brief names the count.
 - The recorded instruments (for 0.24.0, D597) were repaired and repacked in the night by a worker who built nothing: six families, in build/library-0.24.0/upload, with the hand-over beside them; the Organs pack is unchanged. Level lost in mono from up to 10.8 dB to at most 2.8 dB on five instruments; 386 one-shot files faded at their very end; Old Upright's row that was packed twice removed, against the older library-release-questions note that kept both rows and following the TODO line that asked for it to go (the other way: keep both rows). Nothing is uploaded: that is the owner's. The installers keep the old packs until then. The Tuba's loop seam is the engine's loop crossfade, not the recording: its repair goes into 0.24.0.
-- The sound runs. Run 1 (50448880085, on 0e32815a) failed on three points, repaired in d57fbf29: Mallet Clocks 0.5 dB too loud after the Euclidean start change (master 6 to 5.5 dB); the group "Click detector: a repeated key on a sampled instrument" returned without naming a test on three of four shards, which the supervisor of 0.22.0 fails (the first sound run since that rule); and a hint-line check, whose cause is in the app: a timed notice ran its 5 s from when it was set, not from the first frame that showed it, so a slow frame could use the time up (the runner took 7.3 s for the group, this computer about 1 s). The notice now runs from its first frame. The builder could not reproduce the failure here; the cause stands on the code path.
-- Run 2 (50455915832, on d57fbf29): every check passed (click 53, 51, 51 and 52 of 207 sounds over its four shards, no failure in any program; determinism, levelling, the app's 384 groups, the engine and timing green), and the click jobs and the summary were still marked failed, because the repaired group's new line "sound shard 2/4: 0 of 4 sounds" has the form the counting script reads as the shard's count. The lead tagged v0.23.0 on d57fbf29 on this run, as with 0.21.0 (D600): the checks are all there and green, the red mark is the script reading a log line. Other way: correct the line and run a third time, an hour more for a line of test output. The line is corrected in 0.24.0, whose run has to be green.
+- The sound runs. Run 1 (50448880085, on 85c6c4bb) failed on three points, repaired in 00bbaace: Mallet Clocks 0.5 dB too loud after the Euclidean start change (master 6 to 5.5 dB); the group "Click detector: a repeated key on a sampled instrument" returned without naming a test on three of four shards, which the supervisor of 0.22.0 fails (the first sound run since that rule); and a hint-line check, whose cause is in the app: a timed notice ran its 5 s from when it was set, not from the first frame that showed it, so a slow frame could use the time up (the runner took 7.3 s for the group, this computer about 1 s). The notice now runs from its first frame. The builder could not reproduce the failure here; the cause stands on the code path.
+- Run 2 (50455915832, on 00bbaace): every check passed (click 53, 51, 51 and 52 of 207 sounds over its four shards, no failure in any program; determinism, levelling, the app's 384 groups, the engine and timing green), and the click jobs and the summary were still marked failed, because the repaired group's new line "sound shard 2/4: 0 of 4 sounds" has the form the counting script reads as the shard's count. The lead tagged v0.23.0 on 00bbaace on this run, as with 0.21.0 (D600): the checks are all there and green, the red mark is the script reading a log line. Other way: correct the line and run a third time, an hour more for a line of test output. The line is corrected in 0.24.0, whose run has to be green.
 
 ## D603. 0.23.0 released; 0.24.0 as built, and the calls made in it (2026-12-19, the end of the night's run of D597)
 
-- 0.23.0 is published with 17 files (tag on d57fbf29).
-- 0.24.0 (87116784, e4c76204, 7730f8e8; engine 9af0d55) is the night's last release, the new sounds of D596 and D597. One builder built it; no writers were needed.
+- 0.23.0 is published with 17 files (tag on 00bbaace).
+- 0.24.0 (45799cda, 52452e1a, c0249b3a; engine 9af0d55) is the night's last release, the new sounds of D596 and D597. One builder built it; no writers were needed.
 - In it:
   - Thirteen sounds in the Museum, built in the manner of the instruments from published descriptions, no one's preset data: Odyssey Chameleon Bass, Odyssey Sync Lead, 2600 Sample & Hold, ARP String Ensemble, 2600 Ring Bell, 2600 Three-VCO Lead; OB-Xa Jump, OB-X Stabs, SEM Notch Pad, SEM Bass, OB-Xa Unison Lead, OB-8 Pad; Alpha Juno Hoover. Each reads -19.8 to -20.2 LUFS, passes the click detector and determinism alone. The bank has 220 sounds, the host's program list 223 entries; the thirteen are at its end.
   - A recorded instrument's loop crossfade follows how alike its two windows are (equal power for unlike material, towards equal gain for alike). The rise through a loop's join, before and after: Tuba 29 +1.53 to +0.92 dB, Horn +1.51 to -0.53, Flute +1.66 to -0.11, Clarinet +2.43 to +0.39, Violins +1.56 to +0.62, Cellos +2.09 to +0.68, Organ +2.12 to +0.28. Ten proof sounds without a loop render the same as 0.23.0 sample for sample.
@@ -12626,17 +12626,17 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - Odyssey Chameleon Bass's filter envelope: decay curve -0.5. Other way: an attack of 20 ms; a first try on the attack's curve clicked at the note's start and was dropped.
   - The hoover is built from published descriptions, not from the decoded factory tone in resources/museum-candidates, since the night's order was "inspired" sounds; a candidate from those numbers stays in TODO.
   - The guard's table rows for the looped stand-in instruments were updated and rows added for Recorders and Pipe Organ: with the smoother loop, each note's 2 ms rise flags, not only the first note's; the loudest is within 2 dB of the first note's and nothing falls at a loop's join. Other way: change the detector, which touches every sound's reading.
-  - The lead took the README's sounds line back to "recreations of classic synths" (e4c76204): the builder had named the ARP, Oberheim and hoover sounds in it, against the owner's rule that a feature of the latest release gets no more words than an old one.
+  - The lead took the README's sounds line back to "recreations of classic synths" (52452e1a): the builder had named the ARP, Oberheim and hoover sounds in it, against the owner's rule that a feature of the latest release gets no more words than an old one.
 - The whole app test program, run by the builder alone on the machine (D589): four groups failed on stale expectations (the loudest macro rise, the stolen-voice check, the host's program list, the prototyping facts), all repaired and rerun green. The engine's test program fails now and then on one timing check ("a reader still never sees half a record", 8 reads where more than 10 are asked while a writer runs without pause); its code is unchanged, it is in TODO.
 - In TODO from this build: the program order's weakness (a sound added to a room file that sorts before the Museum's would move the thirteen's numbers); no side-by-side of the thirteen against recordings yet; the levelling tool's +6 dB limit; the Tuba's low note still rising 0.9 dB at its join; a resonant SVF swept open in 2 to 5 ms flagging a click.
 - The builder's slips: four full builds where one and a repair build were asked (the bank is compiled into the test program, so each sound repair needed one), one sed -i on a scratch script, one script read from standard input, foreground sleeps.
-- The sound runs. Run 1 (50466381097, on e4c76204) passed all but one check: click 220 of 220 sounds over its four shards, determinism 220, the app's 384 groups, the engine and timing green, the counting script reading the shards rightly; Harmonica read -20.3 LUFS, since its loop's join no longer rises, and the levelling tool asked for master 0 to 0.5 dB (the same reading on this computer). The lead set it (7730f8e8); the click guard's row for Harmonica allows 3 dB. Run 2 (50469942818, on 7730f8e8) is green in all 17 jobs. v0.24.0 is tagged on 7730f8e8. Other way for run 1: tag on it, as with 0.23.0; not taken, since this time the red mark was a real level and D602 said this run has to be green.
+- The sound runs. Run 1 (50466381097, on 52452e1a) passed all but one check: click 220 of 220 sounds over its four shards, determinism 220, the app's 384 groups, the engine and timing green, the counting script reading the shards rightly; Harmonica read -20.3 LUFS, since its loop's join no longer rises, and the levelling tool asked for master 0 to 0.5 dB (the same reading on this computer). The lead set it (c0249b3a); the click guard's row for Harmonica allows 3 dB. Run 2 (50469942818, on c0249b3a) is green in all 17 jobs. v0.24.0 is tagged on c0249b3a. Other way for run 1: tag on it, as with 0.23.0; not taken, since this time the red mark was a real level and D602 said this run has to be green.
 - A slip of the lead's: the levelling tool started with an option it does not have, which began a whole-bank measurement; stopped, no file changed (it writes only with its apply option).
 - The night's run of D597 ends here: 0.20.0, 0.21.0, 0.22.0, 0.23.0 and 0.24.0. Open for the owner: the upload of the repaired instrument packs, then the installers' switch; the picks on the designer's newest board, before any layout work.
 
 ## D604. The designer's newest page is the target: the owner's three picks, and the points taken from the drawing (2026-12-19)
 
-- 0.24.0 is published with 17 files (tag on 7730f8e8). The night's run of D597 is done.
+- 0.24.0 is published with 17 files (tag on c0249b3a). The night's run of D597 is done.
 - The owner, 2026-12-19, with two screenshots of his own: the light page ("Consolidate master stuff", the board's newest, export of 19 December) "is for new widgets and actual colors and lines and all other subtle things"; the dark page (the first version) "is just for colors", its sliders "not finished": "we can just reuse the ones from the white one and convert it". He named the dark page's knob shading and rings as wanted.
 - State against the export of 19 December, told to the owner: the knobs, most colours and the fonts match; none of the light page's new widgets or its layout is built (the six sliders, the lettered fader caps with groove, fill and meter windows, the sound picker and the Save and Revert group in the bar, the view switch, the sunken plates, the short top bar, the chain's chevrons and FM bridge, the scope's padlock, the pinned row without tab); 28 colours or shadows differ in the light look, 30 in the dark one.
 - The owner's picks, each asked alone with a page of its options (docs/design/mockups/picks-2026-12-19, not committed):
@@ -12691,7 +12691,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - The owner's list for the release after 0.25.0: two entries in a knob's right-click menu, "Modulate with" listing the sources and "Remove modulation" (raised on the step sequencer: unclear how to connect it to a knob and how to sever it; Serum 2 offers both there). The owner: one build, no test run.
   - Parked by the owner: a help entry as the last line of every right-click menu that opens a small help screen for the thing clicked.
   - Parked: the designer's title picture in the README (it needs a dark band, white letters on a transparent ground) and a website at a later stage.
-- The kit's panel page, part 1, is rebuilt from the board's export and pushed (20b7a952): the main parts within about 1 px of the owner's screenshot of the board; the Play lanes, the dark look of the new parts and the crowded chain wait for 0.25.0 as built.
+- The kit's panel page, part 1, is rebuilt from the board's export and pushed (7e5c7bbf): the main parts within about 1 px of the owner's screenshot of the board; the Play lanes, the dark look of the new parts and the crowded chain wait for 0.25.0 as built.
 
 ## D608. The Hoover tuned against a recording of the original; the fast swoop is the default (2026-12-19)
 
@@ -12789,8 +12789,8 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D617. 0.25.0 as built and tagged (2026-12-19)
 
-- 0.25.0 is tagged `v0.25.0` on 22d2c105: the designer's newest page ("Consolidate master stuff", his export and the owner's screenshots of 2026-12-19) in Ice and Fresh, with the view switch Controls, Play, Editor and Keys. No setting added or changed; engine unchanged at 72ece19.
-- Built as the designer drew it, in two repair rounds after the first commit (1d87a75b, f137bd45, 22d2c105):
+- 0.25.0 is tagged `v0.25.0` on a092a095: the designer's newest page ("Consolidate master stuff", his export and the owner's screenshots of 2026-12-19) in Ice and Fresh, with the view switch Controls, Play, Editor and Keys. No setting added or changed; engine unchanged at 72ece19.
+- Built as the designer drew it, in two repair rounds after the first commit (215adc7d, 61bb54e7, a092a095):
   - The face 10 in from the window's sides; the pinned row 76 high without a plate, everything below 12 higher.
   - The chain's chips share their row as his page does, at most 131 wide, never capped at 104 (that cap was the lead's instruction and wrong against his page); under 70 wide the links narrow from 20 to 14.
   - Two neighbouring sources with the combine block show five knobs each, the sources' "+" 2 px into the margin as his page has it.
@@ -12829,7 +12829,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D620. 0.25.1 as built and tagged; the owner's word on 0.26.0; the gap list (2026-12-19)
 
-- 0.25.1 is tagged `v0.25.1` on 29831cd2 (the build is 28dd4177; the commit after it holds the prototyping start page and status only). No setting added or changed; the engine unchanged.
+- 0.25.1 is tagged `v0.25.1` on dd41a827 (the build is ca7bb60e; the commit after it holds the prototyping start page and status only). No setting added or changed; the engine unchanged.
   - A knob's right-click menu: "Modulate with" was there already (the sources that reach the knob, those on it ticked); the flat "Remove <source>" rows became "Remove modulation" under it, plain with one modulation, a list with each source and All with several, dimmed with none.
   - The keys: 48 white keys 24 wide from C1 to A7, 108 to 1264, 56 high. The opening view is 994 high, all four views 1196, none 323.
   - Set to the designer's page: the sliders' value fields, no line under the top bar, the hint band 34 with the keys off, the view switch at his places in whole pixels, the bar 10 under the top card.
@@ -12843,7 +12843,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D621. 0.26.0 as built: Vintage Chorus, the Hoover, the 808 group and Acid, your own recordings (2026-12-19)
 
-- Built on main 40d6d0af and engine 72ece19; version 0.26.0. Twelve new settings at the very end of the host's list, A G1 Tune, A G1 Files to B G3 Files (`pX.gN.tune`, Off or Auto; `pX.gN.files`, Kit, Keymap, Round Robin, Random); processor state 27, saved sound 26. The effect slots' Type lists gain Vintage Chorus at the end (type 15), so an automated Type lane moves; the release note says so.
+- Built on main fa36f424 and engine 72ece19; version 0.26.0. Twelve new settings at the very end of the host's list, A G1 Tune, A G1 Files to B G3 Files (`pX.gN.tune`, Off or Auto; `pX.gN.files`, Kit, Keymap, Round Robin, Random); processor state 27, saved sound 26. The effect slots' Type lists gain Vintage Chorus at the end (type 15), so an automated Type lane moves; the release note says so.
 - Vintage Chorus (`VintageChorusInsert.h`): the material's BBD-style chorus under a player's name, chip "VCho", its card and the MCP server's slot description. Cost row 0.40, from the worst-case run's p99 of 0.37 %.
 - Alpha Juno Hoover: hoover-final's lines with the fast swoop as default (env3 attack 459.5 ms under keyTime 0.6, landing about 0.4 s at C4, 0.25 s at C5, 0.9 s at D2) and Dive lengthening it; the Vintage Chorus in place of the Flanger. Measured against the reference recording (read as data, never copied): its swoop rises about 16 semitones in 0.8 s and falls about 12 in 0.95 s on release. env3 release 9000 ms falls about 10 semitones in 0.8 s (3410, the material's value, fell 16 in 0.65 s). Levelled by the bank's rule: master 0 to -4.0 dB.
 - Pure Sub `rand=0` and level 0.9 on its sine; 808 Boom's two envelopes from D607; Acid an SVF high-pass at 20 Hz in P2, which brings its first note's offset from 0.25 and 0.52 of peak to -0.07 and 0.09. None needed a level change.
@@ -12871,7 +12871,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D623. 0.26.0's two red Sound runs findings repaired: five levels, and a load into layer B in a Release build (2026-12-19)
 
-- GitHub's Sound runs on 8bea9a0f (run 50532685249) ended red on two things. D621's record stays as it is.
+- GitHub's Sound runs on 5a6a5bc7 (run 50532685249) ended red on two things. D621's record stays as it is.
 - Five sounds needed a new level by the bank's rule. Each was measured locally with the levelling tool on its name, against the 0.3.0 library on this computer and against the v0.24.0 packs unpacked (`build/library-0.24.0/zipsrc`); the v0.24.0 numbers match GitHub's to 0.1 dB, the 0.3.0 numbers match 0.24.0's green run (50469942818).
   - Cartridge Balafon, master 2 to 5.5 dB; Balafon, 0 to 0.5; Tuba, 0 to -1. Moved by the v0.24.0 packs (0.25.1, D619), whose Balafon and Tuba recordings had their channels lined up; with 0.3.0's files the same build still asks 2, 0 and 0. Cartridge Balafon's loudness moved 0.3 dB only, so its recording loads; its peaks fell 3.7 dB, and the rule raises it to its range peak.
   - Clav Keys, 0 to -0.5; 808 Boom, 0 to -0.5. Moved by 0.26.0: both have a Drive, now starting at its mix (D621), and 808 Boom also has its new envelopes; neither plays a recording, and both libraries give the same numbers.
@@ -12906,10 +12906,10 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D625. 0.26.0 tagged: the test record, three Sound runs, what the lead decided on the way (2026-12-19)
 
-- Tagged `v0.26.0` on b9bf6306 (engine b84f772): D621's build, D623's repair, and two log entries about 0.27.0 that change no program.
-- The whole app test program, locally, alone on the machine, on D621's build 8bea9a0f: 392 groups, 2052 tests, exit code 0, 44 minutes. The builder's own whole run had been on the build before its last repairs, so the lead had it run once more in full. The owner's Documents were untouched by it.
-- Sound runs on GitHub, first on 8bea9a0f (run 50532685249): red. Five sounds off their level and five checks of Load without Panic. Both repaired in D623; the second was a fault in the app, in every release from 0.23.0 to 0.25.1, that only GitHub's Release build showed.
-- Sound runs on b9bf6306 (run 50540540278): engine, determinism, levelling, click and timing green at the first attempt, and three of the four app parts. "app 1 of 4" missed on "the warm first paint under 30 ms" (30.6 ms), on its rerun on the hint line after a macro's click (the idle text in place of the macro's words; the paint check then read 20.4 ms), and was green on the third attempt.
+- Tagged `v0.26.0` on 2d30f57f (engine b84f772): D621's build, D623's repair, and two log entries about 0.27.0 that change no program.
+- The whole app test program, locally, alone on the machine, on D621's build 5a6a5bc7: 392 groups, 2052 tests, exit code 0, 44 minutes. The builder's own whole run had been on the build before its last repairs, so the lead had it run once more in full. The owner's Documents were untouched by it.
+- Sound runs on GitHub, first on 5a6a5bc7 (run 50532685249): red. Five sounds off their level and five checks of Load without Panic. Both repaired in D623; the second was a fault in the app, in every release from 0.23.0 to 0.25.1, that only GitHub's Release build showed.
+- Sound runs on 2d30f57f (run 50540540278): engine, determinism, levelling, click and timing green at the first attempt, and three of the four app parts. "app 1 of 4" missed on "the warm first paint under 30 ms" (30.6 ms), on its rerun on the hint line after a macro's click (the idle text in place of the macro's words; the paint check then read 20.4 ms), and was green on the third attempt.
 - The lead's call: the two misses are taken as timing on a shared machine and not as faults of 0.26.0. Grounds: each passed in the other attempts, in the first run and in the local whole run; 0.26.0 changes no painting; its changes to the hint line use the existing timed notices and share nothing between panels. Both are in TODO.md to be found, not waved off. The other option was to hold the tag and have the cause found first; not taken, since every sound check was green and the owner's rule is that a tested build is tagged at once.
 - A lesson with a rule: 0.25.1 was released as an interface release without Sound runs, but it changed the recorded instruments' download. Balafon, Cartridge Balafon and Tuba were off their level from 0.25.1 until this release. GEMINI.md now says that a changed instrument download needs the run. The miss was the lead's.
 - The exit's leak dump (nine 24-byte blocks without names) is recorded in TODO.md as unexplained.
@@ -12942,7 +12942,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Builds: two full optimised Debug builds; after the first, test-program rebuilds for test repairs; after the second, one incremental rebuild of every target (the Preferences columns) and three test-program rebuilds (the facts' group name, two older tests).
 - Tests: the engine's whole program on build 2, 376 groups, exit 0. The cost report alone on the machine. The app's touched groups (41) on build 2: three failed and were repaired (the host list file written again, Loading K1's later version, the Preferences columns in a host), then green with Latency, MCP server and both 0.27.0 groups. Hosted VST3 green. Prototyping facts written, then green without writing. The whole app program once, alone, on the final tree, 00:32 to 01:15: 394 groups, exit 1 on two groups, Own recordings' check of the list's end (the followers now after it) and Panel: menus' count of the Envelopes (five now); both repaired and green on a rerun of those groups. The owner's Documents and settings untouched; plugin.options unchanged since 23:35 on 2026-12-19 and without a quality key.
 - Pictures: panel-0270-follower and panel-0270-follower-routed (Ice, and -fresh), beside the test program, looked at.
-- The Audio Unit checked on GitHub's runner by the lead: macos.yml run 50555272696 (Release, no tests) on 524b3ab8 built it and auval ended "AU VALIDATION SUCCEEDED" (aumu Csyn Tcpx).
+- The Audio Unit checked on GitHub's runner by the lead: macos.yml run 50555272696 (Release, no tests) on 2ba946ea built it and auval ended "AU VALIDATION SUCCEEDED" (aumu Csyn Tcpx).
 - Prototyping facts written again on Windows: they differ from the committed ones only by 0.27.0's settings and sources; nothing in them is a path, a format list or a key name. The Mac's run reads settings.json and FACTS.md differently (TODO.md): to find by diffing that run's files against these.
 - Not checked: Quality High and the follower by ear; the Audio Unit in Logic, GarageBand and MainStage.
 
@@ -12961,11 +12961,11 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D628. 0.27.0 tagged: the checks, a fault found by GitHub's run, the Matrix way back (2026-12-20)
 
-- Tagged `v0.27.0` on 2586ef33 (engine 2a25bc8). What it holds is in D622, D624 and D626.
+- Tagged `v0.27.0` on 75615209 (engine 2a25bc8). What it holds is in D622, D624 and D626.
 - The Audio Unit on GitHub's Mac, by hand before the tag (macos.yml, Release, without tests, run 50555272696): built, packaged, auval "AU VALIDATION SUCCEEDED" (aumu Csyn Tcpx). The first such run, with the Mac's tests (50547285234), stopped in the Mac's own test program after 68 minutes with three failures that are not in the release's files; they are in TODO.md. Logic and GarageBand listing the unsigned Audio Unit is not checked.
 - Tests here, by the builder: engine program 376 groups green; the whole app program once, 394 groups, two groups failed on counts the new settings changed, repaired and green alone; the whole program was not run again here.
-- Sound runs on b1972f98 (run 50558579592): every sound part green; "app 2 of 4" failed twice on one check, an old sound with an own recording silent, its file "still loading". The lead held the tag. The repair worker found the app at fault, a fault shipped in 0.26.0 and older (the loader's line dates from 2026-11-14): a file let go while it loaded and taken again within the five-second hold stayed "still loading" for good, because the finished load was thrown away when no slot held the file at that moment (`UserLibrary::run`). Repaired in engine 2a25bc8 with a test that reproduces it; a line in the release note. The failure itself never showed on the development computer, 6 of 6 Release runs green before the repair; 0.27.0's changes only moved the timing on GitHub's runner.
-- Sound runs on 2586ef33 (run 50671264131): green after one rerun of "app 3 of 4", which missed "the warm first paint under 30 ms" at 30.9 ms. The same check missed on b1972f98 (31.4 ms) and on 0.26.0's tree (30.6 ms): a limit too near the shared runner's time, in TODO.md since D625. The lead's call: a rerun, not a held release.
+- Sound runs on 9d919b73 (run 50558579592): every sound part green; "app 2 of 4" failed twice on one check, an old sound with an own recording silent, its file "still loading". The lead held the tag. The repair worker found the app at fault, a fault shipped in 0.26.0 and older (the loader's line dates from 2026-11-14): a file let go while it loaded and taken again within the five-second hold stayed "still loading" for good, because the finished load was thrown away when no slot held the file at that moment (`UserLibrary::run`). Repaired in engine 2a25bc8 with a test that reproduces it; a line in the release note. The failure itself never showed on the development computer, 6 of 6 Release runs green before the repair; 0.27.0's changes only moved the timing on GitHub's runner.
+- Sound runs on 75615209 (run 50671264131): green after one rerun of "app 3 of 4", which missed "the warm first paint under 30 ms" at 30.9 ms. The same check missed on 9d919b73 (31.4 ms) and on 0.26.0's tree (30.6 ms): a limit too near the shared runner's time, in TODO.md since D625. The lead's call: a rerun, not a held release.
 - Left open by the builder, in TODO.md: a follower or a layer LFO on a cutoff differs in the last bits between block sizes (under -120 dB; a repair would change every old sound's last bits, the owner's choice); FM and sync fold no less at High by the builder's measure, a better measure is owed; nobody has heard High or the follower.
 - The owner's finding in the released 0.26.0 (2026-12-20): a modulator card's small Matrix button opens the Matrix tab over the whole lower panel and nothing there shows the way back (today: the Layer A or Layer B tab). In his words a real design fault. In TODO.md for the next release's list: what other synths do, then his pick with a picture.
 - The shared `build/` folder was re-configured for CMake 4.5 after Scoop's update (its cache named 4.4's module folder).
@@ -12986,7 +12986,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D630. 0.28.0 as built (2026-12-20)
 
-- Built by the 0.28.0 builder to D627 and D629: part 1, End on the Sample card; part 2, the two timing checks; part 3, the Matrix's way back, the owner's pick of 2026-12-20, "Lit button goes back". Engine a9f3fca; the app in 24c2278f and the commit that holds part 3.
+- Built by the 0.28.0 builder to D627 and D629: part 1, End on the Sample card; part 2, the two timing checks; part 3, the Matrix's way back, the owner's pick of 2026-12-20, "Lit button goes back". Engine a9f3fca; the app in cfdb3b08 and the commit that holds part 3.
 - End on the Sample card: each source slot's End, `pA.g1.end` to `pB.g3.end`, 0 to 100 %, 100 % by default, host names "A G1 End" to "B G3 End": six host parameters at the very end of the list, after the followers; every parameter before them keeps its place, name and ID. Matrix destinations G1 End, G2 End and G3 End after Slide, so the Destination list has 98 choices (95 before) and an automated Destination lane's values move; a saved routing keeps its meaning. Processor state 28 to 29, saved sound 27 to 28; an older state loads End at its default. Bank files take `end=`.
 - End is a fixed slot setting like Tune and Files, not a thirteenth generic one: the Sample type uses all twelve generic places, and a thirteenth would move every slot's parameters, the live record and the matrix numbering.
 - The engine: at End 100 % the sample generator runs its old code unchanged. Below it, a gain slews to silence over 10 ms ahead of End, at most one fade's step a sample, so a modulated End that jumps behind the read still does not click. End is read each block unsmoothed; that gain does the smoothing.
@@ -13030,15 +13030,15 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 ## D632. 0.28.0 tagged: the Matrix pick, the checks (2026-12-21)
 
 - The way back from the Matrix, the owner's pick from a page with the options drawn on the real panel (`docs/design/mockups/matrix-back-2026-12-20/`, not committed): "Lit button goes back". The other options put to him: a back button on the Matrix's foot line by Grid and List; the Matrix floating over the layer with a cross; postpone; and, on the page only, Escape and a hint. What the references do, as far as found: Pigments and FabFilter Twin 3 show a source's routings in place with the modulators in sight; Ableton Wavetable and Serum 2 (a guide only) use a full tab left by the tab row; none was found with a back button or Escape. Built as picked; its small decisions are in D630.
-- Tagged `v0.28.0` on c10b9c48 (engine a9f3fca). What it holds: D627 (End), D629 (the list), D630 (as built).
+- Tagged `v0.28.0` on 2de0d13b (engine a9f3fca). What it holds: D627 (End), D629 (the list), D630 (as built).
 - Tests here, by the builder: engine program 378 groups green; the whole app program once on the final tree, alone, 395 groups, two older checks failed on what End changed under them (a "newer version" number that had become the current one; a card's knob order), corrected and green alone; not run whole a second time. That run left out the click-detector groups, which the Sound runs cover.
-- Sound runs on c10b9c48 (run 50689987581): green at the first try, every part. The two timing checks no longer fail a run (D629).
+- Sound runs on 2de0d13b (run 50689987581): green at the first try, every part. The two timing checks no longer fail a run (D629).
 - Not checked: the lit button and End by hand or by ear in the running app.
 - Published by the Release workflow itself (run 50693270243), 18 files, Latest; nothing was pushed to main between the tag and the publish.
 
 ## D633. The designer's note of 20 December: the owner's picks, and 0.29.0's list (2026-12-21)
 
-- Pull request 3, the first from the designer's cloud agent (D631), is merged (61dc5c94): his note of 13 points, a prototype page and nine screenshots under `docs/design/prototyping/prototypes/2026-12-20-designer-notes/`. The facts per point and the options are in `docs/design/prototyping/STATUS.md`.
+- Pull request 3, the first from the designer's cloud agent (D631), is merged (577b98a1): his note of 13 points, a prototype page and nine screenshots under `docs/design/prototyping/prototypes/2026-12-20-designer-notes/`. The facts per point and the options are in `docs/design/prototyping/STATUS.md`.
 - The lead's first question, how to group "the 13 points", came before the owner had been shown what they were, and a summary in prose followed. Both were wrong: choices go to him one at a time, as pick lists with the thing in the Browser pane. The picks below were asked that way, each with a page under `docs/design/mockups/picks-2026-12-21/` (not committed).
 - The folded card (point 10; undoes D545). Options: his folded card, on/off button, name, picture, "Open", one dot (recommended); keep the 58 wide strip; postpone. Picked: his folded card.
 - The arp's pattern screen (point 1; undoes part of D604). The owner: a shame to throw it away. The lead first told him the screen makes the row only wider; wrong, it is two knob rows high against his one. Options for a place: in the top screen while Play is open (recommended); a pop-up from the Arp row; take it out and keep the code; postpone. Picked: take it out, keep the code. The owner's addition: the designer is not asked to draw a place; parked in TODO.md as a possible later view for a player who wants to see chords and the arp, perhaps a beginner's view set in the settings.
@@ -13120,7 +13120,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Open:
   - The Play pills sit level with the knobs' middle, as his page's note says; his screenshot draws them 8 lower. Ask the designer which is meant.
   - An idle knob's name is the app's dim ink (D483); his screenshot 4 draws idle names paler. The app-wide idle look, not changed here.
-- Repair before the tag (2026-12-21): "Sound runs" 50734169101 on 57138f16 was red in "app 4 of 4" twice, Hosted VST3's "Cutoff told once, as a value" at 2.
+- Repair before the tag (2026-12-21): "Sound runs" 50734169101 on 0ce0df4c was red in "app 4 of 4" twice, Hosted VST3's "Cutoff told once, as a value" at 2.
   - Cause: after a host's state load, a pinned knob's lane counted as never told (`lastPublished` NaN since the plugin was made), so the pins' thread told the host the setting's value once more (`tellPinMoves`, `src/plugin/SynthAudioProcessor.cpp`). JUCE's VST3 wrapper holds that value until the next block; when the host wrote the lane first, that block sent the older value after the write, and the host's lane went back to it (lane 1 at 0.73, Cutoff at the written 0.2). The host reads every value after a load anyway (VST3's setComponentState, CLAP's rescan).
   - Fix: during a host's load (not the Undo row's or an audition's own) the pins' thread tells no knob's lane, and at its end each lane counts as told at its setting's value (`hostLoadingState`). The test is unchanged.
   - Why local runs missed it: it needs the pins' 10 ms tick to fall after the first block after the load; locally the host's write came 0.1 ms after that block, on GitHub's runner later. A 30 ms pause put there for the check (in `build/fix0270-release`, a Release build, not committed) failed 2 of 3 runs as on GitHub before the fix and passed 8 of 8 after.
@@ -13128,13 +13128,13 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D637. 0.29.0 tagged: the designer's note of 20 December in one release (2026-12-21)
 
-- v0.29.0 is on 18ab314d, engine 677d132. The builders' records are D634 (the panel part) and D636 (the arp, the chords and the Play row); the owner's picks are D633 and D635.
+- v0.29.0 is on eeb73a0f, engine 677d132. The builders' records are D634 (the panel part) and D636 (the arp, the chords and the Play row); the owner's picks are D633 and D635.
 - The lead's calls on the arp spec's open points, each with its other option, are in D636 as built: Euclid counts from the song's start while a DAW plays (other: from each bar); Swing delays every other clock step; a step plays its note and then moves on; the note loop starts at 8 steps and 4 triggers like the trigger loop (other: the values on the designer's page); the per-layer Arp switch is a pill on the Voices card after A/B (not on the designer's page); Ratchet Run is renamed Double Run.
 - Before D635 the lead had settled to keep the 57 unused host parameters as inert, hidden places. The owner overruled that; they are deleted, 1333 host parameters became 1290.
 - Checks
   - Engine tests 393, green. The whole app run once, alone: 405 of 407 groups, one failure, a warm-against-cold paint check under load, which now prints instead of failing by the owner's word of D629.
-  - Sound runs on 57138f16 (run 50734169101): every sound part green; "app 4 of 4" failed twice on the hosted VST3 check "Cutoff told once, as a value". The lead reran once, then treated it as a real fault. The cause was in the plugin: after a host's load a pinned lane was told its old value once more, and a host write in that instant was followed by the old value. Repaired in 18ab314d (no pinned lane is told during a host's load); the check was not changed. The fault is older than 0.29.0; it showed now by where a 10 ms tick fell.
-  - Sound runs on 18ab314d (run 50746126475): green at the first try.
+  - Sound runs on 0ce0df4c (run 50734169101): every sound part green; "app 4 of 4" failed twice on the hosted VST3 check "Cutoff told once, as a value". The lead reran once, then treated it as a real fault. The cause was in the plugin: after a host's load a pinned lane was told its old value once more, and a host write in that instant was followed by the old value. Repaired in eeb73a0f (no pinned lane is told during a host's load); the check was not changed. The fault is older than 0.29.0; it showed now by where a 10 ms tick fell.
+  - Sound runs on eeb73a0f (run 50746126475): green at the first try.
   - The lead read the Play row's picture against the designer's screenshot 3, the folded-cards picture against his screenshot 5, the README's reshot lid picture, and opened the kit's panel page in the browser (no errors, the new lanes and Play row).
 - Not checked: the new arp, the chords, the folded cards and the scope lock by hand or ear in the running app; an older DAW project opened with 0.29.0; the kit's prototype pages other than the panel page.
 - Open for the designer, parked in TODO.md and STATUS.md: his note puts the Play cards' switches level with the knobs' middle while his screenshot draws them 8 px lower (the app follows the note); six folded master effects get narrower cards than his 68; idle knob names are the app's dim ink, his screenshot draws them paler.
@@ -13175,9 +13175,9 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 - The owner asked for a UX review "using a skill", from the seat of the intended player: an experienced software and Eurorack synth player who works in Bitwig; the beginner is "for later and not a priority now". Done with the design-critique skill's frame by one reviewer from pictures, code and docs: `docs/design/ux-review-2026-12-21.md`. One critical finding (the layers cannot be split from the panel), six moderate.
 - The owner took two findings up at once ("go", "no or little ui work"): host modulation in the CLAP and the host's names in the panel's words. That is 0.30.0, as built in D638. He asked whether the sound runs were needed; the lead kept them, since the host's offset enters the sum every voice runs through.
-- v0.30.0 is on 54e1ad1b, engine c4e5387.
-  - Sound runs on 20eca4d5 (run 50817162809): every sound part green; "app 1 of 4" failed because the new "Hosted CLAP" test found no CLAP: the run's script built the VST3 for its tests but not the CLAP. Repaired in the script (54e1ad1b), the test left strict; it now also opens the Mac's CLAP bundle by its inner library.
-  - On 54e1ad1b: Sound runs (50824951334), the Mac build (50824957495) and the Linux build (50824963958) green. The lead ran the Mac and Linux builds before the tag, against D550's habit, because the CLAP code had only been compiled on Windows.
+- v0.30.0 is on 7da57f08, engine c4e5387.
+  - Sound runs on c413bcfa (run 50817162809): every sound part green; "app 1 of 4" failed because the new "Hosted CLAP" test found no CLAP: the run's script built the VST3 for its tests but not the CLAP. Repaired in the script (7da57f08), the test left strict; it now also opens the Mac's CLAP bundle by its inner library.
+  - On 7da57f08: Sound runs (50824951334), the Mac build (50824957495) and the Linux build (50824963958) green. The lead ran the Mac and Linux builds before the tag, against D550's habit, because the CLAP code had only been compiled on Windows.
   - The engine timing check that failed locally (the live tap's cost) is green on GitHub.
 - Not checked: Bitwig itself with the CLAP (the steps are in `docs/design/REVISIT.md`, "Bitwig waits").
 - Scoop, on the owner's word ("Let's start with scoop"): `coolsynth` is in his bucket tomcoolpxl/scoop-bucket (its commit ef2266e), the app with a Start menu entry, the VST3 and CLAP linked into the per-user plugin folders. The bucket's own updater follows new releases. The install was not tried on a machine.
@@ -13232,7 +13232,7 @@ The owner looked at Serum 2, Phase Plant and Bitwig's devices (his own screensho
 
 ## D645: 0.31.0 built (2026-12-22)
 
-The builder's report on D640, D641 and D642, app commits 35328315 and f7a1d7c4, engine b6ff76c.
+The builder's report on D640, D641 and D642, app commits e96d5d96 and a03b1e1a, engine b6ff76c.
 
 - The arp's Layers, A, B or A+B: one host parameter `arpLayers`, default A+B, three buttons beside the Arp's switch; `pA.arpLayer`, `pB.arpLayer` and the Voices rows' Arp switch are gone. Old saves convert: A alone to A, B alone to B, both or neither to A+B. Hold's clickable area went from 44 to 36 wide to make room.
 - Loading a sound into one layer: if its arp is on, its arp settings come in and Layers becomes that layer; beside an empty layer with no arp, the arp goes off; else an arp on A+B keeps playing the other layer, an arp on the loaded layer alone goes off, an arp on the other layer alone stays. Layers always names a layer.
@@ -13292,7 +13292,7 @@ The owner found 0.31.0's three stacked buttons for A, B, A+B "a little bit ugly"
 
 ## D651: 0.33.0's list, named by the owner (2026-12-22)
 
-0.31.0 was published on 22 December (tag on c2e09573, 19 files, the Scoop bucket at 0.31.0). 0.32.0, the new panel, is being built. For 0.33.0 the owner named the title bar work himself and ticked all four further candidates.
+0.31.0 was published on 22 December (tag on a5fece1e, 19 files, the Scoop bucket at 0.31.0). 0.32.0, the new panel, is being built. For 0.33.0 the owner named the title bar work himself and ticked all four further candidates.
 
 - The title bar: the navigation (Layer A, Layer B, Matrix, Play, Editor, Controls, Keys) next to the logo in a dark style; the sound's name, Save and Revert straight up into the sliders' line, the six sliders closing up to the left; the picked layer highly visible in the bar, its colour tried in candidates since the owner is not convinced of the blue. It frees the navigation row's height.
 - The designer's corrections to the 0.32.0 panel, as far as they have come in.
@@ -13364,7 +13364,7 @@ The owner on `docs/design/mockups/arp-enhanced-2-2026-12-22/` (not committed): "
 
 ## D659: 0.32.0 built (2026-12-22)
 
-Built from D646, D647, D649 and D650 in one commit, eee05781: the navigation row under the top bar (Layer A, Layer B or "+ Layer B", Matrix, Play | Editor as a pair, Controls, Keys, the sound's name with Save and Revert), layer B on demand with copy and delete in the layer's right-click menu, tiles from 34 to 140 px in three steps, the picked row on a pale blue plate, card states laid out once on a load and then changed only by clicks, full views over the dimmed rows, the Matrix in two columns, Init heading the sound list, the Chord's wide state with its keys, Voices following the picked layer, the arp's Plays switch. No format change, no new host parameters; the window keeps its heights.
+Built from D646, D647, D649 and D650 in one commit, ef5881cc: the navigation row under the top bar (Layer A, Layer B or "+ Layer B", Matrix, Play | Editor as a pair, Controls, Keys, the sound's name with Save and Revert), layer B on demand with copy and delete in the layer's right-click menu, tiles from 34 to 140 px in three steps, the picked row on a pale blue plate, card states laid out once on a load and then changed only by clicks, full views over the dimmed rows, the Matrix in two columns, Init heading the sound list, the Chord's wide state with its keys, Voices following the picked layer, the arp's Plays switch. No format change, no new host parameters; the window keeps its heights.
 
 - The builder's own calls, none the owner's: a row's first card never folds on a load while one knob fits; where a card cannot widen its › opens the full view; the Chord lane sits after Voices on the second row; the Matrix uses two columns only for a busy sound with routes in both layers; a full one-layer chain's master effects stand in columns of two.
 - Tests: the whole app test program twice locally, the second run after the last change with no failed check; about 50 old test files rewritten to the new panel. Both runs ended with the debug runtime's leak dump of 17 small blocks at exit, not yet compared with 0.31.0.
@@ -13373,9 +13373,9 @@ Built from D646, D647, D649 and D650 in one commit, eee05781: the navigation row
 
 ## D660: 0.33.0's first four parts built; 0.32.0 published (2026-12-22)
 
-0.32.0 was tagged on 368806c1 after a green Linux run and published with 19 files; Scoop's manifest is at 0.32.0.
+0.32.0 was tagged on 39eacd5c after a green Linux run and published with 19 files; Scoop's manifest is at 0.32.0.
 
-Built for 0.33.0 (engine 5c72620, 05e2f3b; app 61754e19, 6772747a), not tagged: the navigation in the title bar in recessed groups with the picked layer filled pale blue; the sound's block (name, arrows, Init, Save, Revert) in the strip's bar under the faders with six wide sliders beside it; plain row letters on the strip; Cut, Copy, Paste, Duplicate and Delete on cards and modulators with Ctrl+X, C, V, D; Tremolo as the 17th effect; the Arp's enhanced view with its step grid (D655, D658). 49 host parameters added; state format 32, saved sound 31.
+Built for 0.33.0 (engine 5c72620, 05e2f3b; app 8cd73e00, 9ee6a22a), not tagged: the navigation in the title bar in recessed groups with the picked layer filled pale blue; the sound's block (name, arrows, Init, Save, Revert) in the strip's bar under the faders with six wide sliders beside it; plain row letters on the strip; Cut, Copy, Paste, Duplicate and Delete on cards and modulators with Ctrl+X, C, V, D; Tremolo as the 17th effect; the Arp's enhanced view with its step grid (D655, D658). 49 host parameters added; state format 32, saved sound 31.
 
 - The builder's own calls: an off step rests while the pattern keeps stepping; Euclid's rests stay on top of the step switches; a step length of 100 % keeps the Gate knob's length; Delete replaces Clear and a modulator's Delete removes its routes; Tremolo's "Stereo Phase" is named "Phase" (it did not fit the knob); the enhanced card is 199 px high against the drawing's 192; the card's view is saved with the sound and is not an undo step; factory sounds and Init open the normal card.
 - Tests: the whole app run had 260 failed checks in 37 old groups that expected the 0.32.0 panel; all rewritten and re-run without failures; the whole program not run a second time locally, the GitHub sound runs cover it.
@@ -13435,7 +13435,7 @@ The owner on `docs/design/mockups/layer-card-2026-12-23/` (not committed): optio
 
 ## D666: 0.33.0's fifth part built; the low row and the panel's height for 0.34.0 (2026-12-23)
 
-Editing on the picture (D661) is built: app `8a81f34d`, engine `e888688`. The builder's whole local run: 2227 sections, 0 failed, no crash. The lead read `panel-0330-edit-lfo-big.png` and `panel-0330-edit-envelope-big.png`: as drawn.
+Editing on the picture (D661) is built: app `07e1d450`, engine `e888688`. The builder's whole local run: 2227 sections, 0 failed, no crash. The lead read `panel-0330-edit-lfo-big.png` and `panel-0330-edit-envelope-big.png`: as drawn.
 
 - The builder's calls: a drawn LFO shape has 17 points at most, the engine's number; it is saved with the sound as parameters the host cannot automate, only Smooth can; the grid is 1 to 16 steps, a view setting per LFO, default 8; Smooth is an average over up to half a cycle; the filter's handle sets Cutoff sideways and moves Resonance by the height dragged; no further format bump; the big screen's head line stays 34 px.
 - Not checked: the real window and a DAW; the drawn LFO and the Tremolo by ear.
@@ -13495,7 +13495,7 @@ The owner; this corrects D666's fill-in (a short lane with one layer), which wen
 - The one-layer panel is 912 px in the drawing.
 - The first drawing (`one-layer-row-2026-12-23/`) he called awful in layout, alignment and use of room; the second is on one grid with the alignment measured on the page.
 - Also the owner: the Layer lane's tag at its left edge takes the pale blue of the picked layer's row on the strip.
-- 0.33.0: the sound runs were green on `be141f30` after the kit facts' version line was corrected (the lead's slip at the version bump); tagged there.
+- 0.33.0: the sound runs were green on `8d313215` after the kit facts' version line was corrected (the lead's slip at the version bump); tagged there.
 
 ## D671: 0.35.0's list (2026-12-23)
 
@@ -13534,7 +13534,7 @@ The builder of 0.34.0 (D668's list, D670's one-layer row). Its own calls, each t
 
 ## D674: 0.34.0 tagged; the EQ and the loose ends for 0.35.0 (2026-12-23)
 
-0.34.0: built as `bb916888` (the builder's calls are D673). The lead read `panel-0340-two-layers-b.png` and `panel-0340-one-layer.png`: as decided. GitHub's Sound runs and the Linux build were green on that commit; tagged there. Not checked: the real window and a DAW; the whole local test program was not repeated after the builder's last fixes, the GitHub runs covered the app's tests.
+0.34.0: built as `edaab9fb` (the builder's calls are D673). The lead read `panel-0340-two-layers-b.png` and `panel-0340-one-layer.png`: as decided. GitHub's Sound runs and the Linux build were green on that commit; tagged there. Not checked: the real window and a DAW; the whole local test program was not repeated after the builder's last fixes, the GitHub runs covered the app's tests.
 
 For 0.35.0 (D671), the last two drawings:
 
@@ -13545,7 +13545,7 @@ For 0.35.0 (D671), the last two drawings:
 
 ## D675: 0.35.0 built (2026-12-23)
 
-All of D671's parts, app `1fc565b6`, engine `be07597`. 0.34.0 was published before it, with the Scoop bucket at 0.34.0.
+All of D671's parts, app `174638e0`, engine `be07597`. 0.34.0 was published before it, with the Scoop bucket at 0.34.0.
 
 - The test clean-up: the source's test sections went from 2017 to 1325; a local run with the skip value (now in GEMINI.md) takes about 800 s where it took about 45 minutes.
 - The builder's whole local run: 1495 sections; the groups that failed were run again after five faults were fixed, 178 sections, 0 failed; the whole program was not run a second time. The engine's tests: 403 sections, 0 failed. No factory sound changed level.
@@ -13680,7 +13680,7 @@ The owner's idea, shown as two variants of the real page, and his pick: "Beside 
 ## D682: the web UI trial's look and the Synth view's gaps against the C++ panel (2026-12-27, the night's choices included)
 
 - The page's look against the C++ panel's is the owner's pick per part, both shown; neither wins by default. Function and content the panel has and the page lacks are carried over without asking. His words: he likes the page's clean, fine-line look, and "sometimes the C++ look is being carefully crafted".
-- A bundle of the panel's look went into the page's shared parts (9835ba39) before that rule and he kept it: the top bar's group plates and picked colours, Init, Save and Revert as dark segments, the picked layer's plate in the chain, the knob's arc clear of the cap's shadow, pink held keys with rounded feet, the lamps, the Volume fader's 0 dB tick and amber zone. The cards' richer small pictures stay out.
+- A bundle of the panel's look went into the page's shared parts (28f3d73d) before that rule and he kept it: the top bar's group plates and picked colours, Init, Save and Revert as dark segments, the picked layer's plate in the chain, the knob's arc clear of the cap's shadow, pink held keys with rounded feet, the lamps, the Volume fader's 0 dB tick and amber zone. The cards' richer small pictures stay out.
 - The owner's order of work: the Synth view's gaps first, then the new Play view served by the app. The screen becomes the web page; the C++ panel stays only until the page does all it does.
 - Built in the page on the stand-in, the night of 27 December, the owner asleep, each choice taken as closest to the panel with the page's look kept:
   - Fold under a card's picture; a folded card is the page's own narrow card and the whole card opens it (other option: the panel's 68-wide card with "Open ›"). A card the player folded stays folded; one the fitting folded reopens.
@@ -13695,12 +13695,12 @@ The owner's idea, shown as two variants of the real page, and his pick: "Beside 
 ## D683: the web UI trial served by the app, and the Play scope's scale (2026-12-27)
 
 - The owner picked the Play scope's scale from three variants of the real page: true level with the axis top stepping to 0, -12, -24 or -36 dB per note and the marks relabelled. The others were true level against fixed 0, -6 and -12 dB marks (his earlier pick; a real sound near -20 dB is a few pixels high) and stretched to the box as the C++ panel's scope (no level marks).
-- The scope was seen with a held note in the app (dbd6af6d): trace, the stage before it, note name, pitch, envelope dot and peak words. With that the picture Play view becomes the only Play view and the old variant is deleted.
+- The scope was seen with a held note in the app (f7d4367f): trace, the stage before it, note name, pitch, envelope dot and peak words. With that the picture Play view becomes the only Play view and the old variant is deleted.
 - The bridge serves the scope's trace and peak at true level, 1.0 full scale, to 0.00001; thousandths had rounded a fading note to silence.
 - The Out stage's scope takes the mean of left and right while the meter takes the louder side, so a wide sound reads about 10 dB lower in the scope. Left as it is; it is in the engine.
 - The padlock: while closed a click on another stage does nothing and the hint line says why, as the panel does.
 - The slot menu and its steps work with no panel open (static functions on the rack, shared by panel and page). A refused or failed action shows its reason on the hint line, and every action the page sends is written to the view's log with its answer.
-- Choices taken while serving the Synth view (05f73914, 0438a76a), with the other option:
+- Choices taken while serving the Synth view (f4650419, 59e2f139), with the other option:
   - The slot menu's rows are keyed by words from one table in Rack.cpp; Change type's rows are `type:<index>` (other option: the panel's menu item numbers, which shift with the menu).
   - "Keep this size" stays out of the page's menu; it belongs to the panel's own fitting.
   - The bridge keeps its own record of modulator tiles added from the page; the panel's strip does not show them until a route exists (other option: a shared record in the model; waits until the panel goes).
@@ -13778,11 +13778,11 @@ Not tried by hand: the plugin in a DAW since the removal, the Mac and Linux scre
 The owner's report on 0.36.0: the screen is halting, more so with many controls, and falls behind when many notes and chords are played.
 
 - Measured in the Windows app with nothing touched: frames of 7 ms, and every 1.5 to 2 seconds a stop of 900 to 970 ms. The cause was the page's fit measuring every view every two seconds, which refits every row and redraws every card and knob (`shared/editor.js`).
-- Fixed in b350f858. The full measuring pass runs once at start, then only when a row, lane or card is added or removed or the window's size changes, and it waits until no pointer, key or note is held. C++ sends no new tick until the page has taken the last one, so the newest values replace unsent ones; the cards' pictures are read when a watched value moved, not 60 times a second.
+- Fixed in 83f9473e. The full measuring pass runs once at start, then only when a row, lane or card is added or removed or the window's size changes, and it waits until no pointer, key or note is held. C++ sends no new tick until the page has taken the last one, so the newest values replace unsent ones; the cards' pictures are read when a watched value moved, not 60 times a second.
 - Measured after it: no long task in six idle seconds, none while 40 four-note chords were played in the Synth and Play views, worst frame 14 ms; window 1281 by 983 and zoom 0.9348 as before.
 - Choices the builder took, with the option not taken: the app keeps measuring its height (other: take the design height of 987; the measured height is about 1016, so the zoom would change); the pass is set off by parts added or removed in the page (other: the link's structure event, which comes before the new cards exist); it waits for an idle moment with nothing held (other: at once); ticks wait for the page's answer with four a second as the fallback (other: the emit function reporting a dropped event); the pass skips hidden rows, which their own observer refits when shown.
 - Known: with Hold or a latched arp a pass after a sound change waits until the notes stop, and the page shows at the old zoom until then.
-- The Mac session's key fix (4961448d: no hung notes, no alert sound) goes out in the same release; it was checked with fake events only, not on a Mac.
+- The Mac session's key fix (e96f65a6: no hung notes, no alert sound) goes out in the same release; it was checked with fake events only, not on a Mac.
 - Released as 0.36.1 without a local test run beyond the Link groups, and without the plugin tried in a DAW.
 
 ## D688: 0.37.0's list, the small missing parts and the owner's picks on the open design points (2026-12-28)
@@ -13791,8 +13791,8 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 
 - The plugin in Ableton Live, the installed 0.36.1: the VST3 loads, the page is ready 0.7 s after the window opens and draws at a steady 144 a second, no errors in its log. Notes and knob drags inside Live were not tried. Nothing needed fixing.
 - The Scoop bucket updates on a schedule, so a `scoop update` right after a release still gives the old version; the Excavator job can be run by hand.
-- The small missing parts are built (70d4e472, 513408a3, b27609ad): Save sound in Preferences, Window size, Knob value arcs, the computer keys' letters and the keyboard's range line on the keys, the sound browser's Undo and locks, a sample row's menu, Samples from a card, pop-up hints with the "?" on the hint line, Learn again and the range drag in the controller setup. The builder's choices, with the option not taken: the MiniLab's range marks read as the line over the keyboard's range (other: controller badges on the knobs); the sample row's menu is new, after the sound row's (the old panel had none); the hint card in the page's floating-menu look (other: the old dark-on-light colours); the key letters at the keys' foot (other: in the hint line); Window size as one line of words (other: the panel's two).
-- The owner's picks, each from a pick list with variants of the real page in the Browser pane (0231ace3 built them as options):
+- The small missing parts are built (2a652fe6, 461abaa2, c36be692): Save sound in Preferences, Window size, Knob value arcs, the computer keys' letters and the keyboard's range line on the keys, the sound browser's Undo and locks, a sample row's menu, Samples from a card, pop-up hints with the "?" on the hint line, Learn again and the range drag in the controller setup. The builder's choices, with the option not taken: the MiniLab's range marks read as the line over the keyboard's range (other: controller badges on the knobs); the sample row's menu is new, after the sound row's (the old panel had none); the hint card in the page's floating-menu look (other: the old dark-on-light colours); the key letters at the keys' foot (other: in the hint line); Window size as one line of words (other: the panel's two).
+- The owner's picks, each from a pick list with variants of the real page in the Browser pane (6e1909ae built them as options):
   - The Arp window beside the scope shows the pattern over the two Euclid loops as rows of dots. Not picked: the steps with velocity, length and on/off (the lead's recommendation), and the pattern alone. The owner then said he still wants a step editor in a larger view; that view is mocked up next.
   - With one layer the Arp card's controls spread to fill the row. Not picked: the Chord always beside the Arp, and the row left empty.
   - The Synth view's pinned knobs have their name and value beside the dial in 60-high places, as the old panel. Not picked: words under the dial at 70, and a smaller dial at 40.
@@ -13806,14 +13806,14 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 
 ## D689: 0.37.0 built and released; the arp's step editor, its size picked, as 0.38.0 (2026-12-28)
 
-- 0.37.0 holds the small missing parts and the owner's seven picks of D688 as plain code (`41bd7ce3`), the losing variants and their options deleted.
+- 0.37.0 holds the small missing parts and the owner's seven picks of D688 as plain code (`17924cd7`), the losing variants and their options deleted.
   - The engine's live record now carries both Euclid loops and each loop's playing slot, so the bridge reads them. Not taken: the bridge building the cycles itself.
   - A modulator without a curve (key, wheel, velocity, chaos, follower, random LFO) shows a flat line in its family's colour. Not taken: a kind drawing.
   - Mods tiles get no fill; an envelope's fill follows its "under" outline.
   - The small Arp window is the picked "loops" variant unchanged, without the order's name.
-- The owner still wanted a step editor in a larger view. It was shown as a mock-up in the real page (`ae2c1ae2`), found good but too big over the whole view.
-- Four smaller sizes were built as variants (`119816f2`) and asked by pick list. Picked: in the scope's place. Not picked: half the scope's width with the scope live, a drawer up from the Arp row, a floating box over the dimmed view.
-- Built as plain code and working in the app (`cde6f4cd`), the other sizes and both options deleted.
+- The owner still wanted a step editor in a larger view. It was shown as a mock-up in the real page (`8170d79e`), found good but too big over the whole view.
+- Four smaller sizes were built as variants (`1cb73fb3`) and asked by pick list. Picked: in the scope's place. Not picked: half the scope's width with the scope live, a drawer up from the Arp row, a floating box over the dimmed view.
+- Built as plain code and working in the app (`990b6721`), the other sizes and both options deleted.
   - Each step's on/off, velocity and length are the existing settings; no new or reordered settings, so saved sounds load as before.
   - A bar drag is one undo step, as a knob's; a key click is one.
   - The view has no head: the Arp row under it has the controls. Not taken: the owner's drawing's separate head and Euclid cards.
@@ -13827,7 +13827,7 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 
 ## D690: 0.39.0, editing on the pictures; the edit cue, large views as one system, the next releases (2026-12-28)
 
-- The edit cue, picked by the owner from four variants of the page: grips on what can be dragged, and a lighter well. Not picked: a frame in the part's colour, the editor growing out of the small Arp window, tabs Scope and Arp steps. Built as a general mark (`16cc934b`).
+- The edit cue, picked by the owner from four variants of the page: grips on what can be dragged, and a lighter well. Not picked: a frame in the part's colour, the editor growing out of the small Arp window, tabs Scope and Arp steps. Built as a general mark (`69511b1c`).
 - Editing on the pictures goes through one mechanism: the synth serves each picture's handles and maps the pointer to settings (`src/interface/PictureEdit`), the page maps nothing, a drag is one undo step.
   - On the card: the filter's handle, the step sequencer's bars.
   - In a large view: the envelopes, the EQ, the drawn LFO, the sample's flags.
@@ -13838,7 +13838,7 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 - Picked by the owner after the review:
   - Both places stay, as one rule: what belongs to the whole sound (the Arp) opens in the scope's place, a card's picture in the box, which grows to the free room. Not picked: all in the scope's place, all in the box.
   - The Arp's Notes box (D685) is removed; the Arp window opens the step editor. Not picked: keeping both, never open together.
-- Settled by the lead from the review's recommended options: a large view closes by ×, Escape, its opener or a view switch, never by a press elsewhere; a click on a small picture opens its large view where it has one; one head and the one noun "large view"; the leftovers deleted (`c1e83547`).
+- Settled by the lead from the review's recommended options: a large view closes by ×, Escape, its opener or a view switch, never by a press elsewhere; a click on a small picture opens its large view where it has one; one head and the one noun "large view"; the leftovers deleted (`93230cec`).
 - Not seen in the app: the sample's large view and the closing rules; the owner's own app was running, so no test copy was started. Checked without a window (52 cases) and by the "Link:" and "MCP server" groups.
 - The designer reported stepped knob edges in Bitwig (CLAP, Windows 11). On the owner's machine the same CLAP in Bitwig draws them smooth; the likely cause is his graphics path giving the web view no smoothing for shapes. Not confirmed. A fix would draw the knobs without depending on it.
 - The next releases, named by the owner:
@@ -13939,7 +13939,7 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 ## D699: the 1.0 work started, the feature freeze on, and what was decided on the way (2026-12-30)
 
 - 0.43.0 went out on the checks already done: the owner stopped the second GitHub Sound runs ("I do not want big sound checks anymore. We have checked enough."). No whole-bank sound checks before a release from here on; the Sound runs are out of the 1.0 plan.
-- Four workers on the plan's must items: licences and rc packaging (719f91a9), the compatibility files and tests (8ba28494, 182542db), the validators workflow (02d81e29 and after), the guide (eecc1f0b).
+- Four workers on the plan's must items: licences and rc packaging (aac99a46), the compatibility files and tests (650b2077, 32e254ed), the validators workflow (5a270232 and after), the guide (0522cbf2).
 - JUCE's web page script (581 lines, three copies under src/screen) stays in the source archive, named in the notices: the owner's pick. Not taken: taking it from the fetched JUCE at build; asking JUCE's team first.
 - Choice lists that will grow get hidden spare entries before 1.0: the owner's pick. Not taken: letting lists grow with a warning in the notes; freezing them for good. Automation drawn on those lists shifts once now.
 - A newer version's file loads what this version knows, by a "readable from" number in the file: the owner's pick. Not taken: refusing as before; always loading partly.
@@ -13950,19 +13950,19 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 
 ## D700: release candidate 1 of 1.0.0, and what went in after the freeze (2026-12-30)
 
-- The owner approved the three things shown for the candidate: the About box, with a makers' line added on his pick ("Made by tomcoolpxl", the project's page as a real link, "MIT License"; a983538d, 108d48e2); the reserve entries, which show nowhere on the screen; the rc.1 notes as written.
+- The owner approved the three things shown for the candidate: the About box, with a makers' line added on his pick ("Made by tomcoolpxl", the project's page as a real link, "MIT License"; 8916dfde, f13897cd); the reserve entries, which show nowhere on the screen; the rc.1 notes as written.
 - The About link: the page asks the synth to open an outside address, and the synth opens only the three it knows (the project's page, its releases page, Microsoft's WebView2 page). Not taken: the address as selectable text, the first build, which the owner refused ("I want the link obviously").
-- A fault the owner found in 0.43.0: a stepped knob (Voice LFO 1's Shape) slipped back while dragged. Causes: the card and the large view were made again under the held knob at shapes without a picture; a drag ended only at a release on the knob itself, so a later pass of the pointer moved it; a wheel notch was less than a step; the first and last value had half the travel. Fixed in the shared knob and link code (cc39abd9, 2ce1571d). The first fix was proven only on the stand-in and failed in the real app; the second was proven in the real app, and the owner tried it by hand: "it works". Rule kept in memory: a screen fix counts once it holds in the real app.
-- The Linux crashes, the owner's pick "fix first, then rc.1": the plugin stays loaded until the program ends (RTLD_NODELETE, 765b1b5b), and a write to a dead web view helper no longer kills the host (SIGPIPE held on the message thread while a web view exists, a52d896c). Not taken: stopping the shared threads at the last instance, tried and reverted because it raised the crash count; a backport of JUCE develop's own fix, left for later.
-- CLAP: the wrapper library moved to its upstream main (32593972); typed text reads back for a negative number, a place between two names and a spare's name (973ec3c1). Two clap-validator findings are accepted with reasons in the workflow's list.
-- The validators pass on all three systems on 765b1b5b (run 52669977961); only docs, the version and the notes follow it. The compatibility tests pass at version 1.0.0, and writing the reference set again changed no file.
+- A fault the owner found in 0.43.0: a stepped knob (Voice LFO 1's Shape) slipped back while dragged. Causes: the card and the large view were made again under the held knob at shapes without a picture; a drag ended only at a release on the knob itself, so a later pass of the pointer moved it; a wheel notch was less than a step; the first and last value had half the travel. Fixed in the shared knob and link code (1f919397, c3617793). The first fix was proven only on the stand-in and failed in the real app; the second was proven in the real app, and the owner tried it by hand: "it works". Rule kept in memory: a screen fix counts once it holds in the real app.
+- The Linux crashes, the owner's pick "fix first, then rc.1": the plugin stays loaded until the program ends (RTLD_NODELETE, bb051591), and a write to a dead web view helper no longer kills the host (SIGPIPE held on the message thread while a web view exists, 4ec60837). Not taken: stopping the shared threads at the last instance, tried and reverted because it raised the crash count; a backport of JUCE develop's own fix, left for later.
+- CLAP: the wrapper library moved to its upstream main (70f87d3e); typed text reads back for a negative number, a place between two names and a spare's name (9ee3f024). Two clap-validator findings are accepted with reasons in the workflow's list.
+- The validators pass on all three systems on bb051591 (run 52669977961); only docs, the version and the notes follow it. The compatibility tests pass at version 1.0.0, and writing the reference set again changed no file.
 - Tagged v1.0.0-rc.1 as a pre-release: never marked latest, no Scoop refresh. No whole-bank sound checks, as the owner ruled.
 - Pro Tools, asked by the owner: only a signed AAX loads there, and signing stays ruled out; a Pro Tools user can load the VST3 in a signed host plugin (untested with CoolSynth). Nothing built.
 - Open after the candidate: no host tried by hand; the Mac and Linux screens by hand; Linux only under Xvfb; a slow continuous drag and the wheel were confirmed by the owner's hand only on Windows; a focused knob takes no keys (TODO).
 
 ## D701: a candidate is the latest release; the owner's feedback on rc.1 and candidate 2 (2026-12-30)
 
-- This reverses D700's line that rc.1 went out as a pre-release, never latest, with no Scoop refresh. The owner's word the same day: the candidate matters more than the old release, so installs must give it. v1.0.0-rc.1 was set to a normal, latest release; `release.yml` now publishes every candidate that way (f9c86765); the notes got their Scoop and one-line blocks back (967e9cec).
+- This reverses D700's line that rc.1 went out as a pre-release, never latest, with no Scoop refresh. The owner's word the same day: the candidate matters more than the old release, so installs must give it. v1.0.0-rc.1 was set to a normal, latest release; `release.yml` now publishes every candidate that way (ff69a488); the notes got their Scoop and one-line blocks back (9587fad2).
 - The Scoop bucket's version check read "1.0.0-" from a tag with "-rc.1". It now takes `$.tag_name` from GitHub's answer with the regex `v([\w.-]+)`; the refresh then gave 1.0.0-rc.1. Not taken: keeping candidates out of Scoop, the plan's rule, refused by the owner.
 - The owner's feedback on rc.1 is the list of candidate 2, in TODO.md under its own heading. Fixes only.
 - The Mods lane, his design: the tabs always show, the eye and the short state go, no fold button, fixed height; under the tabs as many cards open as fit, in the tabs' order; a click opens a card and the ones used longest ago close to make room. The lead settled the edges: a click on an open card's tab only counts as a use; a loaded sound opens from the left; an added modulator opens at once; cards keep their width; past nine tabs the tabs narrow; Pitch Bend's and Velocity's tabs are no longer dimmed.
@@ -13973,7 +13973,7 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 
 ## D702: release candidate 2 of 1.0.0, and AGENTS.md as the main instruction file (2026-12-30)
 
-- v1.0.0-rc.2 is out as the latest release, on 6a8e1576: the owner's feedback on rc.1 (D701), built in c8e1d869 and 3c842354. Validators run 52734555493 green on the commit; release run 52738100629 published 19 files; the Scoop bucket offers 1.0.0-rc.2.
+- v1.0.0-rc.2 is out as the latest release, on e4db75d1: the owner's feedback on rc.1 (D701), built in 85703b3e and 1a670d81. Validators run 52734555493 green on the commit; release run 52738100629 published 19 files; the Scoop bucket offers 1.0.0-rc.2.
 - Checked in the real app through its own tools: the title bar's Arp, Keys and ? buttons, Hide at the foot, the Mods lane with two cards open and lit tabs, the large-view marks, the Output dot moving pan and level. Not seen there: the clear cross (it shows only under a real pointer; measured headless over the arrow), Keys hidden in a plugin host, the Mac and Linux screens.
 - Open from rc.2: sharing out the Synth view's spare height (4 px with the pinned row shown, 80 hidden) is the owner's choice; the README's and the guide's pictures still show Ice.
 - The owner's word: `AGENTS.md` is the main instruction file, `CLAUDE.md` and `GEMINI.md` point to it. Its content was cut from 25 KB to 11 KB: the rules from before 1.0, the full local sound runs, the listening pass and release history removed; details left to the documents that hold them. Added on his pick: the build pitfalls and the rules of a shared checkout. Not taken, his pick: the rules on his computer's folders and on how work is run stay out of the file.
@@ -13981,7 +13981,7 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 
 ## D703: cards 98 high, the pinned row always shown (2026-12-30)
 
-- The owner's pick from four drawn options for the Synth view's spare height: "B, but the pinned row is always visible. no toggle switch." Built in 9b502b0d.
+- The owner's pick from four drawn options for the Synth view's spare height: "B, but the pinned row is always visible. no toggle switch." Built in d92ea262.
 - B: every card 98 high (was 94), by `designHeights::laneTopPad` 4 to 2; the lanes keep their heights and places. A card's value line now ends about 6.5 px above its bottom edge, was 2.5. Measured before the pick: every card was equally tight, and pictures and knobs do not grow with a card, which is why giving the height to the picture rows or the Mods lane was dropped.
 - The pinned row has no switch any more; `view.controlsShown` and its older keys load, are ignored and are dropped at the next save. It was a setting of the computer, never a plugin parameter.
 - `designHeights::layerLane` is 102, as on the page; the fullest panel's sum is 990 (was 987). The lead's call: keep 990, since only the page's frame outside the app uses the sum and the app's window follows the measured page.
@@ -13989,12 +13989,12 @@ The owner named 0.37.0's list from a pick list: try the plugin in a DAW and fix,
 
 ## D704: release candidate 3 of 1.0.0 (2026-12-30)
 
-- v1.0.0-rc.3 is out as the latest release, on c3307cca, on the owner's word "Release rc.3": D703's cards 98 high and the pinned row always shown. Validators run 52760826187 green on the commit; release run 52764826434 published 19 files; the Scoop bucket offers 1.0.0-rc.3.
+- v1.0.0-rc.3 is out as the latest release, on 097c887d, on the owner's word "Release rc.3": D703's cards 98 high and the pinned row always shown. Validators run 52760826187 green on the commit; release run 52764826434 published 19 files; the Scoop bucket offers 1.0.0-rc.3.
 - Not checked by hand: an update through Scoop on the owner's computer, a DAW, the Mac and Linux screens.
 
 ## D705 (2026-12-30): the rc.3 tag moved to main, nothing rebuilt
 
-- The owner wanted the work done after candidate 3 to count as candidate 3, with the downloads and Scoop left alone. The tag `v1.0.0-rc.3` moved from c3307cca to 5a6e911e. It now holds the pictures of the README and the guide shot again in Studio (a two-layer sound, the pinned knobs turned, the Play picture with the arp on a held chord), the fix for the foot's dim words "Octave" and "Velocity" in a look with light cards, and the reworded decisions log.
+- The owner wanted the work done after candidate 3 to count as candidate 3, with the downloads and Scoop left alone. The tag `v1.0.0-rc.3` moved from 097c887d to f4832c6f. It now holds the pictures of the README and the guide shot again in Studio (a two-layer sound, the pinned knobs turned, the Play picture with the arp on a held chord), the fix for the foot's dim words "Octave" and "Velocity" in a look with light cards, and the reworded decisions log.
 - Nothing was built: the release run was switched off for the push of the tag and on again after it; no run started. The release keeps its 19 files of 14:09 UTC and is still the latest; Scoop's bucket still says 1.0.0-rc.3 with the same hashes.
 - So the installed candidate 3 does not have the foot's fix; the source under the tag does. It reaches the app with the next build that is published.
 - A rule for every project, in the owner's global file: rough words from the chat are never written down or sent; what was asked is recorded in neutral words.
@@ -14005,12 +14005,24 @@ The owner named rc.4's list after rc.3: the foot's dim words in Studio, the fail
 
 What went in:
 
-- The foot's Octave and Velocity take the title bar's dim ink (0fc5fd7b). The rc.3 tag had been moved onto this commit without a rebuild (D705), so players get it with rc.4.
-- The Diode filter's test counts the filter types offered, not the reserve places, and the prototyping facts are written again with 1.0's reserve places (9354e33c, 5c76bbe2).
-- An EQ card's picture, edited in place, keeps its large-view mark, and a click on the mark opens the large view (945d6b8b).
-- The Arp window on the Play view: the owner picked the mark on the button over the word Open (c743af2b), then, seeing it in the running app, asked for the same mark with no button face round it (9f27f3ed). The button stays as the place to click.
-- The README's three pictures and the guide's were retaken (9f27f3ed, a8fddb42, bc2c6fdf).
+- The foot's Octave and Velocity take the title bar's dim ink (f4832c6f). The rc.3 tag had been moved onto this commit without a rebuild (D705), so players get it with rc.4.
+- The Diode filter's test counts the filter types offered, not the reserve places, and the prototyping facts are written again with 1.0's reserve places (04a5bef6, 7ec1bf0d).
+- An EQ card's picture, edited in place, keeps its large-view mark, and a click on the mark opens the large view (3d76aa39).
+- The Arp window on the Play view: the owner picked the mark on the button over the word Open (b1586f18), then, seeing it in the running app, asked for the same mark with no button face round it (f2e75245). The button stays as the place to click.
+- The README's three pictures and the guide's were retaken (f2e75245, c2574a0e, aab430b9).
 
-Checked: the foot and the Arp window's mark in the running app in Studio and Fresh, a click on the mark opening the large view; the worker's headless pictures of the mark in all six looks; the unit tests (235 groups, without Click detector and Determinism); the prototype check and the 48 kept views; one validators run on bc2c6fdf, green on Windows, the Mac and Linux. Not checked: the EQ's mark in the running app; the mark in Ice, Graphite, Ember and Prism in the running app; a real screen reader. The Hosted VST3 test failed in 2 of 7 repeats on one machine and is parked in TODO.md.
+Checked: the foot and the Arp window's mark in the running app in Studio and Fresh, a click on the mark opening the large view; the worker's headless pictures of the mark in all six looks; the unit tests (235 groups, without Click detector and Determinism); the prototype check and the 48 kept views; one validators run on aab430b9, green on Windows, the Mac and Linux. Not checked: the EQ's mark in the running app; the mark in Ice, Graphite, Ember and Prism in the running app; a real screen reader. The Hosted VST3 test failed in 2 of 7 repeats on one machine and is parked in TODO.md.
 
 Decided for after rc.4: the owner picked a rewrite of this repository's public history, so that old versions of this log read neutrally; it is confirmed with him once more before it starts. A global rule now keeps rough words from prompts out of everything written down.
+
+## D707 (2026-12-30): the history rewritten, every commit hash changed
+
+The owner picked a rewrite of this repository's public history, and confirmed it after candidate 4 was out: old versions of this log (12 passages) and of GEMINI.md (1) quoted rough words from prompts, and they now read neutrally in every commit. The wording is that of the rewording done on main earlier the same day.
+
+How: `git filter-repo --replace-text` on a fresh mirror copy, with 13 literal replacements. Checked in the copy before pushing: no listed word left in any added or removed line of the whole history or in a commit message; of 71 branches and tags, the files differ only in DECISIONS_LOG.md and GEMINI.md; main's files are byte for byte the same. One commit became empty and dropped out (the rewording itself). Then main, the branch phase15-windows-ci-cd and all 69 tags were force-pushed with the release workflow switched off, and every one was read back equal. No release was rebuilt; every release keeps its files, and candidate 4 stays the latest.
+
+What it means:
+
+- Every commit hash from the first rewritten commit on is new. The hashes quoted in this log, in TODO.md and in the other documents were remapped by script in this commit (553 in 48 files); a hash quoted for the dropped commit now names the commit before it.
+- Every other clone must be cloned again or moved onto the new main: the Mac checkout, other sessions' worktrees. Work based on an old commit must be carried over by cherry-pick, never merged, or the old history comes back.
+- Not reachable by this rewrite: the commits behind pull requests 1 to 4 (GitHub keeps those refs), the one fork, and old commits that GitHub still serves by their hash for a while.

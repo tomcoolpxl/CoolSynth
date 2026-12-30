@@ -1,6 +1,6 @@
 # WP12, screen readers and the keyboard: what the new panel gives them now
 
-A read of the new panel's code at commit 189777e: what Narrator would hear for each part through JUCE's accessibility handlers and UI Automation, what the keyboard can do there, and what is missing. Nothing was built, run or heard; `tools/uia-check.ps1` was read, not run.
+A read of the new panel's code at commit d13352e: what Narrator would hear for each part through JUCE's accessibility handlers and UI Automation, what the keyboard can do there, and what is missing. Nothing was built, run or heard; `tools/uia-check.ps1` was read, not run.
 
 Groundwork for package 12 ("everything reachable", TODO 31, `INTERFACE_PLAN.md` WP12).
 

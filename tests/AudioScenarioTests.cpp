@@ -457,7 +457,7 @@ public:
 static AudioScenarioTests audioScenarioTests;
 
 /** The tempo the info row shows (`tempoBpm`, PanelEditor's row), against a host that is stopped, playing, or gives
-    no tempo: a stopped DAW's tempo is the one the sound already uses, not the internal 120 (53d594a). */
+    no tempo: a stopped DAW's tempo is the one the sound already uses, not the internal 120 (8247efd). */
 class HostTempoTests final : public juce::UnitTest
 {
 public:

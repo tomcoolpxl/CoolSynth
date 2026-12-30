@@ -1,7 +1,7 @@
 # WP27: the panel's complete state
 
 A check of everything the panel can be in, and whether a player can always tell where they are, what is selected, what is on and what a click or a key will act on.
-Read from the code at 8a9f9cb (the 0.9.7 builder's unfinished `Screens.cpp` read at HEAD), the MCP server's `read_screen` text and the PanelSnapshot pictures of 2026-12-11 and 12; no build, no run.
+Read from the code at 587e549 (the 0.9.7 builder's unfinished `Screens.cpp` read at HEAD), the MCP server's `read_screen` text and the PanelSnapshot pictures of 2026-12-11 and 12; no build, no run.
 The knobs that do nothing are WP26's; they are named here only where they touch a mark.
 The pictures: `docs/design/mockups/coolsynth-etched-state-picks.html`, served at http://localhost:47650/CoolSynth/docs/design/mockups/coolsynth-etched-state-picks.html, and its PNGs `coolsynth-etched-state-map.png`, `-marks.png`, `-part1.png` to `-part4.png`.
 

@@ -2,7 +2,7 @@
 
 The question, after an hour with 0.9.2 and a MiniLab 3: some knobs could not be turned, or could not be made active, and it was not clear why. Is that handled?
 
-Every case below is from the code at 8a9f9cb (0.9.7 in progress), compared with the tag `v0.9.2`.
+Every case below is from the code at 587e549 (0.9.7 in progress), compared with the tag `v0.9.2`.
 Pictures of each kind as it looks today, and of each pick's options: `docs/design/mockups/coolsynth-etched-idle-picks.html`, served at http://localhost:47650/CoolSynth/docs/design/mockups/coolsynth-etched-idle-picks.html.
 PNGs beside it: `coolsynth-etched-idle-cases.png`, `coolsynth-etched-idle-cases2.png`, `coolsynth-etched-idle-part1.png` to `-part6.png`.
 
@@ -176,7 +176,7 @@ The MiniLab's knobs run through `turnKnobFromDevice`, `turnControllerKnob` and `
 - C4 A free macro on knobs 1 to 4: it turns and moves nothing; the panel says "Free" and "idle: not assigned"; the MiniLab names it by its role, "Tone", "Character", "Time", "Movement" (InterfaceModel.cpp:2130). Fault (the two screens disagree); at 0.9.2.
 - C5 A named macro nothing routes: as E25, lit on both. Fault; at 0.9.2.
 - C6 Knob 5's pop-up is never sent (MiniLab3Driver.cpp:380, a filter left from 0.8.0, when knob 5 turned pages). With the lid closed knob 5 (Glide, or macro 5) turns with nothing on the MiniLab's screen; with the lid open line 2 shows it. read_screen cannot see pop-ups. Fault; at 0.9.2; written down nowhere until now.
-- C7 Knobs 5 to 8 with no card open: at 0.9.2 they handed off to Glide, Brightness, Space and Volume only with the lid closed; with it open they moved free macros that did nothing, the panel saying "Free" and the MiniLab "Macro 5". Fault at 0.9.2, mended in 0.9.6 (44a9441).
+- C7 Knobs 5 to 8 with no card open: at 0.9.2 they handed off to Glide, Brightness, Space and Volume only with the lid closed; with it open they moved free macros that did nothing, the panel saying "Free" and the MiniLab "Macro 5". Fault at 0.9.2, mended in 0.9.6 (4e6613f).
 - C8 Idle knobs: the value moves, the sound does not; pale with the reason on the panel; on the MiniLab the plain name and value. Fault (no word on the MiniLab); at 0.9.2.
 - C9 A Sample or Style knob on a controller only browses; a press of the browse knob loads. The profiles of MPK mini, Launchkey MK3 and MK4, Komplete Kontrol, Circuit, KeyLab Essential and the MiniLab in its Arturia program map no such press, so the instrument never loads from them (ControllerMap.cpp:415-473). The MiniLab says "Press to load"; the panel shows nothing. Fault; at 0.9.2.
 - C10 Absolute knobs: no pickup; Value Scaling (D211) instead, so nothing jumps and nothing waits to pass the value. The first message of each control after a start or a setup change is dropped (ControllerInput.cpp:155). Clear by design (Value Scaling needs a starting value), small.

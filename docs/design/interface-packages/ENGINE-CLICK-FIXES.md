@@ -3,7 +3,7 @@
 Not built. It follows the review of D430 and D432, and the fixes already in the engine: env1's re-attack over a raised cosine (f772e7c), limited to climbs steeper than a 2 ms ramp (05465dc); the output's 5 Hz DC blocker (7830345); All Sound Off clearing it (3031e0e); FM4's blocker on every carrier (51faac6).
 Decided in D430 (the rule: the engine never clicks or crackles on its own; a click may come only from a sound's own extreme settings) and D432 (the review measured, the user's picks, the lead's calls). They outrank everything here.
 It rests on four papers in `docs/research/`: `engine-click-audit.md` (the audit, ids C, L and M), `engine-click-sweep.md` (the sweep), `engine-click-trial.md` (the trial) and `crackle-investigation.md`.
-Read at engine 05465dc and CoolSynth df860c3. Paths are inside `external/coolsynth-engine/src/synth/` unless they start with `src/`, `tests/` or `build/`; line numbers are the engine's at 05465dc.
+Read at engine 05465dc and CoolSynth 86eaa71. Paths are inside `external/coolsynth-engine/src/synth/` unless they start with `src/`, `tests/` or `build/`; line numbers are the engine's at 05465dc.
 No parameter is added and no saved format changes.
 Where something is not decided here, build the plainest thing that keeps the rule, mark it "GAP (click fixes)" and list it in the report.
 

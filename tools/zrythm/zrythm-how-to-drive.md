@@ -1,6 +1,6 @@
 # Driving Zrythm 1.0.0 trial on this PC (2026-11-20)
 
-Results are in docs/test-pass.md (commit 3d7ccac). This note is only how to get Zrythm usable again.
+Results are in docs/test-pass.md (commit db06f0d). This note is only how to get Zrythm usable again.
 
 Starting it:
 - double-clicking zrythm.exe quits at once: "SVG loader was not found"

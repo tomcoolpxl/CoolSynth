@@ -56,13 +56,13 @@ The report at the end of a package.
 
 ## The packages
 
-- `WP01-kit-and-skin.md`: the fonts, the caches, the skin and the drawing of every primitive. Built and checked (commits a869dcc, 73c7d6a).
-- `WP02-live-tap.md`: the engine's live tap and the processor's live state. Built and checked (engine 371fba1, here 4357b60).
-- `WP03-models.md`: the two epochs, the routings as a model, a slot's type set from outside. Built and checked (commit 3b9ed89).
-- `WP04-shell.md`: the new panel in the old one's place, with the Play strip. Built and checked (commits bf6a312, d32d0b3, 75d9a7d).
+- `WP01-kit-and-skin.md`: the fonts, the caches, the skin and the drawing of every primitive. Built and checked (commits 84ff449, 18c4506).
+- `WP02-live-tap.md`: the engine's live tap and the processor's live state. Built and checked (engine 371fba1, here 9360d40).
+- `WP03-models.md`: the two epochs, the routings as a model, a slot's type set from outside. Built and checked (commit 8e72ea4).
+- `WP04-shell.md`: the new panel in the old one's place, with the Play strip. Built and checked (commits 7646a54, 9891652, e582722).
 - Sizes read off a drawing are measured with one CSS pixel on one device pixel (a headless browser at scale 1, or the page zoomed to 1 / devicePixelRatio and the numbers divided by that zoom), after `document.fonts.ready`. On a scaled screen a browser draws 1 pixel lines thinner and every height comes out short; WP03's first heights were wrong that way.
-- `WP05-lid-and-matrix.md`: the lid opens, the three tabs, the Matrix as a list and as a grid. Built (commits 7d394d4 to 9fcdb8b) and checked in the app (b226ab3), in Live and in FL. In Bitwig, with the CLAP, the panel loads and the keys fold; the lid is not tried yet.
-- `WP06-rack.md`: the layer tabs' cards. Built by an agent (commits af6e814 to f4c2471) and checked from its pictures and tests; not tried in the app or a host yet. `WP06-main-knobs.md` is the proposal of each card's four main knobs, which the user is correcting.
+- `WP05-lid-and-matrix.md`: the lid opens, the three tabs, the Matrix as a list and as a grid. Built (commits c585f06 to 0099545) and checked in the app (716f5c6), in Live and in FL. In Bitwig, with the CLAP, the panel loads and the keys fold; the lid is not tried yet.
+- `WP06-rack.md`: the layer tabs' cards. Built by an agent (commits d66aec0 to ec2d8dd) and checked from its pictures and tests; not tried in the app or a host yet. `WP06-main-knobs.md` is the proposal of each card's four main knobs, which the user is correcting.
 - `WP06-effects-row.md`: a crowded effects row, the user's own design (D382, D384): an effect's card in three sizes, the row stepping the card touched longest ago down, a pin. Built by an agent and checked from its pictures and tests; not tried in the app or a host.
 - `WP07-eight-macros.md`: one set of 8 macros for the sound, and the sound's own arp and chord (D380). Built by an agent (engine 6af32b4) and checked from its picture and tests (D382); not tried in the app or a host. It changed the shared engine and the saved format.
 - `WP08-engine-parts.md`: what the engine must report and hold for the live parts (D382): the output's peak after the sum and clip, effects' values after Space, "Times" for each envelope. Built by an agent (engine 4004c59) and checked from its tests; not tried in the app or a host. It changed the shared engine and the saved format once more (19 and 18).

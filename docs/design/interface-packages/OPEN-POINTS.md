@@ -1,6 +1,6 @@
-# The builders' open points: every "GAP (" mark left in the code, sorted, read at 5407344
+# The builders' open points: every "GAP (" mark left in the code, sorted, read at 68772b9
 
-Read at commit 5407344, with the WP10 engine builder's uncommitted parameter changes in the working tree; line numbers are the working tree's.
+Read at commit 68772b9, with the WP10 engine builder's uncommitted parameter changes in the working tree; line numbers are the working tree's.
 58 marks: 30 answered by a decision or an approved drawing, 13 belong to package 9 or 10, 6 are technical, 9 need the user.
 The questions for the user are views of `docs/design/mockups/coolsynth-etched-questions-4.html`, `?q=1` to `?q=9`.
 The checks of those views are in `build/mockup-check/q4check.py` and its report `q4check-report.txt`.
@@ -66,7 +66,7 @@ The decision is clear and the code must change.
 - `src/plugin/panel/Rack.cpp:639`: a Sample or Grain card playing an instrument of the library or the user's own file shows the page's picture.
   - D381: the recording's real outline, or no screen. The outline can be read from the instrument's file on a worker thread, as the factory samples' is made, without touching what the audio reads.
   - With WP10 chunk 11, which brings the library's instruments and the user's files to these cards.
-- Closed by WP11 bundle 1 (3c77812): a card knob's right click opens the knob menu D402 drew (Reset, Enter value…, MIDI learn, Remove MIDI mapping, MIDI controller setup…, Lock through sound changes, Host ›).
+- Closed by WP11 bundle 1 (5dc5102): a card knob's right click opens the knob menu D402 drew (Reset, Enter value…, MIDI learn, Remove MIDI mapping, MIDI controller setup…, Lock through sound changes, Host ›).
   - A learn names the setting itself (`SettingLink` in `midi/ControllerMap.h`, D429, D448), not a controller place.
 
 ## Belongs to a coming package

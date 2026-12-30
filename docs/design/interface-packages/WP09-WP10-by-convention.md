@@ -1,6 +1,6 @@
 # WP09 and WP10: behaviours settled by convention
 
-Research for the lead, 2026-12-04, read from the code at 704e3ed and the engine at 01d3d5f.
+Research for the lead, 2026-12-04, read from the code at 17844cf and the engine at 01d3d5f.
 Each point below is a behaviour, not a look or a word: what synths and hosts do, what our own code and decisions already imply, the behaviour that follows, and the alternatives.
 The lead logs these as settled by convention, open to be overruled. Where no common way exists or our decisions disagree, the point says so and stays a question for the user.
 It builds on `docs/research/modulation-display.md` (what a modulated knob shows) and does not repeat it.

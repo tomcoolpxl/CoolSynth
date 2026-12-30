@@ -155,7 +155,7 @@ Left open by 0.29.0's arp, chords and Play row (D636):
 Left open by 0.27.0 (D626), built but not tagged:
 - On the Mac the app test program fails in three places, none in the release's files: 'Ctrl+Z undid the load' (Playing without a keyboard (0.9.5), letters with Ctrl); the Prototyping facts' settings.json and FACTS.md read differently than the committed ones; '0.18.2: the faster panel, the same pixels', a Matrix list notch redrawn in place, 9583 pixels differ, three checks. The Mac's tests had not run for weeks.
 - The Audio Unit is built and checked only on GitHub's Mac: auval passed there ("AU VALIDATION SUCCEEDED", aumu Csyn
-  Tcpx; macos.yml run 50555272696 on 524b3ab8). Still the owner's Mac: whether Logic, GarageBand and MainStage list and play the
+  Tcpx; macos.yml run 50555272696 on 2ba946ea). Still the owner's Mac: whether Logic, GarageBand and MainStage list and play the
   unsigned Audio Unit, its programs in Logic's menu, its automation lanes.
 - Nobody has played Quality High or the envelope follower by ear; the tests measure level, folding and clicks.
 - With a follower moving a filter's cutoff, blocks of 17 and 256 differ in the last bits (under -120 dB), as they
@@ -337,7 +337,7 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     Postponed on 2026-11-28 (D376) until everything of this version, the new interface (42), is finished. A release
     before then is for Windows only; whether it carries the app, the VST3 or both is decided when CoolSynth is
     releasable again. No Mac builds or checks are part of the interface packages; the code stays portable.
-    CI: `macos.yml` by hand only, `release.yml`'s Mac job off (commit 03c7328 shows what comes back). At the next
+    CI: `macos.yml` by hand only, `release.yml`'s Mac job off (commit d5b46b8 shows what comes back). At the next
     release the README's ".pkg for a Mac" line must say what that release carries.
 J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build and the order:
     `docs/design/LINUX.md`. Builds with Clang (`cmake --preset linux`) and GCC; both full suites pass. Done: the MCP
@@ -453,7 +453,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
     and samples (with 26 and 27). Mostly the real interface; the file work (Save versus Save as, an edited mark,
     Compare, metadata in the file) can come first.
 28. Started on 2026-11-19 (D225): the app's MCP server, switched on in Prefs, registered with Claude Code. The
-    `controller` tool (WP11, 0f69c70) sends a CC, a note or an endless knob's step on any channel into the
+    `controller` tool (WP11, a2c9655) sends a CC, a note or an endless knob's step on any channel into the
     controller input and says what it reached; `play`'s `controllers` moves the mod wheel; saving a sound goes
     through `saveSound.*`. Left: perhaps the plugins.
     The user's request: an MCP server in CoolSynth, so Claude can read and set the running
@@ -878,8 +878,8 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
       setting whose values blend two names (the factory recordings' list, Glass|Choir|Strings|Air|Harp, in
       `Samples.h`) or a long choice not in the list falls back to D438's end cut on a compact bar.
 
-50. Found by the builder of TODO 49's leftovers and D431's panel points (2026-12-05, engine 07cafa6, app 70a8244 and
-    3afa869), not done; postponed by the owner on 2026-12-13 (D554), still open:
+50. Found by the builder of TODO 49's leftovers and D431's panel points (2026-12-05, engine 07cafa6, app 3a093ce and
+    61fae19), not done; postponed by the owner on 2026-12-13 (D554), still open:
     - Done in WP10's run (2026-12-05): a voice's cells carry on across host blocks (Laser Lead's case passes at blocks
       of 7, 17, 100 and an uneven run), and so do the part's frames (the global LFOs, chaos, step and macros; Pressure
       Reese was 60 dB apart between 17 and 256); Room Size crossfades two rooms (it was a step), the bank-wide guard
@@ -902,18 +902,18 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
       Xylophone -1.9) and five test chords at -7.7 against -7.94 (Basic Arp, Tin Lantern, Wire Hymn, Octave Wake,
       Static Hit). CSV in `build/click-fixes/levels_b6/`.
 
-51. Left by WP10's run, chunks 2 to 11 (2026-12-05, D441, D442, D443; engine c8344a3, app 7ea3dd9 to 7325831), not
+51. Left by WP10's run, chunks 2 to 11 (2026-12-05, D441, D442, D443; engine c8344a3, app b52c41b to 2b61050), not
     done:
     - ~~Picks for the user, in `OPEN-POINTS.md`: a levelled user file plays 6 to 12 dB below a library instrument in
       the same slot (keep -20 LUFS or a higher target for files); a switch for the levelling; instruments not
       installed listed or not; the Amp and Notes cards' lamps, which have no switch behind them and stay lit.~~
-      Done: D445's -11.5 LUFS, D446's Normalize, installed instruments only and no lamp on Amp and Notes (cc1a48e).
+      Done: D445's -11.5 LUFS, D446's Normalize, installed instruments only and no lamp on Amp and Notes (a35fa69).
     - ~~A load whose values all equal the current ones but whose sound name differs leaves no undo step
       (`ParameterUndoHistory::commitEdit` keeps a step only when a value or, since chunk 11, a file changed), so an
       undo does not bring the old name back. Older than WP10.~~ Done: a load that changes only the names is a step
-      (cc1a48e, `SynthAudioProcessor.cpp`'s `namesBefore`).
+      (a35fa69, `SynthAudioProcessor.cpp`'s `namesBefore`).
     - ~~The list's rows keep their built names `row.N` where WP10 names them `list.row.N`; the row menu is
-      `list.row.N.menu` as the paper says.~~ Done: `list.row.N`, `row.N` kept as a second name (cc1a48e).
+      `list.row.N.menu` as the paper says.~~ Done: `list.row.N`, `row.N` kept as a second name (a35fa69).
     - "Show in folder" (`list.row.N.menu.Show in folder`, `browser.showFolder`) is read and pictured by the tests but
       never clicked, as it opens a real window. Stays so (checked 2026-12-06): no test may open a window.
     - The Sample card's Style list still answers by name; only its Sample list opens the browser. As `OPEN-POINTS.md`
@@ -921,7 +921,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
     - ~~WP10's "Left from chunk 1" (the record's cost) was done in the 2026-12-04 round: 21.7 us a block, in
       `INTERFACE_ARCHITECTURE.md`'s budget; under 2 us needs the capture redrawn.~~ Done then.
     - ~~New compiler warnings in tests only: C4458 `name` hides a class member in PanelArpBoxTests, PanelSoundListTests and
-      PanelBrowserTests, C4456 in McpServerTests; `mine` hides a member in `Browser.cpp`.~~ Done (cc1a48e); the
+      PanelBrowserTests, C4456 in McpServerTests; `mine` hides a member in `Browser.cpp`.~~ Done (a35fa69); the
       warnings left in the whole build are in item 57.
     - CoolSynth 303 and 808 need a rebuild against engine c8344a3 (`Voice`, `Part`, `GeneratorSettings` changed); their
       pointers are not moved.
@@ -932,7 +932,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
       app: with a file of the player's own chosen, the Sample card's chooser shows the Sample setting's own text and
       not the file's name (`Rack.cpp`, `RackChooser::refresh` reads `getCurrentValueAsText`). To check through the
       MCP server and fix.~~ Fixed in `Rack.cpp`.
-52. Left by WP09's run, bundles 1 to 3 (2026-12-06, D444, D445, D449; app 0d14d18, 636daa3, 6bd0e58), not done:
+52. Left by WP09's run, bundles 1 to 3 (2026-12-06, D444, D445, D449; app 818b1d2, 99e81ad, bc701cd), not done:
     - ~~A very narrow card where one small knob can take the dragged source and another cannot is not drawn (D444):
       nothing is built for it, and the card does not light. Seen with Step Seq over the master's Delay, whose Mode
       takes nothing.~~ The knobs that can take it light, each with a ring (0.9.6 bundle 6).
@@ -945,7 +945,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
       The library itself spreads 20 dB (Vibraphone Bowed -21.09, Double Bass Vibrato -1.42); levelling the library
       is not this run's.
     - ~~The engine's warning C4458 (`backwards` hides a member, `SampleGenerator.h` 373) shows in every app build.~~ Done.
-    - The end runs (app 6bd0e58; the engine unchanged, its suite not run): the app's suite without the bank-wide
+    - The end runs (app bc701cd; the engine unchanged, its suite not run): the app's suite without the bank-wide
       guard 685 groups, 0 failures, 1936 s; the guard alone 16 groups, 0 failures, 1309 s. The CRT's leak dump at
       exit (six 24-byte blocks) was in WP10's end run too.
     - The levelling check (D153, nothing applied) asks 0.5 dB of 2 of 201, within its rounding: Dulcimer Rain 3.0 to
@@ -955,7 +955,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
     Pigments and Phase Plant put Undo and Redo buttons in their own window. Not drawn, not placed: a look to choose
     by D449 when package 11's menus are in.~~ Done: curved arrows on the top bar before Panic, dim with no step,
     each naming its step; "Editing (WP15 bundle 3)" holds them.
-55. Left by WP11's run, bundles 1 to 5 (2026-12-06, D447, D448, D449; app 3c77812 to 0f69c70), not done:
+55. Left by WP11's run, bundles 1 to 5 (2026-12-06, D447, D448, D449; app 5dc5102 to a2c9655), not done:
     - The old navigation's screen and knob calls (`InterfaceModel::turnKnob`, `turnPageKnob`, `knobParameter`, the
       section pages) stay for the old parts and their tests; the controllers no longer use them. Remove with the
       old parts. `knobParameter` is removed (2026-12-06, no caller). `turnKnob`, `turnPageKnob` and the section
@@ -966,9 +966,9 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
       endless knobs feel sticky on lists.
     - ~~The engine's warning C4458 (`SampleGenerator.h`) still shows in every app build (item 52).~~ Done.
     - No picture of the MiniLab's screen: its lines are checked by text in "InterfaceModel" only.
-    - The end runs (app 0f69c70; the engine unchanged, its suite not run): the app's suite without the bank-wide
+    - The end runs (app a2c9655; the engine unchanged, its suite not run): the app's suite without the bank-wide
       guard 718 groups, 1 failure, 1866 s ("V3 bank files" read the Times parameters at the offset from before
-      D446's Normalize; fixed in 75df268, the group then passed); the guard alone 16 groups, 0 failures, 1395 s.
+      D446's Normalize; fixed in 7a02307, the group then passed); the guard alone 16 groups, 0 failures, 1395 s.
       The CRT's leak dump at exit is still there.
 57. Left by the run after package 12 (2026-12-06, TODO 51 to 56), not done:
     - ~~`Modulate with ›` separates its sources with rules, not heads, so a screen reader hears one flat list of
@@ -978,7 +978,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
       focus. In `REVISIT.md`.~~ Its notice is said (0.9.6 bundle 6).
     - The old panel's parts still in the code: `turnKnob`, `turnPageKnob`, the section pages and `cpuSummary` (their
       tests use them), `turnMain`, `pressMain`, `back` (the MiniLab and the MCP's controller tool); item 55. 0.9.6 bundle 8 removed `turnPageKnob`, `cpuSummary` and the effects-place row; the rest stays.
-    - The end runs (app f857b20, engine e66ea2e): the app's suite without the bank-wide guard 764 tests, 0 failures,
+    - The end runs (app 308b172, engine e66ea2e): the app's suite without the bank-wide guard 764 tests, 0 failures,
       1943 s; the click run (`COOLSYNTH_CLICK_ALL=1`, the guard included) 16 tests, 0 failures, 1427 s; the engine's
       suite 416 tests, 0 failures, 227 s. The CRT's leak dump at exit is still there. CoolSynth 303 and 808 are not
       rebuilt against engine e66ea2e (a local's name only).
@@ -1254,7 +1254,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
       - ~~Escape sent through the MCP's keys tool after a knob's menu closed did not cancel a waiting MIDI learn
         (the focus chain took it; the click tool's escape does).~~ Fixed in 0.10.4: a closed menu kept the focus and
         ate the key; the key router passes over a hidden focus, a hidden menu takes no key.
-      - The words for a MIDI learn waiting in another CoolSynth window have no test. Since bf6a312 frameNow() runs
+      - The words for a MIDI learn waiting in another CoolSynth window have no test. Since 7646a54 frameNow() runs
         the panel's per-frame code, so a headless test can; still not written.
       - ~~The knob's box flips to the knob's left at the panel's right edge, but no card reaches that edge in
         today's layout, so no test has seen the flip drawn; the redesign's layout may.~~ Drawn and tested in
@@ -1518,7 +1518,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
       - The Pinned strip's Brightness knob shows a pale arc from the start at 0 %; older than WP36, seen in its
         repair round's pictures.
       - ~~The one-ring pictures' test expects three sources on Detune, which the sound already gives a fourth.~~
-        Settled in e5ee69d: the cell says "several sources" and the check asks for two or more (the fourth is the
+        Settled in 8c7a0a4: the cell says "several sources" and the check asks for two or more (the fourth is the
         sound's own Thickness macro).
       - The warm first paint after the lid opens reads over 30 ms (32.4, 31.2 ms; since 0.28.0 printed, not a
         check, D630) when the Hosted VST3 group

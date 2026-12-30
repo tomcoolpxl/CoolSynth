@@ -55,7 +55,7 @@ Judged by: playing without ever opening the lid; every factory sound renders bit
 - `coolsynth-two-faces.html`: what a click on the top bar's Arp does, and a click on a block of the glass (D415).
 - Measure every page with one CSS pixel on one device pixel (the packages' README says how), in graphite and in silver.
 
-## Found out by the lead (2026-12-04, from the code at 4d2ea6d)
+## Found out by the lead (2026-12-04, from the code at 4d87cde)
 
 Written before chunk 1; where chunk 1 changed a line, the line says so.
 
@@ -154,7 +154,7 @@ How they close (D425).
 - A click beside the Delete box cancels it and does nothing else; the Rename and Save sound boxes ignore a click beside them, as they hold typed text.
 - Enter takes the main action: in the browser it loads and closes (D415), in Rename it renames, in Save sound it saves, in the Delete box it deletes (the file goes to the Recycle Bin).
 
-Chunk 1: the engine change. Built (D423): the engine at 01d3d5f, the app at 68e64d7; `LatencyTests` at c1c0e71 and the first start's audio device at 760afa3 came with it (D416).
+Chunk 1: the engine change. Built (D423): the engine at 01d3d5f, the app at 5a56193; `LatencyTests` at dde57a6 and the first start's audio device at ccfde7a came with it (D416).
 - The slot switches: `pA.g1.on` to `pB.i6.on` and `f1.on` to `f6.on`, on by default, in one group at the end of the host's list so nothing moved; a bank line takes `on=off`; a sound that does not name it is on.
   - A host shows them as "A G1 On", "F3 On", after the names a slot's other settings have, as D391 did for the global envelope; they stay as built (D423).
 - Off, a source falls silent and a filter, shaper or effect is passed by, the sound going through unchanged (D415, over D390's "silences the slot"), through the slot's type crossfade, with no click; the settings stay.
