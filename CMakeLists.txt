@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "CoolSynth builds for Apple Silicon only (D234)")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "The oldest macOS CoolSynth runs on (D234)")
 
-project(CoolSynth VERSION 0.43.0 LANGUAGES C CXX) # C as well: JUCE 9 builds zlib, libpng, libjpeg and libflac as C
+project(CoolSynth VERSION 1.0.0 LANGUAGES C CXX) # C as well: JUCE 9 builds zlib, libpng, libjpeg and libflac as C
 
 # A release tag's pre-release part ("-rc.1" of v1.0.0-rc.1) goes into the version label only; VERSION above holds the
 # digits hosts and installers need. The release workflow names its tag in COOLSYNTH_RELEASE_TAG; it must be
