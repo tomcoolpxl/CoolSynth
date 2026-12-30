@@ -654,7 +654,9 @@ cs-topbar .topbar-version { color: var(--cs-top-dim); font: var(--cs-weight-labe
    which carries the large-view mark (.large-mark below) */
 .side-plate > .side-title { display: flex; align-items: center; gap: var(--space-8); }
 /* a line high, the title's row kept at the title's 1em */
-.side-title > .side-more { width: var(--space-28); height: 1lh; padding: 0; margin-left: auto; font: inherit; line-height: normal; margin-block: calc((1em - 1lh) / 2); color: var(--cs-ink); }
+.side-title > .side-more { width: var(--space-28); height: 1lh; padding: 0; margin-left: auto; font: inherit; line-height: normal; margin-block: calc((1em - 1lh) / 2); color: var(--cs-ink);
+  /* the mark alone, with no button face round it: the button stays as the place to click */
+  background: none; box-shadow: none; border: 0; justify-content: flex-end; }
 /* a picture or window that opens a large view: the zoom-in pointer, and a ring while its large view is open */
 [data-opens]:not([data-editable]) { cursor: zoom-in; }
 [data-opens][data-open] { box-shadow: inset 0 0 0 2px var(--cs-hue-well, var(--cs-ink)); }
