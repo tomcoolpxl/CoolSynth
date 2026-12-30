@@ -14,7 +14,7 @@
  #include <cerrno>
  #include <csignal>
  #include <ctime>
- #include <pthread.h> // pthread_sigmask (QuietPipe)
+ #include <pthread.h> // pthread_sigmask (PipeHold)
 #endif
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -59,49 +59,60 @@ namespace coolsynth::screen
 
         /** Linux: JUCE 9.0.5's web view writes to its helper process down a pipe, so a write after the helper died
             raises SIGPIPE, which ends the host (pluginval at Editor Automation, a WebKitGTK helper gone under Xvfb).
-            Around each send of ours, SIGPIPE is held on this thread alone and a SIGPIPE the send raised is taken off
-            again: the write fails with EPIPE instead, and broke() says so. A SIGPIPE pending before is left alone,
-            and nothing changes for the rest of the host. JUCE's develop sends on a socket with MSG_NOSIGNAL instead
-            (bb6afc09, 2026-12-22); the other systems' web views are no pipes. */
-        class QuietPipe
+            JUCE writes to it from the message thread, ours and its own (the start, the pages' files, a page's
+            navigation), so while any view lives SIGPIPE is held on the message thread alone: a write to a dead helper
+            fails with EPIPE instead, and taken() takes the held SIGPIPE off and says so. The last view to go takes off
+            what is left and lets SIGPIPE through again. A host that holds SIGPIPE itself is left as it is; the other
+            threads and the signal's handler are not touched. JUCE's develop sends on a socket with MSG_NOSIGNAL
+            instead (bb6afc09, 2026-12-22); the other systems' web views use no pipes. Message thread only. */
+        class PipeHold
         {
         public:
            #if JUCE_LINUX || JUCE_BSD
-            QuietPipe()
+            PipeHold()
             {
-                sigemptyset(&pipeOnly);
-                sigaddset(&pipeOnly, SIGPIPE);
-                pthread_sigmask(SIG_BLOCK, &pipeOnly, &before);
+                auto& s = state();
+                if (s.views++ > 0)
+                    return;
+                sigset_t before;
+                pthread_sigmask(SIG_BLOCK, &pipeOnly(), &before);
+                s.hostHolds = sigismember(&before, SIGPIPE) == 1;
+            }
+            ~PipeHold()
+            {
+                auto& s = state();
+                if (--s.views > 0 || s.hostHolds)
+                    return;
+                taken();
+                pthread_sigmask(SIG_UNBLOCK, &pipeOnly(), nullptr);
+            }
+            /** Whether a write since the last ask found a helper gone; the held SIGPIPE is taken off. */
+            static bool taken()
+            {
+                if (state().views == 0 || state().hostHolds)
+                    return false;
                 sigset_t pending;
                 sigpending(&pending);
-                pendingBefore = sigismember(&pending, SIGPIPE) == 1;
+                if (sigismember(&pending, SIGPIPE) != 1)
+                    return false;
+                const timespec none { 0, 0 };
+                while (sigtimedwait(&pipeOnly(), nullptr, &none) == -1 && errno == EINTR) {}
+                return true;
             }
-            ~QuietPipe()
-            {
-                if (! pendingBefore && raised())
-                {
-                    const timespec none { 0, 0 };
-                    while (sigtimedwait(&pipeOnly, nullptr, &none) == -1 && errno == EINTR) {}
-                }
-                pthread_sigmask(SIG_SETMASK, &before, nullptr);
-            }
-            /** Whether a send in this scope found the helper gone (asked before the scope ends). */
-            [[nodiscard]] bool broke() const { return ! pendingBefore && raised(); }
 
         private:
-            [[nodiscard]] static bool raised()
+            struct State { int views = 0; bool hostHolds = false; };
+            static State& state() { static State s; return s; }
+            static const sigset_t& pipeOnly()
             {
-                sigset_t pending;
-                sigpending(&pending);
-                return sigismember(&pending, SIGPIPE) == 1;
+                static const sigset_t set = [] { sigset_t s; sigemptyset(&s); sigaddset(&s, SIGPIPE); return s; }();
+                return set;
             }
-            sigset_t pipeOnly {}, before {};
-            bool pendingBefore = false;
            #else
-            QuietPipe() = default;
-            [[nodiscard]] bool broke() const { return false; }
+            PipeHold() = default;
+            static bool taken() { return false; }
            #endif
-            JUCE_DECLARE_NON_COPYABLE(QuietPipe)
+            JUCE_DECLARE_NON_COPYABLE(PipeHold)
         };
 
         /** The pages, under their paths in the checkout ("src/screen/page-play/index.html"): from the zip built into
@@ -502,6 +513,7 @@ namespace coolsynth::screen
                 }
 
                 browser = std::make_unique<Browser>(options);
+                sent(); // a helper that died at its start
                 browser->onPageLoad = [this] { pageGone(); };
                 addAndMakeVisible(*browser);
                 link->setMenuPlace(browser.get()); // a setting's menu opens over the web view (menu.show)
@@ -529,10 +541,8 @@ namespace coolsynth::screen
                 ready = false;       // emit() sends nothing from here
                 attachments.clear(); // before the browser and the relays
                 link->setMenuPlace(nullptr);
-                {
-                    [[maybe_unused]] const QuietPipe quiet; // JUCE tells the helper to quit: harmless if it is gone already
-                    browser = nullptr;   // the web view goes before what its native functions call (this, the link)
-                }
+                browser = nullptr;   // the web view goes before what its native functions call (this, the link); its
+                                     // quit to a helper already gone is held (pipeHold, taken off as the last view goes)
                 link = nullptr;      // its open gestures ended, the page's held keys let go
                 typing.releaseAll(); // the computer keys' notes
                 if (tapWanted)
@@ -564,14 +574,13 @@ namespace coolsynth::screen
             {
                 if (browser == nullptr || ! ready)
                     return done({}, browser == nullptr ? "the web view is missing on this computer" : "the page is not ready");
-                const QuietPipe quiet;
                 browser->evaluateJavascript(script, [done](juce::WebBrowserComponent::EvaluationResult r)
                 {
                     if (const auto* error = r.getError())
                         return done({}, error->message);
                     done(r.getResult() != nullptr ? *r.getResult() : juce::var(), {});
                 });
-                sent(quiet);
+                sent();
             }
             juce::Component& pageArea() override { return *this; }
             coolsynth::ui::ComputerKeys& computerKeys() override { return typing; }
@@ -616,7 +625,6 @@ namespace coolsynth::screen
                 const int serial = dragSerial;
                 const auto share = [](float v, int size) { return juce::String(v / static_cast<float>(std::max(1, size)), 4); };
                 juce::Component::SafePointer<StripView> safe(this);
-                const QuietPipe quiet;
                 browser->evaluateJavascript("(window.CS_DROP ? CS_DROP.at(" + share(at.x, getWidth()) + ", " + share(at.y, getHeight()) + ") : '')",
                                             [safe, files, drop, done, serial](juce::WebBrowserComponent::EvaluationResult r)
                 {
@@ -646,7 +654,7 @@ namespace coolsynth::screen
                     if (auto next = std::exchange(self->dragWaiting, std::nullopt))
                         self->dragFiles(next->files, next->at, false, {});
                 });
-                sent(quiet);
+                sent();
             }
 
             void dragFilesGone() override
@@ -757,11 +765,10 @@ namespace coolsynth::screen
                 // floor of its own measuring (shared/editor.js)
                 const int tall = knownPageHeight();
                 ++loads;
-                const QuietPipe quiet;
                 browser->goToURL(juce::WebBrowserComponent::getResourceProviderRoot() + "index.html?v=" + pages.key(loads)
                                  + (fit ? "&fit=1" : "&fit=0") + (fit && tall > 0 ? "&tall=" + juce::String(tall) : juce::String())
                                  + (log.on ? "&log=1" : "")); // log=1: the page times its switches (page.js)
-                sent(quiet);
+                sent();
             }
 
             /** The page measured its tallest state anew (shared/editor.js): { tallest, measured, floor, zoom, width,
@@ -957,16 +964,16 @@ namespace coolsynth::screen
             {
                 if (ready && browser != nullptr)
                 {
-                    const QuietPipe quiet;
                     browser->emitEventIfBrowserIsVisible(event, payload);
-                    sent(quiet);
+                    sent();
                 }
             }
 
-            /** After a send: a helper process found gone (QuietPipe) gets nothing more; the log says so once. */
-            void sent(const QuietPipe& quiet)
+            /** After a send, and each tick: a helper process found gone (PipeHold) gets nothing more; the log says so
+                once. */
+            void sent()
             {
-                if (! quiet.broke() || helperGone)
+                if (! PipeHold::taken() || helperGone)
                     return;
                 helperGone = true;
                 ready = false;
@@ -1172,6 +1179,7 @@ namespace coolsynth::screen
             {
                 const auto now = juce::Time::getMillisecondCounterHiRes();
                 showingChanged(); // the watcher's backstop (a minimise reaches only the window's own component)
+                sent();           // JUCE's own writes to the helper (the pages' files, a navigation) found it gone
                 // the wait for the page's first ready starts when the view first shows on screen (JUCE makes the web
                 // view only then), once a load: a one-shot timer, stopped at ready
                 if (! ready && ! startWaitArmed && isShowing())
@@ -1264,6 +1272,7 @@ namespace coolsynth::screen
             std::vector<Control> list;
             std::vector<juce::RangedAudioParameter*> parameters;
             std::vector<std::unique_ptr<juce::WebSliderRelay>> relays;         // first: they outlive the browser
+            PipeHold pipeHold; // before the browser: held from its start to after its end
             std::unique_ptr<Browser> browser;
             std::vector<std::unique_ptr<juce::WebSliderParameterAttachment>> attachments; // last: made at ready
             StartNotice notice;                       // instead of a page that did not start
