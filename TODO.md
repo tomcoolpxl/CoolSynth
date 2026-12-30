@@ -89,7 +89,6 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
     The step bars, the filter handle, the large envelope, EQ, drawn LFO and Sample pictures are served by the synth since 28 December (screen.md, "Editable pictures"). The EQ and the Sample have no factory sound on the stand-in (`slots=pA.i1:EQ` or `slots=pA.g2:Sample`, a slot's type in the app).
     An LFO card whose Shape is S&H or Smooth Random draws no picture, so it has no large picture to open; a Shape of Drawn is set from its knob first there.
   - A file dropped onto a card works on Windows and, untried, on the Mac (screen.md, "Dropping a file"); on Linux WebKitGTK runs in its own process under XEmbed and the drag never reaches the view, so there is no drop there.
-  - The README's three pictures show the old panel, and the snapshot test that shot them is deleted: a way to shoot the page at 2x (2560 wide), then the pictures again.
 
 ## The owner's feedback on 1.0.0-rc.1 (2026-12-30), for the next candidate
 
@@ -97,9 +96,6 @@ Built for candidate 2; left open:
 - Done after candidate 2 (the owner's option B, 2026-12-30): every card 98 high in lanes that keep their heights,
   2 over and under the cards (`laneTopPad` 2), the value line 6.5 over a card's foot; the pinned row always shown,
   its switch gone. `designHeights::layerLane` is 102 as the page's, the fullest panel 990 (the headless frame).
-- The README's three pictures are still of candidate 1 (Ice first, the old cards, the pinned row's switch): shoot them
-  from the running app with the MCP server's `screenshot` at scale 2, Studio first, with Velour Stack (two layers), then
-  their alt texts. The guide's five are done.
 - Two "Prototyping facts" tests fail: the Arp's Division list has 13 choices in the committed facts and 16 in the
   code (from before option B; regenerate the facts or fix the list).
 - The large-view mark: an EQ card edited in place (its bands far enough apart) has no mark while it edits there;
@@ -155,7 +151,6 @@ Parked by the owner (2026-12-21), with the designer's note of 20 December: the a
 Left open by 0.29.0's arp, chords and Play row (D636):
 - The full levelling and click runs ("Sound runs" on GitHub) on the final tree, before the tag.
 - A project saved with 0.28.0 opened in a real DAW: the automation lanes that need reconnecting by hand, as the release note says.
-- The README's `screenshot-lid.png` still shows the old Play with the pattern screen: shoot it again by the README rules.
 
 Left open by 0.27.0 (D626), built but not tagged:
 - On the Mac the app test program fails in three places, none in the release's files: 'Ctrl+Z undid the load' (Playing without a keyboard (0.9.5), letters with Ctrl); the Prototyping facts' settings.json and FACTS.md read differently than the committed ones; '0.18.2: the faster panel, the same pixels', a Matrix list notch redrawn in place, 9583 pixels differ, three checks. The Mac's tests had not run for weeks.
