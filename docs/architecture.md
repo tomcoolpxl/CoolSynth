@@ -448,6 +448,8 @@ On Linux (D408, `docs/design/LINUX.md`): x86_64, the `linux` preset (Clang, Ninj
 - VST3, CLAP and the app are released (D564).
 - The settings and `library.path` live in `~/.config/CoolSynth`, the logs in `~/.local/state/CoolSynth/logs`, the library in `~/.local/share/CoolSynth/Library`.
 - `installer/linux/coolsynth-instruments` downloads the recorded instruments into it (D565): every package installs the command, which the user runs; `package.sh` writes the families of `installer/Instruments.iss` into it, the list the Windows and Mac installers use.
+- The plugin stays loaded until the program ends (RTLD_NODELETE, `stayLoaded` in `SynthAudioProcessor.cpp`): JUCE's threads are detached, and a host's dlclose could unmap the library under one still ending.
+- While a web view lives, SIGPIPE is held on the message thread (`PipeHold` in `ScreenView.cpp`): JUCE 9.0.5 writes to its WebKitGTK helper down a pipe, and a dead helper no longer ends the host.
 
 GitHub Actions:
 - `release.yml` builds, packages and publishes a release for Windows, the Mac and Linux when a version tag (`v*.*.*`) is pushed, with no tests (D457).

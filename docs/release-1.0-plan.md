@@ -118,7 +118,8 @@ What the tools offer now.
 
 Built (2026-12-30): `.github/workflows/validators.yml`, by hand with a `ref`, a job per system, the tools pinned in `scripts/ci/Validators.py` (pluginval v1.0.4, clap-validator 0.4.1, Steinberg's validator from VST3 SDK v3.8.0_build_66), all with `COOLSYNTH_TEST_HOST=1` and an empty `COOLSYNTH_LIBRARY`. A failure is an rc blocker.
 - First two runs on 0.43.0's main: Steinberg's validator passes everywhere (537 tests); pluginval passes at 10 on Windows and on the Mac (VST3 and AU); auval passes.
-- Open: pluginval on Linux crashes when the plugin is closed after the last test (SIGSEGV, three of nine runs) and once with SIGPIPE in Editor Automation; clap-validator fails five tests on all three systems (Arp Rotate's typed "−8", the start sound against the declared defaults, a slot setting's default and flags changing with its type after a state load).
+- Linux's two pluginval crashes are fixed: a dead WebKitGTK helper no longer ends the host with SIGPIPE (SIGPIPE held on the message thread while a web view lives), and the plugin stays loaded until the program ends (RTLD_NODELETE), so no detached thread is left in an unmapped library. 20 runs at strictness 10 passed without a crash (`validators-debug.yml`, mode trace).
+- clap-validator: Arp Rotate's "−8" reads back since clap-juce-extensions b37119e; a Division's place between two names and a spare's "Reserved" name read back since 973ec3c1. The start sound against the declared defaults and a slot setting's default following its type are accepted (`ACCEPTED` in `scripts/ci/Validators.py`, the second also in `docs/design/REVISIT.md`).
 
 ### The sound test runs
 
