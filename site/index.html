@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CoolSynth</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="CoolSynth is a bi-timbral, multi-engine synthesizer for Windows, Mac and Linux: VST3, CLAP, Audio Unit and a standalone app. Free and open source.">
+<link rel="canonical" href="https://tomcoolpxl.github.io/CoolSynth/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CoolSynth">
+<meta property="og:description" content="A bi-timbral, multi-engine synthesizer for Windows, Mac and Linux. Free and open source.">
+<meta property="og:url" content="https://tomcoolpxl.github.io/CoolSynth/">
+<meta property="og:image" content="https://tomcoolpxl.github.io/CoolSynth/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg">
+<style>
+/* Colours: change them here. */
+:root{color-scheme:dark;--desk:#1b1715;--bg:#1b1715;--band:#241f1c;--box:#2f2925;--line:#4a413a;--ink:#f6f0e8;--dim:#c3b7aa;--well:#141110;
+--pink:#ff7391;--orange:#ffa340;--yellow:#f5dc55;--teal:#62dcc4;--violet:#a88cff;--white:#ece6de;--link:#ffb3c2}
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/jetbrains-mono.woff2) format("woff2");font-weight:100 800;font-display:swap}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:112%;font-weight:680;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4vw,44px)}h3{font-size:20px;line-height:1.25}p{margin:0;max-width:66ch}
+a{color:var(--link);text-underline-offset:3px}img{display:block;max-width:100%;height:auto}
+.dark{--bg:var(--desk);--band:#241f1c;--box:#2f2925;--line:#4a413a;--ink:#f6f0e8;--dim:#c3b7aa;--link:#ffb3c2;background:var(--desk);color:var(--ink);color-scheme:dark}
+section{padding-block:clamp(56px,8vw,104px)}section.alt{background:var(--band)}
+.in{width:min(1200px,100% - clamp(32px,8vw,96px));margin-inline:auto}
+.lead{color:var(--dim);margin-top:14px;font-size:18px}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px;border-radius:6px}
+button{font:inherit;cursor:pointer}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+.top .in{display:flex;align-items:center;gap:6px 26px;min-height:62px}
+.top img{width:161px}.top .logo{margin-right:auto;padding:12px 0}
+.top nav{display:flex;gap:4px 24px}.top nav a{color:var(--ink);text-decoration:none;padding:12px 0;font-size:16px}.top nav a:hover{text-decoration:underline}
+@media(max-width:640px){.top nav a:not(.keep){display:none}}
+</style>
+<header class="top dark"><div class="in">
+  <a class="logo" href="#start"><img src="img/logo.png" width="322" height="43" alt="CoolSynth"></a>
+  <nav aria-label="Page"><a class="keep" href="#install">Install</a><a href="#features">Features</a><a href="#sounds">Sounds</a><a href="#screen">Screen</a><a class="keep" href="https://github.com/tomcoolpxl/CoolSynth">GitHub</a></nav>
+</div></header>
+
+<style>
+.hero{overflow:clip;text-align:center;padding-top:clamp(36px,5vw,68px);padding-bottom:0}
+.hero h1{font-size:clamp(34px,5.4vw,62px);max-width:19ch;margin-inline:auto;letter-spacing:-.01em}.hero h1 span{white-space:nowrap}
+.hero .lead{margin-inline:auto;max-width:68ch;text-wrap:balance;font-size:clamp(17px,1.5vw,19px)}
+.get{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:780px;margin:30px auto 14px}
+.get a{display:grid;gap:2px;padding:14px 12px 15px;border-radius:12px;background:var(--box);border:1px solid var(--line);color:var(--ink);text-decoration:none;transition:background .15s}
+.get b{font-size:20px;font-stretch:108%;font-weight:680}.get span{font-size:15px;color:var(--dim)}
+.get a:hover{background:#3b342f}
+.get a.mine{background:var(--pink);border-color:var(--pink);color:#1b1715}.get a.mine span{color:#1b1715}.get a.mine:hover{background:#ff8ba4}
+.small{font-size:15px;color:var(--dim);margin-inline:auto;max-width:80ch}
+@media(max-width:560px){.get{grid-template-columns:1fr}.get a{grid-template-columns:auto 1fr;align-items:baseline;gap:12px;text-align:left}.get span{text-align:right}}
+.stage{--w:min(900px,80vw);perspective:calc(var(--w)*2.4);perspective-origin:50% 0;margin-top:clamp(20px,2.4vw,32px);height:calc(var(--w)*.775)}
+.plane{position:relative;width:var(--w);margin:auto;transform:rotateX(34deg);transform-origin:50% 0}
+.plane img{position:relative;width:100%;border-radius:1.2% / 1.6%;box-shadow:0 0 34px #000a}
+/* the bands: the synth's own lanes, carried on past its edges */
+.plane i{position:absolute;width:150vw;top:var(--y);height:var(--h);background:var(--c)}
+.plane i.l{right:99%}.plane i.r{left:99%}
+</style>
+<main id="start">
+<section class="hero dark">
+  <div class="in">
+    <h1>A bi-timbral, <span>multi-engine</span> synthesizer</h1>
+    <p class="lead">Two layers at once, ten kinds of sound source and 219 sounds to start from. It runs as a plugin in your DAW or as an app of its own. Free and open source.</p>
+    <div class="get" id="get">
+      <a data-os="windows" data-file="\.exe$" href="https://github.com/tomcoolpxl/CoolSynth/releases/latest"><b>Windows</b><span>10 or 11, 64-bit</span></a>
+      <a data-os="mac" data-file="\.pkg$" href="https://github.com/tomcoolpxl/CoolSynth/releases/latest"><b>Mac</b><span>Apple silicon, macOS 13+</span></a>
+      <a data-os="linux" href="#install"><b>Linux</b><span>64-bit, one line</span></a>
+    </div>
+    <p class="small"><span id="ver">Latest release</span>, with VST3, CLAP, Audio Unit (Mac) and the app. <a href="https://github.com/tomcoolpxl/CoolSynth/releases/latest">All files and checksums</a></p>
+  </div>
+  <div class="stage"><div class="plane">
+    <i class="l" style="--y:31.9%;--h:10.3%;--c:var(--white)"></i><i class="r" style="--y:31.9%;--h:10.3%;--c:var(--white)"></i>
+    <i class="l" style="--y:43.1%;--h:10.3%;--c:var(--pink)"></i><i class="r" style="--y:43.1%;--h:10.3%;--c:var(--violet)"></i>
+    <i class="l" style="--y:54.3%;--h:10.3%;--c:var(--orange)"></i><i class="r" style="--y:54.3%;--h:10.3%;--c:var(--violet)"></i>
+    <i class="l" style="--y:65.5%;--h:15.2%;--c:var(--yellow)"></i><i class="r" style="--y:65.5%;--h:15.2%;--c:var(--yellow)"></i>
+    <i class="l" style="--y:81.5%;--h:10.3%;--c:var(--teal)"></i><i class="r" style="--y:81.5%;--h:10.3%;--c:var(--teal)"></i>
+    <img src="img/synth.webp" width="2200" height="1688" alt="CoolSynth in the Synth view: the signal chain and scope at the top, eight knobs under it, then the lanes for the layer, sources, filters, modulators and effects, and the keys">
+  </div></div>
+</section>
+
+<style>
+.tabs{display:flex;gap:8px;margin-top:28px}
+.tabs button{padding:10px 20px;min-height:46px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.os{margin-top:18px}.os[hidden]{display:none}
+.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.way{background:var(--box);border-radius:16px;padding:clamp(20px,2.6vw,32px)}
+.way>p{color:var(--dim);margin-top:8px}
+.way ol{margin:18px 0 0;padding:0;list-style:none;counter-reset:n;display:grid;gap:14px}
+.way li{counter-increment:n;padding-left:44px;position:relative}
+.way li::before{content:counter(n);position:absolute;left:0;top:-1px;width:29px;height:29px;border-radius:50%;background:var(--ink);color:var(--box);font-weight:700;font-size:16px;line-height:29px;text-align:center}
+.way .any li{padding-left:0}.way .any li::before{content:none}
+.cmd{position:relative;margin-top:16px;background:#141110;border-radius:10px;color:#f6f0e8}
+.cmd pre{margin:0;padding:16px 16px 62px;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.6 "JetBrains Mono",ui-monospace,monospace}
+.cmd button{position:absolute;right:9px;bottom:9px;min-height:44px;padding:6px 18px;border-radius:8px;border:0;background:#3b342f;color:#f6f0e8;font-weight:600}.cmd button:hover{background:#4d443d}
+.where{margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px;font-size:16px}
+.where p{color:var(--dim)}.where b{display:block;color:var(--ink)}
+code{font:.9em "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+@media(max-width:860px){.ways,.where{grid-template-columns:1fr}}
+</style>
+<section id="install"><div class="in">
+  <h2>Install</h2>
+  <p class="lead">Two ways on every system. Both give you the app and the plugins. Afterwards, restart your DAW or let it rescan its plugins.</p>
+  <div class="tabs" role="tablist" aria-label="System">
+    <button role="tab" id="t-windows" aria-controls="windows" aria-selected="true">Windows</button>
+    <button role="tab" id="t-mac" aria-controls="mac" aria-selected="false">Mac</button>
+    <button role="tab" id="t-linux" aria-controls="linux" aria-selected="false">Linux</button>
+  </div>
+
+  <div class="os" id="windows" role="tabpanel" aria-labelledby="t-windows">
+    <div class="ways">
+      <div class="way"><h3>With the setup program</h3>
+        <ol>
+          <li><a data-file="\.exe$" href="https://github.com/tomcoolpxl/CoolSynth/releases/latest">Download CoolSynth-Setup</a>, the <code>.exe</code>, and open it.</li>
+          <li>Windows may say the publisher is unknown, because the installer isn't signed. Click <b>More info</b>, then <b>Run anyway</b>.</li>
+          <li>Tick the recorded instruments you want. Setup downloads them for you.</li>
+        </ol></div>
+      <div class="way"><h3>With Scoop</h3><p>For your user only, without an administrator password. <a href="https://github.com/tomcoolpxl/CoolSynth/blob/main/docs/install.md#getting-scoop">New to Scoop?</a> The <a href="https://huggingface.co/datasets/tomccargo/coolsynth-instruments">recorded instruments</a> are a separate download.</p>
+        <div class="cmd"><pre>scoop bucket add tomcoolpxl https://github.com/tomcoolpxl/scoop-bucket
+scoop install coolsynth</pre><button>Copy</button></div></div>
+    </div>
+    <div class="where"><p><b>Needs</b>Windows 10 or 11, 64-bit, and Microsoft's WebView2 runtime. Windows 11 has it, and so do most Windows 10 computers.</p><p><b>Update</b>Run the newer setup program, or <code>scoop update coolsynth</code>.</p><p><b>Remove</b>Settings, Apps. Or <code>scoop uninstall coolsynth</code>. Your own sounds stay.</p></div>
+  </div>
+
+  <div class="os" id="mac" role="tabpanel" aria-labelledby="t-mac">
+    <div class="ways">
+      <div class="way"><h3>With the setup program</h3>
+        <ol>
+          <li><a data-file="\.pkg$" href="https://github.com/tomcoolpxl/CoolSynth/releases/latest">Download CoolSynth-Setup</a>, the <code>.pkg</code>, and double-click it.</li>
+          <li>macOS blocks it the first time, because it isn't signed. Click <b>Done</b>.</li>
+          <li>Open System Settings, <b>Privacy &amp; Security</b>, scroll to Security and click <b>Open Anyway</b> beside CoolSynth-Setup.</li>
+          <li>Tick the recorded instruments you want.</li>
+        </ol></div>
+      <div class="way"><h3>With one line in Terminal</h3><p>It checks the files against the release's checksums, and macOS asks nothing. The <a href="https://huggingface.co/datasets/tomccargo/coolsynth-instruments">recorded instruments</a> are a separate download.</p>
+        <div class="cmd"><pre>curl -fsSL https://github.com/tomcoolpxl/CoolSynth/releases/latest/download/install-macos.sh | bash</pre><button>Copy</button></div></div>
+    </div>
+    <div class="where"><p><b>Needs</b>A Mac with Apple silicon and macOS 13 or later. Both ways install for your user only.</p><p><b>Update</b>Run the one line again, or open the newer <code>.pkg</code>.</p><p><b>Remove</b>The same line with <code>-s -- --uninstall</code> after <code>bash</code>. Your own sounds stay.</p></div>
+  </div>
+
+  <div class="os" id="linux" role="tabpanel" aria-labelledby="t-linux">
+    <div class="ways">
+      <div class="way"><h3>With one line in a terminal</h3><p>For your user only. It asks which recorded instruments to download.</p>
+        <div class="cmd"><pre>curl -fsSL https://github.com/tomcoolpxl/CoolSynth/releases/latest/download/install-linux.sh | sh</pre><button>Copy</button></div></div>
+      <div class="way"><h3>With a package</h3><p>For every user of the computer. A package brings in WebKitGTK, which draws the screen.</p>
+        <ol class="any">
+          <li><a data-file="\.deb$" href="https://github.com/tomcoolpxl/CoolSynth/releases/latest">The .deb</a> for Ubuntu, Debian and Mint.</li>
+          <li><a data-file="\.rpm$" href="https://github.com/tomcoolpxl/CoolSynth/releases/latest">The .rpm</a> for Fedora.</li>
+          <li><a data-file="^PKGBUILD$" href="https://github.com/tomcoolpxl/CoolSynth/releases/latest">The PKGBUILD</a> for Arch.</li>
+        </ol></div>
+    </div>
+    <div class="where"><p><b>Needs</b>64-bit with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36, Arch) and WebKitGTK 4.1.</p><p><b>Update</b>Run the one line again, or use your package manager.</p><p><b>Remove</b>Your package manager, or <code>./install.sh --uninstall</code> from the <code>.tar.gz</code>. Your own sounds stay.</p></div>
+  </div>
+  <p class="small" style="margin:24px 0 0">Where every file goes: <a href="https://github.com/tomcoolpxl/CoolSynth/blob/main/docs/install.md">the install page</a>.</p>
+</div></section>
+
+<style>
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.jump a{padding:9px 16px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:16px}.jump a:hover{background:var(--box)}
+.feat{padding-top:clamp(56px,7vw,92px)}
+.feat h3{font-size:clamp(25px,3vw,32px);display:flex;gap:14px;align-items:center;line-height:1.1}
+.feat h3::before{content:"";width:20px;height:20px;border-radius:6px;background:var(--c);flex:none}
+.say{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px 56px;margin-bottom:28px}
+.say>div>p{color:var(--dim);margin-top:14px}
+.say ul{margin:4px 0 0;padding:0;list-style:none;color:var(--dim)}.say li{padding:9px 0;border-top:1px solid var(--line)}.say li:first-child{border-top:0;padding-top:0}.say li b{color:var(--ink)}
+.pic{display:block;width:100%;padding:0;border:0;background:none;border-radius:12px;cursor:zoom-in}
+.pic img{width:100%;border-radius:12px;box-shadow:0 12px 34px #0006}
+.lane img{border-radius:9px}
+.duo{display:grid;grid-template-columns:var(--cols,1fr 1fr);gap:22px;align-items:start;margin-top:22px}
+.stack{display:grid;gap:14px}
+@media(max-width:860px){.say{grid-template-columns:1fr}.duo{grid-template-columns:1fr}}
+@media(max-width:640px){.lane{overflow-x:auto;border-radius:9px}.lane img{width:900px;max-width:none;box-shadow:none}}
+.play{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 18px 6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--box);color:var(--ink);font-weight:600;font-size:16px;text-align:left}
+.play::before{content:"";width:0;height:0;border-left:12px solid var(--pink);border-block:7px solid transparent;flex:none}
+.play:hover{background:#3b342f}.play.on{background:var(--pink);border-color:var(--pink);color:#1b1715}
+.play.on::before{width:12px;height:12px;border:0;background:#1b1715;border-radius:2px}
+.src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 28px}
+.src h4{margin:16px 0 0;font-size:20px;font-stretch:110%;line-height:1.2}.src p{color:var(--dim);margin:6px 0 14px}
+@media(max-width:700px){.src{grid-template-columns:1fr;gap:34px}}
+.kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px;margin:26px 0 0}
+.kinds div{border-top:1px solid var(--line);padding:12px 0 16px}.kinds dt{font-weight:650}.kinds dd{margin:2px 0 0;color:var(--dim);font-size:16px;line-height:1.45}
+@media(max-width:960px){.kinds{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.kinds{grid-template-columns:1fr}}
+</style>
+<section id="features" class="alt"><div class="in">
+  <h2>Features</h2>
+  <p class="lead">Every picture is the app itself, and every sound example is recorded from it. Click a picture to see it larger.</p>
+  <nav class="jump" aria-label="Features"><a href="#sources">Sound sources</a><a href="#layers">Layers</a><a href="#filters">Filters</a><a href="#modulation">Modulation</a><a href="#arp">Arp and chords</a><a href="#effects">Effects</a><a href="#samples">Samples</a></nav>
+
+  <div class="feat" id="sources" style="--c:var(--pink)">
+    <div class="say"><div><h3>Ten sound sources</h3></div><div><ul><li>Each layer has room for three, of any kind.</li><li>A source can sync, ring-modulate, or frequency- or amplitude-modulate the next one.</li><li>The small screen on a card draws the wave as it plays.</li></ul></div></div>
+    <div class="src" id="src"></div>
+  </div>
+
+  <div class="feat" id="layers" style="--c:var(--white)">
+    <div class="say"><div><h3>Two layers at once</h3><p>Each layer is a whole synth: three sources, three filters or shapers and six effects. Six master effects follow both.</p></div>
+    <ul><li><b>Layer</b> plays both on every key.</li><li><b>Split</b> gives each its own part of the keyboard, with a fade between them.</li><li><b>Velocity</b> chooses by how hard you play.</li><li>The chain shows every module in order. Click one to see on the scope what it does to the sound.</li><li>Each layer has its own volume, pan, tuning, key and velocity range, and plays poly, mono, legato or unison, with glide.</li></ul></div>
+    <div class="stack"><button class="pic"><img src="img/chain.webp" width="1244" height="214" loading="lazy" alt="The signal chain of a two-layer sound: layer A with three analog sources, a ladder filter and an amp, layer B with a wavetable, a state-variable filter and an amp, then chorus, delay and reverb for both"></button>
+    <button class="pic lane"><img src="img/layers-lane.webp" width="2000" height="166" loading="lazy" alt="The Layer lane with the cards Output, Range, Voices and Layers"></button></div>
+  </div>
+
+  <div class="feat" id="filters" style="--c:var(--orange)">
+    <div class="say"><div><h3>Filters and shapers</h3></div><ul><li>Three slots per layer, one after the other.</li><li>Drag the handle in a filter's picture: sideways for cutoff, up and down for resonance.</li><li>The filter envelope can move the cutoff, the pitch, or both.</li></ul></div>
+    <button class="pic lane"><img src="img/filters.webp" width="2000" height="167" loading="lazy" alt="The Filters lane with a state-variable filter, a formant filter, a comb filter and the filter envelope"></button>
+    <dl class="kinds"><div><dt>Ladder</dt><dd>Low-pass at 24 or 12 dB, band-pass and high-pass, with drive.</dd></div><div><dt>Diode ladder</dt><dd>Low-pass, band-pass and high-pass.</dd></div><div><dt>State-variable</dt><dd>With the Oberheim SEM's morph, and the SID's 6581 and 8580.</dd></div><div><dt>Comb</dt><dd>Tuned, with feedback and damping.</dd></div><div><dt>Formant</dt><dd>Vowels, and the size of the mouth.</dd></div><div><dt>Wavefolder</dt><dd>Drive and symmetry.</dd></div><div><dt>Bit crusher</dt><dd>Fewer bits, a lower rate.</dd></div><div><dt>Saturator</dt><dd>Drive, a choice of curves, and tone.</dd></div></dl>
+  </div>
+
+  <div class="feat" id="modulation" style="--c:var(--yellow)">
+    <div class="say"><div><h3>Modulation</h3><p>Drag a modulator onto a knob and it moves that knob. A dot under the knob shows it, and a white dot shows where the value is now.</p></div>
+    <ul><li><b>Envelopes</b> with delay, hold and a curve per stage. They can loop.</li><li><b>LFOs</b> per voice and per layer, free or in time, with a shape you can draw.</li><li><b>Step sequencer</b> with 16 steps, slide and accent.</li><li><b>Envelope follower</b>, on this layer or the other one.</li><li><b>Eight knobs</b> saved with each sound. Each can move several settings.</li><li><b>Matrix</b> with 24 routes per layer. A second source can scale each one.</li></ul></div>
+    <button class="pic lane"><img src="img/mods.webp" width="2000" height="244" loading="lazy" alt="The Mods lane with five modulators and the card of Voice LFO 1"></button>
+    <div class="duo" style="--cols:1.35fr 1fr"><button class="pic"><img src="img/matrix.webp" width="2200" height="1688" loading="lazy" alt="The Matrix view: ten routes, each with its modulator, amount, target, scaling and curve"></button><button class="pic"><img src="img/env.webp" width="1206" height="1122" loading="lazy" alt="The amp envelope in the large view, with points to drag and all its knobs"></button></div>
+  </div>
+
+  <div class="feat" id="arp" style="--c:#7cc4f2">
+    <div class="say"><div><h3>Arpeggiator and chords</h3><p>One arpeggiator for the sound, playing layer A, B or both.</p></div>
+    <ul><li>19 patterns and 13 divisions, with triplets and dotted, swing and chance.</li><li>Up to 16 steps, each on or off, with its own velocity, length, note and octave.</li><li>Euclidean rhythms on two loops, one for the triggers and one for the notes.</li><li>Hold keeps it playing, for sequences of up to 64 steps.</li><li>12 chords from one key, and 3 of your own that you teach it by playing them.</li></ul></div>
+    <button class="pic"><img src="img/arp-view.webp" width="1700" height="765" loading="lazy" alt="The arpeggiator's large view: the pattern, and per step the velocity, length, on or off, note and octave, with the two Euclidean loops under it"></button>
+  </div>
+
+  <div class="feat" id="effects" style="--c:var(--teal)">
+    <div class="say"><div><h3>Effects</h3></div><ul><li>Six per layer and six on the master, any effect in any slot.</li><li>Drag a card by its head to change the order.</li><li>Two sliders shape the whole sound: Brightness, and Space for its delays and reverbs.</li></ul></div>
+    <button class="pic lane"><img src="img/effects.webp" width="2000" height="221" loading="lazy" alt="The Fx lane with a distortion, an EQ, a phaser and a vintage chorus"></button>
+    <div class="duo" style="--cols:1fr 1.7fr"><button class="pic"><img src="img/eq-large.webp" width="1206" height="1294" loading="lazy" alt="The EQ in the large view, with four bands to drag"></button>
+    <dl class="kinds" style="margin:0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><div><dt>Distortion and lo-fi</dt><dd>Drive, or wow, bandwidth and fewer bits.</dd></div><div><dt>Compressor</dt><dd>One amount, with a mix.</dd></div><div><dt>EQ</dt><dd>Four bands: cuts, shelves, bells and notches.</dd></div><div><dt>Pump</dt><dd>Ducking in time with the tempo.</dd></div><div><dt>Phaser and flanger</dt><dd>Slow sweeps to fast ones, with depth.</dd></div><div><dt>Chorus</dt><dd>And a vintage one, with a low cut that leaves the bass dry.</dd></div><div><dt>Tremolo</dt><dd>From sine to square, free or in time.</dd></div><div><dt>Delay</dt><dd>Tape or ping-pong, in time if you like.</dd></div><div><dt>Reverb</dt><dd>A plate with shimmer, and a room.</dd></div><div><dt>Grain</dt><dd>A cloud from the last 4 seconds. It can freeze.</dd></div><div><dt>Pitch</dt><dd>Two octaves up or down. Each repeat can climb or fall.</dd></div><div><dt>Stutter</dt><dd>Catches a slice on the beat and repeats it.</dd></div></dl></div>
+  </div>
+
+  <div class="feat" id="samples" style="--c:var(--violet)">
+    <div class="say"><div><h3>Instruments and your own samples</h3><p>40 recorded instruments, and you choose which to download. They play as a source, so a piano or a cello goes through the same filters and effects as an oscillator.</p></div>
+    <ul><li>Add your own WAV, AIFF and FLAC files. Tune finds their pitch.</li><li>Slice a file across the keys, or load a folder as a kit or a keymap.</li><li>Drop a file onto a card to load it, on Windows and the Mac.</li><li>Set where it starts, ends and loops on the wave itself.</li></ul></div>
+    <div class="duo" style="--cols:1.25fr 1fr"><button class="pic"><img src="img/instruments.webp" width="1500" height="807" loading="lazy" alt="The Samples tab of the sound browser, with the recorded instruments, their styles and families"></button><button class="pic"><img src="img/sample.webp" width="1400" height="976" loading="lazy" alt="The sample editor with a cello recording, its start and end, and all its controls"></button></div>
+    <dl class="kinds"><div><dt>Keys</dt><dd>Steinway grand, Yamaha upright, old upright, Flemish and Italian harpsichord, FM keys</dd></div><div><dt>Strings</dt><dd>Violins, violas, cellos, double bass, solo violin</dd></div><div><dt>Plucked</dt><dd>Folk harp, dan tranh, kalimba</dd></div><div><dt>Brass</dt><dd>Horn, trumpet, tuba, trombone, old trombone</dd></div><div><dt>Winds</dt><dd>Flute, clarinet, bassoon, saxello, tenor sax, recorders, ocarina, harmonica, didgeridoo</dd></div><div><dt>Organs</dt><dd>Pipe organ, Renaissance organ</dd></div><div><dt>Mallets and bells</dt><dd>Marimba, vibraphone, xylophone, balafon, glockenspiel, tubular bells, tubular glock, hand chimes, wine glasses, timpani</dd></div><div><dt>Where they come from</dt><dd>Versilian Studios' VSCO 2 Community Edition and the Versilian Community Sample Library, both CC0</dd></div></dl>
+  </div>
+</div></section>
+
+<style>
+.rooms{display:grid;grid-template-columns:230px minmax(0,1fr);gap:28px;margin-top:32px;align-items:start}
+.rooms .list{display:grid}
+.rooms .list button{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;padding:6px 14px;border:0;border-radius:9px;background:none;color:var(--ink);font-weight:600;text-align:left}
+.rooms .list span{color:var(--dim);font-weight:500;font-variant-numeric:tabular-nums}
+.rooms .list button:hover{background:var(--box)}.rooms .list button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.rooms .list button[aria-pressed=true] span{color:inherit}
+.room .rtop{display:flex;gap:14px 28px;align-items:center;justify-content:space-between;margin-bottom:18px;min-height:76px}
+.room .rtop h3{font-size:28px}.room .rtop p{color:var(--dim);margin-top:4px}.room .play{flex:none}
+@media(max-width:860px){.rooms{grid-template-columns:1fr;gap:20px}.rooms .list{display:flex;flex-wrap:wrap;gap:6px}.rooms .list button{border:1px solid var(--line)}.room .rtop{flex-wrap:wrap}}
+</style>
+<section id="sounds"><div class="in">
+  <h2>219 sounds in 15 rooms</h2>
+  <p class="lead">All set to the same loudness. Pick a room to see what is in it and hear one of its sounds.</p>
+  <div class="rooms"><div class="list" id="rooms" role="group" aria-label="Rooms"></div>
+    <div class="room" aria-live="polite"><div class="rtop"><div><h3 id="rname">Atelier</h3><p id="rtext"></p></div><button class="play" id="rplay" data-snd="room-atelier">Velour Stack</button></div>
+    <button class="pic"><img id="rpic" src="img/room-atelier.webp" width="1500" height="738" loading="lazy" alt="The sound browser open on the room Atelier"></button></div></div>
+</div></section>
+
+<style>
+.themes{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 18px}
+.themes button{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 16px 8px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600}
+.themes button i{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%);border:1px solid #0005}
+.themes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<section id="screen" class="alt"><div class="in">
+  <h2>The screen</h2>
+  <div class="say" style="margin-top:14px"><div><p>Three views. Play is for playing, Synth has the whole sound, one layer at a time, and Matrix has every modulation route.</p></div>
+  <ul><li>The line at the bottom says what the control under your pointer does.</li><li>A card widens to show all its settings, or folds to its name.</li><li>Pictures with an expand mark open large, to edit envelopes, LFOs, the EQ and samples.</li><li>The window goes from 75 to 200 %.</li></ul></div>
+  <button class="pic"><img src="img/play.webp" width="2000" height="1534" loading="lazy" alt="The Play view: a large scope, the faders, the arp's pattern, eight large knobs, and the layer, arp and chord lanes"></button>
+  <h3 style="margin-top:64px;font-size:28px">Six themes</h3>
+  <div class="themes" id="themes" role="group" aria-label="Theme"></div>
+  <button class="pic"><img id="theme" src="img/theme-studio.webp" width="1600" height="1228" loading="lazy" alt="The Synth view in the Studio theme"></button>
+</div></section>
+
+<style>.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 56px;margin-top:32px}.three ul{margin:12px 0 0;padding:0;list-style:none;color:var(--dim)}.three li{padding:9px 0;border-top:1px solid var(--line)}@media(max-width:760px){.three{grid-template-columns:1fr}}</style>
+<section id="setup"><div class="in">
+  <h2>In your setup</h2>
+  <div class="three">
+    <div><h3>In a DAW</h3><ul><li>VST3 and CLAP, and an Audio Unit for Logic Pro, GarageBand and MainStage.</li><li>The arp, LFOs and delays follow the DAW's tempo.</li><li>In a CLAP host, the host's modulators can move any continuous setting, a voice's own settings per note.</li><li>Projects saved with 1.0.0 or later keep loading and keep sounding the same.</li></ul></div>
+    <div><h3>On its own</h3><ul><li>Play it from a MIDI keyboard, the on-screen keys or your computer keyboard: A S D F G H J K L are the white keys.</li><li>It can follow a MIDI clock, and a sound can keep its own tempo.</li></ul></div>
+    <div><h3>With a controller</h3><ul><li>Any MIDI controller, with MIDI learn, a range per control and a guided setup.</li><li>Ready mappings for the Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Circuit and Circuit Tracks, Arturia KeyLab Essential mk3 and MiniLab 3, and NI Komplete Kontrol M32 and A series.</li></ul></div>
+    <div><h3>With Claude Code</h3><ul><li>The app has an optional MCP server, for your own computer only.</li><li>Claude Code can read and set the sound, click the screen and play notes. The pictures and sounds on this page were made that way.</li></ul></div>
+  </div>
+</div></section>
+<dialog id="big" aria-label="Picture"><button autofocus>Close</button><img alt=""></dialog>
+<style>#big{border:0;padding:0;background:none;max-width:none;max-height:none;width:100vw;height:100dvh;overflow:auto}#big[open]{display:grid;place-items:center}#big::backdrop{background:#0f0d0ce8}#big img{max-width:96vw;max-height:94dvh;border-radius:10px;cursor:zoom-out}#big button{position:fixed;right:16px;top:16px;min-height:44px;padding:6px 18px;border-radius:10px;border:0;background:#f6f0e8;color:#1b1715;font-weight:600}
+@media(max-width:700px){#big img{max-width:none;max-height:none}#big img.wide{height:60vh;width:auto}}</style>
+</main>
+
+<style>
+.stripes{display:grid}.stripes i{height:16px;background:var(--c)}
+footer .in{padding-block:56px 48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}
+footer h3{margin-bottom:8px}footer ul{list-style:none;margin:0;padding:0}footer li a{display:inline-block;padding:7px 0}footer p{color:var(--dim);font-size:16px}footer p+p{margin-top:10px}
+footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px}footer .legal p{max-width:100ch;font-size:15px}
+@media(max-width:800px){footer .in{grid-template-columns:1fr}}
+</style>
+<footer class="dark">
+  <div class="stripes" aria-hidden="true"><i style="--c:var(--pink)"></i><i style="--c:var(--orange)"></i><i style="--c:var(--yellow)"></i><i style="--c:var(--teal)"></i></div>
+  <div class="in">
+    <div><h3>Read on</h3><ul><li><a href="https://github.com/tomcoolpxl/CoolSynth/blob/main/docs/guide.md">Guide</a></li><li><a href="https://github.com/tomcoolpxl/CoolSynth/blob/main/docs/sound-kinds.md">All sounds by type</a></li><li><a href="https://github.com/tomcoolpxl/CoolSynth/releases">Release notes</a></li></ul></div>
+    <div><h3>Source</h3><ul><li><a href="https://github.com/tomcoolpxl/CoolSynth">CoolSynth on GitHub</a></li><li><a href="https://github.com/tomcoolpxl/CoolSynth/issues">Report a bug</a></li><li><a href="https://github.com/tomcoolpxl/CoolSynth/blob/main/CONTRIBUTING.md">Build it or propose a change</a></li></ul></div>
+    <div><h3>Related synths</h3><ul><li><a href="https://github.com/tomcoolpxl/CoolSynth303">CoolSynth 303</a>, a bass line synthesizer</li><li><a href="https://github.com/tomcoolpxl/CoolSynth808">CoolSynth 808</a>, a drum machine</li></ul></div>
+    <div class="legal"><p>CoolSynth's own code is MIT licensed. It is built with JUCE 9, which has its own terms.</p><p>Other makers' names for synthesizers, instruments and sound chips are trademarks of their owners, used only to describe a kind of sound. CoolSynth is not affiliated with or endorsed by them.</p></div>
+  </div>
+</footer>
+
+<script>
+{
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+
+  // the ten sources: card picture and sound example, sound, name, words
+  const SOURCES = [
+    ["va", "Supersaw", "Virtual analog", "Sine, triangle, saw and pulse, blended into each other, with up to 7 voices of unison and a sub."],
+    ["fm2", "Glass Bell", "FM, 2 operators", "One wave bends the other. Ratio, index and feedback set how much and how."],
+    ["fm4", "DX7 E.PIANO 1", "FM, 4 operators", "Six ways to connect the operators, and eight waves to choose from."],
+    ["wavetable", "Table Singer", "Wavetable", "Four tables: Classic, Digital, Vocal and Chip. Position moves through them."],
+    ["chip", "SCC Lead", "Sound chips", "NES, Game Boy, C64 SID (6581 and 8580), AY, YM and Konami's SCC, with their own waves and sequences."],
+    ["string", "Harp String", "String", "A Karplus-Strong string: how hard it is picked, where, and how long it rings."],
+    ["modal", "Marimba", "Modal", "Struck bars and bells of wood, metal, glass or tines."],
+    ["sample", "Cellos", "Samples", "A recorded instrument, one of five built-in samples, or a file of your own."],
+    ["grain", "Granular Sky", "Granular", "A cloud of grains from a sample, each 10 to 500 ms long."],
+    ["noise", "Solar Wind", "Noise", "White, pink, brown, a band with resonance, and the noise of a sound chip."],
+  ];
+  const SIZE = { chip: [1038, 323], fm2: [1038, 323], fm4: [1038, 323], grain: [1038, 308], modal: [1038, 323], noise: [1038, 323], sample: [1040, 306], string: [1038, 323], va: [1038, 323], wavetable: [1038, 319] };
+  $("#src").innerHTML = SOURCES.map(([id, snd, n, t]) => `<div><button class="pic"><img src="img/src-${id}.webp" width="${SIZE[id][0]}" height="${SIZE[id][1]}" loading="lazy" alt="The ${n} card in the sound ${snd}"></button><h4>${n}</h4><p>${t}</p><button class="play" data-snd="src-${id}">${snd}</button></div>`).join("");
+
+  // the rooms, in the sound browser's order: name, sounds, example, words
+  const ROOMS = [
+    ["Atelier", 62, "Velour Stack", "Basses, leads, pads, keys, plucks and strings. The biggest room."],
+    ["Workshop", 14, "Basic Arp", "The filter open and no effects. Starting points for your own sounds."],
+    ["Bedroom", 5, "Cassette Keys", "Lo-fi and cozy. Soft attacks, warm tops, worn tape and dusty vinyl."],
+    ["Arcade", 6, "Coin Pulse", "Chip sounds. Thin, fast, cheerful."],
+    ["Outrun", 6, "Night Drive", "Synthwave. Stacked saws, chorus, synced delay and reverb."],
+    ["Observatory", 8, "Deep Field", "Space and ambient. Slow swells, wide stereo, long tails, no hurry."],
+    ["Greenhouse", 6, "Kalimba", "Glass, bells, mallets and strings."],
+    ["Basement", 6, "Acid", "Dark industrial and techno. Distortion and resonance. Nothing pretty."],
+    ["Studio 1982", 7, "Juno Pad", "Clean polysynth classics with light effects. Played, not produced."],
+    ["Main Stage", 7, "Future Chord", "Modern, wide, processed."],
+    ["Engine Room", 6, "Wobble", "One of each bass family. Mono or legato, tight, no reverb."],
+    ["Clock Tower", 6, "Euclid Pulse", "Motion. The rhythm comes from the sound itself: hold one note or a chord."],
+    ["Conservatory", 40, "Steinway Grand", "The recorded instruments, one plain sound each."],
+    ["Museum", 23, "Minimoog Fat Bass", "Classic synth sounds, rebuilt from their published settings. No effects."],
+    ["Night Bus", 17, "Washed Poly", "The ride between the club and the bedroom, headphones on."],
+  ];
+  $("#rooms").innerHTML = ROOMS.map(([n, c], i) => `<button aria-pressed="${!i}" data-i="${i}">${n}<span>${c}</span></button>`).join("");
+  const room = (i) => {
+    const [n, , snd, t] = ROOMS[i], id = "room-" + n.toLowerCase().replace(" ", "-");
+    $$("#rooms button").forEach((b, k) => b.setAttribute("aria-pressed", k === i));
+    $("#rname").textContent = n; $("#rtext").textContent = t;
+    $("#rpic").src = `img/${id}.webp`; $("#rpic").alt = `The sound browser open on the room ${n}`;
+    if ($("#rplay").classList.contains("on")) stop();
+    $("#rplay").dataset.snd = id; $("#rplay").textContent = snd;
+  };
+
+  // the sound examples: one at a time, the same button stops it
+  const player = new Audio();
+  const stop = () => { player.pause(); $$(".play.on").forEach((b) => { b.classList.remove("on"); b.setAttribute("aria-pressed", "false"); }); };
+  player.addEventListener("ended", stop);
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest(".play"); if (!b) return;
+    const was = b.classList.contains("on"); stop(); if (was) return;
+    player.src = `snd/${b.dataset.snd}.mp3`; b.classList.add("on"); b.setAttribute("aria-pressed", "true");
+    try { await player.play(); } catch (x) { if (x.name !== "AbortError") stop(); }
+  });
+  $$(".play").forEach((b) => b.setAttribute("aria-label", "Play " + b.textContent));
+  $("#rooms").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { room(+b.dataset.i); $("#rplay").setAttribute("aria-label", "Play " + $("#rplay").textContent); } });
+  room(0);
+
+  // a click on a picture shows it large
+  const big = $("#big");
+  document.addEventListener("click", (e) => {
+    const img = e.target.closest(".pic")?.querySelector("img"); if (!img) return;
+    const to = big.querySelector("img"); to.src = img.src; to.alt = img.alt; to.classList.toggle("wide", img.naturalWidth > 3 * img.naturalHeight); big.showModal();
+  });
+  big.addEventListener("click", () => big.close());
+
+  // the themes: name, panel colour, accent
+  const THEMES = [["Studio", "#c4c4c4", "#ffa21f"], ["Ice", "#dce5ea", "#7ecbf2"], ["Fresh", "#2a343b", "#ff3d7a"], ["Graphite", "#6d6a66", "#d8d2c8"], ["Ember", "#2a2a2a", "#ff7d1f"], ["Prism", "#2a2450", "#a88cff"]];
+  $("#themes").innerHTML = THEMES.map(([n, a, b], i) => `<button aria-pressed="${!i}" data-t="${n}"><i style="--a:${a};--b:${b}"></i>${n}</button>`).join("");
+  $("#themes").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    $$("#themes button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    $("#theme").src = `img/theme-${b.dataset.t.toLowerCase()}.webp`;
+    $("#theme").alt = `The Synth view in the ${b.dataset.t} theme`;
+  });
+
+  // the systems: the visitor's own first
+  const show = (os) => $$(".tabs button").forEach((b) => {
+    const on = b.getAttribute("aria-controls") === os;
+    b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $("#" + b.getAttribute("aria-controls")).hidden = !on;
+  });
+  const ua = navigator.userAgent, phone = /iPhone|iPad|Android/.test(ua);
+  const mine = phone ? "" : /Mac/.test(ua) ? "mac" : /Linux|X11/.test(ua) ? "linux" : /Windows/.test(ua) ? "windows" : "";
+  show(mine || "windows");
+  if (mine) $(`#get [data-os=${mine}]`).classList.add("mine");
+  $$(".tabs button").forEach((b, i, all) => {
+    b.addEventListener("click", () => show(b.getAttribute("aria-controls")));
+    b.addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+      const to = all[(i + step + all.length) % all.length]; show(to.getAttribute("aria-controls")); to.focus();
+    });
+  });
+  // a download button also brings up that system's steps
+  $$("#get a").forEach((a) => a.addEventListener("click", () => { show(a.dataset.os); $("#install").scrollIntoView(); }));
+
+  $$(".cmd button").forEach((b) => b.addEventListener("click", async () => {
+    const pre = b.previousElementSibling;
+    try { await navigator.clipboard.writeText(pre.textContent); b.textContent = "Copied"; }
+    catch { getSelection().selectAllChildren(pre); b.textContent = "Selected"; }
+    setTimeout(() => (b.textContent = "Copy"), 1800);
+  }));
+
+  // the newest release's own files behind the links; without an answer they stay on the release page
+  fetch("https://api.github.com/repos/tomcoolpxl/CoolSynth/releases/latest").then((r) => (r.ok ? r.json() : Promise.reject())).then((rel) => {
+    $("#ver").textContent = "Version " + rel.tag_name.replace(/^v/, "");
+    $$("[data-file]").forEach((a) => {
+      const f = rel.assets.find((x) => new RegExp(a.dataset.file).test(x.name));
+      if (f) a.href = f.browser_download_url;
+    });
+  }).catch(() => {});
+}
+</script>
+</body>
+</html>

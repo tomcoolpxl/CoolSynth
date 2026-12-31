@@ -14026,3 +14026,14 @@ What it means:
 - Every commit hash from the first rewritten commit on is new. The hashes quoted in this log, in TODO.md and in the other documents were remapped by script in this commit (553 in 48 files); a hash quoted for the dropped commit now names the commit before it.
 - Every other clone must be cloned again or moved onto the new main: the Mac checkout, other sessions' worktrees. Work based on an old commit must be carried over by cherry-pick, never merged, or the old history comes back.
 - Not reachable by this rewrite: the commits behind pull requests 1 to 4 (GitHub keeps those refs), the one fork, and old commits that GitHub still serves by their hash for a while.
+
+## D708 (2026-12-31): the website, and GitHub Pages on again
+
+The owner asked for a website before 1.0.0, in the README's plain style: easy download buttons first, then a tilted picture of the synth, then the features with real pictures. He chose the dark version over one with a light body, and asked for it in this repository on GitHub Pages, which D210 had stopped.
+
+- **The page** is `site/index.html`, one file of HTML, CSS and script with no build step; its pictures are in `site/img`, its sound examples in `site/snd`, its fonts (Archivo, JetBrains Mono, both OFL) in `site/fonts`. It loads nothing from another host, except that it asks GitHub's API for the latest release, to link the download buttons straight to its files; without an answer they go to the release page. So a new release needs no change to the page, as long as the files keep their names.
+- **The pictures and sounds** come from release candidate 4, through the app's MCP server (`screenshot`, `play` with a file). The large picture at the top and the Play view are the README's. Ten sound examples go with the sources and fifteen with the rooms, each a short phrase on a factory sound, set to one loudness.
+- **Publishing:** `.github/workflows/pages.yml` ("Website") publishes `site/` when a push to main changes it, or by hand. It starts no other build.
+- The address is https://tomcoolpxl.github.io/CoolSynth/.
+
+Not checked: the sound examples by ear; the page on a real phone, a Mac or Linux.
