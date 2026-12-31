@@ -14053,3 +14053,4 @@ The owner heard the examples and wanted more Atelier sounds, played with chords,
 - Twelve Atelier sounds stand above the rooms: Worn Sunset, Dulcimer Rain, Suitcase Circuit, Paper Lungs, Melting Carillon, Cello Undertow, Drawbar Drift, Mallet Clocks, Throat Singers, Tine Weather, Step Halo and Choir Bellows. Recorded from release candidate 4 as in D708.
 - He turned down Tremolo Garden, and a second piano: Taped Grand went, the Conservatory's Steinway Grand stays.
 - The Basement plays Concrete Pad instead of Acid, the Museum Prophet-5 Brass instead of Minimoog Fat Bass. The Engine Room keeps Wobble, as it holds basses only.
+- After a second listen: the Bedroom plays Vinyl Choir instead of Cassette Keys, and Outrun's Night Drive has a new phrase, four chords that change on the bar at the app's tempo. The other rooms' examples and the Atelier choice stay.
