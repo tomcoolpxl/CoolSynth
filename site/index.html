@@ -244,6 +244,11 @@ scoop install coolsynth</pre><button>Copy</button></div></div>
 </div></section>
 
 <style>
+.sub{font-size:28px;margin-top:52px}.sub+.lead{margin-top:8px}
+.atelier{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
+.atelier div{background:var(--box);border-radius:14px;padding:18px}.atelier .play{width:100%;background:#3b342f}.atelier .play.on{background:var(--pink)}
+.atelier p{color:var(--dim);font-size:16px;line-height:1.45;margin-top:12px}
+@media(max-width:900px){.atelier{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.atelier{grid-template-columns:1fr;gap:10px}.atelier div{padding:14px}}
 .rooms{display:grid;grid-template-columns:230px minmax(0,1fr);gap:28px;margin-top:32px;align-items:start}
 .rooms .list{display:grid}
 .rooms .list button{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;padding:6px 14px;border:0;border-radius:9px;background:none;color:var(--ink);font-weight:600;text-align:left}
@@ -255,7 +260,12 @@ scoop install coolsynth</pre><button>Copy</button></div></div>
 </style>
 <section id="sounds"><div class="in">
   <h2>219 sounds in 15 rooms</h2>
-  <p class="lead">All set to the same loudness. Pick a room to see what is in it and hear one of its sounds.</p>
+  <p class="lead">All set to the same loudness.</p>
+  <h3 class="sub">From the Atelier</h3>
+  <p class="lead">The Atelier has 62 sounds designed for CoolSynth. Here are twelve of them.</p>
+  <div class="atelier" id="atelier"></div>
+  <h3 class="sub">All the rooms</h3>
+  <p class="lead">Pick a room to see what is in it and hear one of its sounds.</p>
   <div class="rooms"><div class="list" id="rooms" role="group" aria-label="Rooms"></div>
     <div class="room" aria-live="polite"><div class="rtop"><div><h3 id="rname">Atelier</h3><p id="rtext"></p></div><button class="play" id="rplay" data-snd="room-atelier">Velour Stack</button></div>
     <button class="pic"><img id="rpic" src="img/room-atelier.webp" width="1500" height="738" loading="lazy" alt="The sound browser open on the room Atelier"></button></div></div>
@@ -332,6 +342,23 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px
   const SIZE = { chip: [1038, 323], fm2: [1038, 323], fm4: [1038, 323], grain: [1038, 308], modal: [1038, 323], noise: [1038, 323], sample: [1040, 306], string: [1038, 323], va: [1038, 323], wavetable: [1038, 319] };
   $("#src").innerHTML = SOURCES.map(([id, snd, n, t]) => `<div><button class="pic"><img src="img/src-${id}.webp" width="${SIZE[id][0]}" height="${SIZE[id][1]}" loading="lazy" alt="The ${n} card in the sound ${snd}"></button><h4>${n}</h4><p>${t}</p><button class="play" data-snd="src-${id}">${snd}</button></div>`).join("");
 
+  // sounds from the Atelier; the words follow the notes in resources/presets/01-atelier.csbank
+  const ATELIER = [
+    ["Worn Sunset", "Saws through a ladder filter and a worn tape."],
+    ["Dulcimer Rain", "Hammered metal bars, struck at random over ringing strings."],
+    ["Suitcase Circuit", "An electric piano from four-operator FM, swinging left and right."],
+    ["Paper Lungs", "A choir made only of grains."],
+    ["Melting Carillon", "A struck metal bar that slides toward glass while it rings."],
+    ["Cello Undertow", "Recorded cellos with a digital shadow."],
+    ["Drawbar Drift", "Four sines as an organ, each voice drifting on its own."],
+    ["Mallet Clocks", "Marimba and kalimba on two clocks. It repeats after 56 steps."],
+    ["Throat Singers", "Saws through two vowels, with an overtone that rises and falls."],
+    ["Tine Weather", "A struck tine with an FM bark. Loud notes break up."],
+    ["Step Halo", "Detuned saws whose brightness steps on the beat."],
+    ["Choir Bellows", "A tine, and a small choir that breathes in behind it."],
+  ];
+  $("#atelier").innerHTML = ATELIER.map(([n, t]) => `<div><button class="play" data-snd="at-${n.toLowerCase().replace(" ", "-")}">${n}</button><p>${t}</p></div>`).join("");
+
   // the rooms, in the sound browser's order: name, sounds, example, words
   const ROOMS = [
     ["Atelier", 62, "Velour Stack", "Basses, leads, pads, keys, plucks and strings. The biggest room."],
@@ -341,13 +368,13 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px
     ["Outrun", 6, "Night Drive", "Synthwave. Stacked saws, chorus, synced delay and reverb."],
     ["Observatory", 8, "Deep Field", "Space and ambient. Slow swells, wide stereo, long tails, no hurry."],
     ["Greenhouse", 6, "Kalimba", "Glass, bells, mallets and strings."],
-    ["Basement", 6, "Acid", "Dark industrial and techno. Distortion and resonance. Nothing pretty."],
+    ["Basement", 6, "Concrete Pad", "Dark industrial and techno. Distortion and resonance. Nothing pretty."],
     ["Studio 1982", 7, "Juno Pad", "Clean polysynth classics with light effects. Played, not produced."],
     ["Main Stage", 7, "Future Chord", "Modern, wide, processed."],
     ["Engine Room", 6, "Wobble", "One of each bass family. Mono or legato, tight, no reverb."],
     ["Clock Tower", 6, "Euclid Pulse", "Motion. The rhythm comes from the sound itself: hold one note or a chord."],
     ["Conservatory", 40, "Steinway Grand", "The recorded instruments, one plain sound each."],
-    ["Museum", 23, "Minimoog Fat Bass", "Classic synth sounds, rebuilt from their published settings. No effects."],
+    ["Museum", 23, "Prophet-5 Brass", "Classic synth sounds, rebuilt from their published settings. No effects."],
     ["Night Bus", 17, "Washed Poly", "The ride between the club and the bedroom, headphones on."],
   ];
   $("#rooms").innerHTML = ROOMS.map(([n, c], i) => `<button aria-pressed="${!i}" data-i="${i}">${n}<span>${c}</span></button>`).join("");
