@@ -2813,7 +2813,11 @@ namespace coolsynth::ui
             if (at < 0 || at >= static_cast<int>(presets.size()))
                 return; // at the room's end it stops, as Serum's arrows stay in a folder (D377)
             cancelPendingChoice();
-            loadPreset(presets[static_cast<std::size_t>(at)]);
+            {
+                const int sound = presets[static_cast<std::size_t>(at)];
+                const SynthAudioProcessor::PlayersPick pick(synth, sound);
+                loadPreset(sound);
+            }
             if (browser.inCategory && browser.category == static_cast<int>(c))
                 browser.row = at + 1; // the list's cursor follows, on the sound now playing
             touched();

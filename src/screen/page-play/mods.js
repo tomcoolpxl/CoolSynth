@@ -299,7 +299,7 @@
       const line = document.createElementNS(SVG, "line");
       lines.append(line);
       panel.append(lines, floater);
-      const r = tile.getBoundingClientRect();
+      const room = Box.room(floater), r = room.box(tile.getBoundingClientRect()); // the label's and the line's own px
       line.setAttribute("x1", r.left + r.width / 2); line.setAttribute("y1", r.top + r.height / 2);
       let takers = new Set(), over = null;
       const knobs = () => document.querySelectorAll("cs-knob[setting]");
@@ -316,8 +316,9 @@
       const say = (words) => { const h = document.querySelector("cs-hint"); if (h && h.say) h.say(words); };
       return {
         at(x, y) {
-          floater.style.left = x + "px"; floater.style.top = y + "px";
-          line.setAttribute("x2", x); line.setAttribute("y2", y);
+          const p = room.point(x, y);
+          floater.style.left = p.x + "px"; floater.style.top = p.y + "px";
+          line.setAttribute("x2", p.x); line.setAttribute("y2", p.y);
           const k = knobAt(x, y);
           if (over && over !== k) over.removeAttribute("data-drop");
           over = k && takers.has(k.getAttribute("setting")) ? k : null;

@@ -547,7 +547,7 @@ cs-list cs-item.browser-row { display: grid; grid-template-columns: 22px minmax(
 /* a learned row's range: Lowest, the bar between the ends (fading when turned round), Highest; the ends dragged
    (controller.js range) */
 .controller-range { display: flex; align-items: center; gap: var(--space-6); }
-.controller-end { flex: 0 0 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: ns-resize; touch-action: none; user-select: none; }
+.controller-end { flex: 0 0 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: ns-resize; touch-action: none; -webkit-user-select: none; user-select: none; }
 .controller-end:last-child { text-align: right; }
 .controller-bar { position: relative; flex: 1; height: 4px; border-radius: 2px; background: var(--cs-hair); }
 .controller-bar > i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--cs-source); }

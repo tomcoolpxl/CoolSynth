@@ -14054,3 +14054,148 @@ The owner heard the examples and wanted more Atelier sounds, played with chords,
 - He turned down Tremolo Garden, and a second piano: Taped Grand went, the Conservatory's Steinway Grand stays.
 - The Basement plays Concrete Pad instead of Acid, the Museum Prophet-5 Brass instead of Minimoog Fat Bass. The Engine Room keeps Wobble, as it holds basses only.
 - After a second listen: the Bedroom plays Vinyl Choir instead of Cassette Keys, and Outrun's Night Drive has a new phrase, four chords that change on the bar at the app's tempo. The other rooms' examples and the Atelier choice stay.
+
+## D711 (2026-12-30): drags at a zoom, no text selected on the Mac, Learn by clicked keys
+
+A tester's video showed the label and dashed line of a dragged modulator away from the pointer, and page text selected by the drag on a Mac. The owner picked both repairs, and Chord Learn by clicking the on-screen keys.
+
+The drag wrote the pointer's window pixels into places that the page's zoom scales. The dragged card, its dashed place and its mark had the same fault. All of them, the pop-up hint, `Box.place` and the wheels now share one conversion, `Box.room`, which also reads the boxes of Safari before 26.4. The Mac's web view knows only `-webkit-user-select` before Safari 27.3, so it now stands beside every `user-select`. The press's default action is not prevented: the property is enough, and preventing it would keep the focus in a text field that is being left.
+
+Learn by clicked keys, decided while building:
+
+- The same key twice takes it out. Learn clicked with no key in stores nothing, and the slot keeps its chord.
+- Learn ended any other way (a built-in chord, Chord off, another sound, the host, Undo, Stop, the window closed) lets the keys go and stores nothing.
+- Keys played while clicked ones are down join the chord, stored by Learn. With no clicked key down, a played chord is stored at its last release, as before.
+- The limit is the engine's: the lowest note and five more within three octaves. Keys past it sound and stay lit, but are not stored.
+- One Undo step takes the chord back, with Learn on again and no key in it.
+- The engine is unchanged: the processor holds the keys and writes the chord.
+
+## D712 (2026-12-30): a latched arp goes on in the next sound picked, with Arp and Hold locked
+
+Since 0.10.4 (D517) every sound change ends the sound before, its arp too. The owner wants to go through sounds while an arp runs, and picked: the keys the arp holds cross when Arp and Hold are both on after the load, in practice with Lock through sound changes on both. Without the locks everything stops as before. No new menu row. The condition was that nothing may hang.
+
+What crosses is the list of key presses, at most 64, and nothing that sounds. The sound before still fades over 10 ms and ends, and the new sound's arp plays the keys from its first step.
+
+Decided while building:
+
+- The engine refuses unless the processor says every load since the line's sound was a pick by the player: ‹ and ›, a row, an arrow key or typing in the sound browser, Load into layer A or B. The ▶ audition, the controllers' sound list, the host's program and state, the MCP server, Undo, Redo, Revert, Cancel and Init end the line.
+- The transport's stop is followed by the engine itself. A MIDI clock's Stop takes the beat away with it, so the arp does not hear it as a host's stop and plays on, as before; no line crosses after it.
+- All Notes Off and All Sound Off leave a latched line playing, as before, but it does not cross until a new key is played.
+- A line waits for the new sound's sampled instrument at most 20 s: an instrument that finds no room in the sample memory is asked for again and again, and a line starting much later would come out of nowhere.
+- In a split with the arp on both layers, the two hands' keys are one list: layer A's, then layer B's. A sound picked into one layer takes only that layer's line, so the two layers' arps then start their steps apart.
+- `arpLineGoesOn` in the processor is there for the phrase on selection still to be built: it must not play over a line that crossed.
+
+Found, not changed: a sound loaded within the 10 ms in which one layer fades for its own new sound keeps the other layer's notes and arp playing, picked or not. It did so before this change too (in TODO.md).
+
+Checked: the whole suite in Debug, app and engine, with the click detector and determinism, and the Hosted groups with the test-host settings. New are the engine's `V3ArpCarryTests.cpp` (each refusal and each end, 60 seeded random runs, blocks of 1, 64 and 512, no allocation, the change against the sound before's fade plus a fresh engine) and `tests/ArpCarryTests.cpp` (each way to load, through the whole processor). Not checked: the running app, a DAW, and an instrument that finds no room in the sample memory (only the 20 s limit itself is tested).
+
+## D713 (2026-12-31): equal plucks on the String are equally loud
+
+A noise pluck draws the strength of every harmonic at random (D26), and a note is as loud as the few harmonics that ring on. Equal notes were 0.9 to 1.2 dB apart at C3 and 2.3 to 3.0 dB at C6 (standard deviation over the first 300 ms), as a high string keeps fewer harmonics. The owner picked "even the ringing part" out of the options, before 1.0.0 and with no switch: every new pluck and every old project plays with it.
+
+At each noise strike `PluckEvening` (in the engine's `StringGenerator.h`) runs the coming burst through once, measures its first 32 harmonics and works out one gain. A harmonic takes that gain by the share it rings on, so the attack's upper harmonics stay as drawn. The correction is those harmonics added to the burst, rising over one period and falling over the next. The Click is untouched: seven factory sounds with it render byte for byte as before.
+
+Decided by measurement while building:
+
+- The gain is held to 30 dB either way. At C5 to C7, 4000 strikes a key, 30 dB leaves the same spread as no limit; 20 dB leaves 0.02 dB more at C7, 12 dB twice as much, 6 dB up to 1.25 dB. The gain is set once a strike, so a held one makes no step.
+- The harmonics count by k^-0.25 in the level. The String does not know the sound's filter: counted evenly, Dulcimer Rain, behind a low-pass, stayed at 0.32 to 0.41 dB while the open Basic String came to 0.1. With this both are near 0.2; a steeper count makes every sound less even.
+- 32 harmonics and a window of 300 ms: fewer or shorter leave more spread, 48 cost about twice as much at the strike.
+
+Dry, 850 equal strikes a key at C3, C4, C5 and C6, before and after: Frozen Pluck 1.09, 1.38, 1.85, 2.46 to 0.17, 0.16, 0.17, 0.19 dB; Basic String 0.91, 1.21, 1.74, 2.34 to 0.21, 0.18, 0.16, 0.17 dB; Dulcimer Rain's layer B 1.15, 1.49, 2.08, 2.95 to 0.22, 0.24, 0.22, 0.22 dB. The mean level in dB moves by at most 0.12 dB. The mean energy falls by 0.1 dB at C3 and 0.5 to 1.0 dB at C6, as the rare loud strikes are gone. Harmonics 1 to 4 vary as much as before.
+
+What stays uneven: the first 50 ms at C6 (0.6 to 0.7 dB, from 2.1 to 2.5), keys above C7, a string struck again while it rings with Release Damp at 0 (0.9 to 1.3 dB, as the new pluck meets the old at a random phase), and Frozen Pluck with its Grain and effects in a fast arp, which hardly changes. At Quality High Dulcimer Rain comes to 0.23 to 0.35 dB.
+
+Cost: 16 low strings struck in one block of 256 samples take 24 % of it, from 16 %, and 44 to 45 % at Quality High, from 35 %, under the budget of 50 %. A ringing string costs what it did, so the voice cap's numbers stay.
+
+The engine's `V3StringTests.cpp` guards it: under 0.35 dB on six keys, where it was 0.7 to 2.1, with the harmonics still varying. The tuning test there now takes the mean of eight plucks, as one heavily damped pluck in 200 read more than 3 cents off, before this change too, while its first harmonic was in tune.
+
+## D714 (2026-12-31): every load is a sound change, whatever it changes and whenever it comes
+
+Two gaps in D517's rule that a sound change ends the sound before, both found with D712. The owner asked for both to be closed.
+
+A load within the 10 ms in which one layer fades for its own new sound left the other layer's held notes and arp playing, picked or not, with the arp's carry on or off. `EngineV3::followSoundChange` waited for that fade, and by then compared the new sound with itself. It came with 0.23.0 (D597), which gave a layer a fade of its own, so it is younger than D517 (0.10.4) and its tests. Before the fix the notes stayed at every one of 86 places tried within the fade, for each kind of load that should end them.
+
+A load that changed no setting was no sound change at all. The processor compared the settings before and after and counted nothing when they were equal (D194), and the engine passed over equal settings as well. So Revert with every changed setting locked let the arp play on, and so did the same sound loaded by the program, the MCP server, a program change, the host's state or Init, an Undo, Redo or Cancel to a sound with the same settings, and the end of an audition.
+
+The rule now: a load that was carried out is a sound change. The processor keeps a count per layer, a whole sound raises both, a load into one layer raises that one, and the engine goes by the counts instead of comparing settings.
+
+- A load while a layer fades acts as at any other time. Into the same layer, the fade goes on and ends in the newest sound, the other layer untouched. Anything else fades the whole unit over 10 ms, the layer's own fade inside it.
+- A key pressed between two such loads does not play what the second one loads. The same now holds for a key pressed while the newest of four or more quick loads waits for a free unit.
+- A whole sound ends both layers even when only one of them differs. A Revert after an edit in layer B used to leave layer A's arp playing.
+- An arp's line follows D712 as it stands: after a load that is no pick it is gone, after a pick it goes on when Arp and Hold are on.
+- The sound playing, picked again: a click on its row loads nothing, so that an edit is not lost, and the arp plays on uncut. Load into layer A or B from its menu does load it, and with both locks the line starts again from its first step.
+- A refused file or state, Revert with nothing edited and Cancel with nothing tried load nothing, and the notes play on.
+
+One case stays as it was: the host sending the program that already plays, with nothing changed (`setCurrentProgram`). `V3EarlierSoundTests` asks that its note plays on, and that test was not to be changed here. The exception is one line in `setCurrentProgram`. The MCP server and a program change at the app's own input use `loadProgram`, which has none.
+
+Swapping the layers is an edit and no load, as before. The line does not go with the sound to its new layer.
+
+Checked: the whole suite in Debug, app and engine, with the click detector and determinism, and the Hosted groups with the test-host settings. New in the engine's `V3ArpCarryTests.cpp`: a second load at each place of the 10 ms at blocks of 1, 64 and 512, whole and into either layer, picked and not, with an arp and with held keys, click-scanned; the 60 random runs no longer leave this case out. New in `tests/ArpCarryTests.cpp`: each route in the case where it changes nothing, Redo, the layer swap and the controllers' list of sounds. The engine's layer test in `V3NoClickTests.cpp` now raises the loaded layer's count alone. Not checked: the running app and a DAW that restores its state while it plays.
+
+## D715 (2026-12-31): the String rings the same at Quality High, a very high note is no click, Basic String 0.5 dB up
+
+Three small follow-ups to D713, all asked for by the owner.
+
+At Quality High the String rang on longer than at Standard: 0.3 to 0.8 dB louder over the first 300 ms at C3 and 2 to 3 dB at C6, since High came with 0.27.0. Damping was one number for the string's low-pass at any rate, and at twice the rate the same low-pass takes about a quarter as much from a harmonic each time round. `StringGenerator::dampingAtRate` now works the number out for the rate, for the noise and the Click alike. At 88.2 and 96 kHz, the voices at Standard, it stays as it was: Frozen Pluck and Slap String render byte for byte as before. At a host rate of 176.4 or 192 kHz Standard runs at that rate too and changes with High. High against Standard is now within 0.03 dB at C3, 0.2 dB at C5 and 0.4 dB at C6, High the softer one. A project saved at High plays its String notes softer than before, the high ones most.
+
+The click detector called every String note at keys 120 and 127 a click. The sound was right and the detector wrong. The string there has a period of 11.5 and 7.7 samples, its burst rises from nothing without a jump, and Damping takes 5 and 15 dB a millisecond from it. So the whole note is above 3 kHz and gone in a few milliseconds, which is what the detector takes for a click. A plain tone with a soft start and the same fall was flagged as well. The detector now passes a start with silence before it when what follows has nothing below 3 kHz and falls steadily, by 3 to 25 dB a millisecond. A tick, a step into a note and a tick with a reverb behind it still count, each tested at ten places in the detector's millisecond (`tests/ClickDetectorTests.cpp`). What it can no longer hear is a jump at the very start of such a high, short note.
+
+Basic String's master goes from 0.5 to 1 dB, as the levelling tool asked after D713; the tool now leaves it as it is.
+
+Checked, on purpose no more than this: the levels and the byte comparison above, the engine's String tests with a new one for the two rates, its no-click tests, and the click detector's groups on the String sounds Basic String, Frozen Pluck, Slap String and Dulcimer Rain. The whole suite runs once at the end of the queue.
+
+## D716 (2026-12-31): Preview, a phrase after each sound picked
+
+A tester of candidate 1 missed hearing a sound when stepping through the list. The owner picked "play on selection" from the options: a switch, off by default, that plays the two-bar phrase of ▶ after a pick. Ableton Live's browser calls its switch Preview, and Komplete Kontrol and Serum 2 have the same idea.
+
+What it does: with Preview on, a sound chosen with ‹ ›, a click, the arrow keys or typing plays its kind's phrase once it is ready. A load that is no pick plays nothing: Undo, Redo, Revert, Init, Cancel, a host's program or state, a program change, the controllers' list and the MCP server. The switch is the player's, kept on this computer (`browser.preview` in the options file), not in a sound and no host parameter. Off, everything is as it was.
+
+How: `PlayersPick`, which marks a pick for the arp's line (D712), also asks for the phrase, for that one sound by its count. The audio thread decides (`pickGate`, `PhrasePlayer`), so it needs no timer and no open window. It starts when the engine has the sound and its recordings are in memory. A later sound ends it, so quick steps leave only the last one's phrase.
+
+The owner was asleep, so the lead's recommended option was taken in each of these:
+
+- The switch's place and name: "Preview" at the left of the browser's foot. Not taken: the head, whose room the search and Load into take; Preferences, where nobody choosing sounds looks; "Audition" or "Play on selection", as Preview is the word other synths and DAWs use. It is not shown on the Samples tab, whose rows it does not play.
+- Load into layer A or B, from the head or a row's menu, counts as a pick and plays the picked sound's phrase, with both layers sounding. Not taken: whole sounds only.
+- A click on the sound already loaded plays nothing, as it loads nothing. Its ▶ plays it.
+- Arp and Hold both on: no phrase, whether or not a line crossed. The arp would hold the phrase's notes after its end. Not taken: playing it and cutting it off at the end, which would also cut what the player adds.
+- Hold switched on while a phrase plays through the arp: all sound fades out over Stop's 10 ms, as the arp has taken the notes. Not taken: letting them go on until Stop.
+- The player first: a key or the sustain pedal down at the pick means no phrase, also after it is let go, and one pressed later ends the phrase before it sounds. The screen's Hold with the arp off is that pedal. Not taken: waiting for the key to be let go, which would play at a moment nobody expects.
+- A host that plays: the phrase plays, at the host's tempo, as ▶ does. Notes the host sends to CoolSynth count as the player's. A bounce plays none. Not taken: silence while a host plays, which would make the two differ.
+- The wait: 20 s for a recorded instrument, then none, as D712's line. A file of the player's own is waited for 2 s, then the phrase plays without it, as it may not be there. An instrument that is not installed is not waited for. A phrase asked for more than 2 s before the audio runs again is dropped.
+- Closing the browser ends the phrase, as it ends ▶'s (D425). So a double-click, which loads and closes, plays none past the close.
+
+Not changed: the phrase's tempo, 120 BPM unless a DAW plays, whatever the app's own tempo is (in TODO.md); and ▶ with Arp and Hold on. Measured with both locked: the arp latches the phrase's notes, 7 or 8 of them, and plays them on after the phrase. On another sound's row that ends with the audition. On the loaded sound's row it goes on after the browser is closed, until Stop, and a line that was latched before is replaced.
+
+Checked: every target built in Debug, the whole suite, app and engine, the Hosted groups with the test-host settings, and the page checks. New is `tests/PreviewOnPickTests.cpp`: each way to pick against ▶'s phrase asked for by hand, sample for sample, each load that is no pick, each end, quick steps at blocks of 0 to 40 apart, a loading and a missing instrument, the player's keys, a click scan and no allocation. The click detector took 13 sounds and determinism 12, the String's ten among them, not the whole bank: no whole-bank runs since 0.43.0. Not checked: the running app, a DAW, and the switch kept over a restart, which is written as Knob value arcs is.
+
+## D717 (2026-12-31): the designer's title as a vector source, and what font it is
+
+The owner asked for his brother's title as a vector that draws without the font, keeping its colour treatment, kept in the repository as the source logo: "we can make bitmaps on any resolution from it". It is not wired into the app, the kit or the website.
+
+- `resources/icon/coolsynth-logo.svg`, beside the icon's vector source: nine letter paths from the font's own outlines with its kerning, the cut mask, one blur filter and the three coloured copies; viewBox 42 203 654 90, no fixed size, no font data.
+- From `TitleFree.dc.html` ("Title, VHS version") in the designer's project export of 19 December; the same variant as `panel-title.png`.
+- Measured in headless Edge: at 4x it differs from the design's live text by at most 15 of 255 on one antialiased edge (mean 0.03). At 1x the browser's hinted live text differs from any outline, so a bitmap made from the vector does not match `panel-title.png` pixel for pixel. Inkscape and Firefox draw it the same within antialiasing; it needs a renderer with blend modes.
+- Found: the font embedded in the export names itself Racing Sans One (2012, Pablo Impallari and Rodrigo Fuenzalida), which Google distributes under the SIL Open Font License 1.1 (https://raw.githubusercontent.com/google/fonts/main/ofl/racingsansone/OFL.txt); "TT Racing" is only the export's name for it. D606's licence note assumed a TypeType font. Not changed here: the owner confirms with the designer.
+- The website has its own outlined title, `site/img/logo.svg` (D709), at most 5 of 255 from this one, cropped tighter and as one path. Left as it is.
+
+## D718 (2026-12-31): release candidate 5
+
+A tester, an experienced synth player, sent feedback on rc.1 with a screen recording: a note that sometimes comes through weaker at a fixed velocity, a wish for the arp to hold across sounds or a pre-hear when choosing sounds, trouble with the step sequencer, and Chord Learn without a second keyboard. The owner picked what to build from it and asked for it to go out as a candidate, unattended.
+
+What went in:
+
+- Drags at a zoom, no text selected on the Mac, Learn by clicked keys (D711).
+- A latched arp goes on in the next sound picked, with Arp and Hold locked (D712). The owner's condition: that one use case isolated and safe against hanging notes. His pick among three rules: the keys cross only when Arp and Hold are on after the load, which the locks give; not taken: a running arp overriding the new sound's settings, and only sounds that have both on themselves.
+- Equal plucks on the String (D713): measured first, 149 renders, the cause was the random pluck and not velocity, the arp or the limiter. The owner's pick: fixed before 1.0.0 as a plain engine change; not taken: after 1.0.0 behind a switch, and leaving it.
+- Every load is a sound change (D714), the two faults found beside the arp work, on the owner's word.
+- The String at Quality High, a very high note's start no longer taken for a click, Basic String 0.5 dB up (D715), on the owner's word, with limited tests as he asked.
+- Preview in the sound browser (D716).
+- The README's link to the website, under its first paragraph.
+
+Taken while the owner slept, the recommended option each time: the host's own program sent again leaves the note playing, as `tests/V3EarlierSoundTests.cpp` holds (not taken: ending it too); the choices inside Preview are in D716.
+
+Checked: all targets build in Debug; the whole suite passes after the last change, app and engine, with the hosted VST3 and CLAP groups; the click detector and determinism on the sounds this work reaches, not the whole bank (no whole-bank runs); the page tools (48 views, 0 differ). The validators run on the commit before the tag.
+
+Not checked, open in TODO.md: a real Mac, the running app and a DAW.
+
+The freeze of the release plan allows only fixes after rc.1. The arp across sounds, Preview and Learn by clicked keys are new; the owner named them for this candidate.

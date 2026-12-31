@@ -293,3 +293,13 @@ Add a line whenever something is settled for now; take it out when it has been l
 
 - The chain with more than two master effects: built in columns of two after the bracket, the layer chips narrowing to make room; no factory sound has more than three. Look again when a sound with six is on screen.
 - The Arp button in the designer's nearly empty top bar: the owner's pick over his Arp inside Play only. Look again when the designer draws the top bar again, or if the button looks lost there.
+
+
+## Candidate 5 (D713 to D716)
+
+- The String's even pluck costs more at the strike: 16 low strings struck at once take 24 % of a block at Standard and about 45 % at High, against a budget of 50 %. Look again if a sound stacks more strings or the budget changes.
+- The pluck's gain limit of 30 dB and the level counted with higher harmonics a little less (k to the power -0.25) were chosen from renders of three factory sounds. Look again when a new sound uses the noise pluck behind a strong filter.
+- The String's tuning test averages eight plucks, since one heavily damped pluck read 3 cents off in 2 of 400 cases. Look again if the tuning bound is tightened.
+- The click detector no longer takes a very high, short note's start for a click, so it cannot hear a jump at the start of such a note. Look again if a fault is reported above key 110.
+- A waiting arp line is dropped after 20 s and a Preview phrase after 20 s for a recorded instrument, 2 s for the player's own file. Look again when instruments load slower than that on a real machine.
+- A whole-sound load ends both layers even when only one differs, and a DAW that restores an identical state ends held notes. Look again after the first DAW session with candidate 5.

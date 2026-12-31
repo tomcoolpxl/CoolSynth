@@ -232,6 +232,18 @@
     const n = normForText(id, text);
     return n === null ? null : clamp(n) / (1 + o.share);
   }
+  // the Chord's Learn by clicked keys, as the synth's (SynthAudioProcessor.h toggleLearnKey): the keys clicked down, stored
+  // by Learn clicked again (linkSet), let go when Learn ends otherwise
+  const learnKeys = new Set();
+  const chordLearning = () => normOf("chord.learn") >= 0.5 && normOf("chord.on") >= 0.5 && TOPICS.chord().custom;
+  function endLearnKeys(store) {
+    if (store && learnKeys.size) {
+      const notes = [...learnKeys].sort((a, b) => a - b);
+      CHORDS[TOPICS.chord().type] = notes.map((n) => n - notes[0]).filter((x) => x <= 36).slice(0, 6);
+    }
+    for (const note of learnKeys) ACTIONS["note.off"]({ note });
+    learnKeys.clear();
+  }
   function setNorm(id, n) {
     if (absent(id)) return;
     const s = settingOf(id), k = count(s);
@@ -540,7 +552,9 @@
       // as the synth's: the keys' first key (C0 moved by the octave), the wheels with the panel's words, the arp's note now
       const a = TOPICS.arp().layers[0];
       const tenths = Math.round(bend * 2 * 10);
-      return { held: [...held].sort((x, y) => x - y), newest: held.size ? [...held].pop() : -1, arp: a.on && a.notes.length ? [a.notes[Math.floor(performance.now() / 125) % a.notes.length]] : [],
+      if (learnKeys.size && !chordLearning()) endLearnKeys(false);
+      return { held: [...held].sort((x, y) => x - y), learn: chordLearning(),
+        newest: held.size ? [...held].pop() : -1, arp: a.on && a.notes.length ? [a.notes[Math.floor(performance.now() / 125) % a.notes.length]] : [],
         first: Math.max(0, Math.min(36, 12 + 12 * octave)), span: 81, octave, maxOctave: 3, bend, mod,
         bendWords: "Pitch bend: " + (tenths === 0 ? "0" : (tenths > 0 ? "+" : "") + (tenths / 10).toFixed(1) + " st"), modWords: "Mod wheel: " + Math.round(mod * 100) + " %" };
     },
@@ -1685,7 +1699,14 @@
       held.delete(Number(a.note));
       if (!held.size) { offLevel = level; noteOffAt = performance.now(); }
     },
-    panic: () => { held.clear(); noteOffAt = -1e9; },
+    "chord.learnKey": (a) => {
+      const n = Number(a.note);
+      if (!chordLearning()) return { ok: false, error: "Learn is not listening" };
+      if (learnKeys.delete(n)) return ACTIONS["note.off"]({ note: n });
+      learnKeys.add(n);
+      return ACTIONS["note.on"]({ note: n });
+    },
+    panic: () => { learnKeys.clear(); held.clear(); noteOffAt = -1e9; },
     "keys.octave": (a) => { octave = Math.max(-3, Math.min(3, octave + (Number(a.steps) || 0))); },
     "wheel.pitch": (a) => { bend = Math.max(-1, Math.min(1, Number(a.value) || 0)); },
     "wheel.mod": (a) => { mod = Math.max(0, Math.min(1, Number(a.value) || 0)); },
@@ -1849,20 +1870,20 @@
   // a sound's stars by its name, made-up ratings that differ; Quill Tines' instrument not installed (its row greyed)
   const stars = new Map([["Basic Saw", 4], ["Acid", 2], ["Juno Pad", 5], ["Five Fx", 3], ["My Bass", 1]]);
   const MISSING = { "Quill Tines": "Steinway Grand" };
-  const br = { open: false, tab: "sounds", search: "", chosen: { room: "", kind: "", made: "" }, into: -1, auditioning: -1, playing: -1, ask: null, typed: "" };
+  const br = { open: false, tab: "sounds", search: "", chosen: { room: "", kind: "", made: "" }, into: -1, auditioning: -1, playing: -1, ask: null, typed: "", preview: false };
   const listed = () => (br.tab === "mine" ? mineList() : FACTORY).filter((s) => (br.tab !== "sounds" || !br.chosen.room || s.room === br.chosen.room)
     && (!br.chosen.kind || s.kind === br.chosen.kind) && (!br.chosen.made || s.pills.includes(br.chosen.made))
     && (!br.search || s.name.toLowerCase().includes(br.search.toLowerCase())));
   const soundOf = (id) => (id >= MINE_BASE ? mineOf(id) : FACTORY[id]) || null;
   const endAudition = () => { const was = br.auditioning >= 0; br.auditioning = -1; br.playing = -1; return was; };
   // the nothing-new rule as the synth's: a click on the loaded sound's row loads nothing
-  const loadById = (id) => { endAudition(); if (id === sound) return false; load(id); return true; };
+  const loadById = (id) => { endAudition(); if (id === sound) return false; load(id); if (br.preview) br.playing = id; return true; };
   TOPICS.browser = () => !br.open ? { open: false } : Object.assign({
     open: true, tab: br.tab, search: br.search, into: br.into === 0 ? "A" : br.into === 1 ? "B" : "whole",
     filters: FILTERS.filter((f) => !f.soundsOnly || br.tab === "sounds").map((f) => ({ key: f.key, name: f.name, all: f.all, values: f.values, chosen: br.chosen[f.key] })),
     rows: listed().map((s) => ({ id: s.id, name: s.name, room: s.room, kind: s.kind, pills: s.pills, stars: stars.get(s.name) || 0,
       marks: s.id === sound ? (s.pills.includes("A+B") ? "AB" : "A") : "", missing: MISSING[s.name] || "" })),
-    empty: br.tab === "mine" && mine.length === 0, loaded: sound, auditioning: br.auditioning, playing: br.playing,
+    empty: br.tab === "mine" && mine.length === 0, loaded: sound, auditioning: br.auditioning, playing: br.playing, preview: br.preview,
   }, br.ask ? { ask: br.ask } : {});
   const step = (to) => { const ids = listed().map((s) => s.id); const now = ids.indexOf(sound);
     const at = !ids.length ? -1 : now < 0 ? (to > 0 ? 0 : ids.length - 1) : Math.max(0, Math.min(ids.length - 1, now + to));
@@ -1882,6 +1903,7 @@
       setTimeout(() => { br.typed = ""; }, 500); if (hit && hit.id !== sound) loadById(hit.id); return { ok: true, id: hit ? hit.id : -1 }; },
     "browser.menu": () => ({ ok: true }), // the synth's menu opens nothing here: LinkFake.browserRow picks its rows by hand
     "browser.askCancel": () => { br.ask = null; },
+    "browser.preview": (a) => { if (typeof a.on !== "boolean") return { ok: false, error: "on is true or false" }; br.preview = a.on; if (!a.on && br.auditioning < 0) br.playing = -1; },
     "sound.load": (a) => { const id = Number(a.id); if (!soundOf(id)) return { ok: false, error: "no sound " + a.id }; return { ok: true, loaded: loadById(id) }; },
     "sound.loadInto": (a) => { endAudition(); br.into = Math.max(-1, Math.min(1, Number(a.layer))); },
     "sound.audition": (a) => { const id = Number(a.id); if (!soundOf(id)) return { ok: false, error: "no sound " + a.id };
@@ -2257,7 +2279,7 @@
   const CALLS = {
     linkWatch: (ids) => { const out = {}; for (const id of [].concat(ids || [])) { watched.add(id); out[id] = describe(id); sentDescriptions.set(id, out[id]); } return out; },
     linkUnwatch: (ids) => { for (const id of [].concat(ids || [])) watched.delete(id); },
-    linkSet: (vals) => { for (const id in vals || {}) setNorm(id, vals[id]); },
+    linkSet: (vals) => { for (const id in vals || {}) { if (id === "chord.learn" && vals[id] < 0.5) endLearnKeys(true); setNorm(id, vals[id]); } },
     linkSetText: (id, text) => {
       if (absent(id)) return { id, absent: true };
       const place = TRAVELS[id] ? travelPlaceOfText(id, text) : null;

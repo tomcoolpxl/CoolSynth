@@ -735,12 +735,14 @@ namespace
         parts: a sample the signal's own recent past cannot predict (a 16th-order linear predictor fitted per 256-sample
         hop on a Hann-windowed 1024-sample frame) standing 12 times over the residual just before and after it and 3 times
         over its neighbours' largest, is a click where its loudest millisecond above 3 kHz stands 20 dB over the sound's
-        own there, has fallen 15 dB 2 to 8 ms later, and is at least -90 dBFS. */
+        own there, has fallen 15 dB 2 to 8 ms later, and is at least -90 dBFS. The start of a very high note is none
+        (highNoteStart, D715). */
     namespace crackle
     {
         constexpr int order = 16, hop = 256, frame = 1024;
         constexpr double stepOver = 12.0, stepFloor = 1.0e-4, overNeighbours = 3.0;
         constexpr double clickProminenceDb = 20.0, clickTailDb = 15.0, clickHighDb = -90.0, prominenceFloorDb = -110.0;
+        constexpr double silentDb = -80.0, highOnlyDb = 1.0, slowestFallDb = 3.0, fastestFallDb = 25.0; // highNoteStart
 
         /** The predictor's error, sample by sample. */
         std::vector<double> residual(const std::vector<float>& s)
@@ -807,16 +809,36 @@ namespace
             return 0.5 * (upper + *std::max_element(v.begin(), v.begin() + static_cast<std::ptrdiff_t>(mid)));
         }
 
+        /** The level of each millisecond, in dBFS. */
+        std::vector<double> levelDb(const std::vector<double>& y, double rate)
+        {
+            const auto length = static_cast<std::size_t>(0.001 * rate);
+            std::vector<double> db(y.size() / length);
+            for (std::size_t k = 0; k < db.size(); ++k)
+            {
+                double sum = 0.0;
+                for (std::size_t i = k * length; i < (k + 1) * length; ++i)
+                    sum += y[i] * y[i];
+                db[k] = 10.0 * std::log10(sum / static_cast<double>(length) + 1.0e-30);
+            }
+            return db;
+        }
+
+        std::vector<double> mean(const std::vector<float>& left, const std::vector<float>& right)
+        {
+            std::vector<double> y(std::min(left.size(), right.size()));
+            for (std::size_t i = 0; i < y.size(); ++i)
+                y[i] = 0.5 * (static_cast<double>(left[i]) + static_cast<double>(right[i]));
+            return y;
+        }
+
         /** The channels' mean through an 8th-order Butterworth high-pass at 3 kHz (detect.py's butter(8, 3000, "hp")),
             in dBFS per millisecond. */
         std::vector<double> highBandDb(const std::vector<float>& left, const std::vector<float>& right, double rate)
         {
-            const auto n = std::min(left.size(), right.size());
             static constexpr double qs[] { 0.50979558, 0.60134489, 0.89997622, 2.56291545 };
             const double w0 = 2.0 * juce::MathConstants<double>::pi * 3000.0 / rate, c = std::cos(w0);
-            std::vector<double> y(n);
-            for (std::size_t i = 0; i < n; ++i)
-                y[i] = 0.5 * (static_cast<double>(left[i]) + static_cast<double>(right[i]));
+            auto y = mean(left, right);
             for (const double q : qs)
             {
                 const double alpha = std::sin(w0) / (2.0 * q), a0 = 1.0 + alpha;
@@ -830,16 +852,23 @@ namespace
                     x = out;
                 }
             }
-            const auto length = static_cast<std::size_t>(0.001 * rate);
-            std::vector<double> db(n / length);
-            for (std::size_t k = 0; k < db.size(); ++k)
-            {
-                double sum = 0.0;
-                for (std::size_t i = k * length; i < (k + 1) * length; ++i)
-                    sum += y[i] * y[i];
-                db[k] = 10.0 * std::log10(sum / static_cast<double>(length) + 1.0e-30);
-            }
-            return db;
+            return levelDb(y, rate);
+        }
+
+        /** Whether millisecond k is where a very high note starts: a plucked string at key 120 is all above 3 kHz and falls
+            5 dB a millisecond, 15 dB at key 127, so its start stands out and is gone as a click's is (D715). Silence before
+            it, then a sound with nothing below 3 kHz that falls steadily. A tick leaves nothing behind but the
+            high-pass's own ringing, 31 dB a millisecond; a step into a note leaves the note, below 3 kHz; a tick's
+            reverb falls slower. */
+        bool highNoteStart(const std::vector<double>& whole, const std::vector<double>& high, std::size_t k)
+        {
+            if (k + 3 >= high.size())
+                return false;
+            for (std::size_t j = k > 5 ? k - 5 : 0; j + 2 <= k; ++j)
+                if (whole[j] > silentDb)
+                    return false;
+            const auto steady = [&](std::size_t j) { const double fall = high[j] - high[j + 1]; return fall >= slowestFallDb && fall <= fastestFallDb; };
+            return std::abs(whole[k + 1] - high[k + 1]) <= highOnlyDb && steady(k + 1) && steady(k + 2);
         }
 
         struct Flag
@@ -906,7 +935,7 @@ namespace
             }
             if (flags.empty())
                 return flags;
-            const auto db = highBandDb(left, right, rate);
+            const auto db = highBandDb(left, right, rate), whole = levelDb(mean(left, right), rate);
             const auto ms = static_cast<std::size_t>(0.001 * rate);
             for (auto& f : flags)
             {
@@ -924,7 +953,7 @@ namespace
                 f.high = own;
                 f.prominence = own - std::max(prominenceFloorDb, side.empty() ? own : median(side));
                 f.tail = own - std::max(prominenceFloorDb, tail.empty() ? own : median(tail));
-                f.click = f.prominence >= clickProminenceDb && f.tail >= clickTailDb && own >= clickHighDb;
+                f.click = f.prominence >= clickProminenceDb && f.tail >= clickTailDb && own >= clickHighDb && ! highNoteStart(whole, db, k);
                 double before = 0.0;
                 std::size_t counted = 0;
                 for (std::size_t j = f.at > static_cast<std::size_t>(0.005 * rate) ? f.at - static_cast<std::size_t>(0.005 * rate) : 0; j + 2 < f.at; ++j, ++counted)
@@ -1072,6 +1101,47 @@ public:
             r = l;
             const auto [count, loudest] = crackle::clicksFrom(crackle::detect(l, r, sampleRate), from, to);
             expectEquals(count, 1, "a step of -34 dB, above 3 kHz at " + juce::String(loudest, 1));
+        }
+
+        beginTest("A very high note's start is no click, and a tick or a step out of silence still is (D715)");
+        {
+            // each at several places in the detector's millisecond
+            const auto clicksOf = [](const std::function<double(double)>& at, int offset) // `at`: the sound, ms from its start
+            {
+                std::vector<float> l(samplesFor(0.4), 0.0f);
+                const auto start = samplesFor(0.2) + static_cast<std::size_t>(offset);
+                for (std::size_t i = start; i < l.size(); ++i)
+                    l[i] = static_cast<float>(at(1000.0 * static_cast<double>(i - start) / sampleRate));
+                return crackle::clicksFrom(crackle::detect(l, l, sampleRate)).first;
+            };
+            const auto tone = [](double hz, double fall)
+            {
+                return [=](double ms) { return 0.1 * std::min(1.0, 10.0 * ms) * std::sin(juce::MathConstants<double>::twoPi * hz * 0.001 * ms) * std::pow(10.0, -0.05 * fall * ms); };
+            };
+            juce::Random random(712);
+            for (int offset = 0; offset < 48; offset += 5)
+            {
+                const auto where = " at sample " + juce::String(offset);
+                expectEquals(clicksOf(tone(8372.0, 5.0), offset), 0, "key 120's tone, falling 5 dB a millisecond" + where);
+                expectEquals(clicksOf(tone(12543.0, 15.0), offset), 0, "key 127's tone, falling 15 dB a millisecond" + where);
+                for (const int length : { 1, 2, 4 })
+                    expectEquals(clicksOf([length](double ms) { return ms * 0.001 * sampleRate < length - 0.5 ? 0.05 : 0.0; }, offset), 1,
+                                 "a tick of " + juce::String(length) + " samples" + where);
+                expectEquals(clicksOf([](double ms) { return 0.1 * std::cos(juce::MathConstants<double>::twoPi * 0.22 * ms); }, offset), 1, "a step into a 220 Hz note" + where);
+                expectEquals(clicksOf([&random](double ms) { return ms < 0.01 ? 0.1 : 0.001 * (random.nextDouble() - 0.5) * std::pow(10.0, -0.006 * ms); }, offset), 1,
+                             "a tick with a reverb behind it" + where);
+            }
+            for (int i = 0; i < presets; ++i)
+                if (presetName(i) == "Basic String")
+                {
+                    HostRig rig;
+                    rig.synth->setCurrentProgram(i);
+                    rig.play(3.0, { blockSize }, { { 120, 0.1, 0.5 }, { 127, 0.8, 0.5 }, { 120, 1.5, 0.5 }, { 127, 2.2, 0.5 } });
+                    const auto flags = crackle::detect(rig.left, rig.right, sampleRate);
+                    logMessage("Basic String at keys 120 and 127: " + juce::String(flags.size()) + " sharp starts");
+                    expect(! flags.empty(), "the starts are seen");
+                    expectEquals(crackle::clicksFrom(flags).first, 0, "Basic String at keys 120 and 127");
+                }
         }
 
         beginTest("Every factory sound through the sweep's detector on its line, and the low band at its first note (the bank-wide guard)");

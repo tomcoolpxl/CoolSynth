@@ -26,7 +26,10 @@
    Box.toggle(ev, isOpen, open, close)  an opener's press: open, or, open already, close; the second press of a
                   double-click never closes, so a double-click opens and leaves it open
    Box.closeLarge()   closes the large view open, if any
-   Box.place(el, at)  el beside the element at: right of it, else left, inside the place el is laid out in. */
+   Box.place(el, at)  el beside the element at: right of it, else left, inside the place el is laid out in
+   Box.room(el) -> { wide, high, point(x, y), box(rect) }  the place el is laid out in, and the pointer's point
+                  (clientX, clientY) or an element's getBoundingClientRect() there, in the px el's left and top take: for
+                  every part put at the pointer or on another element (a drag's label, a pop-up) */
 (function () {
   "use strict";
   const all = [], open = []; // every box wired; the boxes shown, the newest last
@@ -153,14 +156,29 @@
     ? new ResizeObserver((entries) => { for (const e of entries) if (!e.target.hidden && placedAt.has(e.target)) put(e.target, placedAt.get(e.target)); })
     : null;
   function put(el, at) {
-    const room = (el.offsetParent || document.body), k = room.currentCSSZoom || 1, r = room.getBoundingClientRect();
-    const a = at && at.isConnected ? at.getBoundingClientRect() : { left: r.left, right: r.left, top: r.top };
+    const space = room(el), a = at && at.isConnected ? space.box(at.getBoundingClientRect()) : { left: 0, right: 0, top: 0 };
     el.style.left = el.style.top = "0px"; // measured with the whole room to grow in, not squeezed by its last place
-    const wide = el.offsetWidth || 0, high = el.offsetHeight || 0, roomWide = r.width / k, roomHigh = r.height / k;
-    const right = (a.right - r.left) / k, left = (a.left - r.left) / k, top = (a.top - r.top) / k;
-    const x = right + wide <= roomWide ? right : left - wide >= 0 ? left - wide : roomWide - wide;
-    el.style.left = Math.max(0, Math.min(x, roomWide - wide)) + "px";
-    el.style.top = Math.max(0, Math.min(top, roomHigh - high)) + "px";
+    const wide = el.offsetWidth || 0, high = el.offsetHeight || 0;
+    const x = a.right + wide <= space.wide ? a.right : a.left - wide >= 0 ? a.left - wide : space.wide - wide;
+    el.style.left = Math.max(0, Math.min(x, space.wide - wide)) + "px";
+    el.style.top = Math.max(0, Math.min(a.top, space.high - high)) + "px";
+  }
+  /* The place el is laid out in, in the px its left and top are written in. The page is zoomed as a whole (editor.js
+     fit), so the pointer's px, the window's, are not those: el's offsetParent, or the window for a fixed one, with the
+     zoom taken out. A rect has the zoom in it too, but not in Safari before 26.4 (its release notes, CSS): seen on the
+     body, whose width is known both ways. */
+  function room(el) {
+    const body = document.body, at = el.offsetParent || (getComputedStyle(el).position === "fixed" ? null : body);
+    const zoom = (at || el).currentCSSZoom || parseFloat(document.documentElement.style.zoom) || 1;
+    const seen = body.offsetWidth ? body.getBoundingClientRect().width / body.offsetWidth : zoom;
+    const k = Math.abs(seen - 1) < Math.abs(seen - zoom) ? 1 : zoom; // a rect's px to one of the place's
+    const r = at ? at.getBoundingClientRect() : { left: 0, top: 0 }, left = r.left / k, top = r.top / k;
+    return {
+      wide: at ? r.width / k : innerWidth / zoom, high: at ? r.height / k : innerHeight / zoom,
+      point: (x, y) => ({ x: x / zoom - left, y: y / zoom - top }),
+      box: (b) => ({ left: b.left / k - left, top: b.top / k - top, right: b.right / k - left, bottom: b.bottom / k - top,
+                     width: b.width / k, height: b.height / k }),
+    };
   }
   function place(el, at) {
     if (resized && !placedAt.has(el)) resized.observe(el);
@@ -182,5 +200,5 @@
     for (const b of open.slice()) if (b.outside && !b.el.contains(ev.target)) b.close();
   }, true);
 
-  window.Box = { wire, place, toggle, closeLarge, forget };
+  window.Box = { wire, place, room, toggle, closeLarge, forget };
 })();

@@ -152,7 +152,7 @@
         let drag = null;
         const move = (e) => {
           if (!drag && Math.hypot(e.clientX - x0, e.clientY - y0) < DRAG_FROM) return;
-          if (!drag) drag = lift(card, x0);
+          if (!drag) drag = lift(card, x0, y0);
           drag.at(e.clientX, e.clientY);
         };
         const end = (e, drop) => {
@@ -174,27 +174,30 @@
       });
     }
     /* The card lifted (the panel's drag, Rack.cpp): the card itself raised over its lane and following the pointer
-       across, with the float shadow; its place an empty slot with a dashed edge (style.css). */
-    function lift(card, x0) {
+       across, with the float shadow; its place an empty slot with a dashed edge (style.css). Everything measured in the
+       px those are placed in (Box.room), the pointer too. */
+    function lift(card, x0, y0) {
       const box = card.parentElement, slot = card.getAttribute("slot"), panel = document.querySelector("cs-panel") || document.body;
       const lane = [...box.children].filter((el) => el.tagName === "CS-CARD" && !el.hidden && cards.has(el.getAttribute("slot") || ""));
       const held = lane.indexOf(card), plus = box.querySelector(":scope > cs-add");
-      const home = card.getBoundingClientRect();
       const chip = document.createElement("div"); // its place, dashed
       chip.className = "card-drag-place";
+      panel.append(chip);
+      const room = Box.room(chip), boxOf = (el) => room.box(el.getBoundingClientRect());
+      const home = boxOf(card), from = room.point(x0, y0);
       Object.assign(chip.style, { left: home.left + "px", top: home.top + "px", width: home.width + "px", height: home.height + "px" });
       const mark = document.createElement("div");
       mark.className = "card-drop-mark";
       mark.hidden = true;
       mark.style.setProperty("--mark", card.style.getPropertyValue("--cs-hue")); // the kit's colour of the card's group
-      panel.append(mark, chip);
+      chip.before(mark);
       card.setAttribute("data-lifted", "");
       const stays = "the DAW's lanes and learned controls stay with the place", DOT = " \u00B7 ";
-      // where a let-go at x puts it: { to, words } or null (a gap beside it, or nowhere)
-      function gapAt(x, y) {
-        const p = plus && !plus.hidden && plus.dataset.slot ? plus.getBoundingClientRect() : null;
+      // where a let-go at the pointer puts it: { to, words } or null (a gap beside it, or nowhere)
+      function gapAt({ x, y }) {
+        const p = plus && !plus.hidden && plus.dataset.slot ? boxOf(plus) : null;
         if (p && x >= p.left && x <= p.right && y >= p.top && y <= p.bottom) return { to: placeIn(plus.dataset.slot), words: "to the empty slot", on: plus };
-        const areas = lane.map((c) => (c === card ? home : c.getBoundingClientRect())), mid = (r) => r.left + r.width / 2; // the lifted one at its place
+        const areas = lane.map((c) => (c === card ? home : boxOf(c))), mid = (r) => r.left + r.width / 2; // the lifted one at its place
         let gap = 0;
         while (gap < lane.length && (gap > held ? mid(areas[gap]) <= x : mid(areas[gap]) < x)) gap++;
         if (gap === held || gap === held + 1) return null;
@@ -209,9 +212,10 @@
       hint(nameOf(card) + DOT + "drag along its lane: the line marks where it goes" + DOT + "Escape: put it back");
       return {
         at(x, y) {
-          card.style.setProperty("--lift-x", x - x0 + "px");
+          const p = room.point(x, y);
+          card.style.setProperty("--lift-x", p.x - from.x + "px");
           if (now && now.on) now.on.removeAttribute("data-drop");
-          now = gapAt(x, y);
+          now = gapAt(p);
           mark.hidden = !now || !!now.on;
           if (now && now.on) now.on.setAttribute("data-drop", "");
           else if (now) Object.assign(mark.style, { left: now.x - MARK_W / 2 + "px", top: now.top + "px", width: MARK_W + "px", height: now.height + "px" });
@@ -221,7 +225,7 @@
         end(e) {
           chip.remove(); mark.remove(); card.removeAttribute("data-lifted"); card.style.removeProperty("--lift-x");
           if (now && now.on) now.on.removeAttribute("data-drop");
-          const go = e && gapAt(e.clientX, e.clientY);
+          const go = e && gapAt(room.point(e.clientX, e.clientY));
           if (go) Link.action("slot.move", { slot, to: go.to }).then(refused("Move")).catch(failed("Move"));
           else hint("Nothing moved.");
         },

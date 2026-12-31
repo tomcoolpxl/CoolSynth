@@ -66,6 +66,7 @@ cs-panel {
   color: var(--cs-ink);
   font: var(--cs-weight-label) 11px/1 var(--cs-font-label);
   -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none; /* Safari before 27.3 knows no other */
   user-select: none;
   box-sizing: border-box;
   zoom: 1;

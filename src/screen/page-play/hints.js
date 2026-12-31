@@ -96,18 +96,17 @@ Link.ready.then(() => {
     if (c.gestures) pop.append(make("div", "hint-gestures", c.gestures));
   }
 
-  /* The panel's placement rule, in the panel's own px (its zoom taken out, as Box.place): `anchor` the pointer as the
-     card came, `box` the control's rect. */
+  /* The panel's placement rule, in the panel's own px (Box.room): `anchor` the pointer as the card came, null
+     off the control (its middle then), `box` the control's rect. */
   function place(anchor, box) {
-    const room = pop.offsetParent || panel, k = room.currentCSSZoom || 1, r = room.getBoundingClientRect();
-    const w = pop.offsetWidth, h = pop.offsetHeight, roomW = r.width / k, roomH = r.height / k;
-    const px = (anchor.x - r.left) / k, py = (anchor.y - r.top) / k;
-    const top = (box.top - r.top) / k, bottom = (box.bottom - r.top) / k;
-    let x = px + 12, y = Math.max(py + 20, bottom + 6);
-    if (x + w > roomW - EDGE) x = px - 12 - w;
-    if (y + h > roomH - EDGE) y = top - 6 - h;
-    pop.style.left = Math.round(Math.max(EDGE, Math.min(x, roomW - EDGE - w))) + "px";
-    pop.style.top = Math.round(Math.max(EDGE, Math.min(y, roomH - EDGE - h))) + "px";
+    const room = Box.room(pop), { left, top, right, bottom } = room.box(box);
+    const at = anchor ? room.point(anchor.x, anchor.y) : { x: (left + right) / 2, y: (top + bottom) / 2 };
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    let x = at.x + 12, y = Math.max(at.y + 20, bottom + 6);
+    if (x + w > room.wide - EDGE) x = at.x - 12 - w;
+    if (y + h > room.high - EDGE) y = top - 6 - h;
+    pop.style.left = Math.round(Math.max(EDGE, Math.min(x, room.wide - EDGE - w))) + "px";
+    pop.style.top = Math.round(Math.max(EDGE, Math.min(y, room.high - EDGE - h))) + "px";
   }
 
   // ---- when -----------------------------------------------------------------------------------------------------------
@@ -169,16 +168,16 @@ Link.ready.then(() => {
       fill(c);
       shownText = words;
       pop.hidden = false;
-      place(anchor || pointer, el.getBoundingClientRect());
+      place(anchor, el.getBoundingClientRect());
     });
   }
   function show() {
     if (!target || dismissed || !on || !target.isConnected || document.querySelector("cs-menu[open]")) return;
     shown = true;
     hot = true;
-    const r = target.getBoundingClientRect();
-    const inside = pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom;
-    anchor = inside ? { x: pointer.x, y: pointer.y } : { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
+    const room = Box.room(target), r = room.box(target.getBoundingClientRect()), p = room.point(pointer.x, pointer.y);
+    const inside = p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
+    anchor = inside ? { x: pointer.x, y: pointer.y } : null;
     ask();
   }
 

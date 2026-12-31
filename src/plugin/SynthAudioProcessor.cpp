@@ -581,6 +581,7 @@ SynthAudioProcessor::SynthAudioProcessor()
         windowSizeChosen = juce::jlimit(75, 200, pluginOptions().getIntValue("panel.windowSize", 100));
         editorScale = windowSizeChosen / 100.0;
         panelValueMarksChosen = pluginOptions().getBoolValue("panel.valueMarks", true);
+        previewOnPickChosen = pluginOptions().getBoolValue("browser.preview", false); // D716
         computerKeysChosen = pluginOptions().getBoolValue("keys.computer", true);
         appTempoNow.store(juce::jlimit(40.0, 240.0, pluginOptions().getDoubleValue("app.tempo", 120.0)), std::memory_order_relaxed);
         clockInMode.store(juce::jlimit(0, 2, pluginOptions().getIntValue("clock.in", clockTempoAndTransport)), std::memory_order_relaxed); // 0.23.0
@@ -1251,6 +1252,7 @@ void SynthAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
     bounceGaveUp = false;
     phraseMidi.ensureSize(2048); // a preview phrase's notes of a block, never grown on the audio thread
     phrases.reset();
+    playersKeys = {};
 }
 
 void SynthAudioProcessor::releaseResources()
@@ -1262,6 +1264,8 @@ void SynthAudioProcessor::releaseResources()
 void SynthAudioProcessor::reset()
 {
     panicRequested.store(false, std::memory_order_release);
+    stopPreviewedPick();
+    playersKeys = {};
     synthEngine.restart(); // as freshly prepared, every random number from its seed: a defined start (D222)
     bounceGaveUp = false;
     keyboardDisplayCleared.store(true, std::memory_order_release); // hosts may call this on the audio thread: no lock here
@@ -1285,6 +1289,8 @@ void SynthAudioProcessor::handleNoteOn(juce::MidiKeyboardState*, int, int midiNo
         pluginOptions().setValue("opening.shown", true);
         pluginOptions().saveIfNeeded();
     }
+    if (! clickingLearnKey && chordLearning())
+        learnKeys.played.insert(midiNoteNumber);
     if (showingHeardKeys)
         return; // the keyboard only shows what was played elsewhere
     pushKey(clickedKeys, clickedKeyEvents,
@@ -1317,7 +1323,11 @@ void SynthAudioProcessor::showHeardKeys()
 {
     const juce::ScopedValueSetter<bool> showing(showingHeardKeys, true);
     if (keyboardDisplayCleared.exchange(false, std::memory_order_acq_rel))
+    {
         keyboardState.allNotesOff(0);
+        learnKeys.clicked.clear(); // a chord being learned starts afresh
+        learnKeys.played.clear();
+    }
     // The line over the screen's keys follows any keyboard's notes (D218); the MiniLab's own, only by its driver,
     // which hears the MiniLab itself and not a DAW's played-back notes.
     auto* lineModel = interfaceModel != nullptr && ! interfaceModel->hardwareConnected() ? interfaceModel.get() : nullptr;
@@ -1377,6 +1387,49 @@ bool SynthAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) con
     return output == juce::AudioChannelSet::mono() || output == juce::AudioChannelSet::stereo();
 }
 
+void SynthAudioProcessor::PlayersKeys::hear(const juce::MidiMessage& message) noexcept
+{
+    const auto channel = static_cast<std::uint16_t>(1u << (std::max(1, message.getChannel()) - 1));
+    if (message.isNoteOnOrOff())
+    {
+        auto& channels = down[static_cast<std::size_t>(message.getNoteNumber() & 127)];
+        channels = static_cast<std::uint16_t>(message.isNoteOn() ? channels | channel : channels & ~channel);
+        struck = struck || message.isNoteOn();
+    }
+    else if (message.isControllerOfType(64))
+    {
+        const bool held = message.getControllerValue() >= 64;
+        pedal = static_cast<std::uint16_t>(held ? pedal | channel : pedal & ~channel);
+        struck = struck || held;
+    }
+    else if (message.isResetAllControllers())
+        pedal = 0;
+    else if (message.isAllNotesOff() || message.isAllSoundOff())
+        down.fill(0);
+}
+
+coolsynth::preview::PickGate SynthAudioProcessor::pickGate(const coolsynth::synth::v3::EngineSettings& settings, bool loading, bool arpHolds) const noexcept
+{
+    coolsynth::preview::PickGate gate;
+    const auto a = settings.parts[0].soundGeneration, b = settings.parts[1].soundGeneration;
+    gate.sound = static_cast<std::int32_t>(b - a) > 0 ? b : a; // the sound loaded last, as EngineV3::newestCount
+    gate.taken = synthEngine.soundCount() == gate.sound;
+    gate.loading = loading;
+    for (const auto& part : settings.parts)
+        for (const auto& generator : part.voice.generators)
+            if (const int file = generator.userSound; file >= 0) // the library runs only once a sound names a file
+            {
+                const auto& library = coolsynth::synth::v3::UserLibrary::instance();
+                gate.filesLoading = gate.filesLoading || (library.sample(file) == nullptr && library.wavetable(file) == nullptr
+                                                          && library.grains(file) == nullptr);
+            }
+    // A line that crossed is the preview; and with Arp and Hold on, the arp would hold the phrase's notes for good.
+    gate.arpHolds = arpHolds || (gate.taken && synthEngine.arpLineGoesOn());
+    gate.refused = playersKeys.playing() || isNonRealtime() || inBypassedBlock;
+    gate.milliseconds = juce::Time::getMillisecondCounter();
+    return gate;
+}
+
 void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
     const coolsynth::diag::AudioBlockScope audioBlock; // the allocation alarm watches this thread now (D161)
@@ -1402,7 +1455,9 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         clapHost.releaseAll(); // a CLAP host's notes too, told ended as their voices fade out (0.30.0)
         synthEngine.stopWithFade();
         phrases.reset(); // Stop ends a preview's phrase too
+        playersKeys = {};
     }
+    playersKeys.struck = false;
     // Back from a host's bypass, whose output was silent: every sound ends, so none resumes mid-wave.
     if (hostBypassed && ! inBypassedBlock)
     {
@@ -1444,6 +1499,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     // keyboard's display.
     const int curve = velocityCurve(); // one curve for the whole block
     bool fromPanel = false; // the panel's own messages (its strips): not a keyboard's wheels
+    bool fromPhrase = false; // the browser's preview phrase, no key of the player's
     // 0.23.0: MIDI clock in, Prefs' choice for the whole block; switched off, the follower forgets the clock
     const int clockMode = clockInMode.load(std::memory_order_relaxed);
     if (clockMode == clockOff)
@@ -1523,6 +1579,8 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                 }
             }
         }
+        if (! fromPhrase)
+            playersKeys.hear(message);
         if (loading && message.isNoteOn())
         {
             ++notesHeldBack;
@@ -1622,9 +1680,24 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
 
     // The browser's preview phrase (WP10 chunk 10), as keys clicked on the screen are, at the last block's tempo
     phraseMidi.clear();
-    phrases.render(phraseMidi, buffer.getNumSamples(), getSampleRate(), phraseTempo);
-    for (const auto metadata : phraseMidi)
-        take(metadata.getMessage(), metadata.samplePosition, true);
+    {
+        const auto holds = [](const auto& part) { return part.arp.enabled && part.arp.latch; };
+        const bool arpHolds = std::any_of(settings.parts.begin(), settings.parts.end(), holds);
+        const auto gate = pickGate(settings, loading, arpHolds);
+        const bool gaveWay = phrases.render(phraseMidi, buffer.getNumSamples(), getSampleRate(), phraseTempo, gate);
+        const int before = engineEventCount;
+        fromPhrase = true;
+        for (const auto metadata : phraseMidi)
+            take(metadata.getMessage(), metadata.samplePosition, true);
+        fromPhrase = false;
+        if (gaveWay)
+        {
+            // its releases before what it gave way to: the player's key of the same pitch plays, the pedal holds none
+            std::rotate(engineEvents.begin(), engineEvents.begin() + before, engineEvents.begin() + engineEventCount);
+            if (arpHolds && gate.taken)
+                synthEngine.stopWithFade(); // Hold came on under the phrase's notes: the arp has them, so all fades out
+        }
+    }
 
     if (eventsDropped > 0)
     {
@@ -1705,6 +1778,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                                                                              : internalTempo(),
                    std::memory_order_relaxed);
     synthEngine.setMultiCore(multiCoreWanted.load(std::memory_order_relaxed) && ! isNonRealtime());
+    synthEngine.carryArpLineSince(settingsCarrySince[static_cast<std::size_t>(liveSettings)]);
     synthEngine.render(buffer,
                        std::span<const coolsynth::synth::EngineMidiEvent>(engineEvents.data(),
                                                                           static_cast<size_t> (engineEventCount)),
@@ -1714,6 +1788,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         keyboardDisplayCleared.store(true, std::memory_order_release); // the engine's fade ends every sound
     clapHost.endFinishedNotes(synthEngine); // a CLAP host's notes no voice holds and whose key is up have ended (0.30.0)
     oldestSoundingGeneration.store(synthEngine.oldestSoundingGeneration(), std::memory_order_release);
+    arpLineKnown.store((std::uint64_t { 1 } << 32 | synthEngine.soundCount()) << 1 | (synthEngine.arpLineGoesOn() ? 1u : 0u), std::memory_order_release);
 
     // A chord learned from the keys becomes parameter values on the message thread.
     for (int part = 0; part < coolsynth::synth::v3::partCount; ++part)
@@ -2015,6 +2090,14 @@ void SynthAudioProcessor::forEachSampledStyle(Visit&& visit)
 
 void SynthAudioProcessor::setCurrentProgram(int index)
 {
+    // A host may send the program it has already, with no wish for a new sound: the notes play on when nothing changes.
+    changeProgram(index, playingFactorySound && index == currentProgram);
+}
+
+void SynthAudioProcessor::loadProgram(int index) { changeProgram(index, false); }
+
+void SynthAudioProcessor::changeProgram(int index, bool hostRepeats)
+{
     if (index < 0 || index >= getNumPrograms())
         return;
     // the own sound's entry chosen in the host: nothing loads, and the host is told its field again (0.9.3)
@@ -2035,13 +2118,13 @@ void SynthAudioProcessor::setCurrentProgram(int index)
     // it loads with no step, as the undo history is the message thread's.
     if (replayingLoads || ! juce::MessageManager::existsAndIsCurrentThread())
     {
-        applyProgram(index);
+        applyProgram(index, hostRepeats);
         return;
     }
-    performUndoableEdit("Load " + coolsynth::presets::getFactoryPreset(index).name, [&] { applyProgram(index); });
+    performUndoableEdit("Load " + coolsynth::presets::getFactoryPreset(index).name, [&] { applyProgram(index, hostRepeats); });
 }
 
-void SynthAudioProcessor::applyProgram(int index)
+void SynthAudioProcessor::applyProgram(int index, bool hostRepeats)
 {
     if (index < 0 || index >= coolsynth::presets::getFactoryPresetCount() || coolsynth::presets::getFactoryPreset(index).retired)
         return;
@@ -2053,7 +2136,9 @@ void SynthAudioProcessor::applyProgram(int index)
     coolsynth::diag::record(coolsynth::diag::Event::presetLoaded, index, 0, 0.0f, 0.0f, preset.name.toRawUTF8());
     const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true); // one bulk edit, not a gesture per parameter
     const BulkEdit whole(*this); // the audio thread sees the old preset or the new one, never a mix (D157)
-    const NewSoundScope newSound(*this); // notes ringing now keep the old sound, if it changed (D158, D194)
+    NewSoundScope newSound(*this);
+    if (hostRepeats)
+        newSound.onlyIfChanged();
     const juce::ScopedValueSetter<bool> loading(loadingSound, true);
     const auto held = lockedValues();
     coolsynth::presets::applyFactoryPreset(parameters, preset);
@@ -2650,10 +2735,11 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     const auto held = lockedValues();
     const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
     const BulkEdit whole(*this);
-    const NewSoundScope newSound(*this);
+    NewSoundScope newSound(*this, layer);
     const juce::ScopedValueSetter<bool> loading(loadingSound, true);
     if (! applyWhole())
     {
+        newSound.onlyIfChanged();
         if (ownStep)
         {
             undoHistory.commitEdit(before); // nothing changed: no step
@@ -3472,7 +3558,9 @@ void SynthAudioProcessor::emptyLayer(int layer)
     const juce::String prefix = layer == 1 ? "pB" : "pA";
     const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
     const BulkEdit whole(*this);
-    const NewSoundScope newSound(*this);
+    NewSoundScope newSound(*this, layer);
+    if (! layerHasSound(layer))
+        newSound.onlyIfChanged(); // empty already
     const unsigned marksBefore = editedParts();
     // Its knobs (D380): the ones it read, and its own place's (A 1 to 4, B 5 to 8), unless the layer still playing reads
     // them or a pin elsewhere holds them (WP31); the pins into it go with their renames
@@ -3716,6 +3804,26 @@ void SynthAudioProcessor::choosePanelValueMarks(bool on)
         return;
     pluginOptions().setValue("panel.valueMarks", on);
     pluginOptions().saveIfNeeded();
+}
+
+void SynthAudioProcessor::choosePreviewOnPick(bool on)
+{
+    previewOnPickChosen = on;
+    if (! on)
+        stopPreviewedPick();
+    if (! madeByHostOrApp())
+        return;
+    pluginOptions().setValue("browser.preview", on);
+    pluginOptions().saveIfNeeded();
+}
+
+void SynthAudioProcessor::playPhraseAfterPick(int sound)
+{
+    // the picked sound's own kind: a sound loaded into one layer leaves the whole sound's as it was
+    pickedForPreview = sound;
+    const auto kind = sound >= 0 && sound < coolsynth::presets::getFactoryPresetCount() ? coolsynth::presets::getFactoryPreset(sound).kind
+                                                                                        : getInterfaceModel().kindOfSound(sound);
+    phrases.playAfterPick(coolsynth::preview::phraseIndexFor(kind), soundLoads(), juce::Time::getMillisecondCounter());
 }
 
 juce::AudioProcessorEditor* SynthAudioProcessor::createEditor()
@@ -4296,7 +4404,7 @@ bool SynthAudioProcessor::followProgramChange()
                       + " sounds.";
         return false;
     }
-    setCurrentProgram(program); // one undo step, a retired place says so (D590)
+    loadProgram(program); // one undo step, a retired place says so (D590)
     return true;
 }
 
@@ -4502,14 +4610,17 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 
         const AtomicFlagScope applying(applyingPatch, true);
         const BulkEdit whole(*this);
-        // A whole new sound (D158), if it changes anything: a state rejected or the same keeps no earlier sound (D194).
-        const NewSoundScope newSound(*this);
+        // A whole new sound (D158), the same one again too; a state refused is none.
+        NewSoundScope newSound(*this);
         const juce::ScopedValueSetter<bool> loading(loadingSound, true);
         suppressGestureSnapshots = true;
         const bool applied = applyParameterStateXml(parameterStateXml, version < stateFormatVersion() || newer);
         suppressGestureSnapshots = false;
         if (! applied)
+        {
+            newSound.onlyIfChanged();
             refuse(unreadable);
+        }
 
         if (applied)
         {
@@ -4776,12 +4887,15 @@ bool SynthAudioProcessor::loadMySoundWhole(const juce::File& file)
 
     const AtomicFlagScope applying(applyingPatch, true);
     const BulkEdit whole(*this);
-    const NewSoundScope newSound(*this); // notes ringing keep the sound before, if it changed (D158, D194)
+    NewSoundScope newSound(*this);
     const juce::ScopedValueSetter<bool> loading(loadingSound, true);
     const auto held = lockedValues();
     const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
     if (! applyParameterStateXml(*result.parameterStateXml, result.olderVersion)) // K1
+    {
+        newSound.onlyIfChanged();
         return false;
+    }
     for (const auto& [p, value] : faders)
         p->setValueNotifyingHost(value);
     keepLocked(held); // a locked setting keeps its value (WP11)
@@ -5566,14 +5680,19 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
     // load was: the one playing fades out, nothing of it hangs (0.10.4). An edit's step morphs the notes, as a knob does.
     std::optional<NewSoundScope> newSound;
     if (sound != nullptr)
-        for (int layer = 0; layer < 2 && ! newSound; ++layer)
+    {
+        std::array<bool, 2> another {};
+        for (int layer = 0; layer < 2; ++layer)
         {
             const juce::String key = layer == 0 ? "layerA" : "layerB";
             const auto& s = layerSounds[static_cast<std::size_t>(layer)];
-            if (sound->getStringAttribute(key) != s.name || sound->getIntAttribute(key + "Program", -1) != s.program
-                || sound->getStringAttribute(key + "File") != s.mySound.getFullPathName())
-                newSound.emplace(*this);
+            another[static_cast<std::size_t>(layer)] = sound->getStringAttribute(key) != s.name
+                                                       || sound->getIntAttribute(key + "Program", -1) != s.program
+                                                       || sound->getStringAttribute(key + "File") != s.mySound.getFullPathName();
         }
+        if (another[0] || another[1])
+            newSound.emplace(*this, another[0] && another[1] ? -1 : another[0] ? 0 : 1);
+    }
     dropPinWrites();
     if (sound != nullptr)
         setPins(pinsAsWritten(*sound));
@@ -5793,21 +5912,95 @@ void SynthAudioProcessor::claimMiniLab()
         miniLab->claim();
 }
 
+bool SynthAudioProcessor::chordLearning() const noexcept
+{
+    const auto& c = soundChordValues;
+    return c.on != nullptr && c.type != nullptr && c.learn != nullptr && c.learn->load() >= 0.5f && c.on->load() >= 0.5f
+           && coolsynth::synth::v3::chordType::isCustom(juce::roundToInt(c.type->load()));
+}
+
+bool SynthAudioProcessor::toggleLearnKey(int note, float velocity)
+{
+    showHeardKeys(); // a key played just before the click counted first
+    followLearnKeys();
+    if (! chordLearning())
+        return false;
+    note = juce::jlimit(0, 127, note);
+    learnKeys.any = true;
+    if (learnKeys.clicked.erase(note) == 0)
+    {
+        learnKeys.clicked.insert(note);
+        const juce::ScopedValueSetter<bool> clicking(clickingLearnKey, true);
+        keyboardState.noteOn(1, note, velocity);
+        return true;
+    }
+    learnKeys.played.erase(note);
+    keyboardState.noteOff(1, note, 0.5f);
+    if (! learnKeyDown())
+        learnKeys.played.clear(); // the last key taken out with none held: the chord starts afresh, as after a chord played
+    return true;
+}
+
+bool SynthAudioProcessor::learnKeyDown() const noexcept
+{
+    bool down = ! learnKeys.clicked.empty();
+    for (int n = 0; n < 128 && ! down; ++n)
+        down = keyboardState.isNoteOnForChannels(0xffff, n);
+    return down;
+}
+
+std::uint32_t SynthAudioProcessor::learnKeysPacked() const noexcept
+{
+    namespace sv3 = coolsynth::synth::v3;
+    std::array<int, sv3::learnedIntervalCount> intervals {};
+    std::size_t used = 0;
+    int root = -1;
+    for (int n = 0; n < 128; ++n)
+    {
+        if (learnKeys.clicked.count(n) == 0 && learnKeys.played.count(n) == 0)
+            continue;
+        if (root < 0)
+            root = n;
+        else if (n - root <= sv3::maxLearnedInterval && used < intervals.size())
+            intervals[used++] = n - root;
+    }
+    return root < 0 ? 0u : sv3::packLearnedChord(intervals);
+}
+
+bool SynthAudioProcessor::storeLearnKeys()
+{
+    showHeardKeys();
+    followLearnKeys();
+    if (learnKeys.clicked.empty())
+        return false;
+    writeLearnedChord(learnKeysPacked());
+    releaseLearnKeys(); // after Learn went off, so the engine stores nothing of its own at their release
+    return true;
+}
+
+void SynthAudioProcessor::releaseLearnKeys()
+{
+    const auto down = std::exchange(learnKeys.clicked, {});
+    learnKeys.played.clear();
+    for (const int n : down)
+        keyboardState.noteOff(1, n, 0.5f);
+}
+
+void SynthAudioProcessor::followLearnKeys()
+{
+    const auto loads = std::exchange(learnKeys.loads, loadsMade());
+    const bool learning = chordLearning();
+    if (! learning || loads != learnKeys.loads)
+        releaseLearnKeys();
+    if (! learning)
+        learnKeys.any = false;
+}
+
 void SynthAudioProcessor::applyPendingLearnedChord()
 {
     namespace pv3 = coolsynth::parameters::v3;
     namespace sv3 = coolsynth::synth::v3;
-    auto set = [this](const juce::String& id, float plainValue)
-    {
-        if (auto* parameter = parameters.getParameter(id))
-        {
-            parameter->beginChangeGesture();
-            parameter->setValueNotifyingHost(parameter->convertTo0to1(plainValue));
-            parameter->endChangeGesture();
-        }
-    };
-
-    const auto id = [](const juce::String& field) { return pv3::soundChordParameterId(field); };
+    followLearnKeys();
     const int type = soundChordValues.type != nullptr ? juce::roundToInt(soundChordValues.type->load()) : 0;
 
     // The chord both layers learned at once is one chord: the first layer's (0.29.0, one chord for the sound).
@@ -5822,13 +6015,40 @@ void SynthAudioProcessor::applyPendingLearnedChord()
     const bool chordOn = soundChordValues.on != nullptr && soundChordValues.on->load() >= 0.5f;
     if (! chordOn || ! sv3::chordType::isCustom(type))
     {
-        if (auto* learn = parameters.getParameter(id("learn")); learn != nullptr && learn->getValue() >= 0.5f)
+        if (auto* learn = parameters.getParameter(pv3::soundChordParameterId("learn")); learn != nullptr && learn->getValue() >= 0.5f)
             learn->setValueNotifyingHost(0.0f);
         return;
     }
-    if (packed == 0)
+    if (packed == 0 || ! chordLearning()) // Learn off meanwhile: the clicked keys' chord is stored already, or none is wanted
         return;
+    if (learnKeys.any)
+    {
+        // Keys were clicked: the engine's chord may hold one clicked off again, so its answer only says that its last
+        // key went up. Stored now if keys were played and none is down; clicked ones wait for Learn.
+        showHeardKeys();
+        packed = learnKeyDown() ? 0u : learnKeysPacked();
+        if (packed == 0)
+            return;
+    }
+    writeLearnedChord(packed);
+}
 
+void SynthAudioProcessor::writeLearnedChord(std::uint32_t packed)
+{
+    namespace pv3 = coolsynth::parameters::v3;
+    namespace sv3 = coolsynth::synth::v3;
+    auto set = [this](const juce::String& id, float plainValue)
+    {
+        if (auto* parameter = parameters.getParameter(id))
+        {
+            parameter->beginChangeGesture();
+            parameter->setValueNotifyingHost(parameter->convertTo0to1(plainValue));
+            parameter->endChangeGesture();
+        }
+    };
+
+    const auto id = [](const juce::String& field) { return pv3::soundChordParameterId(field); };
+    const int type = juce::roundToInt(soundChordValues.type->load());
     const int custom = type - sv3::chordType::custom1 + 1;
     const auto intervals = sv3::unpackLearnedChord(packed);
     // a step of its own (WP15 E9): Ctrl+Z after it takes the chord back and Learn on again, not the knob turned
@@ -5840,6 +6060,8 @@ void SynthAudioProcessor::applyPendingLearnedChord()
             set(id(pv3::customChordNoteField(custom, static_cast<int>(i) + 1)), static_cast<float>(intervals[i]));
         set(id("learn"), 0.0f);
     });
+    learnKeys.played.clear(); // the next chord starts afresh, Learn clicked on again before the next tick too
+    learnKeys.any = false;
 }
 
 void SynthAudioProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
@@ -5895,6 +6117,7 @@ const coolsynth::synth::v3::EngineSettings& SynthAudioProcessor::makeEngineSetti
         return settingsBuffers[static_cast<std::size_t>(liveSettings)];
     auto& next = settingsBuffers[static_cast<std::size_t>(1 - liveSettings)];
     fillEngineSettings(next, clapHost.refresh()); // a CLAP host's offsets, while any is set (0.30.0)
+    settingsCarrySince[static_cast<std::size_t>(1 - liveSettings)] = arpCarrySince.load(std::memory_order_relaxed);
     std::atomic_thread_fence(std::memory_order_acquire);
     if (settingsSequence.load(std::memory_order_relaxed) != before && settingsPrimed)
         return settingsBuffers[static_cast<std::size_t>(liveSettings)];
@@ -6043,9 +6266,8 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
     for (auto& part : settings.parts)
         part.voice.brightness = brightnessRangeNormalised * juce::jlimit(-1.0f, 1.0f, v.brightness->load());
     settings.space = juce::jlimit(-1.0f, 1.0f, v.space->load());
-    const auto generation = soundGeneration.load(std::memory_order_relaxed);
-    for (auto& part : settings.parts)
-        part.soundGeneration = generation;
+    for (std::size_t part = 0; part < settings.parts.size(); ++part)
+        settings.parts[part].soundGeneration = layerGeneration[part].load(std::memory_order_acquire);
 }
 
 coolsynth::synth::GlobalParameterPointers SynthAudioProcessor::bindParameterPointers(APVTS& state)

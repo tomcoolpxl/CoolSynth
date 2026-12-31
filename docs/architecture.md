@@ -87,11 +87,24 @@ A real sound change ends the sound before it (D517).
 - It fades out over 10 ms, the raised cosine Stop uses, with its held and released notes, the notes on the pedal, its arp and its effects' tails.
 - The new sound starts in a fresh unit, told where the pedal, the bend and the wheels are; a key held through the change is silent until pressed again. So a load never needs Panic.
 - A load, a load into one layer, Revert, the host's program and state, and an undo or redo step that brings back another sound in a layer all count (`NewSoundScope` in `SynthAudioProcessor`).
+- A load counts whether or not it changes a setting (D714): the same sound loaded again, or a Revert with every changed setting locked, ends the notes too. A file or a state that is refused is no load. One exception: the host sending the program that already plays, with nothing changed, leaves the notes alone.
 - The engine (`EngineV3`, `src/synth/v3/EngineV3.h`) keeps four sound units, the one being played and up to three fading out, so quick changes each fade on their own.
 
 A load that changes one layer alone, while the other layer sounds, fades only that layer in the same unit over the same 10 ms and starts it afresh (`followSoundChange`, `SoundUnit::fadeLayer` and `endLayer`).
+- The processor keeps a count per layer (`PartSettings::soundGeneration`), and a load into one layer raises that layer's alone. A whole sound raises both, so it ends both layers even when only one of them differs.
 - The other layer's notes ring on, and notes played meanwhile wait for the fade.
 - A load that also moves the other layer, the mix or the master effects ends the whole sound.
+- Another load within those 10 ms is a sound change as any other. Into the same layer, the fade goes on and ends in the newest sound; anything else fades the whole unit, the layer's own fade going on inside it. A key pressed between the two loads does not play what the second one loads.
+
+One thing may cross a sound change (D712): the keys of a latched arp's line, when the player picks the next sound with ‹ › or in the sound browser and Arp and Hold are both on after the load, which Lock through sound changes on both gives.
+- What crosses is the list of key presses, at most 64 (`ArpKeys::Line`). No voice, gate or unit does: the sound before fades as above, and the new sound's arp plays the keys from its first step, through its own transpose, split, velocity ranges and chord.
+- The engine carries nothing by itself. The processor marks a pick (`PlayersPick`) and tells the engine with each block since which sound every load was one (`EngineV3::carryArpLineSince`); every other load moves that mark, so it ends the line.
+- Nothing crosses after the transport stopped, while Stop's or All Sound Off's fade runs, after All Notes Off, All Sound Off or Reset Controllers until a new key, or with the sustain pedal down.
+- While the new sound's sampled instrument is read in, the list waits, at most 20 s, and anything above drops it.
+- `SynthAudioProcessor::arpLineGoesOn` says whether a line plays on in the sound loaded last.
+
+With Preview on (D716) a pick also plays its kind's phrase (`PhrasePlayer::playAfterPick`), as notes in the new sound.
+- The audio thread starts it when the engine has that sound and its recordings are in memory, and drops it for good when the player plays, a later sound loads, a line crossed, or Arp and Hold are on.
 
 With a dropout near, the playing sound's quietest released voice fades out.
 The units are summed, take the Master fader and the Master Boost above it (0 to +12 dB, D225), and pass through a 5 Hz DC blocker (D426), a safety limiter and one soft clipper to the output.
@@ -201,6 +214,7 @@ Each layer runs its own `Arpeggiator` on its own keys, seeded per layer, so with
 
 - Chord memory (`src/synth/v3/ChordMemory.h`): while `chord.on` is on, one key plays a chord, one of 12 chord types or one of three custom chords (Custom 1 to 3) of up to 6 notes learned from the keys, strummed up or down if wanted.
   - Learn writes into the custom slot the type is on, one Undo step; on a built-in type the processor turns Learn off.
+  - Learn by clicking the screen's keys is the processor's, not the engine's (`SynthAudioProcessor::toggleLearnKey`): the clicked keys are held, and Learn clicked again stores them by the engine's rule. The engine keeps a key it once collected, so after a click the chord is made from the processor's own record.
   - An empty custom slot plays the key alone.
 - The arpeggiator (`src/synth/Arpeggiator.h`): 19 patterns, 13 divisions (1 to 1/32, triplets, dotted), chance, swing and Hold.
   - Under Hold every key press is a step of a line of up to 64, the same key again too; As Played plays the line as pressed, the other patterns each of its notes once (D373).

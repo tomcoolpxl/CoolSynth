@@ -262,8 +262,15 @@ namespace coolsynth::ui::catalog
         (void) endAudition(); // the sound in work back first, so the load keeps it for Undo as any load does (D225)
         if (loadsNothingNew(id))
             return false; // the loaded sound's row: nothing, as in the closed list, so a click never drops an edit (WP14)
+        const SynthAudioProcessor::PlayersPick pick(synth, id); // not the audition's end above: that is no pick
         synth.getInterfaceModel().loadSoundTargeted(id); // whole, or into Load into's layer (WP14)
         return true;
+    }
+
+    void Browsing::loadInto(int id, int layer)
+    {
+        const SynthAudioProcessor::PlayersPick pick(synth, id);
+        synth.getInterfaceModel().loadSoundInto(id, layer);
     }
 
     void Browsing::audition(const Sound& s, int loaded)
@@ -320,7 +327,12 @@ namespace coolsynth::ui::catalog
         synth.getInterfaceModel().setLoadTarget(-1); // Load into goes back to Whole (WP14): a layer target never outlives the browser
     }
 
-    int Browsing::phrasePlaying() const { return hooks.phrasePlaying && hooks.phrasePlaying() ? phraseOf : -1; }
+    int Browsing::phrasePlaying() const
+    {
+        if (const int picked = synth.previewedPick(); picked >= 0)
+            return picked; // Preview's phrase, after a pick here or with ‹ ›
+        return hooks.phrasePlaying && hooks.phrasePlaying() ? phraseOf : -1;
+    }
 
     // ---- the row menu -----------------------------------------------------------------------------------------------
 
@@ -375,7 +387,7 @@ namespace coolsynth::ui::catalog
             case loadA:
             case loadB:
                 (void) browsing.endAudition();
-                model.loadSoundInto(sound, menuId - loadA);
+                browsing.loadInto(sound, menuId - loadA);
                 return RowPick::done;
             case renameRow: return RowPick::rename;
             case deleteRow:

@@ -445,7 +445,7 @@ namespace coolsynth::mcp
                               if (index < 0 || index >= coolsynth::presets::getFactoryPresetCount()
                                   || coolsynth::presets::getFactoryPreset(index).retired) // a place kept for a sound that left (D590)
                                   return textResult("No such preset.", true);
-                              synth.setCurrentProgram(index);
+                              synth.loadProgram(index);
                               // A sampled instrument is read in after the preset loads, and the audio thread raises the flag
                               // a block later: wait for it, so notes played next are heard (at most 20 s).
                               juce::Thread::sleep(80);
@@ -977,7 +977,8 @@ namespace coolsynth::mcp
                           "Sample's overview ('pA.g1.large.overview') a choice 'from to', each 0 to 1 of the recording, and shows that "
                           "span; its selection ('pA.g1.large.select', its value the selection's times) a choice 'x0 x1', each 0 to 1 "
                           "of the picture across, as one drag across the wave, and its buttons 'pA.g1.large.setStartEnd', "
-                          "'.setLoop' and '.zoomToSelection' use it (dim without one). The sound browser's foot: 'browser.undo' "
+                          "'.setLoop' and '.zoomToSelection' use it (dim without one). The sound browser's foot: 'browser.preview' "
+                          "switches Preview, a phrase after each sound the player picks (never after load_preset), 'browser.undo' "
                           "puts back what the last load replaced and stays open, 'browser.cancel' puts back the sound as the "
                           "browser opened (or became a card's) as one undo step and closes, 'browser.done' closes and keeps "
                           "it, as the × 'browser.close' does; its rows are 'browser.row.1' on, and right true opens a sample row's "

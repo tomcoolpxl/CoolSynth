@@ -243,6 +243,8 @@ if(BUILD_TESTING)
             tests/ClickDetectorTests.cpp
             tests/V3EarlierSoundTests.cpp
             tests/LoadWithoutPanicTests.cpp
+            tests/ArpCarryTests.cpp
+            tests/PreviewOnPickTests.cpp
             tests/LatencyTests.cpp
             tests/AudioDeviceChoiceTests.cpp
             tests/InterfaceModelTests.cpp

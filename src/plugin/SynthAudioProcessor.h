@@ -6,6 +6,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string_view>
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -107,9 +108,12 @@ public:
     /** The host's program: the factory sound playing in layer A, or past the factory's, the list's last entry, which
         names the saved (or other own) sound playing (0.9.3: the host's preset field named the last factory sound). */
     int getCurrentProgram() override;
-    /** A host's program change, the MCP's load_preset, the audition page: the factory sound whole. On the message
-        thread it is one undo step, as every other load (WP14); elsewhere it loads with no step. */
+    /** A host's program change: loadProgram, but the program playing already, sent again with nothing changed, is no new
+        sound: its notes play on (D714). */
     void setCurrentProgram(int index) override;
+    /** The MCP's load_preset, a program change at the app's own input: the factory sound whole. On the message thread it
+        is one undo step, as every other load (WP14); elsewhere it loads with no step. */
+    void loadProgram(int index);
     const juce::String getProgramName(int index) override;
     void changeProgramName(int, const juce::String&) override {}
 
@@ -252,6 +256,41 @@ public:
         SynthAudioProcessor& owner;
     };
 
+    /** Lives round a load the player picked (‹ ›, a row of the sound browser): the only loads over which a latched arp's
+        line may go on in the new sound (EngineV3::carryArpLineSince), when its arp and Hold are on after the load. Every
+        other load, one on another thread meanwhile too, ends it. Preview on, a pick that loaded plays its phrase (D716).
+        `sound`: the one picked, by the model's ids. Message thread. */
+    class PlayersPick final
+    {
+    public:
+        PlayersPick(SynthAudioProcessor& p, int sound) noexcept
+            : owner(p), picked(sound), loads(p.soundLoads()), before(p.pickingThread.exchange(juce::Thread::getCurrentThreadId())) {}
+        ~PlayersPick()
+        {
+            owner.pickingThread.store(before);
+            if (owner.previewOnPickChosen && owner.soundLoads() != loads)
+                owner.playPhraseAfterPick(picked);
+        }
+        PlayersPick(const PlayersPick&) = delete;
+        PlayersPick& operator=(const PlayersPick&) = delete;
+
+    private:
+        SynthAudioProcessor& owner;
+        int picked;
+        std::uint32_t loads;
+        juce::Thread::ThreadID before;
+    };
+    /** Whether a latched arp line plays on in the sound loaded last: right after a load, one that came over from the
+        sound before (or waits for the new one's instrument). A phrase played on a load would take its place, so it asks
+        here. Nothing until the audio has taken the sound up, a block or, after quick loads, 10 ms later. */
+    [[nodiscard]] std::optional<bool> arpLineGoesOn() const noexcept
+    {
+        const auto known = arpLineKnown.load(std::memory_order_acquire);
+        if ((known >> 1) != (std::uint64_t { 1 } << 32 | soundGeneration.load(std::memory_order_acquire)))
+            return {};
+        return (known & 1u) != 0;
+    }
+
     // ---- Undo and patch identity (message thread) ----------------------------
     // Every UI gesture becomes one undo step automatically. Bulk edits (preset,
     // init, load) are wrapped in performUndoableEdit() so they become one step too.
@@ -297,6 +336,22 @@ public:
     const APVTS& getValueTreeState() const noexcept { return parameters; }
 
     juce::MidiKeyboardState& getKeyboardState() noexcept { return keyboardState; }
+
+    /*  The Chord's Learn by clicking the screen's keys: a click puts a key's note into the chord or takes it out again,
+        the keys in it held down, and Learn clicked again stores them (storeLearnKeys). A chord played on a keyboard or
+        the computer keys is stored by the engine when its last key goes up (ChordMemory), as ever; keys played while
+        clicked ones are down join those. However else Learn ends (a built-in chord, Chord off, a sound loaded, an undo,
+        the host, the window closed), the clicked keys are let go and nothing is stored. Message thread. */
+    /** Learn listens: on, with the Chord on and set to a custom chord. */
+    [[nodiscard]] bool chordLearning() const noexcept;
+    /** A click on a key while Learn listens; false, and nothing done, when it does not. */
+    bool toggleLearnKey(int note, float velocity);
+    [[nodiscard]] const std::set<int>& learnKeysDown() const noexcept { return learnKeys.clicked; }
+    /** Learn clicked again: the clicked keys' chord stored, one undo step, Learn off and the keys let go; false, and
+        nothing done, with no key clicked down. */
+    bool storeLearnKeys();
+    /** The clicked keys let go, nothing stored. */
+    void releaseLearnKeys();
     [[nodiscard]] coolsynth::synth::v3::EngineV3& engineForTesting() noexcept { return synthEngine; }
     [[nodiscard]] const coolsynth::synth::v3::EngineSettings& engineSettingsForTesting() noexcept { return makeEngineSettings(); }
     /** Live, a block finished late lets a sound or a released voice go (D158, D224): a test about the sound itself
@@ -489,6 +544,19 @@ public:
     void playPhrase(const juce::String& kind) { phrases.play(coolsynth::preview::phraseIndexFor(kind)); }
     void stopPhrase() noexcept { phrases.stop(); }
     [[nodiscard]] bool phrasePlaying() const noexcept { return phrases.playing(); }
+    /** Preview, the sound browser's switch (D716): a sound the player picks (PlayersPick) plays its kind's phrase once it
+        is ready, unless the player plays or its arp would hold the notes. Off by default, this computer's as the theme
+        is; switched off, a phrase it started ends. Message thread. */
+    [[nodiscard]] bool previewOnPick() const noexcept { return previewOnPickChosen; }
+    void choosePreviewOnPick(bool on);
+    /** The sound whose phrase Preview plays or waits with, by the model's ids; -1 for none. */
+    [[nodiscard]] int previewedPick() const noexcept { return phrases.pickPlaying() ? pickedForPreview : -1; }
+    /** Ends a phrase Preview started, not one of ▶. */
+    void stopPreviewedPick() noexcept
+    {
+        if (phrases.pickPlaying())
+            phrases.stop();
+    }
     /** A sample's preview on the Samples tab (WP10 chunk 11): C3 for a second, then its release, through the slot as
         it sounds in the layer. */
     void playSampleNote() { phrases.playNote(48, 1.0); }
@@ -649,7 +717,7 @@ public:
         field follows a load from the panel (JUCE's ChangeDetails::withProgramChanged). True when it told. */
     bool tellHostOfProgram();
     /** 0.22.0 (D596): message thread, from the timer: a MIDI program change the app heard at its own input loads that
-        sound of the factory bank, as the host's program list numbers it (setCurrentProgram, one undo step). The
+        sound of the factory bank, as the host's program list numbers it (loadProgram, one undo step). The
         standalone and the app's tests only; a plugin's host maps program changes itself. True when it loaded. */
     bool followProgramChange();
     /** As a program change heard at the app's input, for tests without a keyboard: `program` 0 to 127. */
@@ -770,10 +838,11 @@ public:
     [[nodiscard]] std::uint32_t audioBlocksPlayed() const noexcept { return blocksPlayed.load(std::memory_order_relaxed); }
     /** Rises when what is on screen has to be built again: a slot's type changed, a sound loaded, a layer copied or emptied. */
     [[nodiscard]] std::uint32_t structureEpoch() const noexcept { return structureChanges.load(std::memory_order_relaxed); }
-    /** Rises when a sound loads into the processor or a layer (D158, D194): a preset, a saved sound, a state. */
+    /** Rises when a sound loads into the processor or a layer (D158, D194), the same one again too (D714): a preset, a
+        saved sound, a state, Revert, an undo that gives back another sound. */
     [[nodiscard]] std::uint32_t soundLoads() const noexcept { return soundGeneration.load(std::memory_order_relaxed); }
-    /** Rises with every sound loaded, into the processor or a layer, the same one again too (soundLoads rises only
-        when the values change): the modulation lane's kept chips go at the next load (WP28, WP29). */
+    /** Rises with every sound loaded, into the processor or a layer (not with Revert or an undo, which soundLoads counts
+        too): the modulation lane's kept chips go at the next load (WP28, WP29). */
     [[nodiscard]] std::uint32_t loadsMade() const noexcept { return loadsCounted.load(std::memory_order_relaxed); }
     /** Raises the structure epoch: InterfaceModel calls it whenever its revision rises. Any thread. */
     void structureChanged() noexcept { structureChanges.fetch_add(1, std::memory_order_relaxed); }
@@ -816,6 +885,7 @@ private:
         void timerCallback() override
         {
             owner.showHeardKeys();
+            owner.followLearnKeys();
             owner.releaseRetiredUserSounds();
             // A second after the plugin is made: a host's plugin scan, which makes one and drops it, never wakes the
             // MiniLab (D211).
@@ -849,8 +919,11 @@ private:
     bool buildSanitizedParameterStateTree(const juce::ValueTree& incomingState,
                                           juce::ValueTree& sanitizedState, bool missingAtDefault = false);
     /** The factory sound `index` whole, with no undo step of its own: the start, Reset, a replay, a state's old
-        default, and setCurrentProgram's work. */
-    void applyProgram(int index);
+        default, and loadProgram's work. `hostRepeats`: the host sends the program playing already, no new sound unless
+        a setting changes. */
+    void applyProgram(int index, bool hostRepeats = false);
+    /** setCurrentProgram's and loadProgram's work. */
+    void changeProgram(int index, bool hostRepeats);
     /** The state as it is, for the processor's own keeping (the Undo row, an audition): no audition ended, no refused
         state handed back. */
     void writeOwnState(juce::MemoryBlock& destData);
@@ -861,6 +934,15 @@ private:
     void dispatchPendingControllerEvents();
     /** Message thread: writes a chord the engine learned into the chord parameters and ends learning. */
     void applyPendingLearnedChord();
+    /** `packed` (packLearnedChord) into the custom chord the Chord is on, and Learn off, as one undo step. */
+    void writeLearnedChord(std::uint32_t packed);
+    /** The clicked keys let go once Learn has ended or another sound was loaded. */
+    void followLearnKeys();
+    /** Whether a key is down, clicked or played. */
+    [[nodiscard]] bool learnKeyDown() const noexcept;
+    /** The clicked and played keys as a chord (packLearnedChord), by the engine's rule: the lowest and up to five more
+        within three octaves above it; 0 with none. */
+    [[nodiscard]] std::uint32_t learnKeysPacked() const noexcept;
     std::unique_ptr<juce::XmlElement> createProcessorStateXml() const;
     /** 0.23.0 (TODO: "the save within 10 ms", D554 fault 9): the parameter state as the sound plays it. JUCE's copyState
         writes a value into its tree only after a listener heard it; a pinned knob's move is stored quietly in the block
@@ -889,23 +971,38 @@ private:
     coolsynth::plugin::ParameterUndoHistory::Snapshot captureSnapshot(juce::String label) const;
     std::vector<float> captureNormalisedValues() const;
 
-    /** Lives while a sound loads (D194): at its end the sound counts as new, so the one before fades out over 10 ms
-        and nothing of it hangs (0.10.4, in place of D158's ringing on), only if a parameter changed. The engine compared its settings byte for byte, padding and all, so the
-        same sound loaded twice could count as new; values compare without that. Declare it after the BulkEdit. */
+    /** Lives while a sound loads (D194), whole or into `layer`: at its end that sound counts as new, so the one before
+        fades out over 10 ms and nothing of it hangs (0.10.4, in place of D158's ringing on). A load is a new sound
+        whether or not a setting changed: the same sound again, or a Revert with every changed setting locked, ends the
+        notes as another sound does (D714; from D194 on one that changed nothing played on). Declare it after the
+        BulkEdit, which hides the counts from the audio until all are set. */
     class NewSoundScope final
     {
     public:
-        explicit NewSoundScope(SynthAudioProcessor& p) : owner(p), before(p.captureNormalisedValues()) {}
+        explicit NewSoundScope(SynthAudioProcessor& p, int layer = -1) : owner(p), loadedLayer(layer), before(p.captureNormalisedValues()) {}
         ~NewSoundScope()
         {
-            if (owner.captureNormalisedValues() != before)
-                owner.soundGeneration.fetch_add(1, std::memory_order_relaxed);
+            if (ifChanged && owner.captureNormalisedValues() == before)
+                return;
+            const auto count = owner.soundGeneration.load(std::memory_order_relaxed) + 1u;
+            // not picked by the player: no arp line crosses into it or over it (PlayersPick). Before the count, so
+            // whoever sees the sound sees this.
+            if (owner.pickingThread.load() != juce::Thread::getCurrentThreadId())
+                owner.arpCarrySince.store(count, std::memory_order_relaxed);
+            for (int layer = 0; layer < 2; ++layer)
+                if (loadedLayer < 0 || layer == loadedLayer)
+                    owner.layerGeneration[static_cast<std::size_t>(layer)].store(count, std::memory_order_release);
+            owner.soundGeneration.store(count, std::memory_order_release);
         }
+        /** Nothing was loaded after all (a file or a state refused): a new sound only if a setting changed all the same. */
+        void onlyIfChanged() noexcept { ifChanged = true; }
         NewSoundScope(const NewSoundScope&) = delete;
         NewSoundScope& operator=(const NewSoundScope&) = delete;
 
     private:
         SynthAudioProcessor& owner;
+        int loadedLayer;
+        bool ifChanged = false;
         std::vector<float> before;
     };
     void restoreSnapshot(const coolsynth::plugin::ParameterUndoHistory::Snapshot& snapshot);
@@ -928,6 +1025,17 @@ private:
     juce::AbstractFifo heardKeys { keyQueueSize };
     std::array<KeyEvent, keyQueueSize> heardKeyEvents {};
     bool showingHeardKeys = false; // message thread: the keyboard is being told what was heard, not clicked
+    // The Chord's Learn by clicked keys (toggleLearnKey), message thread. The engine collects every key pressed and does
+    // not forget one clicked off again, so once a key was clicked the chord is made from these, not from its answer.
+    struct LearnKeys
+    {
+        std::set<int> clicked; // held down until Learn is clicked again
+        std::set<int> played;  // on a keyboard or the computer keys, since Learn listens
+        bool any = false;      // a key was clicked since Learn listens
+        std::uint32_t loads = 0; // loadsMade() when last looked at (followLearnKeys)
+    };
+    LearnKeys learnKeys;
+    bool clickingLearnKey = false; // the note on its way is a clicked one, not a played one
     static void pushKey(juce::AbstractFifo& fifo, std::array<KeyEvent, keyQueueSize>& events, KeyEvent event) noexcept;
     void handleNoteOn(juce::MidiKeyboardState*, int midiChannel, int midiNoteNumber, float velocity) override;
     void handleNoteOff(juce::MidiKeyboardState*, int midiChannel, int midiNoteNumber, float velocity) override;
@@ -1044,12 +1152,18 @@ private:
     void valueTreeRedirected(juce::ValueTree&) override;
     // Two settings, the block's and the one being read; which is whole: audio thread (D157).
     std::array<coolsynth::synth::v3::EngineSettings, 2> settingsBuffers;
+    std::array<std::uint32_t, 2> settingsCarrySince {}; // arpCarrySince as each was read
     int liveSettings = 0;
     bool settingsPrimed = false;
     std::atomic<std::uint32_t> settingsSequence { 0 }; // odd while a bulk edit runs
     std::atomic<int> bulkEditDepth { 0 };
     std::atomic<std::uint32_t> soundGeneration { 0 }; // counts presets and states loaded (D158)
-    std::atomic<std::uint32_t> loadsCounted { 0 };    // counts every load, changed or not (loadsMade)
+    std::array<std::atomic<std::uint32_t>, 2> layerGeneration {}; // soundGeneration at each layer's newest sound (D714)
+    std::atomic<std::uint32_t> loadsCounted { 0 };    // counts every load (loadsMade)
+    std::atomic<std::uint32_t> arpCarrySince { 0 };   // soundGeneration at the last sound the player did not pick
+    std::atomic<juce::Thread::ThreadID> pickingThread { nullptr }; // PlayersPick
+    // arpLineGoesOn's: bit 0 the answer, above it the sound count it is for with a 1 over its 32 bits; 0 for none yet
+    std::atomic<std::uint64_t> arpLineKnown { 0 };
     std::atomic<bool> multiCoreWanted { juce::SystemStats::getEnvironmentVariable("COOLSYNTH_MULTICORE", "1") != "0" };
     std::atomic<bool> highQualityWanted { false }; // 0.27.0's Quality, Standard until chosen
     bool enginePrepared = false;                   // between prepareToPlay and releaseResources: Quality prepares again
@@ -1309,6 +1423,23 @@ private:
     std::uint32_t soundTempoLoadsSeen = 0;
     // The browser's preview (WP10 chunk 10): the phrase player, and the sound in work kept while a preview plays
     coolsynth::preview::PhrasePlayer phrases;
+    void playPhraseAfterPick(int sound);
+    bool previewOnPickChosen = false; // previewOnPick
+    int pickedForPreview = -1;
+    /** The player's keys and pedal as the sound hears them, from every source but the phrases: a phrase after a pick
+        gives way to them. Audio thread. */
+    struct PlayersKeys
+    {
+        std::array<std::uint16_t, 128> down {}; // a bit per channel
+        std::uint16_t pedal = 0;
+        bool struck = false; // a key or the pedal went down in this block
+        void hear(const juce::MidiMessage& message) noexcept;
+        [[nodiscard]] bool playing() const noexcept
+        {
+            return struck || pedal != 0 || std::any_of(down.begin(), down.end(), [](std::uint16_t channels) { return channels != 0; });
+        }
+    } playersKeys;
+    [[nodiscard]] coolsynth::preview::PickGate pickGate(const coolsynth::synth::v3::EngineSettings& settings, bool loading, bool arpHolds) const noexcept;
     juce::MidiBuffer phraseMidi;                           // the audio thread's; its room made in prepareToPlay
     double phraseTempo = coolsynth::preview::defaultTempo; // the last block's preview tempo, audio thread
     juce::MemoryBlock previewState, previewRecall;

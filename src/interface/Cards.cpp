@@ -589,6 +589,8 @@ namespace coolsynth::ui
             text << dot << (arp != nullptr && arp->getValue() >= 0.5f ? "the arp keeps playing after the keys are let go; Hold under the keys is the same switch"
                                                                        : "with the arp on, the arp keeps playing after the keys are let go");
         }
+        else if (place.setting.id == pv::soundChordParameterId("learn") && synth.chordLearning())
+            text << dot << "play the chord, or click its keys on the screen and then Learn again";
         juce::StringArray by;
         for (const auto& row : modRoutings.movers(place.setting.id))
             by.add(modRoutings.sourceName(row.layer, row.source) + (row.kind == RoutingRow::Kind::builtIn ? juce::String() : " " + percent(row.amount)));

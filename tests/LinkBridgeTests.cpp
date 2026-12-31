@@ -1,9 +1,10 @@
 // The web page's link (docs/design/screen.md, "The link"): what the Play view's picture needs from the bridge,
 // The topic pinned after a pin and a macro, view.set's keys (an old page's controls ignored), scope.show's lock
 // served back with the stage lens's fields; for the Synth view the Mods lane's tiles and add menu, a route made and
-// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab; the arp's Euclid loops and an envelope modulator's fill; the larger Arp view's steps; editing on the pictures; Volume's fader over its whole travel. Group "Link". One UnitTest class each, the processors on the heap (MSVC
+// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab; the arp's Euclid loops and an envelope modulator's fill; the larger Arp view's steps; editing on the pictures; Volume's fader over its whole travel; the Chord's Learn by clicked keys. Group "Link". One UnitTest class each, the processors on the heap (MSVC
 // Debug frames).
 
+#include <functional>
 #include <memory>
 
 #include <juce_audio_devices/juce_audio_devices.h>
@@ -328,6 +329,192 @@ public:
         bridge->act("controller.close", args({}));
         expect(! setup.isLearning(), "no learn left listening");
         setup.useForTesting({});
+    }
+};
+
+class LinkChordLearnTests final : public juce::UnitTest
+{
+public:
+    LinkChordLearnTests() : juce::UnitTest("Link: the Chord's Learn by clicked keys", "Link") {}
+
+    void runTest() override
+    {
+        namespace pv3 = coolsynth::parameters::v3;
+        namespace ct = coolsynth::synth::v3::chordType;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->prepareToPlay(48000.0, 512);
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        auto link = bridgeOf(*synth);
+        const auto id = [](const char* field) { return pv3::soundChordParameterId(field); };
+        const auto put = [&](const char* field, float plain)
+        {
+            auto* p = synth->getValueTreeState().getParameter(id(field));
+            p->setValueNotifyingHost(p->convertTo0to1(plain));
+        };
+        const auto plain = [&](const char* field) { return juce::roundToInt(synth->getValueTreeState().getRawParameterValue(id(field))->load()); };
+        // blocks played, with what a keyboard sends in the first, then the message thread's tick
+        const auto play = [&](std::initializer_list<juce::MidiMessage> events = {}, int blocks = 2)
+        {
+            juce::AudioBuffer<float> buffer(2, 512);
+            juce::MidiBuffer midi;
+            for (const auto& e : events)
+                midi.addEvent(e, 0);
+            for (int i = 0; i < blocks; ++i)
+            {
+                synth->processBlock(buffer, midi);
+                midi.clear();
+            }
+            synth->flushMappedControllerEventsSync();
+        };
+        const auto on = [](int n) { return juce::MidiMessage::noteOn(1, n, static_cast<juce::uint8>(100)); };
+        const auto off = [](int n) { return juce::MidiMessage::noteOff(1, n); };
+        const auto click = [&](int n)
+        {
+            const bool taken = static_cast<bool>(link->act("chord.learnKey", args({ { "note", n }, { "velocity", 100 } }))["ok"]);
+            play();
+            return taken;
+        };
+        const auto listen = [&]
+        {
+            put("on", 1.0f);
+            put("type", static_cast<float>(ct::custom1));
+            put("learn", 1.0f);
+            play();
+        };
+        const auto held = [&]
+        {
+            juce::StringArray notes;
+            const auto list = topic(*link, "keys")["held"];
+            for (int i = 0; i < list.size(); ++i)
+                notes.add(list[i].toString());
+            return notes.joinIntoString(" ");
+        };
+        const auto chord = [&]
+        {
+            juce::StringArray notes;
+            for (int i = 1; i <= 5; ++i)
+                notes.add(juce::String(plain(pv3::customChordNoteField(1, i).toRawUTF8())));
+            return notes.joinIntoString(" ");
+        };
+        const auto silent = [&](const juce::String& when)
+        {
+            play({}, 1200); // the releases and tails played out
+            expectEquals(held(), juce::String(), when + ": no key held");
+            expect(synth->learnKeysDown().empty(), when + ": no clicked key kept");
+            expectEquals(synth->engineForTesting().activeVoiceCount(), 0, when + ": nothing sounds");
+        };
+
+        beginTest("Learn off: a click on a key is no part of a chord");
+        put("on", 1.0f);
+        put("type", static_cast<float>(ct::custom1));
+        play();
+        expect(! click(60), "refused");
+        expect(! static_cast<bool>(topic(*link, "keys")["learn"]));
+
+        beginTest("Clicks put keys in and take them out, held and sounding, and Learn clicked again stores them");
+        listen();
+        expect(static_cast<bool>(topic(*link, "keys")["learn"]), "the page is told");
+        for (const int n : { 60, 64, 65, 67 })
+            expect(click(n));
+        expectEquals(held(), juce::String("60 64 65 67"));
+        expect(synth->engineForTesting().activeVoiceCount() > 0, "heard");
+        expect(click(65), "the same key again");
+        expectEquals(held(), juce::String("60 64 67"), "taken out");
+        expectEquals(plain("learn"), 1, "nothing stored before Learn");
+        link->set(id("learn"), 0.0f);
+        play();
+        expectEquals(chord(), juce::String("4 7 0 0 0"), "without the key taken out");
+        expectEquals(plain("learn"), 0);
+        silent("stored");
+        expectEquals(chord(), juce::String("4 7 0 0 0"), "the releases stored nothing else");
+
+        beginTest("One Undo step takes the chord back, Learn on again with no key in it");
+        expect(synth->undo(), "a step");
+        play();
+        expectEquals(chord(), juce::String("0 0 0 0 0"));
+        expectEquals(plain("learn"), 1);
+        expectEquals(held(), juce::String());
+
+        beginTest("Every key taken out again, or none clicked: nothing stored, the slot keeps its chord");
+        put("n1", 5.0f);
+        listen();
+        click(60);
+        click(64);
+        click(60);
+        click(64);
+        play();
+        expectEquals(plain("learn"), 1, "Learn still listens");
+        link->set(id("learn"), 0.0f);
+        play();
+        expectEquals(chord(), juce::String("5 0 0 0 0"));
+        silent("none clicked");
+
+        beginTest("A chord played after clicks taken out is stored at its last release, as ever, without the clicked keys");
+        listen();
+        click(61);
+        click(61);
+        play({ on(60), on(63), on(67) });
+        expectEquals(plain("learn"), 1);
+        play({ off(60), off(63), off(67) });
+        expectEquals(plain("learn"), 0);
+        expectEquals(chord(), juce::String("3 7 0 0 0"));
+
+        beginTest("Keys played while clicked ones are down join them, stored by Learn");
+        listen();
+        click(60);
+        play({ on(64) });
+        play({ off(64) });
+        expectEquals(plain("learn"), 1, "a clicked key is still down");
+        click(70);
+        link->set(id("learn"), 0.0f);
+        play();
+        expectEquals(chord(), juce::String("4 10 0 0 0"));
+        silent("mixed");
+
+        beginTest("The engine's limit: the lowest and five more within three octaves");
+        listen();
+        for (const int n : { 48, 50, 52, 53, 55, 57, 59, 90 })
+            click(n);
+        link->set(id("learn"), 0.0f);
+        play();
+        expectEquals(chord(), juce::String("2 4 5 7 9"));
+        listen();
+        for (const int n : { 40, 44, 90 })
+            click(n);
+        link->set(id("learn"), 0.0f);
+        play();
+        expectEquals(chord(), juce::String("4 0 0 0 0"), "past three octaves left out");
+        silent("limit");
+
+        beginTest("Learn ended otherwise lets the clicked keys go and stores nothing");
+        const auto ends = [&](const juce::String& how, const std::function<void()>& end, bool sameSound = true)
+        {
+            listen();
+            click(60);
+            click(62);
+            expectEquals(held(), juce::String("60 62"), how);
+            end();
+            play();
+            if (sameSound)
+                expectEquals(chord(), juce::String("4 0 0 0 0"), how);
+            silent(how);
+        };
+        ends("a built-in chord", [&] { put("type", static_cast<float>(ct::major)); });
+        expectEquals(plain("learn"), 0, "Learn off on a built-in chord");
+        ends("Chord off", [&] { put("on", 0.0f); });
+        ends("Learn off by the host", [&] { put("learn", 0.0f); });
+        ends("Stop", [&] { link->act("panic", args({})); });
+        ends("the page closed", [&] { link->pageGone(); });
+        ends("another sound", [&] { synth->setCurrentProgram(presetNamed("Tubular Bells")); }, false);
+
+        beginTest("The hint says both ways while Learn listens");
+        listen();
+        const auto says = [&] { return link->watch(juce::Array<juce::var> { juce::var(id("learn")) })[juce::Identifier(id("learn"))]["hint"].toString(); };
+        expect(says().contains("click its keys on the screen"), says());
+        put("learn", 0.0f);
+        play();
+        expect(! says().contains("click its keys on the screen"), says());
     }
 };
 
@@ -2441,6 +2628,7 @@ static LinkArpLoopsTests linkArpLoopsTests;
 static LinkPinnedTests linkPinnedTests;
 static LinkViewTests linkViewTests;
 static LinkNoPanelTests linkNoPanelTests;
+static LinkChordLearnTests linkChordLearnTests;
 static LinkScopeTests linkScopeTests;
 static LinkModsTests linkModsTests;
 static LinkSlotMenuTests linkSlotMenuTests;

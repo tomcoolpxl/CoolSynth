@@ -135,7 +135,7 @@ p1 = Ladder cutoff=20000 res=0 key=0 bass=0
 env1 = attack=2 decay=300 sustain=1 release=300
 voice = env2ToP1=0
 mix = level=1
-master = 0.5
+master = 1
 
 [Basic Modal]
 room = Workshop

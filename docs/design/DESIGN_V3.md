@@ -92,7 +92,10 @@ delay line of one period less the loop low-pass's phase delay, Hermite-read; Dec
 time, Damping, Pick as a cutoff in harmonics, Pick Position as an output comb, Release Damp on
 key-up, noise or click excitation (the click is a smooth pulse up to half a period wide, a
 finger's pluck: decision D101). Slots gained the optional module hooks `noteOff()` and
-`strike()` (decisions D58, D59).
+`strike()` (decisions D58, D59). A noise pluck draws its harmonics at random but is as loud as
+the one before: `PluckEvening` corrects the harmonics that ring on, once at each strike
+(decision D713). Damping goes by the voices' rate, so the string rings as long at Quality High
+as at Standard (decision D715).
 
 Shipped (phase 6.2, 2026-11-13): `ModalGenerator` ("Modal") in
 `src/synth/v3/ModalGenerator.h`, generator type 7: twelve rotating complex resonators struck by

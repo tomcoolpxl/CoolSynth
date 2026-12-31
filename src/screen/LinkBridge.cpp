@@ -1042,12 +1042,14 @@ namespace coolsynth::screen
         for (const int note : pageNotes)
             synth.getKeyboardState().noteOff(1, note, 0.5f);
         pageNotes.clear();
+        synth.releaseLearnKeys(); // a chord being learned by clicks ends with the page, nothing stored
         if (learnToken != 0 && coolsynth::midi::ControllerSetup::instance().learningWith(learnToken))
             coolsynth::ui::settingMenu::stopLearning(synth, learnToken);
         learnToken = 0;
         watched.clear();
         if (browserOpen)
             browsing.close(); // an audition ends with the page
+        synth.stopPreviewedPick(); // and Preview's phrase, the browser open or not
         browserOpen = false;
         browserAsk = juce::var();
         closeController(); // a guided setup's step stops listening with the page
@@ -1597,6 +1599,9 @@ namespace coolsynth::screen
             return;
         auto& model = synth.getInterfaceModel();
         normalised = juce::jlimit(0.0f, 1.0f, normalised);
+        // the Chord's Learn clicked off with keys clicked down: their chord stored, Learn off in the same undo step
+        if (normalised < 0.5f && id == pv::soundChordParameterId("learn") && synth.storeLearnKeys())
+            return;
         if (gestures.count(id) > 0)
         {
             model.dragTo(*p, normalised);
@@ -2000,8 +2005,9 @@ namespace coolsynth::screen
     {
         juce::Array<juce::var> held;
         auto& k = synth.getKeyboardState();
+        const auto& learnt = synth.learnKeysDown(); // the keys clicked down while Learn listens
         for (int n = 0; n < 128; ++n)
-            if (k.isNoteOnForChannels(0xffff, n))
+            if (k.isNoteOnForChannels(0xffff, n) || learnt.count(n) > 0)
                 held.add(n);
         // the note each layer's arp plays now (its step just played), lit as a held key is
         juce::Array<juce::var> arp;
@@ -2036,7 +2042,8 @@ namespace coolsynth::screen
                                 { "says", "Your keyboard's " + juce::String(count) + " keys: " + juce::MidiMessage::getMidiNoteName(low, true, true, 4)
                                               + " to " + juce::MidiMessage::getMidiNoteName(high, true, true, 4) } });
         }
-        return object({ { "held", held }, { "newest", frameAny ? frame.scope.note : -1 }, { "arp", arp }, { "keyboard", keyboard },
+        return object({ { "held", held }, { "learn", synth.chordLearning() }, { "newest", frameAny ? frame.scope.note : -1 }, { "arp", arp },
+                        { "keyboard", keyboard },
                         { "first", KR::firstShown(model) }, { "span", KR::shownSpan }, { "octave", model.octaveShift() },
                         { "maxOctave", coolsynth::ui::InterfaceModel::maxOctaveShift },
                         { "bend", bend }, { "mod", mod },
@@ -2344,6 +2351,12 @@ namespace coolsynth::screen
             pageNotes.erase(note(a));
             return ok();
         };
+        // a click on a key while the Chord's Learn listens (the keys topic's learn): its note into the chord, held, or out
+        actions["chord.learnKey"] = [this, ok, no, note](const juce::var& a)
+        {
+            const int v = a.hasProperty("velocity") ? juce::jlimit(1, 127, static_cast<int>(a["velocity"])) : 100;
+            return synth.toggleLearnKey(note(a), static_cast<float>(v) / 127.0f) ? ok() : no("Learn is not listening");
+        };
         // the keys' octave (‹ › and Z, X: InterfaceModel::shiftOctave) and the wheels, sent as the old panel's
         // Pitch and Mod strips sent them (a bend, CC 1), so the keys topic's wheels follow
         actions["keys.octave"] = [this, ok](const juce::var& a)
@@ -2368,6 +2381,7 @@ namespace coolsynth::screen
             for (const int n : pageNotes)
                 synth.getKeyboardState().noteOff(1, n, 0.5f);
             pageNotes.clear();
+            synth.releaseLearnKeys();
             synth.requestPanic();
             return ok();
         };
@@ -2781,7 +2795,7 @@ namespace coolsynth::screen
                               { "into", target == 0 ? "A" : target == 1 ? "B" : "whole" }, { "filters", filters }, { "rows", browserRows() },
                               { "empty", f.tab == catalog::Tab::mine && browsing.mine().empty() },
                               { "loaded", browsing.loadedIn(browsing.shownLayer()) }, { "auditioning", browsing.previewing },
-                              { "playing", browsing.phrasePlaying() } });
+                              { "playing", browsing.phrasePlaying() }, { "preview", synth.previewOnPick() } });
         if (browserAsk.isObject())
             state.getDynamicObject()->setProperty("ask", browserAsk);
         // a card's browser whose slot is no longer a Sample or Grain card is the sound's again (the old panel's)
@@ -2981,6 +2995,14 @@ namespace coolsynth::screen
         {
             browsing.enter();
             (void) act("browser.close", a);
+            return ok();
+        };
+        // Preview (D716): a picked sound plays its kind's phrase; { on }, this computer's choice
+        actions["browser.preview"] = [this, ok, no](const juce::var& a)
+        {
+            if (! a["on"].isBool())
+                return no("on is true or false");
+            synth.choosePreviewOnPick(a["on"]);
             return ok();
         };
         actions["browser.tab"] = [this, ok, no](const juce::var& a)

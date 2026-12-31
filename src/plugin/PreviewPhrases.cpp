@@ -168,6 +168,7 @@ namespace coolsynth::preview
 
     void PhrasePlayer::play(int index) noexcept
     {
+        askedAfterPick = false;
         wanted.store(std::clamp(index, 0, phraseCount() - 1), std::memory_order_relaxed);
         sounding.store(true, std::memory_order_release);
         asked.fetch_add(1, std::memory_order_release);
@@ -175,6 +176,7 @@ namespace coolsynth::preview
 
     void PhrasePlayer::playNote(int note, double seconds) noexcept
     {
+        askedAfterPick = false;
         noteNumber.store(std::clamp(note, 0, 127), std::memory_order_relaxed);
         noteSeconds.store(std::max(0.01, seconds), std::memory_order_relaxed);
         wanted.store(noteAsked, std::memory_order_relaxed);
@@ -182,8 +184,19 @@ namespace coolsynth::preview
         asked.fetch_add(1, std::memory_order_release);
     }
 
+    void PhrasePlayer::playAfterPick(int index, std::uint32_t sound, std::uint32_t milliseconds) noexcept
+    {
+        askedAfterPick = true;
+        pickSound.store(sound, std::memory_order_relaxed);
+        pickAskedAt.store(milliseconds, std::memory_order_relaxed);
+        wanted.store(pickAsked + std::clamp(index, 0, phraseCount() - 1), std::memory_order_relaxed);
+        sounding.store(true, std::memory_order_release);
+        asked.fetch_add(1, std::memory_order_release);
+    }
+
     void PhrasePlayer::stop() noexcept
     {
+        askedAfterPick = false;
         wanted.store(-1, std::memory_order_relaxed);
         sounding.store(false, std::memory_order_release);
         asked.fetch_add(1, std::memory_order_release);
@@ -192,38 +205,79 @@ namespace coolsynth::preview
     void PhrasePlayer::reset() noexcept
     {
         current = -1;
+        afterPick = waiting = false;
         position = 0.0;
         on.fill(false);
         seen = asked.load(std::memory_order_acquire);
         sounding.store(false, std::memory_order_release);
     }
 
-    void PhrasePlayer::allOff(juce::MidiBuffer& midi, int sample) noexcept
+    bool PhrasePlayer::allOff(juce::MidiBuffer& midi, int sample) noexcept
     {
+        bool any = false;
         for (int n = 0; n < 128; ++n)
             if (on[static_cast<std::size_t>(n)])
             {
                 midi.addEvent(juce::MidiMessage::noteOff(1, n), sample);
                 on[static_cast<std::size_t>(n)] = false;
+                any = true;
             }
+        return any;
     }
 
-    void PhrasePlayer::render(juce::MidiBuffer& midi, int numSamples, double sampleRate, double bpm) noexcept
+    void PhrasePlayer::over() noexcept
+    {
+        current = -1;
+        afterPick = waiting = false;
+        if (asked.load(std::memory_order_acquire) == seen)
+            sounding.store(false, std::memory_order_release);
+    }
+
+    bool PhrasePlayer::render(juce::MidiBuffer& midi, int numSamples, double sampleRate, double bpm, const PickGate& gate) noexcept
     {
         if (const auto now = asked.load(std::memory_order_acquire); now != seen)
         {
             // a new phrase or silence, the last ask winning: what sounds ends first, at the block's start
             seen = now;
-            allOff(midi, 0);
+            (void) allOff(midi, 0);
             current = wanted.load(std::memory_order_relaxed);
             position = 0.0;
+            afterPick = waiting = current >= pickAsked;
+            if (afterPick)
+            {
+                current -= pickAsked;
+                soundOfPick = pickSound.load(std::memory_order_relaxed);
+                waited = 0.0;
+                // signed: the ask may come just after this block read the clock
+                if (static_cast<std::int32_t>(gate.milliseconds - pickAskedAt.load(std::memory_order_relaxed)) > pickLateMilliseconds)
+                    over();
+            }
             if (current == noteAsked) // one note (a sample's preview): its beats are seconds
                 single = { noteNumber.load(std::memory_order_relaxed), 100, 0.0, noteSeconds.load(std::memory_order_relaxed) };
+        }
+        if (current >= 0 && afterPick)
+        {
+            const auto newer = static_cast<std::int32_t>(gate.sound - soundOfPick); // the counts wrap
+            // the sound before, whose settings a block under way at the ask still has, holds nothing against it
+            if (gate.refused || newer > 0 || (newer == 0 && gate.arpHolds) || waited >= pickWaitSeconds)
+            {
+                const bool released = allOff(midi, 0);
+                over();
+                return released;
+            }
+            if (waiting && (newer < 0 || ! gate.taken || gate.loading || (gate.filesLoading && waited < fileWaitSeconds)))
+            {
+                if (sampleRate > 0.0)
+                    waited += static_cast<double>(numSamples) / sampleRate;
+                return false;
+            }
+            waiting = false;
+            waited = 0.0;
         }
         if (current == noteAsked)
             bpm = 60.0;
         if (current < 0 || numSamples <= 0 || sampleRate <= 0.0 || bpm <= 0.0)
-            return;
+            return false;
 
         const auto* list = current == noteAsked ? nullptr : &phrase(current);
         const auto* first = list != nullptr ? list->data() : &single;
@@ -280,10 +334,9 @@ namespace coolsynth::preview
         if (position >= (list != nullptr ? lastEnd(*list) : single.end))
         {
             // the phrase is over; the sound's tail rings on its own
-            allOff(midi, numSamples - 1);
-            current = -1;
-            if (asked.load(std::memory_order_acquire) == seen)
-                sounding.store(false, std::memory_order_release);
+            (void) allOff(midi, numSamples - 1);
+            over();
         }
+        return false;
     }
 }

@@ -44,9 +44,11 @@ Knobs: drag, Shift for fine steps, the wheel, double-click to reset, Ctrl-click 
 Click the sound's name to open the sound browser, or step through the sounds with ‹ and ›.
 - Sounds holds the 219 factory sounds in 15 rooms, filtered by Room, Kind and Made with or by the search (Ctrl+F). My sounds holds yours.
 - A click loads, a double-click loads and closes, ▶ plays a phrase without loading, the stars rate.
+- Preview, at the foot, is off at first. On, each sound you pick with a click, the arrow keys or ‹ › plays that phrase once it has loaded. The phrase stops when you play, and none plays while Arp and Hold are both on.
 - Load into Whole replaces both layers; A or B loads into one layer.
 - The foot has Undo for the last load, Clear layer, Cancel (everything back as it was when the browser opened) and Done.
 - Settings you locked with Lock through sound changes keep their values when a sound loads.
+- With both Arp and Hold on and locked this way, the keys the arp holds go on playing in the next sound you pick, from the first step. Any other load stops them, and so do Stop, your DAW's stop and the sustain pedal held down.
 
 Save asks for a name and a Kind, and asks before it replaces a sound with the same name. Revert puts each layer back as it was loaded. Init loads a plain starting sound.
 
@@ -105,7 +107,7 @@ Arp in the title bar switches the arpeggiator on. Its lane has Plays (A, B or A+
 
 Click the pattern beside the scope for the arp's large view: each step's velocity and length bars, an on/off key, its note and octave.
 
-The Chord lane plays a chord from each key: Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7, Major 9, Minor 9, Minor 11, or Custom 1 to 3. Strum spreads the notes. For your own chord, choose a Custom one, click Learn and play it.
+The Chord lane plays a chord from each key: Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7, Major 9, Minor 9, Minor 11, or Custom 1 to 3. Strum spreads the notes. For your own chord, choose a Custom one, click Learn and play it. Or click its keys on the screen, each once more to take it out, and click Learn again.
 
 While the arp plays a chord, a new chord type, Chord switched on or off, or a learned chord takes effect at once.
 

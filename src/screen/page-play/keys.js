@@ -2,7 +2,9 @@
    link's actions note.on and note.off, louder the lower on a key the press lands (as the app's keys), a drag across
    them glides from key to key; lit from the keys topic: the keys held (the page's, the panel's, a keyboard's) and the
    note each arp plays now. Where they start follows the topic's first key (the panel's KeysRow::firstShown: C0 moved
-   by the octave shift); the octave's ‹ › in the hint line move it (keys.octave). The wheels as the panel's strips:
+   by the octave shift); the octave's ‹ › in the hint line move it (keys.octave). While the Chord's Learn listens
+   (the topic's learn) a press puts the key's note into the chord or takes it out again (chord.learnKey), no glide: the
+   keys in it stay down in the synth until Learn is clicked again, which stores them. The wheels as the panel's strips:
    Pitch springs back to the middle on release, Mod stays; dragged up or down, sent as a keyboard's wheels
    (wheel.pitch, wheel.mod), drawn where the sound heard them, their words the panel's. window.PlayKeys.number(el)
    gives any cs-keys' spans their MIDI note (data-note), for chord.js. */
@@ -107,7 +109,8 @@
     const wheelsNow = () => [...keys.querySelectorAll(".cs-wheel")];
     const send = () => { if (pending === null || pending.i < 0) return; Link.action(pending.i === 0 ? "wheel.pitch" : "wheel.mod", { value: pending.v }); pending = null; };
     const placeWheel = (el, i, y) => {
-      const r = el.getBoundingClientRect(), up = Math.max(0, Math.min(1, (r.bottom - 3 - y) / Math.max(1, r.height - 6)));
+      const room = Box.room(el), r = room.box(el.getBoundingClientRect());
+      const up = Math.max(0, Math.min(1, (r.bottom - 3 - room.point(0, y).y) / Math.max(1, r.height - 6)));
       at[i] = i === 0 ? 2 * up - 1 : up;
       draw();
       if (pending === null) requestAnimationFrame(send);
@@ -264,6 +267,7 @@
       const key = ev.target.closest("[data-note]");
       if (!key) return;
       ev.preventDefault();
+      if (state && state.learn) { Link.action("chord.learnKey", { note: Number(key.dataset.note), velocity: velocityOf(key, ev.clientY) }); return; }
       pointer = ev.pointerId;
       keys.setPointerCapture(pointer);
       press(key, ev.clientY);

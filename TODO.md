@@ -90,6 +90,25 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
     An LFO card whose Shape is S&H or Smooth Random draws no picture, so it has no large picture to open; a Shape of Drawn is set from its knob first there.
   - A file dropped onto a card works on Windows and, untried, on the Mac (screen.md, "Dropping a file"); on Linux WebKitGTK runs in its own process under XEmbed and the drag never reaches the view, so there is no drop there.
 
+## A tester's feedback on 1.0.0-rc.1 (2026-12-30), built for candidate 5 (D711 to D716)
+
+Left open:
+- Untried on a real Mac: a drag that no longer selects the page's text; the Play view, where the tester's video of rc.1 shows the scope squeezed to a sliver and the Arp window running off the right edge (cause not found).
+- Safari before 26.4 reports element boxes without the page's zoom: `Box.room` allows for it, emulated only; other code that compares the pointer with an element's box (the arp, the on-screen keys' loudness) may still be off there.
+- Untried in the running app and in a DAW: Learn by clicked keys, the latched arp going on with both locks, Preview and whether its switch survives a restart, held notes ending when a DAW restores an identical state.
+- Swapping the layers is an edit, not a load: with two layers the arp and held notes play through the swap; with one layer the arp falls silent but its latched keys stay, and a second swap starts it again. Undoing a swap counts as a sound change.
+- Undoing a Revert, or undoing a reload of the same edited sound, counts as an edit: the notes play on.
+- The browser's ▶ with Arp and Hold locked: the arp keeps 7 or 8 of the phrase's notes and plays on; on the loaded sound's own row it goes on after the browser closes, until Stop.
+- The host's own program sent again leaves the note playing (`tests/V3EarlierSoundTests.cpp`), kept on purpose; the owner has not said whether that should end too.
+- After a pick into one layer the two layers' arps can run out of step: the new one restarts at step 1.
+- One menu item that locks Arp and Hold together, so the latched arp across sounds needs one step.
+- The Step Seq card, from the tester's video: its dot looks like the other cards' switch but is a lamp; "Not used. Drag onto a knob." does not react to a click; the Matrix offers no way to add a route; the guide does not say that Step Seq plays no notes; note 60 is C4 on the keys and C3 in the arp's hint.
+- Small, from the same video: a pop-up stays visible behind an open menu; the hint line shows a step's value with about seven decimals.
+- The String's even plucks (D713) do not reach these: the first 50 ms (0.2 to 0.7 dB spread), a re-strike with Release Damp at 0 (0.9 to 1.3 dB), keys above 96 (2.7 dB at key 120).
+- Frozen Pluck under the arp still varies about 2 dB and builds up over its first two seconds: the grain cloud and the reverb, the sound's design (D141).
+- Warning C4458 in `src/plugin/SynthAudioProcessor.cpp`, from a line of 19 December.
+- The designer's title as a vector is `resources/icon/coolsynth-logo.svg` (D717), a source for bitmaps of any size; the font in his export names itself Racing Sans One (SIL Open Font License), not a TypeType font, which the owner has yet to confirm with him (D606).
+
 ## The owner's feedback on 1.0.0-rc.1 (2026-12-30), for the next candidate
 
 Built for candidate 2; left open:
@@ -431,6 +450,7 @@ J7. Homebrew is not used: a cask's download is quarantined, and casks that fail 
 
 ## Interface and code
 
+- The sound browser's phrases (▶ and Preview, D716) play at 120 BPM unless a DAW plays, whatever the app's own tempo is.
 - A focused knob takes no keys: the page's knobs have no arrow keys, Page Up and Down or Home and End (found with the held-knob fix, 0.43.0). A keyboard step would use the same stops as the wheel (link.js `stops`).
 - The Voice LFO's large view closes when its Shape goes to S&H or Smooth Random (those draw no picture), by the wheel or at a drag's release there; a drag over them no longer loses it. Open whether the view should stay with a "no picture" line.
 - The stand-in has no pin action, so a pinned knob on a choice setting was not dragged there; it binds through the same link.js code as every knob, and pinned.js waits for a held one.

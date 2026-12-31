@@ -141,6 +141,8 @@ namespace coolsynth::ui::catalog
 
         /** A click, an arrow key: the audition ended, the sound loaded as Load into says. False: nothing new, nothing done. */
         bool load(int id);
+        /** A row menu's Load into layer A or B: the player's pick too (SynthAudioProcessor::PlayersPick). */
+        void loadInto(int id, int layer);
         /** A row's play button (D390, D412, WP14): a second on its row ends the audition; while its phrase plays, a stop;
             on the sound loaded (`loaded`, the browser's id of the layer it follows), its phrase alone; else the sound put
             in for the moment with its kind's phrase. */

@@ -61,6 +61,12 @@ Link.ready.then(() => {
     clear.hidden = !s.clearLayer;
     clear.textContent = "Clear layer " + (s.clearLayer || "A");
     clear.setAttribute("hint", "Clear layer " + (s.clearLayer || "A") + ": empties it, Ctrl+Z takes it back");
+    // Preview, at the foot's left: a sound picked here or with ‹ › plays a phrase (D716); not the Samples tab's
+    const preview = $("browserPreview");
+    preview.hidden = samples;
+    if (preview.hasAttribute("on") !== !!s.preview) { preview.toggleAttribute("on", !!s.preview); preview.render(); }
+    preview.setAttribute("hint", s.preview ? "Preview: on \u00B7 a sound you pick plays a short phrase \u00B7 click: off"
+                                           : "Preview: off \u00B7 click: on, a sound you pick plays a short phrase");
     // the foot's right: the locks a load keeps, Undo while there is one (the edit a load replaced, a card's sample)
     const locks = $("browserLocks"), undo = $("browserUndo");
     locks.hidden = !s.locks;
@@ -203,6 +209,7 @@ Link.ready.then(() => {
   $("browserShowFolder").addEventListener("click", () => Link.act("mySounds.showFolder", {}, "Show folder"));
   // Add files: the app's own open window (the page opens none), the result its notice on the hint line
   $("browserAddFiles").addEventListener("click", () => Link.act("files.add", {}, "Add files"));
+  $("browserPreview").addEventListener("click", () => Link.act("browser.preview", { on: !state.preview }, "Preview"));
   $("browserClear").addEventListener("click", () => Link.act("layer.clear", { layer: state.clearLayer || "A" }, "Clear layer"));
   $("browserUndo").addEventListener("click", () => Link.act("browser.undo", {}, "Undo"));
   // Cancel: the sound as the browser opened (or became the card's) back, then closed; Done closes and keeps, as the ×
