@@ -29,6 +29,7 @@
      subscribe(topic, fn)      fn(data) now and at each change; returns a function that stops it
      action(name, args)        -> promise of { ok, ... }
      act(name, args, what)     the same; a refusal or a failure said on the hint line, "what: why"
+     notice(words)             the page's own words on the hint line, held there as a refusal's are
      onStructure(fn)           fn({ present, absent, slots, described }) after a type changed or a sound loaded, the
                                changed descriptions taken: slots the slots whose type changed
      list()                    -> promise of { topics, actions }
@@ -515,7 +516,8 @@
     if (!line || !line.say) return;
     if (!line._linkSay) {
       line._linkSay = line.say;
-      line.say = (t) => line._linkSay.call(line, notice && now() < notice.until ? notice.words : t);
+      // _under: the words for the control under the pointer, a notice over them or not (hints.js)
+      line.say = (t) => { line._under = t || ""; line._linkSay.call(line, notice && now() < notice.until ? notice.words : t); };
     }
     notice = n && n.words ? { words: n.words, until: n.ms > 0 ? now() + n.ms : Infinity } : null;
     line._linkSay.call(line, notice ? notice.words : "");
@@ -675,6 +677,7 @@
     watch, unwatch: (ids) => { for (const id of [].concat(ids)) { const e = entries.get(id); if (e) { e.fns.clear(); unwatchIfUnused(e); } } },
     on, get: (id) => entries.get(id), set, setText, begin, end, reset, subscribe, action, act, menu, openMenu, type,
     opener,
+    notice: (words) => onNotice({ words, ms: REFUSAL_MS }),
     listen: (event, fn) => Link.ready.then(() => backend.listen(event, fn)),
     onStructure: (fn) => { structureFns.add(fn); return () => structureFns.delete(fn); },
     list: () => Link.ready.then(() => backend.call("linkList")),

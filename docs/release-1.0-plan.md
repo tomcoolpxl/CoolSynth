@@ -235,6 +235,7 @@ The manual pass per platform, the owner's, as a short checklist to write into a 
 - rc.3 (2026-12-30): the owner's pick after rc.2 (D703): cards 98 high, the pinned row always shown.
 - rc.4 (2026-12-30): the owner's list after rc.3 (D706): the foot's dim words in Studio, the large-view mark on the EQ and the Arp window, two tests set right, the pictures retaken.
 - rc.5 (2026-12-31): a tester's feedback on rc.1 and the owner's picks from it (D711 to D716, D718): equal plucks on the String, the String at Quality High, a latched arp going on with Arp and Hold locked, every load a sound change, Preview in the sound browser, Learn by clicked keys, the drags at a zoom.
+- rc.6 (2026-12-31): the four items the owner named from candidate 5's open list (D719 to D721): a layer swap and the undo of a load as sound changes, the browser's phrase kept out of the latch, Lock Arp and Hold, and the Step Seq card with click to route and + Add route in the Matrix.
 - The period: two weeks of use after rc.1, the owner's manual pass inside it; an rc.2 only if a blocker was fixed, then one more week.
 - What counts as a blocker: a crash or hang; lost or changed saved work; a state, sound or project that does not load; a validator failure; a licence matter; an installer that fails; a README or release-note promise that is not true; a fault a first user meets in the first minutes.
 - Everything else goes to TODO for 1.0.1 or later.

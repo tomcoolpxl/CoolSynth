@@ -78,6 +78,53 @@ Link.ready.then(() => {
     return el;
   }
 
+  /* ---- + Add route (D720): under each layer's routes, in the Modulator column: a menu of the sources, in the columns
+     Modulate with has, then one of the settings the source can move (route.reach), a column a card; the pick makes the
+     route (route.add, +25 % or -25 % as a drop), whose row is lit, its amount, Scaled by and Curve to set there. A source's
+     name is the synth's choice for it (a matrix row's Source), a macro's its own (the topic pinned); a pinned knob is no
+     source. */
+  let sourceNames = [], pins = [];
+  Link.on("pA.mod1.src", (e) => { sourceNames = e.choices || []; });
+  Link.subscribe("pinned", (p) => { pins = (p && p.knobs) || []; });
+  function sourceItems() {
+    const knobOf = (name) => pins.find((k) => name === "Macro " + k.number);
+    return (data.sourceGroups || []).flatMap((g) => g.sources.filter((s) => sourceNames[s]).map((s) => {
+      const knob = knobOf(sourceNames[s]);
+      return { name: knob && knob.kind === "macro" ? knob.name : sourceNames[s], head: g.name, source: s, pin: !!knob && knob.kind === "pin" };
+    })).filter((it) => !it.pin);
+  }
+  function addRow(letter) {
+    const el = make("div", "route"), b = make("cs-button", "route-add", "+ Add route");
+    b.setAttribute("part", "matrix.add." + letter);
+    b.setAttribute("hint", "Add route" + dot + "click: pick a modulator, then what it moves in Layer " + letter);
+    b.addEventListener("click", () => SynthComponent.menu(b, "Modulator", sourceItems(), (name, it) => pickTarget(b, letter, it.source)));
+    el.append(make("span"), b);
+    return el;
+  }
+  // the settings a source can move in a layer, as a menu under `opener`; also a modulator's card's words in the Matrix
+  // view (mods.js)
+  function pickTarget(opener, letter, source) {
+    const it = sourceItems().find((x) => x.source === source), name = it ? it.name : sourceNames[source] || "";
+    return Link.act("route.reach", { layer: letter, source }, name).then((a) => {
+      if (!a || !a.ok) return;
+      if (!a.ids.length) { Link.notice(name + dot + "nothing left for it to move in Layer " + letter); return; }
+      // described by the synth for this menu only: what nothing else on the page shows is let go again
+      const stops = a.ids.map((id) => Link.on(id, () => {}));
+      Link.watch(a.ids).then((all) => {
+        stops.forEach((stop) => stop());
+        const items = a.ids.filter((id) => all[id] && !all[id].absent)
+          .map((id) => ({ id, name: all[id].name, head: all[id].where.replace(/^[AB] /, "").replace(/^[AB]?$/, "Layer " + letter) }));
+        // in a task of its own: the click that asked for it first shuts the menu it was in (the kit's, on the document)
+        setTimeout(() => SynthComponent.menu(opener, name + " moves", items, (words, to) =>
+          Link.act("route.add", { layer: letter, source, id: to.id }, name).then((r) => {
+            if (!r || !r.ok) return;
+            select(r.key); // lit now, or once the routes topic has its row (draw)
+            Link.notice(name + arrow + to.head + dot + words + dot + "set its amount in its row");
+          }), { open: true, wraps: true }), 0);
+      });
+    });
+  }
+
   // ---- the list -------------------------------------------------------------------------------------------------------
   // the rows are made again only when the routes changed (the topic's data): the amounts move by their setting=
   let drawn = "";
@@ -98,6 +145,7 @@ Link.ready.then(() => {
       if (!headed) { headed = true; out.push(columnsLine(data.columns || [])); }
       out.push(make("div", "route-head", g.head));
       for (const r of free) out.push(rowOf(r, false));
+      if (i < 2) out.push(addRow("AB"[i])); // the layers' own groups (RouteLines.h groupName: Layer A, Layer B, then the effects')
       if (!fixed.length) return;
       // the fixed rows last, folded into one line that opens into them
       const open = opened.has(i);
@@ -168,5 +216,5 @@ Link.ready.then(() => {
       if (on) row.scrollIntoView({ block: "nearest" });
     }
   }
-  window.SynthMatrix = { select };
+  window.SynthMatrix = { select, pickTarget };
 });

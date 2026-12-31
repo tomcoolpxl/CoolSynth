@@ -5,7 +5,8 @@
    panel's modulator card (Sources.cpp ModulatorRow): its power dot lit while it moves something, its amount bar on one
    of its routes (the routes topic, joined to the tile by source number) with the route's target and a menu of the
    others, or its words while it has none; then every setting in one row, the rest after a hair line; the Matrix
-   button under its picture. A tile dragged onto a knob that can take it makes a route (route.add). */
+   button under its picture. A tile dragged onto a knob that can take it makes a route (route.add); so do the words of a
+   card with no route, dragged, or clicked and then a knob clicked (D720). */
 (function () {
   "use strict";
   const make = (tag, attrs = {}) => { const e = document.createElement(tag); for (const k in attrs) if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) e.setAttribute(k, attrs[k] === true ? "" : attrs[k]); return e; };
@@ -20,6 +21,9 @@
      with none (a key, a wheel, velocity, the chaos, the follower, a random LFO: the panel drew a line at its value) a flat
      line; its hue by its family (an envelope's, an LFO's the Mods', the step sequencer's); a tile that moves nothing dim */
   const HUES = { envelope: "envelope", lfo: "modulation", step: "seq", hands: "var(--cs-well-ink)" };
+  // a modulator taken for something else says what it does, on its tile's and its card's hint line (D720)
+  const DOES = { step: "moves a knob step by step, plays no notes (the Arp does)" };
+  const nameWords = (m) => m.name + (DOES[m.key] ? dot + DOES[m.key] : "");
 
   // after synth.js made the strips (its Link.ready handler runs first): the modulators strip's tile row and card place
   Link.ready.then(() => {
@@ -37,7 +41,13 @@
 
     // the amount bar on one of its routes; several: its name opens the choice of them. None: the card's words
     function amount(m, rows) {
-      if (!rows.length) return make("cs-amount", { class: "mod-amount", "data-unused": true, "data-words": (m.idleWords || []).join("\n"), width: AMOUNT_W, part: "modrow.amount" });
+      if (!rows.length) {
+        const none = make("cs-amount", { class: "mod-amount", "data-unused": true, "data-words": (m.idleWords || []).join("\n"), width: AMOUNT_W, part: "modrow.amount",
+                                         hint: m.name + dot + "no route yet" + dot + "click: pick the knob it moves" + dot + "drag onto a knob: modulate it" });
+        dragFrom(none, m);
+        none.addEventListener("click", (ev) => { if (none._dragged || none._picked) { none._dragged = none._picked = false; return; } pickKnob(none, m, ev); });
+        return none;
+      }
       const at = Math.min(barAt.get(m.key) || 0, rows.length - 1), r = rows[at];
       const el = make("cs-amount", { class: "mod-amount", setting: r.amount, name: targetWords(r), width: AMOUNT_W, part: "modrow.amount", "data-menu": rows.length > 1 });
       // several: under the bar which of them it shows, "Route 1 of 2 ›" (the panel's count line, Sources.cpp, the owner's
@@ -113,10 +123,14 @@
       const made = SynthComponent.make(desc, "card", { kind: "modulation", dot: true, oneRow: true, lead: [amount(m, rows)], under: [matrix],
         attrs: m.picture ? { "data-dot-reads": true } : { picture: "flat", "knob-x": null, "data-dot-reads": true } });
       // its power dot read only: lit while a route of it moves something (the panel's sourceMoves)
-      made.el.toggleAttribute("data-moves", rows.some((r) => !r.bypassed));
+      const moves = rows.some((r) => !r.bypassed);
+      made.el.toggleAttribute("data-moves", moves);
       made.el.dataset.mod = m.key;
       if (had) { had.stop(); had.el.replaceWith(made.el); } else holder.append(made.el);
       const card = { key, el: made.el, stop: made.wire(), matrix };
+      // the lamp and the name say what the lamp shows (D720); a click on the lamp never reaches the kit's switch
+      for (const el of [made.el._dot, made.el._title]) if (el) el.setAttribute("hint", nameWords(m) + dot + (moves ? "lamp lit, a route is on" : "lamp dark, no route is on"));
+      made.el.addEventListener("click", (ev) => { if (ev.target === made.el._dot) ev.stopPropagation(); }, true);
       cards.set(m.key, card);
       return card;
     }
@@ -210,7 +224,7 @@
           const c = document.createElement("cs-chip");
           c.setAttribute("kind", "mod");
           c.setAttribute("part", "source." + m.key);
-          c.setAttribute("hint", m.name + dot + "click: its card below" + dot + "drag onto a knob: modulate it");
+          c.setAttribute("hint", nameWords(m) + dot + "click: its card below" + dot + "drag onto a knob: modulate it");
           c.setAttribute("hue", HUES[m.key === "step" ? "step" : m.family] || "modulation");
           c.toggleAttribute("data-unused", !movesAny(m));
           c.textContent = m.name;
@@ -267,6 +281,7 @@
     function dragFrom(tile, m) {
       tile.addEventListener("pointerdown", (ev) => {
         if (ev.button !== 0) return;
+        tile._dragged = false; // a drop elsewhere gave it no click
         const x0 = ev.clientX, y0 = ev.clientY;
         let drag = null;
         const move = (e) => {
@@ -289,7 +304,41 @@
         document.addEventListener("keydown", key);
       });
     }
-    function startDrag(tile, m) {
+    /* The same with clicks (D720), from the words of a card with no route: a click on them, then a click on a marked
+       knob makes the route; a knob that can't take it says so and the pick goes on; Escape or a press on anything else
+       ends it. The knob under the pick takes no press of its own. In the Matrix view, which shows no knobs, the Matrix's
+       menu of the settings it can move (matrix.js). */
+    function pickKnob(from, m, ev) {
+      if (Play.state("view") === "matrix") { SynthMatrix.pickTarget(from, letter(), m.source); return; }
+      const drag = startDrag(from, m, "click a highlighted knob: modulate" + dot + "Esc: cancel", "click: modulate");
+      const knobOf = (e) => (e.button === 0 && e.target.closest ? e.target.closest("cs-knob[setting]") : null);
+      const swallow = (e) => { e.preventDefault(); e.stopPropagation(); };
+      const move = (e) => drag.at(e.clientX, e.clientY);
+      const press = (e) => {
+        if (knobOf(e)) { swallow(e); return; }
+        from._picked = from.contains(e.target); // a second click on the words ends it, no new pick
+        end(null);
+      };
+      const click = (e) => {
+        if (!knobOf(e)) return;
+        swallow(e);
+        if (drag.takes(e.clientX, e.clientY)) end(e); else move(e);
+      };
+      const key = (e) => { if (e.key === "Escape") end(null); };
+      const on = { pointerdown: press, pointermove: move, click, keydown: key };
+      function end(e) {
+        for (const type in on) document.body.removeEventListener(type, on[type], true);
+        document.removeEventListener("pointerover", move);
+        HintPopup.quiet("pick", false);
+        drag.end(e);
+      }
+      for (const type in on) document.body.addEventListener(type, on[type], true);
+      document.addEventListener("pointerover", move); // after the kit's, which says the hint line's words for what is there
+      HintPopup.quiet("pick", true);
+      move(ev);
+    }
+    // away, onto: the hint line's words over no knob, and over one that takes it
+    function startDrag(tile, m, away = "drop onto a highlighted knob: modulate", onto = "drop: modulate") {
       const panel = document.querySelector("cs-panel") || document.body;
       const SVG = "http://www.w3.org/2000/svg";
       const floater = make("div", { class: "mod-drag-chip" });
@@ -311,10 +360,11 @@
       const knobAt = (x, y) => { const el = document.elementFromPoint(x, y); return (el && el.closest && el.closest("cs-knob[setting]")) || null; };
       // the hint line's words while it drags (the panel's Rack::dragWordsOver): over nothing, over a knob that takes
       // it, over one that cannot ("Chaos can't modulate Octave.")
-      const wordsOver = (k) => !k ? m.name + " \u00B7 drop onto a highlighted knob: modulate"
-        : takers.has(k.getAttribute("setting")) ? m.name + " \u2192 " + k.getAttribute("name") + " \u00B7 drop: modulate" : m.name + " can't modulate " + k.getAttribute("name") + ".";
+      const wordsOver = (k) => !k ? m.name + dot + away
+        : takers.has(k.getAttribute("setting")) ? m.name + " \u2192 " + k.getAttribute("name") + dot + onto : m.name + " can't modulate " + k.getAttribute("name") + ".";
       const say = (words) => { const h = document.querySelector("cs-hint"); if (h && h.say) h.say(words); };
       return {
+        takes(x, y) { const k = knobAt(x, y); return !!k && takers.has(k.getAttribute("setting")); },
         at(x, y) {
           const p = room.point(x, y);
           floater.style.left = p.x + "px"; floater.style.top = p.y + "px";

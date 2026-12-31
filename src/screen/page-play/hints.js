@@ -8,7 +8,9 @@
    - 12 px right of the pointer, under the pointer (20) and the control (6), never over the control; past the right
      edge to the pointer's left, past the foot above the control; 8 px from every edge;
    - gone when the pointer leaves the control, at a press, a drag, the wheel and any key; never while a button is held;
-     it takes no clicks.
+     it takes no clicks;
+   - gone when a menu opens, and none while one is open, the page's own or the synth's over the page (link.menu), nor
+     while a knob is picked for a modulator (mods.js, quiet; D720).
    The title bar's "?" and Preferences' Pop-up hints turn them on and off (the view's popupHints, kept on this computer). Nothing
    runs on a timer but the one wait for the first card. */
 Link.ready.then(() => {
@@ -123,8 +125,9 @@ Link.ready.then(() => {
   const FOLLOW = 250;
   let followAt = 0, followWait = 0;
   line.say = function (t) {
-    said = t || "";
+    if (!line._linkSay) line._under = t || ""; // link.js keeps them from its first notice on, never a notice's own words
     lineSay.call(line, t);
+    said = line._under;
     if (!shown || !target || said === shownText || followWait) return;
     const due = Math.max(0, followAt + FOLLOW - now());
     followWait = setTimeout(() => { followWait = 0; followAt = now(); if (shown && target && said !== shownText) ask(); }, due);
@@ -140,6 +143,13 @@ Link.ready.then(() => {
     if (target) dismissed = true;
     hide();
   }
+  // who keeps the cards away now: "menu" the synth's menus, "pick" a knob picked for a modulator
+  const quietFor = new Set();
+  function quiet(who, held) {
+    if (held) { quietFor.add(who); dismiss(); } else quietFor.delete(who);
+  }
+  Link.listen("link.menu", (m) => quiet("menu", !!(m && m.open)));
+  const kept = () => quietFor.size > 0 || !!document.querySelector("cs-menu[open]");
   function pointerOn(el, t) {
     if (el === target) return;
     if (!target) cool(t);
@@ -172,7 +182,7 @@ Link.ready.then(() => {
     });
   }
   function show() {
-    if (!target || dismissed || !on || !target.isConnected || document.querySelector("cs-menu[open]")) return;
+    if (!target || dismissed || !on || !target.isConnected || kept()) return;
     shown = true;
     hot = true;
     const room = Box.room(target), r = room.box(target.getBoundingClientRect()), p = room.point(pointer.x, pointer.y);
@@ -192,6 +202,9 @@ Link.ready.then(() => {
     for (const c of changes)
       if (c.target === under) { line.say(under.getAttribute("hint")); return; }
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hint"] });
+  // a page menu opened with no press here (the Matrix's second one, after the synth's answer): the card goes too
+  new MutationObserver((changes) => { if (changes.some((c) => c.target.matches("cs-menu[open]"))) dismiss(); })
+    .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
   document.addEventListener("pointerover", (ev) => {
     pointer = { x: ev.clientX, y: ev.clientY };
     under = ev.target.closest ? ev.target.closest(CONTROLS) : null;
@@ -209,5 +222,5 @@ Link.ready.then(() => {
   document.addEventListener("wheel", dismiss, { capture: true, passive: true });
   document.addEventListener("keydown", dismiss, true);
 
-  window.HintPopup = { shown: () => !pop.hidden, dismiss };
+  window.HintPopup = { shown: () => !pop.hidden, dismiss, quiet };
 });

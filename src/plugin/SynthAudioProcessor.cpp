@@ -1589,6 +1589,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         if (auto event = makeEngineMidiEvent(message, samplePosition))
         {
             event->hostNote = hostNoteTaking; // a CLAP host's note: its voices take its offsets (0.30.0)
+            event->audition = fromPhrase; // a latched arp plays it and never keeps it (D719)
             // Every key, from the host, the MiniLab or the screen, through the chosen velocity curve (D175).
             if (event->type == coolsynth::synth::EngineMidiEventType::noteOn && curve != normalCurve)
                 event->value = shapeVelocity(event->value, curve);
@@ -1695,7 +1696,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
             // its releases before what it gave way to: the player's key of the same pitch plays, the pedal holds none
             std::rotate(engineEvents.begin(), engineEvents.begin() + before, engineEvents.begin() + engineEventCount);
             if (arpHolds && gate.taken)
-                synthEngine.stopWithFade(); // Hold came on under the phrase's notes: the arp has them, so all fades out
+                synthEngine.stopWithFade(); // Hold came on under the phrase's notes: all fades out with them
         }
     }
 
@@ -1719,6 +1720,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     }
 
     coolsynth::synth::EngineTransportInfo transportInfo;
+    transportInfo.auditionPlays = phrases.inThisBlock();
 
     if (! juce::JUCEApplicationBase::isStandaloneApp())
     {
@@ -2732,6 +2734,7 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     const unsigned marksBefore = editedParts();
     const auto before = captureNormalisedValues();
     const auto filesBefore = userFilesText();
+    const auto numbersBefore = soundNumbers();
     const auto held = lockedValues();
     const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
     const BulkEdit whole(*this);
@@ -2952,8 +2955,9 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     loadsCounted.fetch_add(1, std::memory_order_relaxed);
     if (ownStep)
     {
-        undoHistory.commitEdit(captureNormalisedValues(),
-                               shownNames() != namesBefore || userFilesText() != filesBefore || pinTable != pinsBefore);
+        if (! undoHistory.commitEdit(captureNormalisedValues(),
+                                     shownNames() != namesBefore || userFilesText() != filesBefore || pinTable != pinsBefore))
+            setSoundNumbers(numbersBefore); // as performUndoableEdit
         reopenHeldStep(heldThrough);
     }
     followMacroNames(); // the knobs' targets and the host's names (WP31)
@@ -3046,6 +3050,7 @@ void SynthAudioProcessor::keepSoundForPreview()
     previewSounds = layerSounds;
     previewName = getPatchName();
     previewMarks = editedParts();
+    previewNumbers = soundNumbers();
 }
 
 const SynthAudioProcessor::LayerSound& SynthAudioProcessor::soundInWork(int layer) const noexcept
@@ -3091,6 +3096,7 @@ bool SynthAudioProcessor::endPreview()
     }
     undoHistory = previewUndo; // setStateInformation cleared the steps: the preview leaves none of its own
     previewUndo = {};
+    setSoundNumbers(previewNumbers); // the sound those steps are of
     lastJoinedStep = {};       // the next nudge starts a step of its own
     editRecall = previewRecall;
     editRecallSound = previewRecallName;
@@ -3390,7 +3396,15 @@ void SynthAudioProcessor::setLayerSound(int layer, int program, const juce::File
 
 void SynthAudioProcessor::swapLayers()
 {
-    performUndoableEdit("Swap layers", [&] { swapLayersNow(); });
+    // locked, Arp and Hold are the player's, not the sound's: the line goes on as over a sound picked (D712)
+    std::optional<ArpLineMayCross> line;
+    if (isLocked("arpEnabled") && isLocked("arpLatch"))
+        line.emplace(*this);
+    performUndoableEdit("Swap layers", [&]
+    {
+        const NewSoundScope newSound(*this);
+        swapLayersNow();
+    });
     followMacroNames();
 }
 
@@ -5665,7 +5679,7 @@ coolsynth::plugin::ParameterUndoHistory::Snapshot SynthAudioProcessor::captureSn
     auto values = captureNormalisedValues();
     if (auto revert = loadedXml(values)) // what Revert goes back to, as at this step (WP14)
         sound.addChildElement(revert.release());
-    return { std::move(label), std::move(values), getPatchName(), isPatchDirty(), sound.toString(juce::XmlElement::TextFormat().singleLine()) };
+    return { std::move(label), std::move(values), getPatchName(), isPatchDirty(), sound.toString(juce::XmlElement::TextFormat().singleLine()), {}, soundNumbers() };
 }
 
 void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndoHistory::Snapshot& snapshot)
@@ -5676,22 +5690,28 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
 
     // the pins first (WP31): no knob hands a value of the step on to a setting the step sets itself
     const auto sound = juce::parseXML(snapshot.sound);
-    // A step that gives back another sound in a layer (a load, a Clear layer undone or redone) is a new sound, as the
-    // load was: the one playing fades out, nothing of it hangs (0.10.4). An edit's step morphs the notes, as a knob does.
+    // A step that gives back another sound in a layer (a load, a Revert, a swap, a Clear layer undone or redone) is a new
+    // sound, as the load was: the one playing fades out, nothing of it hangs (0.10.4). Another load of the same sound is
+    // another sound (D719). An edit's step morphs the notes, as a knob does.
     std::optional<NewSoundScope> newSound;
     if (sound != nullptr)
     {
+        const auto numbersNow = soundNumbers();
         std::array<bool, 2> another {};
         for (int layer = 0; layer < 2; ++layer)
         {
             const juce::String key = layer == 0 ? "layerA" : "layerB";
             const auto& s = layerSounds[static_cast<std::size_t>(layer)];
-            another[static_cast<std::size_t>(layer)] = sound->getStringAttribute(key) != s.name
+            another[static_cast<std::size_t>(layer)] = snapshot.soundNumbers[static_cast<std::size_t>(layer)] != numbersNow[static_cast<std::size_t>(layer)]
+                                                       || sound->getStringAttribute(key) != s.name
                                                        || sound->getIntAttribute(key + "Program", -1) != s.program
                                                        || sound->getStringAttribute(key + "File") != s.mySound.getFullPathName();
         }
         if (another[0] || another[1])
+        {
             newSound.emplace(*this, another[0] && another[1] ? -1 : another[0] ? 0 : 1);
+            setSoundNumbers(snapshot.soundNumbers); // the steps before and after it know the sound by this
+        }
     }
     dropPinWrites();
     if (sound != nullptr)
@@ -5753,6 +5773,7 @@ void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const s
     const auto namesBefore = shownNames();
     const auto pinsBefore = pinTable;
     const auto arpNotesBefore = arpStepNotesText(); // 0.35.0
+    const auto numbersBefore = soundNumbers();
     {
         const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
         const BulkEdit whole(*this);
@@ -5763,9 +5784,10 @@ void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const s
     }
     // a slot's own file chosen with its values as they were (a file for a file, WP10 chunk 11) is a step too, and so is
     // a change of the names alone (a load of a sound whose settings are the same, WP14), or of the pins alone (WP31)
-    undoHistory.commitEdit(captureNormalisedValues(),
-                           userFilesText() != filesBefore || shownNames() != namesBefore || pinTable != pinsBefore
-                               || arpStepNotesText() != arpNotesBefore);
+    if (! undoHistory.commitEdit(captureNormalisedValues(),
+                                 userFilesText() != filesBefore || shownNames() != namesBefore || pinTable != pinsBefore
+                                     || arpStepNotesText() != arpNotesBefore))
+        setSoundNumbers(numbersBefore); // a load that left no step: the steps there are still of this sound (D719)
     reopenHeldStep(held);
 }
 

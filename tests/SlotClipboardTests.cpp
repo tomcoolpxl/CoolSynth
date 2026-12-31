@@ -7,6 +7,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "interface/SettingMenu.h"
 #include "interface/SlotClipboard.h"
 #include "presets/SampleKeys.h"
 #include "parameters/v3/PartParameters.h"
@@ -325,6 +326,49 @@ public:
             expect(synth->lockedSettings().isEmpty(), "a state without locks has none");
             synth->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
             expect(synth->isLocked("macro1"), "and its own back");
+        }
+
+        beginTest("Lock Arp and Hold, on the menus of both and no other: one step locks the two, the next unlocks them (D719)");
+        {
+            namespace sm = coolsynth::ui::settingMenu;
+            for (const auto* id : { "arpEnabled", "arpLatch" })
+                synth->setLocked(id, false);
+            const auto others = synth->lockedSettings();
+            juce::String said;
+            const auto menuOf = [&](const juce::String& id)
+            {
+                sm::Opener opener;
+                opener.parameter = &param(*synth, id);
+                opener.head = opener.label = opener.parameter->getName(64);
+                opener.notice = [&](const juce::String& words, int) { said = words; };
+                return sm::build(*synth, opener);
+            };
+            const auto wordsOf = [&](const juce::String& id) -> juce::String
+            {
+                const auto built = menuOf(id);
+                for (const auto& column : built.spec.columns)
+                    for (std::size_t i = 0; i < column.items.size(); ++i)
+                        if (column.items[i].id == sm::Row::lockArpHold)
+                            return i > 0 && column.items[i - 1].id == sm::Row::lock ? column.items[i].text : juce::String("not under Lock");
+                return {};
+            };
+            const auto locked = [&] { return synth->isLocked("arpEnabled") && synth->isLocked("arpLatch"); };
+            for (const auto* id : { "arpEnabled", "arpLatch" })
+            {
+                expectEquals(wordsOf(id), juce::String("Lock Arp and Hold"));
+                synth->setLocked("arpLatch", true);
+                expectEquals(wordsOf(id), juce::String("Lock Arp and Hold"), "one of them locked");
+                menuOf(id).picked(sm::Row::lockArpHold);
+                expect(locked(), "both locked");
+                expectEquals(said, juce::String("Arp and Hold: locked, they keep their values when a sound loads"));
+                expectEquals(wordsOf(id), juce::String("Unlock Arp and Hold"));
+                menuOf(id).picked(sm::Row::lockArpHold);
+                expect(! synth->isLocked("arpEnabled") && ! synth->isLocked("arpLatch"), "both unlocked");
+                expectEquals(said, juce::String("Arp and Hold: unlocked"));
+            }
+            expect(synth->lockedSettings() == others, "no other lock touched");
+            for (const auto* id : { "arpOctaveRange", "macro1", "pA.g1.level" })
+                expectEquals(wordsOf(id), juce::String(), id);
         }
 
         beginTest("Reset lets go of every lock");

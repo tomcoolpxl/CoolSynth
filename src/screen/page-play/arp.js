@@ -222,8 +222,6 @@
   const GRIP = 2; // a bar's grip mark: its thickness, about the bars' 1.5 corner across
   const stepIds = (n) => ({ velocity: "arpStepVelocity" + n, length: "arpStepLength" + n, on: "arpStepOn" + n });
   const pct = (v) => Math.round(v * 100) + " %";
-  const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-  const noteName = (n) => NAMES[n % 12] + (Math.floor(n / 12) - 2);
   const normOf = (id) => { const e = Link.get(id); return e && typeof e.norm === "number" ? e.norm : 0; };
   const valueOf = (id) => { const e = Link.get(id); return e && typeof e.value === "number" ? e.value : 0; };
   // the well's rows: [key, label]; their heights style.css's (grid rows of .arp-view-steps)
@@ -384,7 +382,7 @@
       if (id) return "";
       if (a.key === "notes") {
         const s = p && p.steps[a.step - 1];
-        return s ? `Step ${a.step}: ${s.rest ? "rest" : s.range ? "random" : s.notes.map(noteName).join(" ")}` : "";
+        return s ? `Step ${a.step}: ${s.rest ? "rest" : s.range ? "random" : s.notes.map(PlayKeys.noteName).join(" ")}` : "";
       }
       if (a.key === "loops" && loopsNow) {
         const [k, name] = LOOP_ROWS[a.y < a.h / 2 ? 0 : 1];

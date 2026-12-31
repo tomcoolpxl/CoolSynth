@@ -788,6 +788,43 @@ public:
         expect(! still, "already made");
         expect(! static_cast<bool>(bridge->act("route.add", args({ { "source", lfo }, { "id", id } }))["ok"]), "no second");
 
+        beginTest("The Matrix's + Add route (D720): every source in its groups named by the choices of a row's Source, every target by its place and name");
+        const auto described = [&bridge](const juce::String& setting) { return bridge->watch(juce::Array<juce::var> { juce::var(setting) })[juce::Identifier(setting)]; };
+        const auto names = described("pA.mod1.src")["choices"];
+        const auto groups = topic(*bridge, "routes")["sourceGroups"];
+        expect(groups.size() > 0 && names.size() > 0);
+        for (int g = 0; g < groups.size(); ++g)
+            for (int i = 0; i < groups[g]["sources"].size(); ++i)
+            {
+                const int source = groups[g]["sources"][i];
+                const auto choice = names[source].toString();
+                expect(choice.isNotEmpty(), "source " + juce::String(source));
+                if (! choice.startsWith("Macro "))
+                    expectEquals(choice, synth->getModRoutings().sourceName(0, source));
+            }
+        juce::StringArray targets;
+        for (int i = 0; i < reach.size(); ++i)
+        {
+            const auto d = described(reach[i].toString());
+            expect(d["name"].toString().isNotEmpty() && d["where"].toString().isNotEmpty(), reach[i].toString());
+            const auto words = d["where"].toString() + " / " + d["name"].toString();
+            expect(! targets.contains(words), "two targets of one name: " + words);
+            targets.add(words);
+        }
+        logMessage("the targets: " + targets.joinIntoString(", "));
+
+        beginTest("A Step Seq step's value rounded as a route's amount (D720), a typed value read as before");
+        auto* step = synth->getValueTreeState().getParameter("pA.step.s3");
+        expect(step != nullptr);
+        if (step != nullptr)
+        {
+            step->setValueNotifyingHost(step->convertTo0to1(0.2534567f));
+            expectEquals(described("pA.step.s3")["text"].toString(), juce::String("25 %"));
+            step->setValueNotifyingHost(step->convertTo0to1(-0.4f));
+            expectEquals(described("pA.step.s3")["text"].toString(), juce::String("-40 %"));
+            expectWithinAbsoluteError(step->convertFrom0to1(step->getValueForText("-40 %")), -0.4f, 1.0e-4f);
+        }
+
         beginTest("The mix block before a source whose slot right before holds one: its settings and its type's modes");
         bridge->act("slot.setType", args({ { "slot", "pA.g2" }, { "type", "Noise" } }));
         const auto sources = topic(*bridge, "chain")["layers"][0]["sources"];

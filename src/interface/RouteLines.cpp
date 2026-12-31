@@ -61,7 +61,7 @@ namespace coolsynth::ui::routes
 
     juce::String emptyWords()
     {
-        return juce::String(juce::CharPointer_UTF8("No modulation yet. Right-click a knob \xe2\x80\xba Modulate with to add one."));
+        return juce::String(juce::CharPointer_UTF8("No modulation yet. Click + Add route, or right-click a knob \xe2\x80\xba Modulate with."));
     }
 
     juce::String idleWords(const coolsynth::ui::RoutingRow& row) { return row.slotEmpty ? juce::String("idle: slot empty") : juce::String(); }

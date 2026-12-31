@@ -7,6 +7,7 @@
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
 #include "midi/ControllerSetup.h"
+#include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -112,8 +113,8 @@ namespace coolsynth::ui::settingMenu
     {
         // One knob menu for every knob (WP11 bundle 1, D402's drawing, D448's picks): its head the place, Reset (as a
         // double-click), Enter value…, MIDI learn with the mapping at its right, Remove MIDI mapping, MIDI controller
-        // setup…, Lock through sound changes, and Host › with the host's own rows for the setting where the host gives
-        // any. On a rack's knob Modulate with › and its modulations, each with Remove, and Remove all modulation (WP15 E13).
+        // setup…, Lock through sound changes (on Arp and on Hold also both at once, D719), and Host › with the host's own
+        // rows for the setting where the host gives any. On a rack's knob Modulate with › and its modulations, each with Remove, and Remove all modulation (WP15 E13).
         namespace cm = coolsynth::midi;
         auto& model = synth.getInterfaceModel();
         auto* parameter = opener.parameter;
@@ -293,6 +294,9 @@ namespace coolsynth::ui::settingMenu
         column.items.push_back(rule);
         // Lock through sound changes (WP11 bundle 3, D447): "Unlock" while locked
         column.items.push_back(row(Row::lock, words::lock(parameterId.isNotEmpty() && synth.isLocked(parameterId)), {}, parameterId.isNotEmpty()));
+        namespace ids = coolsynth::parameters::ids;
+        if (parameterId == ids::arpEnabled || parameterId == ids::arpLatch)
+            column.items.push_back(row(Row::lockArpHold, words::lockArpHold(synth.isLocked(ids::arpEnabled) && synth.isLocked(ids::arpLatch))));
         auto hostActions = std::make_shared<std::vector<std::function<void()>>>();
         if (parameter != nullptr && opener.hostMenu)
             if (auto hosts = hostRows(opener.hostMenu(*parameter), *hostActions); ! hosts.empty())
@@ -389,6 +393,16 @@ namespace coolsynth::ui::settingMenu
                     const bool locking = ! s.isLocked(parameterId);
                     s.setLocked(parameterId, locking);
                     notice(opener.head + (locking ?": locked, it keeps its value when a sound loads" : ": unlocked"), 4000);
+                    changed();
+                    return;
+                }
+                case Row::lockArpHold:
+                {
+                    namespace ids = coolsynth::parameters::ids;
+                    const bool locking = ! (s.isLocked(ids::arpEnabled) && s.isLocked(ids::arpLatch));
+                    for (const auto* id : { ids::arpEnabled, ids::arpLatch })
+                        s.setLocked(id, locking);
+                    notice(locking ? "Arp and Hold: locked, they keep their values when a sound loads" : "Arp and Hold: unlocked", 4000);
                     changed();
                     return;
                 }

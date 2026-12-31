@@ -28,6 +28,7 @@ namespace coolsynth::ui::settingMenu
         inline juce::String pin() { return "Pin to knob"; }
         inline juce::String unpinFrom(int knob) { return "Unpin from knob " + juce::String(knob); }
         inline juce::String lock(bool locked) { return locked ? "Unlock" : "Lock through sound changes"; }
+        inline juce::String lockArpHold(bool locked) { return locked ? "Unlock Arp and Hold" : "Lock Arp and Hold"; }
     }
 
     /** The rows' ids; the host's rows from hostFirst on. */
@@ -36,6 +37,7 @@ namespace coolsynth::ui::settingMenu
                wake /* an idle knob's first row, its step done ("Turn on Arp", WP26 pick 2 A) */,
                pin /* Pin to knob › (WP31) */, unpin /* Unpin from knob N, the strip's Unpin Cutoff */, clear /* a macro's Clear (after 0.11.0) */,
                removeModulation /* Remove modulation, greyed or with its rows (0.25.1, D619) */,
+               lockArpHold /* on Arp and on Hold: both locks in one step, what lets the arp play on across sounds (D719) */,
                pinFirst = 20 /* Pin to knob ›'s rows: 20 plus the knob, 0 to 7 */,
                hostFirst = 100,
                removeFirst = 200 /* a modulation's Remove (WP15 E13): 200 plus its place in the list */,

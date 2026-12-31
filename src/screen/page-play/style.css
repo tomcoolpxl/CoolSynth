@@ -362,10 +362,13 @@ cs-lane[kind="modulation"] > .modcard { display: flex; gap: var(--cs-card-gap, v
 cs-lane[kind="modulation"] > .modcard > cs-card { flex: none; }
 /* a Mods tile whose modulator moves nothing (mods.js) at the panel's 45 % */
 #synthView cs-chip[kind="mod"][data-unused] { opacity: .45; }
-/* the modulator's card (mods.js): its power dot read only, lit while it moves something; its amount bar's name a menu
-   of its routes where it has several; with none, its words in the bar's column, centred on the knobs' middle line */
-cs-card[data-dot-reads] > .cs-in > .cs-dot { pointer-events: none; cursor: default; }
-cs-card[data-dot-reads]:not([data-moves]) > .cs-in > .cs-dot { background: var(--cs-dot-off); }
+/* the modulator's card (mods.js): its dot no switch but a lamp, lit while it moves something: the title bar's lamp form
+   (panel-look.css .cs-arp-lamp: small, no ring, a glow while lit) in the card's hue, centred where the other cards have
+   their switch (D720); its amount bar's name a menu of its routes where it has several; with none, its words in the
+   bar's column, centred on the knobs' middle line, a click or a drag on them making a route */
+cs-card[data-dot-reads] > .cs-in > .cs-dot { cursor: default; border: none; width: var(--arp-lamp, 7px); height: var(--arp-lamp, 7px);
+  margin: calc((var(--card-lamp) - var(--arp-lamp, 7px)) / 2); box-shadow: 0 0 5px var(--cs-hue); }
+cs-card[data-dot-reads]:not([data-moves]) > .cs-in > .cs-dot { background: color-mix(in srgb, var(--cs-ink) var(--save-lamp-off, 30%), transparent); box-shadow: none; }
 cs-amount[data-menu] .cs-name { cursor: pointer; }
 cs-amount[data-menu] .cs-name::after { content: " \25BE"; }
 /* which of the modulator's routes the bar shows, "Route 1 of 2 ›", centred under the bar in the dim ink, a line above
@@ -374,7 +377,8 @@ cs-amount[data-menu] .cs-name::after { content: " \25BE"; }
 .mod-route-step { position: absolute; left: calc(-1 * var(--space-6)); right: calc(-1 * var(--space-6)); top: calc(var(--cs-knob-name-y, 44px) - var(--text-10) - var(--space-4));
   text-align: center; white-space: nowrap; font: var(--cs-weight-label) var(--text-9)/var(--text-10) var(--cs-font-label); color: var(--cs-dim); cursor: pointer; }
 .mod-route-step:hover { color: var(--cs-ink); }
-cs-amount[data-unused] { pointer-events: none; }
+cs-amount[data-unused] { cursor: pointer; }
+cs-amount[data-unused]:hover::before { color: var(--cs-ink); }
 cs-amount[data-unused] > * { display: none; }
 cs-amount[data-unused]::before { content: attr(data-words); position: absolute; left: calc(-1 * var(--space-6)); right: calc(-1 * var(--space-6)); top: 0; height: var(--knob-normal);
   display: flex; align-items: center; justify-content: center; text-align: center; white-space: pre-line; font: var(--cs-weight-label) var(--text-10)/1.3 var(--cs-font-label); color: var(--cs-dim); }
@@ -443,6 +447,7 @@ cs-lane[folded] > :not(.cs-strip):not(.cs-label):not(.strip-eye):not(.strip-open
 /* the type menu: a column a head ("Filters", "Shapers"), or two past 8 types */
 #typeMenu .menu-cols { display: flex; gap: var(--space-4); }
 #typeMenu .menu-col { display: flex; flex-direction: column; min-width: 120px; }
+#typeMenu[data-wraps] .menu-cols { flex-wrap: wrap; }
 /* a chooser: its words in the readout's well, a click opens the list */
 cs-card cs-readout[data-chooser] { cursor: pointer; }
 
@@ -838,6 +843,8 @@ cs-lane > .strip-open:hover { opacity: 1; }
 .route > .route-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 var(--space-8); color: var(--cs-dim); font: var(--cs-weight-label) var(--text-11)/1 var(--cs-font-label); }
 .route > .route-name.route-source { color: var(--route-words); }
 .route > cs-button.route-remove { padding: 0; justify-content: center; }
+/* + Add route, in the Modulator column, dashed as the kit's add tiles (cs-chip kind="add") */
+.route > cs-button.route-add { background: var(--cs-add-fill, transparent); box-shadow: none; border: 1px dashed var(--cs-add-edge, var(--cs-ink)); color: var(--cs-add-ink, var(--cs-ink)); }
 /* the lamp alone, lit while the route moves its target */
 .route > cs-switch.route-lamp { width: var(--route-lamp); padding: 0; background: none; box-shadow: none; color: var(--cs-ink); }
 /* the amount on one line: its bar, then its value */

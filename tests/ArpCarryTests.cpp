@@ -1,6 +1,6 @@
 // With Arp and Hold locked through sound changes, a latched arp's keys go on in the next sound the player picks (‹ ›, a
-// row of the sound browser), and in nothing else: every other load, and every pick without both locks, ends the sound
-// before as LoadWithoutPanicTests asks. Played through the whole processor; the engine's own cases are in
+// row of the sound browser) and over the layers swapped, and in nothing else: every other load, and every pick without
+// both locks, ends the sound before as LoadWithoutPanicTests asks. Played through the whole processor; the engine's own cases are in
 // V3ArpCarryTests.cpp.
 
 #include <algorithm>
@@ -327,24 +327,6 @@ public:
 
         nothingChanged(twin);
         sameSoundPicked();
-
-        beginTest("The layers swapped, an edit and no load: the line does not go with the sound to its new layer");
-        {
-            auto r = std::make_unique<Rig>();
-            r->latch();
-            r->synth->swapLayers();
-            r->play(0.3);
-            const auto at = r->left.size();
-            r->play(0.7);
-            expectEquals(r->synth->engineForTesting().partForTesting(1).arpLatchedNoteCountForTesting(), 0, "layer B, where the sound is now");
-            expectLessThan(r->peak(at), arpcarry::silentLevel, "silence");
-            r->synth->loadSound(arpcarry::presetNamed("Basic FM"));
-            r->play(0.3);
-            const auto after = r->left.size();
-            r->play(0.7);
-            expectEquals(r->latched(), 0, "nor to a sound loaded after it");
-            expectLessThan(r->peak(after), arpcarry::silentLevel, "silence");
-        }
 
         beginTest("A whole saved sound takes the locked values before it is marked: it is not edited");
         {
@@ -816,3 +798,392 @@ private:
 };
 
 static ArpCarryStopTests arpCarryStopTests;
+
+/** The layers swapped, and an undo or redo of what loaded: sound changes, as a load is (D719). */
+class ArpCarrySwapAndUndoTests final : public juce::UnitTest
+{
+public:
+    ArpCarrySwapAndUndoTests() : juce::UnitTest("Arp over a sound change: the layers swapped, undo and redo", "Audio") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        swaps();
+        steps();
+        edits();
+        random();
+    }
+
+private:
+    static int latchedIn(Rig& r, int layer) { return r.synth->engineForTesting().partForTesting(layer).arpLatchedNoteCountForTesting(); }
+
+    /** Basic Pulse, with Basic FM in layer B or alone, the arp for both layers. */
+    static void sound(Rig& r, bool two)
+    {
+        r.synth->loadSound(arpcarry::presetNamed("Basic Pulse"));
+        if (two)
+            r.synth->loadSoundIntoLayer(arpcarry::presetNamed("Basic FM"), 1);
+        r.set("arpLayers", 2.0f);
+        r.play(0.05);
+    }
+
+    void silent(Rig& r, const juce::String& what)
+    {
+        r.play(0.3);
+        const auto at = r.left.size();
+        r.play(0.4);
+        expectEquals(latchedIn(r, 0) + latchedIn(r, 1), 0, what + ": no key latched");
+        expectEquals(r.synth->voicesPlaying(), 0, what + ": no voice");
+        expectLessThan(r.peak(at), arpcarry::silentLevel, what + ": silence");
+    }
+    void goesOn(Rig& r, bool two, int layerAlone, const juce::String& what)
+    {
+        r.play(0.3);
+        expect(r.synth->arpLineGoesOn() == std::optional<bool>(true), what + ": it crossed");
+        const auto at = r.left.size();
+        r.play(0.5);
+        for (int layer = 0; layer < 2; ++layer)
+            expectEquals(latchedIn(r, layer), two || layer == layerAlone ? 2 : 0, what + ", layer " + juce::String(layer));
+        expect(r.peak(at) > 1.0e-3f, what + ": it plays");
+    }
+
+    void swaps()
+    {
+        for (const bool two : { true, false })
+        {
+            const juce::String which = two ? "two layers" : "one layer";
+            beginTest("The layers swapped, " + which + ", Arp and Hold locked: the arp's keys go on, over a second swap too");
+            {
+                auto r = std::make_unique<Rig>();
+                sound(*r, two);
+                r->line();
+                const auto loads = r->synth->soundLoads();
+                r->synth->swapLayers();
+                expect(r->synth->soundLoads() != loads, "a sound change");
+                goesOn(*r, two, 1, "swapped");
+                r->synth->swapLayers();
+                goesOn(*r, two, 0, "swapped back");
+                expect(r->synth->undo());
+                silent(*r, "undone");
+                r->line();
+                expect(r->synth->redo());
+                silent(*r, "redone");
+            }
+            beginTest("The layers swapped, " + which + ", without both locks: everything stops, and a second swap starts nothing");
+            for (const auto& [arp, hold] : { std::pair { false, false }, std::pair { true, false }, std::pair { false, true } })
+            {
+                auto r = std::make_unique<Rig>();
+                sound(*r, two);
+                r->line(arp, hold);
+                r->synth->swapLayers();
+                silent(*r, "swapped");
+                r->synth->swapLayers();
+                silent(*r, "swapped back");
+            }
+            beginTest("The layers swapped, " + which + ", with keys held: they end, whatever the locks");
+            for (const bool locked : { true, false })
+            {
+                auto r = std::make_unique<Rig>();
+                sound(*r, two);
+                r->synth->setLocked("arpEnabled", locked);
+                r->synth->setLocked("arpLatch", locked);
+                r->keys({ 60, 64 }, true);
+                r->play(0.2);
+                expect(r->synth->voicesPlaying() >= 2, "they sound");
+                r->synth->swapLayers();
+                silent(*r, "the keys still down");
+                r->keys({ 60, 64 }, false);
+                r->keys({ 62 }, true);
+                r->play(0.2);
+                expect(r->synth->voicesPlaying() > 0, "a new key plays");
+                r->keys({ 62 }, false);
+            }
+        }
+    }
+
+    struct Change
+    {
+        juce::String name;
+        std::function<void(Rig&)> does;
+    };
+    /** What loads with a step of its own, on Basic Pulse with an edit. */
+    static std::vector<Change> changes()
+    {
+        const int pulse = arpcarry::presetNamed("Basic Pulse");
+        return {
+            { "a Revert", [](Rig& r) { (void) r.synth->revertToLoaded(); } },
+            { "a reload of the same sound", [=](Rig& r) { r.synth->loadSound(pulse); } },
+            { "a reload into its layer", [=](Rig& r) { r.synth->loadSoundIntoLayer(pulse, 0); } },
+            { "a swap", [](Rig& r) { r.synth->swapLayers(); } },
+        };
+    }
+
+    void ends(Rig& r, bool arp, const juce::String& what, const std::function<bool()>& act)
+    {
+        if (arp)
+            r.line(false, false); // locked, it would go on over a swap
+        else
+        {
+            r.keys({ 60 }, true);
+            r.play(0.2);
+            expect(r.synth->voicesPlaying() > 0, what + ": the key sounds");
+        }
+        const auto loads = r.synth->soundLoads();
+        expect(act(), what);
+        expect(r.synth->soundLoads() != loads, what + ": a sound change");
+        silent(r, what);
+        r.keys({ 60 }, false);
+        r.play(0.05);
+    }
+    void playsOn(Rig& r, const juce::String& what, const std::function<bool()>& act)
+    {
+        r.keys({ 60 }, true);
+        r.play(0.2);
+        const auto loads = r.synth->soundLoads();
+        expect(act(), what);
+        r.play(0.2);
+        expect(r.synth->soundLoads() == loads, what + ": an edit, no sound change");
+        expect(r.synth->voicesPlaying() > 0, what + ": the key plays on");
+        r.keys({ 60 }, false);
+        r.play(0.3);
+    }
+    static void edit(Rig& r, float level) { r.synth->performUndoableEdit("An edit", [&] { r.set("pA.g1.level", level); }); }
+
+    void steps()
+    {
+        for (const auto& change : changes())
+            for (const bool arp : { true, false })
+            {
+                beginTest("Undo and redo of " + change.name + (arp ? ": a latched arp ends" : ": a held key ends")
+                          + ", and the edit under it is still an edit");
+                auto r = std::make_unique<Rig>();
+                sound(*r, false);
+                edit(*r, 0.3f);
+                ends(*r, arp, change.name, [&] { change.does(*r); return true; });
+                for (int twice = 0; twice < 2; ++twice)
+                {
+                    ends(*r, arp, "undo", [&] { return r->synth->undo(); });
+                    if (! arp) // the arp's own switches are moved by hand above, with no step
+                    {
+                        playsOn(*r, "the edit undone", [&] { return r->synth->undo(); });
+                        playsOn(*r, "the edit done again", [&] { return r->synth->redo(); });
+                    }
+                    ends(*r, arp, "redo", [&] { return r->synth->redo(); });
+                }
+            }
+
+        beginTest("Several steps at once: over a Revert and back in one block, the notes end");
+        {
+            auto r = std::make_unique<Rig>();
+            sound(*r, false);
+            edit(*r, 0.3f);
+            (void) r->synth->revertToLoaded();
+            r->play(0.05);
+            ends(*r, false, "undo and redo", [&] { return r->synth->undo() && r->synth->redo(); });
+        }
+
+        beginTest("A load into layer B again, undone and redone: layer A's key plays on");
+        {
+            auto r = std::make_unique<Rig>();
+            sound(*r, true);
+            r->synth->performUndoableEdit("An edit", [&] { r->set("pB.g1.level", 0.3f); });
+            r->synth->loadSoundIntoLayer(arpcarry::presetNamed("Basic FM"), 1);
+            r->play(0.05);
+            auto& engine = r->synth->engineForTesting();
+            const auto voices = [&](int part) { return engine.partForTesting(part).activeVoiceCountForTesting(); };
+            for (const bool undo : { true, false })
+            {
+                r->keys({ 60 }, true);
+                r->play(0.2);
+                expect(voices(0) == 1 && voices(1) == 1, "both layers play the key");
+                expect(undo ? r->synth->undo() : r->synth->redo());
+                r->play(0.05);
+                expectEquals(voices(0), 1, "layer A");
+                expectEquals(voices(1), 0, "layer B");
+                r->keys({ 60 }, false);
+                r->play(0.5);
+            }
+        }
+    }
+
+    /** A step of an edit stays an edit whatever was loaded in between and left no step. */
+    void edits()
+    {
+        const int pulse = arpcarry::presetNamed("Basic Pulse");
+        const std::vector<Change> between {
+            { "nothing", [](Rig&) {} },
+            { "an audition of another sound", [](Rig& r)
+                {
+                    r.synth->keepSoundForPreview();
+                    r.synth->getInterfaceModel().loadSoundTargeted(arpcarry::presetNamed("Basic FM"));
+                    r.play(0.1);
+                    (void) r.synth->endPreview();
+                } },
+            { "the state of the sound in work read back by an audition", [](Rig& r)
+                {
+                    r.synth->keepSoundForPreview();
+                    (void) r.synth->endPreview();
+                } },
+        };
+        for (const auto& b : between)
+        {
+            beginTest("An edit, then " + b.name + ": its undo and redo let the notes play on");
+            auto r = std::make_unique<Rig>();
+            sound(*r, false);
+            edit(*r, 0.3f);
+            b.does(*r);
+            r->play(0.2);
+            playsOn(*r, "undo", [&] { return r->synth->undo(); });
+            playsOn(*r, "redo", [&] { return r->synth->redo(); });
+        }
+
+        beginTest("An edit undone, the same sound loaded with nothing to change: the edit's redo lets the notes play on");
+        for (const bool intoLayer : { true, false })
+        {
+            auto r = std::make_unique<Rig>();
+            r->synth->loadSound(pulse);
+            r->play(0.05);
+            edit(*r, 0.3f);
+            (void) r->synth->undo();
+            const auto label = r->synth->getRedoLabel();
+            if (intoLayer)
+                r->synth->loadSoundIntoLayer(pulse, 0);
+            else
+                r->synth->loadSound(pulse);
+            r->play(0.05);
+            expectEquals(r->synth->getRedoLabel(), label, "the load left no step");
+            playsOn(*r, "redo", [&] { return r->synth->redo(); });
+        }
+    }
+
+    /** Swaps, undos, redos, Reverts, picks, auditions and keys in any order: the line latched is the player's own keys,
+        gone after every change it may not cross, and nothing is left when all is let go. */
+    void random()
+    {
+        using coolsynth::screen::LinkBridge;
+        beginTest("Seeded random runs, with and without the locks");
+        const juce::StringArray sounds { "Basic Pulse", "Basic FM", "Basic Saw", "Basic Sine", "Basic Wavetable" };
+        const auto with = [](std::initializer_list<std::pair<const char*, juce::var>> properties)
+        {
+            auto* o = new juce::DynamicObject();
+            for (const auto& [key, value] : properties)
+                o->setProperty(key, value);
+            return juce::var(o);
+        };
+        int crossed = 0, ended = 0, underPhrase = 0;
+        for (int seed = 1; seed <= 24; ++seed)
+        {
+            const bool locked = seed % 2 == 0;
+            juce::Random random(seed);
+            auto r = std::make_unique<Rig>();
+            LinkBridge page(*r->synth, [](const char*, const juce::var&) {});
+            sound(*r, random.nextBool());
+            const auto arpOn = [&] { r->set("arpEnabled", 1.0f); r->set("arpLatch", 1.0f); r->set("arpLayers", 2.0f); };
+            arpOn();
+            r->synth->setLocked("arpEnabled", locked);
+            r->synth->setLocked("arpLatch", locked);
+            r->play(0.05);
+            std::vector<int> line;    // the presses the line should hold
+            std::vector<int> down;    // the player's keys, down
+            std::vector<int> known;   // of those, the ones pressed since the last sound change
+            juce::String story;
+            for (int step = 0; step < 60; ++step)
+            {
+                const auto loads = r->synth->soundLoads();
+                bool mayCross = false;
+                switch (random.nextInt(12))
+                {
+                    case 0: case 1: case 2: case 3:
+                    {
+                        const int note = 30 + random.nextInt(8);
+                        if (const auto it = std::find(down.begin(), down.end(), note); it != down.end())
+                        {
+                            r->keys({ note }, false);
+                            down.erase(it);
+                            std::erase(known, note);
+                            break;
+                        }
+                        if (known.empty())
+                            line.clear();
+                        r->keys({ note }, true);
+                        for (auto* list : { &down, &known, &line })
+                            list->push_back(note);
+                        underPhrase += r->synth->phrasePlaying() ? 1 : 0;
+                        story << " key";
+                        break;
+                    }
+                    case 4: case 5:
+                        r->synth->swapLayers();
+                        mayCross = locked;
+                        story << " swap";
+                        break;
+                    case 6:
+                        (void) r->synth->undo();
+                        story << " undo";
+                        break;
+                    case 7:
+                        (void) r->synth->redo();
+                        story << " redo";
+                        break;
+                    case 8:
+                        edit(*r, 0.2f + 0.1f * static_cast<float>(random.nextInt(6)));
+                        if (random.nextBool())
+                            (void) r->synth->revertToLoaded();
+                        story << " edit";
+                        break;
+                    case 9: // play on the loaded sound's own row, or another's
+                        (void) page.act("browser.open", with({}));
+                        (void) page.act("sound.audition", with({ { "id", random.nextInt(3) != 0 ? r->synth->getCurrentProgram()
+                                                                                                : arpcarry::presetNamed(sounds[random.nextInt(sounds.size())]) } }));
+                        story << " audition";
+                        break;
+                    case 10:
+                        (void) page.act("browser.close", with({}));
+                        story << " close";
+                        break;
+                    default:
+                        (void) page.act("browser.close", with({}));
+                        mayCross = r->synth->soundLoads() == loads; // else an audition of another sound ended first
+                        (void) page.act("sound.load", with({ { "id", arpcarry::presetNamed(sounds[random.nextInt(sounds.size())]) } }));
+                        story << " pick";
+                        break;
+                }
+                if (r->synth->soundLoads() != loads)
+                {
+                    arpOn();
+                    if (! line.empty())
+                        ++(mayCross ? crossed : ended);
+                    if (! mayCross)
+                        line.clear();
+                    known.clear();
+                }
+                r->play(0.03 + 0.01 * random.nextInt(30));
+                const auto where = "seed " + juce::String(seed) + " step " + juce::String(step) + (locked ? ", locked:" : ":") + story;
+                expectEquals(std::max(latchedIn(*r, 0), latchedIn(*r, 1)), static_cast<int>(line.size()), where);
+                if (! r->synth->phrasePlaying() && ! line.empty())
+                {
+                    const auto view = r->synth->engineForTesting().partForTesting(latchedIn(*r, 0) > 0 ? 0 : 1).arpViewForTesting();
+                    std::vector<int> notes(view.notes.begin(), view.notes.begin() + view.noteCount);
+                    const int shift = notes.empty() ? 0 : notes.front() - line.front(); // the layer's transpose
+                    for (auto& n : notes)
+                        n -= shift;
+                    expect(notes == line, where + ": the line's notes");
+                }
+            }
+            for (const int note : down)
+                r->keys({ note }, false);
+            (void) page.act("browser.close", with({}));
+            r->synth->stopPhrase();
+            r->play(0.1);
+            r->set("arpLatch", 0.0f);
+            for (int i = 0; i < 20 && r->synth->voicesPlaying() > 0; ++i)
+                r->play(0.5);
+            silent(*r, "seed " + juce::String(seed) + ", all let go:" + story);
+        }
+        logMessage("  changes with a line latched: " + juce::String(crossed) + " went on, " + juce::String(ended) + " ended; keys under a phrase "
+                   + juce::String(underPhrase));
+        expect(crossed > 20 && ended > 40 && underPhrase > 10, "the runs reach every case");
+    }
+};
+
+static ArpCarrySwapAndUndoTests arpCarrySwapAndUndoTests;

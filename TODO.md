@@ -96,14 +96,17 @@ Left open:
 - Untried on a real Mac: a drag that no longer selects the page's text; the Play view, where the tester's video of rc.1 shows the scope squeezed to a sliver and the Arp window running off the right edge (cause not found).
 - Safari before 26.4 reports element boxes without the page's zoom: `Box.room` allows for it, emulated only; other code that compares the pointer with an element's box (the arp, the on-screen keys' loudness) may still be off there.
 - Untried in the running app and in a DAW: Learn by clicked keys, the latched arp going on with both locks, Preview and whether its switch survives a restart, held notes ending when a DAW restores an identical state.
-- Swapping the layers is an edit, not a load: with two layers the arp and held notes play through the swap; with one layer the arp falls silent but its latched keys stay, and a second swap starts it again. Undoing a swap counts as a sound change.
-- Undoing a Revert, or undoing a reload of the same edited sound, counts as an edit: the notes play on.
-- The browser's ▶ with Arp and Hold locked: the arp keeps 7 or 8 of the phrase's notes and plays on; on the loaded sound's own row it goes on after the browser closes, until Stop.
+- Built for candidate 6 (D719, D720), untried in the running app: Lock Arp and Hold in the right-click menu of Arp and of Hold; a click on "Not used. Drag onto a knob." then on a ringed knob; + Add route in the Matrix; a hint card going away behind the synth's own menus (`link.menu` has no test of its C++ side).
+- Deleting layer A moves B into A without a sound change, so held notes and a latched arp would play on with B's sound (read in the code, not measured).
+- Hold with the arp off acts as a sustain pedal, so it may keep the notes of ▶ ringing after the phrase (read in the code, not measured).
+- In the Matrix a target's word is sometimes cut ("Resonan…"): the column is measured in zoomed pixels and comes out about 0.3 px too narrow, before candidate 6 too.
+- MPE Pressure and Slide are missing from + Add route, as from Modulate with; a row's Source menu has them.
+- A double-click on a knob during a pick may also reset the knob.
+- The `page-kit` copy of `facts.js` differs from its source, and the three `kit.css` copies differ from each other.
+- The stand-in synth spells the tile "Step seq", the Matrix row "Step Seq".
+- On the Play view, a spot of 2 to 3 pixels at the Layer lane's right edge differs between two renders of the same page.
 - The host's own program sent again leaves the note playing (`tests/V3EarlierSoundTests.cpp`), kept on purpose; the owner has not said whether that should end too.
 - After a pick into one layer the two layers' arps can run out of step: the new one restarts at step 1.
-- One menu item that locks Arp and Hold together, so the latched arp across sounds needs one step.
-- The Step Seq card, from the tester's video: its dot looks like the other cards' switch but is a lamp; "Not used. Drag onto a knob." does not react to a click; the Matrix offers no way to add a route; the guide does not say that Step Seq plays no notes; note 60 is C4 on the keys and C3 in the arp's hint.
-- Small, from the same video: a pop-up stays visible behind an open menu; the hint line shows a step's value with about seven decimals.
 - The String's even plucks (D713) do not reach these: the first 50 ms (0.2 to 0.7 dB spread), a re-strike with Release Damp at 0 (0.9 to 1.3 dB), keys above 96 (2.7 dB at key 120).
 - Frozen Pluck under the arp still varies about 2 dB and builds up over its first two seconds: the grain cloud and the reverb, the sound's design (D141).
 - Warning C4458 in `src/plugin/SynthAudioProcessor.cpp`, from a line of 19 December.

@@ -14199,3 +14199,44 @@ Checked: all targets build in Debug; the whole suite passes after the last chang
 Not checked, open in TODO.md: a real Mac, the running app and a DAW.
 
 The freeze of the release plan allows only fixes after rc.1. The arp across sounds, Preview and Learn by clicked keys are new; the owner named them for this candidate.
+
+## D719 (2026-12-31): a layer swap and the undo of a load are sound changes; the browser's phrase stays out of the latch; Lock Arp and Hold
+
+The owner named four items from candidate 5's open list to fix; three are here. The lead took the recommended option where the request left room, and the owner has not looked yet.
+
+- Swapping the layers is a sound change, as any load (D714): the notes end. With Arp and Hold both locked the latched keys go on in both layers (D712); without both locks the line ends, also when the swapped sound has Arp and Hold on. With one layer the keys follow the swap only when the arp's Layers setting includes the layer the sound moves to. `swapLayers` in `SynthAudioProcessor.cpp`; the right to carry a line is the class `ArpLineMayCross`, shared by `PlayersPick` and the swap, so a swap never starts Preview's phrase.
+- Undo and Redo that bring back another load are sound changes: a Revert, a reload of the same edited sound, a swap, the browser's Cancel. Each load numbers its layers' sounds and every undo step keeps the numbers; a step with another number is a sound change (`NewSoundScope`, `restoreSnapshot`). Undoing a knob edit made since the load lets the notes play on, as before.
+- The phrase of ▶ and of Preview never enters the arp's latch. Its notes are marked in the engine (`EngineMidiEvent::audition`, `EngineTransportInfo::auditionPlays`), and the rule is in `Arpeggiator.cpp` and `ArpKeys.h`. On the loaded sound's own row the player's line waits while the phrase plays and goes on from its first note. A key pressed under ▶ with Hold on starts a new line at once. ▶ on another row loads a sound, so it still ends the player's line (D712). The Samples tab's single note follows the same rule.
+- Lock Arp and Hold, and Unlock Arp and Hold when both are locked: one row under Lock in the right-click menu of Arp and of Hold (`src/interface/SettingMenu.cpp`, the synth's own menu). Its notice on the hint line says the two are locked or unlocked. FabFilter Twin 3's arpeggiator has a Lock button that keeps its settings through a preset load (https://www.fabfilter.com/help/twin/using/arpeggiator).
+
+Checked: all targets build; the touched groups of app and engine pass, with the click detector on six sounds and determinism on Basic Arp; 24 seeded random runs in the app (112 lines went on, 155 ended, no unexplained voice) and 60 in the engine (1,376 keys under a phrase, the line always held only the player's keys). One test that expected the old swap was replaced.
+
+Not checked: the menu row in a window.
+
+## D720 (2026-12-31): the Step Seq card and routing by clicks; + Add route in the Matrix (reverses D677 on that point)
+
+The fourth item. A tester's video showed him take Step Seq for a note sequencer, click its dot as a switch, click "Not used. Drag onto a knob.", and find no way to route in the Matrix. The owner asked for the fix and was not shown the options first; pictures are with the lead and the choices are in REVISIT.md.
+
+- The lamp on every modulator card is the title bar's small lamp, with no ring and a glow while a route is on. Its hint says so, and a click does nothing. Not taken: the ringed dot, which is the cards' switch.
+- A click on "Not used. Drag onto a knob." starts a pick: the knobs that can take the modulator get a ring, a click on one makes the route, and Esc, a press elsewhere or a second click on the words ends it. Dragging the words works too. In the Matrix view, which has no such knobs, the click opens the target menu. For every modulator card, in `mods.js`. As Bitwig, Phase Plant and Ableton's Map do; not taken: Bitwig's mode that stays on for several targets.
+- The Matrix has + Add route after each layer's routes: pick a modulator, then a target; the new row lights up and the hint line says to set the amount there. It uses the link's `route.reach` and `route.add`. An empty Matrix says how to start. D677 had decided against such a row; the tester's video is the reason to reverse it. As Ableton Meld and Minimal Audio's Rift do; not taken: a blank row made before anything is picked.
+- Step Seq's hints, the guide and screen.md say that it moves a knob step by step and plays no notes, and that the Arp does.
+- Note 60 is C4 everywhere: the Arp's hint used a table of its own, two octaves lower, and now uses the keys' function.
+- A step's value reads "25 %", formatted as a route's amount (`PartParameters.cpp`); a DAW shows the same text. The prototyping facts were regenerated for it.
+- A hint card goes away while a menu is open: the event `link.menu` from `LinkBridge`. Fixed beside it: a hint card could show a notice's words, and a tile's next click was ignored after a drop elsewhere.
+
+Sources: https://www.bitwig.com/userguide/latest/the_unified_modulation_system/, https://kilohearts.com/docs/modulation, https://www.ableton.com/en/live-manual/12/live-instrument-reference/, https://manual.minimal.audio/rift-manual/modulation/mod-matrix.
+
+Checked on the stand-in page: the views (48, 0 differ from a fresh page), the held knobs, the kit's self-check, the drag check, 71 page checks of the new behaviour, 43 test groups of the link, the Matrix and the facts.
+
+Not checked: the running app and the plugins; `link.menu` from the synth's own menus has no test of the C++ side.
+
+## D721 (2026-12-31): release candidate 6
+
+The owner named four items from candidate 5's open list to fix, then asked for candidate 6: the Step Seq card's confusing points, a layer swap and the undo of a Revert letting notes play on, the browser's ▶ latching its phrase with both locks, and one menu item to lock Arp and Hold. They are D719 and D720.
+
+Checked on the two together: all targets build in Debug with no new warning; the whole suite passes, app and engine (2,692 s), with the click detector, determinism and the hosted VST3 and CLAP groups; the page tools (48 views, 0 differ; the held knobs; the kit's self-check). The guide's pictures of the Matrix, the Synth view and the large view were remade. The validators run on the commit before the tag.
+
+Not checked, open in TODO.md: the running app, a DAW, a real Mac. The guide's Matrix picture shows only the top edge of + Add route, as the sound's ten routes fill the list.
+
+The freeze of the release plan allows only fixes after rc.1. Routing by clicks, + Add route and Lock Arp and Hold are new; the owner named them for this candidate.

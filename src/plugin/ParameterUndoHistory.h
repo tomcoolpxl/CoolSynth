@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -22,6 +23,7 @@ namespace coolsynth::plugin
             bool patchDirty = false;
             juce::String sound; // what the processor keeps beside the values: each layer's sound and the macros' names (D380)
             juce::String controllers; // a learn's or a Remove's step: the controller's whole mapping, as JSON; empty for any other step
+            std::array<std::uint32_t, 2> soundNumbers {}; // which load each layer's sound came from (NewSoundScope, D719)
         };
 
         static constexpr int maximumDepth = 200;

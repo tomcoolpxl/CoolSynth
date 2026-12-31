@@ -753,7 +753,7 @@ have the same fields as the first.
 
 ### stepSequencer
 
-- pA.step.s1: A Step Seq 1, -1 to 1, default 0
+- pA.step.s1: A Step Seq 1, -1 to 1 %, default 0
 - pA.step.slide1: A Step Seq 1 Slide, off or on, default off
 - pA.step.division: A Step Seq Division, choice of 24: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 12 more; default 1/16
 - pA.step.length: A Step Seq Length, 1 to 16, default 16

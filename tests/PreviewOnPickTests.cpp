@@ -908,3 +908,187 @@ public:
 };
 
 static PreviewOnPickRealTimeTests previewOnPickRealTimeTests;
+
+/** ▶ with Arp and Hold on and locked (D719): the arp plays the phrase and keeps none of it. */
+class AuditionUnderHoldTests final : public juce::UnitTest
+{
+public:
+    AuditionUnderHoldTests() : juce::UnitTest("The browser's audition under Arp and Hold", "Audio") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        ownRow();
+        sameAsWithoutHold();
+        keyUnderIt();
+        otherRow();
+        switchedUnderIt();
+        aSamplesNote();
+    }
+
+private:
+    static int latched(Rig& r) { return r.synth->getPartForTesting().arpLatchedNoteCountForTesting(); }
+    static std::vector<int> notes(Rig& r)
+    {
+        const auto view = r.synth->getPartForTesting().arpViewForTesting();
+        return { view.notes.begin(), view.notes.begin() + view.noteCount };
+    }
+    static void hold(Rig& r, bool line)
+    {
+        for (const auto* id : { "arpEnabled", "arpLatch" })
+        {
+            r.set(id, 1.0f);
+            r.synth->setLocked(id, true);
+        }
+        r.play(0.05);
+        if (! line)
+            return;
+        for (const bool down : { true, false })
+        {
+            r.key(48, down);
+            r.key(55, down);
+            r.play(0.2);
+        }
+    }
+    static void audition(Rig& r, const juce::String& sound) { (void) r.act("sound.audition", { { "id", pickpreview::presetNamed(sound) } }); }
+
+    void silent(Rig& r, const juce::String& what)
+    {
+        for (int i = 0; i < 20 && r.synth->voicesPlaying() > 0; ++i)
+            r.play(0.25);
+        const auto at = r.left.size();
+        r.play(1.0);
+        expectEquals(latched(r), 0, what + ": nothing latched");
+        expectEquals(r.synth->voicesPlaying(), 0, what + ": no voice");
+        expectLessThan(r.peak(at), pickpreview::silentLevel, what + ": silence");
+    }
+
+    void ownRow()
+    {
+        const std::vector<std::pair<juce::String, std::function<void(Rig&)>>> ends {
+            { "the phrase over", [](Rig& r) { (void) r.untilOver(); } },
+            { "the browser closed", [](Rig& r) { (void) r.act("browser.close"); } },
+            { "a second press", [](Rig& r) { audition(r, "Basic Pulse"); } },
+        };
+        for (const auto& [way, end] : ends)
+            for (const bool line : { false, true })
+            {
+                beginTest("On the loaded sound's own row, " + way + (line ? ": the player's line kept, and it goes on" : ": nothing is left of it"));
+                auto r = std::make_unique<Rig>(false);
+                hold(*r, line);
+                (void) r->act("browser.open");
+                const auto loads = r->synth->soundLoads();
+                audition(*r, "Basic Pulse");
+                const auto at = r->left.size();
+                r->play(0.7);
+                expect(r->synth->phrasePlaying() && r->synth->soundLoads() == loads, "it plays on the sound loaded");
+                expect(r->peak(at) > 1.0e-3f, "it is heard");
+                expectEquals(latched(*r), line ? 2 : 0, "during it");
+                if (line)
+                    expect(notes(*r) != std::vector<int> { 48, 55 }, "the phrase plays, the line waits");
+                end(*r);
+                r->play(0.1);
+                expect(! r->synth->phrasePlaying());
+                if (! line)
+                {
+                    silent(*r, way);
+                    continue;
+                }
+                expect(notes(*r) == std::vector<int> { 48, 55 }, "the line's own two keys");
+                const auto after = r->left.size();
+                r->play(1.0);
+                expect(r->peak(after) > 1.0e-3f, "the line plays");
+                r->set("arpLatch", 0.0f);
+                silent(*r, "Hold off");
+            }
+    }
+
+    void sameAsWithoutHold()
+    {
+        beginTest("With Hold on it plays bit for bit as with Hold off");
+        auto on = std::make_unique<Rig>(false), off = std::make_unique<Rig>(false);
+        for (auto* r : { on.get(), off.get() })
+        {
+            r->set("arpEnabled", 1.0f);
+            r->set("arpLatch", r == on.get() ? 1.0f : 0.0f);
+            r->play(0.05);
+            audition(*r, "Basic Pulse");
+            (void) r->untilOver();
+            r->play(1.0);
+        }
+        expect(on->left == off->left);
+    }
+
+    void keyUnderIt()
+    {
+        beginTest("A key pressed under it: a line of that key alone, during it and after");
+        auto r = std::make_unique<Rig>(false);
+        hold(*r, true);
+        audition(*r, "Basic Pulse");
+        r->play(0.5);
+        r->key(41, true);
+        r->play(0.1);
+        r->key(41, false);
+        r->play(0.5);
+        expect(r->synth->phrasePlaying());
+        expect(latched(*r) == 1 && notes(*r) == std::vector<int> { 41 });
+        (void) r->untilOver();
+        r->play(0.3);
+        expect(latched(*r) == 1 && notes(*r) == std::vector<int> { 41 });
+    }
+
+    void otherRow()
+    {
+        beginTest("On another row: that sound's phrase, nothing latched, and nothing left when it ends or the browser closes");
+        for (const bool close : { true, false })
+        {
+            auto r = std::make_unique<Rig>(false);
+            hold(*r, true);
+            (void) r->act("browser.open");
+            audition(*r, "Basic FM");
+            const auto at = r->left.size();
+            r->play(0.7);
+            expect(r->synth->phrasePlaying() && r->peak(at) > 1.0e-3f, "it plays");
+            expectEquals(latched(*r), 0);
+            if (close)
+                (void) r->act("browser.close");
+            else
+                (void) r->untilOver();
+            silent(*r, close ? "closed" : "over");
+        }
+    }
+
+    void switchedUnderIt()
+    {
+        beginTest("Arp and Hold switched on under it, together or one after the other: the arp keeps none of it");
+        for (const double between : { 0.0, 0.3 })
+        {
+            auto r = std::make_unique<Rig>(false);
+            audition(*r, "Basic Pulse");
+            r->play(0.4);
+            r->set("arpEnabled", 1.0f);
+            r->play(between);
+            r->set("arpLatch", 1.0f);
+            r->play(0.4);
+            expect(r->synth->phrasePlaying(), "it goes on");
+            expectEquals(latched(*r), 0);
+            (void) r->untilOver();
+            silent(*r, "over");
+        }
+    }
+
+    void aSamplesNote()
+    {
+        beginTest("The Samples tab's one note is not kept either");
+        auto r = std::make_unique<Rig>(false);
+        hold(*r, false);
+        r->synth->playSampleNote();
+        r->play(0.5);
+        expect(r->synth->voicesPlaying() > 0, "it plays");
+        expectEquals(latched(*r), 0);
+        r->play(0.7);
+        silent(*r, "over");
+    }
+};
+
+static AuditionUnderHoldTests auditionUnderHoldTests;

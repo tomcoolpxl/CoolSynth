@@ -202,11 +202,16 @@
     if (s.choices && text.length > 9) out.short = text.slice(0, 7) + ".";
     return out;
   }
+  // a setting's short place, its layer and its slot's name ("A VA 2") or its LFO's, as InterfaceModel::settingWhere
+  function whereOf(id, s) {
+    const slot = id.slice(0, id.lastIndexOf(".")), lfo = /^p[AB]\.lfo(\d)$/.exec(slot);
+    return [s.layer || "", TYPES[slot] ? nameOf(slot) : lfo ? "Voice LFO " + lfo[1] : ""].filter(Boolean).join(" ");
+  }
   function describe(id) {
     if (absent(id)) return { id, absent: true };
     const s = settingOf(id), d = defaultNorm(s), k = count(s);
     const out = Object.assign(valueOf(id), {
-      name: s.name.replace(/^[AB] /, ""), where: s.layer ? s.layer : "", default: d, defaultText: textOf(s, d),
+      name: s.name.replace(/^[AB] /, ""), where: whereOf(id, s), default: d, defaultText: textOf(s, d),
       unit: s.unit || "", min: Number(s.min), max: Number(s.max), stepped: k >= 2,
     });
     if (k >= 2) { out.steps = k; if (k <= 128) out.choices = Array.from({ length: k }, (_, i) => textOf(s, i / (k - 1))).filter((c, i) => offered(id, i)); }
@@ -693,7 +698,7 @@
       return { name, head: name + dot + n + (g < 2 ? " of 24" : ""), used: n, free: g < 2 ? 24 - n : 0, shown: layerThere(g) && (g < 2 || n > 0), fixed: fixed + " fixed" };
     });
     const sourceGroups = ["Envelopes", "LFOs and random", "Playing", "Macros"].map((name, g) => ({ name, sources: SOURCE_NAMES.map((s, i) => i).filter((i) => i > 0 && familyOf(SOURCE_NAMES[i]) === g) }));
-    return { groups, routes: list, sourceGroups, curves: CURVE_NAMES, columns: ["Modulator", "Amount", "Moves", "Scaled by", "Curve"], empty: "No modulation yet. Right-click a knob \u203A Modulate with to add one." };
+    return { groups, routes: list, sourceGroups, curves: CURVE_NAMES, columns: ["Modulator", "Amount", "Moves", "Scaled by", "Curve"], empty: "No modulation yet. Click + Add route, or right-click a knob \u203A Modulate with." };
   }
   TOPICS.routes = routeTopic;
   routesFor(startSound);
@@ -939,7 +944,7 @@
   // ---- the step sequencer's bars on its card: -100 % to +100 % about the middle line; a drag across bars draws
   const STEP_SPAN = 0.45;
   const stepCount = (L) => Math.max(1, Math.min(16, Math.round(plainNow(`p${L}.step.length`)) || 16));
-  const stepWords = (v) => (v > 0.005 ? "+" : v < -0.005 ? "\u2212" : "") + Math.round(Math.abs(v) * 100) + " %";
+  const stepWords = (v) => { const x = Math.round(v * 1000) / 10; return (Math.abs(x) < 5 ? x + 0 : Math.round(x)) + " %"; }; // PartParameters routingAmountText
   function stepPicture(L) {
     const count = stepCount(L), v = (i) => plainNow(`p${L}.step.s${i}`);
     // each step's level its own short line, the bar's top (no risers between: the bars are the steps)
@@ -1464,14 +1469,17 @@
     const layer = id.startsWith("pB.") ? "B" : "A";
     let n = 1;
     while (routes.some((r) => r.key === "p" + layer + ".mod" + n)) n++;
-    const key = "p" + layer + ".mod" + n, s = settings.get(id);
-    routes.push({ key, layer, source, via: 0, curve: 0, tag: id.split(".").slice(0, -1).join(".") || id, target: (s && s.name) || id, to: id });
+    const key = "p" + layer + ".mod" + n, d = describe(id);
+    routes.push({ key, layer, source, via: 0, curve: 0, tag: d.where.replace(/^[AB] /, ""), target: d.name, to: id });
     values.set(key + ".amount", normOf(id) > 0.75 ? 0.375 : 0.625);
     edited = true;
     return key;
   }
-  // the settings a source can move in a layer (the synth's ModRoutings reach): here every knob of the layer's own
-  const reachable = (L) => [...settings.keys()].filter((id) => id.startsWith("p" + L + ".") && !absent(id) && !/^p[AB]\.mod\d/.test(id) && !["bool", "choice"].includes(settings.get(id).kind));
+  // the settings a source can move in a layer (the synth's ModRoutings destinationOf and reach): the knobs of the layer's
+  // slots, its voice LFOs' rates, Accent and Slide, the Amp's Level and Pan, less those the source moves already
+  const MOVABLE = /^p[AB]\.([gpi]\d\.(p\d+|level|pan|amount|end)|lfo[12]\.rate|voice\.(accent|slide)|mix\.(level|pan))$/;
+  const reachable = (L, source) => [...settings.keys()].filter((id) => id.startsWith("p" + L + ".") && MOVABLE.test(id) && !absent(id)
+    && !["bool", "choice"].includes(settings.get(id).kind) && !routes.some((r) => r.source === source && r.to === id));
 
   // a card's description, as the synth's slot.describe gives it from the panel's tables: here from modules.json's
   // cardKnobs and restKnobs, its knobs and the sources' own settings (sourceExtras)
@@ -1767,11 +1775,11 @@
       const id = String(a.id || ""), source = Number(a.source) || 0;
       // a layer's own setting in its layer, a setting of the sound's in the layer the page names (LinkBridge's route.add)
       const L = id.startsWith("pB.") ? "B" : id.startsWith("pA.") ? "A" : a.layer === "B" ? "B" : "A";
-      if (!(source > 0 && source < SOURCE_NAMES.length) || !reachable(L).includes(id)) return { ok: false, error: SOURCE_NAMES[source] + " can't modulate " + id };
+      if (!(source > 0 && source < SOURCE_NAMES.length) || !reachable(L, source).includes(id)) return { ok: false, error: SOURCE_NAMES[source] + " can't modulate " + id };
       return { ok: true, key: addRoute(id, source) };
     },
     // the settings a source can move in a layer, for a tile's drag to mark them
-    "route.reach": (a) => ({ ok: true, ids: Number(a.source) > 0 ? reachable(a.layer === "B" ? "B" : "A") : [] }),
+    "route.reach": (a) => ({ ok: true, ids: Number(a.source) > 0 ? reachable(a.layer === "B" ? "B" : "A", Number(a.source)) : [] }),
     // "+ Add modulator"'s pick: the source's tile shown in the layer (and the page chooses it), no route made
     "modulator.show": (a) => {
       const L = a.layer === "B" ? "B" : "A", key = String(a.key || "");
@@ -2126,7 +2134,7 @@
   const browserTopic = TOPICS.browser;
   // a card's browser (D442): br.card its slot ("pA.g1"), br.before what it played then; Undo puts that back. From the
   // sound's name, Undo is the edit a load replaced (br.recall); the locks made up
-  const LOCKS = "Locked: Cutoff, Glide";
+  let locks = "Locked: Cutoff, Glide";
   TOPICS.browser = () => {
     const t = browserTopic();
     if (!t.open) return t;
@@ -2135,7 +2143,7 @@
     t.clearLayer = br.card ? null : br.tab === "samples" ? "A" : br.into === 1 || (br.into < 0 && !layerBEmpty()) ? "B" : "A";
     // from a card, once its slot plays another than it did (LinkBridge::undoWords)
     t.undo = br.card ? (br.before && sampleIn[br.card] !== br.before ? "Undo: back to " + br.before : null) : br.recall ? "Undo: back to " + br.recall + " (edited)" : null;
-    t.locks = LOCKS;
+    t.locks = locks;
     if (br.tab !== "samples") return t;
     const L = br.card ? br.card[1] : intoLayer(), at = br.card ? { slot: br.card, empty: false } : sampleTarget(L);
     return Object.assign(t, {
@@ -2381,6 +2389,12 @@
       if (row === "learn") { learnId = id; emit("link.notice", { words: "MIDI learn " + ((settings.get(id) || {}).name || id) + ": turn a knob right, then left · Esc: cancel", ms: 0 }); }
       if (row === "rename") emit("link.type", { id, text: "Macro " + id.slice(-1), action: "macro.rename", maxLength: 12 });
       if (row === "setup") ACTIONS["controller.open"](); // MIDI controller setup…: the page's box opens (the topic controller)
+      // menuRow("arpEnabled" or "arpLatch", "lockArpHold"): Lock Arp and Hold, or Unlock; the browser's foot names the locks
+      if (row === "lockArpHold" && (id === "arpEnabled" || id === "arpLatch")) {
+        const both = ", Arp, Hold", locking = !locks.endsWith(both);
+        locks = locking ? locks + both : locks.slice(0, -both.length);
+        emit("link.notice", { words: locking ? "Arp and Hold: locked, they keep their values when a sound loads" : "Arp and Hold: unlocked", ms: 4000 });
+      }
       // menuRow(id, "modulate"): Modulate with › LFO 1 on it, a matrix row of its layer at +25 %; the page opens the
       // setting's routes beside its knob (route.made)
       if (row === "modulate") {
@@ -2389,6 +2403,8 @@
         emit("route.made", { key, id });
       }
     },
+    // a menu of the synth's open over the page, or closed (link.menu), for a check: synthMenu(true), synthMenu(false)
+    synthMenu(open) { emit("link.menu", { open: !!open }); },
     // a route's Source, Scaled by or Curve menu by hand: routeMenu(key, "curve", 2), as a pick there
     routeMenu(key, field, value) { return ACTIONS["route.set"]({ key, field, value }); },
     // the browser's row menu by hand: browserRow(id, "rename" | "delete" | "A" | "B")

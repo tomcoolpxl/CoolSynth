@@ -158,6 +158,7 @@ namespace coolsynth::screen
         /** JUCE's PopupMenu over the web view at the page's point { x, y, width, height } (the page's viewport and its
             size): every menu the page opens. */
         void popupAt(const juce::var& args, juce::Component& place, juce::PopupMenu, std::function<void(int)> picked);
+        int menusOpen = 0; // the menus popupAt has open, the page's link.menu
         /** The Matrix's routes (RouteLines.h): the topic routes, a route by its key, its menus. */
         juce::var routeList() const;
         std::optional<coolsynth::ui::RoutingRow> routeOf(const juce::String& key) const;

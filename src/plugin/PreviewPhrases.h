@@ -82,6 +82,8 @@ namespace coolsynth::preview
             after a pick gave way in this block with notes sounding: `midi` then holds their releases alone, all at the
             block's start, to go before whatever it gave way to. */
         bool render(juce::MidiBuffer& midi, int numSamples, double sampleRate, double bpm, const PickGate& gate = {}) noexcept;
+        /** Whether the phrase played in the block just rendered, its rests included (not while it waits). */
+        [[nodiscard]] bool inThisBlock() const noexcept { return played; }
         /** The audio thread was reset (prepareToPlay): nothing sounds. */
         void reset() noexcept;
 
@@ -110,6 +112,7 @@ namespace coolsynth::preview
         int current = -1;        // the phrase playing, -1 none
         double position = 0.0;   // beats from its start
         bool afterPick = false, waiting = false; // `current` is a pick's, and has not started
+        bool played = false;     // inThisBlock
         std::uint32_t soundOfPick = 0;
         double waited = 0.0;     // seconds
         std::array<bool, 128> on {};

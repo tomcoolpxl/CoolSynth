@@ -256,18 +256,31 @@ public:
         SynthAudioProcessor& owner;
     };
 
-    /** Lives round a load the player picked (‹ ›, a row of the sound browser): the only loads over which a latched arp's
-        line may go on in the new sound (EngineV3::carryArpLineSince), when its arp and Hold are on after the load. Every
-        other load, one on another thread meanwhile too, ends it. Preview on, a pick that loaded plays its phrase (D716).
-        `sound`: the one picked, by the model's ids. Message thread. */
+    /** Lives round the only sound changes over which a latched arp's line may go on in the new sound (EngineV3::
+        carryArpLineSince), when its arp and Hold are on after it: a sound the player picks (PlayersPick) and the layers
+        swapped with Arp and Hold locked (swapLayers). Every other one, one on another thread meanwhile too, ends it.
+        Message thread. */
+    class ArpLineMayCross final
+    {
+    public:
+        explicit ArpLineMayCross(SynthAudioProcessor& p) noexcept
+            : owner(p), before(p.pickingThread.exchange(juce::Thread::getCurrentThreadId())) {}
+        ~ArpLineMayCross() { owner.pickingThread.store(before); }
+        ArpLineMayCross(const ArpLineMayCross&) = delete;
+        ArpLineMayCross& operator=(const ArpLineMayCross&) = delete;
+
+    private:
+        SynthAudioProcessor& owner;
+        juce::Thread::ThreadID before;
+    };
+    /** Lives round a load the player picked (‹ ›, a row of the sound browser). Preview on, a pick that loaded plays its
+        phrase (D716). `sound`: the one picked, by the model's ids. Message thread. */
     class PlayersPick final
     {
     public:
-        PlayersPick(SynthAudioProcessor& p, int sound) noexcept
-            : owner(p), picked(sound), loads(p.soundLoads()), before(p.pickingThread.exchange(juce::Thread::getCurrentThreadId())) {}
+        PlayersPick(SynthAudioProcessor& p, int sound) noexcept : owner(p), picked(sound), loads(p.soundLoads()), line(p) {}
         ~PlayersPick()
         {
-            owner.pickingThread.store(before);
             if (owner.previewOnPickChosen && owner.soundLoads() != loads)
                 owner.playPhraseAfterPick(picked);
         }
@@ -278,7 +291,7 @@ public:
         SynthAudioProcessor& owner;
         int picked;
         std::uint32_t loads;
-        juce::Thread::ThreadID before;
+        ArpLineMayCross line;
     };
     /** Whether a latched arp line plays on in the sound loaded last: right after a load, one that came over from the
         sound before (or waits for the new one's instrument). A phrase played on a load would take its place, so it asks
@@ -566,8 +579,10 @@ public:
     /** 0.22.0: how many effect routes the last copy of a layer (Copy, Double, Octave) left out, every row of the layer
         copied onto being held by its own routes to a master effect; 0 when all fitted. */
     [[nodiscard]] int lastCopyRoutesLeftOut() const noexcept { return routesLeftOut; }
+    /** The layers' sounds change places: a sound change, as a load is (D719); a latched arp's line goes on over it with
+        Arp and Hold locked. */
     void swapLayers();
-    /** swapLayers' body, inside an undo step that is already open (deleteLayer's). */
+    /** swapLayers' body, inside an undo step that is already open (deleteLayer's); no sound change of its own. */
     void swapLayersNow();
     /** What a layer plays as a pasted layer names it (WP11, SlotClipboard.h): its factory sound or saved sound, if this
         computer has it, and its name. Inside performUndoableEdit, as copyLayer's own. */
@@ -975,17 +990,27 @@ private:
         fades out over 10 ms and nothing of it hangs (0.10.4, in place of D158's ringing on). A load is a new sound
         whether or not a setting changed: the same sound again, or a Revert with every changed setting locked, ends the
         notes as another sound does (D714; from D194 on one that changed nothing played on). Declare it after the
-        BulkEdit, which hides the counts from the audio until all are set. */
+        BulkEdit, which hides the counts from the audio until all are set.
+        Each load gives its layers' sounds a number of their own, kept with every undo step: a step that gives back a
+        layer's sound of another load is a sound change, one within the same load an edit (D719, restoreSnapshot). */
     class NewSoundScope final
     {
     public:
-        explicit NewSoundScope(SynthAudioProcessor& p, int layer = -1) : owner(p), loadedLayer(layer), before(p.captureNormalisedValues()) {}
+        explicit NewSoundScope(SynthAudioProcessor& p, int layer = -1) 
+            : owner(p), loadedLayer(layer), before(p.captureNormalisedValues()), numbersBefore(p.soundNumbers())
+        {
+            const auto number = owner.soundNumbersGiven.fetch_add(1, std::memory_order_relaxed) + 1u;
+            owner.setSoundNumbers({ layer == 1 ? numbersBefore[0] : number, layer == 0 ? numbersBefore[1] : number });
+        }
         ~NewSoundScope()
         {
             if (ifChanged && owner.captureNormalisedValues() == before)
+            {
+                owner.setSoundNumbers(numbersBefore);
                 return;
+            }
             const auto count = owner.soundGeneration.load(std::memory_order_relaxed) + 1u;
-            // not picked by the player: no arp line crosses into it or over it (PlayersPick). Before the count, so
+            // no arp line crosses into it or over it (ArpLineMayCross says where one may). Before the count, so
             // whoever sees the sound sees this.
             if (owner.pickingThread.load() != juce::Thread::getCurrentThreadId())
                 owner.arpCarrySince.store(count, std::memory_order_relaxed);
@@ -1004,7 +1029,18 @@ private:
         int loadedLayer;
         bool ifChanged = false;
         std::vector<float> before;
+        std::array<std::uint32_t, 2> numbersBefore;
     };
+    /** The number of the load each layer's sound came from (NewSoundScope). */
+    [[nodiscard]] std::array<std::uint32_t, 2> soundNumbers() const noexcept
+    {
+        return { layerSoundNumbers[0].load(std::memory_order_relaxed), layerSoundNumbers[1].load(std::memory_order_relaxed) };
+    }
+    void setSoundNumbers(const std::array<std::uint32_t, 2>& numbers) noexcept
+    {
+        layerSoundNumbers[0].store(numbers[0], std::memory_order_relaxed);
+        layerSoundNumbers[1].store(numbers[1], std::memory_order_relaxed);
+    }
     void restoreSnapshot(const coolsynth::plugin::ParameterUndoHistory::Snapshot& snapshot);
 
 
@@ -1159,9 +1195,11 @@ private:
     std::atomic<int> bulkEditDepth { 0 };
     std::atomic<std::uint32_t> soundGeneration { 0 }; // counts presets and states loaded (D158)
     std::array<std::atomic<std::uint32_t>, 2> layerGeneration {}; // soundGeneration at each layer's newest sound (D714)
+    std::array<std::atomic<std::uint32_t>, 2> layerSoundNumbers {}; // soundNumbers
+    std::atomic<std::uint32_t> soundNumbersGiven { 0 };
     std::atomic<std::uint32_t> loadsCounted { 0 };    // counts every load (loadsMade)
-    std::atomic<std::uint32_t> arpCarrySince { 0 };   // soundGeneration at the last sound the player did not pick
-    std::atomic<juce::Thread::ThreadID> pickingThread { nullptr }; // PlayersPick
+    std::atomic<std::uint32_t> arpCarrySince { 0 };   // soundGeneration at the last sound no arp line may cross into
+    std::atomic<juce::Thread::ThreadID> pickingThread { nullptr }; // ArpLineMayCross
     // arpLineGoesOn's: bit 0 the answer, above it the sound count it is for with a 1 over its 32 bits; 0 for none yet
     std::atomic<std::uint64_t> arpLineKnown { 0 };
     std::atomic<bool> multiCoreWanted { juce::SystemStats::getEnvironmentVariable("COOLSYNTH_MULTICORE", "1") != "0" };
@@ -1450,6 +1488,7 @@ private:
     std::array<LayerSound, 2> previewSounds {};
     juce::String previewName;
     unsigned previewMarks = 0u;
+    std::array<std::uint32_t, 2> previewNumbers {}; // soundNumbers, for the steps kept with it
     juce::String patchName { "Init" };
     mutable juce::CriticalSection patchIdentityLock;
     static juce::PropertiesFile& pluginOptions(); // the plugin's per-computer choices (D174)

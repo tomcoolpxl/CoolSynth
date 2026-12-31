@@ -28,7 +28,7 @@ The Layer lane, in Play and Synth, has Output and Voices (Poly, Mono, Legato or 
 
 The hint line at the foot says what the control under the pointer does. The ? on the title bar, lit while they are on, turns pop-up hints on and off, as does Pop-up hints in Preferences, Display. Hide and Show at the hint line's right hide and show the on-screen keys.
 
-Knobs: drag, Shift for fine steps, the wheel, double-click to reset, Ctrl-click to type. A right-click opens the knob's menu: Enter value…, Modulate with ›, Pin to knob ›, MIDI learn, Lock through sound changes. Ctrl+Z and Ctrl+Y undo and redo; Escape closes what opened last.
+Knobs: drag, Shift for fine steps, the wheel, double-click to reset, Ctrl-click to type. A right-click opens the knob's menu: Enter value…, Modulate with ›, Pin to knob ›, MIDI learn, Lock through sound changes. The menus of Arp and Hold also have Lock Arp and Hold, which locks both in one step. Ctrl+Z and Ctrl+Y undo and redo; Escape closes what opened last.
 
 ## Playing
 
@@ -48,7 +48,7 @@ Click the sound's name to open the sound browser, or step through the sounds wit
 - Load into Whole replaces both layers; A or B loads into one layer.
 - The foot has Undo for the last load, Clear layer, Cancel (everything back as it was when the browser opened) and Done.
 - Settings you locked with Lock through sound changes keep their values when a sound loads.
-- With both Arp and Hold on and locked this way, the keys the arp holds go on playing in the next sound you pick, from the first step. Any other load stops them, and so do Stop, your DAW's stop and the sustain pedal held down.
+- With both Arp and Hold on and locked this way, the keys the arp holds go on playing in the next sound you pick, from the first step. To lock both, right-click Arp or Hold and choose Lock Arp and Hold. Swap A and B keeps the keys going too. Any other load stops them, and so do Stop, your DAW's stop and the sustain pedal held down.
 
 Save asks for a name and a Kind, and asks before it replaces a sound with the same name. Revert puts each layer back as it was loaded. Init loads a plain starting sound.
 
@@ -90,12 +90,15 @@ The Mods lane has a tile for each modulator the layer uses.
 - Under the tiles, as many modulator cards as fit across stay open; a lit tile marks an open card. Click a tile to open its card: where it does not fit, the cards used longest ago close.
 - A card has its modulator's settings and an amount bar for its route. With several routes, "Route 1 of 2 ›" steps to the next.
 - Drag a tile onto a knob to make a route, or right-click a knob and pick a source under Modulate with ›. Remove modulation in the same menu takes it off.
+- A modulator without a route says "Not used. Drag onto a knob.": click those words, then click one of the ringed knobs. Escape cancels.
+- The small lamp beside a card's name is no switch: it is lit while a route of that modulator is on.
+- Step Seq moves a knob step by step, over and over, and plays no notes. For notes in steps, use the Arp.
 
 A modulated knob shows a dot in the source's colour; point at it to see the range. While a note plays, a white dot shows the value in use.
 
 ![The Matrix view: Modulator, Amount, Moves, Scaled by and Curve, layer A's ten routes, and the Mods lane under the list](guide/matrix.png)
 
-The Matrix view lists every route, 24 per layer: an on/off lamp, the source, the amount, what it moves, Scaled by, the curve and ×. A modulator card's Matrix button opens it at that route.
+The Matrix view lists every route, 24 per layer: an on/off lamp, the source, the amount, what it moves, Scaled by, the curve and ×. A modulator card's Matrix button opens it at that route. + Add route under a layer's routes makes a new one: pick a modulator, then what it moves, and set the amount in the new row.
 
 The eight pinned knobs are saved with the sound. Each is a macro, one pinned setting, or Free.
 - A macro moves several settings: right-click a setting, Modulate with ›, and pick the macro.

@@ -308,7 +308,8 @@ namespace coolsynth::parameters::v3
 
             auto step = std::make_unique<juce::AudioProcessorParameterGroup>(partPrefix(part) + ".step", "Step Seq", "|");
             for (int i = 1; i <= sv3::stepCount; ++i)
-                step->addChild(floatParameter(stepParameterId(part, "s" + juce::String(i)), "Step " + juce::String(i), { -1.0f, 1.0f }, 0.0f));
+                step->addChild(floatParameter(stepParameterId(part, "s" + juce::String(i)), "Step " + juce::String(i), { -1.0f, 1.0f }, 0.0f,
+                                              juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return routingAmountText(v); }))); // D720: "25 %", as a route's amount
             for (int i = 1; i <= sv3::stepCount; ++i)
                 step->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(stepParameterId(part, "slide" + juce::String(i))),
                                                                           "Step " + juce::String(i) + " Slide", false));

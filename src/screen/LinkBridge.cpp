@@ -1261,7 +1261,7 @@ namespace coolsynth::screen
         that opens the sound list), Reset, Enter value… (the page types on its value line: the event link.type), a
         macro's Rename… (typed on its name line, link.type with its action) and Clear, Modulate with › (the routing
         added, then route.made), Remove modulation, Pin to knob ›, Unpin, MIDI learn,
-        Remove MIDI mapping, MIDI controller setup… (the page's box, the topic controller), Lock, Host › in a host. Their notices
+        Remove MIDI mapping, MIDI controller setup… (the page's box, the topic controller), Lock, on Arp and Hold both locks at once, Host › in a host. Their notices
         on the page's hint line (link.notice). The page hears the results through the settings and topics it watches.
         The menu is a window of its own on the desktop, so it may reach past the editor; scaled as the web view
         (withTargetComponent). */
@@ -1367,8 +1367,22 @@ namespace coolsynth::screen
                                ? juce::Point<double>(x / width * place.getWidth(), y / height * place.getHeight())
                                : juce::Point<double>(x, y);
         const auto screen = place.localPointToGlobal(local.toFloat()).roundToInt();
+        // the page told while a menu lies over it (link.menu { open }), so no pop-up hint shows behind it (D720): counted,
+        // as one opened over another closes the first after it
+        const auto told = [this] { emit("link.menu", object({ { "open", menusOpen > 0 } })); };
+        ++menusOpen;
+        told();
+        std::weak_ptr<bool> living = alive;
         menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&place).withTargetScreenArea(juce::Rectangle<int>().withPosition(screen)),
-                           std::move(picked));
+                           [this, living, told, done = std::move(picked)](int chosen)
+                           {
+                               if (! living.expired())
+                               {
+                                   --menusOpen;
+                                   told();
+                               }
+                               done(chosen);
+                           });
     }
 
     // ---- the routes: the Matrix's list (routes::linesOf, RouteLines.h) ---------------------------------------------

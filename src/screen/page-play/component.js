@@ -406,11 +406,11 @@
      columns of 15). */
   // an item: name, head (its column's), chosen, dim (no pick; key its reason), key (its right-hand words), part (its
   // name for the MCP), or rule (a line); a list with lines is laid out by its caller, one column. opts.open: opened now under the opener (a right
-  // click), not by the opener's next click
+  // click), not by the opener's next click; opts.wraps: its columns go on in a next row where the panel is full
   function menu(opener, head, items, pick, opts = {}) {
     const old = document.getElementById("typeMenu");
     if (old) old.remove();
-    const m = make("cs-menu", { id: "typeMenu", head });
+    const m = make("cs-menu", { id: "typeMenu", head, "data-wraps": !!opts.wraps });
     const cols = make("div", { class: "menu-cols" });
     const heads = [...new Set(items.map((i) => i.head).filter(Boolean))];
     const groups = heads.length ? heads.map((h) => items.filter((i) => i.head === h)) : items.some((i) => i.rule) ? [items]

@@ -303,3 +303,11 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The click detector no longer takes a very high, short note's start for a click, so it cannot hear a jump at the start of such a note. Look again if a fault is reported above key 110.
 - A waiting arp line is dropped after 20 s and a Preview phrase after 20 s for a recorded instrument, 2 s for the player's own file. Look again when instruments load slower than that on a real machine.
 - A whole-sound load ends both layers even when only one differs, and a DAW that restores an identical state ends held notes. Look again after the first DAW session with candidate 5.
+
+## Candidate 6 (D719, D720)
+
+- Built without the owner's look first: the lamp on a modulator's card, the ringed knobs and dotted line of a pick, the dashed + Add route button and the words of an empty Matrix. Look again when the owner has seen them in the app.
+- + Add route reverses D677's choice against such a row, on one tester's video. Look again if the Matrix feels crowded with many routes.
+- A layer swap without both locks ends an arp line even when the swapped sound has Arp and Hold on, where a picked sound with both on lets it cross. Look again if a player swaps layers while playing.
+- With one layer, a latched line follows a swap only when the arp's Layers setting includes the other layer; the setting is not swapped. Look again with the first report of an arp that stops on a swap.
+- A key pressed under ▶ with Hold on starts a new line and cuts the rest of the phrase. Look again if auditioning while holding keys is common.

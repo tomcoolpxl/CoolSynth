@@ -235,6 +235,7 @@ namespace coolsynth::preview
 
     bool PhrasePlayer::render(juce::MidiBuffer& midi, int numSamples, double sampleRate, double bpm, const PickGate& gate) noexcept
     {
+        played = false;
         if (const auto now = asked.load(std::memory_order_acquire); now != seen)
         {
             // a new phrase or silence, the last ask winning: what sounds ends first, at the block's start
@@ -278,6 +279,7 @@ namespace coolsynth::preview
             bpm = 60.0;
         if (current < 0 || numSamples <= 0 || sampleRate <= 0.0 || bpm <= 0.0)
             return false;
+        played = true;
 
         const auto* list = current == noteAsked ? nullptr : &phrase(current);
         const auto* first = list != nullptr ? list->data() : &single;
