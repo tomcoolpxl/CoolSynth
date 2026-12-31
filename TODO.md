@@ -235,9 +235,8 @@ Found while 0.25.0 was made (D604 to D606), not built:
   The Oberheim sounds' stereo width stays as released, the owner's choice.
 - The designer's title picture in the README: it has white letters on a transparent ground, so it needs a dark band
   behind it or a dark-lettered version from him; the owner will look whether it suits.
-- The website (`site/`, D708): a larger or vector title from the designer (the picture there is 322 pixels wide);
-  the Matrix and theme pictures show v1.0.0-rc.4 and are to be retaken once 1.0.0 runs; the owner has not said
-  yet whether the 25 sound examples suit.
+- The website (`site/`, D708): the Matrix and theme pictures show v1.0.0-rc.4 and are to be retaken once 1.0.0
+  runs; the owner has not said yet whether the 25 sound examples suit.
 - Parked: a sound list that stays open in Play; the kit's light look file still drawing a round blue fader thumb.
 
 Postponed, kept:

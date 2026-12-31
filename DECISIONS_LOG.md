@@ -14037,3 +14037,11 @@ The owner asked for a website before 1.0.0, in the README's plain style: easy do
 - The address is https://tomcoolpxl.github.io/CoolSynth/.
 
 Not checked: the sound examples by ear; the page on a real phone, a Mac or Linux.
+
+## D709 (2026-12-31): the designer's title as outlines, large on the website
+
+The owner found the website's title line larger than the logo and asked for the logo to be at least as large. The repository had only the 322-pixel picture; he pointed to the designer's drawing, "Title, VHS version", in the export of 19 December.
+
+- `site/img/logo.svg` is that drawing with the word turned into outlines from its own font data: the pink and blue copies, the four cuts and the slight blur are the designer's numbers. Nothing was traced or redrawn. Compared with his file in Chromium at three times its size, 22 of 3.5 million pixels differ by more than 24 of 255.
+- The drawing itself carries the font files, so it stays out of the repository, as D606 decided for the font. `site/img/logo.png` is gone; the kit's `panel-title.png` stays as it is.
+- On the page the logo stands above the title line, wider than it; the bar's own logo shows once the large one has scrolled away.

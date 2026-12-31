@@ -39,18 +39,19 @@ button{font:inherit;cursor:pointer}
 <style>
 .top{position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
 .top .in{display:flex;align-items:center;gap:6px 26px;min-height:62px}
-.top img{width:161px}.top .logo{margin-right:auto;padding:12px 0}
+.top img{width:190px;transition:opacity .2s}.top.first img{opacity:0}.top .logo{margin-right:auto;padding:12px 0}
 .top nav{display:flex;gap:4px 24px}.top nav a{color:var(--ink);text-decoration:none;padding:12px 0;font-size:16px}.top nav a:hover{text-decoration:underline}
 @media(max-width:640px){.top nav a:not(.keep){display:none}}
 </style>
-<header class="top dark"><div class="in">
-  <a class="logo" href="#start"><img src="img/logo.png" width="322" height="43" alt="CoolSynth"></a>
+<header class="top dark" id="top"><div class="in">
+  <a class="logo" href="#start"><img src="img/logo.svg" width="624" height="73" alt="CoolSynth"></a>
   <nav aria-label="Page"><a class="keep" href="#install">Install</a><a href="#features">Features</a><a href="#sounds">Sounds</a><a href="#screen">Screen</a><a class="keep" href="https://github.com/tomcoolpxl/CoolSynth">GitHub</a></nav>
 </div></header>
 
 <style>
 .hero{overflow:clip;text-align:center;padding-top:clamp(36px,5vw,68px);padding-bottom:0}
-.hero h1{font-size:clamp(34px,5.4vw,62px);max-width:19ch;margin-inline:auto;letter-spacing:-.01em}.hero h1 span{white-space:nowrap}
+.hero .word{width:min(860px,100%);margin:0 auto clamp(20px,2.4vw,30px)}
+.hero h1{font-size:clamp(25px,3.5vw,42px);margin-inline:auto}.hero h1 span{white-space:nowrap}
 .hero .lead{margin-inline:auto;max-width:68ch;text-wrap:balance;font-size:clamp(17px,1.5vw,19px)}
 .get{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:780px;margin:30px auto 14px}
 .get a{display:grid;gap:2px;padding:14px 12px 15px;border-radius:12px;background:var(--box);border:1px solid var(--line);color:var(--ink);text-decoration:none;transition:background .15s}
@@ -69,6 +70,7 @@ button{font:inherit;cursor:pointer}
 <main id="start">
 <section class="hero dark">
   <div class="in">
+    <img class="word" id="word" src="img/logo.svg" width="624" height="73" alt="CoolSynth">
     <h1>A bi-timbral, <span>multi-engine</span> synthesizer</h1>
     <p class="lead">Two layers at once, ten kinds of sound source and 219 sounds to start from. It runs as a plugin in your DAW or as an app of its own. Free and open source.</p>
     <div class="get" id="get">
@@ -310,6 +312,9 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px
 <script>
 {
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+
+  // the bar's logo shows once the large one has scrolled away
+  new IntersectionObserver(([e]) => $("#top").classList.toggle("first", e.isIntersecting), { rootMargin: "-62px 0px 0px" }).observe($("#word"));
 
   // the ten sources: card picture and sound example, sound, name, words
   const SOURCES = [
