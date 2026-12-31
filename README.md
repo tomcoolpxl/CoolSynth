@@ -2,6 +2,8 @@
 
 A bi-timbral, multi-engine synthesizer for Windows, Mac and Linux: virtual analog, FM, wavetable, granular, physical modelling, samples and sound chips, with an arpeggiator and chords, as a VST3, CLAP and Audio Unit plugin and a standalone app. Free and open source.
 
+Website: [tomcoolpxl.github.io/CoolSynth](https://tomcoolpxl.github.io/CoolSynth/)
+
 ![CoolSynth in the Studio look with a two-layer sound: the title bar with the navigation, the top card with the layer's chain, the scope, the faders, the low row with Brightness, Space and the sound's name, the eight Pinned knobs, layer A's Layer lane, and its source, filter, envelope, modulation and effect cards](screenshot.png)
 
 Two layers play at once, layered, split or by velocity.
