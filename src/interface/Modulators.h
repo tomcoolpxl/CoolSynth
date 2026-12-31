@@ -39,6 +39,10 @@ namespace coolsynth::ui::sources
     /** The nineteen: the engine's sources without the macros (the Play strip's knobs) and MPE Pressure and Slide
         (D382), in the chips page's order. */
     [[nodiscard]] const std::vector<Source>& all();
+    /** Whether a source (the engine's ModSource) is offered for a route: one the engine does not feed is not (D722).
+        The one rule for every menu of sources (routes::sourceGroups) and for a new route (ModRoutings::reach). A saved
+        route from one that is not offered stays, with its name. */
+    [[nodiscard]] bool offered(int source);
     [[nodiscard]] const Source* find(const juce::String& key);
     /** A source's settings as its settings card (the modulator row) stands them for layer 0 or 1: the drawn ones
         first (their count into `drawn`), then the rest; none for a source with nothing to set. The web page's

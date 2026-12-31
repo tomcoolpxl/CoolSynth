@@ -100,7 +100,8 @@ Left open:
 - Deleting layer A moves B into A without a sound change, so held notes and a latched arp would play on with B's sound (read in the code, not measured).
 - Hold with the arp off acts as a sustain pedal, so it may keep the notes of ▶ ringing after the phrase (read in the code, not measured).
 - In the Matrix a target's word is sometimes cut ("Resonan…"): the column is measured in zoomed pixels and comes out about 0.3 px too narrow, before candidate 6 too.
-- MPE Pressure and Slide are missing from + Add route, as from Modulate with; a row's Source menu has them.
+- No MPE anywhere for now (D722): no menu offers MPE Pressure or Slide. Untried in the running app: a row's Source and Scaled by menus. A row can still be set to one of the two by number, through the link's `route.set`, the MCP server or a DAW's parameter.
+- An effect route's Source menu offers every source, also per-voice ones that the engine ignores on effect routes (read in the code, not tested).
 - A double-click on a knob during a pick may also reset the knob.
 - The `page-kit` copy of `facts.js` differs from its source, and the three `kit.css` copies differ from each other.
 - The stand-in synth spells the tile "Step seq", the Matrix row "Step Seq".

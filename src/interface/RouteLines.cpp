@@ -144,16 +144,27 @@ namespace coolsynth::ui::routes
 
     const std::vector<SourceGroup>& sourceGroups()
     {
-        // the source strip's families (sources::all(), in its order), then the macros by their numbers; what no group
-        // names (MPE's pressure and slide) stands under Playing
+        // the source strip's families (sources::all(), in its order), then the macros by their numbers; what no family
+        // names stands under Playing. A source the engine does not feed is in none (sources::offered, D722)
         static const std::vector<SourceGroup> list = []
         {
             namespace src = coolsynth::ui::sources;
             std::vector<SourceGroup> groups { { "Envelopes", {}, false }, { "LFOs and random", {}, false }, { "Playing", {}, true }, { "Macros", {}, false } };
+            std::vector<bool> placed(static_cast<std::size_t>(sv3::ModSources::count), false);
+            const auto place = [&placed](SourceGroup& group, int source)
+            {
+                if (! src::offered(source) || placed[static_cast<std::size_t>(source)])
+                    return;
+                group.sources.push_back(source);
+                placed[static_cast<std::size_t>(source)] = true;
+            };
             for (const auto& s : src::all())
-                groups[s.family == src::Family::envelope ? 0u : s.family == src::Family::lfo ? 1u : 2u].sources.push_back(s.id);
+                place(groups[s.family == src::Family::envelope ? 0u : s.family == src::Family::lfo ? 1u : 2u], s.id);
             for (int m = 0; m < sv3::macroCount; ++m)
-                groups[3].sources.push_back(static_cast<int>(sv3::macroSource(m)));
+                place(groups[3], static_cast<int>(sv3::macroSource(m)));
+            for (auto& g : groups)
+                for (int s = 1; g.rest && s < sv3::ModSources::count; ++s)
+                    place(g, s);
             return groups;
         }();
         return list;
@@ -221,32 +232,25 @@ namespace coolsynth::ui::routes
                 spec.columns.front().items.push_back(itemOf(i, curves[i]));
             return spec;
         }
-        // the sources in their groups side by side; Scaled by in the same groups, "None" a row above them (D405); a
-        // source no group names in the group marked for the rest. A source's menu has no "none" (D378)
+        // the sources in their groups side by side; Scaled by in the same groups, "None" a row above them (D405). A
+        // source's menu has no "none" (D378)
         if (field == Field::via)
         {
             spec.head = "Scaled by";
             spec.above.push_back(itemOf(0, "None"));
         }
-        std::vector<bool> placed(static_cast<std::size_t>(sv3::ModSources::count), false);
-        placed[0] = true;
-        std::size_t restColumn = 0;
+        // the row's own source though no menu offers it (a saved sound's MPE Pressure, D722): last in the group marked for
+        // the rest, until the row is given another
+        const bool kept = current > 0 && current < sv3::ModSources::count && ! coolsynth::ui::sources::offered(current);
         for (const auto& g : sourceGroups())
         {
-            if (g.rest)
-                restColumn = spec.columns.size();
             menu::Column column { g.name, {} };
             for (const int s : g.sources)
-                if (juce::isPositiveAndBelow(s, sv3::ModSources::count) && ! placed[static_cast<std::size_t>(s)])
-                {
-                    column.items.push_back(itemOf(s, routings.sourceName(row.layer, s)));
-                    placed[static_cast<std::size_t>(s)] = true;
-                }
+                column.items.push_back(itemOf(s, routings.sourceName(row.layer, s)));
+            if (kept && g.rest)
+                column.items.push_back(itemOf(current, routings.sourceName(row.layer, current)));
             spec.columns.push_back(std::move(column));
         }
-        for (int s = 1; s < sv3::ModSources::count; ++s)
-            if (! placed[static_cast<std::size_t>(s)])
-                spec.columns[restColumn].items.push_back(itemOf(s, routings.sourceName(row.layer, s)));
         return spec;
     }
 

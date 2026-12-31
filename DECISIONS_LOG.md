@@ -14240,3 +14240,18 @@ Checked on the two together: all targets build in Debug with no new warning; the
 Not checked, open in TODO.md: the running app, a DAW, a real Mac. The guide's Matrix picture shows only the top edge of + Add route, as the sound's ten routes fill the list.
 
 The freeze of the release plan allows only fixes after rc.1. Routing by clicks, + Add route and Lock Arp and Hold are new; the owner named them for this candidate.
+
+## D722 (2026-12-31): no MPE anywhere for now; a source the engine does not feed is not offered (reverses D136 on this point)
+
+After candidate 6 the lead reported that + Add route lacks MPE Pressure and Slide, and the owner asked for a fix. The cause was a rule, not a gap: the engine reads no MPE, the list behind + Add route and Modulate with leaves the two out on purpose (D382), and only a row's Source and Scaled by menus offered them (D136, D405). Measured: a route from either to Level changes nothing (RMS 0.0485 with and without, largest sample difference 0), where Aftertouch and Expression do (0.0424).
+
+The owner's pick from four: hide them everywhere. Not taken: leaving the menus as they were, adding the two to both lists, building MPE input. He then asked whether MPE could be added up to a point without hardware to test it; the lead's answer was yes, after 1.0.0 and behind a switch, with tests by measurement and a DAW's note expression. His word: "for now: no MPE anywhere". He also said a factory sound using them would not matter; none of the 15 banks does.
+
+- The rule is `sources::offered` in `src/interface/Modulators.cpp`, one line that names the two; removing it puts them back in every menu and lets new routes use them.
+- `sourceGroups()` lists only offered sources, so Source, Scaled by, + Add route and Modulate with agree. A row that already uses one keeps its name, ticked in its own menu; once changed, the menu no longer offers it.
+- `route.reach` answers no targets for them and `route.add` refuses, with the refusal the link had. Not blocked: setting an existing row to one by number (`route.set`, the MCP server, a DAW), as the parameter lists stay as they are for hosts.
+- The stand-in page follows the synth: no MPE sources, Random under Playing.
+
+Checked: all targets build; 101 groups of the link, the Matrix, routings, saved state and the hosts pass, with a sound that holds such a route loading and saving unchanged; the page tools (48 views, 0 differ). The README, the guide, the website and the release notes never named MPE.
+
+Not checked: the menus in the running app; the full suite was not run again.

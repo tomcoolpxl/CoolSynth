@@ -11,6 +11,7 @@
 #include "interface/Binding.h"
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
+#include "interface/Modulators.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Inserts.h"
@@ -272,8 +273,12 @@ public:
             expectEquals(undoSteps(*synth), 1);
             expect(allValues(*synth) == before, "every parameter back");
 
-            for (int i = 0; i < 24; ++i) // 24 sources: one row a source and setting (WP09)
-                expectEquals(routings.add(0, 1 + i, "pA.g1.p1", 0.1f), i);
+            for (int i = 0, source = 1; i < 24; ++i, ++source) // 24 sources: one row a source and setting (WP09)
+            {
+                while (! coolsynth::ui::sources::offered(source)) // one the engine does not feed makes no row (D722)
+                    ++source;
+                expectEquals(routings.add(0, source, "pA.g1.p1", 0.1f), i);
+            }
             expectEquals(routings.freeRows(0, RoutingRow::Kind::matrix), 0);
             expectEquals(routings.add(0, src(sv3::ModSource::lfo1), "pA.g1.p2", 0.1f), -1);
             expectEquals(routings.freeRows(1, RoutingRow::Kind::matrix), 24);

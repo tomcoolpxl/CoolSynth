@@ -89,6 +89,13 @@ namespace coolsynth::ui::sources
         return list;
     }
 
+    bool offered(int source)
+    {
+        using S = sv3::ModSource;
+        if (source == static_cast<int>(S::mpePressure) || source == static_cast<int>(S::mpeSlide)) return false; // until MPE is built: then this line goes
+        return source > static_cast<int>(S::none) && source < sv3::ModSources::count;
+    }
+
     const Source* find(const juce::String& key)
     {
         for (const auto& s : all())

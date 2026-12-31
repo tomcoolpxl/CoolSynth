@@ -190,6 +190,8 @@ The matrix (`src/synth/v3/ModMatrix.h`) has 24 routings per layer.
 - The wheel can open the layer's Layer LFO 1 too (in the part, for its voices and effect routes alike).
 
 MPE, each note with its own bend, pressure and slide, is planned and not built.
+- The engine has the sources MPE Pressure and MPE Slide and feeds neither, so no menu offers them (`sources::offered` in `src/interface/Modulators.cpp`, the one rule for a source the engine does not feed; D722).
+- They stay in the host's lists and in the saved formats, and a saved route that uses one keeps it.
 
 Host modulation (D638): a CLAP host may add an offset to a setting without moving it (CLAP's parameter modulation).
 - `src/plugin/ClapHostModulation.h` takes the host's notes with their ids and its offsets straight from the CLAP wrapper.

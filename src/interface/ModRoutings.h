@@ -66,8 +66,8 @@ namespace coolsynth::ui
         /** Whether a modulation from `source` can be made on a setting in a layer (D389, D415; WP09 "The model"):
             yes; already, a row of any kind has that source on that setting (a master effect's: in either layer);
             full, the layer has no free row of the kind the setting takes; cannot, the setting cannot be moved now
-            (canBeMoved), the source is none, or the setting takes only an effect route and the source is a voice's
-            (EffectRoutes.h, isPartWideSource: the engine would ignore it). */
+            (canBeMoved), the source is none or not offered (sources::offered, D722), or the setting takes only an effect
+            route and the source is a voice's (EffectRoutes.h, isPartWideSource: the engine would ignore it). */
         enum class Reach { yes, already, full, cannot };
         [[nodiscard]] Reach reach(int layer, int source, const juce::String& parameterId);
         /** The kind of row a setting takes in a layer (a matrix row or an effect route); false when none reaches it. */

@@ -84,7 +84,8 @@ namespace coolsynth::ui::routes
     [[nodiscard]] juce::String afterTag(const juce::AudioProcessorValueTreeState&, const Line&);
 
     /** The sources in the one order every menu offers them (the knob menu's Modulate with, the Matrix's Source and
-        Scaled by): the source strip's families, then the macros. `rest` marks the group a source no group names joins. */
+        Scaled by, + Add route): the source strip's families, then the macros; only those sources::offered. `rest` marks
+        the group a source no family names joins. */
     struct SourceGroup
     {
         juce::String name;
@@ -105,7 +106,8 @@ namespace coolsynth::ui::routes
     /** A row's menus: its source, what scales it, its curve. */
     enum class Field { source, via, curve };
     /** The menu of a row's field, a choice with the current one lit: each row's id the choice plus 1 (0 is never a
-        row's). Source and Scaled by in sourceGroups()' columns ("None" above them on Scaled by), Curve one column. */
+        row's). Source and Scaled by in sourceGroups()' columns ("None" above them on Scaled by), Curve one column. A
+        row's current source stands in its menu though it is not offered (D722). */
     [[nodiscard]] menu::Spec menuOf(coolsynth::ui::ModRoutings&, const coolsynth::ui::RoutingRow&, Field);
     /** A row's field set to `choice` (a source, a scaling source with 0 none, a curve), one undo step; the pinned
         knob's refusal as ModRoutings' own. */

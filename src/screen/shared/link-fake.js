@@ -681,7 +681,13 @@
   }
   const colourOfSource = (name) => /^Macro (\d)/.test(name) ? "macro" + /^Macro (\d)/.exec(name)[1] : /Env|Follower/.test(name) ? "envelope"
     : /LFO/.test(name) ? "lfo" : /Step|Chaos|Drift/.test(name) ? "seqHue" : "ink";
-  const familyOf = (name) => /Env|Follower/.test(name) ? 0 : /LFO|Step|Chaos|Drift|Random/.test(name) ? 1 : /^Macro/.test(name) ? 3 : 2;
+  // the sources every menu offers, in the synth's groups and order (RouteLines.cpp sourceGroups): MPE Pressure and MPE
+  // Slide in none, as the synth does not feed them (Modulators.cpp offered, D722)
+  const SOURCE_GROUPS = [["Envelopes", ["Amp Env", "Filter Env", "Env 3", "Layer Env", "Env Follower"]],
+    ["LFOs and random", ["Voice LFO 1", "Voice LFO 2", "Layer LFO 1", "Layer LFO 2", "Step Seq", "Chaos", "Drift"]],
+    ["Playing", ["Velocity", "Rel Velocity", "Key", "Random", "Aftertouch", "Mod Wheel", "Pitch Bend", "Expression"]],
+    ["Macros", [1, 2, 3, 4, 5, 6, 7, 8].map((n) => "Macro " + n)]].map(([name, names]) => ({ name, sources: names.map(src).filter((s) => s > 0) }));
+  const offeredSource = (source) => SOURCE_GROUPS.some((g) => g.sources.includes(source));
   const routeGroup = (r) => (r.effect ? (r.master ? 4 : r.layer === "B" ? 3 : 2) : r.layer === "B" ? 1 : 0);
   function routeTopic() {
     const dot = " \u00B7 ";
@@ -697,8 +703,7 @@
       const n = list.filter((r) => r.group === g && !r.fixed).length, fixed = list.filter((r) => r.group === g && r.fixed).length;
       return { name, head: name + dot + n + (g < 2 ? " of 24" : ""), used: n, free: g < 2 ? 24 - n : 0, shown: layerThere(g) && (g < 2 || n > 0), fixed: fixed + " fixed" };
     });
-    const sourceGroups = ["Envelopes", "LFOs and random", "Playing", "Macros"].map((name, g) => ({ name, sources: SOURCE_NAMES.map((s, i) => i).filter((i) => i > 0 && familyOf(SOURCE_NAMES[i]) === g) }));
-    return { groups, routes: list, sourceGroups, curves: CURVE_NAMES, columns: ["Modulator", "Amount", "Moves", "Scaled by", "Curve"], empty: "No modulation yet. Click + Add route, or right-click a knob \u203A Modulate with." };
+    return { groups, routes: list, sourceGroups: SOURCE_GROUPS, curves: CURVE_NAMES, columns: ["Modulator", "Amount", "Moves", "Scaled by", "Curve"], empty: "No modulation yet. Click + Add route, or right-click a knob \u203A Modulate with." };
   }
   TOPICS.routes = routeTopic;
   routesFor(startSound);
@@ -1476,9 +1481,10 @@
     return key;
   }
   // the settings a source can move in a layer (the synth's ModRoutings destinationOf and reach): the knobs of the layer's
-  // slots, its voice LFOs' rates, Accent and Slide, the Amp's Level and Pan, less those the source moves already
+  // slots, its voice LFOs' rates, Accent and Slide, the Amp's Level and Pan, less those the source moves already; none
+  // for a source no menu offers
   const MOVABLE = /^p[AB]\.([gpi]\d\.(p\d+|level|pan|amount|end)|lfo[12]\.rate|voice\.(accent|slide)|mix\.(level|pan))$/;
-  const reachable = (L, source) => [...settings.keys()].filter((id) => id.startsWith("p" + L + ".") && MOVABLE.test(id) && !absent(id)
+  const reachable = (L, source) => !offeredSource(source) ? [] : [...settings.keys()].filter((id) => id.startsWith("p" + L + ".") && MOVABLE.test(id) && !absent(id)
     && !["bool", "choice"].includes(settings.get(id).kind) && !routes.some((r) => r.source === source && r.to === id));
 
   // a card's description, as the synth's slot.describe gives it from the panel's tables: here from modules.json's

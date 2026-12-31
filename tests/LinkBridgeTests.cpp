@@ -1,9 +1,10 @@
 // The web page's link (docs/design/screen.md, "The link"): what the Play view's picture needs from the bridge,
 // The topic pinned after a pin and a macro, view.set's keys (an old page's controls ignored), scope.show's lock
 // served back with the stage lens's fields; for the Synth view the Mods lane's tiles and add menu, a route made and
-// reached, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab; the arp's Euclid loops and an envelope modulator's fill; the larger Arp view's steps; editing on the pictures; Volume's fader over its whole travel; the Chord's Learn by clicked keys. Group "Link". One UnitTest class each, the processors on the heap (MSVC
+// reached, a source the engine does not feed offered nowhere, the mix block, a card's fold, the slot menu and a card's move; every view step with no panel open; the pages built into the program; Preferences, the app's devices, the computer keys, a layer's menu, Clear layer and the Samples tab; the arp's Euclid loops and an envelope modulator's fill; the larger Arp view's steps; editing on the pictures; Volume's fader over its whole travel; the Chord's Learn by clicked keys. Group "Link". One UnitTest class each, the processors on the heap (MSVC
 // Debug frames).
 
+#include <algorithm>
 #include <functional>
 #include <memory>
 
@@ -18,11 +19,14 @@
 #include "interface/InterfaceModel.h"
 #include "interface/SlotClipboard.h"
 #include "interface/Modulators.h"
+#include "interface/RouteLines.h"
+#include "interface/SettingMenu.h"
 #include "interface/ViewState.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
+#include "presets/MySounds.h"
 #include "presets/Ratings.h"
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/SampleGenerator.h"
@@ -840,6 +844,178 @@ public:
         expectEquals(topic(*bridge, "view")["folded"][0].toString(), juce::String("pA.g1"));
         bridge->act("view.set", args({ { "card", "pA.g1" }, { "folded", false } }));
         expectEquals(topic(*bridge, "view")["folded"].size(), 0);
+    }
+};
+
+class LinkUnfedSourcesTests final : public juce::UnitTest
+{
+public:
+    LinkUnfedSourcesTests() : juce::UnitTest("Link: a source the engine does not feed is offered nowhere (D722)", "Link") {}
+
+    void runTest() override
+    {
+        namespace pv = coolsynth::parameters::v3;
+        namespace routes = coolsynth::ui::routes;
+        using S = coolsynth::synth::v3::ModSource;
+        using RowKind = coolsynth::ui::RoutingRow::Kind;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        const int pressure = static_cast<int>(S::mpePressure), slide = static_cast<int>(S::mpeSlide), lfo = static_cast<int>(S::lfo1);
+        const auto soundsFolder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth tests unfed sources");
+        (void) soundsFolder.deleteRecursively();
+        coolsynth::presets::MySounds::setFolderForTesting(soundsFolder);
+
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        auto bridge = bridgeOf(*synth);
+        const auto set = [&synth](const juce::String& id, float plain)
+        {
+            auto* p = synth->getValueTreeState().getParameter(id);
+            p->setValueNotifyingHost(p->convertTo0to1(plain));
+        };
+        const auto rowOf = [&synth](RowKind kind) -> coolsynth::ui::RoutingRow
+        {
+            for (const auto& r : synth->getModRoutings().rows())
+                if (r.kind == kind && r.layer == 0 && r.index == 0)
+                    return r;
+            return {};
+        };
+        // the ids of a menu's rows (the source plus 1), and the one ticked
+        const auto idsOf = [&synth](const coolsynth::ui::RoutingRow& row, routes::Field field, int& ticked)
+        {
+            juce::Array<int> ids;
+            ticked = -1;
+            const auto spec = routes::menuOf(synth->getModRoutings(), row, field);
+            for (const auto& column : spec.columns)
+                for (const auto& item : column.items)
+                {
+                    ids.add(item.id);
+                    if (item.ticked)
+                        ticked = item.id;
+                }
+            return ids;
+        };
+        const auto mod = [](const char* field) { return pv::matrixParameterId(pv::Part::a, 1, field); };
+        const auto fx = [](const char* field) { return pv::effectRouteParameterId(pv::Part::a, 1, field); };
+        set(fx("src"), static_cast<float>(S::macro1));
+        set(fx("dst"), 1.0f);
+        set(fx("amount"), 0.3f);
+
+        beginTest("No menu offers MPE Pressure or MPE Slide: a row's Source and Scaled by, + Add route, Modulate with; every other source once");
+        int ticked = 0;
+        for (const auto kind : { RowKind::matrix, RowKind::effectRoute })
+            for (const auto field : { routes::Field::source, routes::Field::via })
+            {
+                const auto row = rowOf(kind);
+                expect(row.source > 0, "a row to open the menu of");
+                const auto ids = idsOf(row, field, ticked);
+                expect(! ids.contains(pressure + 1) && ! ids.contains(slide + 1), "a row's menu");
+                for (int s = 1; s < coolsynth::synth::v3::ModSources::count; ++s)
+                    if (s != pressure && s != slide)
+                        expectEquals(static_cast<int>(std::count(ids.begin(), ids.end(), s + 1)), 1, "source " + juce::String(s) + " once");
+            }
+        const auto groups = topic(*bridge, "routes")["sourceGroups"];
+        expect(groups.size() > 0);
+        for (int g = 0; g < groups.size(); ++g)
+            for (int i = 0; i < groups[g]["sources"].size(); ++i)
+                expect(static_cast<int>(groups[g]["sources"][i]) != pressure && static_cast<int>(groups[g]["sources"][i]) != slide, "+ Add route");
+        {
+            namespace sm = coolsynth::ui::settingMenu;
+            sm::Opener opener;
+            opener.parameter = synth->getValueTreeState().getParameter("pA.p1.p1");
+            opener.head = opener.label = "Cutoff";
+            opener.modLayer = 0;
+            opener.modulateWith = [](int) {};
+            const auto built = sm::build(*synth, opener);
+            int sources = 0;
+            for (const auto& column : built.spec.columns)
+                for (const auto& item : column.items)
+                    if (item.id == sm::Row::modulate)
+                        for (const auto& child : item.children)
+                        {
+                            sources += child.id > sm::Row::modFirst ? 1 : 0;
+                            expect(child.id != sm::Row::modFirst + pressure && child.id != sm::Row::modFirst + slide, "Modulate with");
+                        }
+            expect(sources > 10, "Modulate with's sources: " + juce::String(sources));
+        }
+
+        beginTest("route.reach and route.add refuse a new route from one, as any that can't be made");
+        const auto targets = bridge->act("route.reach", args({ { "layer", "A" }, { "source", static_cast<int>(S::aftertouch) } }))["ids"];
+        expect(targets.size() > 0);
+        const auto target = targets[0].toString();
+        const auto routesBefore = juce::JSON::toString(topic(*bridge, "routes"));
+        for (const int source : { pressure, slide })
+        {
+            for (const auto* layer : { "A", "B" })
+                expectEquals(bridge->act("route.reach", args({ { "layer", layer }, { "source", source } }))["ids"].size(), 0);
+            const auto refused = bridge->act("route.add", args({ { "source", source }, { "id", target } }));
+            expect(! static_cast<bool>(refused["ok"]), "refused");
+            expectEquals(refused["error"].toString(), "source " + juce::String(source) + " can't modulate " + target);
+        }
+        expectEquals(juce::JSON::toString(topic(*bridge, "routes")), routesBefore, "no route made");
+
+        beginTest("A row that uses one names it, on the row and as its own menu's current choice, until it is changed");
+        set(mod("src"), static_cast<float>(pressure));
+        set(mod("via"), static_cast<float>(slide));
+        const auto shown = [&]
+        {
+            const auto list = topic(*bridge, "routes")["routes"];
+            for (int i = 0; i < list.size(); ++i)
+                if (list[i]["key"].toString() == "pA.mod1")
+                    return list[i];
+            return juce::var();
+        };
+        expectEquals(shown()["sourceName"].toString(), juce::String("MPE Pressure"));
+        expectEquals(shown()["viaName"].toString(), juce::String("MPE Slide"));
+        auto ids = idsOf(rowOf(RowKind::matrix), routes::Field::source, ticked);
+        expect(ticked == pressure + 1 && ! ids.contains(slide + 1), "Source: MPE Pressure ticked, MPE Slide not there");
+        ids = idsOf(rowOf(RowKind::matrix), routes::Field::via, ticked);
+        expect(ticked == slide + 1 && ! ids.contains(pressure + 1), "Scaled by: MPE Slide ticked, MPE Pressure not there");
+
+        beginTest("A sound and a project with such a route load and save unchanged; its amount is edited as any");
+        const auto stateOf = [](SynthAudioProcessor& of)
+        {
+            juce::MemoryBlock block;
+            of.getStateInformation(block);
+            return block;
+        };
+        expect(static_cast<bool>(bridge->act("route.set", args({ { "key", "pA.mod1" }, { "field", "curve" }, { "value", 1 } }))["ok"]), "its curve set");
+        set(mod("amount"), -0.4f);
+        const auto sameRoute = [&](SynthAudioProcessor& other)
+        {
+            for (const auto* field : { "src", "dst", "amount", "via", "curve", "bypass" })
+                expectEquals(other.getValueTreeState().getParameter(mod(field))->getValue(), synth->getValueTreeState().getParameter(mod(field))->getValue(), field);
+        };
+        // a first save rounds some envelope times, whatever the routes: the bytes compared are those of a sound loaded once
+        const auto loadedFrom = [](const juce::MemoryBlock& state)
+        {
+            auto loaded = std::make_unique<SynthAudioProcessor>();
+            loaded->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+            return loaded;
+        };
+        const auto once = loadedFrom(stateOf(*synth));
+        sameRoute(*once);
+        const auto project = stateOf(*once);
+        expect(stateOf(*loadedFrom(project)) == project, "the project's bytes");
+        const auto file = coolsynth::presets::MySounds::fileFor("Unfed");
+        expect(once->saveMySound("Unfed", true) == SynthAudioProcessor::SaveResult::saved, "saved");
+        const auto written = file.loadFileAsString();
+        expect(written.isNotEmpty());
+        {
+            auto again = std::make_unique<SynthAudioProcessor>();
+            expect(again->loadMySound(file), "loads");
+            sameRoute(*again);
+            expect(again->saveMySound("Unfed", true) == SynthAudioProcessor::SaveResult::saved, "saved again");
+            expect(file.loadFileAsString() == written, "the saved sound's text");
+        }
+
+        beginTest("Changed to another source it is offered no more");
+        routes::choose(synth->getModRoutings(), rowOf(RowKind::matrix), routes::Field::source, lfo);
+        routes::choose(synth->getModRoutings(), rowOf(RowKind::matrix), routes::Field::via, 0);
+        expect(! idsOf(rowOf(RowKind::matrix), routes::Field::source, ticked).contains(pressure + 1) && ticked == lfo + 1, "Source");
+        expect(! idsOf(rowOf(RowKind::matrix), routes::Field::via, ticked).contains(slide + 1), "Scaled by");
+
+        coolsynth::presets::MySounds::setFolderForTesting({});
+        (void) soundsFolder.deleteRecursively();
     }
 };
 
@@ -2668,6 +2844,7 @@ static LinkNoPanelTests linkNoPanelTests;
 static LinkChordLearnTests linkChordLearnTests;
 static LinkScopeTests linkScopeTests;
 static LinkModsTests linkModsTests;
+static LinkUnfedSourcesTests linkUnfedSourcesTests;
 static LinkSlotMenuTests linkSlotMenuTests;
 static LinkPagesTests linkPagesTests;
 static LinkPrefsTests linkPrefsTests;

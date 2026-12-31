@@ -1,6 +1,7 @@
 #include "ModRoutings.h"
 
 #include "interface/InterfaceModel.h"
+#include "interface/Modulators.h"
 #include "interface/PartNames.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -488,7 +489,7 @@ namespace coolsynth::ui
     {
         layer = juce::jlimit(0, 1, layer);
         Destination d;
-        if (source <= 0 || source >= sv3::ModSources::count || ! destinationOf(layer, parameterId, d))
+        if (! sources::offered(source) || ! destinationOf(layer, parameterId, d))
             return Reach::cannot;
         if (pinnedKnobOfSource(source) > 0)
             return Reach::cannot; // a pinned knob is one setting, no macro (WP31): Modulate with leaves it out
