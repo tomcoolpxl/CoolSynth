@@ -14255,3 +14255,11 @@ The owner's pick from four: hide them everywhere. Not taken: leaving the menus a
 Checked: all targets build; 101 groups of the link, the Matrix, routings, saved state and the hosts pass, with a sound that holds such a route loading and saving unchanged; the page tools (48 views, 0 differ). The README, the guide, the website and the release notes never named MPE.
 
 Not checked: the menus in the running app; the full suite was not run again.
+
+## D723 (2026-12-31): release candidate 7
+
+The owner asked for candidate 7 after D722: no menu offers MPE Pressure or Slide. Nothing else went in.
+
+Checked: what D722 lists. The whole suite ran before candidate 6 and was not run again; the validators run on the commit before the tag.
+
+Not checked, open in TODO.md: the running app, a DAW, a real Mac.
