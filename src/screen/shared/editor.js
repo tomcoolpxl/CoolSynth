@@ -25,6 +25,7 @@
    tall=<px> in the address (what earlier pages measured, from C++) as a floor, so the zoom stays steady when a view
    switches or a strip folds. Inside CoolSynth the page tells C++ what it measured (editorFit). A page that fills the
    window's height takes --fit-height and lets go of it while data-fit-measuring is on the root (measureTallest).
+   Where the web view's text does not follow the zoom the body is scaled instead (textStays below).
    Outside CoolSynth (no window of the page's shape) the page lays out at the window's one design size whatever the
    sound, view or viewport: 1280 by the panel's fullest height (designHeight(), from the facts), which the zoom scales
    into the viewport whole, letterboxed, at the top. Content taller than that is cut at the frame's foot, as in that
@@ -51,7 +52,7 @@
     const parts = FULLEST.map((k) => Number(m["designHeights::" + k]));
     return parts.every((x) => isFinite(x)) ? parts.reduce((a, b) => a + b, 0) : 0;
   }
-  const FIXED = "data-fit-fixed", OVER = "data-fit-over";
+  const FIXED = "data-fit-fixed", OVER = "data-fit-over", SCALED = "data-fit-scaled";
   // the window's design shape, for a page that shows this one in a frame of that shape (page-play/compare.js)
   window.EditorShape = { width: pageWidth, height: designHeight };
 
@@ -64,7 +65,8 @@
         "html::-webkit-scrollbar { display: none; }\n" +
         "body { overflow: clip; overscroll-behavior: none; display: flow-root; width: " + pageWidth + "px; margin: 0 auto; }\n" +
         // outside CoolSynth the page is the window's design size: what is taller is cut at its foot (let go while measured)
-        "html[" + FIXED + "]:not([data-fit-measuring]) body { height: var(--fit-height); }\n";
+        "html[" + FIXED + "]:not([data-fit-measuring]) body { height: var(--fit-height); }\n" +
+        "html[" + SCALED + "] body { margin: 0 0 0 var(--fit-left, 0px); transform: scale(var(--fit-scale, 1)); transform-origin: 0 0; }\n";
       document.head.appendChild(style);
     }
     // whatever moves the window's scroll place (a focus jump, scrollIntoView, a selection's drag) is put back
@@ -90,7 +92,27 @@
   }
 
   // ---- the fit ----------------------------------------------------------------------------------------------------
-  let measured = 0, started = false, told = "";
+  let measured = 0, started = false, told = "", scaled = null;
+
+  /* WebKit draws text of 9 px and more never under 9 px of the window, whatever the zoom (minimumLogicalFontSize; its
+     newest source scales that least with the zoom). Below a zoom of 1 the words then stay larger than the page around
+     them: labels run into each other and the title bar gets wider than the window, its gear outside it, by as much as
+     the window is small and its reading long (D724). Seen here on a text of its own at half zoom, not told by a version;
+     there the page is laid out at its own 1280 and the body scaled as a whole (a transform, drawn as sharp), so nothing
+     in it is ever laid out at a zoom. */
+  function textStays() {
+    if (!document.body || !document.createElement || !document.body.appendChild) return false;
+    const t = document.createElement("span");
+    t.textContent = "Low key High key Velocity";
+    if (!t.style) return false;
+    t.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font:10px/1 sans-serif;";
+    document.body.appendChild(t);
+    const whole = t.offsetWidth;
+    t.style.zoom = "0.5";
+    const half = t.offsetWidth; // in its own px: the same where the text follows
+    t.remove();
+    return whole > 0 && half > whole * 1.2;
+  }
 
   // CSS px at zoom 1 whatever the zoom does to the box sizes: the body is 1280 wide by its style
   function scaleNow() {
@@ -195,7 +217,12 @@
     // rounded down, so the page at this zoom is never past the window; the whole height, no pixel kept back (that pixel
     // was the page's background, a dark line under the keys and a hair at each side; the root and body clip anyway)
     const zoom = Math.floor(Math.max(0.25, Math.min(4, w / pageWidth, h / tallest)) * 10000) / 10000;
-    root.style.zoom = String(zoom);
+    if (scaled === null) scaled = textStays();
+    if (scaled) {
+      root.setAttribute(SCALED, "");
+      root.style.setProperty("--fit-scale", String(zoom));
+      root.style.setProperty("--fit-left", Math.max(0, (w - pageWidth * zoom) / 2) + "px");
+    } else root.style.zoom = String(zoom);
     // the room the page may fill. Inside CoolSynth the window's height in CSS px at that zoom: the window has the
     // page's shape already (1280 by the tallest state, from tall=), so this is that shape.
     // Outside it (a plain browser, a pane, a compare frame: no window of that shape) the frame of the window's shape,

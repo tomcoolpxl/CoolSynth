@@ -219,7 +219,7 @@
     const { from, to } = v.view, span = to - from, sign = Math.sign(ev.deltaY);
     if (ev.shiftKey) { setView(v, from + sign * span * z.scroll, to + sign * span * z.scroll); return; }
     // round the place under the pointer: a notch up keeps `notch` of the span, down shows as much more
-    const r = v.plotRect.getBoundingClientRect(), share = clamp((ev.clientX - r.left) / (r.width || 1), 0, 1), around = from + share * span;
+    const r = Box.seen(v.plotRect), share = clamp((ev.clientX - r.left) / (r.width || 1), 0, 1), around = from + share * span;
     const k = sign < 0 ? z.notch : 1 / z.notch;
     setView(v, around - (around - from) * k, around + (to - around) * k);
   }
@@ -245,7 +245,7 @@
     v.overBox = sv("rect", { class: "big-picture-overview-box", y: 0 });
     v.overSvg.append(v.overWave, v.overBox);
     o.append(v.overSvg);
-    const shareAt = (ev) => { const r = o.getBoundingClientRect(); return clamp((ev.clientX - r.left) / (r.width || 1), 0, 1); };
+    const shareAt = (ev) => { const r = Box.seen(o); return clamp((ev.clientX - r.left) / (r.width || 1), 0, 1); };
     let grab = null;
     const move = (ev) => { if (grab === null) return; const span = v.view.to - v.view.from, from = shareAt(ev) - grab; setView(v, from, from + span); };
     const up = () => { grab = null; o.removeEventListener("pointermove", move); o.removeEventListener("pointerup", up); o.removeEventListener("pointercancel", up); };
@@ -336,7 +336,7 @@
         const name = cellW && cell.querySelector(":scope > cs-knob > .cs-name");
         const range = name && document.createRange();
         if (range) range.selectNodeContents(name);
-        const n = range ? Math.ceil(range.getBoundingClientRect().width / cellW) : 1;
+        const n = range ? Math.ceil(Box.own(range).width / cellW) : 1;
         if (n < 2) continue;
         cell.setAttribute("data-wide", "");
         cell.dataset.span = n;

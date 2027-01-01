@@ -168,7 +168,7 @@ Link.ready.then(() => {
   function fitTarget() {
     if (fitted === drawn) return;
     view.style.setProperty("--route-target", "max-content");
-    const widest = Math.max(0, ...[...list.querySelectorAll(":scope > :is(.route, .route-columns) > .route-target")].map((c) => c.getBoundingClientRect().width));
+    const widest = Math.max(0, ...[...list.querySelectorAll(":scope > :is(.route, .route-columns) > .route-target")].map((c) => Box.own(c).width));
     if (widest > 0) { view.style.setProperty("--route-target", Math.ceil(widest) + "px"); fitted = drawn; }
     else view.style.removeProperty("--route-target");
   }

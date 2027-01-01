@@ -29,7 +29,12 @@
    Box.place(el, at)  el beside the element at: right of it, else left, inside the place el is laid out in
    Box.room(el) -> { wide, high, point(x, y), box(rect) }  the place el is laid out in, and the pointer's point
                   (clientX, clientY) or an element's getBoundingClientRect() there, in the px el's left and top take: for
-                  every part put at the pointer or on another element (a drag's label, a pop-up) */
+                  every part put at the pointer or on another element (a drag's label, a pop-up)
+   Box.own(el), Box.seen(el), Box.zoom(el)   how every other part measures, never a bare getBoundingClientRect(), which
+                  the page's zoom is in or not by the web view (kit.js boxOf, D724): own el's box in its own px, for a
+                  size or a place written back as a style or an attribute; seen its box in the pointer's px (clientX,
+                  clientY, elementFromPoint), for the pointer's place on it; zoom the zoom el is drawn at. A picture
+                  drawn at its box's size is out of the flow (position: absolute), so it never sizes that box */
 (function () {
   "use strict";
   const all = [], open = []; // every box wired; the boxes shown, the newest last
@@ -103,8 +108,8 @@
         dim.csPressCloses = true;
         // the MCP's click on the dim by name: a place on it off the box (its padding's corner)
         dim.csPoint = () => {
-          const r = dim.getBoundingClientRect(), s = getComputedStyle(dim);
-          return { x: r.left + Math.max(1, parseFloat(s.paddingLeft) / 2), y: r.top + Math.max(1, parseFloat(s.paddingTop) / 2) };
+          const r = seenBox(dim), s = getComputedStyle(dim), z = zoomOf(dim);
+          return { x: r.left + Math.max(1, parseFloat(s.paddingLeft) * z / 2), y: r.top + Math.max(1, parseFloat(s.paddingTop) * z / 2) };
         };
       }
     }
@@ -164,14 +169,14 @@
     el.style.top = Math.max(0, Math.min(a.top, space.high - high)) + "px";
   }
   /* The place el is laid out in, in the px its left and top are written in. The page is zoomed as a whole (editor.js
-     fit), so the pointer's px, the window's, are not those: el's offsetParent, or the window for a fixed one, with the
-     zoom taken out. A rect has the zoom in it too, but not in Safari before 26.4 (its release notes, CSS): seen on the
-     body, whose width is known both ways. */
+     fit), so the pointer's px, the window's, are not those: el's offsetParent, or the window for a fixed one (the body
+     where that is what is scaled, a transform holding what is fixed in it), with the zoom taken out. A rect has the
+     zoom in it too, but not in Safari before 26.4 (kit.js rectZoom). */
+  const { zoomOf, rectZoom, boxOf, seenBox } = CS.measure;
   function room(el) {
-    const body = document.body, at = el.offsetParent || (getComputedStyle(el).position === "fixed" ? null : body);
-    const zoom = (at || el).currentCSSZoom || parseFloat(document.documentElement.style.zoom) || 1;
-    const seen = body.offsetWidth ? body.getBoundingClientRect().width / body.offsetWidth : zoom;
-    const k = Math.abs(seen - 1) < Math.abs(seen - zoom) ? 1 : zoom; // a rect's px to one of the place's
+    const scaled = document.documentElement.hasAttribute("data-fit-scaled");
+    const at = el.offsetParent || (getComputedStyle(el).position === "fixed" && !scaled ? null : document.body);
+    const zoom = zoomOf(at || el), k = rectZoom(at || el); // k: a rect's px to one of the place's
     const r = at ? at.getBoundingClientRect() : { left: 0, top: 0 }, left = r.left / k, top = r.top / k;
     return {
       wide: at ? r.width / k : innerWidth / zoom, high: at ? r.height / k : innerHeight / zoom,
@@ -200,5 +205,5 @@
     for (const b of open.slice()) if (b.outside && !b.el.contains(ev.target)) b.close();
   }, true);
 
-  window.Box = { wire, place, room, toggle, closeLarge, forget };
+  window.Box = { wire, place, room, own: boxOf, seen: seenBox, zoom: zoomOf, toggle, closeLarge, forget };
 })();

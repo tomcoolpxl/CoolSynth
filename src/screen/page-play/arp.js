@@ -15,7 +15,9 @@
     return e;
   };
   /* The picture's size: the app's 244 by 69, or, in a part that grows (strip.js growParts), its box's own size in CSS
-     px, so it draws sharp at whatever room the lane gives it. */
+     px, so it draws sharp at whatever room the lane gives it. The picture never sizes that box (style.css: out of the
+     flow): WebKit before 26.5 counts it at its width over the page's zoom, so below a zoom of 1 the box and the
+     picture made each other wider at every drawing, and the Play view with them (D724). */
   function sizeOf(box) {
     if (!box.hasAttribute("data-grow") || !(box.clientWidth > 0 && box.clientHeight > 0)) return { W: W0, H: H0 };
     return { W: box.clientWidth, H: box.clientHeight };
@@ -370,7 +372,7 @@
     function at(ev) {
       const cell = VIEW_ROWS.map((r) => cells[r[0]]).find((c) => c.contains(ev.target));
       if (!cell || !cell.getBoundingClientRect) return null;
-      const b = cell.getBoundingClientRect(), key = VIEW_ROWS.find((r) => cells[r[0]] === cell)[0];
+      const b = Box.seen(cell), key = VIEW_ROWS.find((r) => cells[r[0]] === cell)[0];
       const step = Math.min(STEPS - 1, Math.max(0, Math.floor(((ev.clientX - b.left) / (b.width || 1)) * STEPS))) + 1;
       return { key, step, y: ev.clientY - b.top, h: b.height, w: b.width };
     }
@@ -407,7 +409,7 @@
       // velocity the bar's top where the pointer is, length the bar's end where the pointer is
       const target = id[a.key], cell = cells[a.key];
       const set = (e) => {
-        const b = cell.getBoundingClientRect(), x = (e.clientX - b.left) / (b.width || 1) * STEPS - (a.step - 1);
+        const b = Box.seen(cell), x = (e.clientX - b.left) / (b.width || 1) * STEPS - (a.step - 1);
         const v = a.key === "velocity" ? 1 - (e.clientY - b.top) / (b.height || 1) : x;
         held.norm = Math.min(1, Math.max(0, v));
         mark(a.step);

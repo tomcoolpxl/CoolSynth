@@ -42,11 +42,11 @@
     const d = Math.round(20 * Math.log10(a) * 10) / 10;
     return (d < 0 ? "\u2212" : d > 0 ? "+" : "") + Math.abs(d).toFixed(1) + " dB";
   };
-  // a box's size in its own CSS px: its client size, else its rect over the page's zoom (as strip.js's drawn)
+  // a box's size in its own CSS px: its client size, else its rect in those (Box.own)
   function sizeOf(box) {
     if (box.clientWidth > 0 && box.clientHeight > 0) return { w: box.clientWidth, h: box.clientHeight };
-    const r = box.getBoundingClientRect ? box.getBoundingClientRect() : null, z = box.currentCSSZoom || 1;
-    return r && r.width > 0 && r.height > 0 ? { w: r.width / z, h: r.height / z } : { w: 0, h: 0 };
+    const r = box.getBoundingClientRect ? Box.own(box) : null;
+    return r && r.width > 0 && r.height > 0 ? { w: r.width, h: r.height } : { w: 0, h: 0 };
   }
   /* The boxes' sizes as the ResizeObserver last measured them (a layout already done), so a frame reads no layout; a
      box of no size (the Play view hidden) draws nothing until it has one again. Without the observer, measured now. */

@@ -611,14 +611,30 @@
   const sv = (tag, attrs = {}) => { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
   const svgBox = (w, hh) => { const g = sv('svg', { width: w, height: hh, viewBox: `0 0 ${w} ${hh}` }); g.style.overflow = 'visible'; return g; };
   const num = (el, name, dflt) => { const v = el.getAttribute(name); return v === null || v === '' || isNaN(Number(v)) ? dflt : Number(v); };
-  /* An element's box in the CSS pixels its own styles are written in (web page, 26 December). getBoundingClientRect()
-     answers in the viewport's pixels, which a CSS zoom on the page (or on an ancestor) scales; a width or a place set as
-     left/width px is in the element's own unzoomed pixels. Divided by the element's effective zoom (currentCSSZoom,
-     1 where the browser has none) the two agree at any zoom. Every measure the kit turns into a style goes through it. */
-  const boxOf = (el) => {
-    const r = el.getBoundingClientRect(), z = el.currentCSSZoom || 1;
-    return { left: r.left / z, top: r.top / z, right: r.right / z, bottom: r.bottom / z, width: r.width / z, height: r.height / z };
+  /* The one way the page measures under its CSS zoom, right in every web view (web page, 26 December; D724). There are two
+     kinds of pixel: an element's own, which its styles, clientWidth and offsetWidth are in; and the viewport's, the
+     pointer's (clientX, elementFromPoint, innerWidth), which the zoom scales. getBoundingClientRect() answers in the
+     viewport's, but in WebKit before Safari 26.4 (its release notes, CSS) in the element's own, and that WebKit has no
+     currentCSSZoom to say what the zoom is. So:
+       zoomOf(el)    the zoom an element is drawn at: the root's own zoom=, which editor.js sets, where the browser does
+                     not say, and --fit-scale, where editor.js scales the body instead
+       rectZoom(el)  what of it a rect has in it, that zoom or 1: seen on the body, whose width is known both ways
+       boxOf(el)     its box in its own pixels, for every measure that becomes a style
+       seenBox(el)   its box in the viewport's, for every measure set against the pointer
+     el is an element or a Range. */
+  const zoomOf = (el) => {
+    const root = document.documentElement.style;
+    return (el.currentCSSZoom || parseFloat(root.zoom) || 1) * (parseFloat(root.getPropertyValue('--fit-scale')) || 1);
   };
+  const rectZoom = (el) => {
+    const body = document.body, wide = body ? body.offsetWidth : 0, zoom = body ? zoomOf(body) : 1;
+    if (!wide) return zoomOf(el);
+    const seen = body.getBoundingClientRect().width / wide;
+    return Math.abs(seen - 1) < Math.abs(seen - zoom) ? 1 : zoomOf(el);
+  };
+  const scaled = (r, k) => ({ left: r.left * k, top: r.top * k, right: r.right * k, bottom: r.bottom * k, width: r.width * k, height: r.height * k });
+  const boxOf = (el) => scaled(el.getBoundingClientRect(), 1 / rectZoom(el));
+  const seenBox = (el) => scaled(el.getBoundingClientRect(), zoomOf(el) / rectZoom(el));
   const pt = (c, r, f, sweep) => { const a = (-sweep / 2 + sweep * f) * Math.PI / 180; return [c + r * Math.sin(a), c - r * Math.cos(a)]; };
   function arc(c, r, f0, f1, sweep) {
     if (f1 < f0) [f0, f1] = [f1, f0];
@@ -2209,7 +2225,7 @@
       const o = boxOf(opener), p = boxOf(host);
       // always inside the window: under the opener, else over it where there is more room above, else on the roomier
       // side scrolling inside itself; its right end kept off the panel's and the window's right edges
-      const gap = 4, edge = 8, z = this.currentCSSZoom || 1, W = innerWidth / z, H = innerHeight / z; // the window in boxOf's pixels
+      const gap = 4, edge = 8, z = zoomOf(this), W = innerWidth / z, H = innerHeight / z; // the window in boxOf's pixels
       Object.assign(this.style, { maxHeight: '', overflowY: '', boxSizing: '' });
       this.style.left = (o.left - p.left) + 'px'; this.style.top = (o.bottom - p.top + gap) + 'px';
       const r = boxOf(this), panel = this.panel ? boxOf(this.panel) : null;
@@ -2482,6 +2498,7 @@
   const CS = window.CS = {
     version: '1.0',
     facts: F,
+    measure: { zoomOf, rectZoom, boxOf, seenBox }, // the page's measures (box.js; D724)
     describe,
     problems: () => problems.map(p => (p.soft ? 'note: ' : '') + p.text),
     elements: () => JSON.parse(JSON.stringify(REGISTRY)),

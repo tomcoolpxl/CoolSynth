@@ -54,7 +54,7 @@
     const handles = () => (entry && Array.isArray(entry.handles) ? entry.handles : []);
     const find = (name) => handles().find((h) => h.name === name);
     const barAt = (x) => handles().find((h) => h.kind === "bar" && Math.abs(x - h.x) <= (h.w || 0) / 2);
-    const shareAt = (ev) => { const r = opts.plot().getBoundingClientRect(); return { x: (ev.clientX - r.left) / (r.width || 1), y: (ev.clientY - r.top) / (r.height || 1) }; };
+    const shareAt = (ev) => { const r = Box.seen(opts.plot()); return { x: (ev.clientX - r.left) / (r.width || 1), y: (ev.clientY - r.top) / (r.height || 1) }; };
 
     function make(h) {
       const g = el("g", { "data-handle": h.name, "data-grip": ["x", "y", "xy"].includes(h.axes) ? h.axes : "xy", part: key + "." + h.name });

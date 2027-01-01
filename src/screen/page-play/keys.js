@@ -246,7 +246,7 @@
 
     const keyAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest && keys.contains(el) ? el.closest("[data-note]") : null; };
     const velocityOf = (key, y) => {
-      const r = key.getBoundingClientRect();
+      const r = Box.seen(key);
       return Math.max(1, Math.min(127, Math.round(20 + 107 * (y - r.top) / Math.max(1, r.height))));
     };
     const press = (key, y) => {

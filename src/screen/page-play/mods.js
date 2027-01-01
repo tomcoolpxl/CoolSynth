@@ -153,7 +153,7 @@
     const room = () => holder.clientWidth;
     function widthUsed(keys) {
       const gap = parseFloat(getComputedStyle(holder).columnGap) || 0;
-      return keys.reduce((sum, k) => sum + (cards.has(k) ? cards.get(k).el.getBoundingClientRect().width : 0), 0) + gap * Math.max(0, keys.length - 1);
+      return keys.reduce((sum, k) => sum + (cards.has(k) ? Box.own(cards.get(k).el).width : 0), 0) + gap * Math.max(0, keys.length - 1);
     }
     // the open cards made, in the tiles' order, the others closed
     function place(st, list) {

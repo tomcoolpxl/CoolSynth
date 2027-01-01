@@ -146,7 +146,7 @@
     function grip(card) {
       card.addEventListener("pointerdown", (ev) => {
         if (ev.button !== 0 || ev.target.closest(OWN_PRESS)) return;
-        const pic = card._pic && card._pic.getBoundingClientRect();
+        const pic = card._pic && Box.seen(card._pic);
         if (card.getAttribute("size") !== "folded" && pic && pic.height > 0 && ev.clientY >= pic.top) return;
         const x0 = ev.clientX, y0 = ev.clientY;
         let drag = null;

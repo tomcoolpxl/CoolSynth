@@ -30,8 +30,9 @@
   --white-key-length: 4.5;
   /* the Arp's pattern in a part that grows (arp.js): its least width, half the app's 244 (16 columns of about 7) */
   --arp-pattern-least: 122px;
-  /* the Arp window beside the lens (picture's Play view): its share of the lens's height, at most half */
-  --arp-window-share: 0.5;
+  /* the Arp window beside the lens (picture's Play view): its pattern's width, the app's 244, which with the plate's
+     padding is the column's; its share of the lens's height, at most half */
+  --arp-window-w: 244px; --arp-window-share: 0.5;
   /* the Arp's large view (arp.js): the rows' names' column, the on/off keys' row (a number and a click), the note and
      octave buttons' row, the two loops' dots */
   --arp-view-label: 76px; --arp-view-key: var(--space-20); --arp-view-button: var(--space-20); --arp-view-dots: var(--space-28);
@@ -158,7 +159,10 @@ cs-lane[data-holds="topic"] > .lane-part svg { display: block; }
 /* a part that grows (strip.js growParts): the room the cards leave, the lane's one gap after them, as high as they are
    (stretched, so its top and foot are the card's); its picture drawn in the box's size (arp.js) */
 cs-lane[data-holds="topic"] > .lane-part[data-grow] { flex: 1 1 0; min-width: 0; margin-left: 0; align-self: stretch; }
-cs-lane[data-holds="topic"] > .lane-part[data-grow] > svg { width: 100%; height: 100%; }
+/* its picture out of the flow, so what is drawn at the box's size never sizes the box (D724: in WebKit before 26.5
+   the two made each other wider without end at a zoom below 1); the same for every picture drawn so */
+.lane-part[data-grow] { position: relative; }
+.lane-part[data-grow] > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 cs-lane[idle] > .lane-part, cs-lane[idle] .card-part, [data-parts-of][idle] > .lane-part { opacity: var(--cs-idle-opacity, .4); }
 /* a row of more cards than its strip holds never scrolls: its cards fold (strip.js) */
 cs-lane[closed][data-holds="topic"], #synthView cs-lane > .cs-cards { overflow: hidden; }
@@ -269,8 +273,7 @@ cs-panel[view="play"] .topcard > .chainrow { display: none; }
 .side-plate { flex: none; height: calc(var(--arp-window-share) * (100% - var(--space-6))); display: flex; flex-direction: column; gap: var(--space-6);
   padding: var(--space-8) var(--space-12) var(--space-10); border-radius: var(--radius-8); }
 .side-plate > .side-title { flex: none; font: var(--cs-weight-label-bold) var(--text-11)/1 var(--cs-font-label); color: var(--cs-ink); }
-.side-plate > .lane-part { flex: 1 1 0; min-height: 0; border-radius: var(--radius-4); overflow: hidden; background: var(--cs-screen-fill, var(--cs-well, #10161a)); }
-.side-plate > .lane-part > svg { display: block; width: 100%; height: 100%; }
+.side-plate > .lane-part { flex: 1 1 0; min-height: 0; min-width: var(--arp-window-w); border-radius: var(--radius-4); overflow: hidden; background: var(--cs-screen-fill, var(--cs-well, #10161a)); }
 .lensrow cs-faders[variant="lettered"] { align-items: stretch; }
 .lensrow cs-fader[variant="lettered"] { grid-template-rows: minmax(0, 1fr) auto; }
 .lensrow cs-fader[data-at-box] :is(.cs-travel, .cs-window) { height: auto; }

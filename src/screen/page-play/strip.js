@@ -300,19 +300,18 @@
     return { lanes, room: inner > 0 ? inner - px(s.columnGap, 0) * (lanes.length - 1) : 0 };
   }
   /* Whether a lane's cards end inside its real inner width, as the row's split laid it out: the last item's right edge
-     against the cards' box's right less its padding, as drawn, in CSS px (the viewport's rect over the effective zoom,
-     currentCSSZoom, as the kit's boxOf), to a part of a pixel. Not scrollWidth: whole pixels at a zoom, and it counts
-     what a card's parts draw past the card, which made the row fold a card more than it needed. True where nothing is
-     laid out (a hidden view, a stand-in run without rects). */
+     against the cards' box's right less its padding, as drawn, in CSS px (Box.own), to a part of a pixel. Not
+     scrollWidth: whole pixels at a zoom, and it counts what a card's parts draw past the card, which made the row fold
+     a card more than it needed. True where nothing is laid out (a hidden view, a stand-in run without rects). */
   function drawn(lane) {
     // in a fit: by the numbers, its cards' need against the width the split gave it (the row's room where none)
     if (F && F.lanes.has(lane)) return need(lane) <= (px(lane.style.width, 0) || F.room) + 0.5;
     const box = cardsBox(lane), items = itemsOf(lane);
     if (!items.length || !box.getBoundingClientRect || !(box.clientWidth > 0)) return true;
-    const z = box.currentCSSZoom || 1, b = box.getBoundingClientRect();
+    const b = Box.own(box);
     if (!(b.width > 0)) return true;
-    const right = Math.max(...items.map((el) => el.getBoundingClientRect().right));
-    return right / z <= b.right / z - px((css(box) || {}).paddingRight, 0) + 0.5;
+    const right = Math.max(...items.map((el) => Box.own(el).right));
+    return right <= b.right - px((css(box) || {}).paddingRight, 0) + 0.5;
   }
   /* A card's size; folded, its name upright under its lamp where it fits the card's height, else across, the card as
      wide as its name (the kit's folded-w=) */

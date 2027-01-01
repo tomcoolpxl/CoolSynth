@@ -64,7 +64,7 @@
 
   const round = (v) => Math.round(v);
   function boxOf(el) {
-    const r = el.getBoundingClientRect();
+    const r = Box.seen(el);
     return round(r.left) + "," + round(r.top) + "," + round(r.width) + "," + round(r.height);
   }
 
@@ -120,7 +120,7 @@
     const hint = document.querySelector("cs-hint");
     const focus = document.activeElement && document.activeElement !== document.body ? document.activeElement.closest(NAMED) : null;
     const head = [
-      "VIEW " + innerWidth + " x " + innerHeight + " px (boxes in these pixels; the page's own zoom " + ((document.body && document.body.currentCSSZoom) || 1) + ")",
+      "VIEW " + innerWidth + " x " + innerHeight + " px (boxes in these pixels; the page's own zoom " + (document.body ? Box.zoom(document.body) : 1) + ")",
       "HINT LINE: " + (hint ? hint.textContent.replace(/\s+/g, " ").trim() : ""),
       "FOCUS: " + (focus ? nameOf(focus) : "none"),
       "name | tag | words | value | states | x,y,w,h",
@@ -145,7 +145,7 @@
     if (!el) return null;
     // a part whose middle is covered by what it holds (a large view's dim) names a place of its own
     if (el.csPoint) { const at = el.csPoint(); return { x: at.x, y: at.y, el }; }
-    const r = el.getBoundingClientRect();
+    const r = Box.seen(el);
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, el };
   }
 

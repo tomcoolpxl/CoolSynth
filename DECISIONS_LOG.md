@@ -14263,3 +14263,36 @@ The owner asked for candidate 7 after D722: no menu offers MPE Pressure or Slide
 Checked: what D722 lists. The whole suite ran before candidate 6 and was not run again; the validators run on the commit before the tag.
 
 Not checked, open in TODO.md: the running app, a DAW, a real Mac.
+
+## D724 (2027-01-01): the page fits one way in every web view; the Play view and the top bar in older WebKit
+
+The owner ran candidate 7 on a friend's Mac with a macOS before the newest. The Play view showed right for a moment and then broke: the Arp window grew past the right edge, the scope was gone and the gear was cut off. The Synth view was right. On that Mac the Preferences gear was sometimes outside the window, and dragging the window's edge did not always end well. His own Mac, with the newest macOS, shows none of it.
+
+Reproduced in Playwright's older WebKit builds with the page's fit as inside CoolSynth, in a window under full size. Three causes, all from the CSS zoom under 1:
+
+- A svg drawn at its box's size was counted at its width over the zoom, so the Arp window's picture made its box wider, was drawn again at that width, and so on without end. Wrong in WebKit 17.4, 18.0, 26.0 and 26.4, right in 26.5 and 27.2.
+- Text of 9 px and more is never drawn under 9 px of the window, so below a zoom of 1 words stay larger than the page: the top bar is wider than the window and the gear leaves it, by the window's size and the length of the voices and CPU reading. Wrong through 26.5, right in 27.2 ([WebKit's source](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/style/StyleFontSizeFunctions.cpp)).
+- getBoundingClientRect answers without the zoom before Safari 26.4 ([its release notes](https://developer.apple.com/documentation/safari-release-notes/safari-26_4-release-notes)), known since D718 and allowed for in `Box.room` only.
+
+Built, in the page only, no C++:
+
+- A picture drawn at its box's size is out of the flow and the Arp window has a width of its own (`--arp-window-w`, 244 px), so a picture can never size its box.
+- As the page starts it tests on a text of its own whether text follows the zoom (editor.js `textStays`). Where it does not, the fit scales the body as a whole with a transform instead of the zoom. No version is asked. WebView2 and newer WebKit keep the zoom.
+- One way to measure: `Box.own(el)` in an element's own pixels and `Box.seen(el)` in the window's (kit.js `boxOf`, `seenBox`), never a bare getBoundingClientRect. The arp, the large views, the grips, the keys, the lens, the Matrix, the Mods row, the strips, the Synth view and the MCP server's boxes moved to it.
+- `tools/window_size_check.py` drags the stand-in's window through 24 sizes and checks the title bar, the gear's click, the lens's width and a key's loudness.
+
+Seen on Windows too, all for the better: the Matrix's target column no longer cuts a name at zooms other than 1 (TODO's "Resonan" item); in a window under 1216 px wide the Mods row opens one card where three ran 327 px past the row; at 200 % a large view is as at 100 % (Amp 552 by 437, not 552 by 593).
+
+This reverses nothing. It widens D718's `Box.room` to the whole page.
+
+Checked, by the builder and again by a second agent that read the whole change: the check tool 0 faults in Edge, Edge with the older boxes, and WebKit 17.4, 18.0, 26.0, 26.4, 26.5 and 27.2, and 9 faults on the page before the change; 48 kept views, the held knobs, the kit's self-check and its 10 tests pass; pointer places, drags, wheels, drops, hints and menus agree between the engines at four window sizes; before and after pictures in Edge at 50, 100 and 200 % differ only where named above; all targets build in Debug with no new warning; hosted VST3 and CLAP pass. The whole suite ran once with one failure, the limiter test at `ClickDetectorTests.cpp:724`, which fails only on an overloaded computer (the check's own browsers were running) and passes alone three times out of three; it is in TODO.md.
+
+Not checked: a real Mac, and so the sharpness of the scaled page on a Retina screen; WebKit 16 (macOS 13); WebKitGTK; the built app's window by hand. Why the gear came and went on one window is explained by the second cause and not shown on a Mac. These are in TODO.md.
+
+## D725 (2027-01-01): release candidate 8
+
+The owner asked for candidate 8 with D724. Nothing else went in.
+
+Checked: what D724 lists; the validators run on the commit before the tag.
+
+Not checked, open in TODO.md: the running app, a DAW, a real Mac.
