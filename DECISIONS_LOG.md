@@ -14323,3 +14323,17 @@ The owner wanted better loops of the scope, and asked why the screen wasn't simp
 This closes D726's open point.
 
 Checked in Chromium at 1280 and 390 px wide and with reduced motion. Not checked: Safari, Firefox, a real phone.
+
+## D728 (2027-01-01): the website rebuilt, shorter and nearly black
+
+The owner found the page ugly with D727's loops on it, and pointed again at the page he liked. He saw the new one before it went live.
+
+- Nearly black with one accent from pink to orange, in place of the brown. The flat coloured bands beside the synth are a glow in the lanes' colours.
+- A large headline under the logo, the three downloads, and the synth larger, fading into the page.
+- The Play, Synth and Matrix views are three cards with the whole window. Matrix is a still from release candidate 4, as before.
+- The ten sources are small tiles: the scope of D727 tinted in the accent, a line of text and the sound. The pictures of the source cards are gone.
+- The other six features are a picture and a line each. A click opens a sheet with the texts, lists and pictures that stood on the page before.
+- The install steps stand after the sounds and themes. The download buttons at the top and "Install" in the bar go there.
+- "Six themes" opens on Fresh, the owner's choice. The app's own default stays Studio.
+
+Checked in Chromium at 1440 and 390 px wide and with reduced motion: every sheet, the large pictures, the sounds, rooms, themes and install tabs, no script errors. Not checked: Safari, Firefox, a real phone.

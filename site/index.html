@@ -15,93 +15,120 @@
 <link rel="icon" href="img/icon.svg">
 <style>
 /* Colours: change them here. */
-:root{color-scheme:dark;--desk:#1b1715;--bg:#1b1715;--band:#241f1c;--box:#2f2925;--line:#4a413a;--ink:#f6f0e8;--dim:#c3b7aa;--well:#141110;
---pink:#ff7391;--orange:#ffa340;--yellow:#f5dc55;--teal:#62dcc4;--violet:#a88cff;--white:#ece6de;--link:#ffb3c2}
+:root{color-scheme:dark;--bg:#0e0b0d;--box:#171316;--box2:#211b1f;--line:#2f272c;--ink:#f5f0f2;--dim:#b3a8ae;--pink:#ff5c85;--orange:#ff9a4a;--yellow:#f5dc55;--teal:#62dcc4;--violet:#a88cff;--white:#ece6de;--link:#ffb3c6}
 @font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url(fonts/jetbrains-mono.woff2) format("woff2");font-weight:100 800;font-display:swap}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:76px;scroll-behavior:smooth}
+html{scroll-padding-top:84px;scroll-behavior:smooth;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-stretch:112%;font-weight:680;line-height:1.08;margin:0;text-wrap:balance}
-h2{font-size:clamp(30px,4vw,44px)}h3{font-size:20px;line-height:1.25}p{margin:0;max-width:66ch}
+h1,h2,h3,h4{font-stretch:114%;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,3.6vw,44px)}h3{font-size:21px;line-height:1.25}p{margin:0;max-width:66ch}
 a{color:var(--link);text-underline-offset:3px}img{display:block;max-width:100%;height:auto}
-.dark{--bg:var(--desk);--band:#241f1c;--box:#2f2925;--line:#4a413a;--ink:#f6f0e8;--dim:#c3b7aa;--link:#ffb3c2;background:var(--desk);color:var(--ink);color-scheme:dark}
-section{padding-block:clamp(56px,8vw,104px)}section.alt{background:var(--band)}
-.in{width:min(1200px,100% - clamp(32px,8vw,96px));margin-inline:auto}
-.lead{color:var(--dim);margin-top:14px;font-size:18px}
-:focus-visible{outline:3px solid var(--orange);outline-offset:3px;border-radius:6px}
-button{font:inherit;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px;border-radius:8px}
+.in{width:min(1180px,100% - clamp(32px,8vw,96px));margin-inline:auto}
+main>section{padding-block:clamp(56px,7vw,92px);position:relative}
+main>section+section::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#ff5c8566 50%,transparent)}
+.lead{color:var(--dim);margin-top:12px;font-size:18px}
+.small{font-size:15px;color:var(--dim)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
 
-<style>
-.top{position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
-.top .in{display:flex;align-items:center;gap:6px 26px;min-height:62px}
-.top img{width:190px;transition:opacity .2s}.top.first img{opacity:0}.top .logo{margin-right:auto;padding:12px 0}
-.top nav{display:flex;gap:4px 24px}.top nav a{color:var(--ink);text-decoration:none;padding:12px 0;font-size:16px}.top nav a:hover{text-decoration:underline}
-@media(max-width:640px){.top nav a:not(.keep){display:none}}
-</style>
-<header class="top dark" id="top"><div class="in">
-  <a class="logo" href="#start"><img src="img/logo.svg" width="624" height="73" alt="CoolSynth"></a>
-  <nav aria-label="Page"><a class="keep" href="#install">Install</a><a href="#features">Features</a><a href="#sounds">Sounds</a><a href="#screen">Screen</a><a class="keep" href="https://github.com/tomcoolpxl/CoolSynth">GitHub</a></nav>
-</div></header>
+.top{position:sticky;top:0;z-index:5;background:#0e0b0de0;backdrop-filter:blur(14px);border-bottom:1px solid #ffffff12}
+.top .in{display:flex;align-items:center;gap:6px 26px;min-height:64px}
+.top img{width:180px;transition:opacity .2s}.top.first img{opacity:0}.top .logo{margin-right:auto;padding:12px 0}
+.top nav{display:flex;align-items:center;gap:4px 24px}.top nav a{color:var(--dim);text-decoration:none;padding:12px 0;font-size:16px}.top nav a:hover{color:var(--ink)}
+.top nav .go{background:var(--pink);color:#1a0b10;font-weight:700;padding:8px 18px;border-radius:10px}.top nav .go:hover{background:#ff7c9d;color:#1a0b10}
+@media(max-width:700px){.top nav a:not(.keep){display:none}}
 
-<style>
-.hero{overflow:clip;text-align:center;padding-top:clamp(36px,5vw,68px);padding-bottom:0}
-.hero .word{width:min(860px,100%);margin:0 auto clamp(20px,2.4vw,30px)}
-.hero h1{font-size:clamp(25px,3.5vw,42px);margin-inline:auto}.hero h1 span{white-space:nowrap}
-.hero .lead{margin-inline:auto;max-width:68ch;text-wrap:balance;font-size:clamp(17px,1.5vw,19px)}
-.get{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:780px;margin:30px auto 14px}
-.get a{display:grid;gap:2px;padding:14px 12px 15px;border-radius:12px;background:var(--box);border:1px solid var(--line);color:var(--ink);text-decoration:none;transition:background .15s}
-.get b{font-size:20px;font-stretch:108%;font-weight:680}.get span{font-size:15px;color:var(--dim)}
-.get a:hover{background:#3b342f}
-.get a.mine{background:var(--pink);border-color:var(--pink);color:#1b1715}.get a.mine span{color:#1b1715}.get a.mine:hover{background:#ff8ba4}
-.small{font-size:15px;color:var(--dim);margin-inline:auto;max-width:80ch}
-@media(max-width:560px){.get{grid-template-columns:1fr}.get a{grid-template-columns:auto 1fr;align-items:baseline;gap:12px;text-align:left}.get span{text-align:right}}
-.stage{--w:min(900px,80vw);perspective:calc(var(--w)*2.4);perspective-origin:50% 0;margin-top:clamp(20px,2.4vw,32px);height:calc(var(--w)*.775)}
-.plane{position:relative;width:var(--w);margin:auto;transform:rotateX(34deg);transform-origin:50% 0}
-.plane img{position:relative;width:100%;border-radius:1.2% / 1.6%;box-shadow:0 0 34px #000a}
-/* the bands: the synth's own lanes, carried on past its edges */
-.plane i{position:absolute;width:150vw;top:var(--y);height:var(--h);background:var(--c)}
-.plane i.l{right:99%;transform-origin:100% 0}.plane i.r{left:99%;transform-origin:0 0}
-/* on loading the synth comes up and its lanes run out to the sides; on scrolling it stands up */
-.stage{animation:rise .9s cubic-bezier(.2,.7,.2,1) backwards}
-.plane i{animation:run 1s cubic-bezier(.3,.7,.1,1) backwards;animation-delay:calc(.45s + var(--n,0)*.08s)}
-.plane i:nth-of-type(n+3){--n:1}.plane i:nth-of-type(n+5){--n:2}.plane i:nth-of-type(n+7){--n:3}.plane i:nth-of-type(n+9){--n:4}
-@keyframes rise{from{opacity:0;transform:translateY(70px)}}
-@keyframes run{from{transform:scaleX(0)}}
-@supports(animation-timeline:scroll()){.plane{animation:stand linear both;animation-timeline:scroll();animation-range:0 90vh}@keyframes stand{to{transform:rotateX(12deg)}}}
+.hero{overflow:clip;text-align:center;padding:clamp(40px,5.5vw,76px) 0 0!important}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(640px 420px at 50% 210px,#ff5c8533,transparent 72%);animation:breathe 9s ease-in-out infinite alternate}
+@keyframes breathe{from{opacity:.65}to{opacity:1}}
+.hero>*{position:relative}
+.hero .word{width:min(800px,100%);margin:0 auto clamp(20px,2.6vw,34px)}
+.hero h1{font-size:clamp(29px,4.9vw,62px);letter-spacing:-.015em;line-height:1.05}
+.hero h1 span{display:block}.hero h1 .c{background:linear-gradient(95deg,#ff86a5,var(--pink) 45%,var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.12em}
+.hero .lead{margin:16px auto 0;max-width:62ch;text-wrap:balance;font-size:clamp(17px,1.5vw,19px)}
+.get{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:660px;margin:32px auto 16px}
+.get a{position:relative;display:grid;justify-items:center;gap:3px;padding:18px 10px 16px;border-radius:13px;background:var(--box);border:1px solid var(--line);color:var(--ink);text-decoration:none;transition:transform .2s,border-color .2s,background .2s}
+.get svg{width:24px;height:24px;fill:currentColor;margin-bottom:5px}.get b{font-size:18px}.get span{font-size:14px;color:var(--dim)}
+.get a:hover{transform:translateY(-3px);border-color:#ff5c8580}
+.get a.mine{background:var(--pink);border-color:var(--pink);color:#1a0b10;box-shadow:0 10px 44px #ff5c8540}.get a.mine span{color:#1a0b10}.get a.mine:hover{background:#ff7c9d}
+.hero .small{margin-inline:auto;max-width:none;text-wrap:balance}
+@media(max-width:480px){.get{gap:8px}.get b{font-size:16px}.get span{font-size:12.5px}}
+.stage{--w:min(1120px,90vw);perspective:calc(var(--w)*1.9);perspective-origin:50% 0;margin-top:clamp(30px,4vw,52px);height:calc(var(--w)*.66);animation:rise 1.1s cubic-bezier(.2,.7,.2,1) backwards}
+.plane{position:relative;width:var(--w);margin:auto;transform:rotateX(30deg);transform-origin:50% 0}
+.plane img{width:100%;border-radius:1.2%/1.6%}
+/* light in the colours of the synth's own lanes */
+.plane::before{content:"";position:absolute;inset:4% -5%;border-radius:12%;filter:blur(46px);opacity:.5;background:linear-gradient(#ece6de30 0 32%,var(--pink) 46%,var(--orange) 60%,var(--yellow) 74%,var(--teal) 92%)}
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:44%;background:linear-gradient(transparent,#0e0b0db8 58%,var(--bg) 96%);pointer-events:none}
+@keyframes rise{from{opacity:0;transform:translateY(80px)}}
+@supports(animation-timeline:scroll()){.plane{animation:stand linear both;animation-timeline:scroll();animation-range:0 90vh}@keyframes stand{to{transform:rotateX(8deg)}}}
+@supports(animation-timeline:view()){.up>*{animation:up linear backwards;animation-timeline:view();animation-range:entry 0% entry 55%}@keyframes up{from{opacity:0;transform:translateY(44px)}}}
+
 /* a loop lies over its still and shows once it plays */
 .loop{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;opacity:0}.loop.on{opacity:1}
-.plane .loop{border-radius:1.2% / 1.6%}
-.still{padding:0;border:0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:3px}
-</style>
-<main id="start">
-<section class="hero dark">
-  <div class="in">
-    <img class="word" id="word" src="img/logo.svg" width="624" height="73" alt="CoolSynth">
-    <h1>A bi-timbral, <span>multi-engine</span> synthesizer</h1>
-    <p class="lead">Virtual analog, FM, wavetable, granular, physical modelling, samples and sound chips, with 219 sounds to start from. It runs as a plugin in your DAW or as an app of its own. Free and open source.</p>
-    <div class="get" id="get">
-      <a data-os="windows" data-file="\.exe$" href="https://github.com/tomcoolpxl/CoolSynth/releases/latest"><b>Windows</b><span>10 or 11, 64-bit</span></a>
-      <a data-os="mac" data-file="\.pkg$" href="https://github.com/tomcoolpxl/CoolSynth/releases/latest"><b>Mac</b><span>Apple silicon, macOS 13+</span></a>
-      <a data-os="linux" href="#install"><b>Linux</b><span>64-bit, one line</span></a>
-    </div>
-    <p class="small"><span id="ver">Latest release</span>, with VST3, CLAP, Audio Unit (Mac) and the app. <a href="https://github.com/tomcoolpxl/CoolSynth/releases/latest">All files and checksums</a></p>
-  </div>
-  <div class="stage"><div class="plane">
-    <i class="l" style="--y:31.9%;--h:10.3%;--c:var(--white)"></i><i class="r" style="--y:31.9%;--h:10.3%;--c:var(--white)"></i>
-    <i class="l" style="--y:43.1%;--h:10.3%;--c:var(--pink)"></i><i class="r" style="--y:43.1%;--h:10.3%;--c:var(--violet)"></i>
-    <i class="l" style="--y:54.3%;--h:10.3%;--c:var(--orange)"></i><i class="r" style="--y:54.3%;--h:10.3%;--c:var(--violet)"></i>
-    <i class="l" style="--y:65.5%;--h:15.2%;--c:var(--yellow)"></i><i class="r" style="--y:65.5%;--h:15.2%;--c:var(--yellow)"></i>
-    <i class="l" style="--y:81.5%;--h:10.3%;--c:var(--teal)"></i><i class="r" style="--y:81.5%;--h:10.3%;--c:var(--teal)"></i>
-    <img data-loop src="loops/hero.webp" width="1600" height="1228" alt="CoolSynth in the Synth view: the signal chain and scope at the top, eight knobs under it, then the lanes for the layer, sources, filters, modulators and effects, and the keys">
-  </div></div>
-</section>
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:30px}.cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{display:flex;flex-direction:column;text-align:left;padding:0 0 22px;border:1px solid var(--line);border-radius:16px;background:var(--box);overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
+.tile:hover{transform:translateY(-4px);border-color:#ff5c8590;box-shadow:0 18px 50px #ff5c8526}
+.tile b{font-size:22px;font-stretch:112%;font-weight:700;line-height:1.2;margin:18px 22px 5px}.tile em{font-style:normal;color:var(--dim);font-size:16px;line-height:1.5;margin:0 22px}
+.win{position:relative;display:block;overflow:hidden;aspect-ratio:var(--a);border-bottom:1px solid var(--line);background:#161416}
+.win>span{position:absolute;width:calc(var(--z)*100%);left:calc(var(--x)*-1%);top:0;margin-top:calc(var(--y)*-1%)}.win img{width:100%;max-width:none}
+@media(max-width:800px){.cards,.cards.two{grid-template-columns:1fr}}
 
-<style>
+.play{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 16px 6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--box2);color:var(--ink);font-weight:600;font-size:16px;text-align:left}
+.play::before{content:"";width:0;height:0;border-left:11px solid var(--pink);border-block:7px solid transparent;flex:none}
+.play:hover{border-color:#ff5c8590}.play.on{background:var(--pink);border-color:var(--pink);color:#1a0b10}
+.play.on::before{width:11px;height:11px;border:0;background:#1a0b10;border-radius:2px}
+.play.on::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:4px;background:#1a0b10;transform-origin:0 0;transform:scaleX(0);animation:gone var(--d,0s) linear}
+@keyframes gone{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+.src{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:30px}
+.src>div{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--box);overflow:hidden;padding-bottom:14px}
+.wave{position:relative;display:block;aspect-ratio:960/430;overflow:hidden;background:#1b1b1b}
+.wave>span{position:absolute;left:-8%;width:116%;top:50%;translate:0 -50%}
+/* the scope's white line in the page's own colours */
+.wave::after{content:"";position:absolute;inset:0;background:linear-gradient(95deg,#ff86a5,var(--pink) 45%,var(--orange));mix-blend-mode:multiply}
+.src h3{font-size:18px;margin:14px 15px 4px}.src p{color:var(--dim);font-size:15px;line-height:1.45;margin:0 15px 14px}.src .play{margin:auto 13px 0;font-size:15px;padding-inline:12px}
+@media(max-width:1020px){.src{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:640px){.src{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}@media(max-width:400px){.src{grid-template-columns:1fr}}
+
+.sheet{border:1px solid var(--line);border-radius:18px;background:var(--box);color:var(--ink);padding:clamp(20px,3.4vw,44px);width:min(1080px,100vw - 24px);max-width:none;max-height:calc(100dvh - 24px);overscroll-behavior:contain}
+.sheet::backdrop{background:#080607d9;backdrop-filter:blur(6px)}
+.sheet[open]{animation:pop .28s cubic-bezier(.2,.7,.2,1)}@keyframes pop{from{opacity:0;transform:translateY(26px)}}
+.sheet header{display:flex;justify-content:space-between;align-items:start;gap:20px;margin-bottom:22px}.sheet h2{font-size:clamp(26px,3vw,36px)}
+.shut{min-height:44px;padding:6px 18px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:650}
+.say{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px 48px;margin-bottom:26px}.say>div>p{color:var(--dim)}.say:not(:has(p)){grid-template-columns:1fr}.say>div:empty{display:none}
+.say ul{margin:0;padding:0;list-style:none;color:var(--dim)}.say li{padding:9px 0;border-top:1px solid var(--line)}.say li:first-child{border-top:0;padding-top:0}.say li b{color:var(--ink)}
+.pic{position:relative;display:block;width:100%;padding:0;border:0;background:none;border-radius:12px;cursor:zoom-in}.pic img{width:100%;border-radius:12px}
+.duo{display:grid;grid-template-columns:var(--cols,1fr 1fr);gap:22px;align-items:start;margin-top:22px}.stack{display:grid;gap:14px}
+.kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 26px;margin:24px 0 0}.kinds div{border-top:1px solid var(--line);padding:12px 0 16px}.kinds dt{font-weight:650}.kinds dd{margin:2px 0 0;color:var(--dim);font-size:16px;line-height:1.45}
+@media(max-width:860px){.say{grid-template-columns:1fr}.duo{grid-template-columns:1fr}.kinds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.lane{overflow-x:auto;border-radius:9px}.lane img,.lane .loop{width:900px;max-width:none}}@media(max-width:480px){.kinds{grid-template-columns:1fr}}
+
+.sub{font-size:24px;margin-top:48px}.sub+.lead{margin-top:6px}
+.atelier{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.atelier div{background:var(--box);border:1px solid var(--line);border-radius:14px;padding:14px 14px 17px}.atelier .play{width:100%}.atelier p{color:var(--dim);font-size:15px;line-height:1.45;margin:11px 3px 0}
+@media(max-width:1020px){.atelier{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.atelier{grid-template-columns:1fr;gap:10px}}
+.rooms{margin-top:22px;border:1px solid var(--line);border-radius:18px;background:var(--box);padding:clamp(16px,2.2vw,26px)}
+.rooms .list{display:flex;flex-wrap:wrap;gap:8px}
+.rooms .list button{display:flex;gap:8px;align-items:center;min-height:44px;padding:5px 14px;border:1px solid var(--line);border-radius:10px;background:none;font-weight:600;font-size:16px}
+.rooms .list span{color:var(--dim);font-weight:500;font-size:14px;font-variant-numeric:tabular-nums}
+.rooms .list button:hover{border-color:#ff5c8590}.rooms .list button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.rooms .list button[aria-pressed=true] span{color:inherit}
+.room .rtop{display:flex;gap:14px 28px;align-items:center;justify-content:space-between;margin:24px 0 18px}
+.room .rtop h3{font-size:26px}.room .rtop p{color:var(--dim);margin-top:4px}.room .play{flex:none}@media(max-width:640px){.room .rtop{flex-wrap:wrap}}
+
+.themes{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 22px}
+.themes button{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 16px 8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--box);font-weight:600}
+.themes button i{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
+.themes button:hover{border-color:#ff5c8590}.themes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lit{position:relative;max-width:940px;margin-inline:auto}.lit::before{content:"";position:absolute;inset:6% 2%;background:linear-gradient(95deg,var(--pink),var(--orange));filter:blur(70px);opacity:.28}
+
+.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:30px}.three>div{background:var(--box);border:1px solid var(--line);border-radius:16px;padding:22px 24px 14px}.three ul{margin:10px 0 0;padding:0;list-style:none;color:var(--dim)}.three li{padding:9px 0;border-top:1px solid var(--line)}.three li:first-child{border:0}@media(max-width:760px){.three{grid-template-columns:1fr}}
+footer{border-top:1px solid var(--line);margin-top:20px}footer .in{padding-block:48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}
+footer h3{margin-bottom:6px}footer ul{list-style:none;margin:0;padding:0}footer li a{display:inline-block;padding:7px 0}footer p{color:var(--dim)}footer p+p{margin-top:10px}
+footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px}footer .legal p{max-width:100ch;font-size:15px}@media(max-width:800px){footer .in{grid-template-columns:1fr}}
+.still{padding:0;border:0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:3px;font-size:15px}
+#big{border:0;padding:0;background:none;max-width:none;max-height:none;width:100vw;height:100dvh;overflow:auto}#big[open]{display:grid;place-items:center}#big::backdrop{background:#080607ec}#big :is(img,video){display:block;max-width:96vw;max-height:94dvh;border-radius:10px;cursor:zoom-out}#big [hidden]{display:none}#big button{position:fixed;right:16px;top:16px}
+@media(max-width:700px){#big :is(img,video){max-width:none;max-height:none}#big .wide{height:60vh;width:auto}}
 .tabs{display:flex;gap:8px;margin-top:28px}
 .tabs button{padding:10px 20px;min-height:46px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -113,14 +140,84 @@ button{font:inherit;cursor:pointer}
 .way li{counter-increment:n;padding-left:44px;position:relative}
 .way li::before{content:counter(n);position:absolute;left:0;top:-1px;width:29px;height:29px;border-radius:50%;background:var(--ink);color:var(--box);font-weight:700;font-size:16px;line-height:29px;text-align:center}
 .way .any li{padding-left:0}.way .any li::before{content:none}
-.cmd{position:relative;margin-top:16px;background:#141110;border-radius:10px;color:#f6f0e8}
+.cmd{position:relative;margin-top:16px;background:#0b090a;border-radius:10px;color:#f6f0e8}
 .cmd pre{margin:0;padding:16px 16px 62px;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.6 "JetBrains Mono",ui-monospace,monospace}
-.cmd button{position:absolute;right:9px;bottom:9px;min-height:44px;padding:6px 18px;border-radius:8px;border:0;background:#3b342f;color:#f6f0e8;font-weight:600}.cmd button:hover{background:#4d443d}
+.cmd button{position:absolute;right:9px;bottom:9px;min-height:44px;padding:6px 18px;border-radius:8px;border:0;background:var(--box2);color:#f6f0e8;font-weight:600}.cmd button:hover{background:#322930}
 .where{margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px;font-size:16px}
 .where p{color:var(--dim)}.where b{display:block;color:var(--ink)}
 code{font:.9em "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
 @media(max-width:860px){.ways,.where{grid-template-columns:1fr}}
-</style>
+.way{border:1px solid var(--line)}</style>
+</head>
+<body>
+
+<header class="top" id="top"><div class="in">
+  <a class="logo" href="#start"><img src="img/logo.svg" width="624" height="73" alt="CoolSynth"></a>
+  <nav aria-label="Page"><a href="#views">Screen</a><a href="#sources">Sources</a><a href="#features">Features</a><a href="#sounds">Sounds</a><a class="keep" href="https://github.com/tomcoolpxl/CoolSynth">GitHub</a><a class="keep go" href="#install">Install</a></nav>
+</div></header>
+<main id="start">
+<section class="hero">
+  <div class="in">
+    <img class="word" id="word" src="img/logo.svg" width="624" height="73" alt="CoolSynth">
+    <h1><span>A bi-timbral,</span><span class="c">multi-engine synthesizer</span></h1>
+    <p class="lead">Virtual analog, FM, wavetable, granular, physical modelling, samples and sound chips, with 219 sounds to start from. It runs as a plugin in your DAW or as an app of its own. Free and open source.</p>
+    <div class="get" id="get">
+      <a data-os="windows" data-file="\.exe$" href="https://github.com/tomcoolpxl/CoolSynth/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9.2l3.6-3.6L18 10l-6 6-6-6 1.4-1.4 3.6 3.6zM4 18h16v2.5H4z"/></svg><b>Windows</b><span>10 or 11, 64-bit</span></a>
+      <a data-os="mac" data-file="\.pkg$" href="https://github.com/tomcoolpxl/CoolSynth/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9.2l3.6-3.6L18 10l-6 6-6-6 1.4-1.4 3.6 3.6zM4 18h16v2.5H4z"/></svg><b>Mac</b><span>Apple silicon, 13+</span></a>
+      <a data-os="linux" href="#install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5 5.5 4l8 8-8 8L4 18.5 10.5 12zM13 17.5h8V20h-8z"/></svg><b>Linux</b><span>64-bit, one line</span></a>
+    </div>
+    <p class="small"><span id="ver">Latest release</span>, with VST3, CLAP, Audio Unit (Mac) and the app. <a href="https://github.com/tomcoolpxl/CoolSynth/releases/latest">All files and checksums</a></p>
+  </div>
+  <div class="stage"><div class="plane"><img data-loop src="loops/hero.webp" width="1600" height="1228" alt="CoolSynth in the Synth view, playing: the signal chain and scope at the top, then the lanes for the layer, sources, filters, modulators and effects"></div></div>
+</section>
+
+<section id="views"><div class="in">
+  <h2>Three views</h2>
+  <p class="lead">One window, from 75 to 200 %. The line at the bottom says what the control under your pointer does.</p>
+  <div class="cards up">
+    <button class="tile zoom"><span class="win" style="--a:1.42"><span style="--z:1;--x:0;--y:0"><img data-loop src="loops/play.webp" width="1600" height="1228" loading="lazy" alt="The Play view"></span></span><b>Play</b><em>For playing: a large scope, the faders, the arp and eight knobs.</em></button><button class="tile zoom"><span class="win" style="--a:1.42"><span style="--z:1;--x:0;--y:0"><img data-loop src="loops/hero.webp" width="1600" height="1228" loading="lazy" alt="The Synth view"></span></span><b>Synth</b><em>The whole sound, one layer at a time.</em></button><button class="tile zoom"><span class="win" style="--a:1.42"><span style="--z:1;--x:0;--y:0"><img src="img/matrix.webp" width="2200" height="1688" loading="lazy" alt="The Matrix view"></span></span><b>Matrix</b><em>Every modulation route, with its amount, scaling and curve.</em></button>
+  </div>
+</div></section>
+
+<section id="sources"><div class="in">
+  <h2>Ten sound sources</h2>
+  <p class="lead">Each layer has room for three, of any kind. A source can sync, ring-modulate, or frequency- or amplitude-modulate the next one.</p>
+  <div class="src up" id="src"></div>
+</div></section>
+
+<section id="features"><div class="in">
+  <h2>What else is in it</h2>
+  <p class="lead">Click one for the details and more pictures. Every picture is the app itself.</p>
+  <div class="cards two up">
+    <button class="tile" data-open="d-arp"><span class="win" style="--a:1.8"><span style="--z:1.45;--x:11.5;--y:6.9"><img data-loop src="loops/arp.webp" width="1400" height="630" loading="lazy" alt=""></span></span><b>Arpeggiator and chords</b><em>19 patterns, up to 16 steps, Euclidean rhythms, and chords from one key.</em></button>
+    <button class="tile" data-open="d-effects"><span class="win" style="--a:1.8"><span style="--z:1.14;--x:3.2;--y:9"><img data-loop src="loops/eq.webp" width="1100" height="1180" loading="lazy" alt=""></span></span><b>Effects</b><em>Six per layer and six on the master, any effect in any slot.</em></button>
+    <button class="tile" data-open="d-modulation"><span class="win" style="--a:1.8"><span style="--z:1.14;--x:2.6;--y:8.6"><img src="img/env.webp" width="1206" height="1122" loading="lazy" alt=""></span></span><b>Modulation</b><em>Envelopes, LFOs, a step sequencer and a follower. Drag one onto a knob.</em></button>
+    <button class="tile" data-open="d-samples"><span class="win" style="--a:1.8"><span style="--z:1.64;--x:2.6;--y:9.4"><img src="img/sample.webp" width="1400" height="976" loading="lazy" alt=""></span></span><b>Instruments and your own samples</b><em>40 recorded instruments to choose from, and your own files.</em></button>
+    <button class="tile" data-open="d-filters"><span class="win" style="--a:6.1"><span style="--z:1.94;--x:2.5;--y:0"><img data-loop src="loops/filters.webp" width="1900" height="160" loading="lazy" alt=""></span></span><b>Filters and shapers</b><em>Three per layer, from eight kinds.</em></button>
+    <button class="tile" data-open="d-layers"><span class="win" style="--a:6.1"><span style="--z:1.06;--x:1;--y:1"><img src="img/chain.webp" width="1244" height="214" loading="lazy" alt=""></span></span><b>Two layers at once</b><em>Each a whole synth: stacked, split over the keys, or by velocity.</em></button>
+  </div>
+</div></section>
+
+<section id="sounds"><div class="in">
+  <h2>219 sounds in 15 rooms</h2>
+  <p class="lead">All set to the same loudness.</p>
+  <h3 class="sub">From the Atelier</h3>
+  <p class="lead">The Atelier has 62 sounds designed for CoolSynth. Here are twelve of them.</p>
+  <div class="atelier" id="atelier"></div>
+  <h3 class="sub">All the rooms</h3>
+  <p class="lead">Pick a room to see what is in it and hear one of its sounds.</p>
+  <div class="rooms"><div class="list" id="rooms" role="group" aria-label="Rooms"></div>
+    <div class="room" aria-live="polite"><div class="rtop"><div><h3 id="rname">Atelier</h3><p id="rtext"></p></div><button class="play" id="rplay" data-snd="room-atelier">Velour Stack</button></div>
+    <button class="pic"><img id="rpic" src="img/room-atelier.webp" width="1500" height="738" loading="lazy" alt="The sound browser open on the room Atelier"></button></div></div>
+</div></section>
+
+<section id="themes-section"><div class="in">
+  <h2>Six themes</h2>
+  <div class="themes" id="themes" role="group" aria-label="Theme"></div>
+  <button class="pic lit"><img style="position:relative" id="theme" src="img/theme-fresh.webp" width="1600" height="1228" loading="lazy" alt="The Synth view in the Fresh theme"></button>
+
+</div></section>
+
 <section id="install"><div class="in">
   <h2>Install</h2>
   <p class="lead">Two ways on every system. Both give you the app and the plugins. Afterwards, restart your DAW or let it rescan its plugins.</p>
@@ -174,133 +271,9 @@ scoop install coolsynth</pre><button>Copy</button></div></div>
     <div class="where"><p><b>Needs</b>64-bit with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36, Arch) and WebKitGTK 4.1.</p><p><b>Update</b>Run the one line again, or use your package manager.</p><p><b>Remove</b>Your package manager, or <code>./install.sh --uninstall</code> from the <code>.tar.gz</code>. Your own sounds stay.</p></div>
   </div>
   <p class="small" style="margin:24px 0 0">Where every file goes: <a href="https://github.com/tomcoolpxl/CoolSynth/blob/main/docs/install.md">the install page</a>.</p>
+
 </div></section>
 
-<style>
-.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
-.jump a{padding:9px 16px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:16px}.jump a:hover{background:var(--box)}
-.feat{padding-top:clamp(56px,7vw,92px)}
-.feat h3{font-size:clamp(25px,3vw,32px);display:flex;gap:14px;align-items:center;line-height:1.1}
-.feat h3::before{content:"";width:20px;height:20px;border-radius:6px;background:var(--c);flex:none}
-.say{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px 56px;margin-bottom:28px}
-.say>div>p{color:var(--dim);margin-top:14px}
-.say ul{margin:4px 0 0;padding:0;list-style:none;color:var(--dim)}.say li{padding:9px 0;border-top:1px solid var(--line)}.say li:first-child{border-top:0;padding-top:0}.say li b{color:var(--ink)}
-.pic{position:relative;display:block;width:100%;padding:0;border:0;background:none;border-radius:12px;cursor:zoom-in}
-.pic img{width:100%;border-radius:12px;box-shadow:0 12px 34px #0006}
-.lane img{border-radius:9px}
-.duo{display:grid;grid-template-columns:var(--cols,1fr 1fr);gap:22px;align-items:start;margin-top:22px}
-.stack{display:grid;gap:14px}
-@media(max-width:860px){.say{grid-template-columns:1fr}.duo{grid-template-columns:1fr}}
-@media(max-width:640px){.lane{overflow-x:auto;border-radius:9px}.lane img,.lane .loop{width:900px;max-width:none;box-shadow:none}}
-.play{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 18px 6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--box);color:var(--ink);font-weight:600;font-size:16px;text-align:left}
-.play::before{content:"";width:0;height:0;border-left:12px solid var(--pink);border-block:7px solid transparent;flex:none}
-.play:hover{background:#3b342f}.play.on{background:var(--pink);border-color:var(--pink);color:#1b1715}
-.play.on::before{width:12px;height:12px;border:0;background:#1b1715;border-radius:2px}
-.play{position:relative;overflow:hidden}.play.on::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:4px;background:#1b1715;transform-origin:0 0;transform:scaleX(0);animation:gone var(--d,0s) linear}
-@keyframes gone{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 28px}
-.src .scope{margin-top:8px}.src .scope::after{content:"";position:absolute;inset:0;border:1px solid var(--line);border-radius:12px}.src h4{margin:16px 0 0;font-size:20px;font-stretch:110%;line-height:1.2}.src p{color:var(--dim);margin:6px 0 14px}
-@media(max-width:700px){.src{grid-template-columns:1fr;gap:34px}}
-.kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px;margin:26px 0 0}
-.kinds div{border-top:1px solid var(--line);padding:12px 0 16px}.kinds dt{font-weight:650}.kinds dd{margin:2px 0 0;color:var(--dim);font-size:16px;line-height:1.45}
-@media(max-width:960px){.kinds{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.kinds{grid-template-columns:1fr}}
-</style>
-<section id="features" class="alt"><div class="in">
-  <h2>Features</h2>
-  <p class="lead">Every picture is the app itself, and every sound example is recorded from it. Click a picture to see it larger. <button class="still" id="still" hidden>Stop the moving pictures</button></p>
-  <nav class="jump" aria-label="Features"><a href="#sources">Sound sources</a><a href="#layers">Layers</a><a href="#filters">Filters</a><a href="#modulation">Modulation</a><a href="#arp">Arp and chords</a><a href="#effects">Effects</a><a href="#samples">Samples</a></nav>
-
-  <div class="feat" id="sources" style="--c:var(--pink)">
-    <div class="say"><div><h3>Ten sound sources</h3></div><div><ul><li>Each layer has room for three, of any kind.</li><li>A source can sync, ring-modulate, or frequency- or amplitude-modulate the next one.</li><li>Under each card is the Play view's scope, recorded while that sound plays.</li></ul></div></div>
-    <div class="src" id="src"></div>
-  </div>
-
-  <div class="feat" id="layers" style="--c:var(--white)">
-    <div class="say"><div><h3>Two layers at once</h3><p>Each layer is a whole synth: three sources, three filters or shapers and six effects. Six master effects follow both.</p></div>
-    <ul><li><b>Layer</b> plays both on every key.</li><li><b>Split</b> gives each its own part of the keyboard, with a fade between them.</li><li><b>Velocity</b> chooses by how hard you play.</li><li>The chain shows every module in order. Click one to see on the scope what it does to the sound.</li><li>Each layer has its own volume, pan, tuning, key and velocity range, and plays poly, mono, legato or unison, with glide.</li></ul></div>
-    <div class="stack"><button class="pic"><img src="img/chain.webp" width="1244" height="214" loading="lazy" alt="The signal chain of a two-layer sound: layer A with three analog sources, a ladder filter and an amp, layer B with a wavetable, a state-variable filter and an amp, then chorus, delay and reverb for both"></button>
-    <button class="pic lane"><img src="img/layers-lane.webp" width="2000" height="166" loading="lazy" alt="The Layer lane with the cards Output, Range, Voices and Layers"></button></div>
-  </div>
-
-  <div class="feat" id="filters" style="--c:var(--orange)">
-    <div class="say"><div><h3>Filters and shapers</h3></div><ul><li>Three slots per layer, one after the other.</li><li>Drag the handle in a filter's picture: sideways for cutoff, up and down for resonance.</li><li>The filter envelope can move the cutoff, the pitch, or both.</li></ul></div>
-    <button class="pic lane"><img data-loop src="loops/filters.webp" width="1900" height="160" loading="lazy" alt="The Filters lane with a state-variable filter, a formant filter, a comb filter and the filter envelope"></button>
-    <dl class="kinds"><div><dt>Ladder</dt><dd>Low-pass at 24 or 12 dB, band-pass and high-pass, with drive.</dd></div><div><dt>Diode ladder</dt><dd>Low-pass, band-pass and high-pass.</dd></div><div><dt>State-variable</dt><dd>With the Oberheim SEM's morph, and the SID's 6581 and 8580.</dd></div><div><dt>Comb</dt><dd>Tuned, with feedback and damping.</dd></div><div><dt>Formant</dt><dd>Vowels, and the size of the mouth.</dd></div><div><dt>Wavefolder</dt><dd>Drive and symmetry.</dd></div><div><dt>Bit crusher</dt><dd>Fewer bits, a lower rate.</dd></div><div><dt>Saturator</dt><dd>Drive, a choice of curves, and tone.</dd></div></dl>
-  </div>
-
-  <div class="feat" id="modulation" style="--c:var(--yellow)">
-    <div class="say"><div><h3>Modulation</h3><p>Drag a modulator onto a knob and it moves that knob. A dot under the knob shows it, and a white dot shows where the value is now.</p></div>
-    <ul><li><b>Envelopes</b> with delay, hold and a curve per stage. They can loop.</li><li><b>LFOs</b> per voice and per layer, free or in time, with a shape you can draw.</li><li><b>Step sequencer</b> with 16 steps, slide and accent.</li><li><b>Envelope follower</b>, on this layer or the other one.</li><li><b>Eight knobs</b> saved with each sound. Each can move several settings.</li><li><b>Matrix</b> with 24 routes per layer. A second source can scale each one.</li></ul></div>
-    <button class="pic lane"><img src="img/mods.webp" width="2000" height="244" loading="lazy" alt="The Mods lane with five modulators and the card of Voice LFO 1"></button>
-    <div class="duo" style="--cols:1.35fr 1fr"><button class="pic"><img src="img/matrix.webp" width="2200" height="1688" loading="lazy" alt="The Matrix view: ten routes, each with its modulator, amount, target, scaling and curve"></button><button class="pic"><img src="img/env.webp" width="1206" height="1122" loading="lazy" alt="The amp envelope in the large view, with points to drag and all its knobs"></button></div>
-  </div>
-
-  <div class="feat" id="arp" style="--c:#7cc4f2">
-    <div class="say"><div><h3>Arpeggiator and chords</h3><p>One arpeggiator for the sound, playing layer A, B or both.</p></div>
-    <ul><li>19 patterns and 13 divisions, with triplets and dotted, swing and chance.</li><li>Up to 16 steps, each on or off, with its own velocity, length, note and octave.</li><li>Euclidean rhythms on two loops, one for the triggers and one for the notes.</li><li>Hold keeps it playing, for sequences of up to 64 steps.</li><li>12 chords from one key, and 3 of your own that you teach it by playing them.</li></ul></div>
-    <button class="pic"><img data-loop src="loops/arp.webp" width="1400" height="630" loading="lazy" alt="The arpeggiator's large view: the pattern, and per step the velocity, length, on or off, note and octave, with the two Euclidean loops under it"></button>
-  </div>
-
-  <div class="feat" id="effects" style="--c:var(--teal)">
-    <div class="say"><div><h3>Effects</h3></div><ul><li>Six per layer and six on the master, any effect in any slot.</li><li>Drag a card by its head to change the order.</li><li>Two sliders shape the whole sound: Brightness, and Space for its delays and reverbs.</li></ul></div>
-    <button class="pic lane"><img src="img/effects.webp" width="2000" height="221" loading="lazy" alt="The Fx lane with a distortion, an EQ, a phaser and a vintage chorus"></button>
-    <div class="duo" style="--cols:1fr 1.7fr"><button class="pic"><img data-loop src="loops/eq.webp" width="1100" height="1180" loading="lazy" alt="The EQ in the large view, with four bands to drag"></button>
-    <dl class="kinds" style="margin:0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><div><dt>Distortion and lo-fi</dt><dd>Drive, or wow, bandwidth and fewer bits.</dd></div><div><dt>Compressor</dt><dd>One amount, with a mix.</dd></div><div><dt>EQ</dt><dd>Four bands: cuts, shelves, bells and notches.</dd></div><div><dt>Pump</dt><dd>Ducking in time with the tempo.</dd></div><div><dt>Phaser and flanger</dt><dd>Slow sweeps to fast ones, with depth.</dd></div><div><dt>Chorus</dt><dd>And a vintage one, with a low cut that leaves the bass dry.</dd></div><div><dt>Tremolo</dt><dd>From sine to square, free or in time.</dd></div><div><dt>Delay</dt><dd>Tape or ping-pong, in time if you like.</dd></div><div><dt>Reverb</dt><dd>A plate with shimmer, and a room.</dd></div><div><dt>Grain</dt><dd>A cloud from the last 4 seconds. It can freeze.</dd></div><div><dt>Pitch</dt><dd>Two octaves up or down. Each repeat can climb or fall.</dd></div><div><dt>Stutter</dt><dd>Catches a slice on the beat and repeats it.</dd></div></dl></div>
-  </div>
-
-  <div class="feat" id="samples" style="--c:var(--violet)">
-    <div class="say"><div><h3>Instruments and your own samples</h3><p>40 recorded instruments, and you choose which to download. They play as a source, so a piano or a cello goes through the same filters and effects as an oscillator.</p></div>
-    <ul><li>Add your own WAV, AIFF and FLAC files. Tune finds their pitch.</li><li>Slice a file across the keys, or load a folder as a kit or a keymap.</li><li>Drop a file onto a card to load it, on Windows and the Mac.</li><li>Set where it starts, ends and loops on the wave itself.</li></ul></div>
-    <div class="duo" style="--cols:1.25fr 1fr"><button class="pic"><img src="img/instruments.webp" width="1500" height="807" loading="lazy" alt="The Samples tab of the sound browser, with the recorded instruments, their styles and families"></button><button class="pic"><img src="img/sample.webp" width="1400" height="976" loading="lazy" alt="The sample editor with a cello recording, its start and end, and all its controls"></button></div>
-    <dl class="kinds"><div><dt>Keys</dt><dd>Steinway grand, Yamaha upright, old upright, Flemish and Italian harpsichord, FM keys</dd></div><div><dt>Strings</dt><dd>Violins, violas, cellos, double bass, solo violin</dd></div><div><dt>Plucked</dt><dd>Folk harp, dan tranh, kalimba</dd></div><div><dt>Brass</dt><dd>Horn, trumpet, tuba, trombone, old trombone</dd></div><div><dt>Winds</dt><dd>Flute, clarinet, bassoon, saxello, tenor sax, recorders, ocarina, harmonica, didgeridoo</dd></div><div><dt>Organs</dt><dd>Pipe organ, Renaissance organ</dd></div><div><dt>Mallets and bells</dt><dd>Marimba, vibraphone, xylophone, balafon, glockenspiel, tubular bells, tubular glock, hand chimes, wine glasses, timpani</dd></div><div><dt>Where they come from</dt><dd>Versilian Studios' VSCO 2 Community Edition and the Versilian Community Sample Library, both CC0</dd></div></dl>
-  </div>
-</div></section>
-
-<style>
-.sub{font-size:28px;margin-top:52px}.sub+.lead{margin-top:8px}
-.atelier{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
-.atelier div{background:var(--box);border-radius:14px;padding:18px}.atelier .play{width:100%;background:#3b342f}.atelier .play.on{background:var(--pink)}
-.atelier p{color:var(--dim);font-size:16px;line-height:1.45;margin-top:12px}
-@media(max-width:900px){.atelier{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.atelier{grid-template-columns:1fr;gap:10px}.atelier div{padding:14px}}
-.rooms{display:grid;grid-template-columns:230px minmax(0,1fr);gap:28px;margin-top:32px;align-items:start}
-.rooms .list{display:grid}
-.rooms .list button{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;padding:6px 14px;border:0;border-radius:9px;background:none;color:var(--ink);font-weight:600;text-align:left}
-.rooms .list span{color:var(--dim);font-weight:500;font-variant-numeric:tabular-nums}
-.rooms .list button:hover{background:var(--box)}.rooms .list button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.rooms .list button[aria-pressed=true] span{color:inherit}
-.room .rtop{display:flex;gap:14px 28px;align-items:center;justify-content:space-between;margin-bottom:18px;min-height:76px}
-.room .rtop h3{font-size:28px}.room .rtop p{color:var(--dim);margin-top:4px}.room .play{flex:none}
-@media(max-width:860px){.rooms{grid-template-columns:1fr;gap:20px}.rooms .list{display:flex;flex-wrap:wrap;gap:6px}.rooms .list button{border:1px solid var(--line)}.room .rtop{flex-wrap:wrap}}
-</style>
-<section id="sounds"><div class="in">
-  <h2>219 sounds in 15 rooms</h2>
-  <p class="lead">All set to the same loudness.</p>
-  <h3 class="sub">From the Atelier</h3>
-  <p class="lead">The Atelier has 62 sounds designed for CoolSynth. Here are twelve of them.</p>
-  <div class="atelier" id="atelier"></div>
-  <h3 class="sub">All the rooms</h3>
-  <p class="lead">Pick a room to see what is in it and hear one of its sounds.</p>
-  <div class="rooms"><div class="list" id="rooms" role="group" aria-label="Rooms"></div>
-    <div class="room" aria-live="polite"><div class="rtop"><div><h3 id="rname">Atelier</h3><p id="rtext"></p></div><button class="play" id="rplay" data-snd="room-atelier">Velour Stack</button></div>
-    <button class="pic"><img id="rpic" src="img/room-atelier.webp" width="1500" height="738" loading="lazy" alt="The sound browser open on the room Atelier"></button></div></div>
-</div></section>
-
-<style>
-.themes{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 18px}
-.themes button{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 16px 8px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600}
-.themes button i{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%);border:1px solid #0005}
-.themes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-</style>
-<section id="screen" class="alt"><div class="in">
-  <h2>The screen</h2>
-  <div class="say" style="margin-top:14px"><div><p>Three views. Play is for playing, Synth has the whole sound, one layer at a time, and Matrix has every modulation route.</p></div>
-  <ul><li>The line at the bottom says what the control under your pointer does.</li><li>A card widens to show all its settings, or folds to its name.</li><li>Pictures with an expand mark open large, to edit envelopes, LFOs, the EQ and samples.</li><li>The window goes from 75 to 200 %.</li></ul></div>
-  <button class="pic"><img data-loop src="loops/play.webp" width="1600" height="1228" loading="lazy" alt="The Play view: a large scope, the faders, the arp's pattern, eight large knobs, and the layer, arp and chord lanes"></button>
-  <h3 style="margin-top:64px;font-size:28px">Six themes</h3>
-  <div class="themes" id="themes" role="group" aria-label="Theme"></div>
-  <button class="pic"><img id="theme" src="img/theme-studio.webp" width="1600" height="1228" loading="lazy" alt="The Synth view in the Studio theme"></button>
-</div></section>
-
-<style>.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 56px;margin-top:32px}.three ul{margin:12px 0 0;padding:0;list-style:none;color:var(--dim)}.three li{padding:9px 0;border-top:1px solid var(--line)}@media(max-width:760px){.three{grid-template-columns:1fr}}</style>
 <section id="setup"><div class="in">
   <h2>In your setup</h2>
   <div class="three">
@@ -310,26 +283,51 @@ scoop install coolsynth</pre><button>Copy</button></div></div>
     <div><h3>With Claude Code</h3><ul><li>The app has an optional MCP server, for your own computer only.</li><li>Claude Code can read and set the sound, click the screen and play notes. The pictures and sounds on this page were made that way.</li></ul></div>
   </div>
 </div></section>
-<dialog id="big" aria-label="Picture"><button autofocus>Close</button><img alt=""><video muted loop playsinline hidden></video></dialog>
-<style>#big{border:0;padding:0;background:none;max-width:none;max-height:none;width:100vw;height:100dvh;overflow:auto}#big[open]{display:grid;place-items:center}#big::backdrop{background:#0f0d0ce8}#big :is(img,video){display:block;max-width:96vw;max-height:94dvh;border-radius:10px;cursor:zoom-out}#big [hidden]{display:none}#big button{position:fixed;right:16px;top:16px;min-height:44px;padding:6px 18px;border-radius:10px;border:0;background:#f6f0e8;color:#1b1715;font-weight:600}
-@media(max-width:700px){#big :is(img,video){max-width:none;max-height:none}#big .wide{height:60vh;width:auto}}</style>
-</main>
 
-<style>
-.stripes{display:grid}.stripes i{height:16px;background:var(--c)}
-footer .in{padding-block:56px 48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}
-footer h3{margin-bottom:8px}footer ul{list-style:none;margin:0;padding:0}footer li a{display:inline-block;padding:7px 0}footer p{color:var(--dim);font-size:16px}footer p+p{margin-top:10px}
-footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px}footer .legal p{max-width:100ch;font-size:15px}
-@media(max-width:800px){footer .in{grid-template-columns:1fr}}
-</style>
-<footer class="dark">
-  <div class="stripes" aria-hidden="true"><i style="--c:var(--pink)"></i><i style="--c:var(--orange)"></i><i style="--c:var(--yellow)"></i><i style="--c:var(--teal)"></i></div>
+<dialog class="sheet" id="d-arp" aria-labelledby="t-arp"><header><h2 id="t-arp">Arpeggiator and chords</h2><button class="shut">Close</button></header>
+    <div class="say"><div><p>One arpeggiator for the sound, playing layer A, B or both.</p></div>
+    <ul><li>19 patterns and 13 divisions, with triplets and dotted, swing and chance.</li><li>Up to 16 steps, each on or off, with its own velocity, length, note and octave.</li><li>Euclidean rhythms on two loops, one for the triggers and one for the notes.</li><li>Hold keeps it playing, for sequences of up to 64 steps.</li><li>12 chords from one key, and 3 of your own that you teach it by playing them.</li></ul></div>
+    <button class="pic"><img data-loop src="loops/arp.webp" width="1400" height="630" loading="lazy" alt="The arpeggiator's large view: the pattern, and per step the velocity, length, on or off, note and octave, with the two Euclidean loops under it"></button>
+</dialog>
+<dialog class="sheet" id="d-effects" aria-labelledby="t-effects"><header><h2 id="t-effects">Effects</h2><button class="shut">Close</button></header>
+    <div class="say"><div></div><ul><li>Six per layer and six on the master, any effect in any slot.</li><li>Drag a card by its head to change the order.</li><li>Two sliders shape the whole sound: Brightness, and Space for its delays and reverbs.</li></ul></div>
+    <button class="pic lane"><img src="img/effects.webp" width="2000" height="221" loading="lazy" alt="The Fx lane with a distortion, an EQ, a phaser and a vintage chorus"></button>
+    <div class="duo" style="--cols:1fr 1.7fr"><button class="pic"><img data-loop src="loops/eq.webp" width="1100" height="1180" loading="lazy" alt="The EQ in the large view, with four bands to drag"></button>
+    <dl class="kinds" style="margin:0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><div><dt>Distortion and lo-fi</dt><dd>Drive, or wow, bandwidth and fewer bits.</dd></div><div><dt>Compressor</dt><dd>One amount, with a mix.</dd></div><div><dt>EQ</dt><dd>Four bands: cuts, shelves, bells and notches.</dd></div><div><dt>Pump</dt><dd>Ducking in time with the tempo.</dd></div><div><dt>Phaser and flanger</dt><dd>Slow sweeps to fast ones, with depth.</dd></div><div><dt>Chorus</dt><dd>And a vintage one, with a low cut that leaves the bass dry.</dd></div><div><dt>Tremolo</dt><dd>From sine to square, free or in time.</dd></div><div><dt>Delay</dt><dd>Tape or ping-pong, in time if you like.</dd></div><div><dt>Reverb</dt><dd>A plate with shimmer, and a room.</dd></div><div><dt>Grain</dt><dd>A cloud from the last 4 seconds. It can freeze.</dd></div><div><dt>Pitch</dt><dd>Two octaves up or down. Each repeat can climb or fall.</dd></div><div><dt>Stutter</dt><dd>Catches a slice on the beat and repeats it.</dd></div></dl></div>
+</dialog>
+<dialog class="sheet" id="d-modulation" aria-labelledby="t-modulation"><header><h2 id="t-modulation">Modulation</h2><button class="shut">Close</button></header>
+    <div class="say"><div><p>Drag a modulator onto a knob and it moves that knob. A dot under the knob shows it, and a white dot shows where the value is now.</p></div>
+    <ul><li><b>Envelopes</b> with delay, hold and a curve per stage. They can loop.</li><li><b>LFOs</b> per voice and per layer, free or in time, with a shape you can draw.</li><li><b>Step sequencer</b> with 16 steps, slide and accent.</li><li><b>Envelope follower</b>, on this layer or the other one.</li><li><b>Eight knobs</b> saved with each sound. Each can move several settings.</li><li><b>Matrix</b> with 24 routes per layer. A second source can scale each one.</li></ul></div>
+    <button class="pic lane"><img src="img/mods.webp" width="2000" height="244" loading="lazy" alt="The Mods lane with five modulators and the card of Voice LFO 1"></button>
+    <div class="duo" style="--cols:1.35fr 1fr"><button class="pic"><img src="img/matrix.webp" width="2200" height="1688" loading="lazy" alt="The Matrix view: ten routes, each with its modulator, amount, target, scaling and curve"></button><button class="pic"><img src="img/env.webp" width="1206" height="1122" loading="lazy" alt="The amp envelope in the large view, with points to drag and all its knobs"></button></div>
+</dialog>
+<dialog class="sheet" id="d-samples" aria-labelledby="t-samples"><header><h2 id="t-samples">Instruments and your own samples</h2><button class="shut">Close</button></header>
+    <div class="say"><div><p>40 recorded instruments, and you choose which to download. They play as a source, so a piano or a cello goes through the same filters and effects as an oscillator.</p></div>
+    <ul><li>Add your own WAV, AIFF and FLAC files. Tune finds their pitch.</li><li>Slice a file across the keys, or load a folder as a kit or a keymap.</li><li>Drop a file onto a card to load it, on Windows and the Mac.</li><li>Set where it starts, ends and loops on the wave itself.</li></ul></div>
+    <div class="duo" style="--cols:1.25fr 1fr"><button class="pic"><img src="img/instruments.webp" width="1500" height="807" loading="lazy" alt="The Samples tab of the sound browser, with the recorded instruments, their styles and families"></button><button class="pic"><img src="img/sample.webp" width="1400" height="976" loading="lazy" alt="The sample editor with a cello recording, its start and end, and all its controls"></button></div>
+    <dl class="kinds"><div><dt>Keys</dt><dd>Steinway grand, Yamaha upright, old upright, Flemish and Italian harpsichord, FM keys</dd></div><div><dt>Strings</dt><dd>Violins, violas, cellos, double bass, solo violin</dd></div><div><dt>Plucked</dt><dd>Folk harp, dan tranh, kalimba</dd></div><div><dt>Brass</dt><dd>Horn, trumpet, tuba, trombone, old trombone</dd></div><div><dt>Winds</dt><dd>Flute, clarinet, bassoon, saxello, tenor sax, recorders, ocarina, harmonica, didgeridoo</dd></div><div><dt>Organs</dt><dd>Pipe organ, Renaissance organ</dd></div><div><dt>Mallets and bells</dt><dd>Marimba, vibraphone, xylophone, balafon, glockenspiel, tubular bells, tubular glock, hand chimes, wine glasses, timpani</dd></div><div><dt>Where they come from</dt><dd>Versilian Studios' VSCO 2 Community Edition and the Versilian Community Sample Library, both CC0</dd></div></dl>
+</dialog>
+<dialog class="sheet" id="d-layers" aria-labelledby="t-layers"><header><h2 id="t-layers">Two layers at once</h2><button class="shut">Close</button></header>
+    <div class="say"><div><p>Each layer is a whole synth: three sources, three filters or shapers and six effects. Six master effects follow both.</p></div>
+    <ul><li><b>Layer</b> plays both on every key.</li><li><b>Split</b> gives each its own part of the keyboard, with a fade between them.</li><li><b>Velocity</b> chooses by how hard you play.</li><li>The chain shows every module in order. Click one to see on the scope what it does to the sound.</li><li>Each layer has its own volume, pan, tuning, key and velocity range, and plays poly, mono, legato or unison, with glide.</li></ul></div>
+    <div class="stack"><button class="pic"><img src="img/chain.webp" width="1244" height="214" loading="lazy" alt="The signal chain of a two-layer sound: layer A with three analog sources, a ladder filter and an amp, layer B with a wavetable, a state-variable filter and an amp, then chorus, delay and reverb for both"></button>
+    <button class="pic lane"><img src="img/layers-lane.webp" width="2000" height="166" loading="lazy" alt="The Layer lane with the cards Output, Range, Voices and Layers"></button></div>
+</dialog>
+<dialog class="sheet" id="d-filters" aria-labelledby="t-filters"><header><h2 id="t-filters">Filters and shapers</h2><button class="shut">Close</button></header>
+    <div class="say"><div></div><ul><li>Three slots per layer, one after the other.</li><li>Drag the handle in a filter's picture: sideways for cutoff, up and down for resonance.</li><li>The filter envelope can move the cutoff, the pitch, or both.</li></ul></div>
+    <button class="pic lane"><img data-loop src="loops/filters.webp" width="1900" height="160" loading="lazy" alt="The Filters lane with a state-variable filter, a formant filter, a comb filter and the filter envelope"></button>
+    <dl class="kinds"><div><dt>Ladder</dt><dd>Low-pass at 24 or 12 dB, band-pass and high-pass, with drive.</dd></div><div><dt>Diode ladder</dt><dd>Low-pass, band-pass and high-pass.</dd></div><div><dt>State-variable</dt><dd>With the Oberheim SEM's morph, and the SID's 6581 and 8580.</dd></div><div><dt>Comb</dt><dd>Tuned, with feedback and damping.</dd></div><div><dt>Formant</dt><dd>Vowels, and the size of the mouth.</dd></div><div><dt>Wavefolder</dt><dd>Drive and symmetry.</dd></div><div><dt>Bit crusher</dt><dd>Fewer bits, a lower rate.</dd></div><div><dt>Saturator</dt><dd>Drive, a choice of curves, and tone.</dd></div></dl>
+</dialog>
+<dialog id="big" aria-label="Picture"><button class="shut" autofocus>Close</button><img alt=""><video muted loop playsinline hidden></video></dialog>
+</main>
+<footer>
   <div class="in">
     <div><h3>Read on</h3><ul><li><a href="https://github.com/tomcoolpxl/CoolSynth/blob/main/docs/guide.md">Guide</a></li><li><a href="https://github.com/tomcoolpxl/CoolSynth/blob/main/docs/sound-kinds.md">All sounds by type</a></li><li><a href="https://github.com/tomcoolpxl/CoolSynth/releases">Release notes</a></li></ul></div>
     <div><h3>Source</h3><ul><li><a href="https://github.com/tomcoolpxl/CoolSynth">CoolSynth on GitHub</a></li><li><a href="https://github.com/tomcoolpxl/CoolSynth/issues">Report a bug</a></li><li><a href="https://github.com/tomcoolpxl/CoolSynth/blob/main/CONTRIBUTING.md">Build it or propose a change</a></li></ul></div>
     <div><h3>Related synths</h3><ul><li><a href="https://github.com/tomcoolpxl/CoolSynth303">CoolSynth 303</a>, a bass line synthesizer</li><li><a href="https://github.com/tomcoolpxl/CoolSynth808">CoolSynth 808</a>, a drum machine</li></ul></div>
-    <div class="legal"><p>CoolSynth's own code is MIT licensed. It is built with JUCE 9, which has its own terms.</p><p>Other makers' names for synthesizers, instruments and sound chips are trademarks of their owners, used only to describe a kind of sound. CoolSynth is not affiliated with or endorsed by them.</p></div>
+    <div class="legal"><p><button class="still" id="still" hidden>Stop the moving pictures</button></p><p>CoolSynth's own code is MIT licensed. It is built with JUCE 9, which has its own terms.</p><p>Other makers' names for synthesizers, instruments and sound chips are trademarks of their owners, used only to describe a kind of sound. CoolSynth is not affiliated with or endorsed by them.</p></div>
   </div>
+
 </footer>
 
 <script>
@@ -339,7 +337,7 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px
   // the bar's logo shows once the large one has scrolled away
   new IntersectionObserver(([e]) => $("#top").classList.toggle("first", e.isIntersecting), { rootMargin: "-62px 0px 0px" }).observe($("#word"));
 
-  // the ten sources: card picture and sound example, sound, name, words
+  // the ten sources: scope and sound example, sound, name, words
   const SOURCES = [
     ["va", "Supersaw", "Virtual analog", "Sine, triangle, saw and pulse, blended into each other, with up to 7 voices of unison and a sub."],
     ["fm2", "Glass Bell", "FM, 2 operators", "One wave bends the other. Ratio, index and feedback set how much and how."],
@@ -352,8 +350,7 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px
     ["grain", "Granular Sky", "Granular", "A cloud of grains from a sample, each 10 to 500 ms long."],
     ["noise", "Solar Wind", "Noise", "White, pink, brown, a band with resonance, and the noise of a sound chip."],
   ];
-  const SIZE = { chip: [1038, 323], fm2: [1038, 323], fm4: [1038, 323], grain: [1038, 308], modal: [1038, 323], noise: [1038, 323], sample: [1040, 306], string: [1038, 323], va: [1038, 323], wavetable: [1038, 319] };
-  $("#src").innerHTML = SOURCES.map(([id, snd, n, t]) => `<div><button class="pic"><img src="img/src-${id}.webp" width="${SIZE[id][0]}" height="${SIZE[id][1]}" loading="lazy" alt="The ${n} card in the sound ${snd}"></button><button class="pic scope"><img data-loop src="loops/${id}.webp" width="960" height="290" loading="lazy" alt="The scope while ${snd} plays"></button><h4>${n}</h4><p>${t}</p><button class="play" data-snd="src-${id}">${snd}</button></div>`).join("");
+  $("#src").innerHTML = SOURCES.map(([id, snd, n, t]) => `<div><span class="wave"><span><img data-loop src="loops/${id}.webp" width="960" height="290" loading="lazy" alt="The scope while ${snd} plays"></span></span><h3>${n}</h3><p>${t}</p><button class="play" data-snd="src-${id}">${snd}</button></div>`).join("");
 
   // sounds from the Atelier; the words follow the notes in resources/presets/01-atelier.csbank
   const ATELIER = [
@@ -415,10 +412,14 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px
   $("#rooms").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { room(+b.dataset.i); $("#rplay").setAttribute("aria-label", "Play " + $("#rplay").textContent); } });
   room(0);
 
+  // a feature opens its own sheet
+  $$("[data-open]").forEach((b) => b.addEventListener("click", () => $("#" + b.dataset.open).showModal()));
+  $$(".sheet").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d || e.target.closest(".shut")) d.close(); }));
+
   // a click on a picture shows it large
   const big = $("#big");
   document.addEventListener("click", (e) => {
-    const img = e.target.closest(".pic")?.querySelector("img"); if (!img) return;
+    const img = e.target.closest(".pic,.zoom")?.querySelector("img"); if (!img) return;
     const pic = big.querySelector("img"), film = big.querySelector("video"), moves = img.matches("[data-loop]") && moving;
     pic.src = img.src; pic.alt = img.alt; pic.hidden = moves; film.hidden = !moves;
     if (moves) { film.poster = img.src; film.src = loopOf(img); film.setAttribute("aria-label", img.alt); film.play().catch(() => {}); }
@@ -450,7 +451,7 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px
 
   // the themes: name, panel colour, accent
   const THEMES = [["Studio", "#c4c4c4", "#ffa21f"], ["Ice", "#dce5ea", "#7ecbf2"], ["Fresh", "#2a343b", "#ff3d7a"], ["Graphite", "#6d6a66", "#d8d2c8"], ["Ember", "#2a2a2a", "#ff7d1f"], ["Prism", "#2a2450", "#a88cff"]];
-  $("#themes").innerHTML = THEMES.map(([n, a, b], i) => `<button aria-pressed="${!i}" data-t="${n}"><i style="--a:${a};--b:${b}"></i>${n}</button>`).join("");
+  $("#themes").innerHTML = THEMES.map(([n, a, b]) => `<button aria-pressed="${n === "Fresh"}" data-t="${n}"><i style="--a:${a};--b:${b}"></i>${n}</button>`).join("");
   $("#themes").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     $$("#themes button").forEach((x) => x.setAttribute("aria-pressed", x === b));
