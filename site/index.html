@@ -65,7 +65,18 @@ button{font:inherit;cursor:pointer}
 .plane img{position:relative;width:100%;border-radius:1.2% / 1.6%;box-shadow:0 0 34px #000a}
 /* the bands: the synth's own lanes, carried on past its edges */
 .plane i{position:absolute;width:150vw;top:var(--y);height:var(--h);background:var(--c)}
-.plane i.l{right:99%}.plane i.r{left:99%}
+.plane i.l{right:99%;transform-origin:100% 0}.plane i.r{left:99%;transform-origin:0 0}
+/* on loading the synth comes up and its lanes run out to the sides; on scrolling it stands up */
+.stage{animation:rise .9s cubic-bezier(.2,.7,.2,1) backwards}
+.plane i{animation:run 1s cubic-bezier(.3,.7,.1,1) backwards;animation-delay:calc(.45s + var(--n,0)*.08s)}
+.plane i:nth-of-type(n+3){--n:1}.plane i:nth-of-type(n+5){--n:2}.plane i:nth-of-type(n+7){--n:3}.plane i:nth-of-type(n+9){--n:4}
+@keyframes rise{from{opacity:0;transform:translateY(70px)}}
+@keyframes run{from{transform:scaleX(0)}}
+@supports(animation-timeline:scroll()){.plane{animation:stand linear both;animation-timeline:scroll();animation-range:0 90vh}@keyframes stand{to{transform:rotateX(12deg)}}}
+/* a loop lies over its still and shows once it plays */
+.loop{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;opacity:0}.loop.on{opacity:1}
+.plane .loop{border-radius:1.2% / 1.6%}
+.still{padding:0;border:0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:3px}
 </style>
 <main id="start">
 <section class="hero dark">
@@ -86,7 +97,7 @@ button{font:inherit;cursor:pointer}
     <i class="l" style="--y:54.3%;--h:10.3%;--c:var(--orange)"></i><i class="r" style="--y:54.3%;--h:10.3%;--c:var(--violet)"></i>
     <i class="l" style="--y:65.5%;--h:15.2%;--c:var(--yellow)"></i><i class="r" style="--y:65.5%;--h:15.2%;--c:var(--yellow)"></i>
     <i class="l" style="--y:81.5%;--h:10.3%;--c:var(--teal)"></i><i class="r" style="--y:81.5%;--h:10.3%;--c:var(--teal)"></i>
-    <img src="img/synth.webp" width="2200" height="1688" alt="CoolSynth in the Synth view: the signal chain and scope at the top, eight knobs under it, then the lanes for the layer, sources, filters, modulators and effects, and the keys">
+    <img data-loop src="loops/hero.webp" width="1600" height="1228" alt="CoolSynth in the Synth view: the signal chain and scope at the top, eight knobs under it, then the lanes for the layer, sources, filters, modulators and effects, and the keys">
   </div></div>
 </section>
 
@@ -174,17 +185,19 @@ scoop install coolsynth</pre><button>Copy</button></div></div>
 .say{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px 56px;margin-bottom:28px}
 .say>div>p{color:var(--dim);margin-top:14px}
 .say ul{margin:4px 0 0;padding:0;list-style:none;color:var(--dim)}.say li{padding:9px 0;border-top:1px solid var(--line)}.say li:first-child{border-top:0;padding-top:0}.say li b{color:var(--ink)}
-.pic{display:block;width:100%;padding:0;border:0;background:none;border-radius:12px;cursor:zoom-in}
+.pic{position:relative;display:block;width:100%;padding:0;border:0;background:none;border-radius:12px;cursor:zoom-in}
 .pic img{width:100%;border-radius:12px;box-shadow:0 12px 34px #0006}
 .lane img{border-radius:9px}
 .duo{display:grid;grid-template-columns:var(--cols,1fr 1fr);gap:22px;align-items:start;margin-top:22px}
 .stack{display:grid;gap:14px}
 @media(max-width:860px){.say{grid-template-columns:1fr}.duo{grid-template-columns:1fr}}
-@media(max-width:640px){.lane{overflow-x:auto;border-radius:9px}.lane img{width:900px;max-width:none;box-shadow:none}}
+@media(max-width:640px){.lane{overflow-x:auto;border-radius:9px}.lane img,.lane .loop{width:900px;max-width:none;box-shadow:none}}
 .play{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 18px 6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--box);color:var(--ink);font-weight:600;font-size:16px;text-align:left}
 .play::before{content:"";width:0;height:0;border-left:12px solid var(--pink);border-block:7px solid transparent;flex:none}
 .play:hover{background:#3b342f}.play.on{background:var(--pink);border-color:var(--pink);color:#1b1715}
 .play.on::before{width:12px;height:12px;border:0;background:#1b1715;border-radius:2px}
+.play{position:relative;overflow:hidden}.play.on::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:4px;background:#1b1715;transform-origin:0 0;transform:scaleX(0);animation:gone var(--d,0s) linear}
+@keyframes gone{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 28px}
 .src h4{margin:16px 0 0;font-size:20px;font-stretch:110%;line-height:1.2}.src p{color:var(--dim);margin:6px 0 14px}
 @media(max-width:700px){.src{grid-template-columns:1fr;gap:34px}}
@@ -194,11 +207,11 @@ scoop install coolsynth</pre><button>Copy</button></div></div>
 </style>
 <section id="features" class="alt"><div class="in">
   <h2>Features</h2>
-  <p class="lead">Every picture is the app itself, and every sound example is recorded from it. Click a picture to see it larger.</p>
+  <p class="lead">Every picture is the app itself, and every sound example is recorded from it. Click a picture to see it larger. <button class="still" id="still" hidden>Stop the moving pictures</button></p>
   <nav class="jump" aria-label="Features"><a href="#sources">Sound sources</a><a href="#layers">Layers</a><a href="#filters">Filters</a><a href="#modulation">Modulation</a><a href="#arp">Arp and chords</a><a href="#effects">Effects</a><a href="#samples">Samples</a></nav>
 
   <div class="feat" id="sources" style="--c:var(--pink)">
-    <div class="say"><div><h3>Ten sound sources</h3></div><div><ul><li>Each layer has room for three, of any kind.</li><li>A source can sync, ring-modulate, or frequency- or amplitude-modulate the next one.</li><li>The small screen on a card draws the wave as it plays.</li></ul></div></div>
+    <div class="say"><div><h3>Ten sound sources</h3></div><div><ul><li>Each layer has room for three, of any kind.</li><li>A source can sync, ring-modulate, or frequency- or amplitude-modulate the next one.</li><li>The small screen on a card shows its wave.</li></ul></div></div>
     <div class="src" id="src"></div>
   </div>
 
@@ -211,7 +224,7 @@ scoop install coolsynth</pre><button>Copy</button></div></div>
 
   <div class="feat" id="filters" style="--c:var(--orange)">
     <div class="say"><div><h3>Filters and shapers</h3></div><ul><li>Three slots per layer, one after the other.</li><li>Drag the handle in a filter's picture: sideways for cutoff, up and down for resonance.</li><li>The filter envelope can move the cutoff, the pitch, or both.</li></ul></div>
-    <button class="pic lane"><img src="img/filters.webp" width="2000" height="167" loading="lazy" alt="The Filters lane with a state-variable filter, a formant filter, a comb filter and the filter envelope"></button>
+    <button class="pic lane"><img data-loop src="loops/filters.webp" width="1900" height="160" loading="lazy" alt="The Filters lane with a state-variable filter, a formant filter, a comb filter and the filter envelope"></button>
     <dl class="kinds"><div><dt>Ladder</dt><dd>Low-pass at 24 or 12 dB, band-pass and high-pass, with drive.</dd></div><div><dt>Diode ladder</dt><dd>Low-pass, band-pass and high-pass.</dd></div><div><dt>State-variable</dt><dd>With the Oberheim SEM's morph, and the SID's 6581 and 8580.</dd></div><div><dt>Comb</dt><dd>Tuned, with feedback and damping.</dd></div><div><dt>Formant</dt><dd>Vowels, and the size of the mouth.</dd></div><div><dt>Wavefolder</dt><dd>Drive and symmetry.</dd></div><div><dt>Bit crusher</dt><dd>Fewer bits, a lower rate.</dd></div><div><dt>Saturator</dt><dd>Drive, a choice of curves, and tone.</dd></div></dl>
   </div>
 
@@ -225,13 +238,13 @@ scoop install coolsynth</pre><button>Copy</button></div></div>
   <div class="feat" id="arp" style="--c:#7cc4f2">
     <div class="say"><div><h3>Arpeggiator and chords</h3><p>One arpeggiator for the sound, playing layer A, B or both.</p></div>
     <ul><li>19 patterns and 13 divisions, with triplets and dotted, swing and chance.</li><li>Up to 16 steps, each on or off, with its own velocity, length, note and octave.</li><li>Euclidean rhythms on two loops, one for the triggers and one for the notes.</li><li>Hold keeps it playing, for sequences of up to 64 steps.</li><li>12 chords from one key, and 3 of your own that you teach it by playing them.</li></ul></div>
-    <button class="pic"><img src="img/arp-view.webp" width="1700" height="765" loading="lazy" alt="The arpeggiator's large view: the pattern, and per step the velocity, length, on or off, note and octave, with the two Euclidean loops under it"></button>
+    <button class="pic"><img data-loop src="loops/arp.webp" width="1400" height="630" loading="lazy" alt="The arpeggiator's large view: the pattern, and per step the velocity, length, on or off, note and octave, with the two Euclidean loops under it"></button>
   </div>
 
   <div class="feat" id="effects" style="--c:var(--teal)">
     <div class="say"><div><h3>Effects</h3></div><ul><li>Six per layer and six on the master, any effect in any slot.</li><li>Drag a card by its head to change the order.</li><li>Two sliders shape the whole sound: Brightness, and Space for its delays and reverbs.</li></ul></div>
     <button class="pic lane"><img src="img/effects.webp" width="2000" height="221" loading="lazy" alt="The Fx lane with a distortion, an EQ, a phaser and a vintage chorus"></button>
-    <div class="duo" style="--cols:1fr 1.7fr"><button class="pic"><img src="img/eq-large.webp" width="1206" height="1294" loading="lazy" alt="The EQ in the large view, with four bands to drag"></button>
+    <div class="duo" style="--cols:1fr 1.7fr"><button class="pic"><img data-loop src="loops/eq.webp" width="1100" height="1180" loading="lazy" alt="The EQ in the large view, with four bands to drag"></button>
     <dl class="kinds" style="margin:0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><div><dt>Distortion and lo-fi</dt><dd>Drive, or wow, bandwidth and fewer bits.</dd></div><div><dt>Compressor</dt><dd>One amount, with a mix.</dd></div><div><dt>EQ</dt><dd>Four bands: cuts, shelves, bells and notches.</dd></div><div><dt>Pump</dt><dd>Ducking in time with the tempo.</dd></div><div><dt>Phaser and flanger</dt><dd>Slow sweeps to fast ones, with depth.</dd></div><div><dt>Chorus</dt><dd>And a vintage one, with a low cut that leaves the bass dry.</dd></div><div><dt>Tremolo</dt><dd>From sine to square, free or in time.</dd></div><div><dt>Delay</dt><dd>Tape or ping-pong, in time if you like.</dd></div><div><dt>Reverb</dt><dd>A plate with shimmer, and a room.</dd></div><div><dt>Grain</dt><dd>A cloud from the last 4 seconds. It can freeze.</dd></div><div><dt>Pitch</dt><dd>Two octaves up or down. Each repeat can climb or fall.</dd></div><div><dt>Stutter</dt><dd>Catches a slice on the beat and repeats it.</dd></div></dl></div>
   </div>
 
@@ -281,7 +294,7 @@ scoop install coolsynth</pre><button>Copy</button></div></div>
   <h2>The screen</h2>
   <div class="say" style="margin-top:14px"><div><p>Three views. Play is for playing, Synth has the whole sound, one layer at a time, and Matrix has every modulation route.</p></div>
   <ul><li>The line at the bottom says what the control under your pointer does.</li><li>A card widens to show all its settings, or folds to its name.</li><li>Pictures with an expand mark open large, to edit envelopes, LFOs, the EQ and samples.</li><li>The window goes from 75 to 200 %.</li></ul></div>
-  <button class="pic"><img src="img/play.webp" width="2000" height="1534" loading="lazy" alt="The Play view: a large scope, the faders, the arp's pattern, eight large knobs, and the layer, arp and chord lanes"></button>
+  <button class="pic"><img data-loop src="loops/play.webp" width="1600" height="1228" loading="lazy" alt="The Play view: a large scope, the faders, the arp's pattern, eight large knobs, and the layer, arp and chord lanes"></button>
   <h3 style="margin-top:64px;font-size:28px">Six themes</h3>
   <div class="themes" id="themes" role="group" aria-label="Theme"></div>
   <button class="pic"><img id="theme" src="img/theme-studio.webp" width="1600" height="1228" loading="lazy" alt="The Synth view in the Studio theme"></button>
@@ -297,9 +310,9 @@ scoop install coolsynth</pre><button>Copy</button></div></div>
     <div><h3>With Claude Code</h3><ul><li>The app has an optional MCP server, for your own computer only.</li><li>Claude Code can read and set the sound, click the screen and play notes. The pictures and sounds on this page were made that way.</li></ul></div>
   </div>
 </div></section>
-<dialog id="big" aria-label="Picture"><button autofocus>Close</button><img alt=""></dialog>
-<style>#big{border:0;padding:0;background:none;max-width:none;max-height:none;width:100vw;height:100dvh;overflow:auto}#big[open]{display:grid;place-items:center}#big::backdrop{background:#0f0d0ce8}#big img{max-width:96vw;max-height:94dvh;border-radius:10px;cursor:zoom-out}#big button{position:fixed;right:16px;top:16px;min-height:44px;padding:6px 18px;border-radius:10px;border:0;background:#f6f0e8;color:#1b1715;font-weight:600}
-@media(max-width:700px){#big img{max-width:none;max-height:none}#big img.wide{height:60vh;width:auto}}</style>
+<dialog id="big" aria-label="Picture"><button autofocus>Close</button><img alt=""><video muted loop playsinline hidden></video></dialog>
+<style>#big{border:0;padding:0;background:none;max-width:none;max-height:none;width:100vw;height:100dvh;overflow:auto}#big[open]{display:grid;place-items:center}#big::backdrop{background:#0f0d0ce8}#big :is(img,video){display:block;max-width:96vw;max-height:94dvh;border-radius:10px;cursor:zoom-out}#big [hidden]{display:none}#big button{position:fixed;right:16px;top:16px;min-height:44px;padding:6px 18px;border-radius:10px;border:0;background:#f6f0e8;color:#1b1715;font-weight:600}
+@media(max-width:700px){#big :is(img,video){max-width:none;max-height:none}#big .wide{height:60vh;width:auto}}</style>
 </main>
 
 <style>
@@ -391,6 +404,7 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px
   const player = new Audio();
   const stop = () => { player.pause(); $$(".play.on").forEach((b) => { b.classList.remove("on"); b.setAttribute("aria-pressed", "false"); }); };
   player.addEventListener("ended", stop);
+  player.addEventListener("loadedmetadata", () => $$(".play.on").forEach((b) => b.style.setProperty("--d", player.duration + "s")));
   document.addEventListener("click", async (e) => {
     const b = e.target.closest(".play"); if (!b) return;
     const was = b.classList.contains("on"); stop(); if (was) return;
@@ -405,9 +419,34 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px
   const big = $("#big");
   document.addEventListener("click", (e) => {
     const img = e.target.closest(".pic")?.querySelector("img"); if (!img) return;
-    const to = big.querySelector("img"); to.src = img.src; to.alt = img.alt; to.classList.toggle("wide", img.naturalWidth > 3 * img.naturalHeight); big.showModal();
+    const pic = big.querySelector("img"), film = big.querySelector("video"), moves = img.matches("[data-loop]") && moving;
+    pic.src = img.src; pic.alt = img.alt; pic.hidden = moves; film.hidden = !moves;
+    if (moves) { film.poster = img.src; film.src = loopOf(img); film.setAttribute("aria-label", img.alt); film.play().catch(() => {}); }
+    for (const x of [pic, film]) x.classList.toggle("wide", img.naturalWidth > 3 * img.naturalHeight);
+    big.showModal();
   });
   big.addEventListener("click", () => big.close());
+  big.addEventListener("close", () => big.querySelector("video").pause());
+
+  // the moving pictures: each plays over its still while it is in view
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let moving = !calm.matches;
+  const loopOf = (img) => img.src.replace(/webp$/, "mp4");
+  const seen = new IntersectionObserver((es) => es.forEach((e) => { e.target.dataset.seen = e.isIntersecting ? "1" : ""; run(e.target); }), { rootMargin: "80px" });
+  const run = (img) => {
+    let v = img.nextElementSibling;
+    if (!moving || !img.dataset.seen) return v?.pause();
+    if (!v) {
+      v = Object.assign(document.createElement("video"), { className: "loop", muted: true, loop: true, playsInline: true, src: loopOf(img) });
+      v.setAttribute("aria-hidden", "true"); v.addEventListener("playing", () => v.classList.add("on")); img.after(v);
+    }
+    v.play().catch(() => {});
+  };
+  const loops = $$("[data-loop]");
+  const move = (on) => { moving = on; loops.forEach(run); $("#still").textContent = on ? "Stop the moving pictures" : "Start the moving pictures"; };
+  $("#still").hidden = false; move(moving); loops.forEach((i) => seen.observe(i));
+  $("#still").addEventListener("click", () => move(!moving));
+  calm.addEventListener("change", () => move(!calm.matches));
 
   // the themes: name, panel colour, accent
   const THEMES = [["Studio", "#c4c4c4", "#ffa21f"], ["Ice", "#dce5ea", "#7ecbf2"], ["Fresh", "#2a343b", "#ff3d7a"], ["Graphite", "#6d6a66", "#d8d2c8"], ["Ember", "#2a2a2a", "#ff7d1f"], ["Prism", "#2a2450", "#a88cff"]];

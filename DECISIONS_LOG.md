@@ -14296,3 +14296,17 @@ The owner asked for candidate 8 with D724. Nothing else went in.
 Checked: what D724 lists; the validators run on the commit before the tag.
 
 Not checked, open in TODO.md: the running app, a DAW, a real Mac.
+
+## D726 (2027-01-01): moving pictures on the website
+
+The owner liked the moving pictures on another synth's page better than stills.
+
+- Five pictures are short silent loops now, 4 s or less to a repeat: the synth at the top, the Filters lane, the arp's large view, the EQ and the Play view. They are in `site/loops`, each an MP4 with its own first frame as a WebP.
+- They are made of pictures of release candidate 8's window on Windows, taken through the MCP server. The version in the title bar is blanked. The filter and EQ loops were set one position at a time and are played back at 30 pictures a second; the other three are one bar of Night Drive.
+- A loop plays only while it is in view, and lies over its still, which stays when a browser won't play it. "Stop the moving pictures" under Features stops them all, and they don't start by themselves where the system asks for less motion.
+- The synth at the top comes up on loading, its lanes run out to the sides, and it stands up as the page scrolls, in browsers that know scroll timelines. A play button shows how far its sound is.
+- "The small screen on a card draws the wave as it plays" was wrong, as that picture hardly moves. It says now that it shows the card's wave.
+
+Checked in Chromium at 1280 and 390 px wide and with reduced motion: each loop starts and stops with the scrolling, the large view plays it, the button stops them, no script errors. Not checked: Safari, Firefox, a real phone.
+
+Open: loops of the scope for the ten sources.
