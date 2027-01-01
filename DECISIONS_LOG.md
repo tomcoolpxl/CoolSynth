@@ -14310,3 +14310,16 @@ The owner liked the moving pictures on another synth's page better than stills.
 Checked in Chromium at 1280 and 390 px wide and with reduced motion: each loop starts and stops with the scrolling, the large view plays it, the button stops them, no script errors. Not checked: Safari, Firefox, a real phone.
 
 Open: loops of the scope for the ten sources.
+
+## D727 (2027-01-01): the scope of each sound source on the website, from a screen recording
+
+The owner wanted better loops of the scope, and asked why the screen wasn't simply recorded. It was, for these.
+
+- Under each of the ten source cards runs the Play view's scope while that card's sound plays, 1.2 to 2.9 s long. Each is cut from one recording of release candidate 8's window on Windows (2446 by 1922, about 46 pictures a second), with the sounds played through the MCP server.
+- The synth at the top and the Play view are from the same recording now, one and a half bars of Night Drive, in place of D726's pictures. The version in the title bar is blanked, and a pointer that lay over the top edge.
+- The filter, EQ and arp loops are still D726's.
+- The scopes are cropped to the wave, without the dB scale, and the quiet ones are enlarged. So their heights can't be compared.
+
+This closes D726's open point.
+
+Checked in Chromium at 1280 and 390 px wide and with reduced motion. Not checked: Safari, Firefox, a real phone.

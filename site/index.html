@@ -199,7 +199,7 @@ scoop install coolsynth</pre><button>Copy</button></div></div>
 .play{position:relative;overflow:hidden}.play.on::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:4px;background:#1b1715;transform-origin:0 0;transform:scaleX(0);animation:gone var(--d,0s) linear}
 @keyframes gone{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 28px}
-.src h4{margin:16px 0 0;font-size:20px;font-stretch:110%;line-height:1.2}.src p{color:var(--dim);margin:6px 0 14px}
+.src .scope{margin-top:8px}.src .scope::after{content:"";position:absolute;inset:0;border:1px solid var(--line);border-radius:12px}.src h4{margin:16px 0 0;font-size:20px;font-stretch:110%;line-height:1.2}.src p{color:var(--dim);margin:6px 0 14px}
 @media(max-width:700px){.src{grid-template-columns:1fr;gap:34px}}
 .kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px;margin:26px 0 0}
 .kinds div{border-top:1px solid var(--line);padding:12px 0 16px}.kinds dt{font-weight:650}.kinds dd{margin:2px 0 0;color:var(--dim);font-size:16px;line-height:1.45}
@@ -211,7 +211,7 @@ scoop install coolsynth</pre><button>Copy</button></div></div>
   <nav class="jump" aria-label="Features"><a href="#sources">Sound sources</a><a href="#layers">Layers</a><a href="#filters">Filters</a><a href="#modulation">Modulation</a><a href="#arp">Arp and chords</a><a href="#effects">Effects</a><a href="#samples">Samples</a></nav>
 
   <div class="feat" id="sources" style="--c:var(--pink)">
-    <div class="say"><div><h3>Ten sound sources</h3></div><div><ul><li>Each layer has room for three, of any kind.</li><li>A source can sync, ring-modulate, or frequency- or amplitude-modulate the next one.</li><li>The small screen on a card shows its wave.</li></ul></div></div>
+    <div class="say"><div><h3>Ten sound sources</h3></div><div><ul><li>Each layer has room for three, of any kind.</li><li>A source can sync, ring-modulate, or frequency- or amplitude-modulate the next one.</li><li>Under each card is the Play view's scope, recorded while that sound plays.</li></ul></div></div>
     <div class="src" id="src"></div>
   </div>
 
@@ -353,7 +353,7 @@ footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:22px
     ["noise", "Solar Wind", "Noise", "White, pink, brown, a band with resonance, and the noise of a sound chip."],
   ];
   const SIZE = { chip: [1038, 323], fm2: [1038, 323], fm4: [1038, 323], grain: [1038, 308], modal: [1038, 323], noise: [1038, 323], sample: [1040, 306], string: [1038, 323], va: [1038, 323], wavetable: [1038, 319] };
-  $("#src").innerHTML = SOURCES.map(([id, snd, n, t]) => `<div><button class="pic"><img src="img/src-${id}.webp" width="${SIZE[id][0]}" height="${SIZE[id][1]}" loading="lazy" alt="The ${n} card in the sound ${snd}"></button><h4>${n}</h4><p>${t}</p><button class="play" data-snd="src-${id}">${snd}</button></div>`).join("");
+  $("#src").innerHTML = SOURCES.map(([id, snd, n, t]) => `<div><button class="pic"><img src="img/src-${id}.webp" width="${SIZE[id][0]}" height="${SIZE[id][1]}" loading="lazy" alt="The ${n} card in the sound ${snd}"></button><button class="pic scope"><img data-loop src="loops/${id}.webp" width="960" height="290" loading="lazy" alt="The scope while ${snd} plays"></button><h4>${n}</h4><p>${t}</p><button class="play" data-snd="src-${id}">${snd}</button></div>`).join("");
 
   // sounds from the Atelier; the words follow the notes in resources/presets/01-atelier.csbank
   const ATELIER = [
