@@ -14389,3 +14389,11 @@ Checked: against a model of the rule over 320,000 random blocks in poly, mono, l
 The whole suite passed once on the three entries together, after a first run that failed one test and showed four more faults, all fixed: One Shot not restarting as Retrigger does, the arp's key tracking moved before the pedal, the order of events on one sample, typed cents read as semitones, and the output pair not falling back while the app runs.
 
 Not checked, in TODO.md: the running app, a DAW, real devices, the Mac.
+
+## D732 (2027-01-02): release candidate 9
+
+The owner asked for candidate 9 with D729 to D731. Nothing else went in.
+
+Checked: what D729 to D731 list, with the whole suite passing once on the three together; the validators run on the commit before the tag.
+
+Not checked, open in TODO.md: the running app, a DAW, real devices, a real Mac.

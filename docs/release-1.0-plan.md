@@ -238,6 +238,7 @@ The manual pass per platform, the owner's, as a short checklist to write into a 
 - rc.6 (2026-12-31): the four items the owner named from candidate 5's open list (D719 to D721): a layer swap and the undo of a load as sound changes, the browser's phrase kept out of the latch, Lock Arp and Hold, and the Step Seq card with click to route and + Add route in the Matrix.
 - rc.7 (2026-12-31): no menu offers MPE Pressure or Slide, as the engine reads no MPE (D722, D723).
 - rc.8 (2027-01-01): the Play view and the top bar in the Mac's older web views at a small window (D724, D725).
+- rc.9 (2027-01-02): a tester's four points, named by the owner after the freeze: the pitch knobs take a modulator, Retrigger by keys, Output channels and a MIDI channel in the app (D729 to D732).
 - The period: two weeks of use after rc.1, the owner's manual pass inside it; an rc.2 only if a blocker was fixed, then one more week.
 - What counts as a blocker: a crash or hang; lost or changed saved work; a state, sound or project that does not load; a validator failure; a licence matter; an installer that fails; a README or release-note promise that is not true; a fault a first user meets in the first minutes.
 - Everything else goes to TODO for 1.0.1 or later.
