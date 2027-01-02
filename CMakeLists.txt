@@ -300,6 +300,8 @@ if(BUILD_TESTING)
             tests/TempoAndOpeningTests.cpp
             tests/MacrosSaveWheelsTests.cpp
             tests/ControllerFixesTests.cpp
+            tests/MidiChannelTests.cpp
+            tests/PitchRouteTests.cpp
             tests/KeepingFixesTests.cpp
             tests/HostNamesTests.cpp
             tests/CompatibilityTests.cpp

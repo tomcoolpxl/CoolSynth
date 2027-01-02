@@ -17,6 +17,7 @@
 #include <clap/clap.h>
 
 #include "parameters/ParameterIDs.h"
+#include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/SampleLibrary.h"
@@ -295,6 +296,61 @@ public:
             expect((l.flags & CLAP_PARAM_IS_MODULATABLE_PER_NOTE_ID) != 0 && (l.flags & CLAP_PARAM_IS_MODULATABLE_PER_KEY) != 0,
                    juce::String(l.name) + ": per note");
         expect(foundOn && (sourceOn.flags & CLAP_PARAM_IS_MODULATABLE) == 0, "a switch is not modulatable");
+
+        beginTest("a route's amount reads in st and ct in the host while the route moves a pitch, in percent else");
+        {
+            clap_param_info_t target {}, amount {};
+            bool found[2] {};
+            for (uint32_t i = 0; i < params->count(plugin); ++i)
+            {
+                clap_param_info_t info {};
+                if (! params->get_info(plugin, i, &info))
+                    continue;
+                const juce::String listed(info.name);
+                if (listed == "A Mod 24 Target" || listed == "A Mod 24 Destination")
+                {
+                    target = info;
+                    found[0] = true;
+                }
+                if (listed == "A Mod 24 Amount")
+                {
+                    amount = info;
+                    found[1] = true;
+                }
+            }
+            expect(found[0] && found[1], "the last route's target and amount");
+            if (found[0] && found[1])
+            {
+                const auto words = [&](double share)
+                {
+                    char text[64] {};
+                    params->value_to_text(plugin, amount.id, amount.min_value + share * (amount.max_value - amount.min_value), text, sizeof(text));
+                    return juce::String(juce::CharPointer_UTF8(text));
+                };
+                expectEquals(words(0.625), juce::String("25 %"), "no target yet");
+                const auto give = [&](double share)
+                {
+                    clap_event_param_value e {};
+                    e.header.size = sizeof(e);
+                    e.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+                    e.header.type = CLAP_EVENT_PARAM_VALUE;
+                    e.param_id = target.id;
+                    e.cookie = target.cookie;
+                    e.note_id = e.port_index = e.channel = e.key = -1;
+                    e.value = target.min_value + share * (target.max_value - target.min_value);
+                    InEvents in;
+                    OutEvents out;
+                    in.list.push_back(&e.header);
+                    params->flush(plugin, &in.events, &out.events);
+                };
+                // the second of the targets, the layer's pitch
+                give(1.0 / (coolsynth::parameters::v3::modDestinationCodes().size() - 1));
+                expectEquals(words(0.625), juce::String("12 st"));
+                expectEquals(words(0.5 + 0.1 / 48.0), juce::String("20 ct"));
+                give(0.0);
+                expectEquals(words(0.625), juce::String("25 %"), "and back");
+            }
+        }
 
         beginTest("it takes CLAP's notes, and says how many voices it has");
         const auto* notePorts = static_cast<const clap_plugin_note_ports_t*>(plugin->get_extension(plugin, CLAP_EXT_NOTE_PORTS));

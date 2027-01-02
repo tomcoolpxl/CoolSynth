@@ -2,6 +2,7 @@
 
 #include "interface/InterfaceModel.h"
 #include "interface/Modulators.h"
+#include "interface/Notices.h"
 #include "interface/PartNames.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -115,13 +116,32 @@ namespace coolsynth::ui
             return t;
         }
 
+        /** The knob a matrix row on a pitch stands on, by its swing: the layer's or the source's Fine while the swing fits
+            its range, else the Transpose or the Semitone. `reach` gets the share of its travel an amount of 1 is. */
+        juce::String pitchKnob(const State& state, int layer, int destination, float amount, float& reach)
+        {
+            const auto part = partOf(layer);
+            const bool whole = destination == md::pitch;
+            const pv::SlotPath path { part, pv::SlotKind::generator, whole ? 1 : (destination - md::generatorBase) / md::generatorFields + 1 };
+            const auto coarse = whole ? pv::mixParameterId(part, "transpose") : pv::fixedParameterId(path, "semi");
+            const auto fine = whole ? pv::mixParameterId(part, "fine") : pv::fixedParameterId(path, "fine");
+            const auto* inSemitones = state.getParameter(coarse);
+            const auto* inCents = state.getParameter(fine);
+            if (inSemitones == nullptr || inCents == nullptr)
+                return {};
+            const auto cents = inCents->getNormalisableRange(), semitones = inSemitones->getNormalisableRange();
+            const bool onFine = std::abs(amount) * sv3::matrixPitchSemitones * 100.0f <= cents.end + 0.01f;
+            reach = onFine ? 100.0f * sv3::matrixPitchSemitones / (cents.end - cents.start) : sv3::matrixPitchSemitones / (semitones.end - semitones.start);
+            return onFine ? fine : coarse;
+        }
+
         /** A row on a whole layer's pitch, loudness or pan, or on LFO 1's depth: the Amp card's own knobs, in D393's
             place grammar ("A · Voice · Level" since 0.43.0; "A · Amp · Level", D401, before). */
         Target wholeLayerTarget(int layer, int destination)
         {
             const juce::String what = destination == md::pitch ? "Pitch" : destination == md::vca ? "Level" : "Pan";
             // the Amp card's Level and Pan take a modulation of the layer's loudness or pan (D427, WP09): those rows
-            // name the knob; the pitch has none (Pitch is the layer's transpose, not what the row moves)
+            // name the knob; a pitch's is known only with the row's amount (pitchKnob)
             const juce::String id = destination == md::vca ? pv::mixParameterId(partOf(layer), "level")
                                   : destination == md::pan ? pv::mixParameterId(partOf(layer), "pan") : juce::String();
             // 0.43.0: the voice's own, "A · Voice · Pitch", as the Matrix's "Voice Pitch" ("AMP Pitch" before)
@@ -283,6 +303,11 @@ namespace coolsynth::ui
             found = { Kind::matrix, rest == "mix.level" ? md::vca : md::pan };
             return true;
         }
+        if (rest == "mix.transpose" || rest == "mix.fine") // the layer's pitch, one target with two knobs
+        {
+            found = { Kind::matrix, md::pitch };
+            return true;
+        }
         const auto kind = rest[0];
         const int slots = kind == 'g' ? md::generatorSlots : kind == 'p' ? md::processorSlots : kind == 'i' ? ed::insertSlots : 0;
         const int slot = slots > 0 ? slotDigit(rest, 1, slots) : 0;
@@ -298,6 +323,11 @@ namespace coolsynth::ui
                 return false;
             found = { Kind::effectRoute, ed::insert(slot - 1, k - 1) };
             return effectTarget(state, layer, found.number).id == parameterId;
+        }
+        if (kind == 'g' && (field == "semi" || field == "fine")) // the source's pitch, as the layer's
+        {
+            found = { Kind::matrix, md::generator(slot - 1, md::generatorField::pitch) };
+            return true;
         }
         if (kind == 'g' && field == "end") // 0.28.0: a Sample's End
             found = { Kind::matrix, md::generatorEnd(slot - 1) };
@@ -329,10 +359,14 @@ namespace coolsynth::ui
                 const float amount = plainOf(state, id("amount"));
                 if (source == 0 && destination == 0 && amount == 0.0f)
                     continue; // a free row
-                const auto target = kind == Kind::matrix ? matrixTarget(state, layer, destination) : effectTarget(state, layer, destination);
+                auto target = kind == Kind::matrix ? matrixTarget(state, layer, destination) : effectTarget(state, layer, destination);
+                const bool pitch = kind == Kind::matrix && sv3::isPitchDestination(destination);
+                float reach = 1.0f;
+                if (pitch)
+                    target.id = pitchKnob(state, layer, destination, amount, reach);
                 cache.push_back({ kind, layer, i, source, choiceOf(state, id("via")), amount, choiceOf(state, id("curve")),
                                   target.id, target.name, target.stale, target.tag, target.type, target.setting,
-                                  plainOf(state, id("bypass")) >= 0.5f, target.slotEmpty });
+                                  plainOf(state, id("bypass")) >= 0.5f, target.slotEmpty, destination, pitch, reach });
             }
         };
         auto addBuiltIn = [&](int layer)
@@ -348,7 +382,7 @@ namespace coolsynth::ui
             // Env 1 and Velocity to the layer's loudness have no knob to ring (D425's correction): not the Amp's Level
             auto loudness = wholeLayerTarget(layer, md::vca);
             loudness.id.clear();
-            const auto pitch = wholeLayerTarget(layer, md::pitch);
+            const auto pitch = wholeLayerTarget(layer, md::pitch); // no knob to ring either
             const auto depth = lfoDepthTarget(layer);
             auto row = [&](sv3::ModSource source, float amount, const Target& target)
             {
@@ -499,12 +533,104 @@ namespace coolsynth::ui
         // an effect route moves its setting only with a part-wide source (EffectRoutes.h): a voice's would be ignored
         if (d.kind == Kind::effectRoute && ! sv3::isPartWideSource(static_cast<sv3::ModSource>(source)))
             return Reach::cannot;
-        // one row a source and setting: a master effect's routes are in both layers
+        // one row a source and target
+        if (rowOn(layer, source, parameterId, d) != nullptr)
+            return Reach::already;
+        return freeRows(layer, d.kind) == 0 ? Reach::full : Reach::yes;
+    }
+
+    const RoutingRow* ModRoutings::rowOn(int layer, int source, const juce::String& parameterId, const Destination& d)
+    {
+        // a master effect's routes are in both layers. A built-in row by the knob it names, the rest by what they move: a
+        // pitch has two knobs, and its row names the one its swing fits
         const bool master = parameterId.startsWith("f");
         for (const auto& row : rows())
-            if (row.source == source && row.targetId == parameterId && (row.layer == layer || master))
-                return Reach::already;
-        return freeRows(layer, d.kind) == 0 ? Reach::full : Reach::yes;
+            if (row.source == source && (row.layer == layer || master)
+                && (row.targetId == parameterId || (row.kind == d.kind && row.destination == d.number)))
+                return &row;
+        return nullptr;
+    }
+
+    std::optional<RoutingRow> ModRoutings::routed(int layer, int source, const juce::String& parameterId)
+    {
+        Destination d;
+        if (reach(layer, source, parameterId) != Reach::already || ! destinationOf(juce::jlimit(0, 1, layer), parameterId, d))
+            return std::nullopt;
+        const auto* row = rowOn(juce::jlimit(0, 1, layer), source, parameterId, d);
+        return row != nullptr && row->kind != Kind::builtIn ? std::optional<RoutingRow>(*row) : std::nullopt;
+    }
+
+    juce::String ModRoutings::refusal(int layer, int source, const juce::String& parameterId)
+    {
+        layer = juce::jlimit(0, 1, layer);
+        // a source's Octave is a part of its pitch, which the Semitone beside it stands for
+        if (parameterId.startsWith(pv::partPrefix(partOf(layer)) + ".g") && parameterId.endsWith(".oct"))
+            return "drop it on Semitone";
+        Destination d;
+        if (! sources::offered(source) || ! destinationOf(layer, parameterId, d))
+            return {};
+        if (reach(layer, source, parameterId) == Reach::full)
+            return d.kind == Kind::effectRoute ? "all effect mod slots are in use" : "all 24 mod slots are in use";
+        if (d.kind == Kind::effectRoute && ! sv3::isPartWideSource(static_cast<sv3::ModSource>(source)))
+            return "an effect plays all notes at once, take a Layer LFO, Step Seq or a macro";
+        return {};
+    }
+
+    ModRoutings::Start ModRoutings::startOf(int layer, int source, const juce::String& parameterId, float value) const
+    {
+        Destination d;
+        if (destinationOf(juce::jlimit(0, 1, layer), parameterId, d) && d.kind == Kind::matrix && sv3::isPitchDestination(d.number))
+        {
+            if (parameterId.endsWith(".fine"))
+                return { 0.2f / sv3::matrixPitchSemitones, static_cast<int>(sv3::ModCurve::linear) };
+            return { 12.0f / sv3::matrixPitchSemitones,
+                     static_cast<int>(source == sourceIndex(sv3::ModSource::step) ? sv3::ModCurve::quantized : sv3::ModCurve::linear) };
+        }
+        return { sources::dropAmount(value, source), static_cast<int>(sv3::ModCurve::linear) };
+    }
+
+    juce::String ModRoutings::stepNoteWords(const juce::String& parameterId)
+    {
+        const int layer = parameterId.startsWith("pB.") ? 1 : 0;
+        const auto steps = pv::partPrefix(partOf(layer)) + ".step.s";
+        const auto number = parameterId.substring(steps.length());
+        if (! parameterId.startsWith(steps) || number.isEmpty() || ! number.containsOnly("0123456789"))
+            return {};
+        const auto& state = synth.getValueTreeState();
+        for (const auto& row : rows())
+        {
+            if (row.layer != layer || ! row.pitch || row.stale || row.bypassed || row.source != sourceIndex(sv3::ModSource::step)
+                || row.curve != static_cast<int>(sv3::ModCurve::quantized))
+                continue;
+            // what the engine makes of the step: the amount, then Scaled by, then the rounding. A macro's value is set;
+            // another Scaled by is known only as a note plays, so the most it lets through stands
+            float via = 1.0f;
+            bool known = true;
+            if (row.via > 0)
+            {
+                known = false;
+                for (int k = 0; k < sv3::macroCount; ++k)
+                    if (row.via == sourceIndex(sv3::macroSource(k)))
+                    {
+                        known = true;
+                        via = plainOf(state, pv::macroParameterId(k + 1));
+                    }
+            }
+            const sv3::MatrixSlot slot { sv3::ModSource::step, row.destination, row.amount, static_cast<sv3::ModSource>(row.via), sv3::ModCurve::quantized };
+            const float value = plainOf(state, parameterId), note = sv3::slotContribution(slot, value, via);
+            return amountWords(value) + dot() + (known || note == 0.0f ? "" : "up to ") + amountWords(note, true);
+        }
+        return {};
+    }
+
+    bool ModRoutings::quantizedStill(const juce::String& parameterId)
+    {
+        if (! parameterId.contains(".mod") || ! parameterId.endsWith(".amount"))
+            return false;
+        for (const auto& row : rows())
+            if (row.pitch && row.curve == static_cast<int>(sv3::ModCurve::quantized) && rowParameterId(row, "amount") == parameterId)
+                return std::round(row.amount * sv3::matrixPitchSemitones) == 0.0f;
+        return false;
     }
 
     juce::String ModRoutings::targetName(int layer, const juce::String& parameterId) const
@@ -517,7 +643,7 @@ namespace coolsynth::ui
         return (d.kind == Kind::matrix ? matrixTarget(state, layer, d.number) : effectTarget(state, layer, d.number)).name;
     }
 
-    int ModRoutings::add(int layer, int source, const juce::String& parameterId, float amount)
+    int ModRoutings::add(int layer, int source, const juce::String& parameterId, float amount, int curve)
     {
         layer = juce::jlimit(0, 1, layer);
         if (reach(layer, source, parameterId) != Reach::yes)
@@ -545,7 +671,7 @@ namespace coolsynth::ui
             setPlain(state, id(row, "dst"), static_cast<float>(d.number));
             setPlain(state, id(row, "amount"), juce::jlimit(-1.0f, 1.0f, amount));
             setPlain(state, id(row, "via"), 0.0f);
-            setPlain(state, id(row, "curve"), 0.0f);
+            setPlain(state, id(row, "curve"), static_cast<float>(juce::jlimit(0, sv3::modCurveCount - 1, curve)));
             setPlain(state, id(row, "bypass"), 0.0f);
         });
         return row;
@@ -710,6 +836,47 @@ namespace coolsynth::ui
                     for (const char* field : { "src", "dst", "amount", "via", "curve", "bypass" })
                         setPlain(synth.getValueTreeState(), rowParameterId(row, field), 0.0f);
         });
+    }
+
+    std::optional<float> ModRoutings::inUse(const juce::RangedAudioParameter& p, const sv3::LiveFrame& frame)
+    {
+        const auto id = p.getParameterID();
+        const auto& state = synth.getValueTreeState();
+        const bool fine = id.endsWith(".fine"), coarse = id.endsWith(".mix.transpose"), semitone = id.endsWith(".semi");
+        if (! (fine || coarse || semitone) || ! id.startsWith("p"))
+            return valueInUse(p, frame, state);
+        const auto at = static_cast<std::size_t>(id[1] == 'B' ? 1 : 0);
+        const auto& live = frame.layers[at];
+        if (live.voices <= 0)
+            return std::nullopt;
+        const auto valueOf = [&](int source)
+        {
+            if (source == sourceIndex(sv3::ModSource::follower))
+                return frame.followers[at]; // apart from the rest (LiveTap.h)
+            return juce::isPositiveAndBelow(source, static_cast<int>(live.sources.size())) ? live.sources[static_cast<std::size_t>(source)] : 0.0f;
+        };
+        const auto semitonesOn = [&](const juce::String& knob)
+        {
+            float sum = 0.0f;
+            for (const auto& row : rows())
+                if (row.pitch && ! row.bypassed && ! row.stale && row.targetId == knob)
+                    sum += sv3::matrixPitchSemitones
+                           * sv3::slotContribution({ static_cast<sv3::ModSource>(row.source), row.destination, row.amount,
+                                                     static_cast<sv3::ModSource>(row.via), static_cast<sv3::ModCurve>(row.curve) },
+                                                   valueOf(row.source), valueOf(row.via));
+            return sum;
+        };
+        const auto range = p.getNormalisableRange();
+        const auto place = [&range](float plain) { return range.convertTo0to1(juce::jlimit(range.start, range.end, plain)); };
+        const float set = p.convertFrom0to1(p.getValue());
+        if (semitone)
+        {
+            // what its source plays (D444) but the part its Fine shows
+            const auto all = valueInUse(p, frame, state);
+            const float onFine = semitonesOn(id.upToLastOccurrenceOf(".", true, false) + "fine");
+            return all.has_value() && onFine != 0.0f ? std::optional<float>(juce::jlimit(0.0f, 1.0f, *all - onFine / (range.end - range.start))) : all;
+        }
+        return place(set + semitonesOn(id) * (fine ? 100.0f : 1.0f));
     }
 
     std::optional<float> valueInUse(const juce::RangedAudioParameter& p, const sv3::LiveFrame& frame, const State& state)

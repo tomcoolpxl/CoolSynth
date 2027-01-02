@@ -263,6 +263,29 @@ public:
             third->releaseResources();
         }
 
+        beginTest("a route's amount reads in st and ct in the host while the route moves a pitch, in percent else");
+        {
+            int target = -1, amount = -1;
+            float pitch = 0.0f;
+            {
+                auto local = std::make_unique<SynthAudioProcessor>();
+                auto* dst = local->getValueTreeState().getParameter("pA.mod24.dst");
+                target = dst->getParameterIndex();
+                pitch = dst->convertTo0to1(1.0f); // the layer's pitch
+                amount = local->getValueTreeState().getParameter("pA.mod24.amount")->getParameterIndex();
+            }
+            auto fourth = make();
+            if (fourth == nullptr)
+                return;
+            auto* lane = fourth->getParameters()[amount];
+            expectEquals(lane->getText(0.625f, 64), juce::String("25 %"), "no target yet");
+            fourth->getParameters()[target]->setValueNotifyingHost(pitch);
+            playOneBlockOffMain(*fourth);
+            expectEquals(lane->getText(0.625f, 64), juce::String("12 st"));
+            expectEquals(lane->getText(0.5f + 0.1f / 48.0f, 64), juce::String("20 ct"));
+            fourth->releaseResources();
+        }
+
         beginTest("its panel opens in the host");
         if (std::unique_ptr<juce::AudioProcessorEditor> editor { first->createEditorAndMakeActive() }; editor != nullptr)
         {

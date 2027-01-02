@@ -19,7 +19,7 @@ Link.ready.then(() => {
   const colourOf = (name) => "var(--cs-" + String(name || "ink").replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()) + ")";
 
   const list = $("routeList"), view = $("matrixView");
-  let data = null, boxFor = null; // boxFor: { id, key } while the box is open
+  let data = null, boxFor = null; // boxFor: { id, key, moves } while the box is open
   let selected = "";              // the route a modulator's Matrix button shows (select, below)
   const opened = new Set();      // the groups whose fixed rows are unfolded: the page's own, as the panel's view
 
@@ -59,6 +59,7 @@ Link.ready.then(() => {
     lamp.addEventListener("click", () => Link.action("route.set", { key: r.key, field: "bypass", value: !r.bypassed }));
     const amount = make("cs-amount", "route-amount");
     amount.setAttribute("setting", r.amount);
+    amount.toggleAttribute("data-bent", !!r.pitch); // small pitch amounts easy to set (link.js bentPlace)
     amount.setAttribute("part", "matrix.route.amount");
     const remove = make("cs-button", "cs-plain route-remove", "\u00D7");
     remove.setAttribute("part", "matrix.route.remove");
@@ -186,7 +187,10 @@ Link.ready.then(() => {
   // ---- the box: a setting's routes beside its knob, after Modulate with -------------------------------------------
   function drawBox() {
     if (!boxFor || !data) return;
-    const mine = (data.routes || []).filter((r) => r.targetId === boxFor.id && !r.fixed);
+    // every route on what the setting stands for: a pitch's rows stay as an amount takes one from Fine to Transpose
+    const made = (data.routes || []).find((r) => r.key === boxFor.key && !r.fixed);
+    if (made) boxFor.moves = made.moves;
+    const mine = (data.routes || []).filter((r) => (boxFor.moves ? r.moves === boxFor.moves : r.targetId === boxFor.id) && !r.fixed);
     const first = mine[0];
     box.title(first ? first.targetName : boxFor.id);
     if (Link.held($("routeBoxRows"))) { Link.afterHold(drawBox); return; }

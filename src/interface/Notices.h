@@ -23,9 +23,11 @@ namespace coolsynth::ui
         inline juce::String wordsOf(const juce::String& notice) { return offers(notice) ? notice.dropLastCharacters(closing().length()) : notice; }
     }
 
-    /** A modulation's amount in a notice or a menu row: signed, "+25 %" (WP11; the Matrix's own words have no plus). */
-    [[nodiscard]] inline juce::String amountWords(float amount)
+    /** A modulation's amount in a notice or a menu row: signed, "+25 %", a pitch's "+12 st" (WP11; the Matrix's own words
+        have no plus). */
+    [[nodiscard]] inline juce::String amountWords(float amount, bool pitch = false)
     {
-        return (amount > 0.0f ? "+" : "") + coolsynth::parameters::v3::routingAmountText(amount);
+        namespace pv = coolsynth::parameters::v3;
+        return (amount > 0.0f ? "+" : "") + (pitch ? pv::pitchAmountText(amount) : pv::routingAmountText(amount));
     }
 }

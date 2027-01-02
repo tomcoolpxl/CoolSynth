@@ -93,6 +93,12 @@ The Mods lane has a tile for each modulator the layer uses.
 - A modulator without a route says "Not used. Drag onto a knob.": click those words, then click one of the ringed knobs. Escape cancels.
 - The small lamp beside a card's name is no switch: it is lit while a route of that modulator is on.
 - Step Seq moves a knob step by step, over and over, and plays no notes. For notes in steps, use the Arp.
+- Retrigger starts a layer's LFO or Step Seq again when you play with no other key down, also while older notes still ring or Hold keeps them. Legato playing lets it run on, and so does the arp while Hold keeps it going.
+
+To move the pitch, drop a modulator on the Output card's Transpose or Fine, or on one source's Semitone or Fine.
+- On Transpose and Semitone the route starts at an octave (12 st); Step Seq moves it in whole semitones, and each step shows the note it adds. On Fine it starts at 20 cents, a light vibrato.
+- Transpose and Fine are two knobs for one route: its ring is on Fine while the swing fits there, otherwise on Transpose. Semitone and Fine on a source are the same.
+- The amount reads in semitones (st) and cents (ct). In the Matrix, set Curve to Linear for a smooth slide or Quantized for whole semitones.
 
 A modulated knob shows a dot in the source's colour; point at it to see the range. While a note plays, a white dot shows the value in use.
 
@@ -157,6 +163,8 @@ To learn one control, right-click a knob, choose MIDI learn, and turn the contro
 ![Preferences, Display: Theme, Knob value arcs, Pop-up hints and Window size](guide/preferences.png)
 
 - Audio and MIDI: in the app, the device, sample rate, buffer and MIDI inputs; the controller; MIDI clock in.
+  - Output channels, shown for a device with more than two outputs, picks the stereo pair the app plays on, such as 15/16 on a mixer with 18. Another device starts on its first pair, and so does one that no longer has the pair you picked.
+  - MIDI channel: Omni plays every channel, 1 to 16 only that one. MIDI learn, learned controls and MIDI clock work on any channel. In a DAW, set the channel on the track.
 - Playing: Keyboard size, which marks your keyboard's range over the keys, and the Velocity curve.
 - Engine: Quality (High: cleaner highs at about twice the CPU) and Multicore.
 - Display: Theme (Studio, the default, Ice, Fresh, Graphite, Ember, Prism), Knob value arcs, Pop-up hints and Window size.

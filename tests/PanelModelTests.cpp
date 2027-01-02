@@ -332,8 +332,8 @@ public:
             expect(routings.reach(1, src(sv3::ModSource::glfo2), "f1.p1") == Reach::already, "the master's routes are both layers'");
             // a fixed connection counts: Env 2 already moves P1's first value
             expect(routings.reach(0, src(sv3::ModSource::env2), "pA.p1.p1") == Reach::already, "Env 2 to Cutoff is fixed");
-            // the Amp card's Level and Pan (D427): "A · Amp · Level"; its Pitch takes none
-            expect(routings.canBeMoved("pA.mix.level") && routings.canBeMoved("pA.mix.pan") && ! routings.canBeMoved("pA.mix.transpose"));
+            // the Amp card's Level and Pan (D427): "A · Amp · Level"; its Transpose and Fine the layer's pitch (PitchRouteTests)
+            expect(routings.canBeMoved("pA.mix.level") && routings.canBeMoved("pA.mix.pan") && routings.canBeMoved("pA.mix.transpose") && routings.canBeMoved("pA.mix.fine"));
             expect(routings.add(0, src(sv3::ModSource::lfo1), "pA.mix.level", 0.25f) >= 0);
             const auto onLevel = routings.movers("pA.mix.level");
             expectEquals(static_cast<int>(onLevel.size()), 1, "the fixed Env 1 and Velocity to loudness ring no knob (D425)");

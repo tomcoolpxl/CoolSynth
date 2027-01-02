@@ -693,6 +693,15 @@ public:
     /** As chooseMultiCore: applied now and remembered (rememberVelocityCurve in the app, else per computer). */
     void chooseVelocityCurve(int curve);
     std::function<void(int)> rememberVelocityCurve;
+    /** The app's MIDI channel: 0 is Omni, every channel; else the one channel, 1 to 16, whose notes, bend, pressure,
+        controllers and program changes from the MIDI inputs play. MIDI clock, learned controls and a learn hear every
+        channel. Not the plugin's: its host routes the channels, and it never filters. A change lets go what the MIDI
+        inputs held. */
+    void setMidiChannel(int channel) noexcept { midiChannelWanted.store(juce::jlimit(0, 16, channel), std::memory_order_relaxed); }
+    [[nodiscard]] int midiChannel() const noexcept { return midiChannelWanted.load(std::memory_order_relaxed); }
+    /** Applied now and remembered in the app's settings. */
+    void chooseMidiChannel(int channel);
+    std::function<void(int)> rememberMidiChannel;
     /** The screen's Hold as a sustain (D184): a sustain pedal held down while the arp is off. With the arp on the
         screen's Hold is the arp's Hold parameter itself (InterfaceModel::toggleHold, 0.43.0), not this. */
     void setScreenHold(bool on) noexcept { screenHold.store(on, std::memory_order_relaxed); }
@@ -703,6 +712,8 @@ public:
     bool pushLiveMidi(const juce::MidiMessage& message) noexcept;
     /** The same for the panel's keys, message thread only: a queue of their own beside the MIDI thread's. */
     bool pushPanelMidi(const juce::MidiMessage& message) noexcept;
+    /** The same for the MCP server's controller moves, its thread only: as a controller's, on any MIDI channel chosen. */
+    bool pushToolMidi(const juce::MidiMessage& message) noexcept;
     /** Tests: what both queues hold, read as the audio thread reads them (the MIDI thread's first). Audio thread. */
     int drainLiveMidiForTesting(const std::function<void(const juce::MidiMessage&)>& take);
 
@@ -1087,8 +1098,8 @@ private:
         double milliseconds = 0.0; // juce::Time::getMillisecondCounterHiRes() when it arrived
     };
     static constexpr int liveQueueSize = 1024;
-    // One writer each, the audio thread the reader: the MiniLab's MIDI thread and the panel's keys on the message thread
-    // (the click fixes' "App and host", L13: both wrote one queue, which takes one writer).
+    // One writer each, the audio thread the reader: the MiniLab's MIDI thread, the panel's keys on the message thread and
+    // the MCP server's thread (the click fixes' "App and host", L13: both wrote one queue, which takes one writer).
     struct LiveQueue
     {
         juce::AbstractFifo fifo { liveQueueSize };
@@ -1101,7 +1112,7 @@ private:
             ready.forEach([&](int index) { take(messages[static_cast<std::size_t>(index)]); });
         }
     };
-    LiveQueue liveMidi, panelMidi;
+    LiveQueue liveMidi, panelMidi, toolMidi;
     coolsynth::synth::GlobalParameterPointers parameterValues;
     juce::StringArray knownParameterIds; // every parameter, for patch and state validation
     std::vector<bool> slotTypeParameter;           // by index: a slot's type, whose change renames its parameters (D228)
@@ -1206,6 +1217,7 @@ private:
     std::atomic<bool> highQualityWanted { false }; // 0.27.0's Quality, Standard until chosen
     bool enginePrepared = false;                   // between prepareToPlay and releaseResources: Quality prepares again
     std::atomic<int> velocityCurveWanted { normalCurve }; // D175
+    std::atomic<int> midiChannelWanted { 0 };    // the app's MIDI channel, 0 Omni
     std::atomic<bool> screenHold { false }; // D184
     bool screenSustainSent = false;         // audio thread
     static constexpr float brightnessRangeNormalised = 0.15f; // knob 7 at its ends: 1.5 octaves of cutoff (D176)
@@ -1477,6 +1489,14 @@ private:
             return struck || pedal != 0 || std::any_of(down.begin(), down.end(), [](std::uint16_t channels) { return channels != 0; });
         }
     } playersKeys;
+    // What the app's MIDI inputs hold now, let go when the MIDI channel changes. Audio thread only.
+    struct InputsHeld
+    {
+        PlayersKeys keys;
+        bool bend = false, pressure = false;
+        void hear(const juce::MidiMessage& message) noexcept;
+    } inputsHeld;
+    int midiChannelInUse = 0; // the last block's
     [[nodiscard]] coolsynth::preview::PickGate pickGate(const coolsynth::synth::v3::EngineSettings& settings, bool loading, bool arpHolds) const noexcept;
     juce::MidiBuffer phraseMidi;                           // the audio thread's; its room made in prepareToPlay
     double phraseTempo = coolsynth::preview::defaultTempo; // the last block's preview tempo, audio thread

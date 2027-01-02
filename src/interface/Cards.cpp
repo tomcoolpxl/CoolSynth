@@ -28,8 +28,8 @@ namespace coolsynth::ui
         namespace pv = coolsynth::parameters::v3;
         namespace sv3 = coolsynth::synth::v3;
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        /** An amount as the Matrix writes it, "-35 %". */
-        juce::String percent(float a) { return pv::routingAmountText(a); }
+        /** A row's amount as the Matrix writes it, "-35 %", a pitch's "12 st". */
+        juce::String amountOf(const RoutingRow& r) { return r.pitch ? pv::pitchAmountText(r.amount) : pv::routingAmountText(r.amount); }
 
         /** WP34 bundle 2 ("The combine block"): G2's and G3's Combine and Amount leave the card for the block between it
             and the card before; the card's view only: the controller's and the DAW's pages of G2 and G3 keep them. The
@@ -591,9 +591,15 @@ namespace coolsynth::ui
         }
         else if (place.setting.id == pv::soundChordParameterId("learn") && synth.chordLearning())
             text << dot << "play the chord, or click its keys on the screen and then Learn again";
+        // a Step Seq's step on a Quantized pitch route: the note it plays too, "Step 3: +58 % · +7 st"; such a route's
+        // amount too small to play any
+        else if (const auto note = modRoutings.stepNoteWords(place.setting.id); note.isNotEmpty())
+            text = place.where + dot + place.setting.name + ": " + note;
+        else if (modRoutings.quantizedStill(place.setting.id))
+            text << dot << "Quantized: under 0.5 st it moves nothing";
         juce::StringArray by;
         for (const auto& row : modRoutings.movers(place.setting.id))
-            by.add(modRoutings.sourceName(row.layer, row.source) + (row.kind == RoutingRow::Kind::builtIn ? juce::String() : " " + percent(row.amount)));
+            by.add(modRoutings.sourceName(row.layer, row.source) + (row.kind == RoutingRow::Kind::builtIn ? juce::String() : " " + amountOf(row)));
         if (! by.isEmpty())
             text << dot << "mod: " << by.joinIntoString(", ");
         if (const auto wide = soundWideWords(place.setting.id); wide.isNotEmpty())

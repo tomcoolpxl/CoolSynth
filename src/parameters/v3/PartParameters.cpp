@@ -221,23 +221,74 @@ namespace coolsynth::parameters::v3
 
         /** A routing's amount reads as a percentage, as the Matrix shows it (D378): "-35 %", "15 %", one decimal under
             1 % ("0.6 %"). A typed "-35 %" and a bare "-35" both mean -35 %; anything else as every float parameter
-            reads its text. Text only: the value is -1 to 1 as before. */
+            reads its text. Text only: the value is -1 to 1 as before.
+            While the row's Target is a pitch it reads in semitones, in cents under one ("12 st", "-7 st", "20 ct"); typed,
+            "7 st", "20 ct", "1 oct" and "25 %" are what they say, with a decimal point or comma, and a bare number is in the
+            unit shown; any other unit or word leaves the amount as it is, as Times does. */
         class RoutingAmountParameter : public coolsynth::parameters::FloatParameter
         {
         public:
-            RoutingAmountParameter(const juce::String& id, const juce::String& label)
+            RoutingAmountParameter(const juce::String& id, const juce::String& label, const juce::AudioParameterChoice* rowTarget = nullptr)
                 : FloatParameter(makeId(id), label, juce::NormalisableRange<float> { -1.0f, 1.0f }, 0.0f,
-                                 juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return routingAmountText(v); }))
+                                 juce::AudioParameterFloatAttributes().withStringFromValueFunction([rowTarget](float v, int)
+                                 {
+                                     return onPitch(rowTarget) ? pitchAmountText(v) : routingAmountText(v);
+                                 })),
+                  target(rowTarget)
             {
             }
 
             float getValueForText(const juce::String& text) const override
             {
-                const auto bare = text.trim().removeCharacters("% ");
+                auto bare = text.trim().toLowerCase().replaceCharacter(0x2212, '-').removeCharacters(" ");
+                if (onPitch(target))
+                {
+                    float amount = get();
+                    (void) pitchAmountOf(bare, amount);
+                    return convertTo0to1(juce::jlimit(-1.0f, 1.0f, amount));
+                }
+                bare = bare.removeCharacters("%");
                 if (bare.isNotEmpty() && bare.containsOnly("+-.0123456789"))
                     return convertTo0to1(juce::jlimit(-1.0f, 1.0f, bare.getFloatValue() / 100.0f));
                 return FloatParameter::getValueForText(text);
             }
+
+        private:
+            /** A pitch amount's typed words, lower case without spaces: a number and its unit. False, and `amount` as it was
+                (the one in use, which says a bare number's unit), when they are no number or the unit is none of a pitch's. */
+            static bool pitchAmountOf(const juce::String& typed, float& amount)
+            {
+                const auto number = typed.initialSectionContainingOnly("+-.,0123456789").replaceCharacter(',', '.');
+                const auto unit = typed.substring(number.length());
+                const auto digits = number.startsWithChar('+') || number.startsWithChar('-') ? number.substring(1) : number;
+                if (! digits.containsAnyOf("0123456789") || ! digits.containsOnly(".0123456789") || digits.indexOfChar('.') != digits.lastIndexOfChar('.'))
+                    return false;
+                const auto isOneOf = [&unit](std::initializer_list<const char*> names)
+                {
+                    return std::any_of(names.begin(), names.end(), [&unit](const char* n) { return unit == n; });
+                };
+                float one = 0.0f; // the number that is an amount of 1, in the unit typed
+                if (unit.isEmpty())
+                    one = pitchAmountText(amount).endsWith("ct") ? 100.0f * sv3::matrixPitchSemitones : sv3::matrixPitchSemitones;
+                else if (isOneOf({ "ct", "c", "cent", "cents" }))
+                    one = 100.0f * sv3::matrixPitchSemitones;
+                else if (isOneOf({ "st", "semi", "semitone", "semitones" }))
+                    one = sv3::matrixPitchSemitones;
+                else if (isOneOf({ "oct", "octave", "octaves" }))
+                    one = sv3::matrixPitchSemitones / 12.0f;
+                else if (unit == "%")
+                    one = 100.0f;
+                else
+                    return false;
+                amount = number.getFloatValue() / one;
+                return true;
+            }
+
+            static bool onPitch(const juce::AudioParameterChoice* rowTarget)
+            {
+                return rowTarget != nullptr && sv3::isPitchDestination(rowTarget->getIndex());
+            }
+            const juce::AudioParameterChoice* target; // the row's Target, in the same layout; null for an effect route
         };
 
         std::unique_ptr<juce::AudioProcessorParameterGroup> makeMatrixGroup(Part part)
@@ -252,9 +303,11 @@ namespace coolsynth::parameters::v3
                 // 0.31.0: the choices in the panel's words ("Voice LFO 1", "Filter 2 Cutoff"); saved by place, as before
                 // 1.0: spares to the lists' lengths (listTotals), a spare playing as Off or Linear (SparedChoice.h)
                 slot->addChild(std::make_unique<RouteChoiceParameter>(id("src"), n + "Source", modSourceNames(), modSourceCodes(), listTotals::modSource));
-                slot->addChild(std::make_unique<RouteChoiceParameter>(id("dst"), n + "Target", modDestinationNames(), modDestinationCodes(),
-                                                                      listTotals::modDestination));
-                slot->addChild(std::make_unique<Placed<RoutingAmountParameter>>(matrixParameterId(part, i, "amount"), n + "Amount"));
+                auto target = std::make_unique<RouteChoiceParameter>(id("dst"), n + "Target", modDestinationNames(), modDestinationCodes(),
+                                                                     listTotals::modDestination);
+                auto amount = std::make_unique<Placed<RoutingAmountParameter>>(matrixParameterId(part, i, "amount"), n + "Amount", target.get());
+                slot->addChild(std::move(target));
+                slot->addChild(std::move(amount));
                 slot->addChild(std::make_unique<RouteChoiceParameter>(id("via"), n + "Scaled by", modSourceNames(), modSourceCodes(), listTotals::modSource));
                 slot->addChild(std::make_unique<Placed<SparedChoice>>(id("curve"), n + "Curve", modCurveNames(), listTotals::modCurve, 0, 0));
                 group->addChild(std::move(slot));
@@ -746,6 +799,23 @@ namespace coolsynth::parameters::v3
         if (std::abs(tenths) < 5.0f && std::abs(tenths - std::round(tenths)) > 0.01f)
             return juce::String(tenths, 1) + " %";
         return juce::String(juce::roundToInt(tenths)) + " %";
+    }
+
+    juce::String pitchAmountText(float amount)
+    {
+        // tenths where whole numbers say too little: under 5 ct and on the semitones, without a ".0"; never "-0 st"
+        const auto number = [](float tenths)
+        {
+            return std::abs(tenths - std::round(tenths)) > 0.01f ? juce::String(tenths, 1) : juce::String(juce::roundToInt(tenths));
+        };
+        const float semitones = sv3::matrixPitchSemitones * amount, cents = 100.0f * semitones;
+        if (std::abs(cents) < 0.05f)
+            return "0 st";
+        if (std::abs(cents) < 4.95f)
+            return number(std::round(cents * 10.0f) / 10.0f) + " ct";
+        if (std::abs(cents) < 99.5f)
+            return juce::String(juce::roundToInt(cents)) + " ct";
+        return number(std::round(semitones * 10.0f) / 10.0f) + " st";
     }
 
     const juce::StringArray& modCurveNames()

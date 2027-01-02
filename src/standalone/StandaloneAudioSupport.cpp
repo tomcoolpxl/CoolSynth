@@ -187,6 +187,112 @@ namespace coolsynth::standalone
         return result;
     }
 
+    namespace
+    {
+        juce::String pairNumbers(int first) { return juce::String(first + 1) + "/" + juce::String(first + 2); }
+
+        /** A channel's name that says more than "Output channel 3", "Out 3" or "3". */
+        bool saysMore(const juce::String& name)
+        {
+            auto left = name.toLowerCase();
+            for (const char* word : { "output", "channel", "out" })
+                left = left.replace(word, "");
+            return left.removeCharacters(" 0123456789.:#-_/()[]").isNotEmpty();
+        }
+    }
+
+    std::vector<OutputPair> outputPairs(juce::AudioIODevice* device)
+    {
+        std::vector<OutputPair> pairs;
+        if (device == nullptr)
+            return pairs;
+        const auto names = device->getOutputChannelNames();
+        if (names.size() <= 2)
+            return pairs;
+        for (int first = 0; first + 1 < names.size(); first += 2)
+        {
+            auto name = pairNumbers(first);
+            if (const auto left = names[first].trim(), right = names[first + 1].trim(); saysMore(left) && saysMore(right))
+                name << juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) << left << " + " << right;
+            pairs.push_back({ first, name });
+        }
+        return pairs;
+    }
+
+    int outputPairInUse(juce::AudioIODevice* device)
+    {
+        if (device == nullptr)
+            return -1;
+        const auto on = device->getActiveOutputChannels();
+        const int first = on.findNextSetBit(0);
+        return first >= 0 && first % 2 == 0 && on[first + 1] && on.countNumberOfSetBits() == 2 ? first : -1;
+    }
+
+    void useOutputPair(juce::AudioDeviceManager::AudioDeviceSetup& setup, int first)
+    {
+        setup.useDefaultOutputChannels = false;
+        setup.outputChannels.clear();
+        setup.outputChannels.setRange(std::max(0, first), 2, true);
+    }
+
+    bool replaceMissingOutputPair(juce::AudioDeviceManager& deviceManager, const juce::XmlElement* saved)
+    {
+        auto* device = deviceManager.getCurrentAudioDevice();
+        if (device == nullptr)
+            return false;
+        // An output past the device's last is not on (JUCE's devices leave it out): of a pair none or one is left. One
+        // output alone that was chosen so stays.
+        const int there = device->getOutputChannelNames().size();
+        const int on = device->getActiveOutputChannels().countNumberOfSetBits();
+        if (there == 0 || on >= 2)
+            return false;
+        const auto chosen = deviceManager.createStateXml(); // what was chosen; the setup holds only what is on
+        if (on == 1)
+        {
+            juce::BigInteger wanted;
+            if (const auto* asked = saved != nullptr ? saved : chosen.get())
+                wanted.parseString(asked->getStringAttribute("audioDeviceOutChans"), 2);
+            if (there < 2 || wanted.getHighestBit() < there)
+                return false;
+        }
+        auto setup = deviceManager.getAudioDeviceSetup();
+        useOutputPair(setup, 0);
+        // another device than the chosen one only stands in for it: the next start looks for the chosen one again
+        const bool keep = chosen == nullptr || chosen->getStringAttribute("audioOutputDeviceName") == setup.outputDeviceName;
+        if (deviceManager.setAudioDeviceSetup(setup, keep).isNotEmpty())
+            return false;
+        device = deviceManager.getCurrentAudioDevice();
+        return device != nullptr && ! device->getActiveOutputChannels().isZero();
+    }
+
+    OutputPairKeeper::OutputPairKeeper(juce::AudioDeviceManager& manager) : deviceManager(manager)
+    {
+        deviceManager.addChangeListener(this);
+    }
+
+    OutputPairKeeper::~OutputPairKeeper()
+    {
+        deviceManager.removeChangeListener(this);
+    }
+
+    void OutputPairKeeper::changeListenerCallback(juce::ChangeBroadcaster*)
+    {
+        auto* device = deviceManager.getCurrentAudioDevice();
+        if (device == nullptr)
+        {
+            silent.clear();
+            return;
+        }
+        // a device that gives no output at all was asked once: asking is a change too, and would never end
+        const auto shape = device->getTypeName() + "/" + device->getName() + "/" + juce::String(device->getOutputChannelNames().size());
+        if (! device->getActiveOutputChannels().isZero())
+            silent.clear();
+        else if (shape == silent)
+            return;
+        if (! replaceMissingOutputPair(deviceManager) && device == deviceManager.getCurrentAudioDevice() && device->getActiveOutputChannels().isZero())
+            silent = shape;
+    }
+
     juce::String noSoundOutputWords(juce::AudioDeviceManager& deviceManager, bool blocksArriving)
     {
         // U2: none found, none opened, one that stopped (unplugged, taken by another program) or one with no output on
@@ -207,9 +313,9 @@ namespace coolsynth::standalone
             return problem;
         auto* device = deviceManager.getCurrentAudioDevice();
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        // the device's name last: a long one is cut at the line's end, the rate and the buffer stay whole
+        const int pair = outputPairInUse(device);
         return formatSampleRateHz(device->getCurrentSampleRate()) + dot + formatBufferSizeSamples(device->getCurrentBufferSizeSamples()) + dot
-             + device->getTypeName() + dot + device->getName();
+             + device->getTypeName() + dot + device->getName() + (pair > 0 ? dot + "outputs " + pairNumbers(pair) : juce::String());
     }
 
     juce::String formatSampleRateHz(double sampleRateHz)

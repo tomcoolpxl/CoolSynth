@@ -640,6 +640,13 @@ void SynthAudioProcessor::chooseVelocityCurve(int curve)
     }
 }
 
+void SynthAudioProcessor::chooseMidiChannel(int channel)
+{
+    setMidiChannel(channel);
+    if (rememberMidiChannel)
+        rememberMidiChannel(midiChannel());
+}
+
 juce::PropertiesFile& SynthAudioProcessor::pluginOptions()
 {
     // %APPDATA%\CoolSynth\plugin.options (macOS: ~/Library/Application Support/CoolSynth): what the plugin
@@ -1350,6 +1357,8 @@ bool SynthAudioProcessor::pushLiveMidi(const juce::MidiMessage& message) noexcep
 
 bool SynthAudioProcessor::pushPanelMidi(const juce::MidiMessage& message) noexcept { return panelMidi.push(message); }
 
+bool SynthAudioProcessor::pushToolMidi(const juce::MidiMessage& message) noexcept { return toolMidi.push(message); }
+
 int SynthAudioProcessor::drainLiveMidiForTesting(const std::function<void(const juce::MidiMessage&)>& take)
 {
     int count = 0;
@@ -1406,6 +1415,15 @@ void SynthAudioProcessor::PlayersKeys::hear(const juce::MidiMessage& message) no
         pedal = 0;
     else if (message.isAllNotesOff() || message.isAllSoundOff())
         down.fill(0);
+}
+
+void SynthAudioProcessor::InputsHeld::hear(const juce::MidiMessage& message) noexcept
+{
+    keys.hear(message);
+    if (message.isPitchWheel())
+        bend = message.getPitchWheelValue() != 8192;
+    else if (message.isChannelPressure())
+        pressure = message.getChannelPressureValue() > 0;
 }
 
 coolsynth::preview::PickGate SynthAudioProcessor::pickGate(const coolsynth::synth::v3::EngineSettings& settings, bool loading, bool arpHolds) const noexcept
@@ -1500,6 +1518,8 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     const int curve = velocityCurve(); // one curve for the whole block
     bool fromPanel = false; // the panel's own messages (its strips): not a keyboard's wheels
     bool fromPhrase = false; // the browser's preview phrase, no key of the player's
+    bool fromInputs = false; // the app's MIDI inputs (in a plugin the host's MIDI): what the MIDI channel chooses from
+    const int onlyChannel = isApp() ? midiChannel() : 0; // one channel for the whole block, 0 every one
     // 0.23.0: MIDI clock in, Prefs' choice for the whole block; switched off, the follower forgets the clock
     const int clockMode = clockInMode.load(std::memory_order_relaxed);
     if (clockMode == clockOff)
@@ -1511,6 +1531,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         if (! clicked)
         {
             const std::int64_t time = samplesSoFar + samplePosition;
+            const bool otherChannel = fromInputs && onlyChannel != 0 && message.getChannel() != onlyChannel;
             // 0.23.0: a MIDI clock's pulses, Start, Stop, Continue and Song Position go to the clock follower, never to
             // the sound (makeEngineMidiEvent drops them anyway); in time order within each source
             if (message.isMidiClock() || message.isMidiStart() || message.isMidiStop() || message.isMidiContinue()
@@ -1547,7 +1568,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
             // program parameter (setCurrentProgram) or the CLAP host's own preset load
             if (message.isProgramChange())
             {
-                if (isApp())
+                if (isApp() && ! otherChannel)
                     heardProgram.store(message.getProgramChangeNumber(), std::memory_order_release);
                 return;
             }
@@ -1555,12 +1576,16 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
             if (ControllerSetup::wanted(message))
                 if (const auto event = coolsynth::midi::toControllerEvent(message))
                     enqueueControllerEvent(*event);
-            if (ControllerSetup::takesFromSound(message))
+            if (ControllerSetup::takesFromSound(message, ! otherChannel))
             {
                 if (message.isNoteOn())
                     duplicateNotes.noteTaken(message.getNoteNumber(), time);
                 return;
             }
+            // The app's MIDI channel: what came on another one plays nothing and shows nothing. After the clock and the
+            // controller setup, which hear every channel.
+            if (otherChannel)
+                return;
             // The same note again by a second route (FL Studio with a MIDI port set): it plays once (D216).
             if (duplicateNotes.isDuplicate(message, time))
                 return;
@@ -1581,6 +1606,8 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         }
         if (! fromPhrase)
             playersKeys.hear(message);
+        if (fromInputs)
+            inputsHeld.hear(message);
         if (loading && message.isNoteOn())
         {
             ++notesHeldBack;
@@ -1619,6 +1646,34 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         }
     };
 
+    // The MIDI channel changed: what the MIDI inputs hold is let go as its keys, pedal, bend and pressure would let it
+    // go, for their own releases may come on a channel no longer heard.
+    if (std::exchange(midiChannelInUse, onlyChannel) != onlyChannel)
+    {
+        const auto held = std::exchange(inputsHeld, {});
+        duplicateNotes.reset(); // a copy's release it waits for may not come either
+        for (int channel = 1; channel <= 16; ++channel)
+        {
+            const auto bit = 1u << (channel - 1);
+            for (int note = 0; note < 128; ++note)
+                if ((held.keys.down[static_cast<std::size_t>(note)] & bit) != 0)
+                {
+                    take(juce::MidiMessage::noteOff(channel, note), 0, true);
+                    pushKey(heardKeys, heardKeyEvents, { static_cast<std::uint8_t>(note), 0 }); // and the screen's key up
+                }
+            if ((held.keys.pedal & bit) != 0)
+                take(juce::MidiMessage::controllerEvent(channel, 64, 0), 0, true);
+        }
+        if (held.bend)
+        {
+            take(juce::MidiMessage::pitchWheel(1, 8192), 0, true);
+            heardBend.store(8192, std::memory_order_relaxed);
+            heardBends.fetch_add(1, std::memory_order_relaxed);
+        }
+        if (held.pressure)
+            take(juce::MidiMessage::channelPressureChange(1, 0), 0, true);
+    }
+
     // The screen's Hold (D184): with the arp off it is a sustain pedal held down, sent when it changes.
     {
         const bool sustain = screenHold.load(std::memory_order_relaxed) && ! settings.parts[0].arp.enabled && ! settings.parts[1].arp.enabled;
@@ -1641,6 +1696,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
 
     // The host's MIDI, and a CLAP host's notes with their ids (0.30.0) in time order with it, MIDI first at a tie
     {
+        fromInputs = true;
         const int blockLength = buffer.getNumSamples();
         int next = 0;
         const int count = clapHost.queuedCount();
@@ -1662,14 +1718,16 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         while (next < count)
             takeHostNote(clapHost.queued(next++));
         clapHost.clearQueue();
+        fromInputs = false;
     }
 
-    // The MiniLab's own messages and the panel's keys, one block late, each at its distance from the block before (D159).
+    // The MiniLab's own messages, the panel's keys and the MCP server's moves, one block late, each at its distance from
+    // the block before (D159).
     {
         const int blockLength = buffer.getNumSamples();
         const double rate = getSampleRate() > 0.0 ? getSampleRate() : 48000.0;
         const double windowStartMs = blockStartMs - 1000.0 * blockLength / rate;
-        for (auto* queue : { &liveMidi, &panelMidi })
+        for (auto* queue : { &liveMidi, &panelMidi, &toolMidi })
             queue->readAll([&](const LiveMessage& m)
             {
                 fromPanel = queue == &panelMidi;

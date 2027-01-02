@@ -101,6 +101,9 @@ namespace coolsynth::parameters::v3
     [[nodiscard]] const juce::StringArray& modDestinationCodes();
     /** A matrix row's or an effect route's amount (-1 to 1) as its setting reads it (D378): "-35 %", "15 %", "0.6 %". */
     [[nodiscard]] juce::String routingAmountText(float amount);
+    /** The same of a row that moves a pitch: "12 st", "-2.5 st", and under a semitone "20 ct" (1 is the engine's 48
+        semitones, D6). The value stored is -1 to 1 as any row's. */
+    [[nodiscard]] juce::String pitchAmountText(float amount);
 
     /** The effect routes (D179): "pA.fx1.src" and so on; their destinations, "Off", "Effect 1 Param 1" .. "Master
         Effect 6 Param 12" (0.31.0; "I1 Param 1" .. "F6 Param 12", effectDestinationCodes, before). */

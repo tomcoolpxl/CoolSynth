@@ -14337,3 +14337,55 @@ The owner found the page ugly with D727's loops on it, and pointed again at the 
 - "Six themes" opens on Fresh, the owner's choice. The app's own default stays Studio.
 
 Checked in Chromium at 1440 and 390 px wide and with reduced motion: every sheet, the large pictures, the sounds, rooms, themes and install tabs, no script errors. Not checked: Safari, Firefox, a real phone.
+
+## D729 (2027-01-02): Output channels and a MIDI channel in the app's Preferences
+
+A tester with a Behringer XR18 (18 channels over USB) on a Mac asked for two things in the standalone app: a MIDI receive channel, and a way to play to other outputs than the first pair, since his mixer takes the computer on 15/16 and CoolSynth always played to 1/2. The owner named both to build, after the freeze of rc.1.
+
+Output channels: a row under Output, shown when the device has more than two outputs, with the stereo pairs. A pair sets exactly its two outputs. The first pair is always set outright, never left to JUCE's default, which counts from the last setup. When the device or its type changes, or the pair is gone at start or while the app runs, the first pair is taken; when the device is only unplugged the pair is kept for the next start. A rate or buffer change keeps the outputs in use. JUCE hands the callback only the active channels, packed, on CoreAudio, WASAPI, ASIO, ALSA and JACK (read in JUCE's source; [AudioDeviceSetup](https://docs.juce.com/master/structjuce_1_1AudioDeviceManager_1_1AudioDeviceSetup.html)), so the synth stays stereo. JUCE's own settings window had offered pairs; the choice was lost when the page took Preferences over, by no decision.
+
+MIDI channel: Omni or 1 to 16 under MIDI inputs, Omni at first, in the app only; in a DAW the host picks the channel and the plugin has no such setting and never filters. The filter sits after the MIDI clock and the controller setup, so learn and linked pads hear every channel, and before the doubled-note filter. Notes, bend, pressure, the playing controllers and program change follow the channel. The on-screen keys, the computer keys, the panel's wheels, the supported controller and the MCP server's moves (now in a queue of their own) are never filtered. A channel change lets go every note and pedal held from MIDI and puts bend and pressure at rest, since their own return would be filtered. A note on a filtered channel does not count as the keys' channel for learn.
+
+Thought of and not built: a channel per layer and a pair per layer.
+
+This reverses nothing.
+
+Checked: a test plays the synth through JUCE's player on an 18-output stand-in device and only outputs 15 and 16 carry sound; reopening with 15, 4, 2 and 1 outputs; single outputs and four chosen on purpose stay; 120 random runs of notes, pedals and channel changes leave no stuck note; the sheet on the stand-in page at three window sizes, and neither row in host mode. Open points are in TODO.md.
+
+## D730 (2027-01-02): the pitch knobs take a modulator; pitch amounts in st and ct (widens D427, changes D378 for pitch)
+
+The tester's video shows a new Step Seq dragged over the knobs for half a minute: Volume and Pan took it, Transpose and Fine answered that it can't modulate them. The engine had the targets all along (Voice Pitch and a pitch per source, 1.0 is 48 st by D6, three factory lines use Step Seq on it), but the screen offered them on no knob. The owner asked for the best design whatever it took, and for a look at other synths first.
+
+What others do: Serum, Hive and Phase Plant take a modulator on their pitch knobs, and none that could be read refuses it. Notes come from a range in semitones plus a snap, more often in the step editor (Massive, Hydrasynth, Serum, Phase Plant) than on the route (Hive, Pigments). Users complain about pitch depth in percent (threads on Hive, Pigments, Sylenth1 at KVR and Arturia's forum). Sources: the manuals of [Serum 2](https://xferrecords.com/web-manual/serum-2/using-pitch-controls), [Phase Plant](https://kilohearts.com/docs/phase_plant), Hive 2, the Hydrasynth and the Prophet '08, and the forum threads. Peak, Dune 3, Spire, Diva and the Moogs could not be read. In the factory bank 178 of 227 pitch routes are under half a semitone, which one pixel of 53 ct could hardly set.
+
+Built:
+
+- The Output card's Transpose and Fine and a source's Semitone and Fine take a modulator by drag, click and + Add route. Both knobs of a pair go to the one existing target, so a modulator has one route to it; a drop on a knob it already moves opens its card at that route, on every knob.
+- A drop on Transpose or Semitone starts at 12 st, with the Quantized curve from Step Seq and Linear from the others. A drop on Fine starts at 20 ct, Linear.
+- A pitch amount reads in st, and in ct under 1 st, on the hint line, in the Matrix, on the card and in a DAW. Typing takes st, semi, semitones, ct, c, cents, oct, %, a decimal comma, and a bare number in the unit shown; any other word leaves the amount as it was. Stored values stay -1 to 1.
+- The amount's drag is bent by the square law of EG int on the screen only, so a pixel near 20 ct is about 7 ct.
+- The ring sits on Fine while the swing fits Fine's range, otherwise on Transpose or Semitone, in the knob's own units. The engine's own fixed pitch rows show none.
+- A Step Seq with a Quantized pitch route shows each step's note beside its percentage ("+58 % · +7 st"), from the same engine code that plays it (`ModMatrix.h`, `slotContribution`).
+- Octave still refuses and says to drop on Semitone. A full layer and a voice source on an effect say why they refuse.
+
+Dropped after the research: a second engine target of ±100 ct for Fine, which would double what the one pitch target does.
+
+Kept: D6, 1.0 is 48 st. D71, the Transpose knob still moves the keys while a route on it bends the pitch, so key tracking does not follow the route. D444 is adjusted: Semitone's live dot leaves out what Fine shows.
+
+Checked: all 1971 parameters keep their ID, name, range, default and text; amounts that move no pitch read as before; a Step Seq at 12 st Quantized lands within 0.01 ct of whole semitones and an LFO at 20 ct swings ±20.02 ct, with no click; fifteen factory sounds render bit for bit as before on a held note; the tester's drag replayed on the stand-in at 50, 100 and 200 % in two looks. In the real app 122 of 223 factory sounds have a pitch route and now wear a ring on a pitch knob; that was not seen in the app.
+
+## D731 (2027-01-02): Retrigger restarts by keys, not by silence; two small faults of the page (widens D16 and D5)
+
+In the same video the tester switched Retrigger on and off without effect, with Hold lit: a layer LFO or Step Seq with Retrigger restarted only when no voice sounded, so under Hold, the pedal or a long release it never did. D16 and D5 wanted a pattern to start on its first step after silence; neither speaks against more. Phase Plant's Legato trigger restarts at the first note after all are released ([Kilohearts](https://kilohearts.com/blog/power_of_triggers)).
+
+Built, in the engine: a layer LFO or Step Seq with Retrigger, or an LFO with One Shot, also restarts at the first key after all keys were up, while notes still ring. A key-up and a key-down on the same sample count as tied, whichever comes first, so notes end to end in a clip play as before; one sample without a key is a gap. Legato playing, per-voice modulators and a latched arp are as before. An LFO glides to its start over 5 ms when it restarts under ringing notes.
+
+Ten factory sounds have Retrigger on a routed layer modulator (Ember Clav, Boss Bass, Gated Pad, Siren, Polyrhythm Pad, SCC Lead, Step Filter, Stutter Chords, Spiral FM, Glitch Pad) and respond differently to a new note during a release. The owner took this with the choice.
+
+The page: a refusal stays on the hint line while the pointer is on the refusing knob, also when the drag began on a new card's words. A modulator's tile on the Mods strip is drawn again when its curve changes, so Step Seq's tile shows its steps, and its line always has the modulator's colour; before, the colour depended on the load order.
+
+Checked: against a model of the rule over 320,000 random blocks in poly, mono, legato and unison; the key count never stuck; same-sample notes in both orders render bit for bit as the committed engine for the ten sounds, and one sample apart nine of them restart (Ember Clav's route waits on a macro); no click at a restart; a key on layer A does not stop layer B's restart.
+
+The whole suite passed once on the three entries together, after a first run that failed one test and showed four more faults, all fixed: One Shot not restarting as Retrigger does, the arp's key tracking moved before the pedal, the order of events on one sample, typed cents read as semitones, and the output pair not falling back while the app runs.
+
+Not checked, in TODO.md: the running app, a DAW, real devices, the Mac.

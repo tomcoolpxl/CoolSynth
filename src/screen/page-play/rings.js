@@ -4,7 +4,9 @@
    the kit's dial, drawn again after each of the kit's renders:
      the rest dot   in the gap under the ring at 6 o'clock, in its source's colour; several sources the ink
      the reach      the span on the track its routes swing the value over together, while the pointer is on the knob
-                    or it has the focus (style.css), in its source's colour, several the ink
+                    or it has the focus (style.css), in its source's colour, several the ink; to the knob's ends at most.
+                    A route's own reach (the topic's) is the share of the knob's travel an amount of 1 is: 1 but for a
+                    pitch's, whose 48 st are more than Transpose's travel and many of Fine's
      the live dot   the value in use, moving with the modulation, from the topic live (below), on any knob it names
    The geometry is read from the kit's own drawn track, so the layer follows any knob size. */
 (function () {
@@ -54,7 +56,7 @@
         const v = Number(knob.norm) || 0;
         let below = 0, above = 0;
         for (const r of rows) {
-          const e = r.amount ? Link.get(r.amount) : null, to = clamp(v + (e && Number.isFinite(e.norm) ? 2 * e.norm - 1 : 0));
+          const e = r.amount ? Link.get(r.amount) : null, to = clamp(v + (e && Number.isFinite(e.norm) ? 2 * e.norm - 1 : 0) * (r.reach || 1));
           below += Math.max(0, v - Math.min(v, to)); above += Math.max(0, Math.max(v, to) - v);
         }
         const f0 = clamp(v - below), f1 = clamp(v + above);

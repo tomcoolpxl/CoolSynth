@@ -225,13 +225,15 @@ Link.ready.then(() => {
   }));
 
   /* Audio and MIDI: the standalone's devices (its AudioDeviceManager, the panel's settings window): the device type,
-     the output with the device playing (or why none) beside it, the sample rate and the buffer size the device offers,
-     each MIDI input on or off, Back. In Audio and MIDI's place; Escape, Back or a section in the list returns. */
+     the output with the device playing (or why none) beside it, its output channels where it has more than two, the
+     sample rate and the buffer size the device offers, each MIDI input on or off, the MIDI channel they play on, Back.
+     In Audio and MIDI's place; Escape, Back or a section in the list returns. */
   function sheet(on) {
     sheetOn = on;
     if (on) section = "audio";
     mark();
   }
+  // all: names, or [value, words]; an item of such a pair has a part name of its own ("prefs.midiChannel.5")
   function drop(id, words, all, chosen, pick) {
     // its words in a span of their own, cut with an ellipsis where the row is too narrow (the hint says them whole)
     const b = make("cs-button", "box-drop");
@@ -241,8 +243,10 @@ Link.ready.then(() => {
     b.setAttribute("part", "prefs." + id);
     const menu = make("cs-menu");
     menu.setAttribute("id", id);
-    for (const v of all) {
-      const i = make("cs-item", "", String(v));
+    for (const one of all) {
+      const [v, name] = Array.isArray(one) ? one : [one, String(one)];
+      const i = make("cs-item", "", name);
+      if (Array.isArray(one)) i.setAttribute("part", "prefs." + id + "." + v);
       i.toggleAttribute("chosen", v === chosen);
       i.addEventListener("click", () => pick(v));
       menu.append(i);
@@ -264,7 +268,12 @@ Link.ready.then(() => {
     };
     const [typeButton, typeMenu] = drop("audioType", a.type, a.types, a.type, (v) => set({ type: v }, "Device type"));
     const [outButton, outMenu] = drop("audioOutput", a.output, a.outputs, a.output, (v) => set({ output: v }, "Output"));
-    menus.replaceChildren(typeMenu, outMenu);
+    // stereo pairs, offered by a device with more than two outputs
+    const pairs = (a.outputPairs || []).map((x) => [x.first, x.name]), pair = pairs.find(([v]) => v === a.outputChannels);
+    const [pairButton, pairMenu] = drop("outputChannels", pair ? pair[1] : "Choose" + ELLIPSIS, pairs, a.outputChannels, (v) => set({ outputChannels: v }, "Output channels"));
+    const channels = [[0, "Omni"]].concat(Array.from({ length: 16 }, (_, i) => [i + 1, String(i + 1)]));
+    const [channelButton, channelMenu] = drop("midiChannel", channels[a.midiChannel || 0][1], channels, a.midiChannel || 0, (v) => Link.act("audio.midi", { channel: v }, "MIDI channel"));
+    menus.replaceChildren(typeMenu, outMenu, pairMenu, channelMenu);
     const inputs = a.midiInputs.map((m) => {
       const b = make("cs-button", "", m.name);
       b.setAttribute("part", "prefs.midi." + m.id);
@@ -276,9 +285,11 @@ Link.ready.then(() => {
     devicesPane = pane(DEVICES.id, "prefs.audio", [
       row("Device type", [typeButton], "", true),
       row("Output", [outButton], a.says || ""),
+      ...(pairs.length ? [row("Output channels", [pairButton], "", true)] : []),
       row("Sample rate", [seg(a.rates, a.rate, "rate", "Sample rate", (v) => (v / 1000).toFixed(1) + " kHz")], "", true),
       row("Buffer size", [seg(a.buffers, a.buffer, "buffer", "Buffer size", (v) => String(v))], "", true),
       row("MIDI inputs", inputs.length ? inputs : [make("span", "box-says", "No MIDI input found.")], "", true, "prefs-inputs"),
+      row("MIDI channel", [channelButton], a.midiChannel ? "Only channel " + a.midiChannel + " plays. MIDI learn hears every channel." : "Omni: every channel plays."),
       row("", [button("\u2039 Back", "prefs.devices.back", () => sheet(false))], "", true),
     ]);
     devicesPane.classList.add("prefs-devices");

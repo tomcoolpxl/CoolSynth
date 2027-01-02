@@ -198,7 +198,7 @@
       // the kit letters text= while the element holds no value of its own (_value); its place is _norm. The whole
       // text where it fits its value's place, else the panel's short form where the synth gave one (D439); past that
       // the value's place cuts it with an ellipsis (style.css)
-      if (!e.dragging) el._norm = e.norm;
+      if (!e.dragging) el._norm = bentPlace(el, e.norm);
       overOf(el, e);
       el._value = undefined;
       // while a MIDI learn waits for it, its value line the synth's tag ("Learn"), as the panel's knob
@@ -216,6 +216,13 @@
     if (el.render) el.render();
     fitShort(el, true);
   }
+
+  /* A pitch route's amount (data-bent, the Matrix's rows and the modulator cards' bars): its place on the bar bent by the
+     square law the Filter Env's amount has in the synth (egIntPitchCurve), so a drag or the wheel is fine about the middle:
+     a quarter of the way to an end is 3 st, not 12. The screen's alone: the setting keeps its own even travel. bentPlace a
+     setting's norm to its place, straightNorm a place back to the norm; any other control's are the same */
+  const bentPlace = (el, n) => { if (!("bent" in el.dataset)) return n; const a = 2 * n - 1; return (1 + Math.sign(a) * Math.sqrt(Math.abs(a))) / 2; };
+  const straightNorm = (el, p) => { if (!("bent" in el.dataset)) return p; const t = 2 * clamp(p) - 1; return (1 + t * Math.abs(t)) / 2; };
 
   /* A fader whose travel goes on past its setting's top into another setting (the synth's `over`: Volume's boost,
      { setting: "masterBoost", share }): the kit draws it from over-share and over-setting and the other setting's place
@@ -341,7 +348,7 @@
         return n >= 2 && n <= 128 ? n : 0;
       };
       const stopOf = (n) => { const k = el.stops(); return k ? Math.min(k - 1, Math.floor(clamp(n) * k)) / (k - 1) : n; };
-      el.move = (n) => { if (down) moved = true; n = stopOf(n); place(n); el.render(); if (via()) actionMove(via(), n); else set(id, n); };
+      el.move = (n) => { if (down) moved = true; n = stopOf(n); place(n); el.render(); if (via()) actionMove(via(), n); else set(id, straightNorm(el, n)); };
       // taken out of the page mid-drag (no lostpointercapture comes then): its gesture ended, or the setting would stay
       // dragging and no value would place its next control
       b.off.push(() => { el.move = kitMove; delete el.stops; if (down) { down = false; release(false); } letGo(el); });

@@ -241,6 +241,7 @@ Each layer runs its own `Arpeggiator` on its own keys, seeded per layer, so with
 - The voice allocator: in poly mode a key that is still sounding takes its own voice again, so repeated notes never stack; otherwise the least recently used silent voice, then the quietest released voice, then the quietest voice held only by the pedal, then the oldest held voice.
 
 The tempo is the host's when it reports one, otherwise the arpeggiator's own, so the arpeggiator, synced LFOs and synced delays always agree.
+The app can play one MIDI channel only (`SynthAudioProcessor::setMidiChannel`): `processBlock` leaves out what the MIDI inputs bring on another one, after the MIDI clock and the controller setup, which hear every channel. The screen's keys, the MiniLab's own port and the MCP server's moves have queues of their own and always play. The plugin never filters.
 The app's own tempo can follow a MIDI clock (`src/midi/MidiClockFollower.h`: 24 pulses a beat, timed on the sample clock and smoothed), with Start and Stop if chosen, and a saved sound can bring its own tempo (`soundOwnTempo`).
 
 ## Effects
@@ -395,11 +396,11 @@ The engine is its own repository, `coolsynth-engine`, in the submodule `external
 In the app:
 - `src/plugin`: `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), the live state, the undo history, the player's files, the CLAP's remote pages and host modulation.
 - `src/screen`: the editor, the web view (`WebEditor`, `ScreenView`), the link to the page (`LinkBridge`), the keys to a host (`HostKeys`), file drops (`NativeDrop`), the MCP server's window picture (`WindowPicture`), the pages (`page-play/`, `shared/`), the test host (`host/`).
-- `src/interface`: `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller; `ModRoutings`, `ViewState`, `Binding`; the rules the page shows: cards, the chain, modulators, pictures, meters, the Matrix's lines, menus, keys, Preferences.
+- `src/interface`: `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller; `ModRoutings` (the routes; also which knob wears a pitch route's ring, what a dropped route starts with and a step's note), `ViewState`, `Binding`; the rules the page shows: cards, the chain, modulators, pictures, meters, the Matrix's lines, menus, keys, Preferences.
 - `src/parameters`: the parameter layout and IDs; `v3/` holds the per-layer and per-slot parameters.
 - `src/presets`: bank files, the factory presets, patch files, My Sounds, ratings.
 - `src/midi`: the controller map, ready setups and the computer's setup; the MiniLab 3 protocol; the MIDI clock follower; the filter that plays a note arriving by two routes once, and which of the app's MIDI inputs open on their own.
-- `src/standalone`: the standalone app, its settings and its audio device choice.
+- `src/standalone`: the standalone app, its settings, its audio device choice and the stereo pair of outputs it plays on.
 - `src/mcp`: the MCP server and its tools.
 - `src/diagnostics`: quiet failures and run shards for the test programs and the tools.
 - `resources`: the preset banks, the MiniLab scripts for Ableton, Bitwig and FL Studio (`daw-scripts`), the app's icon, the Museum's candidate sounds.

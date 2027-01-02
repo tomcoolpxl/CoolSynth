@@ -316,7 +316,9 @@ their coefficients need it.
   voice restarts its LFOs on a new or retriggered note (legato keeps them) and advances them
   only while it sounds; the mod wheel scales LFO1 by `voice.wheelToLfo1`. Global LFOs run in
   the part all the time, one value per voice sub-block, and restart at the first note after
-  silence. Tempo is the host's, else the arp's internal tempo. Decisions D1 to D5 in
+  silence; with retrigger (or one-shot) on also at the first key after every key was up for a
+  sample at least, while older notes still ring (released, or held by the pedal or Hold), over a
+  5 ms glide. Legato keys, notes end to end and a latched arp let them run. Tempo is the host's, else the arp's internal tempo. Decisions D1 to D5 in
   `DECISIONS_LOG.md`.
 - Sources without parameters: velocity, release velocity, key position (bipolar around C3),
   note random (new per note), aftertouch (channel or poly), MPE pressure and slide, per-voice
@@ -393,7 +395,7 @@ Shipped (phase 2.3, 2026-11-13): the global envelope is an `Envelope` in the par
 played keys before the arpeggiator (first key of a phrase or every key; closed when keys, pedal
 and latched arp notes are gone), synced times written as at 120 BPM. `StepModulator` and
 `ChaosSource` in `src/synth/v3/GlobalModulators.h`: 16 values with per-step slide and a shared
-glide, division, length, retrigger or song-position lock; a smoothed random walk at a rate. Four
+glide, division, length, retrigger (as the global LFOs') or song-position lock; a smoothed random walk at a rate. Four
 macros, smoothed over 10 ms. All of them, with the global LFOs, reach the voices as one frame
 per sub-block. The matrix gained ENV1..3 time destinations, read once per note (decisions D14
 to D19).

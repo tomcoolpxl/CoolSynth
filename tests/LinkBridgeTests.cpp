@@ -34,6 +34,9 @@
 #include "synth/v3/UserLibrary.h"
 #include "screen/LinkBridge.h"
 #include "screen/ScreenView.h"
+#include "standalone/SettingsStore.h"
+
+#include "StandInAudioDevice.h"
 
 #include <CoolSynthPages.h>
 
@@ -1228,6 +1231,105 @@ public:
         expect(! static_cast<bool>(second->act("audio.set", args({ { "type", "No such type" } }))["ok"]));
         expect(! static_cast<bool>(second->act("audio.set", args({ { "rate", 12345 } }))["ok"]), "no device: no rate");
         expect(! static_cast<bool>(second->act("audio.midi", args({ { "id", "no such input" }, { "on", true } }))["ok"]));
+        synth->audioDevices = nullptr;
+    }
+};
+
+class LinkOutputAndChannelTests final : public juce::UnitTest
+{
+public:
+    LinkOutputAndChannelTests() : juce::UnitTest("Link: the app's output channels and MIDI channel", "Link") {}
+
+    void runTest() override
+    {
+        using coolsynth::tests::StandInType;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        auto bridge = bridgeOf(*synth);
+        const auto set = [&bridge](const char* key, const juce::var& value) { return static_cast<bool>(bridge->act("audio.set", args({ { key, value } }))["ok"]); };
+        const auto audio = [&bridge] { return topic(*bridge, "audio"); };
+
+        beginTest("In a host neither: no topic, both messages refused");
+        expect(static_cast<bool>(topic(*bridge, "audio")["absent"]));
+        expect(! set("outputChannels", 3));
+        expectEquals(bridge->act("audio.midi", args({ { "channel", 5 } }))["error"].toString(), juce::String("the host's"));
+        expectEquals(synth->midiChannel(), 0);
+
+        juce::AudioDeviceManager devices; // stand-ins alone: no real device
+        devices.addAudioDeviceType(std::make_unique<StandInType>("CoreAudio", true, std::vector<StandInType::Made> {
+            { "Speakers", { "Left", "Right" } }, { "XR18", coolsynth::tests::numberedOutputs(18) }, { "Dock", coolsynth::tests::numberedOutputs(4) } }));
+        devices.addAudioDeviceType(std::make_unique<StandInType>("Other", true, std::vector<StandInType::Made> { { "XR18", coolsynth::tests::numberedOutputs(18) } }));
+        (void) devices.initialise(0, 2, nullptr, true);
+        int kept = 0;
+        synth->audioDevices = [&devices] { return &devices; };
+        synth->rememberAudioDevices = [&kept] { ++kept; };
+        bridge = bridgeOf(*synth);
+
+        beginTest("Two outputs: no pairs, and none to choose");
+        expect(audio()["outputPairs"].size() == 0 && static_cast<int>(audio()["outputChannels"]) == 1, juce::JSON::toString(audio()));
+        expect(! set("outputChannels", 3) && ! set("outputChannels", 1));
+
+        beginTest("18 outputs: nine pairs; 15/16 chosen, remembered and kept by the sample rate; what is no pair refused");
+        expect(set("output", "XR18"));
+        expect(audio()["outputPairs"].size() == 9 && audio()["outputPairs"][7]["name"].toString() == "15/16" && static_cast<int>(audio()["outputPairs"][7]["first"]) == 15,
+               juce::JSON::toString(audio()));
+        const int before = kept;
+        expect(set("outputChannels", 15));
+        expectEquals(kept, before + 1);
+        expectEquals(static_cast<int>(audio()["outputChannels"]), 15);
+        expect(set("rate", 44100) && set("output", "XR18"));
+        expectEquals(static_cast<int>(audio()["outputChannels"]), 15);
+        for (const auto& wrong : { juce::var(2), juce::var(0), juce::var(19), juce::var(-1), juce::var("x"), juce::var(1.5) })
+            expect(! set("outputChannels", wrong), wrong.toString());
+        expectEquals(static_cast<int>(audio()["outputChannels"]), 15);
+
+        beginTest("A rate or a buffer keeps the outputs in use, no pair among them: one alone, four, an uneven two");
+        for (const auto& channels : { std::vector<int> { 4 }, std::vector<int> { 0, 1, 2, 3 }, std::vector<int> { 1, 2 }, std::vector<int> { 14, 15 } })
+        {
+            auto setup = devices.getAudioDeviceSetup();
+            setup.useDefaultOutputChannels = false;
+            setup.outputChannels.clear();
+            for (const int c : channels)
+                setup.outputChannels.setBit(c);
+            const auto chosen = setup.outputChannels;
+            expect(devices.setAudioDeviceSetup(setup, true).isEmpty());
+            expect(set("rate", 48000) && set("buffer", 128) && set("rate", 44100) && set("buffer", 256));
+            auto* device = devices.getCurrentAudioDevice();
+            expect(device->getActiveOutputChannels() == chosen, chosen.toString(2) + " became " + device->getActiveOutputChannels().toString(2));
+            expect(device->getCurrentBufferSizeSamples() == 256 && juce::exactlyEqual(device->getCurrentSampleRate(), 44100.0));
+        }
+
+        beginTest("Another device or another type starts on its first pair, and so does the same one chosen again after it");
+        expect(set("output", "Dock"));
+        expectEquals(static_cast<int>(audio()["outputChannels"]), 1);
+        expect(devices.getCurrentAudioDevice()->getActiveOutputChannels().countNumberOfSetBits() == 2);
+        expect(set("output", "XR18"));
+        expectEquals(static_cast<int>(audio()["outputChannels"]), 1);
+        expect(set("outputChannels", 15) && set("type", "Other"));
+        expectEquals(static_cast<int>(audio()["outputChannels"]), 1);
+        expect(set("type", "CoreAudio")); // its last setup, JUCE's own memory of it, was on 15/16
+        expectEquals(static_cast<int>(audio()["outputChannels"]), 1);
+
+        beginTest("The MIDI channel: Omni at first; 1 to 16 and Omni taken and remembered, the rest refused");
+        int remembered = -1;
+        synth->rememberMidiChannel = [&remembered](int channel) { remembered = channel; };
+        expectEquals(static_cast<int>(audio()["midiChannel"]), 0);
+        for (const int channel : { 5, 16, 1, 0 })
+        {
+            expect(static_cast<bool>(bridge->act("audio.midi", args({ { "channel", channel } }))["ok"]));
+            expect(remembered == channel && synth->midiChannel() == channel && static_cast<int>(audio()["midiChannel"]) == channel);
+        }
+        for (const auto& wrong : { juce::var(17), juce::var(-1), juce::var(2.5), juce::var("5"), juce::var(true) })
+            expect(! static_cast<bool>(bridge->act("audio.midi", args({ { "channel", wrong } }))["ok"]), wrong.toString());
+        expectEquals(synth->midiChannel(), 0);
+
+        beginTest("The app's settings keep the channel, Omni when never chosen");
+        juce::PropertySet settings;
+        coolsynth::standalone::StandaloneSettingsStore store(settings);
+        expectEquals(store.getMidiChannel(), 0);
+        store.setMidiChannel(5);
+        expectEquals(coolsynth::standalone::StandaloneSettingsStore(settings).getMidiChannel(), 5);
+
         synth->audioDevices = nullptr;
     }
 };
@@ -2848,6 +2950,7 @@ static LinkUnfedSourcesTests linkUnfedSourcesTests;
 static LinkSlotMenuTests linkSlotMenuTests;
 static LinkPagesTests linkPagesTests;
 static LinkPrefsTests linkPrefsTests;
+static LinkOutputAndChannelTests linkOutputAndChannelTests;
 static LinkComputerKeysTests linkComputerKeysTests;
 static LinkSamplesTabTests linkSamplesTabTests;
 static LinkControllerTests linkControllerTests;

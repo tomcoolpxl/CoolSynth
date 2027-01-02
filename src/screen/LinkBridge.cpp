@@ -38,6 +38,7 @@
 #include "plugin/OwnFiles.h"
 #include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "standalone/StandaloneAudioSupport.h"
 #include "synth/v3/Samples.h"
 #include "presets/BankFile.h"
 #include "presets/Ratings.h"
@@ -1193,14 +1194,11 @@ namespace coolsynth::screen
         auto* q = coolsynth::mcp::parameter(synth, id);
         if (q == nullptr || routings.reach(layer, source, id) != coolsynth::ui::ModRoutings::Reach::yes)
             return std::nullopt;
-        const int index = routings.add(layer, source, id, coolsynth::ui::sources::dropAmount(q->getValue(), source));
-        for (const auto& r : routings.rows())
-            if (index >= 0 && r.index == index && r.layer == layer && r.targetId == id && r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
-            {
-                lastSlow = 0.0; // the routes topic first, with the next tick
-                return r;
-            }
-        return std::nullopt;
+        const auto start = routings.startOf(layer, source, id, q->getValue());
+        if (routings.add(layer, source, id, start.amount, start.curve) < 0)
+            return std::nullopt;
+        lastSlow = 0.0; // the routes topic first, with the next tick
+        return routings.routed(layer, source, id);
     }
 
     juce::var LinkBridge::slotMenu(const juce::String& slot, const juce::String& pick)
@@ -1329,8 +1327,11 @@ namespace coolsynth::screen
         opener.modulateWith = [this, id, layer](int source)
         {
             // as the old rack's drop (addRoute); then the page opens the setting's routes beside its knob (route.made), as
-            // the old panel's knob box did
-            if (const auto r = addRoute(layer, source, id))
+            // the old panel's knob box did; a source that moves it already (ticked) opens them at its route
+            auto r = synth.getModRoutings().routed(layer, source, id);
+            if (! r.has_value())
+                r = addRoute(layer, source, id);
+            if (r.has_value())
                 emit("route.made", object({ { "key", coolsynth::ui::routes::keyOf(*r) }, { "id", id } }));
         };
         opener.removeModulations = [this](const std::vector<coolsynth::ui::RoutingRow>& rows)
@@ -1422,7 +1423,11 @@ namespace coolsynth::screen
                               { "via", r.via }, { "viaName", l.via.isEmpty() ? juce::String("None") : l.via },
                               { "curve", r.curve }, { "curveName", l.curve },
                               { "tag", routes::tagWords(state, l) }, { "target", routes::afterTag(state, l) },
-                              { "targetName", r.targetName }, { "targetId", r.targetId },
+                              // targetId the knob its ring is on, reach the share of that knob's travel an amount of 1 is;
+                              // moves what it moves, the same for the two knobs of a pitch; pitch: its amount in st and ct
+                              { "targetName", r.targetName }, { "targetId", r.targetId }, { "reach", r.reach }, { "pitch", r.pitch },
+                              { "moves", l.fixed ? juce::String() : (r.targetTag.startsWith("F") ? "M" : (r.layer == 1 ? "B" : "A"))
+                                                                        + juce::String(r.kind == coolsynth::ui::RoutingRow::Kind::matrix ? "m" : "e") + juce::String(r.destination) },
                               { "amount", routes::amountId(r) }, { "bypassed", r.bypassed }, { "stale", r.stale },
                               { "slotEmpty", r.slotEmpty }, { "idle", routes::idleWords(r) } }));
         }
@@ -1826,7 +1831,7 @@ namespace coolsynth::screen
                     continue;
                 const auto field = id.fromLastOccurrenceOf(".", false, false);
                 const bool own = id.endsWith(".mix.level") || id.endsWith(".mix.pan") || id.endsWith(".rate")
-                                 || field == "level" || field == "pan" || field == "amount" || field == "semi";
+                                 || field == "level" || field == "pan" || field == "amount" || field == "semi"; // Transpose and the Fines only with a route on them
                 if (own || ! routings.movers(id).empty())
                     liveCandidates.push_back(id);
             }
@@ -1837,7 +1842,7 @@ namespace coolsynth::screen
         auto* dots = new juce::DynamicObject();
         for (const auto& id : liveCandidates)
             if (auto* p = coolsynth::mcp::parameter(synth, id))
-                if (const auto live = coolsynth::ui::valueInUse(*p, frame, synth.getValueTreeState()))
+                if (const auto live = synth.getModRoutings().inUse(*p, frame))
                 {
                     const float shown = std::round(juce::jlimit(0.0f, 1.0f, *live) * steps) / steps;
                     if (std::abs(shown - p->getValue()) * steps >= 1.0f)
@@ -2460,19 +2465,30 @@ namespace coolsynth::screen
             return ok(object({ { "key", coolsynth::ui::routes::keyOf(*row) } }));
         };
         // the settings a source can move in a layer ({ layer, source }), for a tile's drag to mark them: those whose
-        // ModRoutings::reach is yes, as the old rack lit them
+        // ModRoutings::reach is yes, as the old rack lit them; already, those it moves by a route of the player's, each
+        // with the route's key; why, the reason of a refusal the player can act on (ModRoutings::refusal)
         actions["route.reach"] = [this, ok](const juce::var& a)
         {
             const int layer = a["layer"].toString() == "B" ? 1 : 0;
             const int source = static_cast<int>(a["source"]);
             auto& routings = synth.getModRoutings();
             juce::Array<juce::var> ids;
+            auto* already = new juce::DynamicObject();
+            auto* why = new juce::DynamicObject();
+            const juce::var held[] { juce::var(already), juce::var(why) };
             if (source > 0)
                 for (auto* p : synth.getParameters())
                     if (auto* q = dynamic_cast<juce::RangedAudioParameter*>(p))
-                        if (routings.reach(layer, source, q->getParameterID()) == coolsynth::ui::ModRoutings::Reach::yes)
-                            ids.add(q->getParameterID());
-            return ok(object({ { "ids", ids } }));
+                    {
+                        const auto id = q->getParameterID();
+                        if (routings.reach(layer, source, id) == coolsynth::ui::ModRoutings::Reach::yes)
+                            ids.add(id);
+                        else if (const auto r = routings.routed(layer, source, id))
+                            already->setProperty(id, coolsynth::ui::routes::keyOf(*r));
+                        else if (const auto words = routings.refusal(layer, source, id); words.isNotEmpty())
+                            why->setProperty(id, words);
+                    }
+            return ok(object({ { "ids", ids }, { "already", held[0] }, { "why", held[1] } }));
         };
         // "+ Add modulator"'s pick ({ layer, key }): the source's tile shown in the layer until the next load, no route
         // made (ViewState keptTiles); the page chooses it
@@ -3460,7 +3476,7 @@ namespace coolsynth::screen
         if (devices == nullptr)
             return object({ { "absent", true } });
         const auto setup = devices->getAudioDeviceSetup();
-        juce::Array<juce::var> types, outputs, rates, buffers, inputs;
+        juce::Array<juce::var> types, outputs, pairs, rates, buffers, inputs;
         for (auto* t : devices->getAvailableDeviceTypes())
             types.add(t->getTypeName());
         if (auto* type = devices->getCurrentDeviceTypeObject())
@@ -3474,12 +3490,15 @@ namespace coolsynth::screen
             for (const int b : device->getAvailableBufferSizes())
                 buffers.add(b);
         }
+        for (const auto& pair : coolsynth::standalone::outputPairs(device))
+            pairs.add(object({ { "first", pair.first + 1 }, { "name", pair.name } }));
         for (const auto& d : juce::MidiInput::getAvailableDevices())
             inputs.add(object({ { "id", d.identifier }, { "name", d.name }, { "on", devices->isMidiInputDeviceEnabled(d.identifier) } }));
         return object({ { "type", devices->getCurrentAudioDeviceType() }, { "types", types }, { "output", setup.outputDeviceName }, { "outputs", outputs },
+                        { "outputChannels", coolsynth::standalone::outputPairInUse(device) + 1 }, { "outputPairs", pairs },
                         { "rate", device != nullptr ? device->getCurrentSampleRate() : setup.sampleRate }, { "rates", rates },
                         { "buffer", device != nullptr ? device->getCurrentBufferSizeSamples() : setup.bufferSize }, { "buffers", buffers },
-                        { "midiInputs", inputs }, { "says", synth.soundOutputWords ? synth.soundOutputWords() : juce::String() } });
+                        { "midiInputs", inputs }, { "midiChannel", synth.midiChannel() }, { "says", synth.soundOutputWords ? synth.soundOutputWords() : juce::String() } });
     }
 
     juce::var LinkBridge::layerMenuOf(const juce::String& letter, const juce::String& pick)
@@ -3655,14 +3674,19 @@ namespace coolsynth::screen
             return ok();
         };
 
-        // the app's devices: { type | output | rate | buffer }, each among the topic's lists; written as JUCE's own window does
+        // the app's devices: { type | output | outputChannels | rate | buffer }, each among the topic's lists; written as
+        // JUCE's own window does. outputChannels: a pair's first channel, from 1. Another device or type starts on its
+        // first pair, so one with fewer outputs is never silent; a rate or a buffer keeps the outputs in use, a pair or not.
         actions["audio.set"] = [this, ok, no](const juce::var& a)
         {
             auto* devices = synth.audioDevices ? synth.audioDevices() : nullptr;
             if (devices == nullptr)
                 return no("the host's");
+            std::optional<int> pair; // none: the outputs in use
             if (const auto type = a["type"]; ! type.isVoid())
             {
+                if (type.toString() != devices->getCurrentAudioDeviceType())
+                    pair = 0; // JUCE keeps each type's last setup, its pair too
                 bool known = false;
                 for (auto* t : devices->getAvailableDeviceTypes())
                     known = known || t->getTypeName() == type.toString();
@@ -3672,11 +3696,21 @@ namespace coolsynth::screen
             }
             auto setup = devices->getAudioDeviceSetup();
             auto* device = devices->getCurrentAudioDevice();
+            if (const auto channels = a["outputChannels"]; ! channels.isVoid())
+            {
+                const auto pairs = coolsynth::standalone::outputPairs(device);
+                const auto chosen = std::find_if(pairs.begin(), pairs.end(), [&channels](const auto& p) { return channels.equals(p.first + 1); });
+                if (chosen == pairs.end())
+                    return no("the device has no output pair from " + channels.toString());
+                pair = chosen->first;
+            }
             if (const auto output = a["output"]; ! output.isVoid())
             {
                 auto* type = devices->getCurrentDeviceTypeObject();
                 if (type == nullptr || ! type->getDeviceNames(false).contains(output.toString()))
                     return no("no device " + output.toString());
+                if (output.toString() != setup.outputDeviceName)
+                    pair = 0;
                 setup.outputDeviceName = output.toString();
             }
             if (const auto rate = a["rate"]; ! rate.isVoid())
@@ -3691,6 +3725,13 @@ namespace coolsynth::screen
                     return no("the device has no buffer of " + buffer.toString());
                 setup.bufferSize = buffer;
             }
+            if (const auto inUse = device != nullptr ? device->getActiveOutputChannels() : juce::BigInteger(); ! pair.has_value() && ! inUse.isZero())
+            {
+                setup.useDefaultOutputChannels = false; // set outright, as useOutputPair does
+                setup.outputChannels = inUse;
+            }
+            else
+                coolsynth::standalone::useOutputPair(setup, pair.value_or(0));
             if (const auto error = devices->setAudioDeviceSetup(setup, true); error.isNotEmpty())
                 return no(error);
             if (synth.rememberAudioDevices)
@@ -3698,11 +3739,21 @@ namespace coolsynth::screen
             lastSlow = 0.0;
             return ok();
         };
+        // the app's MIDI inputs: { id, on } one of them, or { channel } the channel they play on, 0 Omni, 1 to 16
         actions["audio.midi"] = [this, ok, no](const juce::var& a)
         {
             auto* devices = synth.audioDevices ? synth.audioDevices() : nullptr;
             if (devices == nullptr)
                 return no("the host's");
+            if (const auto channel = a["channel"]; ! channel.isVoid())
+            {
+                const int n = static_cast<int>(channel);
+                if (! (channel.isInt() || channel.isInt64() || channel.isDouble()) || ! channel.equals(n) || n < 0 || n > 16)
+                    return no("no MIDI channel " + channel.toString());
+                synth.chooseMidiChannel(n);
+                lastSlow = 0.0;
+                return ok();
+            }
             const auto id = a["id"].toString();
             const auto inputs = juce::MidiInput::getAvailableDevices();
             if (std::none_of(inputs.begin(), inputs.end(), [&id](const juce::MidiDeviceInfo& d) { return d.identifier == id; }))

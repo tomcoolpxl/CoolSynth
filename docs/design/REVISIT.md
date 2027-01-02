@@ -311,3 +311,13 @@ Add a line whenever something is settled for now; take it out when it has been l
 - A layer swap without both locks ends an arp line even when the swapped sound has Arp and Hold on, where a picked sound with both on lets it cross. Look again if a player swaps layers while playing.
 - With one layer, a latched line follows a swap only when the arp's Layers setting includes the other layer; the setting is not swapped. Look again with the first report of an arp that stops on a swap.
 - A key pressed under ▶ with Hold on starts a new line and cuts the rest of the phrase. Look again if auditioning while holding keys is common.
+
+## After candidate 8 (D729 to D731)
+
+- A pitch route's ring sits on Fine while its swing fits Fine's range and on Transpose or Semitone above it, so it changes knob as the amount crosses that limit. The rule is our own; no other synth was found to do it. Look again when the owner has seen it in the app.
+- A drop on Fine starts at 20 ct, picked from the factory bank's LFO routes to pitch (mostly 14 to 38 ct). Look again if testers turn it up or down every time.
+- A drop of Step Seq on Transpose or Semitone starts Quantized, every other modulator Linear. Look again if players expect an LFO on Transpose to land on notes too.
+- A bare number typed or sent through the MCP server into a pitch amount means st or ct, the unit shown, not percent. Look again with the first script that sets pitch amounts.
+- Retrigger restarts at the first key after all keys were up, and a key-up and key-down on one sample count as tied. Ten factory sounds respond differently to a new note during a release. Look again if a player reports a pattern that restarts when it should run on.
+- The MIDI channel is for the app only and one for both layers. A channel per layer, and a pair of outputs per layer, were thought of and not built. Look again when a tester asks to play the layers from two keyboards.
+- Changing the MIDI channel lets go every note and pedal held from MIDI and puts bend and pressure at rest. Look again if that cuts notes a player wanted kept.

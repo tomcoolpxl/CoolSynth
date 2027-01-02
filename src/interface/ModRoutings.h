@@ -29,7 +29,9 @@ namespace coolsynth::ui
         int source, via;        // indices into sourceNames(); via 0 is none
         float amount;           // -1 to 1
         int curve;
-        juce::String targetId;  // the parameter the row moves, or empty when it moves pitch, loudness or pan as a whole
+        juce::String targetId;  // the parameter whose knob wears the row's ring: the one it moves; of a matrix row on a
+                                // pitch the Fine while its swing fits that knob's range, else the Transpose or Semitone.
+                                // Empty for a built-in row on a pitch or the loudness, and for what has no one knob
         juce::String targetName;// "A · G1 VA · Detune", from the slot's current type
         bool stale;             // the slot no longer has that setting, or it cannot be moved
         // The target apart, as the Matrix draws it (WP05): a tag, then the type and the setting ("P2", "Ladder",
@@ -38,6 +40,9 @@ namespace coolsynth::ui
         juce::String targetTag {}, targetType {}, targetSetting {};
         bool bypassed = false;  // kept but moving nothing (WP16); built-in rows never are
         bool slotEmpty = false; // stale because the target's slot is Off: "idle: slot empty" on its hint (D404, 0.9.6)
+        int destination = 0;    // the matrix's or the effect routes' destination number; 0 for a built-in row
+        bool pitch = false;     // a matrix row on a pitch: its amount reads in st and ct (1 is 48 st, D6)
+        float reach = 1.0f;     // the share of the targetId knob's travel an amount of 1 swings it over
     };
 
     /** The value in use (the old panel's live dot, WP08, D382; v0.35.1 Rack::liveValueOf), 0 to 1 of the setting's
@@ -58,6 +63,10 @@ namespace coolsynth::ui
         [[nodiscard]] const std::vector<RoutingRow>& rows();                                   // rebuilt when an epoch moved
         /** Every row whose target is this setting, built-in rows included, whatever their amount. */
         [[nodiscard]] std::vector<RoutingRow> movers(const juce::String& parameterId);        // what moves this setting
+        /** The value in use of a knob that wears pitch rows (Transpose, Semitone or Fine): what is set and what those rows
+            add now, so a vibrato on Fine and a melody on Transpose each show their own; Semitone shows the rest of its
+            source's pitch in use too (D444). Any other setting's as valueInUse has it. */
+        [[nodiscard]] std::optional<float> inUse(const juce::RangedAudioParameter&, const coolsynth::synth::v3::LiveFrame&);
         /** True when a matrix row or an effect route can reach the setting and the engine would move it now. */
         [[nodiscard]] bool canBeMoved(const juce::String& parameterId) const;
         /** Rows with no source, destination or amount; built-in rows are never free. */
@@ -67,9 +76,31 @@ namespace coolsynth::ui
             yes; already, a row of any kind has that source on that setting (a master effect's: in either layer);
             full, the layer has no free row of the kind the setting takes; cannot, the setting cannot be moved now
             (canBeMoved), the source is none or not offered (sources::offered, D722), or the setting takes only an effect
-            route and the source is a voice's (EffectRoutes.h, isPartWideSource: the engine would ignore it). */
+            route and the source is a voice's (EffectRoutes.h, isPartWideSource: the engine would ignore it).
+            Two knobs on one pitch (Transpose and Fine, a source's Semitone and Fine) are one target: a row from either is
+            "already" on both. The built-in rows on a pitch count on no knob, as the loudness's. */
         enum class Reach { yes, already, full, cannot };
         [[nodiscard]] Reach reach(int layer, int source, const juce::String& parameterId);
+        /** The row that makes reach() "already", when it is one that can be changed (no built-in row). */
+        [[nodiscard]] std::optional<RoutingRow> routed(int layer, int source, const juce::String& parameterId);
+        /** Why a setting refuses a source, where the player can do something about it, to follow "X can't modulate Y: "
+            ("drop it on Semitone"); empty where there is nothing more to say. */
+        [[nodiscard]] juce::String refusal(int layer, int source, const juce::String& parameterId);
+        /** What a route made by a drop, a click or + Add route starts with: on a Transpose or Semitone an octave, in whole
+            semitones from Step Seq (Quantized), on a Fine 20 ct, a light vibrato; on the rest sources::dropAmount of the
+            setting's place (`value`, 0 to 1). */
+        struct Start
+        {
+            float amount = 0.0f;
+            int curve = 0;
+        };
+        [[nodiscard]] Start startOf(int layer, int source, const juce::String& parameterId, float value) const;
+        /** A Step Seq's step with the note it plays by the layer's first Quantized pitch route, "+58 % · +7 st" (after the
+            amount, a macro's Scaled by in it; "up to" under another, which only a note tells); empty for any other setting
+            and with no such route. */
+        [[nodiscard]] juce::String stepNoteWords(const juce::String& parameterId);
+        /** True for the amount of a Quantized pitch route under half a semitone: rounded, it moves nothing. */
+        [[nodiscard]] bool quantizedStill(const juce::String& parameterId);
         /** The kind of row a setting takes in a layer (a matrix row or an effect route); false when none reaches it. */
         [[nodiscard]] bool rowKindFor(int layer, const juce::String& parameterId, RoutingRow::Kind& kind) const;
         /** A setting's name as the Matrix names a target, "A · P2 Ladder · Cutoff"; empty when no row reaches it. */
@@ -77,7 +108,7 @@ namespace coolsynth::ui
 
         /** Each is one undo step. `add` returns the new row's index, or -1 when reach() is not yes: a drop or the
             Matrix's grid never makes a dead or a doubled row. */
-        int add(int layer, int source, const juce::String& parameterId, float amount);
+        int add(int layer, int source, const juce::String& parameterId, float amount, int curve = 0);
         /** A routing made by a drag (a Matrix socket's, 0.9.6): the row written at 0 inside a gesture opened on its
             amount, which `held` gets; the drag sets the amount and ends the gesture, so the add and the turn are one
             undo step. The row's index, or -1 as add's. */
@@ -112,6 +143,8 @@ namespace coolsynth::ui
             int number = 0; // the matrix's or the effect routes' destination number
         };
         [[nodiscard]] bool destinationOf(int layer, const juce::String& parameterId, Destination& found) const;
+        /** The row of `source` on a destination: in the layer, or on a master effect in either. */
+        [[nodiscard]] const RoutingRow* rowOn(int layer, int source, const juce::String& parameterId, const Destination&);
         [[nodiscard]] juce::String rowParameterId(const RoutingRow&, const char* field) const;
         [[nodiscard]] juce::String builtInAmountId(const RoutingRow&) const;
         void rebuild();

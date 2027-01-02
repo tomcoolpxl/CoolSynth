@@ -250,12 +250,12 @@ namespace coolsynth::ui::settingMenu
             };
             const bool offered = ! column.items.empty() && column.items.back().id == Row::modulate;
             if (removable.size() == 1)
-                column.items.push_back(row(Row::removeFirst, "Remove modulation", wordsOf(0) + " " + coolsynth::ui::amountWords(removable[0].amount)));
+                column.items.push_back(row(Row::removeFirst, "Remove modulation", wordsOf(0) + " " + coolsynth::ui::amountWords(removable[0].amount, removable[0].pitch)));
             else if (removable.size() >= 2)
             {
                 auto remove = row(Row::removeModulation, "Remove modulation");
                 for (std::size_t i = 0; i < removable.size(); ++i)
-                    remove.children.push_back(row(Row::removeFirst + static_cast<int>(i), wordsOf(i), coolsynth::ui::amountWords(removable[i].amount)));
+                    remove.children.push_back(row(Row::removeFirst + static_cast<int>(i), wordsOf(i), coolsynth::ui::amountWords(removable[i].amount, removable[i].pitch)));
                 remove.children.push_back(rule);
                 remove.children.push_back(row(Row::removeAll, "All"));
                 column.items.push_back(std::move(remove));

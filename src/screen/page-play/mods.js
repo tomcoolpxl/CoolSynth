@@ -49,7 +49,7 @@
         return none;
       }
       const at = Math.min(barAt.get(m.key) || 0, rows.length - 1), r = rows[at];
-      const el = make("cs-amount", { class: "mod-amount", setting: r.amount, name: targetWords(r), width: AMOUNT_W, part: "modrow.amount", "data-menu": rows.length > 1 });
+      const el = make("cs-amount", { class: "mod-amount", setting: r.amount, name: targetWords(r), width: AMOUNT_W, part: "modrow.amount", "data-menu": rows.length > 1, "data-bent": !!r.pitch });
       // several: under the bar which of them it shows, "Route 1 of 2 ›" (the panel's count line, Sources.cpp, the owner's
       // words); a click steps to the next, after the last the first, the bar, its name and the row following it
       if (rows.length > 1) {
@@ -205,10 +205,14 @@
         c.setAttribute("view", `${SynthPictures.size.w} ${SynthPictures.size.h}`);
         c.setAttribute("line-w", "2");
         c.setAttribute("path", path);
+        c.removeAttribute("shape");
       } else {
         c.setAttribute("shape", "flat");
         c.removeAttribute("path");
       }
+      // the kit draws a chip as it enters the page and never again by itself: a tile kept the kit's stand-in line
+      // whatever its modulator drew
+      if (c.render) c.render();
     }
 
     function show() {
@@ -310,7 +314,7 @@
        menu of the settings it can move (matrix.js). */
     function pickKnob(from, m, ev) {
       if (Play.state("view") === "matrix") { SynthMatrix.pickTarget(from, letter(), m.source); return; }
-      const drag = startDrag(from, m, "click a highlighted knob: modulate" + dot + "Esc: cancel", "click: modulate");
+      const drag = startDrag(from, m, "click a highlighted knob: modulate" + dot + "Esc: cancel", "click");
       const knobOf = (e) => (e.button === 0 && e.target.closest ? e.target.closest("cs-knob[setting]") : null);
       const swallow = (e) => { e.preventDefault(); e.stopPropagation(); };
       const move = (e) => drag.at(e.clientX, e.clientY);
@@ -328,17 +332,33 @@
       const on = { pointerdown: press, pointermove: move, click, keydown: key };
       function end(e) {
         for (const type in on) document.body.removeEventListener(type, on[type], true);
-        document.removeEventListener("pointerover", move);
         HintPopup.quiet("pick", false);
         drag.end(e);
       }
       for (const type in on) document.body.addEventListener(type, on[type], true);
-      document.addEventListener("pointerover", move); // after the kit's, which says the hint line's words for what is there
       HintPopup.quiet("pick", true);
       move(ev);
     }
-    // away, onto: the hint line's words over no knob, and over one that takes it
-    function startDrag(tile, m, away = "drop onto a highlighted knob: modulate", onto = "drop: modulate") {
+    /* A route there is already, asked for again: its card open with its bar on that route, nothing added */
+    function showRoute(m, key) {
+      const rows = routesOf(m), at = rows.findIndex((r) => r.key === key), r = rows[at];
+      if (!r) return;
+      barAt.set(m.key, at);
+      openCard(m.key);
+      show();
+      Link.notice(m.name + " \u2192 " + targetWords(r) + dot + "routed already, its amount is on " + m.name + "'s card");
+    }
+    /* A refused drop's words stand while the pointer is over that knob: each part of it the pointer comes to would have the
+       kit say the knob's own */
+    function keepSaying(k, words, say) {
+      const over = (e) => { if (k.contains(e.target)) say(words); else stop(); };
+      const stop = () => { document.removeEventListener("pointerover", over); document.removeEventListener("pointerdown", stop, true); };
+      document.addEventListener("pointerover", over); // after the kit's
+      document.addEventListener("pointerdown", stop, true);
+      say(words);
+    }
+    // away: the hint line's words over no knob; how: what makes the route over one that takes it, a drop or a click
+    function startDrag(tile, m, away = "drop onto a highlighted knob: modulate", how = "drop") {
       const panel = document.querySelector("cs-panel") || document.body;
       const SVG = "http://www.w3.org/2000/svg";
       const floater = make("div", { class: "mod-drag-chip" });
@@ -350,37 +370,54 @@
       panel.append(lines, floater);
       const room = Box.room(floater), r = room.box(tile.getBoundingClientRect()); // the label's and the line's own px
       line.setAttribute("x1", r.left + r.width / 2); line.setAttribute("y1", r.top + r.height / 2);
-      let takers = new Set(), over = null;
+      // the knobs that take it; those it moves already, each with its route's key; why some refuse it (route.reach)
+      let takers = new Set(), already = {}, why = {}, over = null, last = null;
       const knobs = () => document.querySelectorAll("cs-knob[setting]");
       Link.action("route.reach", { layer: letter(), source: m.source }).then((a) => {
         if (!floater.parentElement || !a || !a.ok) return;
-        takers = new Set(a.ids || []);
+        takers = new Set(a.ids || []); already = a.already || {}; why = a.why || {};
         for (const k of knobs()) k.toggleAttribute("data-takes", takers.has(k.getAttribute("setting")));
+        if (last) at(...last); // the knob the pointer reached first, now it is known
       });
       const knobAt = (x, y) => { const el = document.elementFromPoint(x, y); return (el && el.closest && el.closest("cs-knob[setting]")) || null; };
       // the hint line's words while it drags (the panel's Rack::dragWordsOver): over nothing, over a knob that takes
-      // it, over one that cannot ("Chaos can't modulate Octave.")
-      const wordsOver = (k) => !k ? m.name + dot + away
-        : takers.has(k.getAttribute("setting")) ? m.name + " \u2192 " + k.getAttribute("name") + dot + onto : m.name + " can't modulate " + k.getAttribute("name") + ".";
+      // it, over one it moves already, over one that cannot, with the reason where the player can act on it ("Chaos can't
+      // modulate Octave: drop it on Semitone.")
+      const wordsOver = (k) => {
+        if (!k) return m.name + dot + away;
+        const id = k.getAttribute("setting"), name = k.getAttribute("name");
+        if (takers.has(id)) return m.name + " \u2192 " + name + dot + how + ": modulate";
+        if (already[id]) return m.name + " \u2192 " + name + dot + "routed already" + dot + how + ": show the route";
+        return m.name + " can't modulate " + name + (why[id] ? ": " + why[id] : "") + ".";
+      };
       const say = (words) => { const h = document.querySelector("cs-hint"); if (h && h.say) h.say(words); };
+      function at(x, y) {
+        last = [x, y];
+        const p = room.point(x, y);
+        floater.style.left = p.x + "px"; floater.style.top = p.y + "px";
+        line.setAttribute("x2", p.x); line.setAttribute("y2", p.y);
+        const k = knobAt(x, y);
+        if (over && over !== k) over.removeAttribute("data-drop");
+        over = k && takers.has(k.getAttribute("setting")) ? k : null;
+        if (over) over.setAttribute("data-drop", "");
+        say(wordsOver(k));
+      }
+      // the kit says the hint line's words for what the pointer comes to, or for what holds its capture (a card's words
+      // dragged): these after it, so they stand
+      const again = (e) => at(e.clientX, e.clientY);
+      document.addEventListener("pointerover", again);
       return {
-        takes(x, y) { const k = knobAt(x, y); return !!k && takers.has(k.getAttribute("setting")); },
-        at(x, y) {
-          const p = room.point(x, y);
-          floater.style.left = p.x + "px"; floater.style.top = p.y + "px";
-          line.setAttribute("x2", p.x); line.setAttribute("y2", p.y);
-          const k = knobAt(x, y);
-          if (over && over !== k) over.removeAttribute("data-drop");
-          over = k && takers.has(k.getAttribute("setting")) ? k : null;
-          if (over) over.setAttribute("data-drop", "");
-          say(wordsOver(k));
-        },
+        takes(x, y) { const k = knobAt(x, y), id = k && k.getAttribute("setting"); return !!id && (takers.has(id) || id in already); },
+        at,
         end(e) {
+          document.removeEventListener("pointerover", again);
           floater.remove(); lines.remove();
           for (const k of knobs()) { k.removeAttribute("data-takes"); k.removeAttribute("data-drop"); }
           const k = e && knobAt(e.clientX, e.clientY), id = k && k.getAttribute("setting");
           if (id && takers.has(id)) Link.act("route.add", { layer: letter(), source: m.source, id }, m.name);
-          else say(k ? wordsOver(k) : "");
+          else if (id && already[id]) showRoute(m, already[id]);
+          else if (k) keepSaying(k, wordsOver(k), say);
+          else say("");
         },
       };
     }

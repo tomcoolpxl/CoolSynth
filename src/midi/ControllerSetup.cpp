@@ -325,7 +325,7 @@ namespace coolsynth::midi
         return (linked[static_cast<std::size_t>(word)].load(std::memory_order_relaxed) >> (c.number % 64)) & 1u;
     }
 
-    bool ControllerSetup::takesFromSound(const juce::MidiMessage& message) noexcept
+    bool ControllerSetup::takesFromSound(const juce::MidiMessage& message, bool soundHears) noexcept
     {
         if (message.isNoteOff() || (! message.isNoteOn() && ! message.isController()))
             return false;
@@ -334,7 +334,7 @@ namespace coolsynth::midi
             return false;
         const bool taken = learningNow.load(std::memory_order_relaxed) || isLinked(event->control);
         // a note the sound plays: the keys' channel (K14)
-        if (! taken && message.isNoteOn())
+        if (! taken && soundHears && message.isNoteOn())
             keysChannel.store(message.getChannel(), std::memory_order_relaxed);
         return taken;
     }

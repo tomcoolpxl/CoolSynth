@@ -26,7 +26,7 @@ namespace coolsynth::standalone
         }
     };
 
-    /** The app's own settings: its audio device, multi-core, the velocity curve, the zoom. The controller setup is
+    /** The app's own settings: its audio device, the MIDI channel, multi-core, the velocity curve, the zoom. The controller setup is
         the computer's, in its own file (D211). */
     class StandaloneSettingsStore final
     {
@@ -94,6 +94,17 @@ namespace coolsynth::standalone
         void setVelocityCurve(int curve)
         {
             propertySet.setValue("velocityCurve", juce::jlimit(0, 2, curve));
+        }
+
+        /** The channel the app's MIDI inputs play on: 0 is Omni, every channel, the default; else 1 to 16. */
+        int getMidiChannel() const
+        {
+            return juce::jlimit(0, 16, propertySet.getIntValue("midiChannel", 0));
+        }
+
+        void setMidiChannel(int channel)
+        {
+            propertySet.setValue("midiChannel", juce::jlimit(0, 16, channel));
         }
 
         /** The MIDI inputs' names seen so far (U1): a new one opens by itself, a known one keeps the player's choice. */

@@ -133,7 +133,8 @@
   const normOf = (id) => values.has(id) ? values.get(id) : defaultNorm(settingOf(id));
   // a setting's value for its words ("Unison", "On", "40 %"), null when they are none of its
   function normForText(id, text) {
-    const s = settingOf(id), k = count(s);
+    const s = settingOf(id), k = count(s), onPitch = pitchRoute(id);
+    if (onPitch) return pitchNormForText(onPitch, text);
     let n = null;
     if (k >= 2) { for (let i = 0; i < k; i++) if (textOf(s, i / (k - 1)).toLowerCase() === String(text).toLowerCase()) n = i / (k - 1); }
     // a gain 0 to 1 shown in dB (Volume, FX Mix): the words in dB back to the gain, its bottom words ("off") the bottom
@@ -183,12 +184,17 @@
     return db > 0 ? "+" + db.toFixed(1) + " dB" : "";
   }
   function valueOf(id) {
-    const s = settingOf(id), n = normOf(id), text = travelText(id) || textOf(s, n);
+    const s = settingOf(id), n = normOf(id), onPitch = pitchRoute(id), aStep = /^p([AB])\.step\.s\d+$/.exec(id);
+    const text = travelText(id) || (onPitch ? pitchWords(2 * n - 1) : textOf(s, n));
     const out = { id, norm: n, value: plainOf(s, n), text, idle: idleOf(id) };
     // the synth's hint line (LinkBridge hintsOf, the panel's Knob::hintLine): made up in its shape
     const where = s.layer || "", idle = out.idle, dot = " \u00b7 ";
     // a switch's line (clickHint) says what a click does, the choice after this one, in place of the drag's words
-    const says = (where ? where + dot : "") + s.name.replace(/^[AB] /, "") + ": " + text + (idle ? dot + "idle: " + idle : "");
+    // what routes move it, after its value, as the synth's (Cards.cpp settingWords::describe)
+    const by = routes.filter((r) => !r.fixed && ringOf(r).id === id).map((r) => SOURCE_NAMES[r.source] + " " + (pitchOf(r.to) ? pitchWords(amountNow(r)) : stepWords(amountNow(r)))).join(", ");
+    const still = onPitch && onPitch.curve === QUANTIZED && Math.abs((2 * n - 1) * PITCH_ST) < 0.5;
+    const says = (where ? where + dot : "") + s.name.replace(/^[AB] /, "") + ": " + (aStep ? stepSays(aStep[1], 2 * n - 1) : text) + (still ? dot + "Quantized: under 0.5 st it moves nothing" : "")
+      + (by ? dot + "mod: " + by : "") + (idle ? dot + "idle: " + idle : "");
     const words = wordsOf(id).choices || [], next = words.length >= 2 ? words[(Math.max(0, words.indexOf(text)) + 1) % words.length] : "";
     out.hint = says + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu";
     out.clickHint = next ? says + dot + "click: " + next + dot + "right-click: menu" : "";
@@ -539,9 +545,10 @@
       if (!held.size) return { dots };
       const w = Math.sin(((performance.now() - t0) / 1000) * 3.1);
       for (const r of routes) {
-        if (r.fixed || r.bypassed || !r.to || !settingOf(r.to) || !settingOf(r.key + ".amount")) continue; // a made-up route's setting the facts lack
-        const v = Math.round(clamp(normOf(r.to) + (2 * normOf(r.key + ".amount") - 1) * w) * 1000) / 1000;
-        if (Math.abs(v - normOf(r.to)) >= 0.001) dots[r.to] = v;
+        const ring = ringOf(r), id = ring.id;
+        if (r.fixed || r.bypassed || !id || !settingOf(id) || !settingOf(r.key + ".amount")) continue; // a made-up route's setting the facts lack
+        const v = Math.round(clamp(normOf(id) + (2 * normOf(r.key + ".amount") - 1) * ring.reach * w) * 1000) / 1000;
+        if (Math.abs(v - normOf(id)) >= 0.001) dots[id] = v;
       }
       return { dots };
     },
@@ -630,22 +637,22 @@
     [{ source: "Voice LFO 1", tag: "Ladder", target: "Cutoff", to: "pA.p1.p1", amount: 0.35 }],
     [{ source: "Velocity", tag: "Voice", target: "Level", to: "pA.amp.level", amount: 0.5 }],
     [{ source: "Filter Env", tag: "Ladder", target: "Cutoff", to: "pA.p1.p1", amount: 0.6 },
-     { source: "Voice LFO 1", tag: "VA", target: "Pitch", to: "pA.g1.p1", amount: -0.1, via: "Mod Wheel" }],
+     { source: "Voice LFO 1", tag: "VA", target: "Pitch", to: "pA.g1.pitch", amount: -0.1, via: "Mod Wheel" }],
     [{ source: "Layer LFO 1", tag: "VA 1", target: "Detune", to: "pA.g1.p2", amount: 0.2 },
      { source: "Velocity", layer: "B", tag: "SVF", target: "Cutoff", to: "pB.p1.p1", amount: 0.4 },
      { source: "Macro 1", effect: true, tag: "Reverb", target: "Mix", to: "f1.p1", amount: 0.3, master: true }],
     [{ source: "Step Seq", tag: "Comb", target: "Tune", to: "pA.p1.p1", amount: 0.25, bypassed: true },
-     { source: "Voice LFO 2", layer: "B", tag: "VA", target: "Pitch", to: "pB.g1.p1", amount: 0.05, curve: 4 }],
+     { source: "Voice LFO 2", layer: "B", tag: "VA", target: "Pitch", to: "pB.g1.pitch", amount: 0.05, curve: 4 }],
     [{ source: "Voice LFO 1", tag: "Chorus", target: "Rate", to: "pA.i1.p1", amount: 0.3 },
      { source: "Macro 2", tag: "VA 2", target: "Level", to: "pA.g2.p1", amount: 0.5, slotEmpty: true }],
     // Static Hit's and Velour Stack's own (their mod and fx lines in the bank); a route at a slot's knob by at and knob
     [{ source: "Macro 1", at: "pA.g1", knob: "Tone", amount: -0.3 }, { source: "Macro 2", at: "pA.g1", knob: "Clock", amount: -0.125 },
      { source: "Macro 3", tag: "AMP", target: "Times", to: "pA.env1.times", amount: 0.3 }, { source: "Random", at: "pA.g1", knob: "Clock", amount: 0.1, via: "Macro 4" }],
     [{ source: "Filter Env", at: "pA.p1", knob: "Cutoff", amount: 0.25 }, { source: "Filter Env", at: "pA.p1", knob: "Cutoff", amount: 0.1, via: "Velocity" },
-     { source: "Layer LFO 1", at: "pA.p1", knob: "Cutoff", amount: 0.08 }, { source: "Voice LFO 1", tag: "VA 1", target: "Pitch", to: "pA.g1.p1", amount: 0.002 },
+     { source: "Layer LFO 1", at: "pA.p1", knob: "Cutoff", amount: 0.08 }, { source: "Voice LFO 1", tag: "VA 1", target: "Pitch", to: "pA.g1.pitch", amount: 0.002 },
      { source: "Aftertouch", tag: "LFO 1", target: "Rate", to: "pA.lfo1.rate", amount: 0.25 }, { source: "Macro 2", at: "pA.p1", knob: "Cutoff", amount: 0.2 },
      { source: "Layer LFO 1", at: "pA.p1", knob: "Cutoff", amount: 0.1, via: "Macro 3" }, { source: "Macro 4", tag: "AMP", target: "Times", to: "pA.env1.times", amount: 0.3 },
-     { source: "Macro 4", tag: "ENV", target: "Times", to: "pA.env2.times", amount: 0.3 }, { source: "Voice LFO 1", tag: "VA 1", target: "Pitch", to: "pA.g1.p1", amount: 0.003, via: "Macro 7" },
+     { source: "Macro 4", tag: "ENV", target: "Times", to: "pA.env2.times", amount: 0.3 }, { source: "Voice LFO 1", tag: "VA 1", target: "Pitch", to: "pA.g1.pitch", amount: 0.003, via: "Macro 7" },
      { source: "Layer LFO 1", layer: "B", at: "pB.g1", knob: "Position", amount: 0.15 }, { source: "Mod Wheel", layer: "B", at: "pB.g1", knob: "Position", amount: 0.4 },
      { source: "Macro 1", layer: "B", tag: "Wavetable", target: "Level", to: "pB.g1.level", amount: 0.35 }, { source: "Macro 1", layer: "B", at: "pB.g1", knob: "Position", amount: 0.3 },
      { source: "Macro 1", layer: "B", at: "pB.p1", knob: "Cutoff", amount: 0.25 }, { source: "Macro 2", layer: "B", at: "pB.p1", knob: "Cutoff", amount: 0.2 },
@@ -688,6 +695,45 @@
     ["Playing", ["Velocity", "Rel Velocity", "Key", "Random", "Aftertouch", "Mod Wheel", "Pitch Bend", "Expression"]],
     ["Macros", [1, 2, 3, 4, 5, 6, 7, 8].map((n) => "Macro " + n)]].map(([name, names]) => ({ name, sources: names.map(src).filter((s) => s > 0) }));
   const offeredSource = (source) => SOURCE_GROUPS.some((g) => g.sources.includes(source));
+  /* A route on a pitch (the synth's ModRoutings): its target the layer's or a source's pitch (to "pA.mix.pitch",
+     "pA.g1.pitch"), one for two knobs; its ring on the Fine while its swing fits there, else on the Transpose or the
+     Semitone; 1 of its amount 48 st, read in st and ct (PartParameters pitchAmountText) */
+  const PITCH_KNOB = /^(p[AB]\.(?:mix|g\d))\.(transpose|semi|fine|pitch)$/;
+  const PITCH_ST = 48;
+  const pitchOf = (id) => { const m = PITCH_KNOB.exec(id || ""); return m ? m[1] + ".pitch" : ""; };
+  const amountNow = (r) => 2 * (values.has(r.key + ".amount") ? values.get(r.key + ".amount") : 0.5) - 1;
+  const pitchKnobs = (to) => { const base = to.slice(0, -6); return [base + (base.endsWith(".mix") ? ".transpose" : ".semi"), base + ".fine"]; };
+  function ringOf(r) {
+    if (r.fixed || pitchOf(r.to) !== r.to) return { id: r.to, reach: 1 };
+    const [coarse, fine] = pitchKnobs(r.to), cents = settings.get(fine), st = settings.get(coarse);
+    if (!cents || !st) return { id: "", reach: 1 };
+    return Math.abs(amountNow(r)) * PITCH_ST * 100 <= Number(cents.max) + 0.01 ? { id: fine, reach: (PITCH_ST * 100) / (cents.max - cents.min) } : { id: coarse, reach: PITCH_ST / (st.max - st.min) };
+  }
+  const shortly = (x) => String(Math.round(x * 10) / 10 + 0);
+  function pitchWords(amount) {
+    const st = amount * PITCH_ST, ct = st * 100;
+    return Math.abs(ct) < 0.05 ? "0 st" : Math.abs(ct) < 4.95 ? shortly(ct) + " ct" : Math.abs(ct) < 99.5 ? Math.round(ct) + " ct" : shortly(st) + " st";
+  }
+  const plus = (v, words) => (v > 0 ? "+" : "") + words;
+  // the route of an amount's id while it moves a pitch
+  const pitchRoute = (id) => { const m = /^(p[AB]\.mod\d+)\.amount$/.exec(id); return m ? routes.find((r) => r.key === m[1] && !r.fixed && pitchOf(r.to)) : undefined; };
+  const QUANTIZED = Math.max(0, CURVE_NAMES.indexOf("Quantized"));
+  // typed words on a pitch route's amount as its norm, null when they are no amount: cents, semitones, octaves, % or, bare,
+  // the unit shown (PartParameters pitchAmountOf)
+  function pitchNormForText(r, text) {
+    const m = /^([-+]?(?:\d+[.,]?\d*|[.,]\d+))(?:(ct|c|cents?)|(st|semi|semitones?)|(oct|octaves?)|(%))?$/.exec(String(text).replace(/\u2212/g, "-").replace(/\s/g, "").toLowerCase());
+    if (!m) return null;
+    const cents = m[2] || (!m[3] && !m[4] && !m[5] && pitchWords(amountNow(r)).endsWith("ct"));
+    return clamp((Number(m[1].replace(",", ".")) / (m[5] ? 100 : cents ? PITCH_ST * 100 : m[4] ? PITCH_ST / 12 : PITCH_ST) + 1) / 2);
+  }
+  // a step's words: on a Quantized pitch route the note it plays after its percentage (ModRoutings stepNoteWords)
+  function stepSays(L, v) {
+    const r = routes.find((x) => x.layer === L && !x.fixed && !x.bypassed && pitchOf(x.to) && x.curve === QUANTIZED && SOURCE_NAMES[x.source] === "Step Seq");
+    if (!r) return stepWords(v);
+    const macro = r.via ? /^Macro (\d)/.exec(SOURCE_NAMES[r.via]) : null;
+    const note = Math.round(v * amountNow(r) * (macro ? normOf("macro" + macro[1]) : 1) * PITCH_ST) / PITCH_ST + 0;
+    return plus(v, stepWords(v)) + " \u00B7 " + (r.via && !macro && note ? "up to " : "") + plus(note, pitchWords(note));
+  }
   const routeGroup = (r) => (r.effect ? (r.master ? 4 : r.layer === "B" ? 3 : 2) : r.layer === "B" ? 1 : 0);
   function routeTopic() {
     const dot = " \u00B7 ";
@@ -695,7 +741,8 @@
       key: r.key, group: routeGroup(r), layer: r.layer, fixed: !!r.fixed, kind: r.fixed ? "fixed" : r.effect ? "effect" : "matrix",
       source: r.source, sourceName: SOURCE_NAMES[r.source], colour: colourOfSource(SOURCE_NAMES[r.source]),
       via: r.via, viaName: r.via ? SOURCE_NAMES[r.via] : "None", curve: r.curve, curveName: CURVE_NAMES[r.curve] || "Linear",
-      tag: r.tag, target: r.target, targetName: r.tag + dot + r.target, targetId: r.to, amount: r.fixed ? "" : r.key + ".amount",
+      tag: r.tag, target: r.target, targetName: r.tag + dot + r.target, targetId: r.fixed && pitchOf(r.to) ? "" : ringOf(r).id, reach: ringOf(r).reach,
+      pitch: !r.fixed && !!pitchOf(r.to), moves: r.fixed ? "" : (r.master ? "M" : r.layer) + r.to, amount: r.fixed ? "" : r.key + ".amount",
       bypassed: !!r.bypassed, stale: false, slotEmpty: !!r.slotEmpty, idle: r.slotEmpty ? "idle: slot empty" : "" }));
     // a group shows while its layer is there (RouteLines layerThere), an effects group only with a route in it
     const layerThere = (g) => g === GROUP_NAMES.length - 1 || !layerEmpty(g % 2 ? "B" : "A");
@@ -956,7 +1003,7 @@
     const lines = Array.from({ length: count }, (_, i) => { const y = 0.5 - STEP_SPAN * v(i + 1); return [i / count, y, (i + 1) / count, y]; });
     return { lines, fill: false,
              handles: Array.from({ length: count }, (_, i) => ({ name: "s" + (i + 1), x: (i + 0.5) / count, w: 1 / count, base: 0.5, y: 0.5 - STEP_SPAN * v(i + 1),
-                                                                axes: "y", kind: "bar", says: `Step ${i + 1}: ${stepWords(v(i + 1))}` })) };
+                                                                axes: "y", kind: "bar", says: `Step ${i + 1}: ${stepSays(L, v(i + 1))}` })) };
   }
   function stepEditor(L) {
     const id = (i) => `p${L}.step.s${i}`, valueAt = (y) => Math.max(-1, Math.min(1, (0.5 - y) / STEP_SPAN));
@@ -1469,23 +1516,38 @@
   const addable = (L, shown) => MOD_GROUPS.map(([head, keys]) => ({ head, items: keys.filter((k) => !shown.includes(k) && k !== "env1" && k !== "env2").map((key) => ({ key, name: MOD_NAMES[key] || key })) }))
     .filter((g) => g.items.length);
   // a route the player made (a tile dropped on a knob, Modulate with): a matrix row of the setting's layer from the
-  // source, +25 % or -25 % by the room above the value (Rack::dropAmount); its key
+  // source, +25 % or -25 % by the room above the value (Rack::dropAmount), on a pitch 12 st (Quantized from Step Seq) or on
+  // a Fine 20 ct (ModRoutings startOf); its key
   function addRoute(id, source) {
     const layer = id.startsWith("pB.") ? "B" : "A";
     let n = 1;
     while (routes.some((r) => r.key === "p" + layer + ".mod" + n)) n++;
-    const key = "p" + layer + ".mod" + n, d = describe(id);
+    const key = "p" + layer + ".mod" + n, pitch = pitchOf(id);
+    if (pitch) {
+      const fine = id.endsWith(".fine"), slot = pitch.slice(0, -6);
+      routes.push({ key, layer, source, via: 0, curve: !fine && SOURCE_NAMES[source] === "Step Seq" ? QUANTIZED : 0, tag: slot.endsWith(".mix") ? "Voice" : nameOf(slot), target: "Pitch", to: pitch });
+      values.set(key + ".amount", (1 + (fine ? 0.2 : 12) / PITCH_ST) / 2);
+      dirty.add(key + ".amount"); // its words change with its target
+      edited = true;
+      return key;
+    }
+    const d = describe(id);
     routes.push({ key, layer, source, via: 0, curve: 0, tag: d.where.replace(/^[AB] /, ""), target: d.name, to: id });
     values.set(key + ".amount", normOf(id) > 0.75 ? 0.375 : 0.625);
+    dirty.add(key + ".amount");
     edited = true;
     return key;
   }
   // the settings a source can move in a layer (the synth's ModRoutings destinationOf and reach): the knobs of the layer's
-  // slots, its voice LFOs' rates, Accent and Slide, the Amp's Level and Pan, less those the source moves already; none
-  // for a source no menu offers
-  const MOVABLE = /^p[AB]\.([gpi]\d\.(p\d+|level|pan|amount|end)|lfo[12]\.rate|voice\.(accent|slide)|mix\.(level|pan))$/;
-  const reachable = (L, source) => !offeredSource(source) ? [] : [...settings.keys()].filter((id) => id.startsWith("p" + L + ".") && MOVABLE.test(id) && !absent(id)
-    && !["bool", "choice"].includes(settings.get(id).kind) && !routes.some((r) => r.source === source && r.to === id));
+  // slots, its voice LFOs' rates, Accent and Slide, the Amp's Level and Pan, the layer's and the sources' pitch knobs, less
+  // those the source moves already; none for a source no menu offers
+  const MOVABLE = /^p[AB]\.([gpi]\d\.(p\d+|level|pan|amount|end)|g\d\.(semi|fine)|lfo[12]\.rate|voice\.(accent|slide)|mix\.(level|pan|transpose|fine))$/;
+  const routeOn = (L, source, id) => routes.find((r) => !r.fixed && r.layer === L && r.source === source && r.to === (pitchOf(id) || id));
+  const movable = (L) => [...settings.keys()].filter((id) => id.startsWith("p" + L + ".") && MOVABLE.test(id) && !absent(id) && !["bool", "choice"].includes(settings.get(id).kind));
+  const reachable = (L, source) => !offeredSource(source) ? [] : movable(L).filter((id) => !routes.some((r) => r.source === source && r.to === (pitchOf(id) || id)));
+  // the knobs it moves already, each with its route's key, and why some refuse it (route.reach's already and why)
+  const reachedBy = (L, source) => Object.fromEntries(movable(L).map((id) => [id, routeOn(L, source, id)]).filter(([, r]) => r).map(([id, r]) => [id, r.key]));
+  const refusals = (L) => Object.fromEntries([1, 2, 3].map((g) => [`p${L}.g${g}.oct`, "drop it on Semitone"]));
 
   // a card's description, as the synth's slot.describe gives it from the panel's tables: here from modules.json's
   // cardKnobs and restKnobs, its knobs and the sources' own settings (sourceExtras)
@@ -1764,13 +1826,13 @@
       else if (field === "source" || field === "via") r[field] = Math.max(field === "source" ? 1 : 0, Math.min(SOURCE_NAMES.length - 1, Number(a.value) || 0));
       else if (field === "curve") r.curve = Math.max(0, Math.min(CURVE_NAMES.length - 1, Number(a.value) || 0));
       else return { ok: false, error: "a route's fields: source, via, curve, bypass" };
-      edited = true;
+      edited = true; dirty.add(r.key + ".amount");
     },
     "route.remove": (a) => {
       const r = routeOf(String(a.key || ""));
       if (!r) return { ok: false, error: "no route " + a.key };
       routes = routes.filter((x) => x !== r);
-      values.delete(r.key + ".amount"); edited = true;
+      values.delete(r.key + ".amount"); edited = true; routesMoved.push(r);
       emit("link.notice", { words: "Modulation removed: " + SOURCE_NAMES[r.source] + " \u2192 " + r.tag + " \u00B7 " + r.target + " \u00B7 Ctrl+Z: undo", ms: 6000 });
     },
     // the synth's menu is C++'s: nothing opens here (LinkFake.routeMenu picks a row by hand)
@@ -1785,7 +1847,10 @@
       return { ok: true, key: addRoute(id, source) };
     },
     // the settings a source can move in a layer, for a tile's drag to mark them
-    "route.reach": (a) => ({ ok: true, ids: Number(a.source) > 0 ? reachable(a.layer === "B" ? "B" : "A", Number(a.source)) : [] }),
+    "route.reach": (a) => {
+      const L = a.layer === "B" ? "B" : "A", source = Number(a.source);
+      return source > 0 ? { ok: true, ids: reachable(L, source), already: reachedBy(L, source), why: refusals(L) } : { ok: true, ids: [], already: {}, why: {} };
+    },
     // "+ Add modulator"'s pick: the source's tile shown in the layer (and the page chooses it), no route made
     "modulator.show": (a) => {
       const L = a.layer === "B" ? "B" : "A", key = String(a.key || "");
@@ -2041,11 +2106,15 @@
   const PREF_VALUES = { keyboard: [0, 25, 37, 49, 61, 88], multicore: [true, false], quality: ["standard", "high"], velocity: [0, 1, 2], clock: [0, 1, 2],
                         theme: THEMES, mcp: [false, true], windowSize: [75, 100, 125, 150, 200], valueArcs: [true, false] };
   // the app's audio and MIDI devices (the standalone's AudioDeviceManager), made up
-  const audio = { type: "Windows Audio", output: "Speakers (Realtek(R) Audio)", rate: 48000, buffer: 128,
+  const audio = { type: "Windows Audio", output: "Speakers (Realtek(R) Audio)", pair: 1, rate: 48000, buffer: 128, midiChannel: 0,
                   midi: [{ id: "midi1", name: "Arturia MiniLab 3", on: true }, { id: "midi2", name: "loopMIDI Port", on: false }] };
   const AUDIO = { types: ["Windows Audio", "Windows Audio (Exclusive Mode)", "ASIO"], outputs: { "Windows Audio": ["Speakers (Realtek(R) Audio)", "Headphones (USB Audio)"],
-                  "Windows Audio (Exclusive Mode)": ["Speakers (Realtek(R) Audio)"], ASIO: ["ASIO4ALL v2"] }, rates: [44100, 48000, 96000], buffers: [64, 128, 256, 512, 1024] };
-  const audioWords = () => (audio.rate / 1000).toFixed(1) + " kHz \u00B7 " + audio.buffer + " samples \u00B7 " + audio.type + " \u00B7 " + audio.output;
+                  "Windows Audio (Exclusive Mode)": ["Speakers (Realtek(R) Audio)"], ASIO: ["ASIO4ALL v2", "XR18"] }, channels: { XR18: 18 }, rates: [44100, 48000, 96000], buffers: [64, 128, 256, 512, 1024] };
+  const audioWords = () => (audio.rate / 1000).toFixed(1) + " kHz \u00B7 " + audio.buffer + " samples \u00B7 " + audio.type + " \u00B7 " + audio.output
+    + (audio.pair > 1 ? " \u00B7 outputs " + audio.pair + "/" + (audio.pair + 1) : "");
+  // the stereo pairs of a device with more than two outputs (StandaloneAudioSupport.cpp, outputPairs)
+  const outputPairs = () => { const n = AUDIO.channels[audio.output] || 2;
+    return n > 2 ? Array.from({ length: Math.floor(n / 2) }, (_, i) => ({ first: 2 * i + 1, name: (2 * i + 1) + "/" + (2 * i + 2) })) : []; };
   TOPICS.prefs = () => ({
     app: !IN_HOST, audio: IN_HOST ? null : audioWords(),
     controller: "None", keyboard: prefs.keyboard, keyboardSays: "Marks your keyboard's range on the on-screen keys.",
@@ -2057,8 +2126,8 @@
     cpu: ["Load 4 % \u00B7 peak 9 %", "8 cores \u00B7 16 threads \u00B7 4 worker threads"], version: "Version 0.35.3",
   });
   TOPICS.audio = () => (IN_HOST ? { absent: true } : {
-    type: audio.type, types: AUDIO.types, output: audio.output, outputs: AUDIO.outputs[audio.type], rate: audio.rate, rates: AUDIO.rates,
-    buffer: audio.buffer, buffers: AUDIO.buffers, midiInputs: audio.midi.map((m) => Object.assign({}, m)), says: audioWords(),
+    type: audio.type, types: AUDIO.types, output: audio.output, outputs: AUDIO.outputs[audio.type], outputChannels: audio.pair, outputPairs: outputPairs(), rate: audio.rate, rates: AUDIO.rates,
+    buffer: audio.buffer, buffers: AUDIO.buffers, midiInputs: audio.midi.map((m) => Object.assign({}, m)), midiChannel: audio.midiChannel, says: audioWords(),
   });
   // the computer keys (ComputerKeys, the panel's hint line KEYS, HOLD, Velocity): the app's only
   const computer = { on: true, hold: false, velocity: 100 };
@@ -2178,12 +2247,15 @@
     "sound.reset": () => { load(0); for (const k of Object.keys(TYPES)) if (k[1] === "B") delete TYPES[k]; structure(); emit("link.notice", { words: "The default sound, layer B cleared", ms: 4000 }); },
     "audio.set": (a) => {
       if (IN_HOST) return { ok: false, error: "the host's" };
-      if (a.type !== undefined) { if (!AUDIO.types.includes(a.type)) return { ok: false, error: "no device type " + a.type }; audio.type = a.type; audio.output = AUDIO.outputs[a.type][0]; }
-      if (a.output !== undefined) { if (!AUDIO.outputs[audio.type].includes(a.output)) return { ok: false, error: "no device " + a.output }; audio.output = a.output; }
+      if (a.type !== undefined) { if (!AUDIO.types.includes(a.type)) return { ok: false, error: "no device type " + a.type }; if (a.type !== audio.type) audio.pair = 1; audio.type = a.type; audio.output = AUDIO.outputs[a.type][0]; }
+      if (a.outputChannels !== undefined) { if (!outputPairs().some((p) => p.first === a.outputChannels)) return { ok: false, error: "the device has no output pair from " + a.outputChannels }; audio.pair = a.outputChannels; }
+      if (a.output !== undefined) { if (!AUDIO.outputs[audio.type].includes(a.output)) return { ok: false, error: "no device " + a.output }; if (a.output !== audio.output) audio.pair = 1; audio.output = a.output; }
       if (a.rate !== undefined) { if (!AUDIO.rates.includes(Number(a.rate))) return { ok: false, error: "the device has no rate " + a.rate }; audio.rate = Number(a.rate); }
       if (a.buffer !== undefined) { if (!AUDIO.buffers.includes(Number(a.buffer))) return { ok: false, error: "the device has no buffer of " + a.buffer }; audio.buffer = Number(a.buffer); }
     },
-    "audio.midi": (a) => { const m = audio.midi.find((x) => x.id === a.id); if (!m) return { ok: false, error: "no MIDI input " + a.id }; m.on = !!a.on; },
+    "audio.midi": (a) => {
+      if (a.channel !== undefined) { if (!Number.isInteger(a.channel) || a.channel < 0 || a.channel > 16) return { ok: false, error: "no MIDI channel " + a.channel }; audio.midiChannel = a.channel; return; }
+      const m = audio.midi.find((x) => x.id === a.id); if (!m) return { ok: false, error: "no MIDI input " + a.id }; m.on = !!a.on; },
     "keys.computer": (a) => { if (IN_HOST) return { ok: false, error: "the computer keys are the app's" }; computer.on = !!a.on; if (!computer.on) computer.hold = false; },
     "keys.hold": (a) => {
       if (IN_HOST || !computer.on) return { ok: false, error: "the computer keys are off" };
@@ -2349,7 +2421,7 @@
     return patch;
   }
 
-  const idleSent = new Map();
+  const idleSent = new Map(), routesMoved = [];
   let ticks = 0;
   function tick() {
     const vals = {}, tops = {};
@@ -2357,6 +2429,12 @@
     if (++ticks % 15 === 0) for (const id of watched) if (!absent(id) && idleSent.get(id) !== idleOf(id)) dirty.add(id);
     // Volume's text with its boost, in the boost's tick
     for (const id in TRAVELS) if (dirty.has(TRAVELS[id].setting)) dirty.add(id);
+    // a route made, moved or gone: the words of what it moves ("mod: ...") and of the steps (their notes)
+    for (const r of routesMoved.concat(routes.filter((x) => dirty.has(x.key + ".amount")))) {
+      for (const id of pitchOf(r.to) ? pitchKnobs(r.to) : [r.to]) if (settings.has(id)) dirty.add(id);
+      for (let i = 1; i <= 16; i++) dirty.add(`p${r.layer}.step.s${i}`);
+    }
+    routesMoved.length = 0;
     for (const id of dirty) if (watched.has(id) && !absent(id)) { vals[id] = valueOf(id); idleSent.set(id, vals[id].idle); }
     dirty.clear();
     for (const [name, last] of subscribed) {
@@ -2401,11 +2479,12 @@
         locks = locking ? locks + both : locks.slice(0, -both.length);
         emit("link.notice", { words: locking ? "Arp and Hold: locked, they keep their values when a sound loads" : "Arp and Hold: unlocked", ms: 4000 });
       }
-      // menuRow(id, "modulate"): Modulate with › LFO 1 on it, a matrix row of its layer at +25 %; the page opens the
-      // setting's routes beside its knob (route.made)
+      // menuRow(id, "modulate"): Modulate with › LFO 1 on it, a matrix row of its layer at +25 % (a pitch's as a drop's, and
+      // the one there already if there is one); the page opens the setting's routes beside its knob (route.made)
       if (row === "modulate") {
-        const key = addRoute(id, src("Voice LFO 1"));
-        values.set(key + ".amount", 0.625);
+        const pitched = pitchOf(id), there = pitched && routeOn(id.charAt(1), src("Voice LFO 1"), id);
+        const key = there ? there.key : addRoute(id, src("Voice LFO 1"));
+        if (!pitched) values.set(key + ".amount", 0.625);
         emit("route.made", { key, id });
       }
     },

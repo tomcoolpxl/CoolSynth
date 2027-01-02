@@ -147,8 +147,9 @@ namespace coolsynth::midi
 
         // ---- Audio thread ---------------------------------------------------------------------------------------
         /** A message the sound must not have: a linked control's, or any control's while learning (D211). A note's
-            release always goes to the sound, so no note is ever left hanging. */
-        [[nodiscard]] static bool takesFromSound(const juce::MidiMessage& message) noexcept;
+            release always goes to the sound, so no note is ever left hanging. soundHears: false for a message on a
+            channel the app does not play, whose notes are no keys (K14's channel stays as it was). */
+        [[nodiscard]] static bool takesFromSound(const juce::MidiMessage& message, bool soundHears = true) noexcept;
         /** A message for the controller input: a linked control's, or any control's while learning. */
         [[nodiscard]] static bool wanted(const juce::MidiMessage& message) noexcept;
 

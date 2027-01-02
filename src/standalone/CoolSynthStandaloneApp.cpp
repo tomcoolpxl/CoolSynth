@@ -68,6 +68,14 @@ public:
                     if (auto* store = coolsynth::standalone::getStandaloneSettingsStore())
                         store->setVelocityCurve(curve);
                 };
+                // The MIDI channel as chosen last time, Omni when never chosen
+                if (auto* store = coolsynth::standalone::getStandaloneSettingsStore())
+                    synth->setMidiChannel(store->getMidiChannel());
+                synth->rememberMidiChannel = [](int channel)
+                {
+                    if (auto* store = coolsynth::standalone::getStandaloneSettingsStore())
+                        store->setMidiChannel(channel);
+                };
                 synth->showAudioSettings = [this]
                 {
                     if (auto* h = getPluginHolder())
@@ -96,6 +104,7 @@ public:
                     return h != nullptr ? coolsynth::standalone::soundOutputWords(h->deviceManager, blocksArriving(*synth))
                                         : juce::String();
                 };
+                outputPair = std::make_unique<coolsynth::standalone::OutputPairKeeper>(host->deviceManager);
                 miniLab = std::make_unique<coolsynth::ui::MiniLab3Driver>(synth->getInterfaceModel(), *synth,
                                                                           &host->deviceManager);
                 // Claude's way in while it guides a test (D225): off until switched on in Prefs, remembered.
@@ -220,12 +229,9 @@ private:
             });
             done->wait(10000);
         };
-        // Controller moves enter as a MIDI controller's would: the app's own MIDI input, with their time.
-        auto sendMidi = [this](const juce::MidiMessage& message)
-        {
-            if (auto* holder = getPluginHolder())
-                holder->player.getMidiMessageCollector().addMessageToQueue(message);
-        };
+        // Controller moves act as a MIDI controller's do, learned controls included, on any MIDI channel chosen: a queue
+        // of their own, not the MIDI inputs' (the server's one thread writes it).
+        auto sendMidi = [&synth](const juce::MidiMessage& message) { (void) synth.pushToolMidi(message); };
         auto tools = coolsynth::mcp::coolSynthTools(synth, [this]() -> juce::Component* { return getContentComponent(); }, runner, sendMidi);
         mcp = std::make_unique<coolsynth::mcp::Server>("CoolSynth", coolsynth::build::getVersion(), std::move(tools), runner);
         if (mcp->start(coolsynth::mcp::defaultPort))
@@ -257,6 +263,7 @@ private:
     std::unique_ptr<coolsynth::mcp::Server> mcp; // stopped before the holder and the panel go
     juce::String mcpStatus = "Off";
     std::unique_ptr<coolsynth::ui::MiniLab3Driver> miniLab; // destroyed before the holder
+    std::unique_ptr<coolsynth::standalone::OutputPairKeeper> outputPair; // and so is this
     coolsynth::standalone::SaveOnMove<coolsynth::parameters::ids::savedOnMove.size()> savedVolumes; // the faders and the Boost as last saved (D187)
     juce::Array<juce::MidiDeviceInfo> seenMidiInputs; // the inputs as last looked at (U1)
 };
@@ -318,6 +325,8 @@ public:
 private:
     std::unique_ptr<juce::StandalonePluginHolder> createPluginHolder()
     {
+        // read before the holder opens the device from it
+        const auto saved = settingsInUse() != nullptr ? settingsInUse()->getXmlValue(coolsynth::standalone::audioSetupPropertyKey) : nullptr;
         auto holder = std::make_unique<juce::StandalonePluginHolder>(
             settingsInUse(),
             false,
@@ -328,6 +337,7 @@ private:
 
         coolsynth::standalone::maybeApplyPreferredAudioBackend(holder->deviceManager,
                                                                settingsStore.get());
+        (void) coolsynth::standalone::replaceMissingOutputPair(holder->deviceManager, saved.get());
         return holder;
     }
 
